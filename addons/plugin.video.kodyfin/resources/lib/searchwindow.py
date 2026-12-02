@@ -40,6 +40,13 @@ top: "Es esta: …" (870) or "¿Es alguna de estas?" (871); one the server lacks
 title nobody can watch is (its row of titles like it says "Parecidas a «…»"). An answer never takes
 the focus, and the keys never wait for one.
 
+Inicio's ¿Qué vemos? (Home.xml's 5056) opens Buscar listening at once: RunScript(plugin.video.kodyfin,search,
+listen) names it (kodyfin.search.listen), and onInit opens the keyboard dialog in voice mode on Android, as the
+mic does (typing elsewhere), with ¿Qué vemos?'s example as its hint; what is said or typed lands in the query as
+usual. Cancelled with the query empty, Buscar goes back to Inicio, on the pill. The AI row ends in a Más ideas
+card while it shows titles: OK asks once more for the same request without the titles the row shows (askai's
+more(), one request), and its titles join the row, the server's before the user's services'.
+
 The phone as keyboard: Kore and Yatse send text with JSON-RPC's Input.SendText, which Kodi hands
 to its keyboard dialog when one is open and otherwise to the focused control (GUI_MSG_SET_TEXT),
 which only an edit control takes. So every key of ours is an edit, made readonly here (OK opens
@@ -115,6 +122,10 @@ SERVICE_TEXT_IDS = {"here": 30153, "services": 30154}
 # The AI row's words (kodyfin.aisearch.Texts), and why Gemini gave no answer
 AI_TEXT_IDS = {"for_request": 30582, "found": 30680, "alike": 30681, "which": 30685, "which_one": 30686}
 AI_QUOTA, AI_KEY, AI_FAILED, AI_REGION = 30579, 30580, 30581, 30586
+# ¿Qué vemos?'s listening (the keyboard's heading) and the AI row's Más ideas card: its name, its line, and the
+# line while it asks
+QUEVEMOS_HEADING, MORE_IDEAS, MORE_LINE, MORE_ASKING = 31140, 31141, 31142, 31143
+LISTEN = "kodyfin.search.listen"  # Window(Home): Buscar opens listening (Inicio's ¿Qué vemos?)
 AI_REASON = ("inter-regular", 19, 240, 2)  # a reason under a poster (AiIncludes.xml)
 FOUND_PLOT = ("inter-regular", 26, 860, 3)  # the plot beside the title recognised (FoundLayouts)
 ROW_FONT = ("inter-semibold", 32)  # a row's title
@@ -285,6 +296,10 @@ class SearchWindow(xbmcgui.WindowXML):
         self.opened = self.created = time.monotonic()
         self.listening = False  # the keyboard dialog is open for the mic
         self.heard = None  # what it handed over, for tick to search
+        self.pill = False  # opened from Inicio's ¿Qué vemos?, listening: cancelled empty, back to Inicio
+        self.leave = False
+        # Más ideas: the answers it brought for the request on show, the one it waits for and how many it asked
+        self.ai_more, self.ai_more_waiting, self.ai_more_round = [], None, 0
         # The library's answer for the query on show: nothing found (None while it comes), a title or a
         # person matching it strongly (the AI row then goes after the library's rows)
         self.empty = None
@@ -334,6 +349,10 @@ class SearchWindow(xbmcgui.WindowXML):
         if on_rail:
             self.setFocusId(FIRST_KEY)
         # Otherwise Back from a page: Kodi has put the focus and the rows back where they were
+        if HOME.getProperty(LISTEN):  # Inicio's ¿Qué vemos?: what they feel like, said (Android) or typed
+            HOME.clearProperty(LISTEN)
+            self.pill = True
+            self.listen(voice=nolock.holds("System.Platform.Android"))
 
     def focus(self):
         """The control with the focus, or 0 when none has it (Kodi raises then)."""
@@ -363,7 +382,7 @@ class SearchWindow(xbmcgui.WindowXML):
         elif action_id in (CONTEXT_MENU, SHOW_INFO):  # a long press of OK; Info from a phone remote
             if action_id == CONTEXT_MENU and focus in DELETE:  # a long press of Borrar: Borrar todo
                 self.typed(self.query.erase())
-            elif focus in TITLE_ROWS:
+            elif focus in TITLE_ROWS and not self.on_more(focus):
                 xbmc.executebuiltin("RunPlugin(plugin://{}/?action=menu)".format(PLUGIN))
             elif action_id == CONTEXT_MENU and focus in KEYBOARD and nolock.holds("System.Platform.Android"):
                 self.listen()
@@ -446,30 +465,37 @@ class SearchWindow(xbmcgui.WindowXML):
             self.set("query", "")
             self.set("longquery", ai.request_shown(text))
 
-    def listen(self):
+    def listen(self, voice=True):
         """The mic (and a long press of OK on the keys): Kodi's keyboard dialog in our voice mode,
-        the only way Kodi offers to Android's speech to text. What it hears is searched at once."""
+        the only way Kodi offers to Android's speech to text. What it hears is searched at once. Opened
+        from Inicio's ¿Qué vemos? off Android (voice False): the dialog's keys, to type it."""
         if self.listening:
             return
         self.listening = True
         for name in ("kodyfin.keyboard.heard", "kodyfin.keyboard.again"):
             HOME.clearProperty(name)
-        if self.ai_key:  # the hint says a request may be said too
-            HOME.setProperty("kodyfin.keyboard.ai", "true")
-        HOME.setProperty("kodyfin.keyboard.voice", "true")
-        threading.Thread(target=self._voice, args=(self.query.text,), name="kodyfin-voice").start()
+        if self.ai_key:  # the hint says a request may be said too; ¿Qué vemos?'s gives its example
+            HOME.setProperty("kodyfin.keyboard.ai", "quevemos" if self.pill else "true")
+        if voice:
+            HOME.setProperty("kodyfin.keyboard.voice", "true")
+        threading.Thread(target=self._voice, args=(self.query.text, voice), name="kodyfin-voice").start()
 
-    def _voice(self, text):
+    def _voice(self, text, voice=True):
         """In a thread: the dialog is modal and the window's thread must go on."""
         try:
-            keyboard = xbmc.Keyboard(text, xbmc.getInfoLabel("$LOCALIZE[31001]"))
-            threading.Thread(target=confirm_heard, args=(text,), name="kodyfin-heard").start()
+            heading = self.string(QUEVEMOS_HEADING) if self.pill else xbmc.getInfoLabel("$LOCALIZE[31001]")
+            keyboard = xbmc.Keyboard(text, heading)
+            if voice:
+                threading.Thread(target=confirm_heard, args=(text,), name="kodyfin-heard").start()
             keyboard.doModal()
             if keyboard.isConfirmed():
                 self.heard = keyboard.getText()
+            elif self.pill and not self.query.text:
+                self.leave = True  # ¿Qué vemos? cancelled before anything was asked: back to Inicio
         except Exception:
             log(failure(), xbmc.LOGERROR)
         finally:
+            self.pill = False
             for name in ("kodyfin.keyboard.voice", "kodyfin.keyboard.ai", "kodyfin.keyboard.heard",
                          "kodyfin.keyboard.again"):
                 HOME.clearProperty(name)
@@ -481,6 +507,9 @@ class SearchWindow(xbmcgui.WindowXML):
         """Between callbacks: send the search that is due, show the rows that came in, ask the AI
         for a request that has settled and show its answer. False once the window should go: Home
         is active after it has been on show."""
+        if self.leave:  # ¿Qué vemos? cancelled: back a window, to Inicio on its pill
+            self.leave = False
+            self.close()
         heard, self.heard = self.heard, None
         if heard is not None:  # the voice dialog's text, or what was typed there: searched at once
             if self.query.replace(heard):
@@ -803,6 +832,10 @@ class SearchWindow(xbmcgui.WindowXML):
             else:  # the key went meanwhile: plain search says what it found
                 self.ai_pending = False
                 self.show_none()
+        if self.ai_more_waiting:
+            _, more = self.asker.state(self.ai_more_waiting)
+            if more is not None:
+                self.more_came(more)
         if not self.ai_waiting:
             return
         stage, answer = self.asker.state(self.ai_waiting)
@@ -825,6 +858,7 @@ class SearchWindow(xbmcgui.WindowXML):
         when a title is typed."""
         had_error, self.ai_error = self.ai_error, None
         self.ai_shown = None
+        self.ai_more, self.ai_more_waiting, self.ai_more_round = [], None, 0
         if self.ai_on_show or self.props.get("aibusy"):
             for list_id in AI_ROWS:
                 self.fill(list_id, [])
@@ -872,23 +906,92 @@ class SearchWindow(xbmcgui.WindowXML):
         self.ai_on_show = True
         self.place_ai()
 
-    def place_ai(self):
+    def place_ai(self, select=None):
         """The AI row in its place: after the library's rows when they match the query strongly, else
-        before them. The placeholders move with it."""
+        before them. The placeholders move with it. The server's picks, then the user's services', of the
+        answer and of each Más ideas after it, and the Más ideas card last. select: the place to select,
+        else the row keeps its own."""
         if self.props.get("aibusy"):
             self.set("aibusy", "after" if self.strong else "first")
         if not self.ai_shown:
             return
-        answer = self.ai_shown[1]
         shown, other = (AI_AFTER, AI_FIRST) if self.strong else (AI_FIRST, AI_AFTER)
         self.fill(other, [])
+        server, outside, reasons = self.ai_titles()
         # The server's picks, then the user's services' (onservices.py), as Películas and Series mix them
-        items = [self.poster(item, False, answer.reasons.get(item.get("Id"), "")) for item in answer.items]
-        items += [self.outside_poster(found, answer.reasons.get(searchservices.key_of(found), ""))
-                  for found in answer.outside if searchservices.key_of(found) not in self.put_aside]
+        items = [self.poster(item, False, reasons.get(item.get("Id"), "")) for item in server]
+        items += [self.outside_poster(found, reasons.get(searchservices.key_of(found), "")) for found in outside]
+        if items and self.ai_key:
+            items.append(self.more_card())
+        control = self.getControl(shown)
+        at = control.getSelectedPosition() if select is None else select
         self.fill(shown, items)
+        if items and at > 0:
+            control.selectItem(min(at, len(items) - 1))
         self.set("aititle", self.ai_row_title if items else "")
         self.keep_focus()
+
+    def ai_titles(self):
+        """(the server's items, the user's services' entries, {id: reason}) of the answer on show and the Más
+        ideas after it, each title once, those put aside left out."""
+        answers = [self.ai_shown[1]] + self.ai_more
+        server, outside, reasons, seen = [], [], {}, set()
+        for answer in answers:
+            reasons.update(answer.reasons)
+            for item in answer.items:
+                if item.get("Id") not in seen:
+                    seen.add(item.get("Id"))
+                    server.append(item)
+        for answer in answers:
+            for found in answer.outside:
+                key = searchservices.key_of(found)
+                if key not in seen and key not in self.put_aside:
+                    seen.add(key)
+                    outside.append(found)
+        return server, outside, reasons
+
+    def more_card(self):
+        """Más ideas, the AI row's last card: the sparkle and its name on a tone, its line under it."""
+        entry = xbmcgui.ListItem(self.string(MORE_IDEAS), offscreen=True)
+        entry.setProperties({"kind": "more", "postertitle": "true", "tone": present.tone({"Id": "kodyfin:more"}),
+                             "reason": self.string(MORE_ASKING if self.ai_more_waiting else MORE_LINE)})
+        return entry
+
+    def on_more(self, list_id):
+        """Whether the row's selected card is Más ideas."""
+        item = self.getControl(list_id).getSelectedItem()
+        return item is not None and item.getProperty("kind") == "more"
+
+    def more_ideas(self):
+        """Más ideas: the same request once more without the titles the row shows (one request), its line
+        saying so meanwhile."""
+        available = askai.available()
+        if self.ai_more_waiting or not self.ai_shown or not available:
+            return
+        text, answer = self.ai_shown
+        server, outside, _ = self.ai_titles()
+        shown = self.asker.keys_of(server) | {title_key for title_key, _ in answer.found}
+        self.ai_more_round += 1
+        self.ai_more_waiting = self.asker.more(text, self.ai_more_round, shown,
+                                               {searchservices.key_of(found) for found in outside}, *available)
+        self.place_ai()
+
+    def more_came(self, answer):
+        """Más ideas' answer: its titles join the row, the first of them selected; without any, the card is as
+        it was."""
+        self.ai_more_waiting = None
+        old_server, old_outside, _ = self.ai_titles()
+        if answer.state == askai.FOUND and (answer.items or answer.outside):
+            self.ai_more.append(answer)
+        server, outside, _ = self.ai_titles()
+        # The first new title, where Jellyfin first puts it: after the server's titles shown, else after the
+        # services' shown; with none, the card again
+        if len(server) > len(old_server):
+            select = len(old_server)
+        else:
+            select = len(server) + min(len(old_outside), len(outside))
+        log("more ideas: {} titles more".format(len(server) + len(outside) - len(old_server) - len(old_outside)))
+        self.place_ai(select=select)
 
     def person(self, found):
         role = people.role(found.get("department"), found.get("gender"), self.people_texts)
@@ -906,6 +1009,9 @@ class SearchWindow(xbmcgui.WindowXML):
         """A film or series: its page in the video window; Back comes here, to the same title. A title of
         the user's services: its dialog."""
         item = self.getControl(list_id).getSelectedItem()
+        if item is not None and item.getProperty("kind") == "more":
+            self.more_ideas()
+            return
         if item is not None and item.getProperty("kind") == "elsewhere":
             self.open_outside(item)
             return
@@ -970,10 +1076,12 @@ def still_open():
     return int(window_id)
 
 
-def run():
+def run(listen=False):
     """Buscar from the rail: the window still open comes back empty, else a new one opens and
-    lives here until Home is active."""
+    lives here until Home is active. listen: from Inicio's ¿Qué vemos?, listening at once."""
     started = time.monotonic()
+    if listen:
+        HOME.setProperty(LISTEN, "true")
     existing = still_open()
     if existing:
         HOME.setProperty("kodyfin.search.again", "true")  # its onInit starts it empty

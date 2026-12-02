@@ -21,6 +21,12 @@ window's tick (searchwindow.py):
   them), for Gemini to choose apart («servicios», kodyfin.ai.ASK_THEIRS at most: among 150 of the server's
   it chose none of theirs); those it picks are checked against where to watch them, as Buscar's rows check
   theirs, and follow the server's picks in the row, each with its reason.
+- the household's history goes with the series it is in the middle of (Seguir viendo's kept cards, read as
+  Gemini is asked), and a request leaves out what the household watched or put aside as far as Kodyfin knows
+  now (the Trakt account's titles and the dismissed ones, the series under way; the posters' request drops
+  what was begun since the pool was made);
+- Más ideas, the row's last card (searchwindow.py), asks once more for the same request without the titles
+  the row shows (more()): one request, its answer added to the row.
 One request is in flight at most: a newer one waits for it, and the older answer is kept for when
 the same query comes back (answers are cached by plain query) but not shown.
 
@@ -32,6 +38,7 @@ query (as for Personas), the request's own words, the title Gemini named and wha
 title.
 """
 
+import json
 import threading
 import time
 from collections import namedtuple
@@ -47,6 +54,8 @@ PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 AI_PATH = PROFILE + ai.FILENAME  # the service's daily pass: the history sample, what was begun
 INDEX_PATH = PROFILE + serverindex.FILENAME
 SEARCH_PATH = PROFILE + searchpool.FILENAME  # the pool, prepared by the service's daily pass
+CONTINUE_PATH = PROFILE + "pages/continue.json"  # Seguir viendo's cards, as the row last listed them
+ROUND = "\n#"  # a request asked again for more ideas: its text as the answers are kept, never sent
 
 # What came of a query: found (something to show), none (Gemini chose nothing and recognised nothing),
 # local (a title, kept from Gemini), or why there is no answer, as kodyfin.ai.AiError says it (key,
@@ -105,6 +114,7 @@ class Asker(object):
         self._running = None  # the plain query of the request in flight, and its stage
         self._stage = None
         self._pending = None  # (text, key, model) of the newest request waiting for it
+        self._shown = {}  # plain text of a Más ideas round: (title keys, the user's services' keys) shown
 
     # ----- the pool -------------------------------------------------------------------------
 
@@ -175,6 +185,20 @@ class Asker(object):
             self._running, self._stage = plain, CHECKING
         self.prepare()
         threading.Thread(target=self._run, args=(text, key, model), name="kodyfin-ai-ask", daemon=True).start()
+
+    def more(self, request, round_, shown, shown_outside, key, model):
+        """Más ideas: request asked once more (round_: 1, 2...) without the titles the row shows (shown: their
+        title keys; shown_outside: the user's services' "Movie:603"). The text state() answers for."""
+        text = request + ROUND + str(round_)
+        with self._lock:
+            self._shown[ai.plain(text)] = (set(shown), set(shown_outside))
+        self.ask(text, key, model)
+        return text
+
+    def keys_of(self, items):
+        """The title keys of the server's items a row shows (the pool's catalog), for more()."""
+        group_of = self.pool.catalog.group_of if self.pool else {}
+        return {group_of.get(item.get("Id")) for item in items} - {None}
 
     def state(self, text):
         """(stage, answer) for text: CHECKING or ASKING while its request is in flight, else None; its
@@ -264,24 +288,43 @@ class Asker(object):
             log("where to watch: {!r}".format(error), xbmc.LOGWARNING)
             return []
 
+    def _under_way(self, pool):
+        """The title keys of the series the household is in the middle of (and films begun), from Seguir
+        viendo's kept cards; none when the row has not listed yet."""
+        try:
+            with open(xbmcvfs.translatePath(CONTINUE_PATH), encoding="utf-8") as stored:
+                items = (json.load(stored) or {}).get("items")
+        except (OSError, ValueError, AttributeError):
+            return []
+        return aisearch.under_way(items, pool.catalog.group_of)
+
     def _work(self, text, key, model):
         started = time.monotonic()
+        request = text.split(ROUND)[0]  # a Más ideas round asks for the same request
+        with self._lock:
+            shown, shown_outside = self._shown.get(ai.plain(text), (set(), set()))
         self._pool_ready.wait(30)
         pool = self.pool
         if not pool:
             self._settle(text, answer_of(ai.ANSWER), lasting=False)
             return
-        if aisearch.known_title(text, self.names):  # a title of the index stays local
+        if aisearch.known_title(request, self.names):  # a title of the index stays local
             log("a title: kept local ({:.2f} s)".format(time.monotonic() - started))
             self._settle(text, answer_of(LOCAL))
             return
-        famous = jobs.Job(self._famous, text)  # TMDb answers while the candidates are worked out
-        wish = aisearch.wish(pool, text)
+        famous = jobs.Job(self._famous, request)  # TMDb answers while the candidates are worked out
+        wish = aisearch.wish(pool, request)
         # ...and so does its discover on the user's services, for the candidates after the library's
-        outside_job = (jobs.Job(self._outside, wish, pool, text) if self.services is not None
+        outside_job = (jobs.Job(self._outside, wish, pool, request) if self.services is not None
                        and self.services.active() else None)
+        # What the household watched or put aside as far as Kodyfin knows now (the pool is the day's), the
+        # series it is in the middle of, and for Más ideas what the row shows
+        aside = self.services.put_aside() if self.services is not None else frozenset()
+        under_way = self._under_way(pool)
+        skip = aisearch.left_out(pool.catalog, aside, under_way, shown)
         limited = bool(wish.short or wish.minutes)  # "cortito", or a length ("de menos de una hora")
-        keys = pool.candidates(wish, ai.SHORT_POOL if limited else ai.ASK_CANDIDATES)
+        keys = [key_ for key_ in pool.candidates(wish, (ai.SHORT_POOL if limited else ai.ASK_CANDIDATES) + len(skip))
+                if key_ not in skip][:ai.SHORT_POOL if limited else ai.ASK_CANDIDATES]
         try:
             if limited:
                 keys = pool.short(keys, self.api, wish.minutes, wish.short)
@@ -294,14 +337,23 @@ class Asker(object):
             self._settle(text, answer_of(LOCAL))
             return
         # The user's services' titles after the library's: their title, year, type, genres and rating only
-        outside = [ai.outside_entry(found) for found in (outside_job.result() if outside_job else [])]
+        outside = [ai.outside_entry(found) for found in (outside_job.result() if outside_job else [])
+                   if searchservices.key_of(found) not in shown_outside]
+        watching = []  # the series under way go with the history: their title, year, type and genres
+        for title_key in under_way[:ai.WATCHING]:
+            title = pool.catalog.titles.get(title_key)
+            if title is not None:
+                entry = ai.title_entry(title)
+                entry.pop("key", None)
+                watching.append(entry)
         candidates = candidates + outside
         with self._lock:
             self._stage = ASKING
         picked = time.monotonic()
         client = ai.Client(key, model, timeout=ai.ASK_TIMEOUT)
         try:
-            reply = ai.ask(client, text, self.history, candidates, wish=wish, theirs=len(outside))
+            reply = ai.ask(client, request, self.history, candidates, wish=wish, theirs=len(outside),
+                           watching=watching)
         except ai.AiError as error:
             log("no answer ({}): {}".format(error.kind, error), xbmc.LOGWARNING)
             self._settle(text, answer_of(error.kind), lasting=error.kind in LASTING)
@@ -332,7 +384,8 @@ class Asker(object):
             shown = {item.get("Id"): item for item in self.api.items(found_ids)} if found_ids else {}
             found = [(title_key, shown[item_id]) for title_key, item_id in zip(result.found, found_ids)
                      if item_id in shown]
-            items = discovery.in_order(posters.result(), ids) if posters else []
+            # less what was begun or watched since the pool was made
+            items = discovery.still_unwatched(discovery.in_order(posters.result(), ids)) if posters else []
         except Exception as error:
             log("posters: {}".format(error), xbmc.LOGWARNING)
             self._settle(text, answer_of(ai.NETWORK), lasting=False)
