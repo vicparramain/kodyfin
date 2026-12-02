@@ -52,6 +52,15 @@ to its keyboard dialog when one is open and otherwise to the focused control (GU
 which only an edit control takes. So every key of ours is an edit, made readonly here (OK opens
 nothing and sends no click, and reaches onAction); a text from the phone lands in the key with
 the focus, whose click (onClick) hands it over: it is the whole query as the phone holds it.
+
+Suggestions (Netflix's TV search, kodyfin.suggest): a column of up to five under the keys (890). While
+something is typed, completions from the local index alone, worked out in the search's own run (a task
+beside the rows', no request: the day's search pool, read once per window and shared with the AI row):
+the server's titles, then people and genres. With the field empty, the last five searches, kept in the
+plugin's profile only (a search counts once picked here or once the focus enters its results). OK on one
+fills the field and searches it at once, the column staying as it was with the focus on it; on a genre it
+opens the genre's grid. Down from the keys' last row reaches it, Up goes back to the key, Right to the
+results (and Left or Back there come back to it), Left to the rail.
 """
 
 import json
@@ -66,7 +75,7 @@ import xbmcgui
 import xbmcvfs
 
 from kodyfin import (ai, aisearch, fit, genres, jellyfin, menu, pages, people, present, providers, rows, search,
-                     searchservices, serverindex, tmdb)
+                     searchpool, searchservices, serverindex, suggest, tmdb)
 from resources.lib import askai, nolock, onservices  # nolock: what its loops ask of Kodi, with no GUI lock
 from resources.lib.voicekeys import confirm_heard  # the keyboard's voice mode, which Buscar una escena shares
 
@@ -74,6 +83,8 @@ PLUGIN = "plugin.video.kodyfin"
 XML = "script-kodyfin-search.xml"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 INDEX_PATH = PROFILE + serverindex.FILENAME
+POOL_PATH = PROFILE + searchpool.FILENAME  # the day's search pool, made by service.kodyfin
+SEARCHES_PATH = PROFILE + suggest.FILENAME  # the recent searches, never sent anywhere
 PAGES = PROFILE + "pages/"  # the plugin's page cache (router.remember)
 MARKS = PROFILE + "marks"  # kodyfin.marks.FOLDER: the services' marks, made by service.kodyfin
 TICK = 20  # ms run() sleeps between two looks at the window's keys, searches and place
@@ -97,6 +108,7 @@ AI_ROWS = (FOUND_ROW, WHICH_ROW, AI_FIRST, AI_AFTER)
 TITLE_ROWS = (MOVIES, SHOWS, TOP) + AI_ROWS
 RESULT_ROWS = TITLE_ROWS + (PEOPLE,)
 KEYBOARD = KEYS + (MIC,) + SPACE + DELETE + CLEAR
+SUGGESTIONS = 890  # the column under the keys
 READONLY = -1  # Kodi's CGUIEditControl::INPUT_TYPE_READONLY, which xbmcgui does not name
 RAIL_BUSCAR = 9001  # the rail's Buscar (Rail in the skin's Includes.xml), the place on show
 CONTENT = 9900  # the skin's way back from the rail: the key it was reached from (kodyfin.search.barfrom)
@@ -125,6 +137,8 @@ AI_QUOTA, AI_KEY, AI_FAILED, AI_REGION = 30579, 30580, 30581, 30586
 # line while it asks
 QUEVEMOS_HEADING, MORE_IDEAS, MORE_LINE, MORE_ASKING = 31140, 31141, 31142, 31143
 LISTEN = "kodyfin.search.listen"  # Window(Home): Buscar opens listening (Inicio's ¿Qué vemos?)
+# The note beside a person and a genre in the suggestions' column
+SUGGESTION_NOTES = {suggest.PERSON: 31260, suggest.GENRE: 31261}
 AI_REASON = ("inter-regular", 19, 240, 2)  # a reason under a poster (AiIncludes.xml)
 FOUND_PLOT = ("inter-regular", 26, 860, 3)  # the plot beside the title recognised (FoundLayouts)
 ROW_FONT = ("inter-semibold", 32)  # a row's title
@@ -179,6 +193,9 @@ class Finder(object):
         self.services = onservices.Services(api, self.clients)
         self._hidden = None
         self._lock = threading.Lock()
+        # The day's search pool, read once for the suggestions and the AI row alike, and the suggestions' index
+        self._pool = self._index = None
+        self._pool_lock, self._index_lock = threading.Lock(), threading.Lock()
 
     def tasks(self, term, current=onservices.always, shown=None):
         """The rows of a search: films and series, people from three letters on, and with the user's
@@ -211,6 +228,38 @@ class Finder(object):
         finally:
             if index:
                 index.close()
+
+    def search_pool(self):
+        """(the day's kodyfin.searchpool.SearchPool, "") when it serves this server, user and libraries,
+        else (None, why not): read once per window, by whichever needs it first, the suggestions or the AI
+        row (askai.Asker), the other waiting for it."""
+        with self._pool_lock:
+            if self._pool is None:
+                try:
+                    self._pool = searchpool.load(xbmcvfs.translatePath(POOL_PATH), serverindex.fingerprint(self.api),
+                                                 set(self.hidden()))
+                except Exception as error:  # a file that does not read: no pool
+                    self._pool = (None, "unreadable: {!r}".format(error))
+            return self._pool
+
+    def suggestions_index(self):
+        """The suggestions' kodyfin.suggest.Index, made once from the pool (an empty one without it)."""
+        with self._index_lock:
+            if self._index is None:
+                started = time.monotonic()
+                pool, why = self.search_pool()
+                try:
+                    self._index = suggest.Index.from_pool(pool) if pool is not None else suggest.Index()
+                except Exception as error:  # a pool of another layout: no completions, the rows go on
+                    log("suggestions: {!r}".format(error), xbmc.LOGWARNING)
+                    self._index = suggest.Index()
+                log("suggestions: {} titles ready in {:.0f} ms{}".format(
+                    len(self._index), (time.monotonic() - started) * 1000, " (no pool: {})".format(why) if why else ""))
+            return self._index
+
+    def suggestions(self, term):
+        """Buscar's suggestions for term, from the local index alone: nothing goes out (kodyfin.suggest)."""
+        return self.suggestions_index().complete(term)
 
     def close(self):
         if self.clients:
@@ -261,7 +310,7 @@ class SearchWindow(xbmcgui.WindowXML):
         # query the row is for, the request awaiting its answer, the answer on show, why there is none
         self.ai_key = None
         self.ai_texts = ai_texts
-        self.asker = askai.Asker(finder.api, finder.hidden, finder.tmdb_key, finder.services)
+        self.asker = askai.Asker(finder.api, finder.hidden, finder.tmdb_key, finder.services, finder.search_pool)
         self.ask_pacer = aisearch.AskPacer()
         self.ai_term = ""
         self.ai_waiting = None
@@ -271,6 +320,14 @@ class SearchWindow(xbmcgui.WindowXML):
         self.ai_pending = False  # a request awaits its answer: "Sin resultados" waits too
         self.ai_row_title = ""
         self.strings = {}
+        # The suggestions: the recent searches (newest first), what the column shows ((kind, [(text, kind,
+        # grid)]), None before the first), the plain text last remembered, whether the column stays as it is
+        # for the search under way (a suggestion picked), and whether the index is on its way
+        self.recent = []
+        self.suggested = None
+        self.remembered = ""
+        self.keep_column = False
+        self.index_asked = False
 
     # ----- Kodi's callbacks -----------------------------------------------------------------
 
@@ -342,13 +399,22 @@ class SearchWindow(xbmcgui.WindowXML):
 
     def onFocus(self, control_id):
         """The key the keyboard left, which the rows' Left and the rail's Right go back to (the
-        skin's kodyfin.search.key): Kodi runs no <onfocus> of an edit control."""
+        skin's kodyfin.search.key): Kodi runs no <onfocus> of an edit control. And where the results
+        were entered from, the keys or the suggestions (kodyfin.search.from, which the rows' Left reads),
+        and a search whose results the focus enters counts as one made (the recent searches)."""
         if control_id in KEYBOARD:
             self.set("key", str(control_id))
+            self.change("from", "")
+        elif control_id == SUGGESTIONS:
+            self.change("from", str(SUGGESTIONS))
+        elif control_id in RESULT_ROWS:
+            self.remember(self.query.term())
 
     def onClick(self, control_id):
         if control_id in KEYBOARD:  # only a text from the phone makes a key click
             self.phone(control_id)
+        elif control_id == SUGGESTIONS:
+            self.pick()
         elif control_id in TITLE_ROWS:
             self.open_title(control_id)
         elif control_id == PEOPLE:
@@ -378,6 +444,7 @@ class SearchWindow(xbmcgui.WindowXML):
             self.show_query()
             self.set("digits", "")
             term = self.query.term()
+            self.text_changed()
             self.pacer.typed(term, time.monotonic())
             if not term:
                 self.suggest()
@@ -401,10 +468,19 @@ class SearchWindow(xbmcgui.WindowXML):
             return
         self.show_query()
         term = self.query.term()
+        self.text_changed()
         self.pacer.typed(term, time.monotonic())
         if not term:
             self.suggest()
         self.ai_changed(aisearch.SETTLE)
+
+    def text_changed(self):
+        """Typed, said or sent from a phone: the column follows the text again, and its index starts being
+        read in a thread with the first letter, so the search the pacer sends finds it ready."""
+        self.keep_column = False
+        if not self.index_asked:
+            self.index_asked = True
+            threading.Thread(target=self.finder.suggestions_index, name="kodyfin-suggest", daemon=True).start()
 
     def show_query(self):
         """The query in its field: one line of Inter SemiBold 56 while it fits, else two smaller lines
@@ -468,6 +544,7 @@ class SearchWindow(xbmcgui.WindowXML):
             if self.query.replace(heard):
                 self.show_query()
                 self.set("digits", "")
+                self.text_changed()
             self.pacer.typed(self.query.term(), time.monotonic(), at_once=True)
             if not self.query.term():
                 self.suggest()
@@ -496,9 +573,12 @@ class SearchWindow(xbmcgui.WindowXML):
 
     def send(self, sent):
         # What the search's threads may read of the window: the pacer, never the window itself
-        pacer, generation = self.pacer, sent.generation
+        pacer, generation, finder, term = self.pacer, sent.generation, self.finder, sent.term
         self.titles_shown = threading.Event()
-        self.run = search.Run(sent, self.finder.tasks(sent.term, lambda: pacer.current(generation), self.titles_shown))
+        tasks = finder.tasks(term, lambda: pacer.current(generation), self.titles_shown)
+        if not self.keep_column:  # the suggestions, beside the rows: the local index alone
+            tasks["suggest"] = lambda: finder.suggestions(term)
+        self.run = search.Run(sent, tasks)
         self.got = {}
         self.extra = {}
         self.sent_at = time.monotonic()
@@ -516,6 +596,9 @@ class SearchWindow(xbmcgui.WindowXML):
                 log("{}: {}".format(name, error), xbmc.LOGWARNING)
             self.got[name] = value or []
             log("{} in {:.0f} ms".format(name, (time.monotonic() - self.sent_at) * 1000), xbmc.LOGDEBUG)
+        if "suggest" in self.got and not self.got.get("_suggest"):
+            self.got["_suggest"] = True
+            self.show_suggestions(self.got["suggest"])
         if "movies" in self.got and "shows" in self.got and not self.got.get("_titles"):
             self.got["_titles"] = True
             self.fill(TOP, [])
@@ -590,10 +673,16 @@ class SearchWindow(xbmcgui.WindowXML):
             control.selectItem(position)
 
     def keep_focus(self):
-        """A row that lost its titles cannot keep the focus: the keyboard takes it."""
+        """A row, or the suggestions, that lost what they showed cannot keep the focus: the keyboard takes it."""
         focus = self.focus()
-        if focus in RESULT_ROWS and not self.getControl(focus).size():
+        if (focus in RESULT_ROWS or focus == SUGGESTIONS) and not self.getControl(focus).size():
             self.setFocusId(self.last_key())
+
+    def way_back(self):
+        """Where Back on a row goes: the suggestion the results were entered from, else the key."""
+        if self.props.get("from") == str(SUGGESTIONS) and self.getControl(SUGGESTIONS).size():
+            return SUGGESTIONS
+        return self.last_key()
 
     def show_none(self):
         """'Sin resultados para «…»' once the library found nothing and no AI row shows or may come (a
@@ -613,6 +702,11 @@ class SearchWindow(xbmcgui.WindowXML):
         else:
             self.clearProperty("kodyfin.search." + key)
 
+    def change(self, key, value):
+        """set(), only when the value is another: each property set takes Kodi's GUI lock."""
+        if self.props.get(key, "") != (value or ""):
+            self.set(key, value)
+
     def fill(self, list_id, items):
         control = self.getControl(list_id)
         control.reset()
@@ -630,7 +724,7 @@ class SearchWindow(xbmcgui.WindowXML):
         threading.Thread(target=self.finder.services.load, name="kodyfin-services", daemon=True).start()
         self.extra, self.notes = {}, {}
         for key in ("query", "longquery", "count", "busy", "none", "digits", "barfrom", "key", "column", "note810",
-                    "note820"):
+                    "note820", "from"):
             self.set(key, "")
         self.set("aiok", "true" if self.ai_key else "")
         for list_id in (MOVIES, SHOWS, PEOPLE):
@@ -640,12 +734,16 @@ class SearchWindow(xbmcgui.WindowXML):
         self.ai_waiting = None
         self.ai_pending = False
         self.clear_ai()
+        # The recent searches as Ajustes may have left them (Borrar búsquedas recientes)
+        self.recent = suggest.read(xbmcvfs.translatePath(SEARCHES_PATH))
+        self.remembered, self.keep_column = "", False
         self.suggest()
+        self.getControl(SUGGESTIONS).selectItem(0)
         self.setFocusId(FIRST_KEY)
 
     def suggest(self):
         """Nothing typed: the results go and this week's Top 10 shows, with no request (what
-        Inicio's Top 10 row last listed, kept by the plugin)."""
+        Inicio's Top 10 row last listed, kept by the plugin), and the recent searches under the keys."""
         self.run = None
         self.empty = None
         self.strong = False
@@ -657,7 +755,63 @@ class SearchWindow(xbmcgui.WindowXML):
         cached = read_json(PAGES + "top10.json") or {}
         badged = set(cached.get("4k") or ())
         self.fill(TOP, [self.poster(item, item.get("Id") in badged) for item in cached.get("items") or []])
+        self.show_suggestions(suggest.recent(self.recent))
         self.keep_focus()
+
+    def show_suggestions(self, found):
+        """The column under the keys ([kodyfin.suggest.Suggestion]): filled only when it changes, as a list
+        filled again draws its focused line anew. kodyfin.search.suggestkind says what it holds (recent: the
+        recent searches, under their heading), set after the items, so they come in together."""
+        kind = suggest.RECENT if found and all(one.kind == suggest.RECENT for one in found) else "typed" if found else ""
+        shown = (kind, [tuple(one) for one in found])
+        if shown == self.suggested:
+            return
+        self.suggested = shown
+        items = []
+        for one in found:
+            entry = xbmcgui.ListItem(one.text, offscreen=True)
+            entry.setProperties({"kind": one.kind, "grid": one.grid, "note": self.suggestion_note(one.kind)})
+            items.append(entry)
+        self.fill(SUGGESTIONS, items)
+        self.change("suggestkind", kind)
+        self.keep_focus()
+
+    def suggestion_note(self, kind):
+        """The note beside a person or a genre ("Persona", "Género"), "" beside the rest."""
+        return self.string(SUGGESTION_NOTES[kind]) if kind in SUGGESTION_NOTES else ""
+
+    def pick(self):
+        """OK on a suggestion: its text in the field, searched at once, the column staying as it is with the
+        focus on it (another may be tried at once); a genre opens its grid instead. Counts as a search made."""
+        item = self.getControl(SUGGESTIONS).getSelectedItem()
+        if item is None or not item.getLabel():
+            return
+        kind = item.getProperty("kind")
+        log("suggestion picked: {}".format(kind))  # never its text
+        if kind == suggest.GENRE:
+            self.open_genre(item.getLabel(), item.getProperty("grid"))
+            return
+        text = item.getLabel()
+        self.remember(text)
+        if self.query.replace(text):
+            self.show_query()
+            self.set("digits", "")
+        self.keep_column = True  # until the next key: the search goes out without its own suggestions
+        self.pacer.typed(self.query.term(), time.monotonic(), at_once=True)
+        self.ai_changed(aisearch.SPOKEN)
+
+    def remember(self, text):
+        """A search made (a suggestion picked, or its results entered) goes first among the recent ones: in
+        the plugin's profile only, never sent anywhere. Written once per search, not at every move."""
+        plain = ai.plain(text)
+        if not plain or plain == self.remembered:
+            return
+        self.remembered = plain
+        self.recent = suggest.remember(self.recent, text)
+        try:
+            suggest.write(xbmcvfs.translatePath(SEARCHES_PATH), self.recent)
+        except OSError as error:
+            log("recent searches not kept: {}".format(type(error).__name__), xbmc.LOGWARNING)
 
     def poster(self, item, is4k, reason=None, found=False):
         card = present.card(item, self.texts, self.image_url)
@@ -984,6 +1138,14 @@ class SearchWindow(xbmcgui.WindowXML):
              "title": item.getLabel(), "year": item.getProperty("year"), "poster": item.getProperty("posterpath")}))
         xbmc.executebuiltin("RunPlugin({})".format(address))
 
+    @staticmethod
+    def open_genre(name, grid):
+        """A genre's suggestion: its grid in the video window (the plugin's ?page=genre, as Explorar por
+        género's tiles open it), of the kind it has more titles of; Back comes here."""
+        address = "plugin://{}/?{}".format(PLUGIN, urllib.parse.urlencode(
+            {"page": "genre", "name": name, "kind": grid if grid in ("movies", "shows") else "movies", "t": unique()}))
+        xbmc.executebuiltin("ActivateWindow(Videos,{},return)".format(address))
+
     def open_person(self):
         item = self.getControl(PEOPLE).getSelectedItem()
         if item is None or not item.getProperty("tmdb"):
@@ -995,12 +1157,16 @@ class SearchWindow(xbmcgui.WindowXML):
         xbmc.executebuiltin("ActivateWindow(Videos,{},return)".format(address))
 
     def back(self, focus):
-        """Back, as on Netflix: a row goes to the keyboard (at its first title again), the
+        """Back, as on Netflix: a row goes to the keyboard (at its first title again), or to the
+        suggestion it was entered from, the suggestions to the keyboard (at their first again), the
         keyboard to the rail on Buscar (Right or Back there come back to the same key, the skin's
         9900 reading kodyfin.search.barfrom), and the rail back to that key: Buscar is left from the
         rail, for another place."""
         if focus in RESULT_ROWS:
             self.getControl(focus).selectItem(0)
+            self.setFocusId(self.way_back())
+        elif focus == SUGGESTIONS:
+            self.getControl(SUGGESTIONS).selectItem(0)
             self.setFocusId(self.last_key())
         elif focus in KEYBOARD:
             self.set("barfrom", str(focus))
