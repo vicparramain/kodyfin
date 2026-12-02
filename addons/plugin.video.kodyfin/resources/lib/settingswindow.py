@@ -33,8 +33,8 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import (ai, apps, jellyfin, lockfree, palette, preferences, providers, rows, tmdb, tracks, trakt, weather,
-                     wizard)
+from kodyfin import (ai, apps, jellyfin, livetv, lockfree, palette, preferences, providers, rows, tmdb, tracks, trakt,
+                     weather, wizard)
 from resources.lib import appsrow, traktlogin
 from resources.lib import nolock  # what the window's loops ask of Kodi, with no GUI lock
 
@@ -60,7 +60,15 @@ SECTIONS = 100
 OPENING = 99  # the hidden button that takes the window's first focus, before onInit fills the sections
 RAIL_AJUSTES = 9005  # the rail's Ajustes (Rail in the skin's Includes.xml), the place on show
 RAIL = (9001, 9002, 9003, 9005)  # the rail's icons
-PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240, "services": 250, "apps": 2601, "games": 270}
+PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240, "services": 250, "apps": 2601, "games": 270,
+         "live": 280}
+# En directo (spec: En directo; kodyfin.livetv): Pluto TV's and Samsung TV Plus' switches (both off takes En
+# directo from the rail and Inicio: the skin's kodyfin.nolive), and a switch per category (the plugin's
+# live_hidden holds those off); the service hears of each change and Inicio's row lists again
+LIVE_PLUTO, LIVE_SAMSUNG = 2801, 2802
+LIVE_CATEGORIES = dict(zip(range(2810, 2810 + len(livetv.CATEGORIES)), livetv.CATEGORIES))
+LIVE_NAMES = dict(zip(livetv.CATEGORIES, range(30860, 30860 + len(livetv.CATEGORIES))))  # the plugin's strings
+NO_LIVE = "kodyfin.nolive"
 # Juegos (board 145): Enviar juegos desde el ordenador opens the dialog with the TV's address and code
 # (the skin's Custom_1135_SendGames.xml; service.kodyfin's sendgamesservice.py); Conectar un mando the pad's
 # dialog (Custom_1136_Pad.xml) and Configurar botones Kodi's own (DialogGameControllers.xml); Guardar al salir
@@ -96,7 +104,7 @@ WIZARD_DONE, WIZARD_UNFINISHED = 30520, 30521
 TRAKT_ACCOUNT, TRAKT_HISTORY, TRAKT_DISCONNECT, TRAKT_APP = 2115, 2116, 2117, 2118
 # The carousel (¿No sabes qué ver? before it) came late, so its switch has the next free id, first in
 # the pane as on Inicio; Filas temáticas, after Elegidas para ti's, came later still (2215)
-ROW_SWITCHES = dict(zip((2213, 2201, 2214, 2215) + tuple(range(2202, 2210)), preferences.ROWS))
+ROW_SWITCHES = dict(zip((2213, 2201, 2214, 2215) + tuple(range(2202, 2210)) + (2216,), preferences.ROWS))
 # Gemini (mockups 100 to 104; kodyfin.ai): the key, as TMDb's, and the AI's switch (ai_on), shown with a key
 GEMINI_KEY, AI_SWITCH = 2120, 2121
 GEMINI_HEADING, GEMINI_SAVED, GEMINI_REFUSED, GEMINI_UNCHECKED = 30571, 30575, 30576, 30577
@@ -130,6 +138,7 @@ RENT_BUY = 2520
 # The sections: (id, label string, icon in media/settings/section-*.png)
 SECTION_ROWS = (("accounts", 31294, "account"), ("playback", 31295, "play"), ("home", 10000, "home"),
                 ("services", 31953, "services"), ("apps", 31431, "apps"), ("games", 31870, "games"),
+                ("live", 31930, "live"),
                 ("display", 31296, "screen"), ("kodi", 31281, "kodi"), ("android", 31450, "android"),
                 ("about", 31297, "about"))
 # Sections that leave Kodyfin for other screens: their arrow (Ajustes de Kodi, Ajustes de Android)
@@ -532,6 +541,14 @@ class SettingsWindow(xbmcgui.WindowXML):
             reload_continue()
         elif control_id == APP_HOLDER:
             self.drop_moving(keep=True)
+        elif control_id in (LIVE_PLUTO, LIVE_SAMSUNG):
+            self.flip("live_pluto" if control_id == LIVE_PLUTO else "live_samsung")
+            self.live_changed()
+        elif control_id in LIVE_CATEGORIES:
+            hidden = livetv.hidden_categories(self.addon.getSetting("live_hidden"))
+            hidden ^= {LIVE_CATEGORIES[control_id]}
+            self.addon.setSetting("live_hidden", ",".join(sorted(hidden)))
+            self.live_changed()
         elif control_id == SEND_GAMES:
             xbmc.executebuiltin("ActivateWindow({})".format(SEND_GAMES_DIALOG))  # over Ajustes, back to it
         elif control_id == PAD_ROW:
@@ -695,7 +712,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         less = addon.getSettingBool("less_motion")
         mirrored = {preferences.HIDE_ROW + row: not shown for row, shown in rows_shown.items()}
         mirrored["kodyfin.lessmotion"] = less
-        asked = [has_setting(name) for name in mirrored] + [NO_CLOCK, HAS_SETUP]
+        asked = [has_setting(name) for name in mirrored] + [NO_CLOCK, HAS_SETUP, has_setting(NO_LIVE)]
         held = dict(zip(asked, nolock.each(*asked)))
         signed_in = bool(addon.getSetting("token") and addon.getSetting("user_id"))
         self.set("signedin", "true" if signed_in else "")
@@ -753,6 +770,26 @@ class SettingsWindow(xbmcgui.WindowXML):
 
         self.show_services(addon)
         self.show_games(addon)
+        self.show_live(addon, held)
+
+    def show_live(self, addon, held):
+        """En directo: the services' switches and each category's, and the rail's place while a service is on."""
+        string = addon.getLocalizedString
+        pluto, samsung = addon.getSettingBool("live_pluto"), addon.getSettingBool("live_samsung")
+        self.set("livepluto", "true" if pluto else "")
+        self.set("livesamsung", "true" if samsung else "")
+        hidden = livetv.hidden_categories(addon.getSetting("live_hidden"))
+        for category in livetv.CATEGORIES:
+            self.set("livename." + category, string(LIVE_NAMES[category]))
+            self.set("row.livecat." + category, "" if category in hidden else "true")
+        if held.get(has_setting(NO_LIVE)) != (not pluto and not samsung):
+            skin_bool(NO_LIVE, not pluto and not samsung)
+
+    def live_changed(self):
+        """The service hears of it (its guide for a service switched on, Inicio's row told), the page's and
+        Inicio's rows list again."""
+        xbmc.executebuiltin("NotifyAll(service.kodyfin,live)")
+        HOME.setProperty("kodyfin.live.v", "{:x}".format(int(time.time())))
 
     def show_games(self, addon):
         """Juegos: the pad (service.kodyfin's kodyfin.pad, lock-free), Kodi's game settings, the space taken
