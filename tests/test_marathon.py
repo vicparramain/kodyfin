@@ -172,3 +172,21 @@ def test_day_words_are_following_s():
     assert following.day_words(TODAY + datetime.timedelta(days=1), TODAY, words) == "mañana"
     assert following.day_words(datetime.date(2026, 12, 4), TODAY, words) == "el viernes 4"
     assert following.day_words(datetime.date(2027, 1, 2), TODAY, words) == "el 2 de enero de 2027"
+
+
+def test_the_button_s_two_labels_pad_to_one_width():
+    """Plan de maratón and Tu maratón take one width (kodyfin.pages pads the shorter), so the buttons after it
+    never move as a plan starts or ends: with whole spaces alone (6 px), as a padding with thin and hair
+    spaces (Maratón en marcha, Maratón activo) left the row a pixel off on the PC."""
+    import re
+    from pathlib import Path
+
+    from kodyfin import pages
+    po = (Path(__file__).resolve().parent.parent / "addons" / "plugin.video.kodyfin" / "resources" / "language"
+          / "resource.language.es_es" / "strings.po").read_text(encoding="utf-8")
+    off, on = (re.search(r'msgctxt "#{}"\s+msgid "[^"]*"\s+msgstr "([^"]*)"'.format(number), po).group(1)
+               for number in (31160, 31161))
+    assert (off, on) == ("Plan de maratón", "Tu maratón")
+    assert pages._drawn(pages.button_text(off, "", (on,))) == pages._drawn(pages.button_text(on, "", (off,)))
+    thin_or_hair = {"\u2009", "\u200a"}
+    assert not set(pages.button_text(on, "", (off,)) + pages.button_text(off, "", (on,))) & thin_or_hair

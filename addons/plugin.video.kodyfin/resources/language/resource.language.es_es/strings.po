@@ -1495,8 +1495,8 @@ msgid "Marathon plan"
 msgstr "Plan de maratón"
 
 msgctxt "#31161"
-msgid "Marathon on"
-msgstr "Maratón en marcha"
+msgid "Your marathon"
+msgstr "Tu maratón"
 
 msgctxt "#31162"
 msgid "Season {season} premiere, {when}"

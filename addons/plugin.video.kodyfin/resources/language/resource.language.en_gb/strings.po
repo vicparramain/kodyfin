@@ -1503,7 +1503,7 @@ msgid "Marathon plan"
 msgstr ""
 
 msgctxt "#31161"
-msgid "Marathon on"
+msgid "Your marathon"
 msgstr ""
 
 msgctxt "#31162"
