@@ -79,9 +79,9 @@ def kodi(tmp_path, monkeypatch):
             return lambda *args: None
 
     class ListItem(object):
-        def __init__(self, label="", offscreen=False):
+        def __init__(self, label="", label2="", offscreen=False):
             assert offscreen, "the plugin never takes the GUI lock"
-            self.title = label
+            self.title, self.art, self.props = label, {}, {}
 
         def setPath(self, path):
             self.path = path
@@ -112,7 +112,8 @@ def kodi(tmp_path, monkeypatch):
             return strings.get(number, "")
 
     strings = spanish()
-    module("xbmc", LOGINFO=1, LOGWARNING=2, log=lambda message, level=1: None, Player=Player, sleep=lambda ms: None,
+    module("xbmc", LOGDEBUG=0, LOGINFO=1, LOGWARNING=2, log=lambda message, level=1: None, Player=Player,
+           sleep=lambda ms: None, getLanguage=lambda form=0, region=False: "es", ISO_639_1=1,
            executebuiltin=lambda command, wait=False: fake.builtins.append(command),
            getInfoLabel=lambda label: fake.labels.get(label, ""))
     class Dialog(object):
@@ -133,12 +134,17 @@ def kodi(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, "resources", types.ModuleType("resources"))
     monkeypatch.setitem(sys.modules, "resources.lib", lib)
     monkeypatch.setitem(sys.modules, "resources.lib.nolock", nolock)
+    # The kept listings (kodyfin.pagecache) through the plugin's own fastpage, on the stand-ins
+    fast_spec = importlib.util.spec_from_file_location("resources.lib.fastpage", MODULE.parent / "fastpage.py")
+    lib.fastpage = importlib.util.module_from_spec(fast_spec)
+    monkeypatch.setitem(sys.modules, "resources.lib.fastpage", lib.fastpage)
     module("xbmcaddon", Addon=Addon)
     module("xbmcplugin", SORT_METHOD_NONE=0, setPluginCategory=lambda handle, title: None,
            addSortMethod=lambda handle, method: None, endOfDirectory=lambda handle, **kwargs: None,
            setProperty=lambda handle, key, value: fake.properties.__setitem__(key, value),
            addDirectoryItems=lambda handle, items: fake.listed.extend(items))
     module("xbmcvfs", translatePath=fake.path)
+    fast_spec.loader.exec_module(lib.fastpage)
     spec = importlib.util.spec_from_file_location("gamespage_under_test", MODULE)
     fake.module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(fake.module)
