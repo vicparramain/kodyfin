@@ -424,6 +424,8 @@ GRID = ("builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=libra
         "until:String.IsEqual(Container.Property(kodyfin.page),library)@20000; still:1500")
 MYLIST = ("builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=mylist&t={t},return); "
           "until:String.IsEqual(Container.Property(kodyfin.page),mylist)@20000; still:1500")
+GAMES = ("builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=games&t={t},return); "
+         "until:String.IsEqual(Container.Property(kodyfin.page),games)@20000; still:1500")
 SEARCH = ("builtin:RunScript(plugin.video.kodyfin,search); until:Window.IsActive(script-kodyfin-search.xml)@20000; "
           "still:1500")
 SETTINGS = ("builtin:RunScript(plugin.video.kodyfin,settings); "
@@ -665,6 +667,14 @@ def scenarios():
                     "mark:back; action:back; still:1200", setup=HOME),
         "mylist-down": s("Down Mi lista from Películas to Series and back up", updown(1),
                          setup=HOME + "; " + MYLIST),
+        # Juegos (docs/retro.md: the hero, Seguir jugando, Favoritos and a row per system, GamesIncludes.xml):
+        # the rows rise under the hero and fall back, the hero following the game in focus
+        "games": s("Juegos from Inicio, and Back", "mark:open; " + GAMES + "; mark:back; action:back; still:1200",
+                   setup=HOME),
+        "games-down": s("Down Juegos' rows (two) and back up", updown(2), setup=HOME + "; " + GAMES),
+        "games-right": s("Right along Juegos' first row and back (the hero follows)",
+                         "mark:right; key:right; still:700; key:right; still:700; mark:left; key:left; still:700; "
+                         "key:left; still:700", setup=HOME + "; " + GAMES),
         # Mi lista's first poster as the page comes, its focus ring and zoom (zoom.png), by each way it opens.
         # The video window keeps its rows' titles from the last opening until a new one's come; FRESH empties
         # them first, as Kodi's start does

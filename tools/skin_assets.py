@@ -4051,6 +4051,8 @@ def build_games_xml():
           <aspectratio scalediffuse="false">scale</aspectratio>
           <fadetime>200</fadetime>
           <visible>$EXP[GamesHeroWide] + $EXP[GamesHeroShape{S}]</visible>
+          <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+          <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
         </control>
 '''.format(left=1824 - width, w=width, s=shape, S=shape.capitalize()))
     lines.append('''      </control>
