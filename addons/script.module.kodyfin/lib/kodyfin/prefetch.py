@@ -82,7 +82,7 @@ def mylist_path():
 # nothing to make ahead. A place to come (Anime, Documentales, En directo) adds its icon and its page here.
 PLACE_PAGES = {"mylist": (MYLIST_ICON, "page=mylist"), "movies": ("9006", "page=library&kind=movies"),
                "shows": ("9007", "page=library&kind=shows"), "anime": ("9011", "page=library&kind=anime"),
-               "docs": ("9012", "page=library&kind=docs")}
+               "docs": ("9012", "page=library&kind=docs"), "games": ("9004", "page=games")}
 GRID_PLACES = ("movies", "shows", "anime", "docs")  # kept under their stable key, made ahead when Kodi is idle
 IDLE_FOR = 20  # s with no key before a grid place no longer kept is made in the background
 # s the focus stays on a rail icon before its place is made ahead: passing icons on the way to another place

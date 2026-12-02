@@ -66,7 +66,7 @@ REFRESHED = {("page", "item"), ("page", "person"), ("page", "mylist")}
 # A grid's (a library's, a genre's, the rail's merged ones): named without OPENING, kept as long as a page
 # (MAX_AGE), never made again in the background on a reopening; what changes it ends it (MARKED, EPOCH, the
 # library choice in the settings' stamp)
-GRIDS = {("page", "library"), ("page", "genre")}
+GRIDS = {("page", "library"), ("page", "genre"), ("page", "games"), ("row", "games")}
 OPENING = ("t", "u", "w")
 # Per opening, never kept: what fastpage.opening sets from the query
 VOLATILE = ("t", "w", "from", "ci", "player")
