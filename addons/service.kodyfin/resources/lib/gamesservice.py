@@ -86,6 +86,16 @@ def installed(core):
     return os.path.isdir(xbmcvfs.translatePath("special://home/addons/" + core))
 
 
+def juegos_changed():
+    """Juegos lists again where it is on show; else it is made again in the background and kept
+    (gamespage.prefetch), so its next opening lists at once."""
+    if juegos_on_show():
+        xbmc.executebuiltin("Container.Refresh")
+    else:
+        from kodyfin import prefetch
+        xbmc.executebuiltin("RunPlugin({})".format(prefetch.place_path("games", background=True)))
+
+
 def juegos_on_show():
     """Whether Juegos is the page on show (its plugin path in the video window), read without the lock."""
     return "page=games" in xbmc.getInfoLabel("Container.FolderPath") and each(ON_SHOW)[0]
@@ -264,8 +274,8 @@ class Games(object):
         if report.waiting:
             self.again_at = time.monotonic() + AGAIN
         self.tell(moved, failed, report)
-        if changed and juegos_on_show():
-            xbmc.executebuiltin("Container.Refresh")
+        if changed:
+            juegos_changed()
         if asked and self.index and juegos_on_show():
             self.install_cores(monitor)
 
@@ -279,8 +289,7 @@ class Games(object):
         self.game_on = game_on
         if self.game_ended and time.monotonic() - self.game_ended >= REFRESH_AFTER_GAME:
             self.game_ended = None
-            if juegos_on_show():
-                xbmc.executebuiltin("Container.Refresh")
+            juegos_changed()
 
     def watch_pad(self, shows):
         """Home's kodyfin.pad: the first pad connected, read lock-free (kodyfin.pads)."""
@@ -321,9 +330,8 @@ class Games(object):
             return True
         if self.covers_new:  # the batch is in: Juegos shows it, should it be on show
             self.covers_new = False
-            if juegos_on_show():
-                log("pictures in: Juegos lists again")
-                xbmc.executebuiltin("Container.Refresh")
+            log("pictures in: Juegos lists again")
+            juegos_changed()
         return False
 
     def covers(self, monitor):
