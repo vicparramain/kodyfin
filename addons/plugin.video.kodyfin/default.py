@@ -26,15 +26,11 @@ def on_service_card():
 
 
 if sys.argv[1:2] == ["search"]:
-    # Buscar: RunScript(plugin.video.kodyfin,search) from the top bar (resources/lib/searchwindow.py)
+    # Buscar: RunScript(plugin.video.kodyfin,search) from the rail, and RunScript(plugin.video.kodyfin,search,listen)
+    # from Inicio's ¿Qué vemos?, listening at once (resources/lib/searchwindow.py)
     from resources.lib import searchwindow
 
-    searchwindow.run()
-elif sys.argv[1:2] == ["quevemos"]:
-    # ¿Qué vemos?: RunScript(plugin.video.kodyfin,quevemos) from Inicio (resources/lib/quevemos.py)
-    from resources.lib import quevemos
-
-    quevemos.run()
+    searchwindow.run(listen=sys.argv[2:3] == ["listen"])
 elif sys.argv[1:2] == ["sleeptimer"]:
     # The player's Temporizador: RunScript(plugin.video.kodyfin,sleeptimer) from the OSD
     # (resources/lib/sleepmenu.py)
