@@ -312,9 +312,9 @@
       </control>
       <control type="image">
         <left>0</left>
-        <top>560</top>
+        <top>300</top>
         <width>1920</width>
-        <height>340</height>
+        <height>600</height>
         <texture colordiffuse="ground">scrims/carousel-bottom.png</texture>
       </control>
     </control>
