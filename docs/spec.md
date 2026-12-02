@@ -434,9 +434,21 @@ JellyCon plays, streams and reports progress, and its code stays untouched. We c
 
 The pin, checked on the PC (Kodi 22 RC2, 1 December 2026, a throwaway profile, the real one set aside and put back): with repository.kodyfin (built from the branch, its index served locally, the JellyCon dir over Jellyfin's server) and Jellyfin's own repository both on, Kodi offered JellyCon 1.1.0+py3; the wizard's code turned Jellyfin's repository off and installed 1.0.2+py3 in 23 s, its six modules from Kodi's official repository, JellyCon's origin repository.kodyfin and no update rule (the profile's Addons33.db). Jellyfin's repository on again and the repositories refreshed, with Kodi installing updates by itself, JellyCon stayed at 1.0.2+py3 and Kodi counted no update (System.AddonUpdateCount 0). The jellycon-held preview shows the line whole in Kodyfin's skin.
 
-## Live TV: dropped
+## En directo
 
-Dropped on 29 November 2026: the household never watches live TV. The plan to bring Samsung TV Plus and Pluto TV through SlyGuy's add-ons, IPTV Merge and IPTV Simple, its feasibility study and mockups 12 and 18 to 24 stay in git history (commit 67bf219) should it ever come back.
+Back on 2 December 2026, the user's choice ("la TV en directo de Pluto y Samsung pero dentro de Kodyfin, para aprovechar lo bonito que es"), and inside Kodyfin this time: no PVR, no IPTV Simple, no SlyGuy add-on (the dropped plan of 29 November, commit 67bf219). Only the free channels of Pluto TV and Samsung TV Plus: no account, no DRM, nothing written anywhere.
+
+- **Sources** (kodyfin.livetv; tools/check_server.py's section 8 probes them live, as neither publishes an API document):
+  - *Pluto TV*, its own endpoints: boot.pluto.tv's start gives an anonymous session (about eight hours; Kodyfin uses a token six), the channels service its channels, categories and timelines (each programme with its pictures), and a channel plays from Pluto's stitcher with the token alone in its address (HLS, plain AES-128 segments). Its boot and channels service refuse a user agent naming Kodi (403): Kodyfin's is "kodyfin". Boot answers with the network's city and rough coordinates: never kept nor logged.
+  - *Samsung TV Plus* publishes no open interface: its channels and guide come from i.mjh.nz, the public data SlyGuy's Samsung TV Plus add-on reads, and a channel plays through that add-on's redirect (jmp2.uk), which the plugin follows before Kodi opens the stream. The 13 channels that need Widevine are left out.
+  - Spain, December 2026: Pluto 158 channels, Samsung 192 (179 without DRM); a channel both carry shows once, Pluto's (its guide has pictures), unless Pluto is switched off. Pluto picks the country by the network's address (the PC's network reads as Great Britain's: 182 channels there).
+- **The guide** (service.kodyfin's liveservice.py): channels daily, timelines every two hours or once they run short, one request at a time by the background work's rules, kept in the service's profile (live.json: from the programme on now to four hours ahead, plots only for what will be on before the next refresh; about 0.9 MB for 361 channels). Opening En directo or a change in Ajustes asks at once (NotifyAll(service.kodyfin,live)).
+- **The rail** has En directo (a broadcast's waves, Lucide's radio: Series has the screen) after Juegos, unless Ajustes turned both services off (the skin's kodyfin.nolive). Its page (?page=live, LiveIncludes.xml written by tools/skin_assets.py live): a hero for the channel in focus (its logo, EN DIRECTO and the row's category, the programme's name in the display font, its channel, times and what is left, what comes next, its plot, its picture behind), then a row per category (Noticias, Cine, Series, Crimen y misterio, Comedia, Entretenimiento, Realities, Infantil, Anime, Deportes, Documentales, Estilo de vida, Música, Más canales), each card Seguir viendo's: the programme's picture, the channel's logo, its progress, "Canal · Quedan 12 min".
+- **Playing**: OK plays the channel full screen (?action=playlive), with inputstream.adaptive where Kodi has it (Pluto's ads are periods of their own; the end of a live playlist is no end), else Kodi's own HLS. Home's kodyfin.live.* name the channel; the service clears them once anything else plays, or nothing.
+- **The player over a channel** (VideoOSD.xml's live branch, LiveOsd): Up or Down opens the strip of channels on the left, the one playing in focus and the two before it above (a wrapping list of the row it was started from, Inicio's from every row); Up and Down walk it, and the channel in focus starts a second after the last key (Timers.xml's livezap), or at once with OK. The top band and a panel beside the strip say what is on the channel in focus now, how long is left and what comes next. No pause screen over a channel.
+- **Inicio** has En directo after Seguir viendo (5030): the channels watched last, then one of each category, what is on them now. It lists from the service's file and lists again when one of its programmes changes (kodyfin.live.v); Ajustes › Inicio hides it.
+- **Ajustes › En directo**: Pluto TV and Samsung TV Plus, each a switch, and a switch per category (the plugin's live_pluto, live_samsung, live_hidden).
+- **Checked on the PC** (Kodi 22 RC2, 2 December 2026): the page, Inicio's row, a Pluto channel playing through inputstream.adaptive, the strip opening on it and Down changing channel a second later. One Pluto channel stopped after 12 s at an ad break (inputstream.adaptive read an empty child playlist): to watch on the TV. **On the TV, still to do**: playback of both services' channels (Samsung's through its redirect), the strip and channel change with the remote, the guide's refresh time and the page's rows' load time on the Streamer.
 
 ## Playback service
 
@@ -931,7 +943,7 @@ Each milestone ends with something running on the TV, compared with its mockup w
 11. **Distribution.** The repository on GitHub Pages with its two sources, and the setup wizard (built 29 November 2026, mockups 88 to 92: Setup wizard). The repository itself comes earlier, with the CI of milestone 2.
 12. ~~**Touch skin.**~~ Dropped on 30 November 2026: the phone uses Jellyfin's official app (Touch skin: dropped).
 
-Live TV was milestone 6 until the user dropped it (see Live TV: dropped).
+Live TV was milestone 6 until the user dropped it; it came back inside Kodyfin on 2 December 2026 (En directo).
 
 ## Open decisions
 
