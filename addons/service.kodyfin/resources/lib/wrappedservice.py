@@ -31,6 +31,10 @@ PLUGIN = "plugin.video.kodyfin"
 PATH = "special://profile/addon_data/{}/{}".format(PLUGIN, wrapped.FILENAME)
 INDEX = "special://profile/addon_data/{}/{}".format(PLUGIN, serverindex.FILENAME)
 LOG = "special://profile/addon_data/service.kodyfin/" + playlog.FILENAME
+SAVINGS = "special://profile/addon_data/service.kodyfin/" + playlog.SAVINGS
+DISCOVERY = "special://profile/addon_data/{}/discovery.json".format(PLUGIN)  # kodyfin.discovery.FILENAME
+FOLLOWING = "special://profile/addon_data/{}/following.json".format(PLUGIN)  # kodyfin.following.FILENAME
+SUGGESTED = 3  # Si te gustó's titles
 PAGE = 500  # played items per request
 CHUNK = 100  # ids per /Items?ids= request
 NOTICE_EVERY = 3.0  # seconds between two looks while a notice waits
@@ -76,6 +80,18 @@ class PlayLog(object):
             log("the play log: {}".format(error), xbmc.LOGWARNING)
 
 
+def note_saving(kind, seconds, episodes=0):
+    """What a skip saved (skips.py): kind "skip" (signed: a jump back takes its time off), "credits" or
+    "filler", as a line of savings.jsonl."""
+    if not seconds:
+        return
+    try:
+        playlog.append(xbmcvfs.translatePath(SAVINGS), {"at": int(time.time()), "kind": kind,
+                                                       "seconds": int(round(seconds)), "episodes": int(episodes)})
+    except OSError as error:
+        log("the savings: {}".format(error), xbmc.LOGWARNING)
+
+
 # ----- the summaries ------------------------------------------------------------------------------
 
 def ai_settings():
@@ -113,12 +129,16 @@ def _items(ask, api, ids, fields):
 
 def gather(period, api, ask, trakt_session=None, index_path=None):
     """(a period's summary, or None when too little was watched (kodyfin.wrapped.summarize); how many plays;
-    how many of Trakt's). ask(call, *args) makes each request after the daily work's pause."""
+    how many of Trakt's). A month's plays are read from the month before too, for the comparison. ask(call,
+    *args) makes each request after the daily work's pause."""
     start, end = wrapped.epoch_of(period.start), wrapped.epoch_of(period.end)
-    since = serverindex.stamp(datetime.datetime.fromtimestamp(start, datetime.timezone.utc).replace(tzinfo=None))
+    first = start
+    if period.kind == "month":
+        first = wrapped.epoch_of((period.start - datetime.timedelta(days=1)).replace(day=1))
+    since = serverindex.stamp(datetime.datetime.fromtimestamp(first, datetime.timezone.utc).replace(tzinfo=None))
     played = _all_played(ask, api, "Movie", since) + _all_played(ask, api, "Episode", since)
     in_progress = ask(api.in_progress)
-    entries = playlog.read(xbmcvfs.translatePath(LOG), since=start, until=end)
+    entries = playlog.read(xbmcvfs.translatePath(LOG), since=first, until=end)
     logged_items = {item["Id"]: item for item in _items(ask, api, [entry["id"] for entry in entries],
                                                         "ProviderIds,Genres")}
     episodes = played + in_progress + list(logged_items.values())
@@ -137,28 +157,57 @@ def gather(period, api, ask, trakt_session=None, index_path=None):
         from resources.lib import traktservice
         try:
             for kind in ("movies", "episodes"):
-                history += ask(trakt_session.call, "history", kind, None, trakt.stamp(start))
+                history += ask(trakt_session.call, "history", kind, None, trakt.stamp(first))
         except (trakt.TraktError, traktservice.Unavailable) as error:
             log("Trakt's history: {}; the summary goes without it".format(error), xbmc.LOGWARNING)
             history = []
     ask(lambda: None)  # the work of a year's plays gives way to a user coming back before it starts...
-    plays = wrapped.plays_of(start, end, played, in_progress, series,
+    plays = wrapped.plays_of(first, end, played, in_progress, series,
                              [(entry, logged_items.get(entry["id"])) for entry in entries], history, anime)
-    ask(lambda: None)  # ...and between its two steps
-    summary = wrapped.summarize(plays, period)
+    ask(lambda: None)  # ...and between its steps
+    current = [play for play in plays if play.when >= start]
+    summary = wrapped.summarize(current, period)
     if summary:
-        pictures(summary, api, ask)
-    return summary, len(plays), len(history)
+        if period.kind == "month":
+            summary["previous"] = wrapped.previous_of([play for play in plays if play.when < start])
+        summary["saved"] = wrapped.savings_of(playlog.read_savings(xbmcvfs.translatePath(SAVINGS), start, end))
+        summary["unfinished"] = wrapped.unfinished_of(current, series)
+        summary["suggest"] = suggestions()
+        summary["coming"] = coming(period)
+        summary["art"] = pictures(wrapped.pictured(summary), api, ask)
+    return summary, len(current), len(history)
 
 
-def pictures(summary, api, ask):
-    """The tags of the series' and the film's posters, for the plugin's URLs (none: the card shows its plate)."""
-    tops = [summary[name] for name in ("top_series", "top_film") if summary.get(name)]
-    found = {item["Id"]: item for item in ask(api.items, [top["id"] for top in tops], "", "Primary")}
-    for top in tops:
-        tag = ((found.get(top["id"]) or {}).get("ImageTags") or {}).get("Primary")
-        if tag:
-            top["poster"] = tag
+def suggestions():
+    """Si te gustó: today's Porque viste (the daily rows' discovery.json): its title, and its first titles, which
+    nobody here has watched."""
+    from kodyfin import discovery
+    data = discovery.read(xbmcvfs.translatePath(DISCOVERY)) or {}
+    because, ids = data.get("because") or {}, (data.get("rows") or {}).get("because") or []
+    if not because.get("title") or not ids:
+        return {}
+    return {"title": because["title"], "ids": ids[:SUGGESTED]}
+
+
+def coming(period):
+    """What airs in the month after the period, of the series followed (kodyfin.following's ledger)."""
+    from kodyfin import following
+    after = period.end
+    until = (after + datetime.timedelta(days=32)).replace(day=1)
+    return wrapped.coming_of(following.load(xbmcvfs.translatePath(FOLLOWING)), after, until)
+
+
+def pictures(ids, api, ask):
+    """{id: {"name", "year", "kind", "poster", "backdrop"}} of the titles the cards show: the server's names and
+    picture tags, a request a hundred at most."""
+    found = {}
+    for begin in range(0, len(ids), CHUNK):
+        for item in ask(api.items, ids[begin:begin + CHUNK], "", "Primary,Backdrop"):
+            backdrops = item.get("BackdropImageTags") or []
+            found[item["Id"]] = {"name": item.get("Name") or "", "year": item.get("ProductionYear"),
+                                 "kind": item.get("Type") or "", "poster": (item.get("ImageTags") or {}).get("Primary", ""),
+                                 "backdrop": backdrops[0] if backdrops else ""}
+    return found
 
 
 def make(api, pause, trakt_session=None, today=None):

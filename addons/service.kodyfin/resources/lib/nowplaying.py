@@ -510,6 +510,7 @@ class NowPlaying(object):
         and recaps that follow the episode playing, when it is not one itself (kodyfin.filler's runs);
         else (next_episode, ""). The server is asked for the episodes between, which must be the run's
         as the daily work saw them: should they differ, nothing is skipped."""
+        self.skips.filler_ahead = None
         run = filler.run_after(entry, item_id) if next_episode else None
         if not run or run["ids"][0] != next_episode.get("Id") or not filler_skip_on():
             return next_episode, ""
@@ -523,6 +524,8 @@ class NowPlaying(object):
             log("filler: the series' episodes changed since the marks were made: nothing skipped")
             return next_episode, ""
         log("filler: {} episodes skipped, next {}".format(len(run["ids"]), run["after"][:8]))
+        self.skips.filler_ahead = (len(run["ids"]), sum((episode.get("RunTimeTicks") or 0) / 1e7
+                                                        for episode in listed[1:-1]))
         return listed[-1], filler.skipped_text(run, filler_texts())
 
     def tell_kodi(self, search, player):
