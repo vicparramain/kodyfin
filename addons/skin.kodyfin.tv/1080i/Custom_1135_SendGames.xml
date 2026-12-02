@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Enviar juegos (board 147; ActivateWindow(1135), from Ajustes › Juegos and the Juegos page): the page the
-     TV serves on the home network for game files (kodyfin.sendgames), its address large, a QR code of it for
-     the phone and the four digits that pair a browser the first time. The digits live only while this
+<!-- Enviar juegos and Kodyfin en el móvil (board 147; ActivateWindow(1135), from Ajustes › Juegos and the Juegos
+     page, and from Ajustes › Cuentas with Window(Home)'s kodyfin.sendgames.for set to phone, which picks its
+     lines and its QR code, the remote's): the page the TV serves on the home network for game files and the
+     phone (kodyfin.sendgames, kodyfin.phone), its address large, a QR code of it for the phone and the four
+     digits that pair a browser the first time. The digits live only while this
      dialog shows: its onload asks service.kodyfin for a code (NotifyAll ...,sendgames.open), its onunload
      drops it (sendgames.close), Olvidar dispositivos forgets every paired browser (sendgames.forget). The
      service publishes everything it draws in Window(Home)'s kodyfin.sendgames.*: address, qr (the code's
@@ -13,6 +15,7 @@
   <include>DialogMotion</include>
   <onload>NotifyAll(service.kodyfin,sendgames.open)</onload>
   <onunload>NotifyAll(service.kodyfin,sendgames.close)</onunload>
+  <onunload>ClearProperty(kodyfin.sendgames.for,home)</onunload>
   <controls>
     <control type="image">
       <left>0</left>
@@ -42,7 +45,7 @@
         <aligny>center</aligny>
         <font>eyebrow</font>
         <textcolor>quiet</textcolor>
-        <label>$LOCALIZE[31860]</label>
+        <label>$VAR[SendGamesEyebrow]</label>
       </control>
       <control type="label">
         <left>48</left>
@@ -52,7 +55,7 @@
         <aligny>center</aligny>
         <font>heading</font>
         <textcolor>text</textcolor>
-        <label>$LOCALIZE[31861]</label>
+        <label>$VAR[SendGamesHeading]</label>
       </control>
 
       <!-- Where to go: the QR code on its white card (phones read dark on light best), the address and the
@@ -222,9 +225,9 @@
           <textcolor>quiet</textcolor>
           <label>$LOCALIZE[31864]</label>
         </control>
-        <!-- For a phone: Chrome on Android 16 asks for "dispositivos cercanos" (Android's local network permission)
-             before it opens the page at all, and Chrome on iOS for the local network, so the page itself can never
-             say it. Under the code, quiet, until a browser pairs while the dialog shows (kodyfin.sendgames.hint):
+        <!-- For a phone: Chrome on Android 16 and 17 needs "Dispositivos cercanos" (Android's local network
+             permission) before it opens the page at all (ERR_CONNECTION_ABORTED without it), and Chrome on iOS the
+             local network, so the page itself can never say it: where to give it. Under the code, quiet, until a browser pairs while the dialog shows (kodyfin.sendgames.hint):
              two lines of Inter 22 in the column's 728 px (920 px of Spanish), clear of the text at 556. -->
         <control type="textbox">
           <left>424</left>
@@ -287,7 +290,7 @@
         <height>64</height>
         <font>body24</font>
         <textcolor>meta</textcolor>
-        <label>$LOCALIZE[31866]</label>
+        <label>$VAR[SendGamesNote]</label>
         <visible>String.IsEqual(Window(Home).Property(kodyfin.sendgames.state),ready)</visible>
         <animation effect="fade" start="0" end="100" time="160">Visible</animation>
       </control>
