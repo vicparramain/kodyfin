@@ -883,6 +883,9 @@ CAROUSEL_HIDE = "kodyfin.hiderow.pick"
 # service hears of it.
 APPS_LIST = 5020
 YOUTUBE_LIST = 5010
+# "Recomendado", "en YouTube" beside it (board L20): YouTube's recommended channel, whatever the companion
+# says its name is
+YOUTUBE_TITLE, YOUTUBE_NOTE = 31996, 31997
 APPS_PATH = PLUGIN_ROW + "apps&v=$INFO[Window(Home).Property(kodyfin.apps)]"
 APPS_OPEN = ("NotifyAll(service.kodyfin,app.$INFO[ListItem.Property(package)])",
              "StartAndroidActivity($INFO[ListItem.Property(launch)])")
@@ -909,7 +912,8 @@ INICIO = (
     # YouTube's recommended videos on the TV, as the companion syncs them (the plugin's youtuberow.py): the
     # service lists them again when they change (kodyfin.youtube). Cards as Seguir viendo's other services':
     # OK opens YouTube on the video through the companion, from the skin itself
-    Row(YOUTUBE_LIST, "cards", "YouTube", PLUGIN_ROW + "youtube&v=$INFO[Window(Home).Property(kodyfin.youtube)]",
+    Row(YOUTUBE_LIST, "videos", "$LOCALIZE[{}]".format(YOUTUBE_TITLE),
+        PLUGIN_ROW + "youtube&v=$INFO[Window(Home).Property(kodyfin.youtube)]",
         None, HIDE_ROW("youtube")),
     Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + watched(5300), None, HIDE_ROW("top10")),
     Row(CHOSEN_LIST, "reasons", "$LOCALIZE[31670]", PLUGIN_ROW + "chosen" + watched(CHOSEN_LIST) + AI, None, HIDE_ROW("chosen")),
@@ -949,6 +953,9 @@ INICIO_KINDS = {
     # coordinates before their animations, so at 188 it cut the banners in half
     "apps": (50, 368, 264, 4, "AppLayouts"),
     "cards": (50, 274, 320, 3, "CardLayouts"),
+    # YouTube's videos (board L20): Seguir viendo's cards, their caption the video's title and a second line
+    # under it, the channel and the length; the list 10 px taller, as the focus's zoom takes that line lower
+    "videos": (50, 284, 348, 3, "VideoLayouts"),
     "top10": (60, 454, 460, 3, "Top10Layouts"),
     "posters": (60, 454, 460, 5, "PosterLayouts"),
     # A themed row: posters, its title Gemini's name with a quiet note (ROW_HINTS)
@@ -1036,7 +1043,8 @@ ITEM_OPENING = ["SetProperty(kodyfin.open.path,{},home)".format(ITEM_PATH),
                 "SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)",
                 "SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)"]
 TILE_GRID = "ActivateWindow(Videos,$INFO[ListItem.Property(path)]&t=$INFO[System.Time(hh:mm:ss)],return)"
-INICIO_OPEN = {"apps": APPS_OPEN, "cards": "RunPlugin($INFO[ListItem.FileNameAndPath])", "top10": ITEM_PAGE,
+INICIO_OPEN = {"apps": APPS_OPEN, "cards": "RunPlugin($INFO[ListItem.FileNameAndPath])",
+               "videos": "RunPlugin($INFO[ListItem.FileNameAndPath])", "top10": ITEM_PAGE,
                "posters": ITEM_PAGE,
                "themed": ITEM_PAGE, "reasons": ITEM_PAGE, "genres": TILE_GRID, "libraries": TILE_GRID}
 # A title of the user's services in a recommendation row (kodyfin.outside, ListItem.Property(kind) elsewhere):
@@ -1443,7 +1451,7 @@ def inicio(lines):
         if kind == "apps":
             out += ['    <onclick>{}</onclick>'.format(escape(APPS_OPEN[0])),
                     '    <onclick condition="System.Platform.Android">{}</onclick>'.format(escape(APPS_OPEN[1]))]
-        elif kind == "cards":
+        elif kind in ("cards", "videos"):
             out += ['    <onclick condition="{} + {}">{}</onclick>'.format(SERVICE_CARD, SERVICE_IDLE, escape(SERVICE_OPEN[0])),
                     '    <onclick condition="{} + {} + System.Platform.Android">{}</onclick>'.format(
                         SERVICE_CARD, SERVICE_IDLE, escape(SERVICE_OPEN[1])),
@@ -1525,7 +1533,8 @@ def inicio(lines):
 
 # A quiet line beside a row's title (Top 10: where its ranking comes from; the pick: how it is chosen,
 # or Gemini's reason for the pick on show; Elegidas para ti and the themed rows: who chose them)
-ROW_HINTS = {"top10": "$LOCALIZE[31018]", "reasons": "$LOCALIZE[31671]", "themed": "$LOCALIZE[31671]"}
+ROW_HINTS = {"top10": "$LOCALIZE[31018]", "reasons": "$LOCALIZE[31671]", "themed": "$LOCALIZE[31671]",
+             "videos": "$LOCALIZE[{}]".format(YOUTUBE_NOTE)}
 
 
 def quiet_hint(label, visible=None):

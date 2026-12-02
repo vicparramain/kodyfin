@@ -1709,3 +1709,11 @@ msgstr ""
 msgctxt "#31984"
 msgid "Libraries in Documentaries"
 msgstr ""
+
+msgctxt "#31996"
+msgid "Recommended"
+msgstr ""
+
+msgctxt "#31997"
+msgid "on YouTube"
+msgstr ""

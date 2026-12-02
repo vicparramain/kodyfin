@@ -894,7 +894,7 @@
     <control type="group">
       <animation effect="slide" end="0,-264" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),0) + !$EXP[InicioEmpty5020]">Conditional</animation>
       <animation effect="slide" end="0,-320" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),1) + !$EXP[InicioEmpty5000]">Conditional</animation>
-      <animation effect="slide" end="0,-320" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),2) + !$EXP[InicioEmpty5010]">Conditional</animation>
+      <animation effect="slide" end="0,-348" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),2) + !$EXP[InicioEmpty5010]">Conditional</animation>
       <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),3) + !$EXP[InicioEmpty5300]">Conditional</animation>
       <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),4) + !$EXP[InicioEmpty5350]">Conditional</animation>
       <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),5) + !$EXP[InicioEmpty5400]">Conditional</animation>
@@ -1022,21 +1022,36 @@
           <control type="group">
             <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5010).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.youtube)]">Conditional</animation>
             <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),2)"/></include>
-            <control type="label">
+            <control type="grouplist">
               <left>168</left>
               <top>1038</top>
-              <width>1300</width>
-              <height>40</height>
-              <font>row</font>
-              <textcolor>text</textcolor>
-              <label>YouTube</label>
+              <width>1600</width>
+              <height>48</height>
+              <orientation>horizontal</orientation>
+              <itemgap>14</itemgap>
+              <usecontrolcoords>true</usecontrolcoords>
               <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),3)] | [Control.IsVisible(5000) + $EXP[InicioEmpty5000]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),3)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5010)</visible>
+              <control type="label">
+                <width>auto</width>
+                <height>40</height>
+                <font>row</font>
+                <textcolor>text</textcolor>
+                <label>$LOCALIZE[31996]</label>
+              </control>
+              <control type="label">
+                <top>14</top>
+                <width>auto</width>
+                <height>26</height>
+                <font>hint</font>
+                <textcolor>quiet</textcolor>
+                <label>$LOCALIZE[31997]</label>
+              </control>
             </control>
             <control type="fixedlist" id="5010">
               <left>164</left>
               <top>1088</top>
               <width>1756</width>
-              <height>274</height>
+              <height>284</height>
               <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),3)] | [Control.IsVisible(5000) + $EXP[InicioEmpty5000]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),3)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5010)</visible>
               <orientation>horizontal</orientation>
               <focusposition>0</focusposition>
@@ -1065,18 +1080,18 @@
               <onclick condition="String.IsEqual(ListItem.Property(kind),service) + !Player.HasMedia">NotifyAll(service.kodyfin,card.$INFO[ListItem.Property(package)])</onclick>
               <onclick condition="String.IsEqual(ListItem.Property(kind),service) + !Player.HasMedia + System.Platform.Android">StartAndroidActivity($INFO[ListItem.Property(launch)])</onclick>
               <onclick condition="!String.IsEqual(ListItem.Property(kind),service)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
-              <include content="CardLayouts"><param name="list" value="5010"/></include>
+              <include content="VideoLayouts"><param name="list" value="5010"/></include>
               <content target="videos">$VAR[InicioRow5010]</content>
             </control>
           </control>
           <control type="group">
-            <animation effect="slide" end="0,-320" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5010]">Conditional</animation>
+            <animation effect="slide" end="0,-348" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5010]">Conditional</animation>
             <control type="group">
               <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5300).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.top10)]">Conditional</animation>
               <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),3)"/></include>
               <control type="grouplist">
                 <left>168</left>
-                <top>1358</top>
+                <top>1386</top>
                 <width>1600</width>
                 <height>48</height>
                 <orientation>horizontal</orientation>
@@ -1101,7 +1116,7 @@
               </control>
               <control type="fixedlist" id="5300">
                 <left>164</left>
-                <top>1418</top>
+                <top>1446</top>
                 <width>1756</width>
                 <height>454</height>
                 <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),4) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),1)] | [Control.IsVisible(5010) + $EXP[InicioEmpty5010]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),4)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5300)</visible>
@@ -1148,7 +1163,7 @@
                 <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),4)"/></include>
                 <control type="grouplist">
                   <left>168</left>
-                  <top>1818</top>
+                  <top>1846</top>
                   <width>1600</width>
                   <height>48</height>
                   <orientation>horizontal</orientation>
@@ -1179,7 +1194,7 @@
                 </control>
                 <control type="fixedlist" id="5350">
                   <left>164</left>
-                  <top>1878</top>
+                  <top>1906</top>
                   <width>1756</width>
                   <height>454</height>
                   <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),5) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),2)] | [Control.IsVisible(5300) + $EXP[InicioEmpty5300]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),5)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5350)</visible>
@@ -1226,7 +1241,7 @@
                   <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),5)"/></include>
                   <control type="label">
                     <left>168</left>
-                    <top>2342</top>
+                    <top>2370</top>
                     <width>1300</width>
                     <height>40</height>
                     <font>row</font>
@@ -1236,7 +1251,7 @@
                   </control>
                   <control type="fixedlist" id="5400">
                     <left>164</left>
-                    <top>2402</top>
+                    <top>2430</top>
                     <width>1756</width>
                     <height>454</height>
                     <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),6) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),3)] | [Control.IsVisible(5350) + $EXP[InicioEmpty5350]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),6)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5400)</visible>
@@ -1284,7 +1299,7 @@
                     <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),6)"/></include>
                     <control type="grouplist">
                       <left>168</left>
-                      <top>2802</top>
+                      <top>2830</top>
                       <width>1600</width>
                       <height>48</height>
                       <orientation>horizontal</orientation>
@@ -1317,7 +1332,7 @@
                     </control>
                     <control type="fixedlist" id="5360">
                       <left>164</left>
-                      <top>2862</top>
+                      <top>2890</top>
                       <width>1756</width>
                       <height>454</height>
                       <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),7) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),4)] | [Control.IsVisible(5400) + $EXP[InicioEmpty5400]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),7) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),1)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5360)</visible>
@@ -1363,7 +1378,7 @@
                       <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),7)"/></include>
                       <control type="label">
                         <left>168</left>
-                        <top>3262</top>
+                        <top>3290</top>
                         <width>1300</width>
                         <height>40</height>
                         <font>row</font>
@@ -1373,7 +1388,7 @@
                       </control>
                       <control type="fixedlist" id="5500">
                         <left>164</left>
-                        <top>3322</top>
+                        <top>3350</top>
                         <width>1756</width>
                         <height>454</height>
                         <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),8) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),5)] | [Control.IsVisible(5360) + $EXP[InicioEmpty5360]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),8) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),2)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5500)</visible>
@@ -1418,7 +1433,7 @@
                         <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),8)"/></include>
                         <control type="label">
                           <left>168</left>
-                          <top>3722</top>
+                          <top>3750</top>
                           <width>1300</width>
                           <height>40</height>
                           <font>row</font>
@@ -1428,7 +1443,7 @@
                         </control>
                         <control type="fixedlist" id="5100">
                           <left>164</left>
-                          <top>3782</top>
+                          <top>3810</top>
                           <width>1756</width>
                           <height>454</height>
                           <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),9) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),6)] | [Control.IsVisible(5500) + $EXP[InicioEmpty5500]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),9) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),3)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5100)</visible>
@@ -1476,7 +1491,7 @@
                           <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),9)"/></include>
                           <control type="label">
                             <left>168</left>
-                            <top>4182</top>
+                            <top>4210</top>
                             <width>1300</width>
                             <height>40</height>
                             <font>row</font>
@@ -1486,7 +1501,7 @@
                           </control>
                           <control type="fixedlist" id="5200">
                             <left>164</left>
-                            <top>4242</top>
+                            <top>4270</top>
                             <width>1756</width>
                             <height>454</height>
                             <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),10) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),7)] | [Control.IsVisible(5100) + $EXP[InicioEmpty5100]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),10) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),4)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5200)</visible>
@@ -1534,7 +1549,7 @@
                             <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),10)"/></include>
                             <control type="grouplist">
                               <left>168</left>
-                              <top>4642</top>
+                              <top>4670</top>
                               <width>1600</width>
                               <height>48</height>
                               <orientation>horizontal</orientation>
@@ -1567,7 +1582,7 @@
                             </control>
                             <control type="fixedlist" id="5370">
                               <left>164</left>
-                              <top>4702</top>
+                              <top>4730</top>
                               <width>1756</width>
                               <height>454</height>
                               <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),11) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),8)] | [Control.IsVisible(5200) + $EXP[InicioEmpty5200]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),11) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),5)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5370)</visible>
@@ -1612,7 +1627,7 @@
                               <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),11)"/></include>
                               <control type="label">
                                 <left>168</left>
-                                <top>5102</top>
+                                <top>5130</top>
                                 <width>1300</width>
                                 <height>40</height>
                                 <font>row</font>
@@ -1622,7 +1637,7 @@
                               </control>
                               <control type="fixedlist" id="5600">
                                 <left>164</left>
-                                <top>5152</top>
+                                <top>5180</top>
                                 <width>1756</width>
                                 <height>184</height>
                                 <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),12) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),9)] | [Control.IsVisible(5370) + $EXP[InicioEmpty5370]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),12) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),6)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5600)</visible>
@@ -1659,7 +1674,7 @@
                                 <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),12)"/></include>
                                 <control type="label">
                                   <left>168</left>
-                                  <top>5368</top>
+                                  <top>5396</top>
                                   <width>1300</width>
                                   <height>40</height>
                                   <font>row</font>
@@ -1669,7 +1684,7 @@
                                 </control>
                                 <control type="fixedlist" id="5700">
                                   <left>164</left>
-                                  <top>5428</top>
+                                  <top>5456</top>
                                   <width>1756</width>
                                   <height>454</height>
                                   <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),13) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),10)] | [Control.IsVisible(5600) + $EXP[InicioEmpty5600]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),13) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),7)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5700)</visible>
@@ -1716,7 +1731,7 @@
                                   <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),13)"/></include>
                                   <control type="grouplist">
                                     <left>168</left>
-                                    <top>5828</top>
+                                    <top>5856</top>
                                     <width>1600</width>
                                     <height>48</height>
                                     <orientation>horizontal</orientation>
@@ -1749,7 +1764,7 @@
                                   </control>
                                   <control type="fixedlist" id="5380">
                                     <left>164</left>
-                                    <top>5888</top>
+                                    <top>5916</top>
                                     <width>1756</width>
                                     <height>454</height>
                                     <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),14) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),11)] | [Control.IsVisible(5700) + $EXP[InicioEmpty5700]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),14) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),8)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5380)</visible>
@@ -1796,7 +1811,7 @@
                                     <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),14)"/></include>
                                     <control type="label">
                                       <left>168</left>
-                                      <top>6288</top>
+                                      <top>6316</top>
                                       <width>1300</width>
                                       <height>40</height>
                                       <font>row</font>
@@ -1806,7 +1821,7 @@
                                     </control>
                                     <control type="fixedlist" id="5800">
                                       <left>164</left>
-                                      <top>6348</top>
+                                      <top>6376</top>
                                       <width>1756</width>
                                       <height>454</height>
                                       <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),15) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),12)] | [Control.IsVisible(5380) + $EXP[InicioEmpty5380]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),15) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),9)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5800)</visible>
@@ -1853,7 +1868,7 @@
                                       <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),15)"/></include>
                                       <control type="label">
                                         <left>168</left>
-                                        <top>6748</top>
+                                        <top>6776</top>
                                         <width>1300</width>
                                         <height>40</height>
                                         <font>row</font>
@@ -1863,7 +1878,7 @@
                                       </control>
                                       <control type="fixedlist" id="5900">
                                         <left>164</left>
-                                        <top>6798</top>
+                                        <top>6826</top>
                                         <width>1756</width>
                                         <height>184</height>
                                         <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),16) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),13)] | [Control.IsVisible(5800) + $EXP[InicioEmpty5800]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),16) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),10)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5900) | Skin.HasSetting(kodyfin.hiderow.libraries)</visible>
@@ -1902,7 +1917,7 @@
                                         <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),16)"/></include>
                                         <control type="label">
                                           <left>168</left>
-                                          <top>7014</top>
+                                          <top>7042</top>
                                           <width>1300</width>
                                           <height>40</height>
                                           <font>row</font>
@@ -1912,7 +1927,7 @@
                                         </control>
                                         <control type="fixedlist" id="6000">
                                           <left>164</left>
-                                          <top>7074</top>
+                                          <top>7102</top>
                                           <width>1756</width>
                                           <height>454</height>
                                           <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),17) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),14)] | [Control.IsVisible(5900) + $EXP[InicioEmpty5900]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),17) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),11)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6000)</visible>
@@ -1958,7 +1973,7 @@
                                           <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),17)"/></include>
                                           <control type="label">
                                             <left>168</left>
-                                            <top>7474</top>
+                                            <top>7502</top>
                                             <width>1300</width>
                                             <height>40</height>
                                             <font>row</font>
@@ -1968,7 +1983,7 @@
                                           </control>
                                           <control type="fixedlist" id="6001">
                                             <left>164</left>
-                                            <top>7534</top>
+                                            <top>7562</top>
                                             <width>1756</width>
                                             <height>454</height>
                                             <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),18) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),15)] | [Control.IsVisible(6000) + $EXP[InicioEmpty6000]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),18) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),12)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6001)</visible>
@@ -2014,7 +2029,7 @@
                                             <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),18)"/></include>
                                             <control type="label">
                                               <left>168</left>
-                                              <top>7934</top>
+                                              <top>7962</top>
                                               <width>1300</width>
                                               <height>40</height>
                                               <font>row</font>
@@ -2024,7 +2039,7 @@
                                             </control>
                                             <control type="fixedlist" id="6002">
                                               <left>164</left>
-                                              <top>7994</top>
+                                              <top>8022</top>
                                               <width>1756</width>
                                               <height>454</height>
                                               <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),19) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),16)] | [Control.IsVisible(6001) + $EXP[InicioEmpty6001]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),19) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),13)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6002)</visible>
@@ -2070,7 +2085,7 @@
                                               <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),19)"/></include>
                                               <control type="label">
                                                 <left>168</left>
-                                                <top>8394</top>
+                                                <top>8422</top>
                                                 <width>1300</width>
                                                 <height>40</height>
                                                 <font>row</font>
@@ -2080,7 +2095,7 @@
                                               </control>
                                               <control type="fixedlist" id="6003">
                                                 <left>164</left>
-                                                <top>8454</top>
+                                                <top>8482</top>
                                                 <width>1756</width>
                                                 <height>454</height>
                                                 <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),20) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),17)] | [Control.IsVisible(6002) + $EXP[InicioEmpty6002]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),20) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),14)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6003)</visible>
@@ -2126,7 +2141,7 @@
                                                 <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),20)"/></include>
                                                 <control type="label">
                                                   <left>168</left>
-                                                  <top>8854</top>
+                                                  <top>8882</top>
                                                   <width>1300</width>
                                                   <height>40</height>
                                                   <font>row</font>
@@ -2136,7 +2151,7 @@
                                                 </control>
                                                 <control type="fixedlist" id="6004">
                                                   <left>164</left>
-                                                  <top>8914</top>
+                                                  <top>8942</top>
                                                   <width>1756</width>
                                                   <height>454</height>
                                                   <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),21) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),18)] | [Control.IsVisible(6003) + $EXP[InicioEmpty6003]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),21) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),15)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6004)</visible>
@@ -2182,7 +2197,7 @@
                                                   <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),21)"/></include>
                                                   <control type="label">
                                                     <left>168</left>
-                                                    <top>9314</top>
+                                                    <top>9342</top>
                                                     <width>1300</width>
                                                     <height>40</height>
                                                     <font>row</font>
@@ -2192,7 +2207,7 @@
                                                   </control>
                                                   <control type="fixedlist" id="6005">
                                                     <left>164</left>
-                                                    <top>9374</top>
+                                                    <top>9402</top>
                                                     <width>1756</width>
                                                     <height>454</height>
                                                     <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),22) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),19)] | [Control.IsVisible(6004) + $EXP[InicioEmpty6004]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),22) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),16)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6005)</visible>
@@ -2238,7 +2253,7 @@
                                                     <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),22)"/></include>
                                                     <control type="label">
                                                       <left>168</left>
-                                                      <top>9774</top>
+                                                      <top>9802</top>
                                                       <width>1300</width>
                                                       <height>40</height>
                                                       <font>row</font>
@@ -2248,7 +2263,7 @@
                                                     </control>
                                                     <control type="fixedlist" id="6006">
                                                       <left>164</left>
-                                                      <top>9834</top>
+                                                      <top>9862</top>
                                                       <width>1756</width>
                                                       <height>454</height>
                                                       <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),23) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),20)] | [Control.IsVisible(6005) + $EXP[InicioEmpty6005]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),23) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),17)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6006)</visible>
@@ -2294,7 +2309,7 @@
                                                       <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),23)"/></include>
                                                       <control type="label">
                                                         <left>168</left>
-                                                        <top>10234</top>
+                                                        <top>10262</top>
                                                         <width>1300</width>
                                                         <height>40</height>
                                                         <font>row</font>
@@ -2304,7 +2319,7 @@
                                                       </control>
                                                       <control type="fixedlist" id="6007">
                                                         <left>164</left>
-                                                        <top>10294</top>
+                                                        <top>10322</top>
                                                         <width>1756</width>
                                                         <height>454</height>
                                                         <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),24) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),21)] | [Control.IsVisible(6006) + $EXP[InicioEmpty6006]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),24) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),18)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6007)</visible>
@@ -2350,7 +2365,7 @@
                                                         <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),24)"/></include>
                                                         <control type="label">
                                                           <left>168</left>
-                                                          <top>10694</top>
+                                                          <top>10722</top>
                                                           <width>1300</width>
                                                           <height>40</height>
                                                           <font>row</font>
@@ -2360,7 +2375,7 @@
                                                         </control>
                                                         <control type="fixedlist" id="6008">
                                                           <left>164</left>
-                                                          <top>10754</top>
+                                                          <top>10782</top>
                                                           <width>1756</width>
                                                           <height>454</height>
                                                           <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),25) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),22)] | [Control.IsVisible(6007) + $EXP[InicioEmpty6007]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),25) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),19)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6008)</visible>
@@ -2406,7 +2421,7 @@
                                                           <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),25)"/></include>
                                                           <control type="label">
                                                             <left>168</left>
-                                                            <top>11154</top>
+                                                            <top>11182</top>
                                                             <width>1300</width>
                                                             <height>40</height>
                                                             <font>row</font>
@@ -2416,7 +2431,7 @@
                                                           </control>
                                                           <control type="fixedlist" id="6009">
                                                             <left>164</left>
-                                                            <top>11214</top>
+                                                            <top>11242</top>
                                                             <width>1756</width>
                                                             <height>454</height>
                                                             <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),26) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),23)] | [Control.IsVisible(6008) + $EXP[InicioEmpty6008]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),26) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),20)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6009)</visible>
@@ -2462,7 +2477,7 @@
                                                             <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),26)"/></include>
                                                             <control type="label">
                                                               <left>168</left>
-                                                              <top>11614</top>
+                                                              <top>11642</top>
                                                               <width>1300</width>
                                                               <height>40</height>
                                                               <font>row</font>
@@ -2472,7 +2487,7 @@
                                                             </control>
                                                             <control type="fixedlist" id="6010">
                                                               <left>164</left>
-                                                              <top>11674</top>
+                                                              <top>11702</top>
                                                               <width>1756</width>
                                                               <height>454</height>
                                                               <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),27) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),24)] | [Control.IsVisible(6009) + $EXP[InicioEmpty6009]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),27) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),21)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6010)</visible>
@@ -2518,7 +2533,7 @@
                                                               <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),27)"/></include>
                                                               <control type="label">
                                                                 <left>168</left>
-                                                                <top>12074</top>
+                                                                <top>12102</top>
                                                                 <width>1300</width>
                                                                 <height>40</height>
                                                                 <font>row</font>
@@ -2528,7 +2543,7 @@
                                                               </control>
                                                               <control type="fixedlist" id="6011">
                                                                 <left>164</left>
-                                                                <top>12134</top>
+                                                                <top>12162</top>
                                                                 <width>1756</width>
                                                                 <height>454</height>
                                                                 <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),28) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),25)] | [Control.IsVisible(6010) + $EXP[InicioEmpty6010]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),28) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),22)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6011)</visible>
@@ -2572,7 +2587,7 @@
                                                                 <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),28)"/></include>
                                                                 <control type="label">
                                                                   <left>168</left>
-                                                                  <top>12534</top>
+                                                                  <top>12562</top>
                                                                   <width>1300</width>
                                                                   <height>40</height>
                                                                   <font>row</font>
@@ -2582,7 +2597,7 @@
                                                                 </control>
                                                                 <control type="fixedlist" id="6012">
                                                                   <left>164</left>
-                                                                  <top>12594</top>
+                                                                  <top>12622</top>
                                                                   <width>1756</width>
                                                                   <height>454</height>
                                                                   <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),29) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),26)] | [Control.IsVisible(6011) + $EXP[InicioEmpty6011]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),29) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),23)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6012)</visible>
@@ -2624,7 +2639,7 @@
                                                                   <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),29)"/></include>
                                                                   <control type="label">
                                                                     <left>168</left>
-                                                                    <top>12994</top>
+                                                                    <top>13022</top>
                                                                     <width>1300</width>
                                                                     <height>40</height>
                                                                     <font>row</font>
@@ -2634,7 +2649,7 @@
                                                                   </control>
                                                                   <control type="fixedlist" id="6013">
                                                                     <left>164</left>
-                                                                    <top>13054</top>
+                                                                    <top>13082</top>
                                                                     <width>1756</width>
                                                                     <height>454</height>
                                                                     <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),30) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),27)] | [Control.IsVisible(6012) + $EXP[InicioEmpty6012]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),30) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),24)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6013)</visible>
@@ -2676,7 +2691,7 @@
                                                                     <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),30)"/></include>
                                                                     <control type="label">
                                                                       <left>168</left>
-                                                                      <top>13454</top>
+                                                                      <top>13482</top>
                                                                       <width>1300</width>
                                                                       <height>40</height>
                                                                       <font>row</font>
@@ -2686,7 +2701,7 @@
                                                                     </control>
                                                                     <control type="fixedlist" id="6014">
                                                                       <left>164</left>
-                                                                      <top>13514</top>
+                                                                      <top>13542</top>
                                                                       <width>1756</width>
                                                                       <height>454</height>
                                                                       <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),31) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),28)] | [Control.IsVisible(6013) + $EXP[InicioEmpty6013]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),31) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),25)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6014)</visible>
@@ -2728,7 +2743,7 @@
                                                                       <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),31)"/></include>
                                                                       <control type="label">
                                                                         <left>168</left>
-                                                                        <top>13914</top>
+                                                                        <top>13942</top>
                                                                         <width>1300</width>
                                                                         <height>40</height>
                                                                         <font>row</font>
@@ -2738,7 +2753,7 @@
                                                                       </control>
                                                                       <control type="fixedlist" id="6015">
                                                                         <left>164</left>
-                                                                        <top>13974</top>
+                                                                        <top>14002</top>
                                                                         <width>1756</width>
                                                                         <height>454</height>
                                                                         <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),32) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),29)] | [Control.IsVisible(6014) + $EXP[InicioEmpty6014]] | [String.IsEqual(Window(Home).Property(kodyfin.home.ahead),1) + !Integer.IsGreater(Window(Home).Property(kodyfin.home.row),32) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),26)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6015)</visible>
