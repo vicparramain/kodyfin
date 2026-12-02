@@ -983,9 +983,11 @@ msgctxt "#31504"
 msgid "Love it"
 msgstr "Me encanta"
 
+# The end panel wraps it beside a film's cards: a no-break space between "en" and "Mi" keeps
+# them on the second line (Custom_1183_End.xml)
 msgctxt "#31505"
 msgid "Love it also saves it in My list"
-msgstr "Me encanta también la guarda en Mi lista"
+msgstr "Me encanta también la guarda en Mi lista"
 
 msgctxt "#31506"
 msgid "Saved in My list"
