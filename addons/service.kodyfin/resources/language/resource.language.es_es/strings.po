@@ -796,3 +796,11 @@ msgstr "1 dispositivo emparejado"
 msgctxt "#32667"
 msgid "{0} devices paired"
 msgstr "{0} dispositivos emparejados"
+
+msgctxt "#32668"
+msgid "Turning off in 1 minute · OK to keep watching"
+msgstr "Se apagará en 1 minuto · OK para seguir viendo"
+
+msgctxt "#32669"
+msgid "at the end"
+msgstr "al terminar"

@@ -23,6 +23,12 @@ if sys.argv[1:2] == ["search"]:
     from resources.lib import searchwindow
 
     searchwindow.run()
+elif sys.argv[1:2] == ["sleeptimer"]:
+    # The player's Temporizador: RunScript(plugin.video.kodyfin,sleeptimer) from the OSD
+    # (resources/lib/sleepmenu.py)
+    from resources.lib import sleepmenu
+
+    sleepmenu.run()
 elif sys.argv[1:2] == ["settings"]:
     # Ajustes: RunScript(plugin.video.kodyfin,settings[,section]), the skin's $VAR[AjustesAction]
     # (resources/lib/settingswindow.py)

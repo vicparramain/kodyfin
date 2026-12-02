@@ -4,6 +4,7 @@ for the service, and the other systems' games start as they did. Every ROM here 
 
 import importlib.util
 import json
+import os
 import re
 import struct
 import time
@@ -111,10 +112,27 @@ def kodi(tmp_path, monkeypatch):
             return strings.get(number, "")
 
     strings = spanish()
-    module("xbmc", LOGINFO=1, LOGWARNING=2, log=lambda message, level=1: None, Player=Player,
+    module("xbmc", LOGINFO=1, LOGWARNING=2, log=lambda message, level=1: None, Player=Player, sleep=lambda ms: None,
            executebuiltin=lambda command, wait=False: fake.builtins.append(command),
            getInfoLabel=lambda label: fake.labels.get(label, ""))
-    module("xbmcgui", ListItem=ListItem)
+    class Dialog(object):
+        def yesno(self, heading, message, nolabel="", yeslabel=""):
+            fake.asked.append((heading, message))
+            return fake.answer == 1
+
+        def yesnocustom(self, heading, message, customlabel, nolabel="", yeslabel=""):
+            fake.asked.append((heading, message, customlabel))
+            return fake.answer
+
+    module("xbmcgui", ListItem=ListItem, Dialog=Dialog)
+    fake.game_on = False
+    lib = types.ModuleType("resources.lib")
+    nolock = types.ModuleType("resources.lib.nolock")
+    nolock.each = lambda *conditions: [fake.game_on for _ in conditions]
+    lib.nolock = nolock
+    monkeypatch.setitem(sys.modules, "resources", types.ModuleType("resources"))
+    monkeypatch.setitem(sys.modules, "resources.lib", lib)
+    monkeypatch.setitem(sys.modules, "resources.lib.nolock", nolock)
     module("xbmcaddon", Addon=Addon)
     module("xbmcplugin", SORT_METHOD_NONE=0, setPluginCategory=lambda handle, title: None,
            addSortMethod=lambda handle, method: None, endOfDirectory=lambda handle, **kwargs: None,
@@ -309,7 +327,7 @@ def test_a_game_s_menu_offers_its_save_its_favourite_and_its_versions(kodi):
     kodi.answer = 2  # Añadir a favoritos
     kodi.module.menu(source, kodi.ask)
     assert kodi.asked[-1] == ("Alfa", ["Seguir jugando", "Empezar de nuevo", "Añadir a favoritos",
-                                       "Jugar la versión EE. UU."])
+                                       "Jugar la versión EE. UU.", "Eliminar de la tele"])
     assert set(marks(kodi, "games-favourites.json")) == {"nes:alfa"} and "Container.Refresh" in kodi.builtins
     kodi.answer = 2
     kodi.module.menu(source, kodi.ask)
@@ -352,3 +370,35 @@ def test_seguir_jugando_takes_a_game_saved_before_kodyfin_noted_its_start(kodi):
     listing(kodi, "?page=games")
     assert kodi.properties["kodyfin.ncontinue"] == "2"
     assert listing(kodi, kodi.properties["kodyfin.rowbase"] + "&row=continue") == ["Beta", "Gamma"]
+
+
+def test_eliminar_de_la_tele_deletes_the_game_and_changes_juegos_in_place(kodi):
+    from kodyfin import gamecovers
+    listed = library(kodi)
+    root = kodi.tmp / "home" / "Juegos"
+    gamecovers.write_state(str(root), {"nes:alfa": {"box": True, "v": 1}})
+    box = gamecovers.files_of(str(root), "nes:alfa")["box"]
+    os.makedirs(os.path.dirname(box), exist_ok=True)
+    open(box, "wb").write(b"png")
+    listing(kodi, "?page=games")  # the page notes its rows (games-rows.json)
+    version = kodi.properties["kodyfin.v"]
+    kodi.game_on = True  # a game plays, and Kodi does not say which: nothing is deleted meanwhile
+    assert not kodi.module.delete_game("nes:alfa") and os.path.exists(listed[0]["path"])
+    kodi.game_on = False
+    kodi.answer = 0  # Cancelar
+    assert not kodi.module.delete_game("nes:alfa") and os.path.exists(listed[0]["path"])
+    kodi.answer = 1  # Eliminar
+    assert kodi.module.delete_game("nes:alfa")
+    assert "Se borrará de la tele." in kodi.asked[-1][1] and "«Alfa»" in kodi.asked[-1][1]
+    assert not os.path.exists(listed[0]["path"]) and os.path.exists(listed[1]["path"])
+    assert not os.path.exists(box) and "nes:alfa" not in gamecovers.read_state(str(root))
+    index = json.loads(kodi.profile("games.json").read_text(encoding="utf-8"))
+    assert [game["key"] for game in index["games"]] == ["nes:beta", "nes:gamma"]
+    built = " ".join(kodi.builtins)
+    assert "SetProperty(kodyfin.games.d.s0," in built and "kodyfin.games.fold.s0" not in built  # NES keeps two
+    assert any("kodyfin.games.dv" in command and version in command for command in kodi.builtins)
+    assert any(command.startswith("Notification(") and "eliminado" in command for command in kodi.builtins)
+    # The last two: NES folds away on this version of the page
+    for key in ("nes:beta", "nes:gamma"):
+        kodi.module.delete_game(key)
+    assert any("kodyfin.games.fold.s0" in command and version in command for command in kodi.builtins)

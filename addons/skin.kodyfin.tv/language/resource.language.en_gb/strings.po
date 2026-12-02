@@ -710,11 +710,11 @@ msgid "Tracks and delays, in the next ones"
 msgstr ""
 
 msgctxt "#31379"
-msgid "Turn off after this episode"
+msgid "Sleep timer"
 msgstr ""
 
 msgctxt "#31380"
-msgid "Stops here and the TV turns itself off"
+msgid "At the end or in a while: the video stops and the TV turns off"
 msgstr ""
 
 
@@ -1663,7 +1663,7 @@ msgid "Space used"
 msgstr ""
 
 msgctxt "#31909"
-msgid "Your games, their saves and their pictures"
+msgid "OK to see your games by size and delete those you no longer play"
 msgstr ""
 
 msgctxt "#31910"
