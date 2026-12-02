@@ -864,3 +864,66 @@ def test_the_titles_of_the_users_services_are_chosen_apart_after_the_servers():
     schema = transport.calls[0][3]["generationConfig"]["responseFormat"]["text"]["schema"]
     assert "servicios" not in schema["properties"]
     assert "plataformas" not in transport.calls[0][3]["contents"][0]["parts"][0]["text"]
+
+
+# ----- a request's length, "ligero", the series under way and the dozen (Buscar's AI row) ------------------
+
+@pytest.mark.parametrize("request_, minutes", [
+    ("algo ligero de menos de una hora que no hayamos visto", 60),
+    ("una peli de hora y media como mucho", 90),
+    ("una serie con episodios de media hora", 33),
+    ("algo de menos de 45 minutos", 45),
+    ("unos 90 minutos de risa", 99),
+    ("algo de mas de una hora", None),
+    ("una de miedo para esta noche", None),
+])
+def test_a_request_may_set_how_long_a_title_runs(request_, minutes):
+    assert ai.minutes_in(ai.plain(request_)) == minutes
+
+
+def test_a_light_request_under_an_hour_is_read_locally():
+    wish = ai.read_wish("algo ligero de menos de una hora que no hayamos visto")
+    assert wish.genres == ("Comedia",) and wish.minutes == 60 and not wish.short
+    assert wish.words == ()  # neither the length nor "hayamos visto" names a title
+
+
+def test_a_length_keeps_films_and_episodes_that_fit_it():
+    pool = ai.Pool(pool_catalog())
+    keys = ["Movie:tmdb:h1", "Movie:tmdb:h2", "Series:tmdb:h3", "Movie:tmdb:fam"]
+    runtimes = {item_id: value * 600000000 for item_id, value in {"h1": 95, "h2": 58, "h3": 42, "fam": 61}.items()}
+    assert pool.short_only(keys, runtimes, minutes=60, short=False) == ["Movie:tmdb:h2", "Series:tmdb:h3"]
+    runtimes["h2"] = 9 * 600000000  # a short subject is no evening's film
+    assert pool.short_only(keys, runtimes, minutes=60, short=False) == ["Series:tmdb:h3"]
+    # "cortita de menos de una hora": the shorter of both limits, an episode of 42 minutes is no short one
+    runtimes["h2"] = 58 * 600000000
+    assert pool.short_only(keys, runtimes, minutes=60, short=True) == ["Movie:tmdb:h2"]
+
+
+def test_a_length_asks_the_user_services_nothing():
+    from kodyfin import searchservices
+    wish = ai.read_wish("algo de menos de una hora")
+    assert searchservices.discover_plan(wish) == []  # only the server's runtimes are known
+
+
+def test_an_ask_sends_the_series_under_way_and_asks_for_a_dozen():
+    pool = ai.Pool(pool_catalog())
+    server = pool.entries(["Movie:tmdb:h1", "Series:tmdb:h3", "Movie:tmdb:fam"])
+    theirs = [ai.outside_entry({"kind": "Movie", "tmdb": "900001", "title": "Verano en Lisboa", "year": 2024,
+                                "genres": ["Comedia"], "rating": 7.1, "premise": "Tres amigas en Lisboa."})]
+    gemini, transport, _ = client((200, answer_of({
+        "pide": "ganas", "busca": [], "seguro": False,
+        "titulos": [{"n": 3, "motivo": "Comedia con una tía de Cádiz"}, {"n": 1, "motivo": "Uno"},
+                    {"n": 4, "motivo": "No es del servidor"}, {"n": 9, "motivo": "Fuera"}],
+        "servicios": [{"n": 4, "motivo": "Tres amigas en Lisboa"}, {"n": 1, "motivo": "Del servidor"}]})))
+    history_ = [{"title": "Orilla Norte", "year": 2023, "kind": "Series", "genres": ["Drama", "Misterio"],
+                 "rating": "love"}]
+    watching = [{"title": "Cobalto", "year": 2025, "kind": "Series", "genres": ["Animación", "Acción"]}]
+    reply = ai.ask(gemini, "algo «ligero»", history_, server + theirs, theirs=1, watching=watching)
+    assert [pick["id"] for pick in reply.picks] == ["fam", "h1", "Movie:900001"]
+    body = transport.calls[0][3]
+    assert body["generationConfig"]["temperature"] == ai.ASK_TEMPERATURE == 0.4
+    prompt = body["contents"][0]["parts"][0]["text"]
+    assert ai.WATCHING_HEADING + "\n- Cobalto (2025) · serie · Animación, Acción" in prompt
+    assert "los 3 que mejor encajen" in prompt and "fam" not in prompt  # a dozen at most; numbers, never ids
+    schema = body["generationConfig"]["responseFormat"]["text"]["schema"]
+    assert schema["properties"]["titulos"]["maxItems"] == ai.ASK_LIMIT == 12

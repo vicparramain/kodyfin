@@ -226,3 +226,21 @@ def test_tmdbs_recommendations_fill_the_row_with_what_is_available():
     assert aisearch.alike_keys(films, recommended, skip={"Movie:atrapado"}) == ["Movie:palm"]
     assert aisearch.alike_keys(films, recommended) == ["Movie:palm", "Movie:atrapado"]  # hidden and unknown out
     assert aisearch.alike_keys(films, recommended, count=1) == ["Movie:palm"]
+
+
+# ----- what a request leaves out, and the series under way ---------------------------------------------
+
+class TmdbCatalog(object):
+    by_tmdb = {("Movie", "603"): "Movie:tmdb:603", ("Series", "1396"): "Series:tmdb:1396"}
+
+
+def test_what_was_watched_put_aside_under_way_or_shown_is_left_out():
+    left = aisearch.left_out(TmdbCatalog(), {"Movie:603", "Series:999"}, ["Series:tmdb:777"], {"Movie:tmdb:1"})
+    assert left == {"Movie:tmdb:603", "Series:tmdb:777", "Movie:tmdb:1"}
+
+
+def test_the_series_under_way_come_from_seguir_viendo_each_once():
+    items = [{"Type": "Episode", "Id": "e1", "SeriesId": "s1"}, {"Type": "Movie", "Id": "m1"},
+             {"Type": "Episode", "Id": "e2", "SeriesId": "s1"}, {"Type": "Episode", "Id": "e3", "SeriesId": "unknown"}]
+    assert aisearch.under_way(items, {"s1": "Series:tmdb:1", "m1": "Movie:tmdb:2"}) == ["Series:tmdb:1",
+                                                                                       "Movie:tmdb:2"]

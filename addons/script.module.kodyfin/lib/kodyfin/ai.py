@@ -70,10 +70,13 @@ SHORT_CHUNK = 100  # ids a request, the requests at once
 SHORT_FILM = reasons.SHORT_FILM
 SHORT_EPISODE = reasons.SHORT_EPISODE
 # With a length the request sets (Wish.minutes), a film under this many minutes is a short subject, left out
-# ("de menos de una hora" brought a 9-minute short among three picks for the evening, 2 December 2026)
+# ("de menos de una hora" brought a 9-minute short among the picks for the evening, 2 December 2026)
 SHORT_SUBJECT = 40
 ASK_HISTORY = 30  # and of the history, only the most recent
-ASK_LIMIT = 20  # titles it answers at most
+ASK_LIMIT = 12  # titles a mood asks for: the dozen that fit best (Más ideas asks again without them)
+ASK_TEMPERATURE = 0.4  # text the household reads: at Gemini 3's default 1.0 Flash-Lite misspelt Spanish
+WATCHING = 10  # series the household is in the middle of (Seguir viendo's), sent after the history
+WATCHING_HEADING = "Lo que está viendo ahora, series a medias:"
 # Buscar's request with titles of the user's services after the server's candidates: of those, chosen apart
 # («servicios», ASK_THEIRS at most), as among 150 of the server's Gemini filled its 20 with them alone (two live
 # requests of 1 December 2026, with and without the premises)
@@ -664,7 +667,7 @@ ASK_TASK = """Lo que pide: «{request}»
 
 Primero decide qué pide («pide»):
 - «titulo» si busca una película o serie concreta que existe: la describe sin saber cómo se llama (su historia, sus personajes, una escena, quién sale, cuándo salió) o da su título. En «busca», di cuál es por lo que sabes del cine y las series, esté o no entre los numerados (no la elijas de ellos solo porque se parezca): su título original («titulo»), su título en España («titulo_es»), su año de estreno y si es película o serie, y en «pista» unas pocas palabras que la distingan de otras parecidas, sin destripar nada. Si lo que describe encaja con varias, da hasta 3, la más conocida primero, y «seguro» en false; «seguro» es true solo si encaja con una sola. En «titulos», elige hasta {similar} de los numerados que se le parezcan, el más parecido primero, con un motivo de cuatro a siete palabras que diga con un dato de su ficha en qué se le parece, sin nombrarla ni hablar de lo que vio.
-- «ganas» si dice lo que le apetece ver: un género, un plan, con quién lo verá, algo como otro título. Deja «busca» vacío y «seguro» en false. En «titulos», elige hasta {limit} de los numerados que encajen con lo que pide, el que mejor encaje primero. Cada motivo, de cuatro a siete palabras, une el título a lo que pide con un dato concreto de su ficha (cuánto dura, de qué va, quién sale, de dónde es, su nota) o con algo que vio, sin repetir ni parafrasear la petición: para «algo de miedo cortito», «Hora y media de tensión en una casa encantada», no «Terror cortito para esta noche». Varía cómo empiezan: no todos por la duración ni por los episodios. Si ninguno encaja, no elijas ninguno."""
+- «ganas» si dice lo que le apetece ver: un género, un plan, con quién lo verá, algo como otro título. Deja «busca» vacío y «seguro» en false. En «titulos», elige de los numerados los {limit} que mejor encajen con lo que pide (menos solo si no hay tantos que encajen), el que mejor encaje primero. Cada motivo, de cuatro a siete palabras, une el título a lo que pide con un dato concreto de su ficha (cuánto dura, de qué va, quién sale, de dónde es, su nota) o con algo que vio, sin repetir ni parafrasear la petición: para «algo de miedo cortito», «Hora y media de tensión en una casa encantada», no «Terror cortito para esta noche». Varía cómo empiezan: no todos por la duración ni por los episodios. Si ninguno encaja, no elijas ninguno."""
 
 
 def _picked(maximum, count):
@@ -843,7 +846,7 @@ GENRE_WORDS = (
     (("historic*", "historia real", "epoca"), ("Historia",)),
     (("musica*", "musical*", "canciones", "conciertos"), ("Música",)),
     (("western*", "vaquer*", "oeste"), ("Western",)),
-    # Light: what is not dense nor heavy, most often a comedy (¿Qué vemos?'s "algo ligero")
+    # Light: what is not dense nor heavy, most often a comedy ("algo ligero")
     (("ligero", "ligera", "ligeros", "ligeras", "ligerit*", "desenfadad*", "para desconectar"), ("Comedia",)),
 )
 SERIES_WORDS = ("serie", "series", "miniserie*", "temporada*", "capitulo*", "episodio*")
@@ -1301,7 +1304,7 @@ ASK_THEIRS_TASK = ("Los títulos del {first} al {last} no están aquí: están e
                    "ninguno encaja, deja «servicios» vacío.")
 
 
-def ask_prompt(request, history, candidates, wish=None, limit=ASK_LIMIT, theirs=0):
+def ask_prompt(request, history, candidates, wish=None, limit=ASK_LIMIT, theirs=0, watching=()):
     """(system, prompt, schema) of a Buscar request: Gemini says whether it describes one title
     («titulo»: which, by its own knowledge, and the numbered titles like it) or a mood («ganas»: the
     numbered titles that fit). wish (read_wish's): a genre series never carry adds series_note. theirs: how
@@ -1311,7 +1314,10 @@ def ask_prompt(request, history, candidates, wish=None, limit=ASK_LIMIT, theirs=
     numbered_lines = [line(entry, number) for number, entry in enumerate(candidates, 1)]
     theirs = max(0, min(theirs, len(candidates)))
     mine = len(candidates) - theirs
-    parts = [history_block(history, ASK_HISTORY), CANDIDATES_HEADING + "\n" + "\n".join(numbered_lines),
+    parts = [history_block(history, ASK_HISTORY)]
+    if watching:  # the series the household is in the middle of, as part of what it watched
+        parts.append(WATCHING_HEADING + "\n" + "\n".join(line(entry, facts=False) for entry in watching[:WATCHING]))
+    parts += [CANDIDATES_HEADING + "\n" + "\n".join(numbered_lines),
              ASK_TASK.format(request=request, limit=min(limit, mine or len(candidates)),
                              similar=min(SIMILAR_LIMIT, mine or len(candidates)))]
     if theirs and mine:
@@ -1372,15 +1378,17 @@ def guesses_of(data, this_year=None, request=""):
     return found
 
 
-def ask(client, request, history, candidates, budget=ASK_BUDGET, wish=None, theirs=0):
+def ask(client, request, history, candidates, budget=ASK_BUDGET, wish=None, theirs=0, watching=()):
     """Buscar's request: Reply(picks, guesses, sure, answer). candidates: Pool.entries(), and theirs of the
     user's services after them (outside_entry), chosen apart; wish: what the request was read as
-    (aisearch.wish), for series_note. A request with no candidates still goes: it may name a title. The
+    (aisearch.wish), for series_note; watching: the series the household is in the middle of (title_entry's),
+    sent after the history and counted as watched by the reasons' check. Written at ASK_TEMPERATURE. A request with no candidates still goes: it may name a title. The
     picks: the server's first, then those of the user's services, each list checked to its own numbers."""
     theirs = max(0, min(theirs, len(candidates)))
     mine = len(candidates) - theirs
-    system, prompt, schema = ask_prompt(request, history, candidates, wish, theirs=theirs if mine else 0)
-    answer = client.generate(system, prompt, schema, max_output=1536, budget=budget)
+    system, prompt, schema = ask_prompt(request, history, candidates, wish, theirs=theirs if mine else 0,
+                                        watching=watching)
+    answer = client.generate(system, prompt, schema, max_output=1536, budget=budget, temperature=ASK_TEMPERATURE)
     guesses = guesses_of(answer.data, request=request)
     limit = SIMILAR_LIMIT if guesses else ASK_LIMIT
     if theirs and mine:
@@ -1388,73 +1396,10 @@ def ask(client, request, history, candidates, budget=ASK_BUDGET, wish=None, thei
         found = server + numbered(answer.data.get("servicios"), mine + 1, candidates[mine:])[:ASK_THEIRS]
     else:
         found = numbered(answer.data.get("titulos"), 1, candidates)[:limit]
+    seen = list(history or []) + list(watching or [])  # a series under way counts as watched
     picks = [{"id": entry["id"], "reason": reason, "entry": entry}
-             for entry, reason in reasons.settle(found, history, request=request, fits=fits_in(CARD_REASON))]
+             for entry, reason in reasons.settle(found, seen, request=request, fits=fits_in(CARD_REASON))]
     return Reply(picks, guesses, bool(guesses) and answer.data.get("seguro") is True, answer)
-
-
-# ----- ¿Qué vemos? ----------------------------------------------------------------------------
-
-# Three titles for the couple at a time, from what they feel like (plugin.video.kodyfin's quevemos.py): one
-# request names a dozen in order, which show three by three (kodyfin.quevemos.sets), with Buscar's candidates
-# (the request read locally, the prepared pool, the cards) and the user's services' titles after them,
-# chosen apart as Buscar's are. The whole history sample goes, and the series they are in the middle of.
-COUPLE_PICKS = 12  # «titulos»: four threes, the best first
-COUPLE_THEIRS = 4  # «servicios»: one a three at most
-COUPLE_TEMPERATURE = 0.4  # text the household reads: at Gemini 3's default 1.0 Flash-Lite misspelt Spanish
-COUPLE_OUTPUT = 2048
-COUPLE_REASON = ("inter-regular", 24, 496, 2)  # under a ¿Qué vemos? card (script-kodyfin-quevemos.xml)
-WATCHING = 10  # series they are in the middle of, sent after the history
-WATCHING_HEADING = "Lo que están viendo ahora, series a medias:"
-COUPLE_TASK = """Lo que les apetece ver esta vez: «{request}»
-
-Ven la tele en pareja y con el mismo usuario: lo que ha visto o valorado es de los dos, películas, series y anime. En «titulos», elige de los numerados los {limit} que mejor encajen con lo que piden y les puedan gustar a los dos por lo que han visto (menos solo si no hay tantos que encajen), el que mejor encaje primero: salen de tres en tres, así que los tres primeros son lo mejor que tienes, y cada tres va variado (no tres del mismo género si lo que piden no lo pide). Cada motivo, de cinco a diez palabras (va en dos líneas bajo el título), dice por qué ese título con un dato concreto de su ficha (de qué va, cuánto dura, quién sale, de dónde es, su nota) o con algo que vieron, sin repetir ni parafrasear la petición. Si ninguno encaja, no elijas ninguno."""
-
-
-def couple_prompt(request, history, candidates, wish=None, theirs=0, watching=()):
-    """(system, prompt, schema) of a ¿Qué vemos? request: the history and the series under way, the
-    candidates (the server's, then theirs of the user's services, chosen apart in «servicios» as Buscar's
-    are: ASK_THEIRS_TASK) and the task."""
-    request = " ".join((request or "").replace("«", "\"").replace("»", "\"").split())[:REQUEST_LIMIT]
-    theirs = max(0, min(theirs, len(candidates)))
-    mine = len(candidates) - theirs
-    parts = [history_block(history, HISTORY)]
-    if watching:
-        parts.append(WATCHING_HEADING + "\n" + "\n".join(line(entry, facts=False) for entry in watching[:WATCHING]))
-    parts += [CANDIDATES_HEADING + "\n" + "\n".join(line(entry, number) for number, entry in enumerate(candidates, 1)),
-              COUPLE_TASK.format(request=request, limit=min(COUPLE_PICKS, mine or len(candidates)))]
-    schema = {"type": "object", "properties": {"titulos": _picked(len(candidates), COUPLE_PICKS)},
-              "required": ["titulos"]}
-    if theirs and mine:
-        parts.append(ASK_THEIRS_TASK.format(first=mine + 1, last=len(candidates), mine=mine,
-                                            count=min(COUPLE_THEIRS, theirs)))
-        schema["properties"]["servicios"] = _picked(len(candidates), min(COUPLE_THEIRS, theirs))
-        schema["required"].append("servicios")
-    note = series_note(wish, candidates)
-    if note:
-        parts.append(note)
-    return SYSTEM, "\n\n".join(parts), schema
-
-
-def couple(client, request, history, candidates, wish=None, theirs=0, watching=(), budget=ASK_BUDGET):
-    """¿Qué vemos?'s request: ([{"id", "reason", "entry"}], Answer), the server's picks in Gemini's order, then
-    those of the user's services (theirs: the last candidates, outside_entry's), each checked to its own
-    numbers and its reason against what was sent (kodyfin.reasons.settle, the series under way counting as
-    watched). Written at COUPLE_TEMPERATURE. No server candidate: nothing is asked ([], None), as a three is
-    never theirs alone."""
-    theirs = max(0, min(theirs, len(candidates)))
-    mine = len(candidates) - theirs
-    if not mine:
-        return [], None
-    system, prompt, schema = couple_prompt(request, history, candidates, wish, theirs, watching)
-    answer = client.generate(system, prompt, schema, max_output=COUPLE_OUTPUT, budget=budget,
-                             temperature=COUPLE_TEMPERATURE)
-    found = numbered(answer.data.get("titulos"), 1, candidates[:mine])[:COUPLE_PICKS]
-    if theirs:
-        found += numbered(answer.data.get("servicios"), mine + 1, candidates[mine:])[:COUPLE_THEIRS]
-    seen = list(history or []) + list(watching or [])
-    return [{"id": entry["id"], "reason": reason, "entry": entry}
-            for entry, reason in reasons.settle(found, seen, request=request, fits=fits_in(COUPLE_REASON))], answer
 
 
 # ----- the cache: written by the service, read by the plugin -----------------------------
