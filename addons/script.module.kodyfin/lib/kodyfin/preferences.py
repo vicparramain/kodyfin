@@ -196,7 +196,7 @@ def pick_theme(theme, mode=None, accent=None):
 # its setting kodyfin.hiderow.<name> is set (Skin.HasSetting; tools/skin_assets.py), kept in step by
 # Ajustes.
 ROWS = ("pick", "top10", "chosen", "themes", "because", "recommended", "latest_movies", "latest_shows", "genres",
-        "unwatched", "saga", "libraries")
+        "unwatched", "saga", "libraries", "live")
 HIDE_ROW = "kodyfin.hiderow."
 
 

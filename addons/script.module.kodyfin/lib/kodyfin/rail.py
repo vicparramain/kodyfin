@@ -19,13 +19,13 @@ FADE = 0.2
 GOING_PROPERTY = "kodyfin.rail.going"
 # Places that start at once, their start hidden behind the page's fade: Buscar, whose script takes a
 # second or so before its window opens, the old window on show meanwhile. Every other place waits for the
-# fade: Inicio, Películas, Series, Mi lista and Juegos are Kodi's windows, which would cut the page as they
+# fade: Inicio, Películas, Series, Mi lista, Juegos and En directo are Kodi's windows, which would cut the page as they
 # open, and Ajustes' script,
 # started during the fade, made it step as Kodi made the script's interpreter (the lead's choice: a smooth
 # fade is worth its 200 ms there).
 SCRIPTS = ("search",)
 ICONS = {"search": 9001, "home": 9003, "movies": 9006, "shows": 9007, "mylist": 9002, "games": 9004,
-         "settings": 9005}
+         "live": 9012, "settings": 9005}
 GO = 9010  # the rail's hidden relay: opens the place kodyfin.rail.go names, unless it is on show
 GO_PROPERTY = "kodyfin.rail.go"
 MESSAGE = "Other.rail."
