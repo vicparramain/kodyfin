@@ -295,15 +295,31 @@
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31180]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2210"/>
-              <param name="up" value="2209"/><param name="down" value="2212"/>
+              <param name="up" value="2209"/><param name="down" value="2216"/>
               <param name="label" value="$LOCALIZE[31317]"/>
               <param name="help" value="$LOCALIZE[31318]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.libraries)]"/>
             </include>
+            <!-- The libraries the rail's Películas and Series merge, each on or off (settingswindow.py's
+                 pick_grid_libraries): one taken out still opens from Bibliotecas -->
+            <include content="AjustesValueRow">
+              <param name="id" value="2216"/>
+              <param name="up" value="2210"/><param name="down" value="2217"/>
+              <param name="label" value="$LOCALIZE[31977]"/>
+              <param name="help" value="$LOCALIZE[31979]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.grid.movies)]"/>
+            </include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2217"/>
+              <param name="up" value="2216"/><param name="down" value="2212"/>
+              <param name="label" value="$LOCALIZE[31978]"/>
+              <param name="help" value="$LOCALIZE[31979]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.grid.shows)]"/>
+            </include>
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31308]"/></include>
             <include content="AjustesSwitchRow">
               <param name="id" value="2212"/>
-              <param name="up" value="2210"/><param name="down" value="noop"/>
+              <param name="up" value="2217"/><param name="down" value="noop"/>
               <param name="label" value="$LOCALIZE[31319]"/>
               <param name="help" value="$LOCALIZE[31320]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.lessmotion),true)"/>

@@ -2368,6 +2368,10 @@ def grid_page(handle, api, params):
             return []
         name, kind, title, scope = "", library.kind, library.name, library.id
         base = [("page", "library"), ("id", library.id)]
+    # What the grid keeps goes by the libraries Películas and Series leave out too (Ajustes), so a new
+    # choice is never served what the last one worked out; the sort stays the grid's
+    left_out = grid_left_out(api, kind) if every else []
+    kept_scope = scope + ("|without:" + ",".join(left_out) if left_out else "")
     opened = params.get("t", "")
     base.append(("t", opened))
 
@@ -2376,29 +2380,29 @@ def grid_page(handle, api, params):
         state = state._replace(uhd=False)  # no series is 4K
     if params.get("sort") in grid.SORTS:
         grid.remember_sort(GRID_SORTS, scope, state.sort)
-    key = "|".join((scope, opened, grid.key(state)))
+    key = "|".join((kept_scope, opened, grid.key(state)))
     cached = recall("grid") or {}
     if cached.get("key") != key or not 0 <= time.time() - cached.get("time", 0) < GRID_TTL:
-        if grid_again(cached, scope, grid.key(state)):
+        if grid_again(cached, kept_scope, grid.key(state)):
             # The same grid in another opening (Bibliotecas again after a film): what the last one
             # worked out and the posters it fetched serve again, from its first page, with no index
             # query and no request (some 0.5 s on the PC, the request most of it)
-            cached = dict(cached, shown=GRID_PAGE, key=key, opening=scope + "|" + opened)
+            cached = dict(cached, shown=GRID_PAGE, key=key, opening=kept_scope + "|" + opened)
             kept = dict(cached)
             # The page more (more) goes by this opening's key: kept once Kodi has the listing
             AFTER_LISTING.append(lambda: remember("grid", kept))
         else:
-            previous = cached if cached.get("opening") == scope + "|" + opened else {}
-            cached = grid_titles(api, library, name, kind, state, previous, every=every)
+            previous = cached if cached.get("opening") == kept_scope + "|" + opened else {}
+            cached = grid_titles(api, library, name, kind, state, previous, every=every, left_out=left_out)
             if cached is None:
                 if genre_scope:
                     log("genre grid: the server index is not ready yet", xbmc.LOGWARNING)
                     return []
                 cached = server_grid()
-            cached.update(key=key, time=time.time(), opening=scope + "|" + opened, scope=scope,
+            cached.update(key=key, time=time.time(), opening=kept_scope + "|" + opened, scope=kept_scope,
                           state=grid.key(state))
     if every and cached["mode"] == "server":
-        library = largest_library(api, kind)  # no whole index yet: one library, as the server pages it
+        library = largest_library(api, kind, left_out)  # no whole index yet: one library, as the server pages it
         if not library:
             return []
     fill_grid(api, library, state, cached)
@@ -2454,13 +2458,22 @@ def grid_page(handle, api, params):
     return listed
 
 
-def largest_library(api, kind):
+def largest_library(api, kind, left_out=()):
     """Películas' or Series' grid while the server index is not whole (none merges the libraries' copies
     then): the largest library of that kind Inicio's Bibliotecas shows (rows.rail_library), paged by the
-    server."""
+    server; none Ajustes takes out of the grid (left_out) while another is left."""
     from kodyfin import preferences
-    return rows.rail_library(cached_views(api), kind, preferences.hidden_ids(ADDON.getSetting("hidden_libraries")),
-                             title_counts(api))
+    hidden = preferences.hidden_ids(ADDON.getSetting("hidden_libraries")) + list(left_out)
+    return rows.rail_library(cached_views(api), kind, hidden, title_counts(api))
+
+
+def grid_left_out(api, kind):
+    """The libraries of this kind Ajustes takes out of the rail's Películas or Series (the plugin's
+    grid_left_out: Bibliotecas en Películas, en Series), sorted, those the server still has only."""
+    from kodyfin import preferences
+    chosen = set(preferences.hidden_ids(ADDON.getSetting("grid_left_out")))
+    return sorted(library.id for library in rows.libraries(cached_views(api)) if library.kind == kind
+                  and library.id in chosen) if chosen else []
 
 
 def grid_again(cached, scope, state_key):
@@ -2474,13 +2487,14 @@ def grid_again(cached, scope, state_key):
     return 0 <= time.time() - made < pagecache.ROW_MAX_AGE and made > max(pagecache.epochs(fastpage.folder()))
 
 
-def grid_titles(api, library, genre, kind, state, previous, every=False):
+def grid_titles(api, library, genre, kind, state, previous, every=False, left_out=()):
     """What a grid's URL asks for, worked out from the server index: the titles in order from
     its letter on, the counts, the letters there are titles for and the Género panel's rows.
     previous: the state of the URL before, of the same grid, whose watched ids and posters serve
     again. every: every library of the kind (Películas, Series), whose copies are all there, so a
-    4K one marks its title with no other query. None without a whole index, or for a library the
-    index does not have yet."""
+    4K one marks its title with no other query; left_out: the libraries Ajustes takes out of them,
+    whose copies go as a hidden library's do, so a title another library has shows from that copy.
+    None without a whole index, or for a library the index does not have yet."""
     import sqlite3
 
     from kodyfin import genres, grid, serverindex
@@ -2508,7 +2522,7 @@ def grid_titles(api, library, genre, kind, state, previous, every=False):
         index.close()
     if (library or every) and not copies:
         return None
-    found = grid.titles(copies, groups_4k, rows.hidden_ids(cached_views(api)), genre=genre or None)
+    found = grid.titles(copies, groups_4k, rows.hidden_ids(cached_views(api)) | set(left_out), genre=genre or None)
     played = previous.get("played")
     if state.unwatched and played is None:
         try:
