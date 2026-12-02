@@ -24,9 +24,6 @@ from kodyfin import lockfree, present, wrapped
 
 DIALOG = 1137
 PREFIX = "kodyfin.wrapped."
-# The skin's ids of the rows of posters a card shows, and of the button that takes the keys elsewhere
-ROWS = {"top": 300, "favourites": 310, "unfinished": 320, "suggest": 330, "coming": 340}
-KEYS = 9
 ITEMS = 5  # posters a row shows at most
 GENRES = 4
 CELLS = 42  # the calendar's six weeks, Monday first
@@ -143,11 +140,11 @@ def values(summary, string, image=None, now=None):
         tag = (art.get(item_id) or {}).get("poster")
         return image(item_id, "Primary", tag) if image and tag else ""
 
-    def card(kind, small="", head="", meta="", meta2="", scene=None, go=""):
-        found.update({"small." + kind: small, "head." + kind: head, "meta." + kind: meta, "meta2." + kind: meta2,
+    def card(kind, head="", line="", scene=None, go=""):
+        """A card is one idea: its head, one line (Gemini's when it wrote one), its picture."""
+        found.update({"head." + kind: head, "line." + kind: (texts.get(kind) or line) if kind in shown else "",
                       "scene." + kind: scenes.take(scene) if kind in shown and scene is not False else "",
-                      "go." + kind: go,
-                      "line." + kind: texts.get(kind, "") if kind in shown else ""})
+                      "go." + kind: go})
 
     def row(kind, entries):
         for place in range(1, ITEMS + 1):
@@ -159,31 +156,28 @@ def values(summary, string, image=None, now=None):
     titles = summary.get("titles") or []
     first = titles[0]["id"] if titles else None
     # Tu tiempo
-    card("hours", kodi(HOURS_SMALL), (string(ONE_HOUR) if summary["hours"] == 1 else string(HOURS).format(
-        summary["hours"])), string(HOURS_META).format(summary["active_days"], summary["films"], summary["episodes"]),
-        scene=first, go=page(first))
+    card("hours", (string(ONE_HOUR) if summary["hours"] == 1 else string(HOURS).format(summary["hours"])),
+         string(HOURS_META).format(summary["active_days"], summary["films"], summary["episodes"]), scene=first,
+         go=page(first))
     # Tu top 5
     card("top", kodi(TOP_SMALL), kodi(TOP_HEAD), scene=titles[1]["id"] if len(titles) > 1 else first)
     row("top", [(title["id"], duration(title["minutes"], string)) for title in titles[:ITEMS]])
     for place in range(1, ITEMS + 1):
         found["top.{}.rank".format(place)] = str(place) if place <= len(titles) else ""
-    # La serie y la película del mes
+    # La serie del mes (the film of the month beside it in the row)
     series, film = summary.get("top_series") or {}, summary.get("top_film") or {}
     why = film.get("why")
     film_note = (string(WATCHED_TIMES).format(film.get("plays")) if why == "again" else string(LOVED)
                  if why == "loved" else string(LIKED) if why == "liked" else "")
     series_note = (string(SERIES_NOTE_ONE if series.get("episodes") == 1 else SERIES_NOTE).format(
         series.get("episodes"), series.get("hours")) if series else "")
-    lead, other = (series, film) if series else (film, {})
-    card("favourites", string((SERIES_OF_YEAR if year else SERIES_OF_MONTH) if series else
-                              (FILM_OF_YEAR if year else FILM_OF_MONTH)).upper(), lead.get("name", ""),
-         series_note if series else film_note,
-         " · ".join(part for part in ((string(FILM_OF_YEAR if year else FILM_OF_MONTH) + ": " + other["name"])
-                                      if other else "", film_note if other else "") if part),
-         scene=lead.get("id"))
-    row("favourites", [(entry["id"], "") for entry in (series, film) if entry])
+    lead = series or film
+    which = string((SERIES_OF_YEAR if year else SERIES_OF_MONTH) if series else (FILM_OF_YEAR if year else FILM_OF_MONTH))
+    card("favourites", lead.get("name", ""), " · ".join(part for part in (which, series_note if series else film_note)
+                                                        if part), scene=lead.get("id"), go=page(lead.get("id")))
+    row("favourites", [(entry["id"], film_note if entry is film else series_note) for entry in (series, film) if entry])
     # Todo lo que viste: every poster, the most watched first, round again to fill the screen
-    card("mosaic", kodi(MOSAIC_SMALL), string(TITLES).format(summary["films"] + summary["series"]),
+    card("mosaic", string(TITLES).format(summary["films"] + summary["series"]),
          string(TITLES_META).format(summary["films"], summary["series"]), scene=False)  # its posters are its scene
     with_poster = [title["id"] for title in titles if (art.get(title["id"]) or {}).get("poster")]
     for place in range(wrapped.MOSAIC):
@@ -191,33 +185,31 @@ def values(summary, string, image=None, now=None):
             with_poster and "mosaic" in shown) else ""
     # Tus géneros: bars against the first
     genres = summary.get("genres") or []
-    card("genres", kodi(GENRES_SMALL), genres[0]["name"] if genres else "",
-         string(SHARE).format(genres[0]["share"]) if genres else "", scene=summary.get("genre_title"),
-         go=page(summary.get("genre_title")))
+    card("genres", genres[0]["name"] if genres else "", string(SHARE).format(genres[0]["share"]) if genres else "",
+         scene=summary.get("genre_title"), go=page(summary.get("genre_title")))
     for place in range(1, GENRES + 1):
         entry = genres[place - 1] if place <= len(genres) else None
         found["genre.{}.name".format(place)] = entry["name"] if entry else ""
         found["genre.{}.share".format(place)] = "{} %".format(entry["share"]) if entry else ""
         found["genre.{}.range".format(place)] = _range(entry["share"], genres[0]["share"]) if entry else ""
-    # Tus días: the weekday watched most, the streak, the month's calendar or the year's months
-    name = kodi(WEEKDAYS + summary["weekday"])
-    card("days", kodi(DAYS_SMALL), name, "{} · {}".format(string(TV_DAY), string(SHARE).format(
-        summary["weekday_share"])), string(STREAK).format(summary["streak"]) if summary["streak"] > 1 else "")
+    # Tus días: the weekday watched most; the month's calendar with the streak, or the year's months
+    card("days", kodi(WEEKDAYS + summary["weekday"]), "{} · {}".format(string(TV_DAY), string(SHARE).format(
+        summary["weekday_share"])))
     calendar(found, summary, year)
     # Anime
     share = summary.get("anime_share") or 0
-    card("anime", kodi(ANIME_SMALL), "{} %".format(share) if share else "", string(ANIME),
-         string(REST).format(100 - share), scene=summary.get("anime_title"), go=page(summary.get("anime_title")))
+    card("anime", "{} %".format(share) if share else "", string(ANIME), scene=summary.get("anime_title"),
+         go=page(summary.get("anime_title")))
     found["anime.range"] = "0,{}".format(max(2, share)) if share else ""
     # A medias: films begun and left, series with episodes to go
     unfinished = summary.get("unfinished") or []
     card("unfinished", kodi(UNFINISHED_SMALL), kodi(UNFINISHED_HEAD), scene=unfinished[0][0] if unfinished else None)
-    row("unfinished", [(item_id, string(MOVIE if kind == "Movie" else SHOW))
-                       for item_id, kind in unfinished])
+    row("unfinished", [(item_id, string(MOVIE if kind == "Movie" else SHOW)) for item_id, kind in unfinished])
     # Si te gustó: today's Porque viste
     suggest = summary.get("suggest") or {}
     ids = [item_id for item_id in suggest.get("ids") or () if item_id in art]
-    card("suggest", kodi(SUGGEST_SMALL), suggest.get("title", ""), kodi(SUGGEST_META), scene=ids[0] if ids else None)
+    card("suggest", "{} {}".format(kodi(SUGGEST_SMALL), suggest.get("title", "")), kodi(SUGGEST_META),
+         scene=ids[0] if ids else None)
     row("suggest", [(item_id, str(art[item_id].get("year") or "")) for item_id in ids])
     # El mes que viene: the next episodes of what is followed
     coming = [entry for entry in summary.get("coming") or () if entry["id"] in art]
@@ -229,22 +221,19 @@ def values(summary, string, image=None, now=None):
         before = (start - datetime.timedelta(days=1)).month
         hours = int(round((summary["minutes"] - previous["minutes"]) / 60.0))
         top = genres[0]["name"] if genres else ""
-        card("versus", kodi(VERSUS_SMALL), "{}{} h".format("+" if hours >= 0 else "−", abs(hours)),
-             string(MORE_THAN if hours >= 0 else LESS_THAN).format(month_name(before)),
-             string(NEW_GENRE).format(top) if top and top not in previous.get("genres", ()) else "")
+        card("versus", "{}{} h".format("+" if hours >= 0 else "−", abs(hours)), " · ".join(
+            part for part in (string(MORE_THAN if hours >= 0 else LESS_THAN).format(month_name(before)),
+                              string(NEW_GENRE).format(top) if top and top not in previous.get("genres", ()) else "")
+            if part))
     else:
         card("versus")
     # Kodyfin te ahorró
     saved = summary.get("saved") or {}
-    parts = [string(SKIPS).format(saved["skips"]) if saved.get("skips") else "",
-             string(CREDITS).format(saved["credits"]) if saved.get("credits") else "",
-             string(FILLER).format(saved["filler"]) if saved.get("filler") else ""]
-    card("saved", kodi(SAVED_SMALL), duration(saved.get("seconds", 0) / 60.0, string), kodi(SAVED_META),
-         " · ".join(part for part in parts if part))
+    card("saved", duration(saved.get("seconds", 0) / 60.0, string), "{}, {}".format(kodi(SAVED_SMALL),
+                                                                                    kodi(SAVED_META)))
     # Y hasta aquí
     following = str(start.year + 1) if year else month_name(start.month % 12 + 1)
-    card("closing", kodi(CLOSING_SMALL), string(THAT_WAS).format(str(start.year) if year else month_name(start.month)),
-         string(TOTALS).format(summary["hours"], summary["films"], summary["episodes"]),
+    card("closing", string(THAT_WAS).format(str(start.year) if year else month_name(start.month)),
          string(SEE_YOU).format(following), scene=first)
     steps(found, shown)
     return found
@@ -311,32 +300,33 @@ def calendar(found, summary, year):
 
 
 def steps(found, shown):
-    """Where Left and Right lead from each card, and what takes the keys there: the card's row, else the button."""
-    for place, card in enumerate(shown, 1):
-        found["at." + card] = str(place)
-        found["focusat.{}".format(place)] = str(ROWS.get(card, KEYS))
-        found["goat.{}".format(place)] = found.get("go." + card, "")
-    for place in range(len(shown) + 1, len(wrapped.CARDS) + 1):
-        found["focusat.{}".format(place)] = ""
-        found["goat.{}".format(place)] = ""
+    """Each card's place (at.<card>), and per place what OK opens (goat.<n>), the card (kindat.<n>) and its backdrop
+    (sceneat.<n>): a step draws the backdrops beside the card on show ahead (ahead, behind), so the next one is
+    ready as it comes."""
+    for place in range(0, len(wrapped.CARDS) + 2):  # the places before the first and after the last are none
+        card = shown[place - 1] if 1 <= place <= len(shown) else None
+        found["goat.{}".format(place)] = found.get("go." + card, "") if card else ""
+        found["kindat.{}".format(place)] = card or ""
+        found["sceneat.{}".format(place)] = found.get("scene." + card, "") if card else ""
     for card in wrapped.CARDS:
-        place = shown.index(card) + 1 if card in shown else 0
-        if not place:
-            found["at." + card] = ""
-        before = shown[place - 2] if place > 1 else None
-        after = shown[place] if place and place < len(shown) else None
-        found["prev." + card] = str(place - 1) if before else ""
-        found["next." + card] = str(place + 1) if after else ""
-        found["prevfocus." + card] = str(ROWS.get(before, KEYS)) if before else ""
-        found["nextfocus." + card] = str(ROWS.get(after, KEYS)) if after else ""
+        found["at." + card] = str(shown.index(card) + 1) if card in shown else ""
+    found["ahead"] = found.get("sceneat.2", "")
+    found["aheadkind"] = found.get("kindat.2", "")
+    found["behind"] = found["behindkind"] = ""
 
 
-def show(summary, string, image=None):
-    """Publishes a summary's cards, only what changed since the last one on show, and opens them over the window on
-    show (Ajustes)."""
-    for name, value in values(summary, string, image).items():
+def prepare(summary, string, image=None, now=None):
+    """Publishes a summary's cards, only what changed since the last one on show (each value read back through its
+    infolabel, which takes no lock): Ajustes does it as the focus rests on the summary's row, so OK has little left."""
+    for name, value in values(summary, string, image, now).items():
         if xbmc.getInfoLabel(lockfree.property_label(PREFIX + name)) != value:
             xbmc.executebuiltin(lockfree.set_property(PREFIX + name, value))
+
+
+def show(summary, string, image=None, now=None):
+    """The cards over the window on show (Ajustes), from their first: what changed since they were made ahead is
+    sent first (the card left last time, the pages' stamps when none was)."""
+    prepare(summary, string, image, now)
     xbmc.executebuiltin("ActivateWindow({})".format(DIALOG))
 
 
@@ -344,6 +334,6 @@ def image_of(api):
     """image(item id, kind, tag) for a client: the server's picture at its drawn size, a poster or a backdrop."""
     def image(item_id, kind, tag):
         if kind == "Backdrop":
-            return api.image_url(item_id, "Backdrop", tag, **present.BACKDROP)
+            return api.image_url(item_id, "Backdrop", tag, **present.SCENE)
         return api.image_url(item_id, "Primary", tag, **present.POSTER)
     return image
