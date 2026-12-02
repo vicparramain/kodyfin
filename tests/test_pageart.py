@@ -254,7 +254,8 @@ def test_inicios_art_fades_along_long_curves_at_least_as_dark_as_before_over_the
     # ramps they replace, and never lighter over the text and the rows' titles
     import sys
     sys.path.insert(0, str(SKIN.parent.parent.parent / "tools"))
-    import numpy as np
+    import pytest
+    np = pytest.importorskip("numpy")  # skin_assets needs it; CI installs only pytest and pillow
     import skin_assets
     old_left = [(0.0, 0.94), (0.30, 0.8), (0.52, 0.5), (0.72, 0.1), (0.85, 0.0), (1.0, 0.0)]  # until 2 December
     x = (np.arange(1920) + 0.5) / 1920
