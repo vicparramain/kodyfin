@@ -27,6 +27,10 @@
        (SourceMark); under every poster its year, and the service's name after it for theirs ("2024 ·
        Netflix", SearchPosterLayouts), and the row's note beside its title counts both ("3 aquí · 2 en tus
        servicios": note810, note820). The AI rows mix the same way, each title with its reason.
+     - Suggestions under the keys (890; searchwindow.py, kodyfin.suggest, Netflix's TV search): while
+       something is typed, what the local index completes it to (the server's titles, then people and
+       genres), with the field empty the recent searches (suggestkind recent, under their heading); the
+       hints show while there is none. OK fills the field and searches; a genre opens its grid.
      - Python-filled lists run no onclick (Kodi runs it only for lists with a provider): OK on a
        result reaches Python, which opens its page. Back is Python's too, by where the focus is.
      - The rail marks Buscar as the place on show, so the window's own BUSCAR over the query went
@@ -94,8 +98,9 @@
           <focusposition>0</focusposition>
           <movement>3</movement>
           <scrolltime tween="cubic" easing="out">240</scrolltime>
-          <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-          <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+          <onleft condition="$EXP[SearchLeftToSuggestions]">890</onleft>
+          <onleft condition="![$EXP[SearchLeftToSuggestions]] + $EXP[SearchKeyGone]">4100</onleft>
+          <onleft condition="![$EXP[SearchLeftToSuggestions]] + ![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
           <onright>noop</onright>
           <onup>noop</onup>
           <ondown>noop</ondown>
@@ -205,8 +210,9 @@
             <focusposition>0</focusposition>
             <movement>0</movement>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
-            <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-            <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+            <onleft condition="$EXP[SearchLeftToSuggestions]">890</onleft>
+            <onleft condition="![$EXP[SearchLeftToSuggestions]] + $EXP[SearchKeyGone]">4100</onleft>
+            <onleft condition="![$EXP[SearchLeftToSuggestions]] + ![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
             <onright>noop</onright>
             <onup>noop</onup>
             <ondown condition="$EXP[SearchHas871] | $EXP[SearchHas850] | $EXP[SearchHas810] | $EXP[SearchHas820] | $EXP[SearchHas830] | $EXP[SearchHas851]">SetFocus(870,0,absolute)</ondown>
@@ -275,8 +281,9 @@
               <focusposition>0</focusposition>
               <movement>3</movement>
               <scrolltime tween="cubic" easing="out">240</scrolltime>
-              <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-              <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+              <onleft condition="$EXP[SearchLeftToSuggestions]">890</onleft>
+              <onleft condition="![$EXP[SearchLeftToSuggestions]] + $EXP[SearchKeyGone]">4100</onleft>
+              <onleft condition="![$EXP[SearchLeftToSuggestions]] + ![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
               <onright>noop</onright>
               <onup condition="$EXP[SearchHas870]">SetFocus(871,0,absolute)</onup>
               <onup condition="$EXP[SearchHas870]">870</onup>
@@ -354,8 +361,9 @@
                 <focusposition>0</focusposition>
                 <movement>3</movement>
                 <scrolltime tween="cubic" easing="out">240</scrolltime>
-                <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-                <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+                <onleft condition="$EXP[SearchLeftToSuggestions]">890</onleft>
+                <onleft condition="![$EXP[SearchLeftToSuggestions]] + $EXP[SearchKeyGone]">4100</onleft>
+                <onleft condition="![$EXP[SearchLeftToSuggestions]] + ![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
                 <onright>noop</onright>
                 <onup condition="$EXP[SearchHas871] | $EXP[SearchHas870]">SetFocus(850,0,absolute)</onup>
                 <onup condition="$EXP[SearchHas871]">871</onup>
@@ -391,8 +399,9 @@
                   <focusposition>0</focusposition>
                   <movement>3</movement>
                   <scrolltime tween="cubic" easing="out">240</scrolltime>
-                  <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-                  <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+                  <onleft condition="$EXP[SearchLeftToSuggestions]">890</onleft>
+                  <onleft condition="![$EXP[SearchLeftToSuggestions]] + $EXP[SearchKeyGone]">4100</onleft>
+                  <onleft condition="![$EXP[SearchLeftToSuggestions]] + ![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
                   <onright>noop</onright>
                   <onup condition="$EXP[SearchHas850] | $EXP[SearchHas871] | $EXP[SearchHas870]">SetFocus(810,0,absolute)</onup>
                   <onup condition="$EXP[SearchHas850]">850</onup>
@@ -428,8 +437,9 @@
                     <focusposition>0</focusposition>
                     <movement>3</movement>
                     <scrolltime tween="cubic" easing="out">240</scrolltime>
-                    <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-                    <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+                    <onleft condition="$EXP[SearchLeftToSuggestions]">890</onleft>
+                    <onleft condition="![$EXP[SearchLeftToSuggestions]] + $EXP[SearchKeyGone]">4100</onleft>
+                    <onleft condition="![$EXP[SearchLeftToSuggestions]] + ![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
                     <onright>noop</onright>
                     <onup condition="$EXP[SearchHas810] | $EXP[SearchHas850] | $EXP[SearchHas871] | $EXP[SearchHas870]">SetFocus(820,0,absolute)</onup>
                     <onup condition="$EXP[SearchHas810]">810</onup>
@@ -470,8 +480,9 @@
                       <focusposition>0</focusposition>
                       <movement>4</movement>
                       <scrolltime tween="cubic" easing="out">240</scrolltime>
-                      <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-                      <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+                      <onleft condition="$EXP[SearchLeftToSuggestions]">890</onleft>
+                      <onleft condition="![$EXP[SearchLeftToSuggestions]] + $EXP[SearchKeyGone]">4100</onleft>
+                      <onleft condition="![$EXP[SearchLeftToSuggestions]] + ![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
                       <onright>noop</onright>
                       <onup condition="$EXP[SearchHas820] | $EXP[SearchHas810] | $EXP[SearchHas850] | $EXP[SearchHas871] | $EXP[SearchHas870]">SetFocus(830,0,absolute)</onup>
                       <onup condition="$EXP[SearchHas820]">820</onup>
@@ -548,8 +559,9 @@
                         <focusposition>0</focusposition>
                         <movement>3</movement>
                         <scrolltime tween="cubic" easing="out">240</scrolltime>
-                        <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-                        <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+                        <onleft condition="$EXP[SearchLeftToSuggestions]">890</onleft>
+                        <onleft condition="![$EXP[SearchLeftToSuggestions]] + $EXP[SearchKeyGone]">4100</onleft>
+                        <onleft condition="![$EXP[SearchLeftToSuggestions]] + ![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
                         <onright>noop</onright>
                         <onup condition="$EXP[SearchHas830] | $EXP[SearchHas820] | $EXP[SearchHas810] | $EXP[SearchHas850] | $EXP[SearchHas871] | $EXP[SearchHas870]">SetFocus(851,0,absolute)</onup>
                         <onup condition="$EXP[SearchHas830]">830</onup>
@@ -751,7 +763,8 @@
 
       <!-- The keys: 64 px, 8 apart, zooming to 1.08. Left from the first column does nothing, Right
            from the last reaches the first row with something; Up from the top row the key above,
-           remembering the key (kodyfin.search.column); Down from the last row does nothing. -->
+           remembering the key (kodyfin.search.column); Down from the last row the suggestions under them
+           (890: with none, its own Down, which does nothing). -->
       <include content="SearchKeyEdit"><param name="id" value="4100"/><param name="left" value="96"/><param name="top" value="328"/><param name="letter" value="a"/><param name="digit" value="$NUMBER[1]"/><param name="onleft" value="9001"/><param name="onright" value="4101"/><param name="column" value="SetProperty(kodyfin.search.column,4100)"/><param name="up_android" value="401"/><param name="up" value="412"/><param name="ondown" value="4107"/></include>
       <include content="SearchKeyEdit"><param name="id" value="4101"/><param name="left" value="168"/><param name="top" value="328"/><param name="letter" value="b"/><param name="digit" value="$NUMBER[2]"/><param name="onleft" value="4100"/><param name="onright" value="4102"/><param name="column" value="SetProperty(kodyfin.search.column,4101)"/><param name="up_android" value="402"/><param name="up" value="412"/><param name="ondown" value="4108"/></include>
       <include content="SearchKeyEdit"><param name="id" value="4102"/><param name="left" value="240"/><param name="top" value="328"/><param name="letter" value="c"/><param name="digit" value="$NUMBER[3]"/><param name="onleft" value="4101"/><param name="onright" value="4103"/><param name="column" value="SetProperty(kodyfin.search.column,4102)"/><param name="up_android" value="402"/><param name="up" value="412"/><param name="ondown" value="4109"/></include>
@@ -773,34 +786,85 @@
       <include content="SearchKeyEdit"><param name="id" value="4118"/><param name="left" value="384"/><param name="top" value="472"/><param name="letter" value="r"/><param name="digit" value="¡"/><param name="onleft" value="4117"/><param name="onright" value="4119"/><param name="up_android" value="4111"/><param name="up" value="4111"/><param name="ondown" value="4125"/></include>
       <include content="SearchKeyEdit"><param name="id" value="4119"/><param name="left" value="456"/><param name="top" value="472"/><param name="letter" value="s"/><param name="digit" value="¿"/><param name="onleft" value="4118"/><param name="onright" value="4120"/><param name="up_android" value="4112"/><param name="up" value="4112"/><param name="ondown" value="4126"/></include>
       <include content="SearchKeyEdit"><param name="id" value="4120"/><param name="left" value="528"/><param name="top" value="472"/><param name="letter" value="t"/><param name="digit" value="("/><param name="onleft" value="4119"/><param name="results" value="true"/><param name="up_android" value="4113"/><param name="up" value="4113"/><param name="ondown" value="4127"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4121"/><param name="left" value="96"/><param name="top" value="544"/><param name="letter" value="u"/><param name="digit" value=")"/><param name="onleft" value="9001"/><param name="onright" value="4122"/><param name="up_android" value="4114"/><param name="up" value="4114"/><param name="ondown" value="noop"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4122"/><param name="left" value="168"/><param name="top" value="544"/><param name="letter" value="v"/><param name="digit" value="/"/><param name="onleft" value="4121"/><param name="onright" value="4123"/><param name="up_android" value="4115"/><param name="up" value="4115"/><param name="ondown" value="noop"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4123"/><param name="left" value="240"/><param name="top" value="544"/><param name="letter" value="w"/><param name="digit" value="+"/><param name="onleft" value="4122"/><param name="onright" value="4124"/><param name="up_android" value="4116"/><param name="up" value="4116"/><param name="ondown" value="noop"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4124"/><param name="left" value="312"/><param name="top" value="544"/><param name="letter" value="x"/><param name="digit" value="#"/><param name="onleft" value="4123"/><param name="onright" value="4125"/><param name="up_android" value="4117"/><param name="up" value="4117"/><param name="ondown" value="noop"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4125"/><param name="left" value="384"/><param name="top" value="544"/><param name="letter" value="y"/><param name="digit" value="%"/><param name="onleft" value="4124"/><param name="onright" value="4126"/><param name="up_android" value="4118"/><param name="up" value="4118"/><param name="ondown" value="noop"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4126"/><param name="left" value="456"/><param name="top" value="544"/><param name="letter" value="z"/><param name="digit" value="@"/><param name="onleft" value="4125"/><param name="onright" value="4127"/><param name="up_android" value="4119"/><param name="up" value="4119"/><param name="ondown" value="noop"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4127"/><param name="left" value="528"/><param name="top" value="544"/><param name="letter" value="$NUMBER[123]"/><param name="digit" value="abc"/><param name="onleft" value="4126"/><param name="results" value="true"/><param name="up_android" value="4120"/><param name="up" value="4120"/><param name="ondown" value="noop"/></include>
-      <!-- What the search takes: with Gemini, a request too (searchwindow.py sets aiok) -->
-      <control type="label">
-        <left>96</left>
-        <top>636</top>
-        <width>600</width>
-        <height>24</height>
-        <aligny>center</aligny>
-        <font>hint</font>
-        <textcolor>quiet</textcolor>
-        <label>$VAR[SearchHint]</label>
+      <include content="SearchKeyEdit"><param name="id" value="4121"/><param name="left" value="96"/><param name="top" value="544"/><param name="letter" value="u"/><param name="digit" value=")"/><param name="onleft" value="9001"/><param name="onright" value="4122"/><param name="up_android" value="4114"/><param name="up" value="4114"/><param name="ondown" value="890"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4122"/><param name="left" value="168"/><param name="top" value="544"/><param name="letter" value="v"/><param name="digit" value="/"/><param name="onleft" value="4121"/><param name="onright" value="4123"/><param name="up_android" value="4115"/><param name="up" value="4115"/><param name="ondown" value="890"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4123"/><param name="left" value="240"/><param name="top" value="544"/><param name="letter" value="w"/><param name="digit" value="+"/><param name="onleft" value="4122"/><param name="onright" value="4124"/><param name="up_android" value="4116"/><param name="up" value="4116"/><param name="ondown" value="890"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4124"/><param name="left" value="312"/><param name="top" value="544"/><param name="letter" value="x"/><param name="digit" value="#"/><param name="onleft" value="4123"/><param name="onright" value="4125"/><param name="up_android" value="4117"/><param name="up" value="4117"/><param name="ondown" value="890"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4125"/><param name="left" value="384"/><param name="top" value="544"/><param name="letter" value="y"/><param name="digit" value="%"/><param name="onleft" value="4124"/><param name="onright" value="4126"/><param name="up_android" value="4118"/><param name="up" value="4118"/><param name="ondown" value="890"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4126"/><param name="left" value="456"/><param name="top" value="544"/><param name="letter" value="z"/><param name="digit" value="@"/><param name="onleft" value="4125"/><param name="onright" value="4127"/><param name="up_android" value="4119"/><param name="up" value="4119"/><param name="ondown" value="890"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4127"/><param name="left" value="528"/><param name="top" value="544"/><param name="letter" value="$NUMBER[123]"/><param name="digit" value="abc"/><param name="onleft" value="4126"/><param name="results" value="true"/><param name="up_android" value="4120"/><param name="up" value="4120"/><param name="ondown" value="890"/></include>
+      <!-- The hints, where the suggestions go while there is none -->
+      <control type="group">
+        <visible>Integer.IsEqual(Container(890).NumItems,0)</visible>
+        <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+        <!-- What the search takes: with Gemini, a request too (searchwindow.py sets aiok) -->
+        <control type="label">
+          <left>96</left>
+          <top>636</top>
+          <width>600</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>hint</font>
+          <textcolor>quiet</textcolor>
+          <label>$VAR[SearchHint]</label>
+        </control>
+        <!-- The phone as keyboard: what Kore or Yatse send lands in the query (the keys are edits) -->
+        <control type="label">
+          <left>96</left>
+          <top>664</top>
+          <width>600</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>hint</font>
+          <textcolor>quiet</textcolor>
+          <label>$LOCALIZE[31630]</label>
+        </control>
       </control>
-      <!-- The phone as keyboard: what Kore or Yatse send lands in the query (the keys are edits) -->
+
+      <!-- Suggestions (Netflix's TV search; searchwindow.py and kodyfin.suggest): up to five lines under the
+           keys, as wide as they are. While something is typed, what the local index completes it to (the
+           server's titles, then people and genres); with the field empty, the recent searches under their
+           heading (suggestkind recent). OK reaches Python (onClick): the line's text in the field, searched.
+           Down from the keys' last row comes here, Up goes back to the key it left, Right to the first row
+           with results (whose Left comes back: kodyfin.search.from), Left to the rail, which comes back here
+           (kodyfin.search.barfrom). The column fades in from nothing, its lines change in place. -->
       <control type="label">
         <left>96</left>
-        <top>664</top>
-        <width>600</width>
+        <top>628</top>
+        <width>496</width>
         <height>24</height>
         <aligny>center</aligny>
         <font>hint</font>
         <textcolor>quiet</textcolor>
-        <label>$LOCALIZE[31630]</label>
+        <label>$LOCALIZE[31580]</label>
+        <visible>String.IsEqual(Window.Property(kodyfin.search.suggestkind),recent) + Integer.IsGreater(Container(890).NumItems,0)</visible>
+        <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+      </control>
+      <include content="SearchRowCatcher"><param name="id" value="890"/></include>
+      <control type="list" id="890">
+        <left>96</left>
+        <top>656</top>
+        <width>496</width>
+        <height>280</height>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <onup condition="$EXP[SearchKeyGone]">4121</onup>
+        <onup condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onup>
+        <ondown>noop</ondown>
+        <onleft>SetProperty(kodyfin.search.barfrom,890)</onleft>
+        <onleft>9001</onleft>
+        <onright condition="Integer.IsGreater(Container(840).NumItems,0)">840</onright>
+        <onright condition="$EXP[SearchHas870]">870</onright>
+        <onright condition="$EXP[SearchHas871]">871</onright>
+        <onright condition="$EXP[SearchHas850]">850</onright>
+        <onright condition="$EXP[SearchHas810]">810</onright>
+        <onright condition="$EXP[SearchHas820]">820</onright>
+        <onright condition="$EXP[SearchHas830]">830</onright>
+        <onright>851</onright>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(890).NumItems,0)">Conditional</animation>
+        <include>SuggestionLayouts</include>
       </control>
     </control>
 

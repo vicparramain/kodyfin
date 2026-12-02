@@ -33,8 +33,8 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import (ai, apps, jellyfin, lockfree, palette, preferences, providers, rows, tmdb, tracks, trakt, weather,
-                     wizard)
+from kodyfin import (ai, apps, jellyfin, lockfree, palette, preferences, providers, rows, suggest, tmdb, tracks, trakt,
+                     weather, wizard)
 from resources.lib import appsrow, traktlogin, wrappedview
 from resources.lib import nolock  # what the window's loops ask of Kodi, with no GUI lock
 
@@ -105,6 +105,10 @@ ROW_SWITCHES = dict(zip((2213, 2220, 2201, 2214, 2215) + tuple(range(2202, 2210)
 GEMINI_KEY, AI_SWITCH = 2120, 2121
 GEMINI_HEADING, GEMINI_SAVED, GEMINI_REFUSED, GEMINI_UNCHECKED = 30571, 30575, 30576, 30577
 LIBRARIES, LESS_MOTION = 2210, 2212
+# Borrar búsquedas recientes: Buscar's recent searches (kodyfin.suggest), kept on this TV only; its value
+# counts them (Ninguna, 1 guardada, 3 guardadas)
+RECENT_SEARCHES = 2222
+NO_SEARCHES, SEARCHES_COUNT, ONE_SEARCH = 31262, 31263, 31264
 # Bibliotecas en Películas, en Series, en Anime and en Documentales: the libraries the rail's grids merge
 # (the plugin's grid_left_out for the first two, anime_left_out and docs_left_out: router.GRID_LEFT_OUT)
 GRID_LIBRARIES = {2216: "movies", 2217: "shows", 2218: "anime", 2219: "docs"}
@@ -513,6 +517,9 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.pick_grid_libraries(GRID_LIBRARIES[control_id])
         elif control_id == LESS_MOTION:
             self.flip("less_motion")  # the skin follows in refresh()
+        elif control_id == RECENT_SEARCHES:
+            suggest.write(profile_path(self.addon, suggest.FILENAME), [])  # Buscar opens without them
+            log("recent searches cleared")
         elif control_id in SERVICE_ROWS:
             self.flip_service(SERVICE_ROWS[control_id])
             reload_rows()
@@ -743,6 +750,9 @@ class SettingsWindow(xbmcgui.WindowXML):
         for kind in GRID_LIBRARIES.values():
             self.set("grid." + kind, self.grid_libraries_value(kind))
         self.set("lessmotion", "true" if less else "")
+        kept = len(suggest.read(profile_path(addon, suggest.FILENAME)))
+        self.set("searches", string(NO_SEARCHES) if not kept else string(ONE_SEARCH) if kept == 1
+                 else string(SEARCHES_COUNT).format(count=kept))
         self.summaries = wrappedview.offered()
         for place, row in enumerate(WRAPPED_ROWS):
             label, value, help_text = (wrappedview.row_texts(self.summaries[place], string)

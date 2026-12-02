@@ -271,8 +271,9 @@ def login_values(address, device, answer):
 
 
 # What a new user or a sign-out leaves behind in the plugin's profile: the rows' caches (pages/)
-# and what was listed for the old user. The server index is the server's, and stays.
-USER_FILES = ("discovery.json", "mylist.json", "hidden.json")
+# and what was listed for the old user, Buscar's recent searches too (kodyfin.suggest.FILENAME). The
+# server index is the server's, and stays.
+USER_FILES = ("discovery.json", "mylist.json", "hidden.json", "searches.json")
 
 
 def forget_user_files(profile):
