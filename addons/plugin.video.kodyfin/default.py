@@ -9,6 +9,21 @@ def on_app_tile():
     return bool(appsrow.focused_tile())
 
 
+def on_youtube_card():
+    """The focus on a video of Inicio's YouTube row (Home's 5010). Infolabels only: no GUI lock."""
+    import xbmc
+
+    return xbmc.getInfoLabel("System.CurrentControlId") == "5010"
+
+
+def on_live_card():
+    """The focus on a channel of En directo (Inicio's 5030, the page's rows). Infolabels only: no GUI lock."""
+    import xbmc
+
+    focused = xbmc.getInfoLabel("System.CurrentControlId")
+    return focused.isdigit() and xbmc.getInfoLabel("Container({}).ListItem.Property(kind)".format(focused)) == "live"
+
+
 def on_service_card():
     """The focus on another service's card in Seguir viendo (Home's 5000, the one control of that id): its
     menu needs neither the router nor a login. Infolabels only, which take no GUI lock."""
@@ -23,6 +38,12 @@ if sys.argv[1:2] == ["search"]:
     from resources.lib import searchwindow
 
     searchwindow.run()
+elif sys.argv[1:2] == ["sleeptimer"]:
+    # The player's Temporizador: RunScript(plugin.video.kodyfin,sleeptimer) from the OSD
+    # (resources/lib/sleepmenu.py)
+    from resources.lib import sleepmenu
+
+    sleepmenu.run()
 elif sys.argv[1:2] == ["settings"]:
     # Ajustes: RunScript(plugin.video.kodyfin,settings[,section]), the skin's $VAR[AjustesAction]
     # (resources/lib/settingswindow.py)
@@ -53,6 +74,15 @@ elif QUERY.startswith("?page=live") or QUERY.startswith("?action=playlive") or Q
     from resources.lib import livepage
 
     livepage.run(sys.argv)
+elif QUERY.startswith("?row=youtube"):
+    # Inicio's YouTube row, from the companion's file alone (resources/lib/youtuberow.py)
+    from resources.lib import youtuberow
+
+    youtuberow.run(sys.argv)
+elif QUERY.startswith("?action=menu") and on_youtube_card():
+    pass  # a video of YouTube's row: OK opens it in YouTube, and it has no menu of its own
+elif QUERY.startswith("?action=menu") and on_live_card():
+    pass  # a channel of En directo: OK plays it, and it has no menu of its own
 elif QUERY.startswith("?row=apps"):
     # Inicio's Aplicaciones, on every Inicio: without the router's imports (resources/lib/appsrow.py)
     from resources.lib import appsrow
@@ -74,10 +104,6 @@ else:
     # (resources/lib/fastpage.py, kodyfin.pagecache); anything else, or one no longer good, goes on
     from resources.lib import fastpage
 
-    if QUERY.startswith("?action=prefetch"):
-        # A page made before its OK (kodyfin.prefetch): marked as being made before the router loads, so
-        # an opening meanwhile waits for it rather than asking the server the same
-        fastpage.mark_prefetch(QUERY)
     if not fastpage.attempt(sys.argv):
         from resources.lib import router
 

@@ -7,6 +7,7 @@ getCurrentWindowId take (the TV's lag, 1 December 2026).
 """
 
 import os
+import time
 
 import xbmc
 import xbmcvfs
@@ -27,6 +28,8 @@ class Prefetcher:
         self.rest = prefetch.Rest()
         self.running = None  # the card whose page was asked for last, until it is kept or BUSY_FOR passed
         self.started_at = 0.0
+        self.where = ("", "")  # the control with the focus and the list of the card last seen
+        self.places = {}  # a grid's place: (when it was made ahead, the marks' epoch then)
         profile = xbmcvfs.translatePath("special://profile/addon_data/{}/".format(PLUGIN))
         self.kept = os.path.join(profile, "pages", pagecache.FOLDER)
         self.settings = os.path.join(profile, "settings.xml")
@@ -35,13 +38,15 @@ class Prefetcher:
 
     def card(self):
         """(item id, kind) of the card whose page OK would open, or None."""
-        listed = prefetch.card_list(xbmc.getInfoLabel(WINDOW), xbmc.getInfoLabel("System.CurrentControlId"))
+        control = xbmc.getInfoLabel("System.CurrentControlId")
+        listed = prefetch.card_list(xbmc.getInfoLabel(WINDOW), control)
         if listed is None:
             return None
         kind = xbmc.getInfoLabel("Container({}).ListItem.Property(kind)".format(listed))
         if kind not in prefetch.KINDS:
             return None
         item_id = xbmc.getInfoLabel("Container({}).ListItem.Property(id)".format(listed))
+        self.where = (control, listed)
         return (item_id, kind) if pagecache.key({"page": "item", "id": item_id}) else None
 
     def stamp(self):
@@ -64,6 +69,38 @@ class Prefetcher:
         return all(self.good(query, stamp, epochs) is not None
                    for query in prefetch.page_queries(item_id, kind, season)[1:])
 
+    def mylist_kept(self):
+        """Whether Mi lista's page and the rows of the version it lists are kept and good."""
+        stamp, epochs = self.stamp(), pagecache.epochs(self.kept)
+        page = self.good(prefetch.mylist_queries()[0], stamp, epochs)
+        if page is None:
+            return False
+        properties = page.get("properties") or {}
+        return all(self.good(query, stamp, epochs) is not None for query in prefetch.mylist_queries(
+            properties.get("kodyfin.v"), properties.get("kodyfin.cmovies", "0") != "0",
+            properties.get("kodyfin.cshows", "0") != "0")[1:])
+
+    def rail_focus(self, place):
+        """The rail's icon of a place took the focus: its page (Mi lista's rows too) is made at once, under
+        the rest that opens it (the call stops should the focus move on), unless it is kept or was made
+        lately (a grid keeps its own work: PLACE_AGAIN, or until a mark)."""
+        if place not in prefetch.PLACE_PAGES or self.running or xbmc.Player().isPlayingVideo():
+            return
+        if pagecache.being_made(self.kept, prefetch.place_marker(place)) is not None:
+            return
+        if place == "mylist":
+            if self.mylist_kept():
+                return
+        else:
+            now = time.monotonic()
+            rows_changed = pagecache.epochs(self.kept)[1]
+            last, seen = self.places.get(place, (-prefetch.PLACE_AGAIN, 0.0))
+            if now - last < prefetch.PLACE_AGAIN and seen >= rows_changed:
+                return
+            self.places[place] = (now, rows_changed)
+        xbmc.executebuiltin("RunPlugin({})".format(prefetch.place_path(place)))
+        log("{} on its icon".format(place))
+
     def tick(self, now, playing):
         """The loop's look: a card that rested long enough gets its page made, unless it is kept."""
         if self.running and pagecache.being_made(self.kept, self.running[0]) is None:
@@ -83,5 +120,5 @@ class Prefetcher:
             return
         self.rest.started(due, now)
         self.running, self.started_at = due, now
-        xbmc.executebuiltin("RunPlugin({})".format(prefetch.plugin_path(*due)))
+        xbmc.executebuiltin("RunPlugin({})".format(prefetch.plugin_path(due[0], due[1], *self.where)))
         log("{} after a rest".format(due[1]))

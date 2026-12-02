@@ -71,13 +71,14 @@ ROW_VERSION = "kodyfin.apps"
 APPS_LIST = 5020
 # Seguir viendo: its list on Home, and Window(Home)'s property in its path, which lists it again
 CONTINUE_LIST, CONTINUE_REFRESH = 5000, "kodyfin.refresh"
+YOUTUBE_VERSION = "kodyfin.youtube"  # in Inicio's YouTube row's path: a new value lists it again
 # Home's 5091: Inicio from its start (every row at its first title, the focus on the apps' first tile)
 INICIO_FROM_START = 5091
 # Home's 5092: Kodyfin's own move to the first row with something, at its first title (Back on a row)
 INICIO_TO_FIRST = 5092
-# Inicio's rows, top to bottom (tools/skin_assets.py's INICIO: the apps, Seguir viendo, the
+# Inicio's rows, top to bottom (tools/skin_assets.py's INICIO: the apps, Seguir viendo, YouTube's, the
 # recommendations, Bibliotecas and a row per library); the carousel is not one of them
-INICIO_ROWS = (APPS_LIST, CONTINUE_LIST, 5030, 5300, 5350, 5400, 5360, 5500, 5100, 5200, 5370, 5600, 5700, 5380,
+INICIO_ROWS = (APPS_LIST, CONTINUE_LIST, 5010, 5030, 5300, 5350, 5400, 5360, 5500, 5100, 5200, 5370, 5600, 5700, 5380,
                5800, 5900) + tuple(range(6000, 6016))
 AWAY = 10.0  # s the loop stood still: Android froze Kodi behind another app, or the device slept
 COMPANION_WAIT = 4.0  # s after coming back for the companion to say it looked, else it is asked
@@ -159,6 +160,7 @@ class HomeApps(object):
         self.launched = None  # (package, wall clock): the last tile opened
         self.from_card = False  # that app was opened from a card of Seguir viendo, not from its tile
         self.cards = None  # Seguir viendo's cards of the other services at the last look (continue_cards)
+        self.videos = None  # YouTube's row at the last look (kodyfin.apps.read_youtube)
         self.returning = False  # Kodi came back from that app, with no key in Kodi since it opened
         self.returned_at = 0.0  # wall clock: when it came back
         self.focus_until = 0.0  # monotonic: the focus may be put on the last app's tile until then
@@ -217,6 +219,10 @@ class HomeApps(object):
                 self.home.setProperty(ROW_VERSION, "{:.3f}".format(time.time()))
             cards, before = continue_cards(listing), self.cards
             self.cards = cards
+            videos = apps.read_youtube(self.folder) if listing.source == "companion" else ("", [])
+            if videos != self.videos:
+                self.videos = videos
+                self.home.setProperty(YOUTUBE_VERSION, "{:.3f}".format(time.time()))
             moved = before is not None and cards != before and continue_on()
             if moved:  # Seguir viendo alone loads again; the plugin keeps no page of it
                 self.home.setProperty(CONTINUE_REFRESH, "{:.3f}".format(time.time()))

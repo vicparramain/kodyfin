@@ -709,12 +709,12 @@ msgid "Tracks and delays, in the next ones"
 msgstr "Pistas y retrasos, en los siguientes"
 
 msgctxt "#31379"
-msgid "Turn off after this episode"
-msgstr "Apagar al terminar este episodio"
+msgid "Sleep timer"
+msgstr "Temporizador"
 
 msgctxt "#31380"
-msgid "Stops here and the TV turns itself off"
-msgstr "Para aquí y la tele se apaga sola"
+msgid "At the end or in a while: the video stops and the TV turns off"
+msgstr "Al terminar o en un rato: el vídeo se para y la tele se apaga"
 
 
 # The player: the pause screen (mockup 70)
@@ -1662,12 +1662,60 @@ msgid "Space used"
 msgstr "Espacio ocupado"
 
 msgctxt "#31909"
-msgid "Your games, their saves and their pictures"
-msgstr "Tus juegos, sus partidas y sus carátulas"
+msgid "OK to see your games by size and delete those you no longer play"
+msgstr "OK para ver tus juegos por tamaño y borrar los que ya no juegas"
 
 msgctxt "#31910"
 msgid "Ignore a stuck button"
 msgstr "Ignorar un botón atascado"
+
+# Ajustes › Inicio: the libraries the rail's Películas merges, each on or off
+msgctxt "#31977"
+msgid "Libraries in Movies"
+msgstr "Bibliotecas en Películas"
+
+# Ajustes › Inicio: the libraries the rail's Series merges, each on or off
+msgctxt "#31978"
+msgid "Libraries in Series"
+msgstr "Bibliotecas en Series"
+
+# Ajustes › Inicio: under both, a library taken out of them still opens from Bibliotecas
+msgctxt "#31979"
+msgid "Those you take out still open from Libraries"
+msgstr "Las que quites se siguen abriendo desde Bibliotecas"
+
+# A grid of films and series (Anime, Documentales): both, before its Películas and Series pills
+msgctxt "#31980"
+msgid "All"
+msgstr "Todo"
+
+# The rail: Anime, films and series of every library
+msgctxt "#31981"
+msgid "Anime"
+msgstr "Anime"
+
+# The rail: Documentales, films and series of every library
+msgctxt "#31982"
+msgid "Documentaries"
+msgstr "Documentales"
+
+# Ajustes › Inicio: the libraries the rail's Anime draws on, each on or off
+msgctxt "#31983"
+msgid "Libraries in Anime"
+msgstr "Bibliotecas en Anime"
+
+# Ajustes › Inicio: the libraries the rail's Documentales draws on, each on or off
+msgctxt "#31984"
+msgid "Libraries in Documentaries"
+msgstr "Bibliotecas en Documentales"
+
+msgctxt "#31996"
+msgid "Recommended"
+msgstr "Recomendado"
+
+msgctxt "#31997"
+msgid "on YouTube"
+msgstr "en YouTube"
 
 msgctxt "#31930"
 msgid "Live"
