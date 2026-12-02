@@ -1663,7 +1663,7 @@ msgid "Space used"
 msgstr ""
 
 msgctxt "#31909"
-msgid "Your games, their saves and their pictures"
+msgid "OK to see your games by size and delete those you no longer play"
 msgstr ""
 
 msgctxt "#31910"
