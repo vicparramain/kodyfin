@@ -142,7 +142,8 @@ def values(summary, string, image=None, now=None):
 
     def card(kind, small="", head="", meta="", meta2="", scene=None, go=""):
         found.update({"small." + kind: small, "head." + kind: head, "meta." + kind: meta, "meta2." + kind: meta2,
-                      "scene." + kind: scenes.take(scene) if kind in shown else "", "go." + kind: go,
+                      "scene." + kind: scenes.take(scene) if kind in shown and scene is not False else "",
+                      "go." + kind: go,
                       "line." + kind: texts.get(kind, "") if kind in shown else ""})
 
     def row(kind, entries):
@@ -180,7 +181,7 @@ def values(summary, string, image=None, now=None):
     row("favourites", [(entry["id"], "") for entry in (series, film) if entry])
     # Todo lo que viste: every poster, the most watched first, round again to fill the screen
     card("mosaic", kodi(MOSAIC_SMALL), string(TITLES).format(len(titles)),
-         string(TITLES_META).format(summary["films"], summary["series"]))
+         string(TITLES_META).format(summary["films"], summary["series"]), scene=False)  # its posters are its scene
     with_poster = [title["id"] for title in titles if (art.get(title["id"]) or {}).get("poster")]
     for place in range(wrapped.MOSAIC):
         found["mosaic.{}".format(place + 1)] = poster(with_poster[place % len(with_poster)]) if (
