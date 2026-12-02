@@ -63,6 +63,11 @@ MARKED = {("page", "mylist"), ("row", "mylist"), ("page", "library"), ("page", "
           ("row", "seasons"), ("row", "episodes"), ("row", "person")}
 # Pages made again in the background once they are FRESH no more; the others are made again when old
 REFRESHED = {("page", "item"), ("page", "person"), ("page", "mylist")}
+# A grid's (a library's, a genre's, the rail's merged ones): named without OPENING, kept as long as a page
+# (MAX_AGE), never made again in the background on a reopening; what changes it ends it (MARKED, EPOCH, the
+# library choice in the settings' stamp)
+GRIDS = {("page", "library"), ("page", "genre")}
+OPENING = ("t", "u", "w")
 # Per opening, never kept: what fastpage.opening sets from the query
 VOLATILE = ("t", "w", "from", "ci", "player")
 
@@ -92,7 +97,9 @@ def key(params):
         item_id = params.get("id", "")
         return "item-" + item_id + ".bin" if _is_id(item_id) else None
     if names is None:
-        parts = sorted((name, value) for name, value in params.items() if name != "w")
+        # A grid by what it shows, not by its opening (t), its pills' stamp (u) or the marks' (w): opened again
+        # it lists from here, its pills' URLs given this opening's t (fastpage.serve)
+        parts = sorted((name, value) for name, value in params.items() if name not in OPENING)
     else:
         parts = [(name, params.get(name, "")) for name in names]
     text = "&".join("{}={}".format(name, value) for name, value in [found] + parts)
@@ -219,7 +226,7 @@ def verdict(value, stamp_now, epochs, now=None):
     if found in MARKED and made <= epochs[1]:
         return None
     age = now - made
-    longest = MAX_AGE if found in REFRESHED else ROW_MAX_AGE
+    longest = MAX_AGE if found in REFRESHED or found in GRIDS else ROW_MAX_AGE
     if not 0 <= age < longest or value.get("day") != time.strftime("%Y-%m-%d", time.localtime(now)):
         return None
     if found in REFRESHED and age >= FRESH:
@@ -341,6 +348,16 @@ def _hex(pair):
 
 
 SAFE = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-~")
+
+
+def with_opening(properties, then, now):
+    """A kept grid's properties with this opening's t where its pills' URLs (kodyfin.gridurl.*, the genre and
+    letter URLs) carry the one it was made with."""
+    if not then or not now or then == now:
+        return properties
+    from_text, to_text = "t=" + quote(then), "t=" + quote(now)
+    return {name: (value.replace(from_text, to_text).replace("t=" + then, "t=" + now) if isinstance(value, str)
+                   else value) for name, value in properties.items()}
 
 
 def quote(text):
