@@ -14,6 +14,10 @@ import json
 import os
 
 FILENAME = "playlog.jsonl"
+# What the skips saved, beside it: {"at": epoch seconds, "kind": "skip" (an intro or a recap jumped, a jump
+# back taking its time off), "credits" (the next episode started over them) or "filler" (episodes passed
+# over), "seconds", "episodes"}
+SAVINGS = "savings.jsonl"
 KEEP_DAYS = 400  # a year's summary and the month before it
 LEAST = 60.0  # seconds watched below which a play is not noted (a file opened by mistake, a peek)
 STEP_MOST = 5.0  # seconds one look may add: a device asleep or a frozen Kodi between two looks adds no more
@@ -70,7 +74,18 @@ def valid(entry):
                     for name in ("start", "stop", "minutes")))
 
 
-def read(path, since=None, until=None):
+def saving(entry):
+    return (isinstance(entry, dict) and entry.get("kind") in ("skip", "credits", "filler")
+            and all(isinstance(entry.get(name), (int, float)) and not isinstance(entry.get(name), bool)
+                    for name in ("at", "seconds")))
+
+
+def read_savings(path, since=None, until=None):
+    """The savings noted from since to before until (epoch seconds), oldest first."""
+    return read(path, since, until, key="at", check=saving)
+
+
+def read(path, since=None, until=None, key="start", check=valid):
     """The entries whose play started from since to before until (epoch seconds), oldest first; a line
     that cannot be read is passed over."""
     found = []
@@ -84,17 +99,17 @@ def read(path, since=None, until=None):
             entry = json.loads(line)
         except ValueError:
             continue
-        if not valid(entry):
+        if not check(entry):
             continue
-        if (since is not None and entry["start"] < since) or (until is not None and entry["start"] >= until):
+        if (since is not None and entry[key] < since) or (until is not None and entry[key] >= until):
             continue
         found.append(entry)
-    return sorted(found, key=lambda entry: entry["start"])
+    return sorted(found, key=lambda entry: entry[key])
 
 
-def prune(path, now, keep_days=KEEP_DAYS):
+def prune(path, now, keep_days=KEEP_DAYS, key="start", check=valid):
     """Drops the entries older than keep_days, rewriting the file only when one goes. Returns how many went."""
-    kept = read(path, since=now - keep_days * 86400)
+    kept = read(path, since=now - keep_days * 86400, key=key, check=check)
     try:
         with open(path, encoding="utf-8") as log:
             before = sum(1 for line in log if line.strip())
