@@ -38,7 +38,7 @@ from collections import namedtuple
 from . import genres as genre_names
 
 FILENAME = "wrapped.json"  # in the plugin's profile, written by the service
-VERSION = 1
+VERSION = 2  # 2: the scenes, rows and new cards (summaries of 1 are worked out again)
 SAME_VIEWING = 4 * 3600  # seconds: plays of one title closer than this are one viewing
 # Seconds within which titles marked watched together (a whole series at once, Marcar como vista) are marks,
 # not plays: two titles watched one after the other end at least a runtime apart
