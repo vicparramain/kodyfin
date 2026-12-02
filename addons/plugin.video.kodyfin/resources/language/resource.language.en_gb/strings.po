@@ -1429,3 +1429,23 @@ msgstr ""
 msgctxt "#31003"
 msgid "Not measured yet"
 msgstr ""
+
+msgctxt "#31004"
+msgid "Sleep timer"
+msgstr ""
+
+msgctxt "#31005"
+msgid "At the end of this episode"
+msgstr ""
+
+msgctxt "#31006"
+msgid "At the end of this film"
+msgstr ""
+
+msgctxt "#31007"
+msgid "{0} minutes"
+msgstr ""
+
+msgctxt "#31008"
+msgid "Off"
+msgstr ""
