@@ -69,6 +69,9 @@ SHORT_POOL = 300
 SHORT_CHUNK = 100  # ids a request, the requests at once
 SHORT_FILM = reasons.SHORT_FILM
 SHORT_EPISODE = reasons.SHORT_EPISODE
+# With a length the request sets (Wish.minutes), a film under this many minutes is a short subject, left out
+# ("de menos de una hora" brought a 9-minute short among three picks for the evening, 2 December 2026)
+SHORT_SUBJECT = 40
 ASK_HISTORY = 30  # and of the history, only the most recent
 ASK_LIMIT = 20  # titles it answers at most
 # Buscar's request with titles of the user's services after the server's candidates: of those, chosen apart
@@ -1161,8 +1164,11 @@ class Pool(object):
             ticks = runtimes.get(self.catalog.shown_copy(key, False, self.hidden, self.skipped))
             if not ticks:
                 continue
-            limits = [SHORT_EPISODE if self.catalog.titles[key].kind == "Series" else SHORT_FILM] if short else []
+            film = self.catalog.titles[key].kind != "Series"
+            limits = [SHORT_FILM if film else SHORT_EPISODE] if short else []
             limit = min(limits + ([minutes] if minutes else []) or [SHORT_FILM])
+            if film and minutes and ticks / 600000000.0 < SHORT_SUBJECT:
+                continue  # a length asks for an evening's film or episodes, not a short subject
             if ticks / 600000000.0 <= limit:
                 kept.append(key)
             if len(kept) >= count:
@@ -1402,7 +1408,7 @@ WATCHING = 10  # series they are in the middle of, sent after the history
 WATCHING_HEADING = "Lo que están viendo ahora, series a medias:"
 COUPLE_TASK = """Lo que les apetece ver esta vez: «{request}»
 
-Ven la tele en pareja y con el mismo usuario: lo que ha visto o valorado es de los dos, películas, series y anime. En «titulos», elige de los numerados hasta {limit} que encajen con lo que piden y les puedan gustar a los dos por lo que han visto, el que mejor encaje primero: salen de tres en tres, así que los tres primeros son lo mejor que tienes, y cada tres va variado (no tres del mismo género si lo que piden no lo pide). Cada motivo, de cinco a diez palabras (va en dos líneas bajo el título), dice por qué ese título con un dato concreto de su ficha (de qué va, cuánto dura, quién sale, de dónde es, su nota) o con algo que vieron, sin repetir ni parafrasear la petición. Si ninguno encaja, no elijas ninguno."""
+Ven la tele en pareja y con el mismo usuario: lo que ha visto o valorado es de los dos, películas, series y anime. En «titulos», elige de los numerados los {limit} que mejor encajen con lo que piden y les puedan gustar a los dos por lo que han visto (menos solo si no hay tantos que encajen), el que mejor encaje primero: salen de tres en tres, así que los tres primeros son lo mejor que tienes, y cada tres va variado (no tres del mismo género si lo que piden no lo pide). Cada motivo, de cinco a diez palabras (va en dos líneas bajo el título), dice por qué ese título con un dato concreto de su ficha (de qué va, cuánto dura, quién sale, de dónde es, su nota) o con algo que vieron, sin repetir ni parafrasear la petición. Si ninguno encaja, no elijas ninguno."""
 
 
 def couple_prompt(request, history, candidates, wish=None, theirs=0, watching=()):
