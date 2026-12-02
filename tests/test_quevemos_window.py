@@ -55,7 +55,7 @@ def test_threes_show_jellyfin_first_and_otras_tres_asks_again_once_spent(window,
     assert made.props["kodyfin.qv.request"] == "«algo ligero»" and made.props["kodyfin.qv.busy"] == "true"
     assert picker.asked == [("algo ligero", set(), set(), 0)]
     made.answer = answer(module, 5, 2)
-    made.show(made.answer)
+    made.show_answer(made.answer)
     assert labels(made) == ["Serie 1", "Serie 2", "Fuera 1"] and made.focused == module.CARDS
     first = made.getControl(700).items
     assert first[0].props["reason"] == "Motivo de Serie 1" and first[2].props["kind"] == "elsewhere"
@@ -72,7 +72,7 @@ def test_threes_show_jellyfin_first_and_otras_tres_asks_again_once_spent(window,
     assert made.props["kodyfin.qv.more"] == "true" and made.focused == module.MORE  # Otras tres keeps the focus
     assert made.props["kodyfin.qv.message"] == "Eligiendo otras tres…" and "kodyfin.qv.cards" not in made.props
     made.answer = answer(module, 3, 0)
-    made.show(made.answer)
+    made.show_answer(made.answer)
     assert labels(made) == ["Serie 1", "Serie 2", "Serie 3"] and made.focused == module.MORE
     assert "kodyfin.qv.more" not in made.props
 
@@ -81,6 +81,6 @@ def test_nothing_that_fits_says_so_and_a_three_is_never_theirs_alone(window, mon
     module, made, _ = opened(window, monkeypatch)
     made.ask("algo imposible")
     made.answer = answer(module, 0, 2)
-    made.show(made.answer)
+    made.show_answer(made.answer)
     assert made.props["kodyfin.qv.message"] == "Nada encaja con «algo imposible»"
     assert "kodyfin.qv.cards" not in made.props and labels(made) == []
