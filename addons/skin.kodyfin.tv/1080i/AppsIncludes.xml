@@ -16,18 +16,33 @@
        with the focus, and the tiles at rest decode at their own size, 1:1 too. Boxes of twice the size
        (HalfSize) overflowed the row's list at the right: a list cuts what it draws at its rect before the
        animations, so the fifth tile, whole on screen, was cut in half on the TV ("la fila de apps está
-       rota"). A box 1.06 times the size stays inside it at every place the focus reaches. -->
+       rota"). A box 1.06 times the size stays inside it at every place the focus reaches.
+       The focused tile meets its ring on every side (the user, 2 December 2026: the ring "un poco
+       desplazado"): the ring's line starts where the tile ends, but Kodi rounds each picture's corners to
+       whole pixels (CGUITexture's ROUND_TO_PIXEL) and the zoom leaves them at tenths, so an edge rounded
+       inwards left a dark line, 1 px wide, between tile and ring (on the TV at the right and the top). The
+       tile's own pictures (its surface, its banner) grow 1.5 px under the line as the focus comes (AppBleed,
+       with the focus's zoom: a uniform 183/180, 2.7 px across), hidden by the ring's 4 px, so a
+       rounding never uncovers the line's edge; a tile at rest keeps its size. Each box shrinks back to the
+       tile per axis (AppFocusDecode, the tile over the box: 320/345 and 180/194), so it lands exactly. -->
   <include name="AppTile">
     <param name="focused" default="false"/>
     <param name="banner_w" default="320"/>
     <param name="banner_h" default="180"/>
+    <param name="banner_zoom" default="100"/>
     <param name="icon_w" default="160"/>
     <param name="icon_h" default="76"/>
+    <param name="icon_zoom" default="100"/>
+    <!-- Where the ring shows without the focus (Mover: always), the pictures stay grown -->
+    <param name="bleed_always" default="false"/>
     <definition>
-    <control type="image">
-      <width>320</width>
-      <height>180</height>
-      <texture>$INFO[ListItem.Art(surface)]</texture>
+    <control type="group">
+      <include content="AppBleed" condition="$PARAM[focused]"><param name="center" value="160,90"/><param name="scale" value="101.667"/><param name="always" value="$PARAM[bleed_always]"/></include>
+      <control type="image">
+        <width>320</width>
+        <height>180</height>
+        <texture>$INFO[ListItem.Art(surface)]</texture>
+      </control>
     </control>
     <!-- An icon above its name, both clear of the chips' corner (from 134) -->
     <control type="group">
@@ -38,7 +53,7 @@
         <height>$PARAM[icon_h]</height>
         <texture background="true">$INFO[ListItem.Art(icon)]</texture>
         <aspectratio>keep</aspectratio>
-        <include condition="$PARAM[focused]">AppFocusDecode</include>
+        <include content="AppFocusDecode" condition="$PARAM[focused]"><param name="zoom" value="$PARAM[icon_zoom]"/></include>
       </control>
     </control>
     <control type="label">
@@ -66,24 +81,43 @@
       <textcolor>dark.text</textcolor>
       <label>$INFO[ListItem.Property(title)]</label>
     </control>
-    <!-- The banner (the companion's 640x360), decoded at the size it shows: 320x180 at rest, 339x191
-         with the focus's zoom -->
-    <control type="image">
-      <width>$PARAM[banner_w]</width>
-      <height>$PARAM[banner_h]</height>
-      <texture diffuse="masks/app.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
-      <aspectratio scalediffuse="false">scale</aspectratio>
-      <include condition="$PARAM[focused]">AppFocusDecode</include>
+    <!-- The banner (the companion's 640x360), decoded at the size it shows: 320x180 at rest, 345x194
+         with the focus's zoom and the bleed -->
+    <control type="group">
+      <include content="AppBleed" condition="$PARAM[focused]"><param name="center" value="160,90"/><param name="scale" value="101.667"/><param name="always" value="$PARAM[bleed_always]"/></include>
+      <control type="image">
+        <width>$PARAM[banner_w]</width>
+        <height>$PARAM[banner_h]</height>
+        <texture diffuse="masks/app.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+        <include content="AppFocusDecode" condition="$PARAM[focused]"><param name="zoom" value="$PARAM[banner_zoom]"/></include>
+      </control>
     </control>
     <include>AppMarks</include>
     </definition>
   </include>
 
-  <!-- A focused tile's picture box, 1.06 times its size, shrunk back about its own corner (put it at 0,0
-       in a group of its place): the focus's zoom (FocusZoom, 1.06) then draws it at the size Kodi
-       decoded it -->
+  <!-- A focused tile's picture box, the size the focus draws it, shrunk back about its own corner to the
+       tile's place exactly (zoom: x,y percent, place over box per axis; the box at 0,0 in a group of its
+       place, as a zoom's centre is in its parent's coordinates): the focus's zoom (FocusZoom, 1.06) then
+       draws it at the size Kodi decoded it -->
   <include name="AppFocusDecode">
-    <animation effect="zoom" start="94.34" end="94.34" center="0,0" time="0" condition="true">Conditional</animation>
+    <param name="zoom"/>
+    <definition>
+      <animation effect="zoom" start="$PARAM[zoom]" end="$PARAM[zoom]" center="0,0" time="0" condition="true">Conditional</animation>
+    </definition>
+  </include>
+  <!-- The focused tile's pictures 1.5 px under the ring's line (the comment on AppTile): in and out with the
+       focus, as FocusZoom; always while always holds (Mover, Ajustes' tile that moves) -->
+  <include name="AppBleed">
+    <param name="center"/>
+    <param name="scale"/>
+    <param name="always" default="false"/>
+    <definition>
+      <animation effect="zoom" start="$PARAM[scale]" end="$PARAM[scale]" center="$PARAM[center]" time="0" condition="$PARAM[always]">Conditional</animation>
+      <animation effect="zoom" start="100" end="$PARAM[scale]" center="$PARAM[center]" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+      <animation effect="zoom" start="$PARAM[scale]" end="100" center="$PARAM[center]" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Unfocus</animation>
+    </definition>
   </include>
 
   <!-- NUEVA in the accent after its dot, ÚLTIMA in white after the way back, on the chip's dark fill:
@@ -163,13 +197,19 @@
     <param name="focused" default="false"/>
     <param name="banner_w" default="176"/>
     <param name="banner_h" default="99"/>
+    <param name="banner_zoom" default="100"/>
     <param name="icon_w" default="88"/>
     <param name="icon_h" default="44"/>
+    <param name="icon_zoom" default="100"/>
+    <param name="bleed_always" default="false"/>
     <definition>
-    <control type="image">
-      <width>176</width>
-      <height>99</height>
-      <texture>$INFO[ListItem.Art(surface)]</texture>
+    <control type="group">
+      <include content="AppBleed" condition="$PARAM[focused]"><param name="center" value="88,49.5"/><param name="scale" value="103.030"/><param name="always" value="$PARAM[bleed_always]"/></include>
+      <control type="image">
+        <width>176</width>
+        <height>99</height>
+        <texture>$INFO[ListItem.Art(surface)]</texture>
+      </control>
     </control>
     <control type="group">
       <left>44</left>
@@ -179,7 +219,7 @@
         <height>$PARAM[icon_h]</height>
         <texture background="true">$INFO[ListItem.Art(icon)]</texture>
         <aspectratio>keep</aspectratio>
-        <include condition="$PARAM[focused]">AppFocusDecode</include>
+        <include content="AppFocusDecode" condition="$PARAM[focused]"><param name="zoom" value="$PARAM[icon_zoom]"/></include>
       </control>
     </control>
     <control type="label">
@@ -206,12 +246,15 @@
       <textcolor>dark.text</textcolor>
       <label>$INFO[ListItem.Property(title)]</label>
     </control>
-    <control type="image">
-      <width>$PARAM[banner_w]</width>
-      <height>$PARAM[banner_h]</height>
-      <texture diffuse="masks/app-small.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
-      <aspectratio scalediffuse="false">scale</aspectratio>
-      <include condition="$PARAM[focused]">AppFocusDecode</include>
+    <control type="group">
+      <include content="AppBleed" condition="$PARAM[focused]"><param name="center" value="88,49.5"/><param name="scale" value="103.030"/><param name="always" value="$PARAM[bleed_always]"/></include>
+      <control type="image">
+        <width>$PARAM[banner_w]</width>
+        <height>$PARAM[banner_h]</height>
+        <texture diffuse="masks/app-small.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+        <include content="AppFocusDecode" condition="$PARAM[focused]"><param name="zoom" value="$PARAM[banner_zoom]"/></include>
+      </control>
     </control>
     </definition>
   </include>
@@ -233,10 +276,13 @@
             <top>4</top>
             <include content="AjustesAppTile">
               <param name="focused" value="true"/>
-              <param name="banner_w" value="187"/>
-              <param name="banner_h" value="105"/>
+              <param name="banner_w" value="192"/>
+              <param name="banner_h" value="108"/>
+              <param name="banner_zoom" value="91.6667,91.6667"/>
               <param name="icon_w" value="93"/>
               <param name="icon_h" value="47"/>
+              <param name="icon_zoom" value="94.6237,93.6170"/>
+              <param name="bleed_always" value="String.IsEqual(Window.Property(kodyfin.set.moving),true)"/>
             </include>
           </control>
           <control type="image">
@@ -271,10 +317,12 @@
             <top>4</top>
             <include content="AppTile">
               <param name="focused" value="true"/>
-              <param name="banner_w" value="339"/>
-              <param name="banner_h" value="191"/>
+              <param name="banner_w" value="345"/>
+              <param name="banner_h" value="194"/>
+              <param name="banner_zoom" value="92.7536,92.7835"/>
               <param name="icon_w" value="170"/>
               <param name="icon_h" value="81"/>
+              <param name="icon_zoom" value="94.1176,93.8272"/>
             </include>
           </control>
           <control type="image">
