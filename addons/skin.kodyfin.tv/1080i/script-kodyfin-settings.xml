@@ -277,8 +277,27 @@
           <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[10000]"/><param name="line" value="$LOCALIZE[31299]"/></include>
           <control type="grouplist" id="220">
             <include>AjustesRows</include>
+            <!-- Tu resumen (Kodyfin Wrapped, resources/lib/wrappedview.py): a row per summary offered, the year's
+                 first in December; OK opens its cards (Custom_1137_Wrapped.xml). Hidden while there is none -->
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31249]"/><param name="visible" value="!String.IsEmpty(Window.Property(kodyfin.set.wrapped0))"/></include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2230"/>
+              <param name="up" value="noop"/><param name="down" value="2231"/>
+              <param name="label" value="$INFO[Window.Property(kodyfin.set.wrapped0)]"/>
+              <param name="help" value="$INFO[Window.Property(kodyfin.set.wrapped0.help)]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.wrapped0.value)]"/>
+              <param name="visible" value="!String.IsEmpty(Window.Property(kodyfin.set.wrapped0))"/>
+            </include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2231"/>
+              <param name="up" value="2230"/><param name="down" value="2213"/>
+              <param name="label" value="$INFO[Window.Property(kodyfin.set.wrapped1)]"/>
+              <param name="help" value="$INFO[Window.Property(kodyfin.set.wrapped1.help)]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.wrapped1.value)]"/>
+              <param name="visible" value="!String.IsEmpty(Window.Property(kodyfin.set.wrapped1))"/>
+            </include>
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31306]"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2213"/><param name="up" value="noop"/><param name="down" value="2220"/><param name="label" value="$LOCALIZE[31714]"/><param name="row" value="pick"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2213"/><param name="up" value="2231"/><param name="down" value="2220"/><param name="label" value="$LOCALIZE[31714]"/><param name="row" value="pick"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2220"/><param name="up" value="2213"/><param name="down" value="2201"/><param name="label" value="YouTube"/><param name="row" value="youtube"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2201"/><param name="up" value="2220"/><param name="down" value="2214"/><param name="label" value="$LOCALIZE[31013]"/><param name="row" value="top10"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2214"/><param name="up" value="2201"/><param name="down" value="2215"/><param name="label" value="$LOCALIZE[31670]"/><param name="row" value="chosen"/></include>

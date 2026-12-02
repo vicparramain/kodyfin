@@ -420,6 +420,43 @@ msgctxt "#31248"
 msgid "not in your list · OK adds it"
 msgstr ""
 
+# Kodyfin Wrapped (Custom_1137_Wrapped.xml, Ajustes' Tu resumen): the cards' headings and keys
+msgctxt "#31249"
+msgid "Your summary"
+msgstr ""
+
+msgctxt "#31250"
+msgid "◀ ▶ through the cards · Back to leave"
+msgstr ""
+
+msgctxt "#31251"
+msgid "Your time"
+msgstr ""
+
+msgctxt "#31252"
+msgid "What you watched"
+msgstr ""
+
+msgctxt "#31253"
+msgid "Your favourites"
+msgstr ""
+
+msgctxt "#31254"
+msgid "Your genres"
+msgstr ""
+
+msgctxt "#31255"
+msgid "Your days"
+msgstr ""
+
+msgctxt "#31256"
+msgid "Anime"
+msgstr ""
+
+msgctxt "#31257"
+msgid "And that's all"
+msgstr ""
+
 # Kodi's settings hub (Settings.xml, mockup 52): its heading and a line under each tile
 msgctxt "#31281"
 msgid "Kodi settings"

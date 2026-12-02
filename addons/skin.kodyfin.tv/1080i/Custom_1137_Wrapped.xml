@@ -1,0 +1,1442 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodyfin Wrapped (ActivateWindow(1137), from Ajustes' Tu resumen): Tu mes en Kodyfin, or Tu año in December, a
+     card at a time over the page's ground (kodyfin.wrapped). The plugin's wrappedview.py publishes Window(Home)'s
+     kodyfin.wrapped.* before it opens it; the cards are Tu tiempo, Lo que viste, Tus favoritas, Tus géneros, Tus días,
+     Anime and Y hasta aquí, a card the summary has not passed over (kodyfin.wrapped.at.<card>, each card's place,
+     empty then). One button off screen takes the keys: Right and OK step on, Left back, OK on the last card and
+     Back leave; kodyfin.wrapped.card names the card on show (Kodi checks every condition of a list of actions before
+     it runs the first, so one press moves one card). A card comes in from the side it is stepped to, 240 ms, as the
+     one left goes the other way, 160 ms; Menos animaciones keeps the fades alone. Nothing moves by itself. The bars
+     are ranges controls of "0,<percent>", which Kodi reads as numbers only (the plugin writes nothing else there), on
+     one texture for track and fill. -->
+<window type="dialog" id="1137">
+  <defaultcontrol always="true">9</defaultcontrol>
+  <animation type="WindowOpen" reversible="false">
+    <effect type="fade" start="0" end="100" time="200"/>
+  </animation>
+  <animation type="WindowClose" reversible="false">
+    <effect type="fade" start="100" end="0" time="160"/>
+  </animation>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="ground">white.png</texture>
+    </control>
+    <control type="button" id="9">
+      <left>-200</left>
+      <top>-200</top>
+      <width>10</width>
+      <height>10</height>
+      <texturefocus/>
+      <texturenofocus/>
+      <label/>
+      <onup>noop</onup>
+      <ondown>noop</ondown>
+      <onright condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),1) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),1)">SetProperty(kodyfin.wrapped.dir,next,home)</onright>
+      <onright condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),1) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),1)">SetProperty(kodyfin.wrapped.card,2,home)</onright>
+      <onclick condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),1) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),1)">SetProperty(kodyfin.wrapped.dir,next,home)</onclick>
+      <onclick condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),1) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),1)">SetProperty(kodyfin.wrapped.card,2,home)</onclick>
+      <onright condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),2) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),2)">SetProperty(kodyfin.wrapped.dir,next,home)</onright>
+      <onright condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),2) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),2)">SetProperty(kodyfin.wrapped.card,3,home)</onright>
+      <onclick condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),2) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),2)">SetProperty(kodyfin.wrapped.dir,next,home)</onclick>
+      <onclick condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),2) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),2)">SetProperty(kodyfin.wrapped.card,3,home)</onclick>
+      <onright condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),3) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),3)">SetProperty(kodyfin.wrapped.dir,next,home)</onright>
+      <onright condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),3) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),3)">SetProperty(kodyfin.wrapped.card,4,home)</onright>
+      <onclick condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),3) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),3)">SetProperty(kodyfin.wrapped.dir,next,home)</onclick>
+      <onclick condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),3) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),3)">SetProperty(kodyfin.wrapped.card,4,home)</onclick>
+      <onright condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),4) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),4)">SetProperty(kodyfin.wrapped.dir,next,home)</onright>
+      <onright condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),4) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),4)">SetProperty(kodyfin.wrapped.card,5,home)</onright>
+      <onclick condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),4) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),4)">SetProperty(kodyfin.wrapped.dir,next,home)</onclick>
+      <onclick condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),4) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),4)">SetProperty(kodyfin.wrapped.card,5,home)</onclick>
+      <onright condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),5) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),5)">SetProperty(kodyfin.wrapped.dir,next,home)</onright>
+      <onright condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),5) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),5)">SetProperty(kodyfin.wrapped.card,6,home)</onright>
+      <onclick condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),5) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),5)">SetProperty(kodyfin.wrapped.dir,next,home)</onclick>
+      <onclick condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),5) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),5)">SetProperty(kodyfin.wrapped.card,6,home)</onclick>
+      <onright condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),6) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),6)">SetProperty(kodyfin.wrapped.dir,next,home)</onright>
+      <onright condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),6) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),6)">SetProperty(kodyfin.wrapped.card,7,home)</onright>
+      <onclick condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),6) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),6)">SetProperty(kodyfin.wrapped.dir,next,home)</onclick>
+      <onclick condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),6) + Integer.IsGreater(Window(Home).Property(kodyfin.wrapped.count),6)">SetProperty(kodyfin.wrapped.card,7,home)</onclick>
+      <onright condition="!Integer.IsLess(Window(Home).Property(kodyfin.wrapped.card),Window(Home).Property(kodyfin.wrapped.count))">noop</onright>
+      <onclick condition="!Integer.IsLess(Window(Home).Property(kodyfin.wrapped.card),Window(Home).Property(kodyfin.wrapped.count))">Dialog.Close(1137)</onclick>
+      <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),2)">SetProperty(kodyfin.wrapped.dir,back,home)</onleft>
+      <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),2)">SetProperty(kodyfin.wrapped.card,1,home)</onleft>
+      <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),3)">SetProperty(kodyfin.wrapped.dir,back,home)</onleft>
+      <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),3)">SetProperty(kodyfin.wrapped.card,2,home)</onleft>
+      <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),4)">SetProperty(kodyfin.wrapped.dir,back,home)</onleft>
+      <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),4)">SetProperty(kodyfin.wrapped.card,3,home)</onleft>
+      <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),5)">SetProperty(kodyfin.wrapped.dir,back,home)</onleft>
+      <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),5)">SetProperty(kodyfin.wrapped.card,4,home)</onleft>
+      <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),6)">SetProperty(kodyfin.wrapped.dir,back,home)</onleft>
+      <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),6)">SetProperty(kodyfin.wrapped.card,5,home)</onleft>
+      <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),7)">SetProperty(kodyfin.wrapped.dir,back,home)</onleft>
+      <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),7)">SetProperty(kodyfin.wrapped.card,6,home)</onleft>
+      <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),1)">noop</onleft>
+    </control>
+    <control type="group">
+      <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+        <effect type="zoom" start="97" end="100" center="960,540" time="240" tween="cubic" easing="out"/>
+      </animation>
+      <control type="label">
+        <left>160</left>
+        <top>96</top>
+        <width>1100</width>
+        <height>28</height>
+        <font>ajeyebrow</font>
+        <textcolor>accent</textcolor>
+        <scroll>false</scroll>
+        <label>$INFO[Window(Home).Property(kodyfin.wrapped.eyebrow)]</label>
+      </control>
+      <control type="grouplist">
+        <left>1360</left>
+        <top>105</top>
+        <width>400</width>
+        <height>10</height>
+        <orientation>horizontal</orientation>
+        <align>right</align>
+        <itemgap>12</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="accent">shapes/dot.png</texture>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),1)</visible>
+        </control>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="herotrack">shapes/dot.png</texture>
+          <visible>!String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),1) + !Integer.IsLess(Window(Home).Property(kodyfin.wrapped.count),1)</visible>
+        </control>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="accent">shapes/dot.png</texture>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),2)</visible>
+        </control>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="herotrack">shapes/dot.png</texture>
+          <visible>!String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),2) + !Integer.IsLess(Window(Home).Property(kodyfin.wrapped.count),2)</visible>
+        </control>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="accent">shapes/dot.png</texture>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),3)</visible>
+        </control>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="herotrack">shapes/dot.png</texture>
+          <visible>!String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),3) + !Integer.IsLess(Window(Home).Property(kodyfin.wrapped.count),3)</visible>
+        </control>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="accent">shapes/dot.png</texture>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),4)</visible>
+        </control>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="herotrack">shapes/dot.png</texture>
+          <visible>!String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),4) + !Integer.IsLess(Window(Home).Property(kodyfin.wrapped.count),4)</visible>
+        </control>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="accent">shapes/dot.png</texture>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),5)</visible>
+        </control>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="herotrack">shapes/dot.png</texture>
+          <visible>!String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),5) + !Integer.IsLess(Window(Home).Property(kodyfin.wrapped.count),5)</visible>
+        </control>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="accent">shapes/dot.png</texture>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),6)</visible>
+        </control>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="herotrack">shapes/dot.png</texture>
+          <visible>!String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),6) + !Integer.IsLess(Window(Home).Property(kodyfin.wrapped.count),6)</visible>
+        </control>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="accent">shapes/dot.png</texture>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),7)</visible>
+        </control>
+        <control type="image">
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="herotrack">shapes/dot.png</texture>
+          <visible>!String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),7) + !Integer.IsLess(Window(Home).Property(kodyfin.wrapped.count),7)</visible>
+        </control>
+      </control>
+      <!-- hours -->
+      <control type="group">
+        <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),Window(Home).Property(kodyfin.wrapped.at.hours)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.at.hours))</visible>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="-80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false">
+          <effect type="fade" start="0" end="100" time="240"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="-80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false">
+          <effect type="fade" start="100" end="0" time="160"/>
+        </animation>
+        <control type="label">
+          <left>160</left>
+          <top>196</top>
+          <width>1000</width>
+          <height>28</height>
+          <font>ajeyebrow</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$LOCALIZE[31251]</label>
+        </control>
+        <control type="label">
+          <left>152</left>
+          <top>200</top>
+          <width>1600</width>
+          <height>280</height>
+          <font>wrapped200</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.hours)]</label>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>451</top>
+          <width>1600</width>
+          <height>60</height>
+          <font>title48</font>
+          <textcolor>accent</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.hours.unit)]</label>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>525</top>
+          <width>1600</width>
+          <height>40</height>
+          <font>ajbody28</font>
+          <textcolor>meta</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.hours.note)]</label>
+        </control>
+        <control type="textbox">
+          <left>160</left>
+          <top>600</top>
+          <width>900</width>
+          <height>84</height>
+          <font>wrappedline</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.line.hours)]</label>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.line.hours))</visible>
+        </control>
+      </control>
+      <!-- counts -->
+      <control type="group">
+        <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),Window(Home).Property(kodyfin.wrapped.at.counts)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.at.counts))</visible>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="-80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false">
+          <effect type="fade" start="0" end="100" time="240"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="-80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false">
+          <effect type="fade" start="100" end="0" time="160"/>
+        </animation>
+        <control type="label">
+          <left>160</left>
+          <top>196</top>
+          <width>1000</width>
+          <height>28</height>
+          <font>ajeyebrow</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$LOCALIZE[31252]</label>
+        </control>
+        <control type="label">
+          <left>152</left>
+          <top>200</top>
+          <width>700</width>
+          <height>280</height>
+          <font>wrapped200</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.films)]</label>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>451</top>
+          <width>700</width>
+          <height>60</height>
+          <font>title48</font>
+          <textcolor>accent</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.films.unit)]</label>
+        </control>
+        <control type="label">
+          <left>852</left>
+          <top>200</top>
+          <width>900</width>
+          <height>280</height>
+          <font>wrapped200</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.episodes)]</label>
+        </control>
+        <control type="label">
+          <left>860</left>
+          <top>451</top>
+          <width>900</width>
+          <height>60</height>
+          <font>title48</font>
+          <textcolor>accent</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.episodes.unit)]</label>
+        </control>
+        <control type="label">
+          <left>860</left>
+          <top>525</top>
+          <width>900</width>
+          <height>40</height>
+          <font>ajbody28</font>
+          <textcolor>meta</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.counts.note)]</label>
+        </control>
+        <control type="textbox">
+          <left>160</left>
+          <top>600</top>
+          <width>900</width>
+          <height>84</height>
+          <font>wrappedline</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.line.counts)]</label>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.line.counts))</visible>
+        </control>
+      </control>
+      <!-- favourites -->
+      <control type="group">
+        <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),Window(Home).Property(kodyfin.wrapped.at.favourites)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.at.favourites))</visible>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="-80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false">
+          <effect type="fade" start="0" end="100" time="240"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="-80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false">
+          <effect type="fade" start="100" end="0" time="160"/>
+        </animation>
+        <control type="label">
+          <left>160</left>
+          <top>196</top>
+          <width>1000</width>
+          <height>28</height>
+          <font>ajeyebrow</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$LOCALIZE[31253]</label>
+        </control>
+        <control type="group">
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.series.name))</visible>
+          <control type="label">
+            <left>160</left>
+            <top>262</top>
+            <width>900</width>
+            <height>28</height>
+            <font>ajeyebrow</font>
+            <textcolor>accent</textcolor>
+            <scroll>false</scroll>
+            <label>$INFO[Window(Home).Property(kodyfin.wrapped.series.eyebrow)]</label>
+          </control>
+          <control type="label">
+            <left>160</left>
+            <top>296</top>
+            <width>900</width>
+            <height>60</height>
+            <font>title48</font>
+            <textcolor>text</textcolor>
+            <scroll>false</scroll>
+            <label>$INFO[Window(Home).Property(kodyfin.wrapped.series.name)]</label>
+          </control>
+          <control type="label">
+            <left>160</left>
+            <top>362</top>
+            <width>900</width>
+            <height>40</height>
+            <font>ajbody28</font>
+            <textcolor>meta</textcolor>
+            <scroll>false</scroll>
+            <label>$INFO[Window(Home).Property(kodyfin.wrapped.series.note)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.film.name))</visible>
+          <control type="label">
+            <left>160</left>
+            <top>432</top>
+            <width>900</width>
+            <height>28</height>
+            <font>ajeyebrow</font>
+            <textcolor>accent</textcolor>
+            <scroll>false</scroll>
+            <label>$INFO[Window(Home).Property(kodyfin.wrapped.film.eyebrow)]</label>
+          </control>
+          <control type="label">
+            <left>160</left>
+            <top>466</top>
+            <width>900</width>
+            <height>60</height>
+            <font>title48</font>
+            <textcolor>text</textcolor>
+            <scroll>false</scroll>
+            <label>$INFO[Window(Home).Property(kodyfin.wrapped.film.name)]</label>
+          </control>
+          <control type="label">
+            <left>160</left>
+            <top>532</top>
+            <width>900</width>
+            <height>40</height>
+            <font>ajbody28</font>
+            <textcolor>meta</textcolor>
+            <scroll>false</scroll>
+            <label>$INFO[Window(Home).Property(kodyfin.wrapped.film.note)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <left>1128</left>
+          <top>196</top>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.series.name))</visible>
+          <control type="image">
+            <left>2</left>
+            <top>2</top>
+            <width>296</width>
+            <height>446</height>
+            <texture colordiffuse="avatar">masks/poster.png</texture>
+            <aspectratio>stretch</aspectratio>
+          </control>
+          <control type="image">
+            <width>300</width>
+            <height>450</height>
+            <texture diffuse="masks/poster.png" background="true">$INFO[Window(Home).Property(kodyfin.wrapped.series.poster)]</texture>
+            <aspectratio scalediffuse="false">scale</aspectratio>
+          </control>
+        </control>
+        <control type="group">
+          <left>1460</left>
+          <top>196</top>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.film.name))</visible>
+          <control type="image">
+            <left>2</left>
+            <top>2</top>
+            <width>296</width>
+            <height>446</height>
+            <texture colordiffuse="avatar">masks/poster.png</texture>
+            <aspectratio>stretch</aspectratio>
+          </control>
+          <control type="image">
+            <width>300</width>
+            <height>450</height>
+            <texture diffuse="masks/poster.png" background="true">$INFO[Window(Home).Property(kodyfin.wrapped.film.poster)]</texture>
+            <aspectratio scalediffuse="false">scale</aspectratio>
+          </control>
+        </control>
+        <control type="textbox">
+          <left>160</left>
+          <top>600</top>
+          <width>900</width>
+          <height>84</height>
+          <font>wrappedline</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.line.favourites)]</label>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.line.favourites))</visible>
+        </control>
+      </control>
+      <!-- genres -->
+      <control type="group">
+        <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),Window(Home).Property(kodyfin.wrapped.at.genres)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.at.genres))</visible>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="-80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false">
+          <effect type="fade" start="0" end="100" time="240"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="-80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false">
+          <effect type="fade" start="100" end="0" time="160"/>
+        </animation>
+        <control type="label">
+          <left>160</left>
+          <top>196</top>
+          <width>1000</width>
+          <height>28</height>
+          <font>ajeyebrow</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$LOCALIZE[31254]</label>
+        </control>
+        <control type="label">
+          <left>156</left>
+          <top>232</top>
+          <width>1600</width>
+          <height>110</height>
+          <font>display84</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.genre.top)]</label>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>380</top>
+          <width>360</width>
+          <height>40</height>
+          <font>title28</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.genre.1.name)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.1.name))</visible>
+        </control>
+        <control type="image">
+          <left>540</left>
+          <top>394</top>
+          <width>900</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.1.name))</visible>
+        </control>
+        <control type="ranges">
+          <left>540</left>
+          <top>394</top>
+          <width>900</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="accent">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.genre.1.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.1.range)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.1.name))</visible>
+        </control>
+        <control type="label">
+          <left>1470</left>
+          <top>380</top>
+          <width>200</width>
+          <height>40</height>
+          <font>mono24</font>
+          <textcolor>meta</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.genre.1.share)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.1.name))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>444</top>
+          <width>360</width>
+          <height>40</height>
+          <font>title28</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.genre.2.name)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.2.name))</visible>
+        </control>
+        <control type="image">
+          <left>540</left>
+          <top>458</top>
+          <width>900</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.2.name))</visible>
+        </control>
+        <control type="ranges">
+          <left>540</left>
+          <top>458</top>
+          <width>900</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="accent">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.genre.2.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.2.range)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.2.name))</visible>
+        </control>
+        <control type="label">
+          <left>1470</left>
+          <top>444</top>
+          <width>200</width>
+          <height>40</height>
+          <font>mono24</font>
+          <textcolor>meta</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.genre.2.share)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.2.name))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>508</top>
+          <width>360</width>
+          <height>40</height>
+          <font>title28</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.genre.3.name)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.3.name))</visible>
+        </control>
+        <control type="image">
+          <left>540</left>
+          <top>522</top>
+          <width>900</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.3.name))</visible>
+        </control>
+        <control type="ranges">
+          <left>540</left>
+          <top>522</top>
+          <width>900</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="accent">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.genre.3.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.3.range)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.3.name))</visible>
+        </control>
+        <control type="label">
+          <left>1470</left>
+          <top>508</top>
+          <width>200</width>
+          <height>40</height>
+          <font>mono24</font>
+          <textcolor>meta</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.genre.3.share)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.3.name))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>572</top>
+          <width>360</width>
+          <height>40</height>
+          <font>title28</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.genre.4.name)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.4.name))</visible>
+        </control>
+        <control type="image">
+          <left>540</left>
+          <top>586</top>
+          <width>900</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.4.name))</visible>
+        </control>
+        <control type="ranges">
+          <left>540</left>
+          <top>586</top>
+          <width>900</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="accent">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.genre.4.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.4.range)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.4.name))</visible>
+        </control>
+        <control type="label">
+          <left>1470</left>
+          <top>572</top>
+          <width>200</width>
+          <height>40</height>
+          <font>mono24</font>
+          <textcolor>meta</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.genre.4.share)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.genre.4.name))</visible>
+        </control>
+        <control type="textbox">
+          <left>160</left>
+          <top>650</top>
+          <width>900</width>
+          <height>84</height>
+          <font>wrappedline</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.line.genres)]</label>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.line.genres))</visible>
+        </control>
+      </control>
+      <!-- habits -->
+      <control type="group">
+        <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),Window(Home).Property(kodyfin.wrapped.at.habits)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.at.habits))</visible>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="-80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false">
+          <effect type="fade" start="0" end="100" time="240"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="-80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false">
+          <effect type="fade" start="100" end="0" time="160"/>
+        </animation>
+        <control type="label">
+          <left>160</left>
+          <top>196</top>
+          <width>1000</width>
+          <height>28</height>
+          <font>ajeyebrow</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$LOCALIZE[31255]</label>
+        </control>
+        <control type="label">
+          <left>156</left>
+          <top>232</top>
+          <width>1000</width>
+          <height>110</height>
+          <font>display84</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.weekday)]</label>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>345</top>
+          <width>1000</width>
+          <height>44</height>
+          <font>title34</font>
+          <textcolor>accent</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.weekday.note)]</label>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>395</top>
+          <width>1000</width>
+          <height>40</height>
+          <font>ajbody28</font>
+          <textcolor>meta</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.weekday.share)]</label>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>462</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.0.label)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.0.top))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>462</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.0.label)]</label>
+          <aligny>center</aligny>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.0.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>478</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.0.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>478</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="accent">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.0.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.0.range)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.0.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>478</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.0.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>478</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="meta">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.0.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.0.range)) + String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.0.top))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>506</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.1.label)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.1.top))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>506</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.1.label)]</label>
+          <aligny>center</aligny>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.1.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>522</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.1.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>522</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="accent">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.1.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.1.range)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.1.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>522</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.1.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>522</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="meta">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.1.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.1.range)) + String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.1.top))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>550</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.2.label)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.2.top))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>550</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.2.label)]</label>
+          <aligny>center</aligny>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.2.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>566</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.2.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>566</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="accent">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.2.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.2.range)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.2.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>566</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.2.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>566</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="meta">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.2.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.2.range)) + String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.2.top))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>594</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.3.label)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.3.top))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>594</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.3.label)]</label>
+          <aligny>center</aligny>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.3.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>610</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.3.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>610</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="accent">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.3.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.3.range)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.3.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>610</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.3.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>610</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="meta">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.3.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.3.range)) + String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.3.top))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>638</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.4.label)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.4.top))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>638</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.4.label)]</label>
+          <aligny>center</aligny>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.4.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>654</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.4.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>654</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="accent">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.4.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.4.range)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.4.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>654</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.4.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>654</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="meta">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.4.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.4.range)) + String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.4.top))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>682</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.5.label)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.5.top))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>682</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.5.label)]</label>
+          <aligny>center</aligny>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.5.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>698</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.5.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>698</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="accent">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.5.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.5.range)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.5.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>698</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.5.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>698</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="meta">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.5.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.5.range)) + String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.5.top))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>726</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.6.label)]</label>
+          <aligny>center</aligny>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.6.top))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>726</top>
+          <width>90</width>
+          <height>44</height>
+          <font>mono22</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.day.6.label)]</label>
+          <aligny>center</aligny>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.6.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>742</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.6.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>742</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="accent">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.6.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.6.range)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.6.top))</visible>
+        </control>
+        <control type="image">
+          <left>260</left>
+          <top>742</top>
+          <width>560</width>
+          <height>12</height>
+          <texture border="6" colordiffuse="herotrack">shapes/r6.png</texture>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.6.top))</visible>
+        </control>
+        <control type="ranges">
+          <left>260</left>
+          <top>742</top>
+          <width>560</width>
+          <height>12</height>
+          <texturebg border="6" colordiffuse="clear">shapes/r6.png</texturebg>
+          <midtexture border="6" colordiffuse="meta">shapes/r6.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.day.6.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.6.range)) + String.IsEmpty(Window(Home).Property(kodyfin.wrapped.day.6.top))</visible>
+        </control>
+        <control type="group">
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.streak))</visible>
+          <control type="label">
+            <left>1100</left>
+            <top>470</top>
+            <width>660</width>
+            <height>28</height>
+            <font>ajeyebrow</font>
+            <textcolor>quiet</textcolor>
+            <scroll>false</scroll>
+            <label>$INFO[Window(Home).Property(kodyfin.wrapped.streak.note)]</label>
+          </control>
+          <control type="label">
+            <left>1096</left>
+            <top>500</top>
+            <width>660</width>
+            <height>110</height>
+            <font>display84</font>
+            <textcolor>text</textcolor>
+            <scroll>false</scroll>
+            <label>$INFO[Window(Home).Property(kodyfin.wrapped.streak)]</label>
+          </control>
+          <control type="label">
+            <left>1100</left>
+            <top>610</top>
+            <width>660</width>
+            <height>44</height>
+            <font>title34</font>
+            <textcolor>accent</textcolor>
+            <scroll>false</scroll>
+            <label>$INFO[Window(Home).Property(kodyfin.wrapped.streak.unit)]</label>
+          </control>
+        </control>
+        <control type="textbox">
+          <left>160</left>
+          <top>790</top>
+          <width>900</width>
+          <height>84</height>
+          <font>wrappedline</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.line.habits)]</label>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.line.habits))</visible>
+        </control>
+      </control>
+      <!-- anime -->
+      <control type="group">
+        <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),Window(Home).Property(kodyfin.wrapped.at.anime)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.at.anime))</visible>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="-80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false">
+          <effect type="fade" start="0" end="100" time="240"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="-80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false">
+          <effect type="fade" start="100" end="0" time="160"/>
+        </animation>
+        <control type="label">
+          <left>160</left>
+          <top>196</top>
+          <width>1000</width>
+          <height>28</height>
+          <font>ajeyebrow</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$LOCALIZE[31256]</label>
+        </control>
+        <control type="label">
+          <left>152</left>
+          <top>200</top>
+          <width>1600</width>
+          <height>280</height>
+          <font>wrapped200</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.anime)]</label>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>451</top>
+          <width>1600</width>
+          <height>60</height>
+          <font>title48</font>
+          <textcolor>accent</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.anime.note)]</label>
+        </control>
+        <control type="image">
+          <left>160</left>
+          <top>556</top>
+          <width>1600</width>
+          <height>24</height>
+          <texture border="12" colordiffuse="herotrack">shapes/r12.png</texture>
+        </control>
+        <control type="ranges">
+          <left>160</left>
+          <top>556</top>
+          <width>1600</width>
+          <height>24</height>
+          <texturebg border="12" colordiffuse="clear">shapes/r12.png</texturebg>
+          <midtexture border="12" colordiffuse="accent">shapes/r12.png</midtexture>
+          <info>Window(Home).Property(kodyfin.wrapped.anime.range)</info>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.anime.range))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>600</top>
+          <width>1600</width>
+          <height>40</height>
+          <font>ajbody28</font>
+          <textcolor>meta</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.rest.note)]</label>
+        </control>
+        <control type="textbox">
+          <left>160</left>
+          <top>680</top>
+          <width>900</width>
+          <height>84</height>
+          <font>wrappedline</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.line.anime)]</label>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.line.anime))</visible>
+        </control>
+      </control>
+      <!-- closing -->
+      <control type="group">
+        <visible>String.IsEqual(Window(Home).Property(kodyfin.wrapped.card),Window(Home).Property(kodyfin.wrapped.at.closing)) + !String.IsEmpty(Window(Home).Property(kodyfin.wrapped.at.closing))</visible>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="0" end="100" time="240" tween="cubic" easing="out"/>
+          <effect type="slide" start="-80,0" end="0,0" time="240" tween="cubic" easing="out"/>
+        </animation>
+        <animation type="Visible" reversible="false">
+          <effect type="fade" start="0" end="100" time="240"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEqual(Window(Home).Property(kodyfin.wrapped.dir),next)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="-80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+          <effect type="fade" start="100" end="0" time="160" tween="cubic" easing="in"/>
+          <effect type="slide" start="0,0" end="80,0" time="160" tween="cubic" easing="in"/>
+        </animation>
+        <animation type="Hidden" reversible="false">
+          <effect type="fade" start="100" end="0" time="160"/>
+        </animation>
+        <control type="label">
+          <left>160</left>
+          <top>196</top>
+          <width>1000</width>
+          <height>28</height>
+          <font>ajeyebrow</font>
+          <textcolor>quiet</textcolor>
+          <scroll>false</scroll>
+          <label>$LOCALIZE[31257]</label>
+        </control>
+        <control type="label">
+          <left>156</left>
+          <top>232</top>
+          <width>1608</width>
+          <height>80</height>
+          <font>display60</font>
+          <textcolor>text</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.closing.head)]</label>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>330</top>
+          <width>1600</width>
+          <height>44</height>
+          <font>title34</font>
+          <textcolor>body</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.closing.stats)]</label>
+        </control>
+        <control type="textbox">
+          <left>160</left>
+          <top>410</top>
+          <width>900</width>
+          <height>84</height>
+          <font>wrappedline</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.line.closing)]</label>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.line.closing))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>540</top>
+          <width>1600</width>
+          <height>60</height>
+          <font>title48</font>
+          <textcolor>accent</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.closing.next)]</label>
+        </control>
+      </control>
+      <control type="label">
+        <left>160</left>
+        <top>1000</top>
+        <width>1600</width>
+        <height>30</height>
+        <font>ajhint</font>
+        <textcolor>quiet</textcolor>
+        <scroll>false</scroll>
+        <label>$LOCALIZE[31250]</label>
+      </control>
+    </control>
+  </controls>
+</window>
