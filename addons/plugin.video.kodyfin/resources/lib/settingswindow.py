@@ -844,7 +844,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         try:
             listed = tv_apps(self.addon)
         except Exception:  # a thread's error must not go unseen, nor end Ajustes
-            log(traceback.format_exc(), xbmc.LOGWARNING)
+            log(failure(), xbmc.LOGWARNING)
             return
         if listed is not None and listed != self.apps:
             self.later(lambda: self.take_apps(listed))
