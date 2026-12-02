@@ -274,6 +274,7 @@ class NowPlaying(object):
         self.item_id = None  # JellyCon's id we describe, or look up
         self.last_item_id = None  # what played last, for the service once playback stops
         self.found = None  # (item id, properties) from the look-up thread
+        self.phone_art = ""  # the backdrop of what plays, for the phone's second screen (phoneservice.py)
         self.lock = threading.Lock()
         self.skips = Skips(client, watched)
         self.playlog = PlayLog()  # Kodyfin Wrapped's own record of each play (kodyfin.playlog)
@@ -490,6 +491,7 @@ class NowPlaying(object):
             values["_sources"] = item.get("MediaSources") or []  # the AI subtitles' source tracks
             values["_aititle"] = aisubs.title_of(item, series.result() if series_id else None)
             values["_runtime"] = item.get("RunTimeTicks") or 0
+            values["_art"] = present.artwork(item, api.image_url)[0].get("fanart") or ""  # the phone's second screen
             others = playing.other_versions(item, 0 if series_id else self.other_copies(item_id))
             values["versions"] = str(others) if others else ""
             values["_filler"] = marks or {}
@@ -660,6 +662,7 @@ class NowPlaying(object):
         self.next_id = values.get("next") or None
         self.series = values.get("series") or None
         self.trakt_ref = values.get("_trakt")
+        self.phone_art = values.get("_art") or ""
         self.ai.described(values.get("id"), values.get("_sources"), values.get("_aititle"), values.get("_runtime"))
         self.choices.item(self.kind, self.series)
         self.streak.next_known(self.next_id)
@@ -1085,6 +1088,7 @@ class NowPlaying(object):
         self.end.clear()
         self.item_id = None
         self.trakt_ref = None
+        self.phone_art = ""
         self.chapter_label = None
         with self.lock:
             self.found = None

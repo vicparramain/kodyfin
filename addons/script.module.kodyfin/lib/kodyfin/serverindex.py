@@ -432,6 +432,27 @@ class ServerIndex(object):
                            any(member.is4k for member in members.values()))
                 for key, members in copies.items()}
 
+    def imdb_title(self, imdb_id, hidden_libraries=()):
+        """(type, Found) of the title the server has by an IMDb id (a link shared from IMDb, kodyfin.share),
+        the copy to show outside the hidden libraries, or None."""
+        hidden, copies = set(hidden_libraries), {}
+        for item_id, library, kind, is4k, added in self.db.execute(
+                "SELECT id, library, type, is4k, added FROM items WHERE imdb = ?", (str(imdb_id).strip().lower(),)):
+            if library in hidden or kind not in ("Movie", "Series"):
+                continue
+            members = copies.setdefault(kind, {})
+            if item_id not in members or (is4k and not members[item_id].is4k):
+                members[item_id] = duplicates.Member(item_id, library, bool(is4k), added)
+        if not copies:
+            return None
+        kind, members = sorted(copies.items(), key=lambda pair: -len(pair[1]))[0]
+        return kind, Found(duplicates.best_first(members.values())[0].id, any(m.is4k for m in members.values()))
+
+    def title_of(self, item_id):
+        """(type, title, year) of a copy, or None."""
+        row = self.db.execute("SELECT type, title, year FROM items WHERE id = ? LIMIT 1", (item_id,)).fetchone()
+        return tuple(row) if row else None
+
     def by_ids(self, item_type, ids):
         """The copies of films (item_type "Movie") or series that share one of the given ids
         ({"tmdb": "603", "imdb": "tt0133093", "tvdb": "81189"}, Trakt's): their Jellyfin ids, every

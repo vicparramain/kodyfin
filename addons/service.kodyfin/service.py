@@ -118,8 +118,10 @@ back after it; a thread of its own, one request at a time.
 
 Enviar juegos (resources/lib/sendgamesservice.py, kodyfin.sendgames): a page on the home network where a
 computer or a phone sends game files to Juegos, paired once with a code the dialog Enviar juegos shows
-(ActivateWindow(1135)); the server runs from the first quiet moment once a browser is paired, or from the
-dialog's opening, and asks the intake to look (games.scan) as each batch ends.
+(ActivateWindow(1135)); the server runs a minute after the start once a browser is paired, or from the
+dialog's opening, and asks the intake to look (games.scan) as each batch ends. The same page is Kodyfin en el
+móvil (resources/lib/phoneservice.py, kodyfin.phone and kodyfin.share): the phone's remote, its keyboard for
+Buscar, a title shared from another app opened on the TV, and what plays.
 
 Kodyfin Wrapped (resources/lib/wrappedservice.py, kodyfin.wrapped): the service's own log of each play of a
 server title (its start, stop and minutes, kodyfin.playlog); with the daily work, the month's summary from
@@ -148,8 +150,8 @@ import xbmcvfs
 
 from kodyfin import diag, filler, freshstart, jellyfin, segmentsources, serverindex, splash
 from resources.lib import (aipass, gamesservice, homeapps, marksservice, prefetcher, railwatch, recaps, traktservice,
-                           weatherservice)
-from resources.lib import sendgamesservice, sonosservice, wrappedservice
+                           weatherservice, xrayscenes)
+from resources.lib import phoneservice, sendgamesservice, sonosservice, wrappedservice
 from resources.lib.nolock import HOME, each, holds
 from resources.lib.nowplaying import NowPlaying
 
@@ -684,6 +686,7 @@ def index_loop(session=None, state=None, recapper=None, notice=None):
     next_recaps = now + RECAPS_START
     moment = trakt_moment()
     ai_moment = aipass.moment()
+    aipass.mark_askable()
     while not monitor.waitForAbort(max(1.0, min(next_sync, next_rows, next_trakt, time.monotonic() + LOOK_EVERY)
                                        - time.monotonic())):
         if session and (trakt_moment() != moment or TRAKT_SOON.is_set()):
@@ -710,6 +713,7 @@ def index_loop(session=None, state=None, recapper=None, notice=None):
         # The AI's pass after the rows, hourly, and at once for a new key, model or the switch
         if worked or aipass.moment() != ai_moment:
             ai_moment = aipass.moment()
+            aipass.mark_askable()
             try:
                 aipass.run(lambda: quiet(monitor))
             except Exception:  # a bug must not end the daily work
@@ -1294,6 +1298,7 @@ def main():
     player.now = now
     now.clear()  # what a previous run published, after an update or a crash
     recapper = recaps.Recaps(plugin_client)
+    recapper.lookups = xrayscenes.XrayScenes(recapper)  # ¿Quién es este? and Buscar una escena, on a press only
     recapper.clear()
     # The weather beside the clock: what it keeps shows at once, and it asks by the daily work's rules
     weather = weatherservice.Weather(quiet_for=QUIET_FOR, busy=BUSY, gap=INDEX_GAP,
@@ -1317,8 +1322,10 @@ def main():
     monitor.games = intake
     sorter = threading.Thread(target=intake.run, name="kodyfin-games")
     sorter.start()
-    # Enviar juegos: the page for the household's games, from the first quiet moment or the dialog's opening
-    monitor.sendgames = sendgamesservice.SendGames(quiet_for=QUIET_FOR)
+    # Enviar juegos: the page for the household's games, once a browser is paired or the dialog opens
+    # Kodyfin en el móvil: the same page as the phone's remote, keyboard and second screen
+    phone = phoneservice.Phone(plugin_client, outside_setup, tmdb_key, lambda: now.phone_art)
+    monitor.sendgames = sendgamesservice.SendGames(phone)
     monitor.sendgames.start()
     # The Sonos' Modo noche and Mejora de diálogos: the panel's switches and the night's own
     soundbar = sonosservice.Soundbar()

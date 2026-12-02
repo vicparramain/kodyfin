@@ -273,6 +273,9 @@ TMDB_ENDPOINTS = [
     ("Buscar's AI row: the series Gemini recognised", "/3/search/tv", ["query", "language", "include_adult"]),
     ("Buscar's AI row: a film's IMDb id", "/3/movie/{movie_id}/external_ids", []),
     ("Buscar's AI row: a series' IMDb id", "/3/tv/{series_id}/external_ids", []),
+    # Kodyfin en el móvil's Compartir (kodyfin.share): a link shared from IMDb names its title by its IMDb id;
+    # a TMDb link's title comes from /3/movie/{movie_id} and /3/tv/{series_id}, a phrase's from search/multi
+    ("Compartir: the title an IMDb link names", "/3/find/{external_id}", ["external_source", "language"]),
 ]
 TMDB_UNDOCUMENTED = {("/3/trending/all/{time_window}", "page")}
 # Response fields we read: path -> properties of the answer (dotted: inside a list or object)
@@ -342,6 +345,11 @@ TMDB_FIELDS = {
                      "results.vote_count"],
     "/3/movie/{movie_id}/external_ids": ["imdb_id"],
     "/3/tv/{series_id}/external_ids": ["imdb_id"],
+    # Compartir reads a found title as a card (tmdb.card). The document declares tv_results an array with no
+    # shape: its series come as search/tv's (id, name, original_name, first_air_date, poster_path, vote_count;
+    # checked live 2 December 2026)
+    "/3/find/{external_id}": ["movie_results.id", "movie_results.title", "movie_results.original_title",
+                              "movie_results.release_date", "movie_results.poster_path", "movie_results.vote_count"],
 }
 
 # Segment databases (service.kodyfin's skips and next episode), each checked against the API
