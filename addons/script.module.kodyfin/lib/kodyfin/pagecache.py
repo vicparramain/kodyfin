@@ -55,6 +55,11 @@ ROUTES = {
     # Mi lista's rows, by the version of the page they list (v): a new version is a new entry, made ahead
     # as the focus rests on Mi lista's rail icon (kodyfin.prefetch)
     ("row", "mylist"): ("kind", "v"),
+    # Juegos (the plugin's gamespage.py) by its pills, and its rows by the page's version (v) too: each entry
+    # holds the files it was made of (the games' index, the played and favourite marks, the covers), whose
+    # times end it (verdict), so a game added, deleted, played or marked lists them anew
+    ("page", "games"): ("sort", "fav"),
+    ("row", "games"): ("row", "n", "sort", "fav", "v"),
 }
 # Listings that show the household's marks, whose entries ROWS ends; the others end only by EPOCH or
 # by forget (a page of a title)
@@ -74,6 +79,10 @@ VOLATILE = ("t", "w", "from", "ci", "player")
 
 def route(params):
     """(kind, name) of a query's route, or None for one never kept (actions, Inicio's rows)."""
+    if params.get("page") == "games":  # Juegos' rows are ?page=games&...&row=<which>
+        if params.get("self") or (params.get("row") and not params.get("v")):
+            return None  # its own item's path; a row with no page version
+        return ("row", "games") if params.get("row") else ("page", "games")
     for kind in ("page", "row"):
         name = params.get(kind)
         if name:
@@ -225,6 +234,9 @@ def verdict(value, stamp_now, epochs, now=None):
         return None
     if found in MARKED and made <= epochs[1]:
         return None
+    for path, then in value.get("files") or ():
+        if _changed(path) != then:
+            return None  # a file it was made of changed since
     age = now - made
     longest = MAX_AGE if found in REFRESHED or found in GRIDS else ROW_MAX_AGE
     if not 0 <= age < longest or value.get("day") != time.strftime("%Y-%m-%d", time.localtime(now)):
@@ -232,6 +244,19 @@ def verdict(value, stamp_now, epochs, now=None):
     if found in REFRESHED and age >= FRESH:
         return "stale"
     return "fresh"
+
+
+def files_of(paths):
+    """[[path, its time]] of the files an entry is made of, taken before it is made: verdict ends the entry
+    once one has another time (0: none there)."""
+    return [[path, _changed(path)] for path in paths]
+
+
+def _changed(path):
+    try:
+        return os.stat(path).st_mtime_ns  # to the nanosecond: a change in the same second counts
+    except OSError:
+        return 0
 
 
 def epochs(folder):
