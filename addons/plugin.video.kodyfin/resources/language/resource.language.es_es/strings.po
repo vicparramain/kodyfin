@@ -1490,6 +1490,130 @@ msgctxt "#31025"
 msgid "OK opens it in YouTube."
 msgstr "OK lo abre en YouTube."
 
+msgctxt "#31160"
+msgid "Marathon plan"
+msgstr "Plan de maratón"
+
+msgctxt "#31161"
+msgid "Your marathon"
+msgstr "Tu maratón"
+
+msgctxt "#31162"
+msgid "Season {season} premiere, {when}"
+msgstr "Estreno de la T{season}, {when}"
+
+msgctxt "#31163"
+msgid "until {when}"
+msgstr "hasta {when}"
+
+msgctxt "#31164"
+msgid "Another date"
+msgstr "Otra fecha"
+
+msgctxt "#31165"
+msgid "{count} a day"
+msgstr "{count} al día"
+
+msgctxt "#31166"
+msgid "about {minutes} min"
+msgstr "unos {minutes} min"
+
+msgctxt "#31167"
+msgid "about {hours} h"
+msgstr "unas {hours} h"
+
+msgctxt "#31168"
+msgid "{count} episodes left"
+msgstr "Te quedan {count} episodios"
+
+msgctxt "#31169"
+msgid "1 episode a day"
+msgstr "1 episodio al día"
+
+msgctxt "#31170"
+msgid "{count} episodes a day"
+msgstr "{count} episodios al día"
+
+msgctxt "#31171"
+msgid "{count} to go {until}"
+msgstr "{count} por ver {until}"
+
+msgctxt "#31172"
+msgid "One of {title} today"
+msgstr "Hoy te toca uno de {title}"
+
+msgctxt "#31173"
+msgid "{count} of {title} today"
+msgstr "Hoy te tocan {count} de {title}"
+
+msgctxt "#31174"
+msgid "You finished {title} on time"
+msgstr "Has terminado {title} a tiempo"
+
+msgctxt "#31175"
+msgid "Change the date"
+msgstr "Cambiar la fecha"
+
+msgctxt "#31176"
+msgid "Cancel the plan"
+msgstr "Cancelar el plan"
+
+msgctxt "#31177"
+msgid "Today {done} of {share}"
+msgstr "Hoy llevas {done} de {share}"
+
+msgctxt "#31178"
+msgid "By when?"
+msgstr "¿Para cuándo?"
+
+msgctxt "#31179"
+msgid "Replaces the plan for {title}"
+msgstr "Sustituye el plan de {title}"
+
+msgctxt "#31120"
+msgid "TODAY"
+msgstr "HOY"
+
+msgctxt "#31121"
+msgid "TOMORROW"
+msgstr "MAÑANA"
+
+msgctxt "#31122"
+msgid "MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY"
+msgstr "LUNES MARTES MIÉRCOLES JUEVES VIERNES SÁBADO DOMINGO"
+
+msgctxt "#31123"
+msgid "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC"
+msgstr "ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC"
+
+msgctxt "#31124"
+msgid "{month} {day}"
+msgstr "{day} {month}"
+
+msgctxt "#31125"
+msgid "Premieres {when}"
+msgstr "Se estrena {when}"
+
+msgctxt "#31126"
+msgid "Today: new episode of {title}"
+msgstr "Hoy: nuevo episodio de {title}"
+
+msgctxt "#31127"
+msgid "Today: new season of {title}"
+msgstr "Hoy: nueva temporada de {title}"
+
+msgctxt "#31128"
+msgid "Today: {title} premieres"
+msgstr "Hoy se estrena {title}"
+
+msgctxt "#31129"
+msgid "New today: {first} and {second}"
+msgstr "Hoy: novedades de {first} y {second}"
+
+msgctxt "#31130"
+msgid "New today: {first} and {count} more"
+msgstr "Hoy: novedades de {first} y {count} más"
+
 # Kodyfin Wrapped (resources/lib/wrappedview.py): Ajustes' rows of Tu resumen and the cards' words
 msgctxt "#31200"
 msgid "Your month in Kodyfin"

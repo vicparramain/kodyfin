@@ -92,7 +92,8 @@ ENDPOINTS = [
     # ids and chapters the skips need and the episode's own image for the next-episode card. Trakt to
     # Jellyfin reads a series' every episode the server has (isMissing false) with their own ids, and
     # Ponme al día with their summaries (Overview). The player's Episodios panel reads a season
-    # (seasonId) with its images and the user's data only
+    # (seasonId) with its images and the user's data only; Plan de maratón the episodes from where the
+    # household began it (startItemId, isMissing false) with the user's data only
     ("Episodes, up next, Trakt to Jellyfin, Ponme al día", "get", "/Shows/{seriesId}/Episodes",
      ["userId", "seasonId", "fields", "startItemId", "limit", "enableUserData", "enableImageTypes",
       "imageTypeLimit", "isMissing", "enableImages"]),
@@ -221,6 +222,9 @@ TMDB_ENDPOINTS = [
     # at once and Spain's is kept. JustWatch's data, credited wherever it shows (TMDb's terms). The
     # person page's posters not on the server, and the same appended to Mi lista's details
     ("Person page and Mi lista: where to watch a film", "/3/movie/{movie_id}/watch/providers", []),
+    # Próximamente (kodyfin.upcoming): a film of Mi lista's coming release in Spain, by the daily work, kept
+    # three days; its note may name the service it comes to
+    ("Próximamente: a film's release dates (Spain's kept)", "/3/movie/{movie_id}/release_dates", []),
     ("Person page and Mi lista: where to watch a series", "/3/tv/{series_id}/watch/providers", []),
     # Mis servicios: the providers' logos, a month (kodyfin.providers.catalog)
     ("Mis servicios: the providers of films in Spain, with their logos", "/3/watch/providers/movie",
@@ -285,6 +289,8 @@ TMDB_FIELDS = {
     "/3/tv/{series_id}/watch/providers": [
         "results.ES.flatrate.provider_id", "results.ES.flatrate.provider_name",
         "results.ES.flatrate.display_priority", "results.ES.flatrate.logo_path"],
+    "/3/movie/{movie_id}/release_dates": ["results.iso_3166_1", "results.release_dates.release_date",
+                                          "results.release_dates.type", "results.release_dates.note"],
     "/3/watch/providers/movie": ["results.provider_id", "results.provider_name", "results.logo_path"],
     "/3/watch/providers/tv": ["results.provider_id", "results.provider_name", "results.logo_path"],
     # Buscar's AI row reads their cards too (tmdb.card): the document declares no adult for series
@@ -423,6 +429,11 @@ TRAKT_ENDPOINTS = [
     # Called without the rating: optional in Trakt's routes (the legacy blueprint), every rating then
     ("Ratings for the taste profile, in pages", "get", "/sync/ratings/{type}/{rating}", "api.trakt.tv", [],
      ["rating", "rated_at"]),
+    # Próximamente (kodyfin.upcoming): target "my", the account's shows, from yesterday for a month, once a
+    # day; read only
+    ("Próximamente: the account's shows airing this month", "get", "/calendars/{target}/shows/{start_date}/{days}",
+     "api.trakt.tv", [], ["first_aired", "episode.season", "episode.number", "show.title", "show.year",
+                          "show.ids.tmdb"]),
 ]
 # What the current document leaves out of its schemas, though Trakt takes or gives it: an episode
 # without ids of its own scrobbled by its show's ids, season and number (the legacy blueprint's "show

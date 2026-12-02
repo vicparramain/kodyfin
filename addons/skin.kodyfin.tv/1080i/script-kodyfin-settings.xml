@@ -306,8 +306,10 @@
             <include content="AjustesRowSwitch"><param name="id" value="2202"/><param name="up" value="2215"/><param name="down" value="2203"/><param name="label" value="$LOCALIZE[31307]"/><param name="row" value="because"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2203"/><param name="up" value="2202"/><param name="down" value="2204"/><param name="label" value="$LOCALIZE[31014]"/><param name="row" value="recommended"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2204"/><param name="up" value="2203"/><param name="down" value="2205"/><param name="label" value="$LOCALIZE[31011]"/><param name="row" value="latest_movies"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2205"/><param name="up" value="2204"/><param name="down" value="2206"/><param name="label" value="$LOCALIZE[31012]"/><param name="row" value="latest_shows"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2206"/><param name="up" value="2205"/><param name="down" value="2207"/><param name="label" value="$LOCALIZE[31015]"/><param name="row" value="genres"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2205"/><param name="up" value="2204"/><param name="down" value="2221"/><param name="label" value="$LOCALIZE[31012]"/><param name="row" value="latest_shows"/></include>
+            <!-- Próximamente: what comes next of the series followed and of Mi lista's films -->
+            <include content="AjustesRowSwitch"><param name="id" value="2221"/><param name="up" value="2205"/><param name="down" value="2206"/><param name="label" value="$LOCALIZE[31050]"/><param name="row" value="upcoming"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2206"/><param name="up" value="2221"/><param name="down" value="2207"/><param name="label" value="$LOCALIZE[31015]"/><param name="row" value="genres"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2207"/><param name="up" value="2206"/><param name="down" value="2208"/><param name="label" value="$LOCALIZE[31016]"/><param name="row" value="unwatched"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2208"/><param name="up" value="2207"/><param name="down" value="2209"/><param name="label" value="$LOCALIZE[31017]"/><param name="row" value="saga"/></include>
             <!-- Bibliotecas: its tiles only; the libraries' own rows follow 2210 -->

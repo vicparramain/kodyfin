@@ -389,6 +389,13 @@ class Client:
         return self.get("/Shows/{}/Episodes".format(series_id), userId=self.user_id, fields="Overview",
                         isMissing="false", enableUserData="true", enableImages="false").get("Items", [])
 
+    def plan_episodes(self, series_id, start_id):
+        """A series' episodes from start_id on, seasons included, the server has: their numbers, runtimes
+        and the user's data (where each was left, when it was last played), nothing else. Plan de
+        maratón (kodyfin.marathon) counts what is left and what was watched today."""
+        return self.get("/Shows/{}/Episodes".format(series_id), userId=self.user_id, startItemId=start_id,
+                        isMissing="false", enableUserData="true", enableImages="false").get("Items", [])
+
     def brief(self, item_id):
         """One item without its heavy parts (people, streams): name, genres, rating and age, and
         its ids on TVDb and the other databases (a series': the segment databases ask by them)."""

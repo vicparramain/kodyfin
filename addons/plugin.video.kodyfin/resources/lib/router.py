@@ -168,6 +168,19 @@ NEW_EPISODE, NEW_SEASON = 30482, 30483
 FOLLOWING_TEXT_IDS = {"episode": 30484, "season": 30485, "today": 30486, "tomorrow": 30487, "weekday": 30488,
                       "date": 30489, "date_year": 30490, "weekdays": 30491, "months": 30492, "reference": 30493,
                       "one": 30494, "one_season": 30495, "two": 30496, "more": 30497}
+# Próximamente (kodyfin.upcoming): the row of what comes next of the series followed and of Mi lista's films,
+# made by service.kodyfin, and the notice on the day
+UPCOMING = os.path.join(PROFILE, "upcoming.json")
+UPCOMING_TEXT_IDS = {"today": 31120, "tomorrow": 31121, "weekdays": 31122, "months": 31123, "date": 31124,
+                     "film": 31125, "one": 31126, "one_season": 31127, "one_film": 31128, "two": 31129,
+                     "more": 31130}
+# Plan de maratón (kodyfin.marathon): the plan, its button's two labels and its words
+MARATHON = os.path.join(PROFILE, "marathon.json")  # kodyfin.marathon.FILENAME
+PLAN, PLAN_ON, OTHER_DATE, CHANGE_DATE, CANCEL_PLAN, WHEN_TITLE, REPLACES_PLAN = (31160, 31161, 31164, 31175,
+                                                                                31176, 31178, 31179)
+MARATHON_TEXT_IDS = {"premiere": 31162, "until": 31163, "per_day": 31165, "minutes": 31166, "hours": 31167,
+                     "left": 31168, "one_a_day": 31169, "many_a_day": 31170, "to_go": 31171, "today": 31177,
+                     "notice_one": 31172, "notice_many": 31173, "finished": 31174, "decimal": 30010}
 MYLIST = os.path.join(PROFILE, "mylist.json")  # kodyfin.mylist.FILENAME: when kodyfin added each title
 # kodyfin.filler: the anime's filler and recap episodes by MyAnimeList's flags, kept by service.kodyfin
 FILLER = os.path.join(PROFILE, "filler.json")  # filler.FILENAME
@@ -441,6 +454,17 @@ def following_texts():
     return words
 
 
+def marathon_texts():
+    from kodyfin import marathon
+    words = marathon.Texts()
+    for name, string_id in MARATHON_TEXT_IDS.items():
+        value = string(string_id)
+        if value:
+            setattr(words, name, value)
+    words.days = following_texts()
+    return words
+
+
 class Marks(object):
     """What a row's cards say of the series the user watches: Nuevo episodio or Nueva temporada
     (mockup 83) and when the next episode comes (Próximamente, mockups 84 and 85), from the service's
@@ -479,18 +503,34 @@ class Marks(object):
         return self.labels.get(kind, ""), coming
 
 
-def announce(cards, marks):
+def announce(cards, marks, api):
     """Inicio's notice (mockup 83): one line under the clock naming what arrived in Seguir viendo
-    since its series was watched, each episode once (NOTIFIED). The skin shows it for a few seconds
-    (Timers.xml puts it away). cards: [(episode id, series title, label kind)] of the row."""
-    if not marks.ledger:
+    since its series was watched, each episode once (NOTIFIED); else, with Próximamente on, what comes
+    today ("Hoy: nuevo episodio de …", kodyfin.upcoming), each title once on its day. The skin shows it
+    for a few seconds (Timers.xml puts it away). cards: [(episode id, series title, label kind)] of the
+    row."""
+    soon = ADDON.getSettingBool("row_upcoming")
+    if not marks.ledger and not soon:
         return
     notified = following.load_notified(NOTIFIED)
-    found = following.arrivals(cards, set(notified))
-    if not found:
+    found = following.arrivals(cards, set(notified)) if marks.ledger else []
+    today = upcoming_today(api, set(notified)) if soon else []
+    if found:
+        line = following.notice(found, marks.words)
+        # What comes today of a series whose episode the notice names now is named with it
+        titles = {card[1] for card in found}
+        named = [card[0] for card in found] + [key for key, title, _ in today if title in titles]
+    elif today:
+        from kodyfin import upcoming
+        line, named = upcoming.notice(today, upcoming_texts()), [key for key, _, _ in today]
+    else:
         return
-    line = following.notice(found, marks.words)
-    following.save_notified(NOTIFIED, notified + [card[0] for card in found])
+    following.save_notified(NOTIFIED, notified + named)
+    show_notice(line)
+
+
+def show_notice(line):
+    """Inicio's line under the clock (mockup 83), for a few seconds once Inicio is on show."""
     # Not waited for, and no window touched from here: Kodi runs them on its own loop. Quotes keep the
     # commas of a title in the value. Timers.xml puts it away (noticeoff) 8 s after it shows.
     xbmc.executebuiltin("ClearProperty(kodyfin.noticeoff,home)")
@@ -615,15 +655,17 @@ def continue_row(api, localised):
     own cards in the row have it: one card a title. In a row that mixes them each card says where it is:
     Kodyfin's K., or its service's official logo (L17)."""
     hidden = load_hidden()
+    plan = PlanRow(api)  # its requests go out with the row's own
     entries, others = continue_entries(api, hidden)
-    entries = one_copy_each(api, entries)
+    plan.settle()
+    entries = plan.first(one_copy_each(api, entries), hidden)
     keep_for_screensaver("continue", [entry.item for entry in entries])  # Kodyfin's alone: a slide asks the server
     shown, mixed = entries, False
     if others is not None:
         cards = others.kept([entry.item.get("SeriesName") if entry.item.get("Type") == "Episode"
                              else entry.item.get("Name") for entry in entries], hidden)
         if cards:
-            shown = rows.by_activity(entries, cards, LIMIT)
+            shown = plan.lead(rows.by_activity(entries, cards, LIMIT))
             entries = [entry for entry in shown if isinstance(entry, rows.Entry)]
             mixed = len(entries) < len(shown)
     dark = dark_logos(api, [entry.item for entry in entries])
@@ -647,8 +689,94 @@ def continue_row(api, localised):
                                        "activity": str(rows.epoch_ms(entry.when))})
         listed.append((url(action="play", id=card.item_id, ticks=card.resume_ticks), listed_item, False))
         labelled.append((card.item_id, card.title, kind))
-    announce(labelled, marks)
+    if not plan.announce():  # the arrivals wait for the row's next listing then
+        announce(labelled, marks, api)
     return listed
+
+
+class PlanRow(object):
+    """Plan de maratón in Seguir viendo (kodyfin.marathon): while a plan runs, its series comes first (its
+    card asked for when the row lacks it) and Inicio's notice says the day's share once a day, or that the
+    plan is done. Its two requests go out with the row's own, only while a plan runs."""
+
+    def __init__(self, api):
+        from kodyfin import marathon
+        self.plan, self.line = marathon.load(MARATHON), ""
+        self.series = self.plan["series"] if self.plan else None
+        if self.plan:
+            self.episodes = jobs.Job(api.plan_episodes, self.series, self.plan["start"])
+            self.next = jobs.Job(api.next_episode, self.series)
+
+    def settle(self):
+        """Where the plan stands, once the server answers: a plan done or past its day ends (done in time,
+        the notice says so); else the day's share, once a day."""
+        if not self.plan:
+            return
+        from kodyfin import marathon
+        try:
+            episodes = self.episodes.result()
+        except jellyfin.JellyfinError as error:  # the row still leads with it; the notice waits
+            log("Plan de maratón: {}".format(error), xbmc.LOGWARNING)
+            return
+        today = datetime.date.today()
+        state = marathon.progress(self.plan, episodes, today)
+        title = self.plan.get("title") or ""
+        if not episodes or marathon.over(state):  # no episodes: the one it began at is gone from the server
+            marathon.clear(MARATHON)
+            forget_kept([self.series])
+            if episodes and marathon.finished(state):
+                self.line = marathon_texts().finished.format(title=title)
+            self.plan = None
+            return
+        if marathon.notice_due(self.plan, today):
+            self.line = marathon.notice(state, title, marathon_texts())
+            self.plan["noticed"] = today.isoformat()
+            try:
+                marathon.save(MARATHON, self.plan)
+            except OSError as error:
+                log("Plan de maratón: {}".format(error), xbmc.LOGWARNING)
+
+    def _series_of(self, entry):
+        item = entry.item if isinstance(entry, rows.Entry) else {}
+        return item.get("SeriesId") if item.get("Type") == "Episode" else None
+
+    def first(self, entries, hidden):
+        """Kodyfin's cards with the plan's series first: its own card where the row has one, else its
+        episode in progress or next (unless taken out of the row)."""
+        if not self.plan:
+            return entries
+        from kodyfin import marathon
+        entries, found = marathon.lead(entries, self.series, self._series_of)
+        if found:
+            return entries
+        try:
+            item = self.next.result()
+        except jellyfin.JellyfinError as error:
+            log("Plan de maratón: {}".format(error), xbmc.LOGWARNING)
+            return entries
+        if not item or item.get("SeriesId") != self.series:
+            return entries
+        key, marker = rows.hide_key(item)
+        if hidden.get(key) == marker:
+            return entries
+        item.setdefault("Genres", [])
+        started = ((item.get("UserData") or {}).get("PlaybackPositionTicks") or 0) > 0
+        # Dated now: among the other services' cards (rows.by_activity) an undated card would come last
+        now = rows.moment(datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"))
+        return ([rows.Entry(item, not started, now)] + entries)[:LIMIT]
+
+    def lead(self, shown):
+        """The row with the other services' cards: the plan's series first all the same."""
+        if not self.plan:
+            return shown
+        from kodyfin import marathon
+        return marathon.lead(shown, self.series, self._series_of)[0]
+
+    def announce(self):
+        """Inicio's notice of the plan, if it has one today: whether it said something."""
+        if self.line:
+            show_notice(self.line)
+        return bool(self.line)
 
 
 def continue_entries(api, hidden):
@@ -810,6 +938,79 @@ def merge_copies(index, items, limit, page_id=None, hidden=()):
 
 
 # ----- Inicio's daily rows (made by service.kodyfin) ---------------------------------------
+
+def upcoming_texts():
+    from kodyfin import upcoming
+    words = upcoming.Texts()
+    for name, string_id in UPCOMING_TEXT_IDS.items():
+        value = string(string_id)
+        if value:
+            setattr(words, name, value)
+    return words
+
+
+def upcoming_entries(api, made=None):
+    """Próximamente's cards as the service made them (kodyfin.upcoming; made: as read already), from today
+    on, less those of a service switched off since or put aside since: with no request."""
+    from kodyfin import stamps, upcoming
+    made = upcoming.read(UPCOMING, stamps.fingerprint(api)) if made is None else made
+    if not made.get("titles"):
+        return []
+    from kodyfin import dismissed, providers
+    return upcoming.kept(made, datetime.date.today(), providers.parse_choices(ADDON.getSetting("services")),
+                         ADDON.getSettingBool("rent_buy"), upcoming.not_for_me(dismissed.load(DISMISSED)))
+
+
+def upcoming_today(api, named):
+    """Today's cards of Próximamente no notice named yet: [(notice key, title, kind)]. Seguir viendo asks on
+    every listing: the file alone unless something comes today."""
+    from kodyfin import stamps, upcoming
+    made, today = upcoming.read(UPCOMING, stamps.fingerprint(api)), datetime.date.today()
+    if not upcoming.due(made.get("titles") or [], today, named):
+        return []
+    return upcoming.due(upcoming_entries(api, made), today, named)
+
+
+def upcoming_row(api):
+    """Próximamente (kodyfin.upcoming): the next episodes of the series the household follows and the
+    coming releases of Mi lista's films, Jellyfin first, each with its day on its chip (HOY, MAÑANA,
+    VIERNES, 12 DIC) and where it will be: Kodyfin's K. for a series the server has (its card opens its
+    page; Inicio's hero says when it airs, as the series page does), else its service's official logo
+    (OK opens its dialog; the hero says when it comes after the logo, with JustWatch's credit). The
+    server's cards in one request; no other."""
+    from kodyfin import upcoming
+    entries = upcoming_entries(api)[:LIMIT]
+    if not entries:
+        return []
+    ids = [found["id"] for found in entries if found.get("id")]
+    items = {item["Id"]: item for item in api.items(ids)} if ids else {}
+    localised, words, said = texts(), upcoming_texts(), following_texts()
+    today = datetime.date.today()
+    dark = dark_logos(api, list(items.values()))
+    listed = []
+    for found in entries:
+        chip = upcoming.chip(found["date"], today, words)
+        coming = upcoming.line(found, today, words, said)
+        if found.get("id"):
+            item = items.get(found["id"])
+            if not item:  # gone from the server since the service made the row
+                continue
+            card = present.card(item, localised, api.image_url, dark_logos=dark)
+            entry = card_item(card, menu.describe(item, localised), ("", coming))
+            # Its day where a poster's chips go, Kodyfin's K. where Mi lista puts it; never the watched
+            # mark, as what comes is not seen
+            entry.setProperties({"tag": chip, "tagw": str(tag_width(chip)) if chip else "", "source": "kodyfin",
+                                 "watched": ""})
+            listed.append((card_url(card), entry, True))
+            continue
+        address, entry, folder = outside_item(found, localised)
+        entry.setProperties({"tag": chip, "tagw": str(tag_width(chip)) if chip else "",
+                             # When it comes, after its service's logo: the day before the place
+                             "where": coming[0] or entry.getProperty("where"),
+                             "whereref": "" if found.get("noted") else where_texts().source})
+        listed.append((address, entry, folder))
+    return listed
+
 
 def daily_rows(api):
     """What the service made today for this server and user (kodyfin.discovery), or None."""
@@ -2030,6 +2231,105 @@ def set_in_list(api, params):
         xbmc.executebuiltin("Container.Refresh")
 
 
+def marathon_plan(api, params):
+    """Plan de maratón, the series page's button (kodyfin.marathon). With no plan of this series, the goals to
+    pick, each with its pace: the eve of the next season's premiere when TMDb dates one, spans from today,
+    and a day typed. With one, how it stands, to change its day or cancel it. The page's button switches at
+    once (plan_changed) and the plan is a file of the plugin's profile alone: nothing goes to the server or
+    Trakt. One plan at a time: a new one replaces another series' (its page's hint says so)."""
+    from kodyfin import marathon
+    series_id = params.get("id", "")
+    if not series_id:
+        return
+    today = datetime.date.today()
+    words = marathon_texts()
+    item = recall("item-" + series_id) or api.item(series_id)
+    title = pages.clean_title(item.get("Name"), item.get("ProductionYear"))[0] or item.get("Name") or ""
+    plan = marathon.load(MARATHON)
+    if plan and marathon.last_day(plan) < today:
+        plan = None
+    start = params.get("start", "")
+    if plan and plan["series"] == series_id:
+        state = marathon.progress(plan, api.plan_episodes(series_id, plan["start"]), today)
+        choice = ask(string(PLAN), [(string(CHANGE_DATE), "plan", ""), (string(CANCEL_PLAN), "remove", "")],
+                     eyebrow=title.upper(), hint=marathon.status(state, today, words))
+        if choice is None:
+            return
+        if choice == 1:
+            marathon.clear(MARATHON)
+            plan_changed(series_id, False)
+            return
+        start = plan["start"]  # a new day for the plan begun: what was watched since still counts
+    if not start:
+        found = api.next_episode(series_id)
+        start = found["Id"] if found else ""
+    if not start:
+        return
+    asked = jobs.Job(api.plan_episodes, series_id, start)
+    coming = marathon.premiere(next_air(series_id, item), today)
+    minutes = marathon.durations(marathon.pending(asked.result()))
+    if not minutes:
+        return
+    goals = marathon.goals(minutes, today, coming)
+    other = plan if plan and plan["series"] != series_id else None
+    choice = ask(string(PLAN), [(marathon.goal_label(goal, today, words), "plan", marathon.goal_value(goal, words))
+                                for goal in goals] + [(string(OTHER_DATE), "plan", "")],
+                 eyebrow=title.upper(), hint=string(REPLACES_PLAN).format(title=other.get("title") or "")
+                 if other else marathon.left_line(minutes, words))
+    if choice is None:
+        return
+    goal = goals[choice] if choice < len(goals) else typed_goal(minutes, today)
+    if not goal:
+        return
+    made = marathon.make(series_id, title, start, goal, today)
+    marathon.save(MARATHON, made)
+    if other:
+        forget_kept([other["series"]])
+    plan_changed(series_id, True)
+    xbmcgui.Dialog().notification(string(PLAN), marathon.summary(goal, today, words), xbmcgui.NOTIFICATION_INFO)
+
+
+def typed_goal(minutes, today):
+    """Otra fecha: a day typed in Kodi's date dialog (DialogNumeric.xml), today at the earliest, or None."""
+    from kodyfin import marathon
+    typed = xbmcgui.Dialog().numeric(1, string(WHEN_TITLE), (today + datetime.timedelta(days=6)).strftime("%d/%m/%Y"))
+    try:
+        day, month, year = (int(part) for part in typed.replace(" ", "").split("/"))
+        return marathon.goal(minutes, today, datetime.date(year, month, day))
+    except (TypeError, ValueError):
+        return None
+
+
+def next_air(series_id, item):
+    """TMDb's next episode of a series to air, (air date, season, episode), or None: the ledger's for a series
+    the household follows (kept a day, none when TMDb knows of none), else TMDb asked, 5 s at most; None
+    with no TMDb key or id."""
+    entry = following.load(FOLLOWING).get(series_id) or {}
+    if entry.get("follow"):
+        return entry.get("next")
+    tmdb_id = (item.get("ProviderIds") or {}).get("Tmdb")
+    key = ADDON.getSetting("tmdb_key").strip()
+    if not (tmdb_id and key):
+        return None
+    from kodyfin import tmdb
+    try:
+        return tmdb.Client(key, timeout=5).next_episode(tmdb_id)
+    except tmdb.TmdbError as error:
+        log("Plan de maratón: TMDb: {}".format(error), xbmc.LOGWARNING)
+        return None
+
+
+def plan_changed(series_id, on):
+    """A plan made (on) or cancelled from the series page: its button switches at once (MyVideoNav.xml's
+    PagePlanOn reads Home's kodyfin.planfor, plan and planat, a second past the page's builtat), the series'
+    kept pages list again, and Seguir viendo loads again, the series first or back in its place."""
+    HOME.setProperty("kodyfin.planat", str(int(time.time()) + 1))
+    HOME.setProperty("kodyfin.plan", "1" if on else "0")
+    HOME.setProperty("kodyfin.planfor", series_id)
+    forget_kept([series_id])
+    HOME.setProperty("kodyfin.refresh", "{:.3f}".format(time.time()))
+
+
 def unsave_copies(api, item_ids):
     """Quitar de Mi lista of a title the server has: the copies (item_ids) to stop being favourites.
     All of them, unless the title was saved from elsewhere before the server had it: that record goes
@@ -2677,7 +2977,7 @@ def more(params):
 BUTTON_PLACES = 8  # MyVideoNav.xml's places in a page's row of buttons
 BUTTON_ICONS = {"resume": "play", "restart": "restart", "play": "play", "trailer": "trailer", "version": "versions",
                 "next": "play", "seen": "seen", "unseen": "seen", "seenmenu": "seen", "more": "more",
-                "mylist": "heart", "rate": "rate", "recap": "recap"}
+                "mylist": "heart", "rate": "rate", "recap": "recap", "marathon": "plan"}
 # The rows of buttons (MyVideoNav.xml): a place's id is its row's and its number (8040 the fourth of
 # the movie page's); Valorar takes the place's id and 0, or 90 when the row goes round
 BUTTON_ROWS = {"movie": 8000, "series": 8100}
@@ -2709,6 +3009,8 @@ BUTTON_ACTIONS = {
     "more": lambda page: url(action="noop"),  # the skin opens the panel (MyVideoNav.xml, PlotPanel)
     # The skin opens the dialog itself (Includes.xml, PageRecapSlot); this is its way from Python
     "recap": lambda page: url(action="recap", id=page.item_id),
+    # Plan de maratón: from the episode Seguir con names (marathon_plan)
+    "marathon": lambda page: url(action="marathon", id=page.item_id, start=page.next_episode_id or ""),
 }
 
 
@@ -2735,6 +3037,32 @@ def with_recap(page, item, buttons):
         return buttons
     place = max(index for index, button in enumerate(buttons) if button.kind in after) + 1
     return buttons[:place] + [pages.Button("recap", string(RECAP), "")] + buttons[place:]
+
+
+def plan_of(series_id, today=None):
+    """The plan of Plan de maratón (kodyfin.marathon) when it is this series' and its last day has not
+    passed, else None."""
+    from kodyfin import marathon
+    plan = marathon.load(MARATHON)
+    if not plan or plan["series"] != series_id or marathon.last_day(plan) < (today or datetime.date.today()):
+        return None
+    return plan
+
+
+def with_plan(page, item, buttons):
+    """A series page's buttons with Plan de maratón before Marcar como vista, while something is left to
+    watch: labelled as whether a plan of this series runs, the other label padding it, so the button keeps
+    its width as a plan starts or ends in place (PlanIncludes.xml)."""
+    from kodyfin import marathon
+    if page.kind != "series" or not page.next_episode_id:
+        return buttons
+    planned = plan_of(page.item_id) is not None
+    unplayed = (item.get("UserData") or {}).get("UnplayedItemCount")
+    if not planned and unplayed is not None and unplayed < marathon.MIN_LEFT:
+        return buttons
+    label, other = (string(PLAN_ON), string(PLAN)) if planned else (string(PLAN), string(PLAN_ON))
+    place = next((index for index, button in enumerate(buttons) if button.kind == "seenmenu"), len(buttons))
+    return buttons[:place] + [pages.Button("marathon", label, "", (other,))] + buttons[place:]
 
 
 def open_recap(title_id, title="", logo=""):
@@ -2811,7 +3139,8 @@ def list_page(handle, api, page, item, episode_index):
             coming, reference = following.upcoming(marks.ledger.get(page.item_id), marks.today, marks.words)
     box = (fit.SERIES_SHORT if coming else fit.SERIES) if page.kind == "series" else fit.MOVIE
     plot, cut = fit.clamp(page.plot, *box)
-    buttons = with_recap(page, item, list(page.buttons)) + ([pages.Button("more", string(READ_MORE), "")] if cut else [])
+    buttons = with_plan(page, item, with_recap(page, item, list(page.buttons))) + (
+        [pages.Button("more", string(READ_MORE), "")] if cut else [])
 
     properties = {
         # movieid or seriesid: Kodi loads hidden lists too, and each kind's rows read their own
@@ -2847,6 +3176,14 @@ def list_page(handle, api, page, item, episode_index):
                           seenlabel=pages.button_text(mark_seen, "", (mark_unseen,)),
                           unseenlabel=pages.button_text(mark_unseen, "", (mark_seen,)),
                           seenname=mark_seen, unseenname=mark_unseen)
+    plan = next((button for button in buttons if button.kind == "marathon"), None)
+    if plan:
+        # Plan de maratón's two labels, padded to one width (PlanIncludes.xml), and whether a plan runs:
+        # a press switches it at once through Home's kodyfin.planfor, plan and planat (marathon_plan)
+        off, on = string(PLAN), string(PLAN_ON)
+        properties.update(planned="true" if plan.label == on else "",
+                          planlabel=pages.button_text(off, "", (on,)), planonlabel=pages.button_text(on, "", (off,)),
+                          planname=off, planonname=on)
     if page.kind == "series":
         properties.update(season=page.current_season or "", seasonindex=str(page.season_index),
                           episodeindex=str(episode_index),
@@ -3337,7 +3674,7 @@ def run(argv):
             prefetch_page(params)
         elif action != "noop":
             handler = {"version": version, "menu": item_menu, "watched": watched, "seenmenu": seen_menu,
-                       "mylist": set_in_list, "rate": rate_title}.get(action)
+                       "mylist": set_in_list, "rate": rate_title, "marathon": marathon_plan}.get(action)
             api = client()
             if not handler:
                 log("unknown action " + action, xbmc.LOGWARNING)
@@ -3434,6 +3771,8 @@ def build(params, handle):
                 listed = theme_row(api, params)
             elif row == "genres":
                 listed = genre_row(api)
+            elif row == "upcoming":
+                listed = upcoming_row(api)
             else:
                 listed = card_rows(api, row, params)
         done = bool(api) and bool(params.get("page") or params.get("row"))

@@ -352,8 +352,8 @@ def test_while_idle_the_rows_load_one_at_a_time_top_to_bottom_each_once():
     inicio = opened()
     inicio.wait(60)
     steps = inicio.preload_steps(since=0.1)
-    assert [list_id for list_id, _ in steps] == [YOUTUBE, 5500, 5100, 5200, 5370, 5600, 5700, 5380, 5800, 5900,
-                                                 6000, 6001, 6002, 6003]
+    assert [list_id for list_id, _ in steps] == [YOUTUBE, 5500, 5100, 5200, 5250, 5370, 5600, 5700, 5380, 5800,
+                                                 5900, 6000, 6001, 6002, 6003]
     assert all(others == [] for _, others in steps)  # each row loads alone
     assert len(inicio.loads) == len(set(inicio.loads))
     # the libraries Bibliotecas lists, no more: the other library rows ask for nothing
@@ -436,8 +436,8 @@ def test_after_a_reload_of_every_row_only_those_near_the_focus_load_at_once(load
     inicio.wait(60)
     steps = inicio.preload_steps(since=before)
     # the first themed row, past YouTube's, is no longer near Seguir viendo: the preload's first
-    assert [list_id for list_id, _ in steps] == [5360, 5500, 5100, 5200, 5370, 5700, 5380, 5800, 6000, 6001, 6002,
-                                                 6003]
+    assert [list_id for list_id, _ in steps] == [5360, 5500, 5100, 5200, 5250, 5370, 5700, 5380, 5800, 6000, 6001,
+                                                 6002, 6003]
     assert all(others == [] for _, others in steps)
     assert len(inicio.loads) == len(set(inicio.loads))  # each once, Explorar por género and Bibliotecas not at all
     assert all("w=1733000000" in inicio.paths[list_id] for list_id in ORDER[3:20] if list_id not in (5600, 5900))
@@ -487,15 +487,15 @@ def test_down_over_rows_with_nothing_still_loads_the_rows_after_them_after_a_rel
     inicio.focus(1)  # Seguir viendo, under the apps
     inicio.props["kodyfin.watched"] = "1733000000"
     inicio.wait(3, keys=True)
-    inicio.counts.update({list_id: 0 for list_id in (5500, 5100, 5200, 5370)})
+    inicio.counts.update({list_id: 0 for list_id in (5500, 5100, 5200, 5250)})
     for k in range(2, 7):
         inicio.focus(k)
         inicio.finish()
     inicio.loads.clear()
     inicio.down_over(range(6, 11))
-    assert sorted(inicio.jobs) == [5380, 5600, 5700, 5800, 5900]  # rows 11 to 15
+    assert sorted(inicio.jobs) == [5370, 5380, 5600, 5700, 5800]  # rows 11 to 15
     inicio.wait(3, keys=True)
-    assert sorted(inicio.loads) == [5380, 5600, 5700, 5800, 5900]  # once each: nothing left to copy
+    assert sorted(inicio.loads) == [5370, 5380, 5600, 5700, 5800]  # once each: nothing left to copy
     assert "w=1733000000&" in inicio.paths[5800]
 
 
@@ -529,8 +529,8 @@ def test_after_a_skin_reload_only_the_first_rows_ask_then_the_rest_one_at_a_time
     assert not reloaded.props.get("kodyfin.home.reach")
     reloaded.wait(60)
     steps = reloaded.preload_steps(since=0.1)
-    assert [list_id for list_id, _ in steps] == [YOUTUBE, 5500, 5100, 5200, 5370, 5600, 5700, 5380, 5800, 5900,
-                                                 6000, 6001, 6002, 6003]
+    assert [list_id for list_id, _ in steps] == [YOUTUBE, 5500, 5100, 5200, 5250, 5370, 5600, 5700, 5380, 5800,
+                                                 5900, 6000, 6001, 6002, 6003]
     assert all(others == [] for _, others in steps)
 
 
