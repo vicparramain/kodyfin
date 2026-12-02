@@ -1425,6 +1425,18 @@
           <textcolor>accent</textcolor>
           <scroll>false</scroll>
           <label>$INFO[Window(Home).Property(kodyfin.wrapped.closing.next)]</label>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.line.closing))</visible>
+        </control>
+        <control type="label">
+          <left>160</left>
+          <top>400</top>
+          <width>1600</width>
+          <height>60</height>
+          <font>title48</font>
+          <textcolor>accent</textcolor>
+          <scroll>false</scroll>
+          <label>$INFO[Window(Home).Property(kodyfin.wrapped.closing.next)]</label>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.wrapped.line.closing))</visible>
         </control>
       </control>
       <control type="label">

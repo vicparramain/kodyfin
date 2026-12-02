@@ -141,8 +141,10 @@ def gather(period, api, ask, trakt_session=None, index_path=None):
         except (trakt.TraktError, traktservice.Unavailable) as error:
             log("Trakt's history: {}; the summary goes without it".format(error), xbmc.LOGWARNING)
             history = []
+    ask(lambda: None)  # the work of a year's plays gives way to a user coming back before it starts...
     plays = wrapped.plays_of(start, end, played, in_progress, series,
                              [(entry, logged_items.get(entry["id"])) for entry in entries], history, anime)
+    ask(lambda: None)  # ...and between its two steps
     summary = wrapped.summarize(plays, period)
     if summary:
         pictures(summary, api, ask)
