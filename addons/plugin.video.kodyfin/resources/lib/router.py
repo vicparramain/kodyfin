@@ -3586,16 +3586,21 @@ def prefetch_place(params):
     marker = prefetch.place_marker(place)
     kept = fastpage.folder()
     began = time.perf_counter()
-    if not prefetch.still_wanted(marker, params.get("control", control), "",
-                                 xbmc.getInfoLabel("System.CurrentControlId"), "",
-                                 xbmc.getInfoLabel("Container.FolderPath")):
+    if not params.get("bg") and not prefetch.still_wanted(
+            marker, params.get("control", control), "", xbmc.getInfoLabel("System.CurrentControlId"), "",
+            xbmc.getInfoLabel("Container.FolderPath")):
         return
+    inner = pagecache.parse(query)
+    value = pagecache.load(kept, pagecache.key(inner))
+    if value is not None and pagecache.verdict(value, fastpage.stamp(), pagecache.epochs(kept)) is not None:
+        return  # kept and good: its opening lists it at once
     pagecache.making(kept, marker)
     listed = []
     try:
-        inner = pagecache.parse(query)
         BEGUN, LISTING = time.time(), fastpage.Listing(-1)
-        listed, _ = build(inner, -1)
+        listed, done = build(inner, -1)
+        if done:  # kept under the grid's stable key: its opening lists it at once
+            keep(inner, [entry.data(address, folder) for address, entry, folder in listed], query)
     finally:
         pagecache.made(kept, marker)
     log("prefetch {} listed {} in {:.0f} ms".format(place, len(listed), (time.perf_counter() - began) * 1000),
