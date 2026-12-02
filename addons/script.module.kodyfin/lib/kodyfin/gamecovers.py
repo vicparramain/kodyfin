@@ -263,6 +263,22 @@ def write_state(root, state):
     os.replace(target + ".tmp", target)
 
 
+def forget(root, key):
+    """A deleted game's pictures and its entry in covers.json (kodyfin.gamedelete); its listings stay."""
+    for path in files_of(root, key).values():
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    state = read_state(root)
+    if key in state:
+        del state[key]
+        try:
+            write_state(root, state)
+        except OSError:
+            pass
+
+
 def art_of(root, key, state):
     """{kind: path} of the pictures a game has (kodyfin.kodiimage keys them by their version), from
     covers.json: no file is looked at."""
