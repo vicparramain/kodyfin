@@ -53,7 +53,8 @@ sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
 
 PLUGIN_BASE = "plugin://plugin.video.kodyfin/"
 # The plugin call of the page a transition opens (its query's start)
-OWN_CALL = {"page": "?page=item", "mylist": "?page=mylist"}
+OWN_CALL = {"page": "?page=item", "mylist": "?page=mylist", "movies": "?page=library&kind=movies",
+            "shows": "?page=library&kind=shows", "games": "?page=games"}
 GROUND_TOLERANCE = 8.0  # mean luma from the ground under which the content area is the ground
 APPEAR = 0.15  # share of the way from the ground (or the old page) to the final frame: the page shows
 COMPLETE = 0.97  # share of the way: the page stands complete (its pictures and rows in)
@@ -66,6 +67,7 @@ AREA = (160, 120, 1920, 1080)
 # Inicio's rows whose OK opens an item page (never Seguir viendo, 5000, whose OK plays from the server)
 PAGE_ROWS = {"movie": (5300, 5100, 5350, 5400, 5500), "series": (5200, 5300, 5350, 5400, 5500)}
 HOME = "builtin:ActivateWindow(Home); until:Window.IsActive(home); still:900"
+LISTED_CURRENT = "String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)"
 # Buscar's and Ajustes' scripts end once Inicio is back (searchwindow.run): Back, then Inicio
 LEAVE = "action:back; wait:900; " + HOME
 
@@ -195,18 +197,29 @@ def transitions():
         # Inicio's icon pass the icons between PASS_MS apart, as a quick hand does, and the run is timed from
         # the last (rail:<icon>): the rail's order changes (Películas and Series came between Inicio and Mi
         # lista, so one Down opened Películas, timed as Mi lista: the TV, 2 December 2026)
-        "mylist": t("Mi lista by resting on the rail's icon (Down onto it from Inicio's, past the icons between)",
+        "mylist": t("Mi lista by resting on the rail's icon (Up onto it from Inicio's: it sits under Buscar)",
                     HOME + "; focus:9003; still:700", "rail:9002", "Window.IsActive(videos) + String.IsEqual("
                     "Container.Property(kodyfin.page),mylist) + String.IsEqual(Container.Property(kodyfin.path),"
                     "Container.FolderPath)",
                     window="MyVideoNav.xml", opens="mylist"),
-        "mylist-ok": t("Mi lista by OK on the rail's icon, 150 ms after Down onto it",
+        "movies": t("Películas by resting on the rail's icon (its grid of every film)", HOME + "; focus:9003; still:700",
+                    "rail:9006", "Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),library) + "
+                    "String.Contains(Container.FolderPath,kind=movies) + " + LISTED_CURRENT,
+                    window="MyVideoNav.xml", opens="movies"),
+        "shows": t("Series by resting on the rail's icon (its grid of every series)", HOME + "; focus:9003; still:700",
+                   "rail:9007", "Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),library) + "
+                   "String.Contains(Container.FolderPath,kind=shows) + " + LISTED_CURRENT,
+                   window="MyVideoNav.xml", opens="shows"),
+        "games": t("Juegos by resting on the rail's icon", HOME + "; focus:9003; still:700", "rail:9004",
+                   "Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),games) + " + LISTED_CURRENT,
+                   window="MyVideoNav.xml", opens="games"),
+        "mylist-ok": t("Mi lista by OK on the rail's icon, 150 ms after Up onto it",
                        HOME + "; focus:9003; still:700", "rail:9002,return",
                        "Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist) + "
                        "String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)",
                        window="MyVideoNav.xml", opens="mylist"),
-        "search": t("Buscar by resting on the rail's icon (Up onto it from Inicio's)",
-                    HOME + "; focus:9003; still:700", "key:up", "Window.IsActive(script-kodyfin-search.xml)",
+        "search": t("Buscar by resting on the rail's icon (Up onto it from Inicio's, past Mi lista)",
+                    HOME + "; focus:9003; still:700", "rail:9001", "Window.IsActive(script-kodyfin-search.xml)",
                     window="script-kodyfin-search.xml", opens="search", after=LEAVE),
         "settings": t("Ajustes by resting on the rail's icon (Down onto it from Inicio's, past the icons between)",
                       HOME + "; focus:9003; still:700", "rail:9005",
@@ -229,17 +242,20 @@ def press(button):
     dev.rpc("Input.ButtonEvent", {"button": button, "keymap": "KB"})
 
 
-# The rail's icons, top to bottom (Rail in Includes.xml): Buscar, Inicio, Películas, Series, Mi lista, Juegos
-# (only once games are set up: RailHasGames) and Ajustes. A place opens once the focus rests on its icon
-# (kodyfin.rail.REST, 0.35 s), so Downs PASS_MS apart pass icons and open nothing.
-RAIL = ("9001", "9003", "9006", "9007", "9002", "9004", "9012", "9005")
+# The rail's icons, top to bottom (Rail in Includes.xml): Buscar and Mi lista, then Inicio, Películas, Series,
+# Anime, Documentales, Juegos (only once games are set up: RailHasGames), En directo (unless both its services
+# are off: RailHasLive) and Ajustes. A place opens once the focus rests on its icon (kodyfin.rail.REST, 0.35 s),
+# so keys PASS_MS apart pass icons and open nothing.
+RAIL = ("9001", "9002", "9003", "9006", "9007", "9011", "9012", "9004", "9013", "9005")
 PASS_MS = 150
 
 
 def rail_walk(target, start="9003"):
-    """Downs from start's icon onto target's: one for each icon shown between them, and one onto it."""
-    between = RAIL[RAIL.index(start) + 1:RAIL.index(target) + 1]
-    return sum(1 for icon in between if holds("Control.IsVisible({})".format(icon)))
+    """(the key, how many): Downs, or Ups for an icon above start's (Mi lista, Buscar), from start's icon onto
+    target's: one for each icon shown between them, and one onto it."""
+    first, last = RAIL.index(start), RAIL.index(target)
+    between = RAIL[first + 1:last + 1] if last >= first else RAIL[last:first]
+    return "down" if last >= first else "up", sum(1 for icon in between if holds("Control.IsVisible({})".format(icon)))
 
 
 def timed_keys(transition):
@@ -250,8 +266,9 @@ def timed_keys(transition):
     if kind != "rail":
         return [], value
     target, _, button = value.partition(",")
-    downs = ["down"] * rail_walk(target)
-    return (downs, button) if button else (downs[:-1], downs[-1])
+    key, count = rail_walk(target)
+    keys = [key] * count
+    return (keys, button) if button else (keys[:-1], keys[-1])
 
 
 class Refused(Exception):
@@ -452,7 +469,10 @@ def frame_marks(frames, times, pressed, ground):
     marks = {}
     gone = next((index for index in range(start, len(times)) if distance_ground[index] < GROUND_TOLERANCE
                  and distance_final[index] > GROUND_TOLERANCE), None)
-    base = gone if gone is not None else start
+    # No frame at the ground (the rail's panel or the busy dots stay up): the transition's darkest frame,
+    # not the key's, or a page leaving towards the ground would count as the next one arriving (a dark
+    # place such as Mi lista "appeared" as Inicio faded out)
+    base = gone if gone is not None else min(range(start, len(times)), key=lambda index: distance_ground[index])
     span = distance_final[base]
     if span < 2.0:  # nothing changed on screen
         return marks

@@ -296,6 +296,13 @@ ICONS = {
              ("line", [(17, 7.5), (21, 7.5)]), ("line", [(17, 16.5), (21, 16.5)])],
     # Series: Lucide's tv, a screen with its aerial
     "tv": [("rect", 2, 7, 20, 15, 2), ("line", [(17, 2), (12, 7), (7, 2)])],
+    # Anime: a torii in Lucide's lines (Lucide has none): the top beam turned up at its ends, the tie
+    # beam, the two posts and the strut between the beams
+    "torii": [("line", [(2.5, 4), (5, 5.5), (19, 5.5), (21.5, 4)]), ("line", [(4.5, 9.5), (19.5, 9.5)]),
+              ("line", [(7, 5.5), (7, 21)]), ("line", [(17, 5.5), (17, 21)]), ("line", [(12, 5.5), (12, 9.5)])],
+    # Documentales: Lucide's globe, its meridians two arcs of r 14.5 through the poles
+    "globe": [("circle", 12, 12, 10), ("arc", 22.5, 12, 14.5, 136.4, 223.6), ("arc", 1.5, 12, 14.5, 316.4, 403.6),
+              ("line", [(2, 12), (22, 12)])],
     # En directo: Lucide's radio, a broadcast's waves round its point (Series has the screen)
     "broadcast": [("circle", 12, 12, 2), ("arc", 12, 12, 6, 135, 225), ("arc", 12, 12, 6, 315, 405),
                   ("arc", 12, 12, 10, 135, 225), ("arc", 12, 12, 10, 315, 405)],
@@ -585,8 +592,8 @@ def build_textures():
 # units, drawn white for the skin to tint by state (quiet at rest, text on the place on show, ink on
 # the focus's white pill), so the modes and Claro need no copies
 RAIL_ICON, RAIL_STROKE = 32, 1.8
-RAIL_PLACES = {"search": "search", "home": "home", "movies": "film", "shows": "tv", "mylist": "heart",
-               "games": "gamepad", "settings": "settings"}  # place -> icon
+RAIL_PLACES = {"search": "search", "home": "home", "movies": "film", "shows": "tv", "anime": "torii",
+               "docs": "globe", "mylist": "heart", "games": "gamepad", "settings": "settings"}  # place -> icon
 
 
 # The rail open (its names, as Netflix's menu): the page's ground over the content, white here and tinted
@@ -878,7 +885,11 @@ CAROUSEL_HIDE = "kodyfin.hiderow.pick"
 # (NotifyAll), so the app opens as OK is let go, with no Python in between; on a computer only the
 # service hears of it.
 APPS_LIST = 5020
-LIVE_LIST = 5030  # En directo's row (spec: En directo), after Seguir viendo
+YOUTUBE_LIST = 5010
+# "Recomendado", "en YouTube" beside it (board L20): YouTube's recommended channel, whatever the companion
+# says its name is
+YOUTUBE_TITLE, YOUTUBE_NOTE = 31996, 31997
+LIVE_LIST = 5030  # En directo's row (spec: En directo), after YouTube's
 APPS_PATH = PLUGIN_ROW + "apps&v=$INFO[Window(Home).Property(kodyfin.apps)]"
 APPS_OPEN = ("NotifyAll(service.kodyfin,app.$INFO[ListItem.Property(package)])",
              "StartAndroidActivity($INFO[ListItem.Property(launch)])")
@@ -902,9 +913,15 @@ HIDE_ROW = "kodyfin.hiderow.{}".format
 INICIO = (
     Row(APPS_LIST, "apps", "$LOCALIZE[31431]", APPS_PATH, None, None),
     Row(5000, "cards", "$LOCALIZE[31010]", PLUGIN_ROW + "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]", None, None),
+    # YouTube's recommended videos on the TV, as the companion syncs them (the plugin's youtuberow.py): the
+    # service lists them again when they change (kodyfin.youtube). Cards as Seguir viendo's other services':
+    # OK opens YouTube on the video through the companion, from the skin itself
+    Row(YOUTUBE_LIST, "videos", "$LOCALIZE[{}]".format(YOUTUBE_TITLE),
+        PLUGIN_ROW + "youtube&v=$INFO[Window(Home).Property(kodyfin.youtube)]",
+        None, HIDE_ROW("youtube")),
     # En directo (spec: En directo; the plugin's livepage.py): the channels watched last and one of each
     # category, what is on them now. It lists from the service's guide, no request, and lists again when what
-    # it shows changes (kodyfin.live.v, the service's), so it is never held, as the apps' row
+    # it shows changes (kodyfin.live.v, the service's), so it is never held; it waits as YouTube's does
     Row(LIVE_LIST, "cards", "$LOCALIZE[31930]", PLUGIN_ROW + "live&v=$INFO[Window(Home).Property(kodyfin.live.v)]", None,
         HIDE_ROW("live")),
     Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + watched(5300), None, HIDE_ROW("top10")),
@@ -945,6 +962,9 @@ INICIO_KINDS = {
     # coordinates before their animations, so at 188 it cut the banners in half
     "apps": (50, 368, 264, 4, "AppLayouts"),
     "cards": (50, 274, 320, 3, "CardLayouts"),
+    # YouTube's videos (board L20): Seguir viendo's cards, their caption the video's title and a second line
+    # under it, the channel and the length; the list 10 px taller, as the focus's zoom takes that line lower
+    "videos": (50, 284, 348, 3, "VideoLayouts"),
     "top10": (60, 454, 460, 3, "Top10Layouts"),
     "posters": (60, 454, 460, 5, "PosterLayouts"),
     # A themed row: posters, its title Gemini's name with a quiet note (ROW_HINTS)
@@ -955,8 +975,13 @@ INICIO_KINDS = {
     "libraries": (50, 184, 266, 3, "LibraryLayouts"),
 }
 INICIO_AHEAD = 4
-# The apps and En directo (files, no server) and the five rows after them, as before they came
-INICIO_FIRST = 7
+# The apps (a file, no server) and the five rows after them, as before the apps came, past the two that wait
+INICIO_FIRST = 8
+# Rows among the first that still wait as the later ones do, never asked on Inicio's load: YouTube's and En
+# directo's (files, but each one more plugin call where Inicio's first share three at a time). YouTube's opens
+# as the focus comes to Seguir viendo, or as the idle preload's first step, a step of its own; En directo's a
+# row later, as the focus comes to YouTube's, or as the preload's second step (first_reach)
+INICIO_WAITS = {YOUTUBE_LIST, LIVE_LIST}
 # Rows away from the focus sleep: a row's list and title hide by their own <visible
 # allowhiddenfocus="true">, and Kodi does not process a hidden control (no item's conditions,
 # layouts or pictures worked out every frame), while the list keeps its items, its place and its
@@ -1028,7 +1053,8 @@ ITEM_OPENING = ["SetProperty(kodyfin.open.path,{},home)".format(ITEM_PATH),
                 "SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)",
                 "SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)"]
 TILE_GRID = "ActivateWindow(Videos,$INFO[ListItem.Property(path)]&t=$INFO[System.Time(hh:mm:ss)],return)"
-INICIO_OPEN = {"apps": APPS_OPEN, "cards": "RunPlugin($INFO[ListItem.FileNameAndPath])", "top10": ITEM_PAGE,
+INICIO_OPEN = {"apps": APPS_OPEN, "cards": "RunPlugin($INFO[ListItem.FileNameAndPath])",
+               "videos": "RunPlugin($INFO[ListItem.FileNameAndPath])", "top10": ITEM_PAGE,
                "posters": ITEM_PAGE,
                "themed": ITEM_PAGE, "reasons": ITEM_PAGE, "genres": TILE_GRID, "libraries": TILE_GRID}
 # A title of the user's services in a recommendation row (kodyfin.outside, ListItem.Property(kind) elsewhere):
@@ -1038,8 +1064,11 @@ OUTSIDE_OPEN = "RunPlugin($INFO[ListItem.FileNameAndPath])"
 # Another service's card in Seguir viendo (the plugin's servicecards.py, ListItem.Property(kind) service): OK
 # opens its app on it through the companion (its launch: StartAndroidActivity's parameters), with no Python
 # in between, as an app's tile does; the service hears of it first (coming back, the focus waits on the
-# card), and on a computer, where nothing opens, logs it
+# card), and on a computer, where nothing opens, logs it. Never while something plays or waits paused behind
+# Inicio (a page opened from the player, its rail's Inicio): an app over Kodi pauses it, and Kodi coming back
+# plays it again (SERVICE_IDLE)
 SERVICE_CARD = "String.IsEqual(ListItem.Property(kind),service)"
+SERVICE_IDLE = "!Player.HasMedia"
 SERVICE_OPEN = ("NotifyAll(service.kodyfin,card.$INFO[ListItem.Property(package)])",
                 "StartAndroidActivity($INFO[ListItem.Property(launch)])")
 # Tiles: their hero says what OK opens (HeroIsTile)
@@ -1094,14 +1123,17 @@ def inicio(lines):
 
     def first_reach(k):
         """kodyfin.home.reach from which row k is open: the focus within INICIO_AHEAD rows of it, or
-        the idle preload, which opens a row by raising it so."""
+        the idle preload, which opens a row by raising it so. A row that waits among the first opens a
+        step after the one waiting before it, so the preload opens each in a step of its own."""
+        if k < INICIO_FIRST and INICIO[k].id in INICIO_WAITS:
+            return 1 + sum(1 for spec in INICIO[:k] if spec.id in INICIO_WAITS)
         return max(1, k - INICIO_AHEAD)
 
     def opened(k):
         """Row k is open: None for the first ones, open from the start. The others wait for the
         first second of Timers.xml's inicioskin, which clears kodyfin.home.reach as Home first shows
         after a skin load: a reload keeps Home's properties, not what its lists hold."""
-        if k < INICIO_FIRST:
+        if k < INICIO_FIRST and INICIO[k].id not in INICIO_WAITS:
             return None
         return "[{} + Integer.IsGreaterOrEqual({},{})]".format(SKIN_LOADED, reach, first_reach(k))
 
@@ -1432,10 +1464,10 @@ def inicio(lines):
         if kind == "apps":
             out += ['    <onclick>{}</onclick>'.format(escape(APPS_OPEN[0])),
                     '    <onclick condition="System.Platform.Android">{}</onclick>'.format(escape(APPS_OPEN[1]))]
-        elif kind == "cards":
-            out += ['    <onclick condition="{}">{}</onclick>'.format(SERVICE_CARD, escape(SERVICE_OPEN[0])),
-                    '    <onclick condition="{} + System.Platform.Android">{}</onclick>'.format(
-                        SERVICE_CARD, escape(SERVICE_OPEN[1])),
+        elif kind in ("cards", "videos"):
+            out += ['    <onclick condition="{} + {}">{}</onclick>'.format(SERVICE_CARD, SERVICE_IDLE, escape(SERVICE_OPEN[0])),
+                    '    <onclick condition="{} + {} + System.Platform.Android">{}</onclick>'.format(
+                        SERVICE_CARD, SERVICE_IDLE, escape(SERVICE_OPEN[1])),
                     '    <onclick condition="!{}">{}</onclick>'.format(SERVICE_CARD, escape(INICIO_OPEN[kind]))]
         else:
             condition = ' condition="!String.IsEmpty(ListItem.Property(path))"' if INICIO_OPEN[kind] == TILE_GRID else ""
@@ -1514,7 +1546,8 @@ def inicio(lines):
 
 # A quiet line beside a row's title (Top 10: where its ranking comes from; the pick: how it is chosen,
 # or Gemini's reason for the pick on show; Elegidas para ti and the themed rows: who chose them)
-ROW_HINTS = {"top10": "$LOCALIZE[31018]", "reasons": "$LOCALIZE[31671]", "themed": "$LOCALIZE[31671]"}
+ROW_HINTS = {"top10": "$LOCALIZE[31018]", "reasons": "$LOCALIZE[31671]", "themed": "$LOCALIZE[31671]",
+             "videos": "$LOCALIZE[{}]".format(YOUTUBE_NOTE)}
 
 
 def quiet_hint(label, visible=None):
@@ -2499,9 +2532,33 @@ def build_notifications():
 # Inicio's carousel (mockup 108): the scrims over its backdrop, darker on the left for the text (a little
 # darker than the board, as real backdrops are brighter than its gradient), at
 # the top behind the bar and the clock, and into the ground at its foot, where Seguir viendo starts
-CAROUSEL_LEFT = [(0.0, 0.94), (0.30, 0.8), (0.52, 0.5), (0.72, 0.1), (0.85, 0.0), (1.0, 0.0)]
-CAROUSEL_TOP = [(0.0, 0.6), (1.0, 0.0)]
-CAROUSEL_BOTTOM = [(0.0, 0.0), (0.55, 0.85), (1.0, 1.0)]
+def eased(alpha, length, start, end, count=97):
+    """Stops along a strip `length` px long: alpha(x), x in px, sampled where a smoothstep needs them (no
+    slope where it starts or ends: no line there). start and end: where the curve runs, flat beyond."""
+    stops = []
+    for i in range(count):
+        x = length * i / (count - 1)
+        t = min(1.0, max(0.0, (x - start) / float(end - start)))
+        stops.append((i / (count - 1), alpha(t * t * (3 - 2 * t))))
+    return stops
+
+
+# Inicio's art into the page (the user on the TV, 2 December 2026: "sigo viendo el corte abrupto en el
+# fanart del carrusel, me gustaría más difuminado para no ver esa línea tan recta"): straight ramps with
+# kinks read as a line on the Frame's backlight zones. Long smoothsteps instead, each at least as dark
+# as before over the text (x up to 1100) and the rows' titles, at most 2 % of the ground at the art's far
+# edge. The carousel's left: 0.94 to x 90, then down to nothing at x 2090 (its steepest 0.00070 a px,
+# against 0.00104 with kinks at 576, 998, 1382 and 1632); its top, 0.6 to nothing over 200 px; its foot,
+# from y 300 to the ground at 900 (was 560 to 900).
+CAROUSEL_LEFT = eased(lambda e: 0.94 * (1 - e), 1920, 90, 2090)
+CAROUSEL_TOP = eased(lambda e: 0.6 * (1 - e), 200, 0, 200)
+CAROUSEL_BOTTOM_TOP = 300  # the foot's scrim from here to 900 (CarouselIncludes.xml)
+CAROUSEL_BOTTOM = eased(lambda e: e, 600, 0, 600)
+# The hero's picture (1400x820 at 520,0; masks/hero.png): from its left edge (x 520) to nothing at x 2040,
+# 1.8 % at its right edge (its steepest 0.00099 a px, against 0.00129 with a kink at 761); at its foot from
+# y 220 to the ground at 740, whole below (was 400 to 820), never lighter than before under the rows
+INICIO_HERO_LEFT = (eased(lambda e: 1 - e, 1520, 0, 1520), 0, 1520)
+INICIO_HERO_BOTTOM = (eased(lambda e: e, 600, 0, 520), 220, 600)
 
 
 def scrim_profile(stops, length, start, span):
@@ -2539,7 +2596,7 @@ def build_inicio():
     carousel keeps its scrims (CarouselIncludes.xml): they stay whole while its pictures fade under them,
     which also keeps the picks' crossfade exact, where two pictures each fading into the page add up in
     between (masks/carousel-foot.png, the carousel's foot in its pictures, did so for a day)."""
-    save(fade_mask((1400, 820), [(HERO_LEFT, 0, 860)], [(HERO_BOTTOM, 400, 420)]), "masks/hero.png")
+    save(fade_mask((1400, 820), [INICIO_HERO_LEFT], [INICIO_HERO_BOTTOM]), "masks/hero.png")
     print("Inicio's masks written to", MEDIA)
 
 
@@ -2549,7 +2606,7 @@ def build_discovery():
         save(page_button(OSD_ICONS["info"], focused), "buttons/info-{}.png".format(PAGE_BUTTON_STATES[focused]))
     save(gradient_strip(CAROUSEL_LEFT, 1920, vertical=False, color=FADE), "scrims/carousel-left.png")
     save(gradient_strip(CAROUSEL_TOP, 200, vertical=True, color=FADE), "scrims/carousel-top.png")
-    save(gradient_strip(CAROUSEL_BOTTOM, 340, vertical=True, color=FADE), "scrims/carousel-bottom.png")
+    save(gradient_strip(CAROUSEL_BOTTOM, 600, vertical=True, color=FADE), "scrims/carousel-bottom.png")
     save(icon(24, CALENDAR, width=1.8), "icons/calendar.png")
     print("discovery icons written to", MEDIA)
 
@@ -3781,8 +3838,12 @@ def build_games_xml():
                                       "String.IsEqual({item}.Property(shape)," + shape + ") + !String.IsEmpty({item}.Art(box))"))
     lines.append('''
   <expression name="GamesOn">String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[PageCurrent]</expression>
-  <expression name="GamesHasContinue">!String.IsEmpty(Container.Property(kodyfin.ncontinue))</expression>
-  <expression name="GamesHasFavourites">!String.IsEmpty(Container.Property(kodyfin.nfavourites))</expression>
+  <!-- A row the page lists, unless a deletion left it with nothing on this version of the page (the plugin's
+       kodyfin.games.fold.<row>, its version: a page listed anew goes by its own properties again) -->
+  <expression name="GamesHasContinue">!String.IsEmpty(Container.Property(kodyfin.ncontinue)) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.c),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesHasFavourites">!String.IsEmpty(Container.Property(kodyfin.nfavourites)) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.f),Container.Property(kodyfin.v))</expression>
+  <!-- A deletion on this version of the page: the rows' counts are their own items' -->
+  <expression name="GamesDeleted">String.IsEqual(Window(Home).Property(kodyfin.games.dv),Container.Property(kodyfin.v))</expression>
   <expression name="GamesListed">Integer.IsGreater(Container(58).NumItems,0)</expression>
 
   <!-- The rows' paths: the page's version in them (kodyfin.rowbase), anew only when what they show changed.
@@ -3793,20 +3854,31 @@ def build_games_xml():
     <value condition="!String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$INFO[Window(videos).Property(kodyfin.gamesbase)]</value>
   </variable>
   <variable name="GamesContinuePath">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[GamesHasContinue]">$VAR[GamesRowBase]&amp;row=continue</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=continue</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Container.Property(kodyfin.ncontinue))">$VAR[GamesRowBase]&amp;row=continue&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.c)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=continue&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.c)]</value>
   </variable>
   <variable name="GamesFavouritesPath">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[GamesHasFavourites]">$VAR[GamesRowBase]&amp;row=favourites</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=favourites</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Container.Property(kodyfin.nfavourites))">$VAR[GamesRowBase]&amp;row=favourites&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.f)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=favourites&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.f)]</value>
   </variable>
 ''')
+    lines.append('''  <variable name="GamesFavouritesCount">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container({id}).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.nfavourites)]</value>
+  </variable>
+'''.format(id=GAMES_FAVOURITES))
     for slot in range(GAMES_SLOTS):
         lines.append('''  <variable name="GamesSlot{k}Path">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),{k})">$VAR[GamesRowBase]&amp;row=system&amp;n={k}</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n={k}</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),{k})">$VAR[GamesRowBase]&amp;row=system&amp;n={k}&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s{k})]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n={k}&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s{k})]</value>
   </variable>
-'''.format(k=slot))
+  <expression name="GamesSlot{k}Gone">Integer.IsGreater(Container.Property(kodyfin.rows),{k}) + String.IsEqual(Window(Home).Property(kodyfin.games.fold.s{k}),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesSlot{k}On">Integer.IsGreater(Container.Property(kodyfin.rows),{k}) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.s{k}),Container.Property(kodyfin.v))</expression>
+  <variable name="GamesSlot{k}Count">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container({id}).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.r{k}.count)]</value>
+  </variable>
+'''.format(k=slot, id=GAMES_FIRST_SLOT + slot))
 
     # The hero's pictures, in a layer of their own before the page's group, as Mi lista's (MyListPictures)
     lines.append('''
@@ -3853,13 +3925,13 @@ def build_games_xml():
                     p=GAMES_WIDE_PITCH, row=GAMES_ROW, first=GAMES_FIRST_SLOT, np=GAMES_NOT_PILLS))
     for k in range(1, GAMES_SLOTS):
         rise.append('<animation effect="slide" end="0,-{p}" time="240" tween="cubic" easing="inout" condition="'
-                    'Integer.IsGreaterOrEqual({row},{id}) + {np}">Conditional</animation>'.format(
-                        p=GAMES_BOX_PITCH, row=GAMES_ROW, id=GAMES_FIRST_SLOT + k, np=GAMES_NOT_PILLS))
+                    'Integer.IsGreaterOrEqual({row},{id}) + $EXP[GamesSlot{before}On] + {np}">Conditional</animation>'.format(
+                        p=GAMES_BOX_PITCH, row=GAMES_ROW, id=GAMES_FIRST_SLOT + k, before=k - 1, np=GAMES_NOT_PILLS))
     rows = []
     # Seguir jugando
     top = GAMES_FIRST_TOP
     rows.append('''      <control type="group">
-        <animation effect="fade" start="100" end="0" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesHasContinue]">Conditional</animation>
         <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual({row},{fav}) + {np}"/></include>
         <include content="ListRowTitle">
           <param name="top" value="{t}"/>
@@ -3871,13 +3943,13 @@ def build_games_xml():
            lst=games_row_list(GAMES_CONTINUE, GAMES_PILLS, GAMES_FAVOURITES, top + GAMES_ROW_LIST_GAP, True, "GamesContinuePath")))
     top += GAMES_WIDE_PITCH
     rows.append('''      <control type="group">
-        <animation effect="slide" end="0,-{p}" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
-        <animation effect="fade" start="100" end="0" time="0" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
+        <animation effect="slide" end="0,-{p}" time="240" tween="cubic" easing="inout" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
         <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual({row},{first}) + {np}"/></include>
         <include content="ListRowTitle">
           <param name="top" value="{t}"/>
           <param name="label" value="$INFO[Container.Property(kodyfin.favourites)]"/>
-          <param name="count" value="$INFO[Container.Property(kodyfin.nfavourites)]"/>
+          <param name="count" value="$VAR[GamesFavouritesCount]"/>
         </include>
 {lst}      </control>
 '''.format(p=GAMES_WIDE_PITCH, row=GAMES_ROW, first=GAMES_FIRST_SLOT, np=GAMES_NOT_PILLS, t=top,
@@ -3891,19 +3963,23 @@ def build_games_xml():
         down = list_id + 1 if k < GAMES_SLOTS - 1 else "noop"
         slot_top = top + k * GAMES_BOX_PITCH
         slots.append('''        <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),{k})">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesSlot{k}On]">Conditional</animation>
+{gone}
           <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual({row},{nxt}) + {np}"/></include>
           <include content="ListRowTitle">
             <param name="top" value="{t}"/>
             <param name="label" value="$INFO[Container.Property(kodyfin.r{k}.title)]"/>
-            <param name="count" value="$INFO[Container.Property(kodyfin.r{k}.count)]"/>
+            <param name="count" value="$VAR[GamesSlot{k}Count]"/>
           </include>
 {lst}        </control>
 '''.format(k=k, row=GAMES_ROW, nxt=list_id + 1, np=GAMES_NOT_PILLS, t=slot_top,
+           gone="".join('          <animation effect="slide" end="0,-{p}" time="240" tween="cubic" easing="inout" '
+                        'condition="$EXP[GamesSlot{j}Gone]">Conditional</animation>\n'.format(p=GAMES_BOX_PITCH, j=j)
+                        for j in range(k)),
            lst=games_row_list(list_id, up, down, slot_top + GAMES_ROW_LIST_GAP, False, "GamesSlot{}Path".format(k))))
     rows.append('''      <control type="group">
-        <animation effect="slide" end="0,-{p}" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
-        <animation effect="slide" end="0,-{p}" time="0" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
+        <animation effect="slide" end="0,-{p}" time="240" tween="cubic" easing="inout" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <animation effect="slide" end="0,-{p}" time="240" tween="cubic" easing="inout" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
 {slots}      </control>
 '''.format(p=GAMES_WIDE_PITCH, slots="".join(slots)))
 

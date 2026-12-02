@@ -195,7 +195,7 @@ def pick_theme(theme, mode=None, accent=None):
 # the themed rows together, and "libraries" hides Bibliotecas' tiles only). The skin hides a row while
 # its setting kodyfin.hiderow.<name> is set (Skin.HasSetting; tools/skin_assets.py), kept in step by
 # Ajustes.
-ROWS = ("pick", "top10", "chosen", "themes", "because", "recommended", "latest_movies", "latest_shows", "genres",
+ROWS = ("pick", "youtube", "top10", "chosen", "themes", "because", "recommended", "latest_movies", "latest_shows", "genres",
         "unwatched", "saga", "libraries", "live")
 HIDE_ROW = "kodyfin.hiderow."
 

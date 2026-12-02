@@ -1422,6 +1422,74 @@ msgctxt "#31003"
 msgid "Not measured yet"
 msgstr "Aún sin medir"
 
+msgctxt "#31004"
+msgid "Delete from the TV"
+msgstr "Eliminar de la tele"
+
+msgctxt "#31005"
+msgid "Delete"
+msgstr "Eliminar"
+
+msgctxt "#31006"
+msgid "Delete its saves too"
+msgstr "Eliminar también las partidas"
+
+msgctxt "#31007"
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgctxt "#31008"
+msgid "It will be deleted from the TV."
+msgstr "Se borrará de la tele."
+
+msgctxt "#31009"
+msgid "Its saved games are kept: add it again and you go on where you left it."
+msgstr "Sus partidas guardadas se conservan: si vuelves a añadirlo, seguirás donde lo dejaste."
+
+msgctxt "#31010"
+msgid "«{title}» deleted · {size} freed"
+msgstr "«{title}» eliminado · {size} liberados"
+
+msgctxt "#31011"
+msgid "Not while it is being played"
+msgstr "No se puede eliminar mientras se juega"
+
+msgctxt "#31012"
+msgid "Some of its files could not be deleted"
+msgstr "No se pudieron borrar algunos de sus archivos"
+
+msgctxt "#31013"
+msgid "Your games by size"
+msgstr "Tus juegos por tamaño"
+
+msgctxt "#31014"
+msgid "Never played"
+msgstr "Sin jugar"
+
+msgctxt "#31020"
+msgid "Sleep timer"
+msgstr "Temporizador"
+
+msgctxt "#31021"
+msgid "At the end of this episode"
+msgstr "Al terminar este episodio"
+
+msgctxt "#31022"
+msgid "At the end of this film"
+msgstr "Al terminar esta película"
+
+msgctxt "#31023"
+msgid "{0} minutes"
+msgstr "{0} minutos"
+
+msgctxt "#31024"
+msgid "Off"
+msgstr "Desactivar"
+
+msgctxt "#31025"
+msgid "OK opens it in YouTube."
+msgstr "OK lo abre en YouTube."
+
 msgctxt "#30850"
 msgid "Live"
 msgstr "En directo"

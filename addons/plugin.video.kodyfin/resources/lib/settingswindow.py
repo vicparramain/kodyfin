@@ -104,11 +104,17 @@ WIZARD_DONE, WIZARD_UNFINISHED = 30520, 30521
 TRAKT_ACCOUNT, TRAKT_HISTORY, TRAKT_DISCONNECT, TRAKT_APP = 2115, 2116, 2117, 2118
 # The carousel (¿No sabes qué ver? before it) came late, so its switch has the next free id, first in
 # the pane as on Inicio; Filas temáticas, after Elegidas para ti's, came later still (2215)
-ROW_SWITCHES = dict(zip((2213, 2201, 2214, 2215) + tuple(range(2202, 2210)) + (2216,), preferences.ROWS))
+ROW_SWITCHES = dict(zip((2213, 2220, 2201, 2214, 2215) + tuple(range(2202, 2210)) + (2221,), preferences.ROWS))
 # Gemini (mockups 100 to 104; kodyfin.ai): the key, as TMDb's, and the AI's switch (ai_on), shown with a key
 GEMINI_KEY, AI_SWITCH = 2120, 2121
 GEMINI_HEADING, GEMINI_SAVED, GEMINI_REFUSED, GEMINI_UNCHECKED = 30571, 30575, 30576, 30577
 LIBRARIES, LESS_MOTION = 2210, 2212
+# Bibliotecas en Películas, en Series, en Anime and en Documentales: the libraries the rail's grids merge
+# (the plugin's grid_left_out for the first two, anime_left_out and docs_left_out: router.GRID_LEFT_OUT)
+GRID_LIBRARIES = {2216: "movies", 2217: "shows", 2218: "anime", 2219: "docs"}
+GRID_LIBRARIES_HEADING = {"movies": 31977, "shows": 31978, "anime": 31983, "docs": 31984}
+GRID_LEFT_OUT = {"movies": "grid_left_out", "shows": "grid_left_out", "anime": "anime_left_out",
+                 "docs": "docs_left_out"}
 AUDIO, SUBTITLES, REMEMBER, STILL_THERE = 2301, 2302, 2303, 2307
 AI_SUBTITLES = 2310  # Traducir con IA si faltan (the service's aisubs.py), shown with a Gemini key
 # Saltos (mockups 66 and 67): Intro, Resumen, Siguiente episodio and Al acabar una película, each
@@ -499,6 +505,8 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.flip("row_" + ROW_SWITCHES[control_id])  # the skin follows in refresh()
         elif control_id == LIBRARIES:
             self.pick_libraries()
+        elif control_id in GRID_LIBRARIES:
+            self.pick_grid_libraries(GRID_LIBRARIES[control_id])
         elif control_id == LESS_MOTION:
             self.flip("less_motion")  # the skin follows in refresh()
         elif control_id in SERVICE_ROWS:
@@ -563,7 +571,7 @@ class SettingsWindow(xbmcgui.WindowXML):
                 set_kodi_setting("gamesgeneral.rewindtime", REWIND_SECONDS)
             set_kodi_setting("gamesgeneral.enablerewind", on)
         elif control_id == GAMES_SPACE:
-            self.measuring = False  # measured again, now
+            self.games_by_size()
         elif control_id == N64_ROW:
             string = self.addon.getLocalizedString
             xbmcgui.Dialog().textviewer(string(N64_HEADING), string(N64_TEXT))
@@ -733,6 +741,8 @@ class SettingsWindow(xbmcgui.WindowXML):
         for row in preferences.ROWS:
             self.set("row." + row, "true" if rows_shown[row] else "")
         self.set("libraries", self.libraries_value())
+        for kind in GRID_LIBRARIES.values():
+            self.set("grid." + kind, self.grid_libraries_value(kind))
         self.set("lessmotion", "true" if less else "")
         for name, on in mirrored.items():
             if held[has_setting(name)] != on:
@@ -814,6 +824,24 @@ class SettingsWindow(xbmcgui.WindowXML):
                 self.later(lambda: self.set("gamesspace", size_text(total)))
             threading.Thread(target=measure, name="kodyfin-settings-games").start()
 
+    def games_by_size(self):
+        """Espacio ocupado: the games biggest first, each with its size, system and when it was last played;
+        one chosen is deleted as from its item menu (gamespage.delete_game: our confirm dialog first), and the
+        list comes back without it."""
+        from resources.lib import gamespage
+        string = self.addon.getLocalizedString
+        while True:
+            entries = gamespage.by_size(string)
+            if not entries:
+                break
+            items = [xbmcgui.ListItem(title, detail, offscreen=True) for _, title, detail in entries]
+            chosen = xbmcgui.Dialog().select(string(gamespage.BY_SIZE), items, useDetails=True)
+            if chosen < 0:
+                break
+            if gamespage.delete_game(entries[chosen][0]):
+                self.measuring = False  # measured again as Ajustes shows it
+        self.measuring = False
+
     def show_pad(self, addon):
         name = xbmc.getInfoLabel("Window(Home).Property(kodyfin.pad)")
         known = xbmc.getInfoLabel("Window(Home).Property(kodyfin.pad.known)") == "1"
@@ -853,7 +881,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         try:
             listed = tv_apps(self.addon)
         except Exception:  # a thread's error must not go unseen, nor end Ajustes
-            log(traceback.format_exc(), xbmc.LOGWARNING)
+            log(failure(), xbmc.LOGWARNING)
             return
         if listed is not None and listed != self.apps:
             self.later(lambda: self.take_apps(listed))
@@ -1118,6 +1146,37 @@ class SettingsWindow(xbmcgui.WindowXML):
         left_out = [library.id for i, library in enumerate(shown) if i not in chosen]
         self.addon.setSetting("hidden_libraries", preferences.stored_ids(left_out))
         HOME.setProperty("kodyfin.libraries", str(int(time.time())))  # Inicio's Bibliotecas loads again
+
+    def grid_libraries(self, kind):
+        """The libraries Películas (kind movies) or Series can merge: every one of that kind but those
+        Kodyfin never shows, whatever Inicio shows; Anime and Documentales draw on every one."""
+        return [library for library in self.libraries() if library.kind == kind or kind not in ("movies", "shows")]
+
+    def grid_libraries_value(self, kind):
+        shown = self.grid_libraries(kind)
+        left_out = set(preferences.hidden_ids(self.addon.getSetting(GRID_LEFT_OUT[kind])))
+        merged = [library for library in shown if library.id not in left_out]
+        return preferences.libraries_label(len(merged), len(shown), self.words) if shown else ""
+
+    def pick_grid_libraries(self, kind):
+        """Bibliotecas en Películas or en Series: each library on or off in the rail's grid of its kind,
+        any time and back (the user, 2 December 2026). One taken out still opens from Inicio's Bibliotecas,
+        and a title it shares with another library still shows from that one's copy. The plugin's settings
+        file changes, so no kept listing of the grid lists again (kodyfin.pagecache's stamp), and the grid's
+        kept titles go by the choice (router.grid_page)."""
+        shown = self.grid_libraries(kind)
+        if not shown:
+            return
+        left_out = set(preferences.hidden_ids(self.addon.getSetting(GRID_LEFT_OUT[kind])))
+        chosen = xbmcgui.Dialog().multiselect(kodi_string(GRID_LIBRARIES_HEADING[kind]),
+                                              [library.name for library in shown],
+                                              preselect=[i for i, library in enumerate(shown) if library.id not in left_out])
+        if chosen is None:
+            return
+        # The other kind's choice stays as it was
+        left_out = {library_id for library_id in left_out if library_id not in {library.id for library in shown}}
+        left_out.update(library.id for i, library in enumerate(shown) if i not in chosen)
+        self.addon.setSetting(GRID_LEFT_OUT[kind], preferences.stored_ids(left_out))
 
     def pick_audio(self):
         current = preferences.audio_choice(kodi_setting("locale.audiolanguage", "mediadefault"))

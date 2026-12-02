@@ -147,10 +147,11 @@ def test_inicio_masks_are_the_scrims_they_replace():
     import skin_assets
     media = SKIN.parent / "media"
     hero = np.asarray(Image.open(media / "masks" / "hero.png"))[..., 3]
-    built = np.asarray(skin_assets.fade_mask((1400, 820), [(skin_assets.HERO_LEFT, 0, 860)],
-                                             [(skin_assets.HERO_BOTTOM, 400, 420)]))[..., 3]
+    built = np.asarray(skin_assets.fade_mask((1400, 820), [skin_assets.INICIO_HERO_LEFT],
+                                             [skin_assets.INICIO_HERO_BOTTOM]))[..., 3]
     assert hero.shape == (205, 350) and np.abs(hero.astype(int) - built).max() <= 1
-    assert hero[:, 0].max() == 0 and hero[-1, :].max() == 0 and hero[0, -1] == 255  # no edge at 520 or 820
+    assert hero[:, 0].max() == 0 and hero[-1, :].max() == 0 and hero[0, -1] >= 245  # no edge at 520 or 820
+    # (its far corner at least 96 % whole: the left fade runs past the picture, to x 2040)
 
 
 def test_scrims_never_fade_with_the_art_under_them():
@@ -245,3 +246,31 @@ def test_a_focus_9900_kept_while_a_page_loaded_goes_where_9900_sends_it():
     start = timer.findtext("start")
     assert "Control.HasFocus(9900)" in start and "String.IsEmpty(Window(videos).Property(kodyfin.opening))" in start
     assert timer.findtext("stop") == "!Control.HasFocus(9900) | !Window.IsActive(videos)"
+
+
+def test_inicios_art_fades_along_long_curves_at_least_as_dark_as_before_over_the_text():
+    # The user on the TV, 2 December 2026: "sigo viendo el corte abrupto en el fanart del carrusel, me
+    # gustaría más difuminado para no ver esa línea tan recta": smoothsteps, no kink, gentler than the
+    # ramps they replace, and never lighter over the text and the rows' titles
+    import sys
+    sys.path.insert(0, str(SKIN.parent.parent.parent / "tools"))
+    import numpy as np
+    import skin_assets
+    old_left = [(0.0, 0.94), (0.30, 0.8), (0.52, 0.5), (0.72, 0.1), (0.85, 0.0), (1.0, 0.0)]  # until 2 December
+    x = (np.arange(1920) + 0.5) / 1920
+    new = np.interp(x, *zip(*skin_assets.CAROUSEL_LEFT))
+    old = np.interp(x, *zip(*old_left))
+    assert np.all(new[:1100] >= old[:1100] - 0.004) and new[-1] <= 0.02
+    assert np.max(-np.diff(new)) < 0.75 * np.max(-np.diff(old))
+    assert np.max(np.abs(np.diff(new, 2))) < 1e-4  # no kink: its slope changes smoothly
+    hero_old = np.interp((np.arange(1400) + 0.5) / 860, [0, 0.28, 1], [1.0, 0.8, 0])
+    stops, start, span = skin_assets.INICIO_HERO_LEFT
+    hero_new = np.interp((np.arange(1400) + 0.5 - start) / span, *zip(*stops))
+    assert np.all(hero_new[:580] >= hero_old[:580] - 0.004)  # to x 1100 on the screen
+    assert np.max(-np.diff(hero_new)) < 0.8 * np.max(-np.diff(hero_old))
+    bottom_old = np.where(np.arange(820) < 400, 0, np.interp((np.arange(820) + 0.5 - 400) / 420, [0, 0.55, 1], [0, 0.85, 1]))
+    stops, start, span = skin_assets.INICIO_HERO_BOTTOM
+    bottom_new = np.interp((np.arange(820) + 0.5 - start) / span, *zip(*stops))
+    assert np.all(bottom_new[440:] >= bottom_old[440:] - 0.004)  # under the hero's text, the rows' titles
+    foot = (SKIN / "CarouselIncludes.xml").read_text(encoding="utf-8")
+    assert "<top>{}</top>".format(skin_assets.CAROUSEL_BOTTOM_TOP) in foot and "<height>600</height>" in foot

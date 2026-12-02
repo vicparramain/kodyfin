@@ -72,13 +72,17 @@ def test_movers_row_rises_inside_taller_boxes():
 
 def test_seguir_viendo_opens_another_services_card_in_its_app_and_plays_kodyfins():
     # A card of Netflix's (the plugin's servicecards.py): OK opens its app on it through the companion,
-    # with no Python in between, the service told first; Kodyfin's cards play at once, as before
-    second = LISTS[1]
-    service = "String.IsEqual(ListItem.Property(kind),service)"
-    clicks = [(c.get("condition"), c.text) for c in second.findall("onclick")]
-    assert clicks == [(service, "NotifyAll(service.kodyfin,card.$INFO[ListItem.Property(package)])"),
-                      (service + " + System.Platform.Android", "StartAndroidActivity($INFO[ListItem.Property(launch)])"),
-                      ("!" + service, "RunPlugin($INFO[ListItem.FileNameAndPath])")]
+    # with no Python in between, the service told first; Kodyfin's cards play at once, as before. Never
+    # while something plays or waits paused behind Inicio: an app over Kodi would pause it, and Kodi coming
+    # back would play it again. YouTube's row (5010) opens its videos the same way
+    for row in (LISTS[1], next(c for c in LISTS if c.get("id") == "5010")):
+        service = "String.IsEqual(ListItem.Property(kind),service) + !Player.HasMedia"
+        clicks = [(c.get("condition"), c.text) for c in row.findall("onclick")]
+        assert clicks == [(service, "NotifyAll(service.kodyfin,card.$INFO[ListItem.Property(package)])"),
+                          (service + " + System.Platform.Android",
+                           "StartAndroidActivity($INFO[ListItem.Property(launch)])"),
+                          ("!String.IsEqual(ListItem.Property(kind),service)",
+                           "RunPlugin($INFO[ListItem.FileNameAndPath])")]
 
 
 def test_the_hero_says_where_a_services_card_continues_over_its_title():
