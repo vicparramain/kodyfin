@@ -455,8 +455,8 @@ msgid "Your summary"
 msgstr "Tu resumen"
 
 msgctxt "#31250"
-msgid "◀ ▶ through the cards · OK opens · Back to leave"
-msgstr "◀ ▶ por las tarjetas · OK abre · Atrás para salir"
+msgid "◀ ▶ cards · OK opens"
+msgstr "◀ ▶ tarjetas · OK abre"
 
 msgctxt "#31251"
 msgid "Your time"
@@ -525,6 +525,14 @@ msgstr "Kodyfin te ahorró"
 msgctxt "#31267"
 msgid "skipping intros, recaps, credits and filler"
 msgstr "saltando intros, resúmenes, créditos y relleno"
+
+msgctxt "#31268"
+msgid "◀ ▶ cards · ▼ posters · OK opens"
+msgstr "◀ ▶ tarjetas · ▼ pósters · OK abre"
+
+msgctxt "#31269"
+msgid "◀ ▶ posters · ▲ cards · OK opens"
+msgstr "◀ ▶ pósters · ▲ tarjetas · OK abre"
 
 # Kodi's settings hub (Settings.xml, mockup 52): its heading and a line under each tile
 msgctxt "#31281"
