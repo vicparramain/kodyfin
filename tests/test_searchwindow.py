@@ -170,9 +170,20 @@ class Finder(object):
         self.services = types.SimpleNamespace(active=lambda: True, load=lambda: True, searched=lambda text: None)
         self.films, self.shows, self.found = films, shows, services_found
         self.gate, self.shown = threading.Event(), None
+        self.completions, self.completed = {}, []  # the suggestions' answers by term, and the terms asked
 
     def hidden(self):
         return set()
+
+    def search_pool(self):
+        return None, "none"
+
+    def suggestions_index(self):
+        return None
+
+    def suggestions(self, term):
+        self.completed.append(term)
+        return self.completions.get(term, [])
 
     def tasks(self, term, current=None, shown=None):
         self.shown = shown
@@ -455,3 +466,98 @@ def test_inicio_s_quevemos_opens_buscar_listening_and_a_cancel_goes_back(window,
     # ¿Qué vemos?'s heading and example hint; off Android the dialog's keys, not its voice mode
     assert Keyboard.headings[-1] == "¿Qué te apetece ver?" and Keyboard.hints[-1] == ("quevemos", None)
     assert made.tick() and closed == [True]  # cancelled with nothing asked: back to Inicio, on the pill
+
+
+# ----- the suggestions under the keys (kodyfin.suggest) ----------------------------------------------
+
+def profile(monkeypatch, tmp_path):
+    """The plugin's profile in tmp_path, as Kodi translates special://profile: the recent searches' file."""
+    monkeypatch.setattr(sys.modules["xbmcvfs"], "translatePath",
+                        lambda path: path.replace("special://profile/addon_data/plugin.video.kodyfin/", str(tmp_path) + "/"))
+    return tmp_path / "searches.json"
+
+
+def column(made):
+    return [(one.label, one.props["kind"]) for one in made.getControl(890).items]
+
+
+def test_with_the_field_empty_the_column_shows_the_recent_searches(window, monkeypatch, tmp_path):
+    import json
+    profile(monkeypatch, tmp_path).write_text(json.dumps(["Faro azul", "algo de miedo cortito"]), encoding="utf-8")
+    made = opened(window, Finder([], [], []))
+    made.reset()
+    assert column(made) == [("Faro azul", "recent"), ("algo de miedo cortito", "recent")]
+    assert made.props["kodyfin.search.suggestkind"] == "recent"
+    made.setFocusId(890)
+    made.show_suggestions([])  # the column gone under the focus: the key takes it
+    assert made.getFocusId() == 4100 and "kodyfin.search.suggestkind" not in made.props
+
+
+def test_a_search_brings_its_completions_and_ok_on_one_searches_it_keeping_the_column(window, monkeypatch, tmp_path):
+    import json
+    import time
+    from kodyfin import suggest
+    kept = profile(monkeypatch, tmp_path)
+    finder = Finder([], [], [])
+    finder.gate.set()
+    finder.completions = {"far": [suggest.Suggestion("Faro azul", "title"), suggest.Suggestion("Fara Lupe", "person")]}
+    made = opened(window, finder)
+    made.strings[31260] = "Persona"
+    searched(made, "far")
+    until(made, lambda: made.run is None)
+    assert column(made) == [("Faro azul", "title"), ("Fara Lupe", "person")]
+    assert [one.props["note"] for one in made.getControl(890).items] == ["", "Persona"]
+    assert made.props["kodyfin.search.suggestkind"] == "typed"
+    binds = made.getControl(890).binds
+    # OK on the first: the field takes it and its search goes out at once, the column staying as it is
+    made.setFocusId(890)
+    made.onClick(890)
+    assert made.query.text == "Faro azul" and made.props["kodyfin.search.query"] == "Faro azul"
+    made.send(made.pacer.due(time.monotonic()))
+    until(made, lambda: made.run is None)
+    assert finder.completed == ["far"] and made.getControl(890).binds == binds and made.getFocusId() == 890
+    assert json.loads(kept.read_text(encoding="utf-8")) == ["Faro azul"]
+    # The next key: the column follows the text again
+    made.key(0)
+    made.send(made.pacer.due(time.monotonic() + 1))
+    until(made, lambda: made.run is None)
+    assert finder.completed == ["far", "Faro azula"]
+
+
+def test_ok_on_a_genre_opens_its_grid(window):
+    from kodyfin import suggest
+    finder = Finder([], [], [])
+    finder.gate.set()
+    finder.completions = {"terr": [suggest.Suggestion("Terror", "genre", "shows")]}
+    made = opened(window, finder)
+    searched(made, "terr")
+    until(made, lambda: made.run is None)
+    made.setFocusId(890)
+    made.onClick(890)
+    assert window.builtins[-1].startswith(
+        "ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=genre&name=Terror&kind=shows&t=")
+    assert made.query.text == "verano"  # the field keeps what it had
+
+
+def test_results_entered_count_as_a_search_once_and_back_goes_where_they_were_entered_from(window, monkeypatch,
+                                                                                         tmp_path):
+    import json
+    from kodyfin import suggest
+    kept = profile(monkeypatch, tmp_path)
+    written = []
+    real_write = suggest.write
+    monkeypatch.setattr(window.module.suggest, "write", lambda path, found: (written.append(list(found)),
+                                                                              real_write(path, found)))
+    made = opened(window, Finder([], [], []))
+    made.getControl(810).addItems([window.module.xbmcgui.ListItem("Un verano en Cádiz")])
+    made.onFocus(4103)
+    made.onFocus(810)
+    made.onFocus(820)
+    assert written == [["verano"]] and json.loads(kept.read_text(encoding="utf-8")) == ["verano"]
+    made.back(810)
+    assert made.getFocusId() == 4103  # entered from the keys: back to the key
+    made.show_suggestions([suggest.Suggestion("Verano azul", "title")])
+    made.onFocus(890)
+    made.onFocus(810)
+    made.back(810)
+    assert made.getFocusId() == 890  # entered from the suggestions: back to them

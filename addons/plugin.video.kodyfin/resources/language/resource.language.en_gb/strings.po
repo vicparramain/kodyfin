@@ -1764,3 +1764,25 @@ msgstr ""
 msgctxt "#31230"
 msgid "Find a scene"
 msgstr ""
+
+# Buscar's suggestions (searchwindow.py): the note beside a person and a genre; Ajustes' count of the
+# recent searches kept (settingswindow.py)
+msgctxt "#31260"
+msgid "Person"
+msgstr ""
+
+msgctxt "#31261"
+msgid "Genre"
+msgstr ""
+
+msgctxt "#31262"
+msgid "None"
+msgstr ""
+
+msgctxt "#31263"
+msgid "{count} saved"
+msgstr ""
+
+msgctxt "#31264"
+msgid "1 saved"
+msgstr ""
