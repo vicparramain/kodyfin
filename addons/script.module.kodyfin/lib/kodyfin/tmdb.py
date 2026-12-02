@@ -312,13 +312,13 @@ def _title(result, media):
 def card(result, media):
     """A film or series of a search's or discover's results with what Buscar shows and sends of a title of
     the user's services: _title's, and its date ('YYYY-MM-DD', "" without one), TMDb's rating, its poster's
-    path, its genre ids, whether it is adult, its popularity and its overview in the client's language ("" when
+    and its backdrop's paths (¿Qué vemos?'s cards draw the backdrop), its genre ids, whether it is adult, its popularity and its overview in the client's language ("" when
     TMDb has none in it: overview() asks another)."""
     found = _title(result, media)
     date = (result.get("release_date") if media == "movie" else result.get("first_air_date")) or ""
     genres = result.get("genre_ids") or []
     found.update({"date": date[:10], "rating": float(result.get("vote_average") or 0),
-                  "poster": result.get("poster_path") or "",
+                  "poster": result.get("poster_path") or "", "backdrop": result.get("backdrop_path") or "",
                   "genres": [genre for genre in genres if isinstance(genre, int) and not isinstance(genre, bool)],
                   "adult": bool(result.get("adult")), "popularity": float(result.get("popularity") or 0),
                   "overview": " ".join(str(result.get("overview") or "").split())})

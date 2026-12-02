@@ -840,6 +840,8 @@ GENRE_WORDS = (
     (("historic*", "historia real", "epoca"), ("Historia",)),
     (("musica*", "musical*", "canciones", "conciertos"), ("Música",)),
     (("western*", "vaquer*", "oeste"), ("Western",)),
+    # Light: what is not dense nor heavy, most often a comedy (¿Qué vemos?'s "algo ligero")
+    (("ligero", "ligera", "ligeros", "ligeras", "ligerit*", "desenfadad*", "para desconectar"), ("Comedia",)),
 )
 SERIES_WORDS = ("serie", "series", "miniserie*", "temporada*", "capitulo*", "episodio*")
 MOVIE_WORDS = ("peli", "pelis", "pelicula*", "film*", "largometraje*", "peliculon*")
@@ -858,15 +860,41 @@ COMMON_WORDS = {"pelicula", "peliculas", "serie", "series", "quiero", "tenga", "
                 "bueno", "buena", "buenas", "buenos", "mucho", "mucha", "poder", "verla", "verlo", "algun", "alguna",
                 "alguno", "madre", "padre", "familia", "pareja", "amigos", "cortito", "cortita", "largo", "larga",
                 "despues", "antes", "nueva", "nuevo", "antigua", "antiguo", "clasica", "clasico", "reciente",
-                "temporada", "capitulo", "capitulos", "episodio", "episodios"}
+                "temporada", "capitulo", "capitulos", "episodio", "episodios", "hayamos", "hemos", "visto",
+                "vista", "vistos", "vistas", "veamos", "apetece", "menos"}
 
 # A request's wish: kinds ("Movie", "Series" or both), genres wanted, like: the key of a title
 # named after "como" (its genres count as wanted), years: (from, to) or None, short: a short one
 # wanted (Gemini is told; the index has no runtimes), kids: for children, so the children's
 # libraries come in (rows.DISCOVERY_SKIP), which otherwise stay out, as in the recommendation rows;
 # words: stems of its other words, for titles named so; countries: those its nationalities name
-# (kodyfin.reasons.countries_in), whose titles Buscar's prepared pool puts first (kodyfin.searchpool)
-Wish = namedtuple("Wish", "kinds genres like years short kids words countries", defaults=((), ()))
+# (kodyfin.reasons.countries_in), whose titles Buscar's prepared pool puts first (kodyfin.searchpool);
+# minutes: the longest a film or a series' episode may run, when the request says so (minutes_in)
+Wish = namedtuple("Wish", "kinds genres like years short kids words countries minutes", defaults=((), (), None))
+
+# A length the request sets ("de menos de una hora", "hora y media como mucho", "unos 90 minutos"): the
+# longest a film, or a series' episode, may run. Said with a bound (UNDER) it is the limit; said loosely
+# ("algo de media hora") a tenth more; "más de una hora" sets none. Its words name no title.
+DURATIONS = (("tres cuartos de hora", 45), ("una hora y media", 90), ("una hora y cuarto", 75), ("hora y media", 90),
+             ("hora y cuarto", 75), ("media hora", 30), ("una hora", 60), ("1 hora", 60), ("dos horas", 120),
+             ("2 horas", 120), ("tres horas", 180), ("3 horas", 180))
+UNDER = ("menos de", "como mucho", "como maximo", "maximo", "no mas de", "que no pase de", "que no pasen de", "hasta")
+UNDER_AFTER = ("como mucho", "como maximo", "maximo", "o menos", "a lo sumo", "como tope")  # "hora y media como mucho"
+_DURATION = re.compile(r"(?:\b(?P<under>{})\s+)?\b(?P<span>{}|(?P<count>\d{{2,3}})\s*min(?:uto)?s?)\b".format(
+    "|".join(re.escape(words) for words in UNDER), "|".join(re.escape(words) for words, _ in DURATIONS)))
+
+
+def minutes_in(text):
+    """The longest a title may run for a request (plain text) that says so, in minutes: "de menos de una
+    hora" 60, "hora y media como mucho" 90, "algo de media hora" 33; None when it names no length, or only a
+    least ("más de una hora")."""
+    for match in _DURATION.finditer(text):
+        if text[:match.start()].rstrip().endswith(("mas de", "mas que", "minimo", "al menos", "por lo menos")):
+            continue
+        minutes = int(match.group("count")) if match.group("count") else dict(DURATIONS)[match.group("span")]
+        bounded = match.group("under") or text[match.end():].lstrip().startswith(UNDER_AFTER)
+        return minutes if bounded else minutes + minutes // 10
+    return None
 NATION = 4.0  # what a title of a country the request names adds to its score, where its card tells
 
 # TMDb's series genres lack some of its film genres, so the server's series never carry them (on the
@@ -1026,13 +1054,15 @@ def read_wish(request, titles=None, today=None):
     named = set()
     for words, _ in GENRE_WORDS:
         named.update(word.rstrip("*") for word in words)
-    stems = tuple(sorted({word[:STEM] for word in text.split() if len(word) >= STEM and word not in COMMON_WORDS
+    minutes = minutes_in(text)
+    stems = tuple(sorted({word[:STEM] for word in _DURATION.sub(" ", text).split() if len(word) >= STEM
+                          and word not in COMMON_WORDS
                           and not reasons.is_nationality(word)
                           and not any(word.startswith(known) for known in named if len(known) >= 4)}))
     if like:  # the words that named the liked title say nothing more
         stems = tuple(stem for stem in stems if stem not in plain(match.group(1)))
     return Wish(kinds, tuple(wanted), like, years, _has(text, SHORT_WORDS), _has(text, KIDS_WORDS), stems,
-                reasons.countries_in(text))
+                reasons.countries_in(text), minutes)
 
 
 def base_score(title, profile, this_year):
@@ -1121,16 +1151,18 @@ class Pool(object):
         scored.sort(key=lambda pair: (-pair[0], pair[1]))
         return scored
 
-    def short_only(self, keys, runtimes, count=ASK_CANDIDATES):
+    def short_only(self, keys, runtimes, count=ASK_CANDIDATES, minutes=None, short=True):
         """The keys of a short wish whose copy shown runs short: runtimes is {copy id: RunTimeTicks},
         as the server gives them for the shown copies (Client.items). A title the server gave no
-        runtime for is left out."""
+        runtime for is left out. minutes: a length the request set (Wish.minutes), for a film and a
+        series' episode alike, the shorter of it and "corta"'s (short) where both are said."""
         kept = []
         for key in keys:
             ticks = runtimes.get(self.catalog.shown_copy(key, False, self.hidden, self.skipped))
             if not ticks:
                 continue
-            limit = SHORT_EPISODE if self.catalog.titles[key].kind == "Series" else SHORT_FILM
+            limits = [SHORT_EPISODE if self.catalog.titles[key].kind == "Series" else SHORT_FILM] if short else []
+            limit = min(limits + ([minutes] if minutes else []) or [SHORT_FILM])
             if ticks / 600000000.0 <= limit:
                 kept.append(key)
             if len(kept) >= count:
@@ -1162,11 +1194,12 @@ class Pool(object):
             return reasons.facts_of(self.cards[copy], self.catalog.titles[key].genres)
         return None
 
-    def short(self, keys, api):
+    def short(self, keys, api, minutes=None, short=True):
         """short_only() with the runtimes the server gives (fetch: the cards come with them)."""
         copies = self.shown(keys)
         self.fetch(copies, api)
-        return self.short_only(keys, {copy: (self.cards.get(copy) or {}).get("RunTimeTicks") or 0 for copy in copies})
+        return self.short_only(keys, {copy: (self.cards.get(copy) or {}).get("RunTimeTicks") or 0 for copy in copies},
+                               minutes=minutes, short=short)
 
     def entries(self, keys, wish=None):
         """What is sent of each title, the genres the wish names first, with its card when the
@@ -1352,6 +1385,70 @@ def ask(client, request, history, candidates, budget=ASK_BUDGET, wish=None, thei
     picks = [{"id": entry["id"], "reason": reason, "entry": entry}
              for entry, reason in reasons.settle(found, history, request=request, fits=fits_in(CARD_REASON))]
     return Reply(picks, guesses, bool(guesses) and answer.data.get("seguro") is True, answer)
+
+
+# ----- ¿Qué vemos? ----------------------------------------------------------------------------
+
+# Three titles for the couple at a time, from what they feel like (plugin.video.kodyfin's quevemos.py): one
+# request names a dozen in order, which show three by three (kodyfin.quevemos.sets), with Buscar's candidates
+# (the request read locally, the prepared pool, the cards) and the user's services' titles after them,
+# chosen apart as Buscar's are. The whole history sample goes, and the series they are in the middle of.
+COUPLE_PICKS = 12  # «titulos»: four threes, the best first
+COUPLE_THEIRS = 4  # «servicios»: one a three at most
+COUPLE_TEMPERATURE = 0.4  # text the household reads: at Gemini 3's default 1.0 Flash-Lite misspelt Spanish
+COUPLE_OUTPUT = 2048
+COUPLE_REASON = ("inter-regular", 24, 496, 2)  # under a ¿Qué vemos? card (script-kodyfin-quevemos.xml)
+WATCHING = 10  # series they are in the middle of, sent after the history
+WATCHING_HEADING = "Lo que están viendo ahora, series a medias:"
+COUPLE_TASK = """Lo que les apetece ver esta vez: «{request}»
+
+Ven la tele en pareja y con el mismo usuario: lo que ha visto o valorado es de los dos, películas, series y anime. En «titulos», elige de los numerados hasta {limit} que encajen con lo que piden y les puedan gustar a los dos por lo que han visto, el que mejor encaje primero: salen de tres en tres, así que los tres primeros son lo mejor que tienes, y cada tres va variado (no tres del mismo género si lo que piden no lo pide). Cada motivo, de cinco a diez palabras (va en dos líneas bajo el título), dice por qué ese título con un dato concreto de su ficha (de qué va, cuánto dura, quién sale, de dónde es, su nota) o con algo que vieron, sin repetir ni parafrasear la petición. Si ninguno encaja, no elijas ninguno."""
+
+
+def couple_prompt(request, history, candidates, wish=None, theirs=0, watching=()):
+    """(system, prompt, schema) of a ¿Qué vemos? request: the history and the series under way, the
+    candidates (the server's, then theirs of the user's services, chosen apart in «servicios» as Buscar's
+    are: ASK_THEIRS_TASK) and the task."""
+    request = " ".join((request or "").replace("«", "\"").replace("»", "\"").split())[:REQUEST_LIMIT]
+    theirs = max(0, min(theirs, len(candidates)))
+    mine = len(candidates) - theirs
+    parts = [history_block(history, HISTORY)]
+    if watching:
+        parts.append(WATCHING_HEADING + "\n" + "\n".join(line(entry, facts=False) for entry in watching[:WATCHING]))
+    parts += [CANDIDATES_HEADING + "\n" + "\n".join(line(entry, number) for number, entry in enumerate(candidates, 1)),
+              COUPLE_TASK.format(request=request, limit=min(COUPLE_PICKS, mine or len(candidates)))]
+    schema = {"type": "object", "properties": {"titulos": _picked(len(candidates), COUPLE_PICKS)},
+              "required": ["titulos"]}
+    if theirs and mine:
+        parts.append(ASK_THEIRS_TASK.format(first=mine + 1, last=len(candidates), mine=mine,
+                                            count=min(COUPLE_THEIRS, theirs)))
+        schema["properties"]["servicios"] = _picked(len(candidates), min(COUPLE_THEIRS, theirs))
+        schema["required"].append("servicios")
+    note = series_note(wish, candidates)
+    if note:
+        parts.append(note)
+    return SYSTEM, "\n\n".join(parts), schema
+
+
+def couple(client, request, history, candidates, wish=None, theirs=0, watching=(), budget=ASK_BUDGET):
+    """¿Qué vemos?'s request: ([{"id", "reason", "entry"}], Answer), the server's picks in Gemini's order, then
+    those of the user's services (theirs: the last candidates, outside_entry's), each checked to its own
+    numbers and its reason against what was sent (kodyfin.reasons.settle, the series under way counting as
+    watched). Written at COUPLE_TEMPERATURE. No server candidate: nothing is asked ([], None), as a three is
+    never theirs alone."""
+    theirs = max(0, min(theirs, len(candidates)))
+    mine = len(candidates) - theirs
+    if not mine:
+        return [], None
+    system, prompt, schema = couple_prompt(request, history, candidates, wish, theirs, watching)
+    answer = client.generate(system, prompt, schema, max_output=COUPLE_OUTPUT, budget=budget,
+                             temperature=COUPLE_TEMPERATURE)
+    found = numbered(answer.data.get("titulos"), 1, candidates[:mine])[:COUPLE_PICKS]
+    if theirs:
+        found += numbered(answer.data.get("servicios"), mine + 1, candidates[mine:])[:COUPLE_THEIRS]
+    seen = list(history or []) + list(watching or [])
+    return [{"id": entry["id"], "reason": reason, "entry": entry}
+            for entry, reason in reasons.settle(found, seen, request=request, fits=fits_in(COUPLE_REASON))], answer
 
 
 # ----- the cache: written by the service, read by the plugin -----------------------------
