@@ -2,12 +2,16 @@
 <html lang="KODYFIN_LANG">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Kodyfin</title>
-<!-- Enviar juegos (kodyfin.sendgames; boards 148 to 151): the page the TV serves on the home network. The
-     server fills in the theme's colours (kodyfin.palette, the dark mode with the TV's accent), the strings in
-     Kodi's language and the nonce of this style and script; the fonts are the skin's. -->
+<!-- Kodyfin en el móvil (kodyfin.phone, kodyfin.share) and Enviar juegos (kodyfin.sendgames; boards 148 to 151):
+     the page the TV serves on the home network. Its tabs: Mando (the remote and a keyboard for Buscar),
+     Compartir (a link or a post's text, opened on the TV), En la tele (what plays) and Juegos (Enviar juegos).
+     The server fills in the theme's colours (kodyfin.palette, the dark mode with the TV's accent), the strings
+     in Kodi's language and the nonce of this style and script; the fonts are the skin's. Over http a page has
+     no clipboard API and cannot be a share target (both need HTTPS): what is copied in another app comes in
+     through the field, by the keyboard's clipboard suggestion or a long press. -->
 <style nonce="KODYFIN_NONCE">
 @font-face{font-family:'Inter'; font-weight:400; font-display:swap; src:url(/fonts/Inter-Regular.ttf) format('truetype')}
 @font-face{font-family:'Inter'; font-weight:500; font-display:swap; src:url(/fonts/Inter-Medium.ttf) format('truetype')}
@@ -21,14 +25,17 @@
 *{box-sizing:border-box}
 [hidden]{display:none !important}
 html,body{margin:0; background:var(--ground); color:var(--text)}
-body{font:400 17px/1.5 'Inter', system-ui, sans-serif; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%}
+body{font:400 17px/1.5 'Inter', system-ui, sans-serif; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; -webkit-tap-highlight-color:transparent}
 button{font:inherit}
-.page{max-width:760px; margin:0 auto; padding:40px 32px 64px}
-.brand{margin:0 0 56px; font:800 24px/1 'Archivo', 'Inter', sans-serif; font-stretch:125%; letter-spacing:-0.01em}
+.page{max-width:760px; margin:0 auto; padding:40px 32px 120px}
+.brand{margin:0 0 40px; font:800 24px/1 'Archivo', 'Inter', sans-serif; font-stretch:125%; letter-spacing:-0.01em}
 .brand b{color:var(--accent)}
 .eyebrow{margin:0 0 12px; font:500 13px/1.3 'JetBrains Mono', monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--quiet)}
 h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01em}
 .lead{margin:0 0 32px; max-width:620px; font-size:19px; line-height:1.5; color:var(--body)}
+.note{margin:22px 0 0; color:var(--meta); font-size:15px}
+.note:empty{display:none}
+.banner{margin:0 0 24px; padding:14px 18px; border-radius:14px; background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--line); color:var(--text); font-size:15px; font-weight:500}
 .digits{display:flex; gap:12px; margin:0 0 28px}
 .digits input{width:72px; height:88px; padding:0; border:0; border-radius:14px; background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--line); color:var(--text); font:500 48px/1 'JetBrains Mono', monospace; text-align:center; caret-color:var(--accent); -webkit-appearance:none; appearance:none}
 .digits input:focus{outline:none; box-shadow:inset 0 0 0 2px var(--text)}
@@ -39,10 +46,46 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
 .btn{display:inline-flex; align-items:center; justify-content:center; gap:10px; height:52px; padding:0 24px; border:0; border-radius:14px; font:600 17px/1 'Inter', sans-serif; cursor:pointer; text-decoration:none}
 .btn svg{flex:none}
 .btn:disabled{cursor:default; opacity:.5}
-.btn:focus-visible, .digits input:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
+.btn:focus-visible, .digits input:focus-visible, .key:focus-visible, .field:focus-visible, .tabs button:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
 .primary{background:var(--text); color:var(--ink)}
 .secondary{background:transparent; color:var(--body); box-shadow:inset 0 0 0 1.5px var(--line); font-weight:500}
 .secondary:hover{background:var(--selected)}
+.field{display:block; width:100%; margin:0 0 16px; padding:14px 18px; border:0; border-radius:14px; background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--line); color:var(--text); font:400 17px/1.4 'Inter', sans-serif; caret-color:var(--accent); -webkit-appearance:none; appearance:none; resize:vertical}
+.field:focus{outline:none; box-shadow:inset 0 0 0 2px var(--text)}
+.field::placeholder{color:var(--quiet)}
+.result{margin:22px 0 0; padding:16px 18px; border-radius:14px; background:var(--surface); color:var(--text); font-weight:500}
+/* The remote: the arrows round OK, then Atrás and Inicio, then the player's keys */
+.key{display:flex; align-items:center; justify-content:center; border:0; padding:0; color:var(--text); background:var(--surface); cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; transition:transform 160ms ease-out}
+.key.down{background:var(--avatar); transform:scale(.94)}
+.pad{position:relative; width:264px; height:264px; margin:0 auto 28px; border-radius:50%; background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--dialogline)}
+.pad .arrow{position:absolute; width:88px; height:88px; border-radius:44px; background:transparent}
+.pad .arrow.down{background:var(--selected)}
+.pad .up{left:88px; top:0}
+.pad .down-key{left:88px; bottom:0}
+.pad .left{left:0; top:88px}
+.pad .right{right:0; top:88px}
+.pad .ok{position:absolute; left:78px; top:78px; width:108px; height:108px; border-radius:54px; background:var(--avatar); box-shadow:inset 0 0 0 1.5px var(--line); font:600 22px/1 'Inter', sans-serif; letter-spacing:.02em}
+.pad .ok.down{background:var(--line)}
+.keys{display:flex; justify-content:center; align-items:center; gap:28px; margin:0 0 22px}
+.round{position:relative; width:64px; height:64px; border-radius:32px}
+.round.big{width:76px; height:76px; border-radius:38px; background:var(--text); color:var(--ink)}
+.round.big.down{background:var(--body)}
+.round .ten{position:absolute; left:0; right:0; top:25px; font:600 10px/15px 'Inter', sans-serif; text-align:center}
+.type{display:flex; gap:12px; margin:34px 0 0}
+.type .field{margin:0; flex:1; min-width:0; height:52px; padding:0 18px; resize:none}
+/* What plays */
+.art{aspect-ratio:16 / 9; margin:0 0 24px; border-radius:16px; background:var(--surface); overflow:hidden}
+.art img{display:block; width:100%; height:100%; object-fit:cover}
+.bar{height:6px; border-radius:3px; background:var(--herotrack); overflow:hidden}
+.bar i{display:block; width:0; height:100%; border-radius:3px; background:var(--accent)}
+.times{display:flex; justify-content:space-between; margin:10px 0 26px; font:500 14px/1.4 'JetBrains Mono', monospace; color:var(--meta)}
+/* The tabs, at the bottom as a phone's apps have them */
+.tabs{position:fixed; left:0; right:0; bottom:0; display:flex; justify-content:center; gap:4px; padding:6px 8px calc(8px + env(safe-area-inset-bottom)); background:var(--dialog); box-shadow:inset 0 1px 0 var(--dialogline)}
+.tabs button{position:relative; flex:1; max-width:150px; display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 4px 4px; border:0; background:transparent; color:var(--meta); font:500 12px/1.2 'Inter', sans-serif; cursor:pointer}
+.tabs button::before{content:''; position:absolute; top:0; width:24px; height:3px; border-radius:2px; background:var(--accent); opacity:0; transition:opacity 160ms ease-out}
+.tabs .on{color:var(--text)}
+.tabs .on::before{opacity:1}
+/* Enviar juegos */
 .drop{display:flex; flex-direction:column; align-items:center; padding:56px 32px 48px; border-radius:20px; background:var(--surface); outline:2px dashed var(--line); outline-offset:-2px; text-align:center}
 .drop.over{background:var(--avatar); outline-color:var(--accent)}
 .drop h2{margin:22px 0 8px; font:600 24px/1.25 'Inter', sans-serif}
@@ -55,8 +98,6 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
 .notes span{display:inline-flex; align-items:center; gap:10px}
 .notice{margin:20px 4px 0; color:var(--text); font-weight:500}
 .total{margin:4px 0 10px}
-.bar{height:6px; border-radius:3px; background:var(--herotrack); overflow:hidden}
-.bar i{display:block; width:0; height:100%; border-radius:3px; background:var(--accent)}
 .meta{margin:0; font:500 14px/1.4 'JetBrains Mono', monospace; color:var(--meta)}
 .keep{display:flex; align-items:center; gap:12px; margin:22px 0 26px; padding:14px 18px; border-radius:14px; background:var(--surface); color:var(--body); font-size:15px}
 .keep svg{flex:none}
@@ -83,13 +124,14 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
 .actions{display:flex; gap:12px; flex-wrap:wrap; margin-top:28px}
 .picker{position:absolute; width:1px; height:1px; opacity:0; pointer-events:none}
 @media (max-width:560px){
-  .page{padding:22px 20px 40px}
-  .brand{margin-bottom:36px; font-size:21px}
+  .page{padding:22px 20px 112px}
+  .brand{margin-bottom:28px; font-size:21px}
   h1{font-size:30px}
   .lead{font-size:17px; margin-bottom:26px}
   .digits{gap:10px}
   .digits input{width:64px; height:80px; font-size:42px}
   .btn{height:52px; width:100%}
+  .type .btn{width:auto}
   .drop{padding:36px 20px 28px}
   .drop h2{font-size:21px}
   .choose{width:100%}
@@ -103,14 +145,18 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
   .drag, .folder{display:none}
   .tap{display:inline}
 }
+@media (prefers-reduced-motion:reduce){
+  .key, .tabs button::before{transition:none}
+}
 </style>
 </head>
 <body>
 <main class="page">
 <p class="brand">Kodyfin<b>.</b></p>
+<p class="banner" id="offline" role="alert" hidden></p>
 
 <section id="view-code" hidden>
-<p class="eyebrow" data-text="eyebrow"></p>
+<p class="eyebrow" data-text="phoneTitle"></p>
 <h1 data-text="codeTitle"></h1>
 <p class="lead" data-text="codeLead"></p>
 <form id="code-form" autocomplete="off">
@@ -125,6 +171,52 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
 </form>
 </section>
 
+<section id="tab-remote" hidden>
+<div class="pad">
+<button class="key arrow up" type="button" data-key="up"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+<button class="key arrow left" type="button" data-key="left"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+<button class="key ok" type="button" data-key="ok">OK</button>
+<button class="key arrow right" type="button" data-key="right"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+<button class="key arrow down-key" type="button" data-key="down"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+</div>
+<div class="keys">
+<button class="key round" type="button" data-key="back"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+<button class="key round" type="button" data-key="home"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5L12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></button>
+</div>
+<div class="keys" id="remote-media"></div>
+<form class="type" id="type-form" autocomplete="off">
+<input class="field" id="type" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false">
+<button class="btn primary" type="submit" data-text="typeSend"></button>
+</form>
+<p class="note" id="remote-note"></p>
+</section>
+
+<section id="tab-share" hidden>
+<p class="eyebrow" data-text="phoneTitle"></p>
+<h1 data-text="shareTitle"></h1>
+<p class="lead" data-text="shareLead"></p>
+<form id="share-form" autocomplete="off">
+<textarea class="field" id="share-text" rows="4" spellcheck="false"></textarea>
+<button class="btn primary" id="share-go" type="submit"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-text="shareButton"></span></button>
+</form>
+<p class="result" id="share-result" role="status" hidden></p>
+<p class="note" data-text="shareHint"></p>
+</section>
+
+<section id="tab-now" hidden>
+<div id="now-on" hidden>
+<p class="eyebrow" id="now-eyebrow"></p>
+<div class="art"><img id="now-art" alt="" hidden></div>
+<h1 id="now-title"></h1>
+<p class="lead" id="now-line"></p>
+<div class="bar"><i id="now-bar"></i></div>
+<p class="times"><span id="now-time"></span><span id="now-left"></span></p>
+<div class="keys" id="now-media"></div>
+</div>
+<p class="lead" id="now-off" data-text="nothingOn" hidden></p>
+</section>
+
+<section id="tab-games" hidden>
 <section id="view-send" hidden>
 <p class="eyebrow" data-text="eyebrow"></p>
 <h1 data-text="sendTitle"></h1>
@@ -169,7 +261,15 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
 <p class="quiet" id="done-skipped"></p>
 <div class="actions"><button class="btn primary" id="again" type="button"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span data-text="again"></span></button></div>
 </section>
+</section>
 </main>
+
+<nav class="tabs" id="tabs" hidden>
+<button type="button" data-tab="remote"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="5"/><circle cx="12" cy="9" r="2.2"/><path d="M12 15.5h.01"/></svg><span></span></button>
+<button type="button" data-tab="share"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg><span></span></button>
+<button type="button" data-tab="now"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span></span></button>
+<button type="button" data-tab="games"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6.5 12h4M8.5 10v4M15.5 11h.01M18 13.5h.01"/></svg><span></span></button>
+</nav>
 
 <script id="texts" type="application/json">KODYFIN_TEXTS</script>
 <script nonce="KODYFIN_NONCE">
@@ -181,15 +281,22 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
   var integer = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
   var SHOWN = 8;  // rows of a list on show; the rest as "y N más"
   var RETRIES = 3;
+  var TABS = ['remote', 'share', 'now', 'games'];
+  var HASHES = { mando: 'remote', compartir: 'share', tele: 'now', juegos: 'games' };
+  var KEY_NAMES = ['up', 'down', 'left', 'right', 'ok', 'back', 'home', 'playpause', 'rewind', 'forward'];
+  var REPEAT = { up: true, down: true, left: true, right: true, rewind: true, forward: true };
+  var POLL = 5000;  // ms between two looks at what plays, while its tab shows
   var state = { paired: false, free: 0, max: 0, uploads: 2, extensions: [], open: false };
   var extensions = {};
   var batch = null;
+  var tab = null;
 
   function $(id) { return document.getElementById(id); }
   function say(key) {
     var args = Array.prototype.slice.call(arguments, 1);
     return (T[key] || '').replace(/\{(\d)\}/g, function (_, i) { return args[+i]; });
   }
+  function part(key, i) { return (T[key] || '').split('|')[i] || ''; }
   function count(n, one, many) { return n === 1 ? say(one, n) : say(many, integer.format(n)); }
   function size(bytes) {
     var units = ['B', 'KB', 'MB', 'GB'], value = bytes, unit = 0;
@@ -203,16 +310,13 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
     return dot > 0 ? lower.slice(dot) : '';
   }
   function isGame(name) { return name.charAt(0) !== '.' && extensions[extension(name)] === true; }
-  function show(view) {
-    ['code', 'send', 'progress', 'done'].forEach(function (name) { $('view-' + name).hidden = name !== view; });
-    window.scrollTo(0, 0);
-  }
   function el(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
     if (text !== undefined) node.textContent = text;
     return node;
   }
+  function titled(answer) { return answer.year ? answer.title + ' (' + answer.year + ')' : answer.title; }
   var ICONS = { sent: 'M5 12.5l4.5 4.5L19 7.5', sending: 'M12 19V6M6.5 11.5L12 6l5.5 5.5' };
   function icon(kind) {
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -235,9 +339,17 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
     }
     return fetch(path, options).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (data) {
+        reachable(true);
+        if (response.status === 401 && state.paired && path !== '/api/upload') lost();
         return { status: response.status, data: data };
       });
-    }, function () { return { status: 0, data: {} }; });
+    }, function () { reachable(false); return { status: 0, data: {} }; });
+  }
+  // A TV that stops answering (Kodyfin closed, another network, or the phone's browser without the
+  // permission for the devices nearby): the banner says what to look at
+  function reachable(yes) {
+    $('offline').hidden = yes || !$('view-code').hidden;
+    $('offline').textContent = T.offline || '';
   }
   function load() {
     return request('GET', '/api/state').then(function (answer) {
@@ -248,6 +360,224 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
       return true;
     });
   }
+  function lost() {
+    // The TV forgot this browser (Olvidar dispositivos): the code again
+    state.paired = false;
+    if (!batch || batch.ended) showCode();
+  }
+
+  // ----- the tabs ----------------------------------------------------------------------------------
+  function wanted() {
+    var hash = (location.hash || '').replace('#', '');
+    if (HASHES[hash]) return HASHES[hash];
+    // A computer opens on Enviar juegos, a phone on its remote
+    return window.matchMedia('(pointer: fine)').matches && window.innerWidth >= 900 ? 'games' : 'remote';
+  }
+  function showApp(name) {
+    $('view-code').hidden = true;
+    $('tabs').hidden = false;
+    showTab(name || tab || wanted());
+  }
+  function showTab(name) {
+    tab = name;
+    TABS.forEach(function (other) { $('tab-' + other).hidden = other !== name; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (button) {
+      var on = button.getAttribute('data-tab') === name;
+      button.classList.toggle('on', on);
+      if (on) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+    });
+    var hash = Object.keys(HASHES).filter(function (key) { return HASHES[key] === name; })[0];
+    try { history.replaceState(null, '', '#' + hash); } catch (e) { /* a page without history */ }
+    if (name === 'games' && $('view-send').hidden && $('view-progress').hidden && $('view-done').hidden) showSend();
+    watch();
+    window.scrollTo(0, 0);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (button, i) {
+    button.lastChild.textContent = part('tabs', i);
+    button.addEventListener('click', function () { showTab(button.getAttribute('data-tab')); });
+  });
+
+  // ----- the remote ----------------------------------------------------------------------------------
+  // Each key is one request, in the order pressed; held, the arrows and the seeks repeat as the remote's do
+  var chain = Promise.resolve(), queued = 0;
+  function note(text) { $('remote-note').textContent = text || T.remoteNote || ''; }
+  function press(key) {
+    if (queued > 4) return;  // the TV is slow to answer: no pile of presses
+    queued += 1;
+    if (navigator.vibrate) navigator.vibrate(8);
+    chain = chain.then(function () {
+      return request('POST', '/api/key', { key: key }).then(function (answer) {
+        queued -= 1;
+        if (answer.status === 409) note(T.busyTv);
+        else if (answer.status === 200) note('');
+      });
+    });
+  }
+  // The player's keys, the same on the remote and on what plays
+  function mediaKeys(holder) {
+    [['rewind', 'M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 5v3.5H7', true],
+     ['playpause', 'M6 5.5v13l8.5-6.5zM16.5 5.5v13M20 5.5v13', false],
+     ['forward', 'M20.5 12a8.5 8.5 0 1 1-2.6-6.1l2.6 2.6M20.5 5v3.5H17', true]].forEach(function (spec) {
+      var button = el('button', 'key round' + (spec[0] === 'playpause' ? ' big' : ''));
+      button.type = 'button';
+      button.setAttribute('data-key', spec[0]);
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('width', spec[0] === 'playpause' ? '30' : '32'); svg.setAttribute('height', spec[0] === 'playpause' ? '30' : '32');
+      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '1.9'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+      var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', spec[1]);
+      svg.appendChild(path);
+      button.appendChild(svg);
+      if (spec[2]) button.appendChild(el('span', 'ten', '10'));
+      holder.appendChild(button);
+    });
+  }
+  mediaKeys($('remote-media'));
+  mediaKeys($('now-media'));
+  Array.prototype.forEach.call(document.querySelectorAll('[data-key]'), function (button) {
+    var key = button.getAttribute('data-key');
+    button.setAttribute('aria-label', part('keys', KEY_NAMES.indexOf(key)));
+    var timer = null, repeat = null, held = false;
+    function release() {
+      button.classList.remove('down');
+      clearTimeout(timer); clearInterval(repeat);
+      timer = repeat = null;
+    }
+    button.addEventListener('pointerdown', function (event) {
+      if (event.button !== undefined && event.button !== 0) return;
+      event.preventDefault();
+      button.classList.add('down');
+      held = false;
+      if (key === 'ok') {
+        // A long press of OK: the title's menu, as on the remote
+        timer = setTimeout(function () { held = true; timer = null; press('menu'); }, 550);
+        return;
+      }
+      press(key);
+      if (REPEAT[key]) timer = setTimeout(function () { repeat = setInterval(function () { press(key); }, 120); }, 420);
+    });
+    button.addEventListener('pointerup', function () {
+      if (key === 'ok' && timer && !held) press('ok');
+      release();
+    });
+    ['pointercancel', 'pointerleave'].forEach(function (name) { button.addEventListener(name, release); });
+    button.addEventListener('contextmenu', function (event) { event.preventDefault(); });
+    // A keyboard's Enter or Space on a focused key
+    button.addEventListener('click', function (event) { if (event.detail === 0) press(key); });
+  });
+
+  // Typing: the whole text goes as it is typed (Buscar takes the query whole, as from Yatse), one request at
+  // a time and the newest text after it; Enter sends it at once
+  var typing = { busy: false, next: null, timer: null };
+  function sendText(done) {
+    clearTimeout(typing.timer);
+    typing.next = { text: $('type').value, done: !!done };
+    if (!typing.busy) pumpText();
+  }
+  function pumpText() {
+    var item = typing.next;
+    typing.next = null;
+    if (!item) return;
+    typing.busy = true;
+    request('POST', '/api/text', item).then(function (answer) {
+      typing.busy = false;
+      note(answer.status === 409 ? T.busyTv : '');
+      pumpText();
+    });
+  }
+  $('type').setAttribute('placeholder', T.typeHint || '');
+  $('type').setAttribute('aria-label', T.typeHint || '');
+  $('type').addEventListener('input', function () {
+    clearTimeout(typing.timer);
+    typing.timer = setTimeout(function () { sendText(false); }, 450);
+  });
+  $('type-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    sendText(true);
+    $('type').blur();
+  });
+
+  // ----- a shared title ----------------------------------------------------------------------------------
+  $('share-text').setAttribute('aria-label', T.shareTitle || '');
+  $('share-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var text = $('share-text').value.trim();
+    if (!text) { $('share-text').focus(); return; }
+    $('share-go').disabled = true;
+    $('share-result').hidden = false;
+    $('share-result').textContent = T.looking || '';
+    request('POST', '/api/share', { text: text }).then(function (answer) {
+      $('share-go').disabled = false;
+      var found = answer.data || {};
+      var said = answer.status === 0 ? T.offline
+        : found.status === 'server' ? say('opened', titled(found))
+        : found.status === 'elsewhere' ? say('elsewhere', titled(found), found.service)
+        : found.status === 'none' ? say('notFound', titled(found))
+        : found.status === 'playing' ? T.busyTv
+        : T.unknown;
+      $('share-result').textContent = said || '';
+      $('share-result').hidden = !said;
+      if (found.status === 'server' || found.status === 'elsewhere') $('share-text').value = '';
+    });
+  });
+
+  // ----- what plays ---------------------------------------------------------------------------------------
+  // Asked every POLL ms while its tab shows and the phone is awake; the clock goes on by itself between
+  var now = null, polling = null, ticking = null, artShown = '';
+  function clock(seconds) {
+    seconds = Math.max(0, Math.floor(seconds));
+    var h = Math.floor(seconds / 3600), m = Math.floor(seconds / 60) % 60, s = seconds % 60;
+    return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function drawNow() {
+    var on = !!(now && now.playing);
+    $('now-on').hidden = !on;
+    $('now-off').hidden = on || now === null;
+    if (!on) return;
+    $('now-eyebrow').textContent = now.eyebrow || '';
+    $('now-title').textContent = now.title || '';
+    $('now-line').textContent = now.line || '';
+    $('now-line').hidden = !now.line;
+    var duration = now.duration || 0, time = Math.min(now.time || 0, duration || Infinity);
+    $('now-bar').style.width = (duration ? 100 * time / duration : 0) + '%';
+    $('now-time').textContent = clock(time) + (duration ? ' / ' + clock(duration) : '');
+    $('now-left').textContent = duration ? say('left', integer.format(Math.max(1, Math.ceil((duration - time) / 60)))) : '';
+    if (now.art !== artShown) {
+      artShown = now.art || '';
+      $('now-art').hidden = true;
+      if (artShown) $('now-art').src = '/api/art?v=' + encodeURIComponent(artShown);
+      else $('now-art').removeAttribute('src');
+    }
+  }
+  $('now-art').addEventListener('load', function () { $('now-art').hidden = false; });
+  $('now-art').addEventListener('error', function () { $('now-art').hidden = true; });
+  function look() {
+    request('GET', '/api/playing').then(function (answer) {
+      if (answer.status !== 200) return;
+      now = answer.data || { playing: false };
+      now.seen = Date.now();
+      drawNow();
+    });
+  }
+  function watch() {
+    var due = tab === 'now' && !document.hidden && state.paired && $('view-code').hidden;
+    if (due && !polling) {
+      look();
+      polling = setInterval(look, POLL);
+      ticking = setInterval(function () {
+        if (now && now.playing && !now.paused && now.seen) {
+          now.time += 1;
+          drawNow();
+        }
+      }, 1000);
+    } else if (!due && polling) {
+      clearInterval(polling); clearInterval(ticking);
+      polling = ticking = null;
+    }
+  }
+  document.addEventListener('visibilitychange', watch);
 
   // ----- the code ------------------------------------------------------------------------------------
   var digits = Array.prototype.slice.call(document.querySelectorAll('#digits input'));
@@ -255,7 +585,11 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
   function codeError(text) { $('code-error').textContent = text || ''; }
   function clearDigits() { digits.forEach(function (input) { input.value = ''; }); }
   function showCode(message) {
-    show('code');
+    TABS.forEach(function (other) { $('tab-' + other).hidden = true; });
+    $('tabs').hidden = true;
+    $('offline').hidden = true;
+    $('view-code').hidden = false;
+    watch();
     clearDigits();
     codeError(message || (state.open ? '' : T.closed));
     lockDigits(Date.now() < waitUntil);
@@ -302,7 +636,7 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
     request('POST', '/api/pair', { code: code }).then(function (answer) {
       pairing = false;
       if (answer.status === 200) {
-        load().then(function () { showSend(); });
+        load().then(function () { showApp(); });
         return;
       }
       if (answer.status === 429) {
@@ -321,7 +655,11 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
   }
   $('code-form').addEventListener('submit', function (event) { event.preventDefault(); submitCode(); });
 
-  // ----- choosing what to send -----------------------------------------------------------------------
+  // ----- Enviar juegos: choosing what to send ---------------------------------------------------------
+  function show(view) {
+    ['send', 'progress', 'done'].forEach(function (name) { $('view-' + name).hidden = name !== view; });
+    window.scrollTo(0, 0);
+  }
   function showSend(notice) {
     show('send');
     $('free-note').hidden = !state.free;
@@ -340,7 +678,7 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
   });
   // A file or a folder dropped anywhere on the page counts: the browser would open it otherwise
   var depth = 0;
-  function sending() { return !$('view-send').hidden; }
+  function sending() { return tab === 'games' && !$('view-send').hidden && $('view-code').hidden; }
   document.addEventListener('dragenter', function (event) {
     event.preventDefault();
     depth += 1;
@@ -413,7 +751,7 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
     start(games, skippedCount, skipped);
   }
 
-  // ----- sending ----------------------------------------------------------------------------------------
+  // ----- Enviar juegos: sending ---------------------------------------------------------------------------
   function start(files, skippedCount, skipped) {
     batch = {
       items: files.map(function (file, i) {
@@ -456,7 +794,7 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
     render();
     request('GET', '/api/check?' + query(item)).then(function (answer) {
       if (batch.cancelled) return settle(item, 'refused', 'cancelled');
-      if (answer.status === 401) return lost(item);
+      if (answer.status === 401) return dropped(item);
       if (answer.status !== 200) return retry(item, attempt, 'cut');
       var data = answer.data;
       if (data.status === 'exists') return settle(item, 'exists');
@@ -469,7 +807,7 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
     if (attempt + 1 >= RETRIES) return settle(item, 'refused', reason);
     setTimeout(function () { send(item, attempt + 1); }, 1500 * (attempt + 1));
   }
-  function lost(item) {
+  function dropped(item) {
     // The TV forgot this browser (Olvidar dispositivos): nothing more goes
     batch.items.forEach(function (other) {
       if (other.state === 'queued') { other.state = 'refused'; other.reason = 'pair'; }
@@ -487,7 +825,7 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
       try { data = JSON.parse(xhr.responseText || '{}'); } catch (e) { data = {}; }
       if (xhr.status === 201) return settle(item, 'sent');
       if (data.status === 'exists') return settle(item, 'exists');
-      if (xhr.status === 401) return lost(item);
+      if (xhr.status === 401) return dropped(item);
       if (xhr.status === 429 || xhr.status === 503) return retry(item, attempt, 'busy');
       settle(item, 'refused', data.error || 'cut');
     };
@@ -615,20 +953,22 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
   Array.prototype.forEach.call(document.querySelectorAll('[data-text]'), function (node) {
     node.textContent = T[node.getAttribute('data-text')] || '';
   });
+  note('');
   document.title = T.title || document.title;
   load().then(function (ok) {
     if (!ok) { showCode(T.offline); return; }
-    if (state.paired) showSend(); else showCode();
+    if (state.paired) showApp(); else showCode();
   });
   // Back from the TV (the dialog opened meanwhile): the code's line follows
   window.addEventListener('focus', function () {
     if ($('view-code').hidden || pairing || Date.now() < waitUntil) return;
     load().then(function (ok) {
       if (!ok) return;
-      if (state.paired) return showSend();
+      if (state.paired) return showApp();
       if (!$('code-error').textContent || $('code-error').textContent === T.closed) codeError(state.open ? '' : T.closed);
     });
   });
+  window.addEventListener('hashchange', function () { if (state.paired && $('view-code').hidden) showTab(wanted()); });
 })();
 </script>
 </body>

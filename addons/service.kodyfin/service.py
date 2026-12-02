@@ -118,8 +118,10 @@ back after it; a thread of its own, one request at a time.
 
 Enviar juegos (resources/lib/sendgamesservice.py, kodyfin.sendgames): a page on the home network where a
 computer or a phone sends game files to Juegos, paired once with a code the dialog Enviar juegos shows
-(ActivateWindow(1135)); the server runs from the first quiet moment once a browser is paired, or from the
-dialog's opening, and asks the intake to look (games.scan) as each batch ends.
+(ActivateWindow(1135)); the server runs a minute after the start once a browser is paired, or from the
+dialog's opening, and asks the intake to look (games.scan) as each batch ends. The same page is Kodyfin en el
+móvil (resources/lib/phoneservice.py, kodyfin.phone and kodyfin.share): the phone's remote, its keyboard for
+Buscar, a title shared from another app opened on the TV, and what plays.
 
 The frame-rate diagnosis (tools/fpsdiag.py, kodyfin.diag): the hidden setting diag_quiet holds the
 background work it names (the daily work, Trakt, where to watch, the apps' looks, the start-up
@@ -144,7 +146,7 @@ import xbmcvfs
 from kodyfin import diag, filler, freshstart, jellyfin, segmentsources, serverindex, splash
 from resources.lib import (aipass, gamesservice, homeapps, marksservice, prefetcher, railwatch, recaps, traktservice,
                            weatherservice)
-from resources.lib import sendgamesservice, sonosservice
+from resources.lib import phoneservice, sendgamesservice, sonosservice
 from resources.lib.nolock import HOME, each, holds
 from resources.lib.nowplaying import NowPlaying
 
@@ -1292,8 +1294,10 @@ def main():
     monitor.games = intake
     sorter = threading.Thread(target=intake.run, name="kodyfin-games")
     sorter.start()
-    # Enviar juegos: the page for the household's games, from the first quiet moment or the dialog's opening
-    monitor.sendgames = sendgamesservice.SendGames(quiet_for=QUIET_FOR)
+    # Enviar juegos: the page for the household's games, once a browser is paired or the dialog opens
+    # Kodyfin en el móvil: the same page as the phone's remote, keyboard and second screen
+    phone = phoneservice.Phone(plugin_client, outside_setup, tmdb_key, lambda: now.phone_art)
+    monitor.sendgames = sendgamesservice.SendGames(phone)
     monitor.sendgames.start()
     # The Sonos' Modo noche and Mejora de diálogos: the panel's switches and the night's own
     soundbar = sonosservice.Soundbar()

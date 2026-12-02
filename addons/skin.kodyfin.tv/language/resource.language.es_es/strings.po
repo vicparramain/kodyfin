@@ -380,6 +380,27 @@ msgid "OK to see them all, sorted and filtered"
 msgstr "OK para verlas todas, con orden y filtros"
 
 # Mi lista: the row of films
+# Kodyfin en el móvil (Ajustes › Cuentas, and Custom_1135_SendGames.xml opened from there)
+msgctxt "#31217"
+msgid "Phone"
+msgstr "Móvil"
+
+msgctxt "#31218"
+msgid "Kodyfin on your phone"
+msgstr "Kodyfin en el móvil"
+
+msgctxt "#31219"
+msgid "Remote, keyboard, sharing and what's on, from the phone's browser"
+msgstr "Mando, teclado, compartir y lo que se ve, desde el navegador del móvil"
+
+msgctxt "#31220"
+msgid "Use your phone as a remote"
+msgstr "Usa el móvil como mando"
+
+msgctxt "#31221"
+msgid "On the page: the remote, typing into Buscar, a title you saw elsewhere opened here, and what's on now."
+msgstr "En la página: el mando, escribir en Buscar, abrir aquí un título que hayas visto por ahí y lo que se ve ahora."
+
 msgctxt "#31241"
 msgid "Movies"
 msgstr "Películas"
@@ -1523,8 +1544,8 @@ msgid "It couldn't start. Close this screen and open it again."
 msgstr "No se pudo poner en marcha. Cierra esta pantalla y vuelve a abrirla."
 
 msgctxt "#31877"
-msgid "On a phone, if the browser asks for access to the local network or to nearby devices, allow it."
-msgstr "En el móvil, si el navegador pide acceso a la red local o a dispositivos cercanos, acéptalo."
+msgid "Doesn't the page open on the phone? Give Chrome the Nearby devices permission: Settings › Apps › Chrome › Permissions."
+msgstr "¿No se abre en el móvil? Dale a Chrome el permiso «Dispositivos cercanos»: Ajustes › Aplicaciones › Chrome › Permisos."
 
 # Ajustes › Juegos: its section, until the games' own settings come, with Enviar juegos
 msgctxt "#31870"

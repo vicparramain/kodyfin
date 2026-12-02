@@ -27,8 +27,15 @@ size (MAX_FILE), two uploads at a time (MAX_UPLOADS), and the pace while somethi
 Nothing that identifies the household goes to the log: no code, token, address or file name, only counts
 and sizes (the Bridge's log is the host's).
 
+Kodyfin en el móvil (kodyfin.phone, kodyfin.share): the same page is the phone's remote, keyboard and second
+screen, Enviar juegos one of its tabs. A paired browser only, as for an upload: POST /api/key (one of
+phone.KEYS), /api/text (into Buscar, phone.TEXT_MAX characters), /api/share (a link or a post's text,
+SHARE_MAX characters, one at a time), GET /api/playing (what plays) and /api/art (its picture, by the name
+/api/playing gave it). The host does each (Hooks); the bridge only checks who asks and what.
+
 Pure: no Kodi. service.kodyfin's resources/lib/sendgamesservice.py binds it to Kodi: the thread, the
-dialog's notifications, Window(Home)'s properties, the QR code, the strings and the scan.
+dialog's notifications, Window(Home)'s properties, the QR code, the strings and the scan, and its
+phoneservice.py the phone's requests.
 """
 
 import hashlib
@@ -46,7 +53,7 @@ import unicodedata
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from . import games
+from . import games, phone
 
 # ----- what the bridge allows ------------------------------------------------------------------------
 
@@ -93,6 +100,9 @@ FONTS = ("Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-B
          "JetBrainsMono-Medium.ttf", "JetBrainsMono-SemiBold.ttf", "Archivo-ExpandedExtraBold.ttf")
 
 SCAN_NAMES = 200  # files a scan names as finished (the intake takes them at once); the rest wait their turn
+# The phone's requests: a body's bytes at most, and a shared text's characters
+PHONE_BODY = 16384
+SHARE_MAX = 4000
 # Characters FAT and Windows refuse in a name (Android's shared storage takes FAT's rules for some apps):
 # each becomes "_", so a folder copied to a computer later keeps every file
 FORBIDDEN = frozenset('<>:"|?*')
@@ -635,6 +645,29 @@ class Hooks(object):
     def log(self, message):
         pass
 
+    # The phone's (Kodyfin en el móvil): "off" when the host has none
+
+    def key(self, name):
+        """A key of phone.KEYS pressed: "ok", or "playing" (refused while something plays)."""
+        return "off"
+
+    def text(self, text, done):
+        """A text typed for Buscar (or Kodi's keyboard on show): "ok" or "playing"."""
+        return "off"
+
+    def share(self, text):
+        """A shared text: what was found and opened (kodyfin.share.resolve's answer, its status "playing"
+        when it was found but not opened over what plays)."""
+        return {"status": "off"}
+
+    def now(self):
+        """What plays, as kodyfin.phone.playing gives it."""
+        return {"playing": False}
+
+    def art(self, key):
+        """(bytes, media type) of the picture of what plays, if key is its name; else None."""
+        return None
+
 
 class Upload(object):
     def __init__(self, request, name, started):
@@ -690,6 +723,7 @@ class Bridge(object):
         self.hooks = hooks or Hooks()
         self.ports, self.host, self.clock, self.sleep = ports, host, clock, sleep
         self.lock = threading.Lock()
+        self.sharing = threading.Lock()  # one shared text looked up at a time
         self.slots = threading.BoundedSemaphore(MAX_UPLOADS)
         self.stopping = threading.Event()
         self.pace = Pace(clock=clock)
@@ -1017,6 +1051,10 @@ class Bridge(object):
                     return self.send_json(200, self.state())
                 if path == "/api/check":
                     return self.check(query)
+                if path == "/api/playing":
+                    return self.playing()
+                if path == "/api/art":
+                    return self.art(query)
                 if path == "/favicon.ico":
                     return self.send_body(204, b"", "text/plain")
                 return self.refuse(404, "missing")
@@ -1036,6 +1074,8 @@ class Bridge(object):
                         return self.refuse(401, "pair")
                     bridge.batch_over()
                     return self.send_json(200, {"ok": True})
+                if path in ("/api/key", "/api/text", "/api/share"):
+                    return self.phone(path)
                 return self.drop(404, "missing")
 
             def do_PUT(self):
@@ -1104,6 +1144,73 @@ class Bridge(object):
                 if outcome == "closed":
                     return self.refuse(409, "closed")
                 return self.refuse(403, "wrong")
+
+            # ----- the phone -----
+
+            def phone(self, path):
+                """A key, a text or a shared text from a paired browser, done by the host."""
+                if not self.paired():
+                    return self.drop(401, "pair")
+                length = whole((self.headers.get("Content-Length") or "").strip(), 6)
+                if length is None or length > PHONE_BODY:
+                    return self.drop(413 if length else 411, "request")
+                try:
+                    body = json.loads(self.read_exactly(length).decode("utf-8") or "{}")
+                except (ValueError, UnicodeDecodeError):
+                    body = None
+                if not isinstance(body, dict):
+                    return self.refuse(400, "request")
+                try:
+                    if path == "/api/key":
+                        if body.get("key") not in phone.KEYS:
+                            return self.refuse(400, "key")
+                        return self.done(bridge.hooks.key(body["key"]))
+                    text = body.get("text")
+                    if path == "/api/text":
+                        if not isinstance(text, str) or len(text) > phone.TEXT_MAX:
+                            return self.refuse(400, "text")
+                        return self.done(bridge.hooks.text(phone.clean_text(text), body.get("done") is True))
+                    if not isinstance(text, str) or not text.strip() or len(text) > SHARE_MAX:
+                        return self.refuse(400, "text")
+                    if not bridge.sharing.acquire(blocking=False):
+                        return self.refuse(429, "busy", wait=2)
+                    try:
+                        answer = bridge.hooks.share(text)
+                    finally:
+                        bridge.sharing.release()
+                    return self.send_json(200, answer if isinstance(answer, dict) else {"status": "unknown"})
+                except Exception as error:  # the host's bug: the page hears of it, the server goes on
+                    bridge.hooks.log("phone: {!r}".format(error))
+                    return self.refuse(500, "tv")
+
+            def done(self, outcome):
+                if outcome == "off":
+                    return self.refuse(503, "off")
+                return self.send_json(409 if outcome == "playing" else 200, {"status": outcome or "ok"})
+
+            def playing(self):
+                if not self.paired():
+                    return self.refuse(401, "pair")
+                try:
+                    state = bridge.hooks.now()
+                except Exception as error:
+                    bridge.hooks.log("phone: {!r}".format(error))
+                    state = None
+                return self.send_json(200, state if isinstance(state, dict) else {"playing": False})
+
+            def art(self, query):
+                if not self.paired():
+                    return self.refuse(401, "pair")
+                key = first(query, "v") or ""
+                try:
+                    found = bridge.hooks.art(key) if key.isalnum() and len(key) <= 40 else None
+                except Exception as error:
+                    bridge.hooks.log("phone: {!r}".format(error))
+                    found = None
+                if not found:
+                    return self.refuse(404, "missing")
+                body, kind = found
+                self.send_body(200, body, kind, (("Cache-Control", "private, max-age=86400"),))
 
             # ----- an upload -----
 

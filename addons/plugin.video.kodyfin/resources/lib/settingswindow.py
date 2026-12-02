@@ -67,6 +67,9 @@ PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240, "service
 # and Rebobinar are Kodi's game settings (21 and 22); Nintendo 64 explains its two modes; Espacio ocupado
 # is Juegos' folder and Kodi's saves, measured in a thread
 SEND_GAMES, SEND_GAMES_DIALOG = 2701, 1135
+# Cuentas › Kodyfin en el móvil: the same dialog with the phone's lines and QR code, the remote's
+# (Window(Home)'s kodyfin.sendgames.for, set before it opens; its onunload clears it)
+PHONE_ROW, PHONE_FLAVOR = 2122, "phone"
 PAD_ROW, BUTTONS_ROW, AUTOSAVE, REWIND, N64_ROW, GAMES_SPACE = 2702, 2703, 2704, 2705, 2706, 2707
 PAD_DIALOG = 1136
 REWIND_SECONDS = 20  # Kodi keeps every frame of these in memory (its buffer has no other limit: Kodi #29383)
@@ -546,6 +549,9 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.drop_moving(keep=True)
         elif control_id == SEND_GAMES:
             xbmc.executebuiltin("ActivateWindow({})".format(SEND_GAMES_DIALOG))  # over Ajustes, back to it
+        elif control_id == PHONE_ROW:
+            nolock.HOME.setProperty("kodyfin.sendgames.for", PHONE_FLAVOR)  # a builtin, run before the dialog opens
+            xbmc.executebuiltin("ActivateWindow({})".format(SEND_GAMES_DIALOG))
         elif control_id == PAD_ROW:
             xbmc.executebuiltin("ActivateWindow({})".format(PAD_DIALOG))
         elif control_id == BUTTONS_ROW:

@@ -1,18 +1,20 @@
-"""Enviar juegos, the service's side (kodyfin.sendgames; boards 147 to 151): the server's thread, the TV
-dialog's notifications, Window(Home)'s properties, the QR code and the strings.
+"""Enviar juegos and Kodyfin en el móvil, the service's side (kodyfin.sendgames; boards 147 to 151): the
+server's thread, the TV dialog's notifications, Window(Home)'s properties, the QR code and the strings; the
+phone's requests are phoneservice.py's.
 
-The server (kodyfin.sendgames.Bridge) listens on the home network from the first moment Kodi has gone quiet
-after its start (quiet_for s with no key and nothing playing, the daily work's rule, looked at every
-QUIET_CHECK s) when a browser is paired, or at once when the dialog Enviar juegos opens; never on Inicio's
-load. It runs until Kodi stops or updates the service, and then stops within a second or two: an upload under
-way is cut and its .part deleted (kodyfin.sendgames' stop).
+The server (kodyfin.sendgames.Bridge) listens on the home network START_AFTER s after the service starts when
+a browser is paired (looked at every QUIET_CHECK s: the phone is a remote and a second screen while something
+plays too, and a server waiting for requests costs nothing), or at once when the dialog opens; never on
+Inicio's load. It runs until Kodi stops or updates the service, and then stops within a second or two: an
+upload under way is cut and its .part deleted (kodyfin.sendgames' stop).
 
-The dialog (Custom_1135_SendGames.xml, ActivateWindow(1135), from Ajustes › Juegos and the Juegos page)
-says what it does with NotifyAll(service.kodyfin,...), which reaches Monitor.onNotification as
-Other.sendgames.<what>: open (its <onload>: a new code, the server started if it was not), close (its
-<onunload>: the code is gone) and forget (Olvidar dispositivos: every browser has to pair again). Nothing
-looks at the dialog in a loop. While it shows, Window(Home)'s kodyfin.sendgames.* say what it draws: the
-address, the QR code's picture, the four digits, the browsers paired and what arrives.
+The dialog (Custom_1135_SendGames.xml, ActivateWindow(1135), from Ajustes › Cuentas › Kodyfin en el móvil,
+Ajustes › Juegos and the Juegos page; Window(Home)'s kodyfin.sendgames.for says phone for the first, whose QR
+code opens the remote, the others' Enviar juegos) says what it does with NotifyAll(service.kodyfin,...), which
+reaches Monitor.onNotification as Other.sendgames.<what>: open (its <onload>: a new code, the server started if
+it was not), close (its <onunload>: the code is gone) and forget (Olvidar dispositivos: every browser has to
+pair again). Nothing looks at the dialog in a loop. While it shows, Window(Home)'s kodyfin.sendgames.* say what
+it draws: the address, the QR code's picture, the four digits, the browsers paired and what arrives.
 
 Window(Home) through resources/lib/nolock.py (no GUI lock); the address from Network.IPAddress, an
 infolabel. The log says counts and sizes only: never the code, a token, the address or a file's name.
@@ -47,9 +49,12 @@ ADDRESS_WAIT, ADDRESS_STEP = 5.0, 0.25  # s Kodi may answer "Busy" for its netwo
 NOTIFY = {"Other.sendgames.open": "open", "Other.sendgames.close": "close", "Other.sendgames.forget": "forget"}
 # The intake looks at Juegos now (resources/lib/gamesservice.py), the files named in its data moved at once
 SCAN = "NotifyAll(service.kodyfin,games.scan,{})"
-QUIET_CHECK = 30.0  # s between two looks for a quiet Kodi, until the server runs
+QUIET_CHECK = 30.0  # s between two looks whether to start, until the server runs
+START_AFTER = 60.0  # s after the service starts: Kodi's own start-up work comes first
 STOP_JOIN = 3.0  # s the service waits for this thread as it stops
 PREFIX = "kodyfin.sendgames."
+PHONE_FLAVOR = "phone"  # kodyfin.sendgames.for, Ajustes' Kodyfin en el móvil: the QR code opens the remote
+GAMES_TAB = "#juegos"  # the page's tab the others' QR code opens
 SHOWN = ("address", "qr", "code1", "code2", "code3", "code4", "devices", "state", "line", "file", "bytes",
          "range", "count", "hint")
 # The page's strings (resources/language), keyed as page.html reads them
@@ -64,6 +69,11 @@ PAGE_STRINGS = {
     "skippedDone": 32638, "skippedDoneOne": 32639, "again": 32640, "reason_big": 32641, "reason_space": 32642,
     "reason_cut": 32643, "reason_name": 32644, "reason_type": 32645, "reason_empty": 32646, "reason_pair": 32647,
     "reason_disk": 32648, "reason_busy": 32649, "reason_full": 32650, "reason_cancelled": 32651,
+    # Kodyfin en el móvil: its tabs and the key names are lists split by "|"
+    "phoneTitle": 32780, "tabs": 32781, "keys": 32782, "typeHint": 32783, "typeSend": 32784, "remoteNote": 32785,
+    "shareTitle": 32786, "shareLead": 32787, "shareHint": 32788, "shareButton": 32789, "opened": 32790,
+    "elsewhere": 32791, "notFound": 32792, "unknown": 32793, "busyTv": 32794, "nothingOn": 32795, "left": 32796,
+    "looking": 32797,
 }
 # The dialog's lines
 RECEIVING, RECEIVING_ALONE, BYTES = 32660, 32661, 32662
@@ -122,6 +132,23 @@ class Host(sendgames.Hooks):
     def paired(self, count):
         self.owner.paired()
 
+    # The phone's requests (phoneservice.py), "off" without one
+
+    def key(self, name):
+        return self.owner.phone.key(name) if self.owner.phone else "off"
+
+    def text(self, text, done):
+        return self.owner.phone.text(text, done) if self.owner.phone else "off"
+
+    def share(self, text):
+        return self.owner.phone.share(text) if self.owner.phone else {"status": "off"}
+
+    def now(self):
+        return self.owner.phone.now() if self.owner.phone else {"playing": False}
+
+    def art(self, key):
+        return self.owner.phone.art(key) if self.owner.phone else None
+
     def scan(self, names=()):
         """NotifyAll's data as JSON, quoted whole as Kodi's own split takes it back (names hold commas,
         parentheses and quotes); the intake reads its files and needs no wait for them to hold still."""
@@ -133,10 +160,11 @@ class Host(sendgames.Hooks):
 
 
 class SendGames(object):
-    """quiet_for: service.py's QUIET_FOR."""
+    """phone: the phone's requests (phoneservice.Phone), or None."""
 
-    def __init__(self, quiet_for=120):
-        self.quiet_for = quiet_for
+    def __init__(self, phone=None):
+        self.phone = phone
+        self.started = time.monotonic()
         self.events = queue.Queue()
         self.host = Host(self)
         self.pairing = sendgames.Pairing(xbmcvfs.translatePath(PROFILE + sendgames.DEVICES))
@@ -196,14 +224,13 @@ class SendGames(object):
         self.stop()
 
     def maybe_start(self):
-        """At the first quiet moment, when some browser is paired: it may send at any time from then on."""
+        """START_AFTER s after the service starts, when some browser is paired: it may ask at any time from
+        then on, the phone while something plays too."""
         now = time.monotonic()
         if now < self.next_look:
             return
         self.next_look = now + QUIET_CHECK
-        if not self.pairing.count():
-            return
-        if xbmc.getGlobalIdleTime() >= self.quiet_for and not xbmc.Player().isPlaying():
+        if self.pairing.count() and now - self.started >= START_AFTER:
             self.start_server()
 
     def start_server(self):
@@ -276,7 +303,9 @@ class SendGames(object):
                 HOME.clearProperty(PREFIX + "address")
                 HOME.setProperty(PREFIX + "state", "nonet")
             else:
-                url = "http://{}:{}".format(address, self.bridge.port)
+                # The phone's QR code opens the remote; Enviar juegos' its tab (the page's own choice when typed)
+                url = "http://{}:{}/{}".format(address, self.bridge.port,
+                                               "" if HOME.getProperty(PREFIX + "for") == PHONE_FLAVOR else GAMES_TAB)
                 HOME.setProperty(PREFIX + "address", "{}:{}".format(address, self.bridge.port))
                 HOME.setProperty(PREFIX + "qr", qr_picture(url))
                 # What goes on, or else ready: a batch that ended while the dialog was closed is the intake's toast

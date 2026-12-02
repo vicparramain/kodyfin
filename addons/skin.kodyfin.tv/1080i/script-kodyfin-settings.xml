@@ -251,17 +251,27 @@
             </include>
             <include content="AjustesSwitchRow">
               <param name="id" value="2121"/>
-              <param name="up" value="2120"/><param name="down" value="2119"/>
+              <param name="up" value="2120"/><param name="down" value="2122"/>
               <param name="label" value="$LOCALIZE[31674]"/>
               <param name="help" value="$LOCALIZE[31675]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.aion),true)"/>
               <param name="visible" value="String.IsEqual(Window.Property(kodyfin.set.geminikey),true)"/>
             </include>
+            <!-- Kodyfin en el móvil: the dialog with the TV's address and code (Custom_1135_SendGames.xml, its phone
+                 lines), for the phone's remote, keyboard, Compartir and what plays (kodyfin.phone) -->
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31217]"/></include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2122"/>
+              <param name="up" value="2121"/><param name="down" value="2119"/>
+              <param name="label" value="$LOCALIZE[31218]"/>
+              <param name="help" value="$LOCALIZE[31219]"/>
+              <param name="value" value=""/>
+            </include>
             <!-- The setup wizard (script.kodyfin.setup): its steps as a menu, any of them again -->
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31610]"/><param name="visible" value="System.HasAddon(script.kodyfin.setup)"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2119"/>
-              <param name="up" value="2121"/><param name="down" value="noop"/>
+              <param name="up" value="2122"/><param name="down" value="noop"/>
               <param name="label" value="$LOCALIZE[31611]"/>
               <param name="help" value="$LOCALIZE[31612]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.wizard)]"/>
