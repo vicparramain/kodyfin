@@ -1521,6 +1521,7 @@ msgstr ""
 
 msgctxt "#31145"
 msgid "“{request}”"
+msgstr ""
 
 msgctxt "#31160"
 msgid "Marathon plan"
