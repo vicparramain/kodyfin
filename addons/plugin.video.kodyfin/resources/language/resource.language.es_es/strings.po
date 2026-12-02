@@ -1485,3 +1485,7 @@ msgstr "{0} minutos"
 msgctxt "#31024"
 msgid "Off"
 msgstr "Desactivar"
+
+msgctxt "#31025"
+msgid "OK opens it in YouTube."
+msgstr "OK lo abre en YouTube."

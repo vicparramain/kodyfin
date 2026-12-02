@@ -331,6 +331,12 @@
           <visible>false</visible>
           <control type="toggle"/>
         </setting>
+        <setting id="row_youtube" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
         <setting id="row_top10" type="boolean" label="30260" help="">
           <level>0</level>
           <default>true</default>

@@ -305,6 +305,65 @@ def card_launch(card):
     return companion_target("watchnext", **query)
 
 
+# ----- YouTube's row (the companion's youtube: YouTube's recommended channel on the TV) ----------------
+
+YOUTUBE_TV = "com.google.android.youtube.tv"
+Video = namedtuple("Video", "row title image duration author")
+# YouTube's own thumbnails: i.ytimg.com/vi/<id>/<size>.jpg (or vi_webp/<id>/<size>.webp, i1 to i9 hosts,
+# a signed custom one with its query)
+YTIMG = re.compile(r"^https?://i\d?\.ytimg\.com/vi(?:_webp)?/([\w-]+)/[\w-]+\.(?:jpg|webp)(?:\?.*)?$", re.I)
+
+
+def youtube_image(value, folder):
+    """A video's picture as Kodi opens it (_image). One of YouTube's own goes at hqdefault, 480x360 with the
+    16:9 picture 480x270 between bars that the card's crop takes away: the size of the focused card's box
+    (480x270), every public video has one at i.ytimg.com with no signature, and maxresdefault (1280x720)
+    is missing on many."""
+    image = _image(value, folder)
+    found = YTIMG.match(image)
+    return "https://i.ytimg.com/vi/{}/hqdefault.jpg".format(found.group(1)) if found else image
+
+
+def parse_youtube(entry, folder):
+    """(channel, [Video]) of the companion's youtube ({channel, items[{row, title, image, duration, author}]},
+    author from 0.8.1 on), or ("", []): a video needs its row (the companion opens it by it) and a title."""
+    if not isinstance(entry, dict) or not isinstance(entry.get("items"), list):
+        return "", []
+    videos = []
+    for item in entry["items"]:
+        if not isinstance(item, dict):
+            continue
+        row, title = _number(item.get("row")), str(item.get("title") or "").strip()
+        if row is None or not title:
+            continue
+        duration = _number(item.get("duration"))
+        author = item.get("author")
+        videos.append(Video(int(row), title, youtube_image(item.get("image"), folder),
+                            int(duration) if duration and duration > 0 else 0,
+                            author.strip() if isinstance(author, str) else ""))
+    channel = entry.get("channel")
+    return (channel.strip() if isinstance(channel, str) else ""), videos
+
+
+def read_youtube(folder):
+    """The companion's YouTube row from its file in folder: (channel, [Video]), ("", []) without it."""
+    try:
+        with open(os.path.join(folder, COMPANION_FILE), encoding="utf-8") as stored:
+            data = json.load(stored)
+    except (OSError, ValueError):
+        return "", []
+    if not isinstance(data, dict) or data.get("version") not in COMPANION_VERSIONS or isinstance(data.get("version"),
+                                                                                                    bool):
+        return "", []
+    return parse_youtube(data.get("youtube"), folder)
+
+
+def youtube_launch(video):
+    """StartAndroidActivity's parameters for a video: the companion reads that program's own intent back by
+    its row and starts it (its LaunchActivity's preview target), so YouTube opens on the video."""
+    return companion_target("preview", package=YOUTUBE_TV, row=video.row)
+
+
 def title_key(title):
     """A title as the merge compares them: case, accents, punctuation and a trailing "(year)" aside."""
     import unicodedata

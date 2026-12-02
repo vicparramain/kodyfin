@@ -1268,6 +1268,56 @@
 
   <!-- Seguir viendo: cards of 352x198 with their caption, in layouts of 376x240 (24 px apart),
        the card at 4,4 for the focus ring. Four whole cards fit, so the movement is 3. -->
+  <!-- Inicio's YouTube row (board L20): Seguir viendo's card, its caption the video's title (chip), and a
+       line under it, the channel and the length (sub). A list clips before its items' zoom: Inicio gives
+       this row's list 284 px, the second line's foot at 268 coming to 278 in the focus's 1.06 -->
+  <include name="VideoLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="376" height="268">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <include>CardBody</include>
+          <include>VideoSub</include>
+        </control>
+      </itemlayout>
+      <focusedlayout width="376" height="268">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="180,103"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="CardBody"><param name="sharp" value="true"/></include>
+            <include>VideoSub</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>360</width>
+            <height>206</height>
+            <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
+            <include>RingFade</include>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <include name="VideoSub">
+    <control type="label">
+      <left>0</left>
+      <top>238</top>
+      <width>352</width>
+      <height>26</height>
+      <scroll>false</scroll>
+      <font>caption</font>
+      <textcolor>meta</textcolor>
+      <label>$INFO[ListItem.Property(sub)]</label>
+    </control>
+  </include>
+
   <include name="CardLayouts">
     <param name="list"/>
     <definition>

@@ -96,7 +96,7 @@ WIZARD_DONE, WIZARD_UNFINISHED = 30520, 30521
 TRAKT_ACCOUNT, TRAKT_HISTORY, TRAKT_DISCONNECT, TRAKT_APP = 2115, 2116, 2117, 2118
 # The carousel (¿No sabes qué ver? before it) came late, so its switch has the next free id, first in
 # the pane as on Inicio; Filas temáticas, after Elegidas para ti's, came later still (2215)
-ROW_SWITCHES = dict(zip((2213, 2201, 2214, 2215) + tuple(range(2202, 2210)), preferences.ROWS))
+ROW_SWITCHES = dict(zip((2213, 2220, 2201, 2214, 2215) + tuple(range(2202, 2210)), preferences.ROWS))
 # Gemini (mockups 100 to 104; kodyfin.ai): the key, as TMDb's, and the AI's switch (ai_on), shown with a key
 GEMINI_KEY, AI_SWITCH = 2120, 2121
 GEMINI_HEADING, GEMINI_SAVED, GEMINI_REFUSED, GEMINI_UNCHECKED = 30571, 30575, 30576, 30577
