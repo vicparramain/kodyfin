@@ -66,6 +66,7 @@ class FakeTrakt(object):
         self.ratings_held = {"movies": [], "shows": []}
         self.episodes = []  # its watched episodes, by their own ids
         self.plays = []  # its history of episodes
+        self.coming = []  # its calendar of the account's shows (Próximamente)
 
     def __call__(self, client_id, access_token="", version="", timeout=15):
         self.token = access_token
@@ -94,6 +95,10 @@ class FakeTrakt(object):
     def watched_episodes(self):
         self._call("watched_episodes")
         return self.episodes
+
+    def calendar(self, start_date, days):
+        self._call("calendar", start_date, days)
+        return self.coming
 
     def history(self, kind="episodes", item_id=None, start_at=None):
         self._call("history", item_id)
@@ -251,12 +256,32 @@ def test_without_the_users_ok_the_daily_work_only_reads(connected, monkeypatch):
     monkeypatch.setitem(SETTINGS, "trakt_sync", False)
     jellyfin = FakeJellyfin()
     assert service.daily(session, state, lambda: jellyfin, lambda: False)[0]
-    assert {call[0] for call in fake.calls} == {"last_activities", "watched", "watched_episodes", "ratings"}
+    assert {call[0] for call in fake.calls} == {"last_activities", "watched", "watched_episodes", "ratings", "calendar"}
     assert jellyfin.marked == [] and jellyfin.asked == []
-    # Read again only once Trakt's activities moved
+    # Read again only once Trakt's activities moved; the calendar once a day
     fake.calls = []
     assert service.daily(session, state, lambda: jellyfin, lambda: False)[0]
     assert [call[0] for call in fake.calls] == ["last_activities"]
+
+
+def test_the_calendar_is_read_once_a_day_for_the_daily_rows(connected, monkeypatch):
+    """Próximamente: the account's shows airing this month, from yesterday, read only; the daily rows get
+    them as plain data (kodyfin.upcoming)."""
+    service, session, state, fake, _ = connected
+    monkeypatch.setitem(SETTINGS, "trakt_sync", False)
+    fake.coming = [{"first_aired": "2026-12-08T20:00:00.000Z", "episode": {"season": 2, "number": 7},
+                    "show": {"title": "Orilla Norte", "year": 2024, "ids": {"trakt": 1, "tmdb": 900301}}}]
+    assert service.daily(session, state, lambda: FakeJellyfin(), lambda: False)[0]
+    asked = [call for call in fake.calls if call[0] == "calendar"]
+    yesterday = service.datetime.date.today() - service.datetime.timedelta(days=1)
+    assert asked == [("calendar", yesterday.isoformat(), service.upcoming.CALENDAR_DAYS)]
+    shows = service.rows_data(session.path)["calendar"]
+    assert [(shown["tmdb"], shown["season"], shown["episode"]) for shown in shows] == [("900301", 2, 7)]
+    # Not again today, whatever else is read
+    fake.calls = []
+    fake.activities = dict(fake.activities, movies={"watched_at": "moved", "rated_at": "r"})
+    assert service.daily(session, state, lambda: FakeJellyfin(), lambda: False)[0]
+    assert "calendar" not in [call[0] for call in fake.calls]
 
 
 def test_the_daily_work_stops_where_kodi_asks_it_to(connected):
