@@ -57,9 +57,16 @@ elif sys.argv[1:2] == ["games"]:
 elif QUERY.startswith("?page=games") or QUERY.startswith("?action=playgame"):
     # Juegos (docs/retro.md, path A): the games of one folder and RetroPlayer, without the router
     # (resources/lib/gamespage.py)
-    from resources.lib import gamespage
+    # Kept, Juegos and its rows list at once from fastpage (kodyfin.pagecache) without gamespage's imports
+    listed = False
+    if QUERY.startswith("?page=games"):
+        from resources.lib import fastpage
 
-    gamespage.run(sys.argv)
+        listed = fastpage.attempt(sys.argv)
+    if not listed:
+        from resources.lib import gamespage
+
+        gamespage.run(sys.argv)
 elif QUERY.startswith("?row=youtube"):
     # Inicio's YouTube row, from the companion's file alone (resources/lib/youtuberow.py)
     from resources.lib import youtuberow

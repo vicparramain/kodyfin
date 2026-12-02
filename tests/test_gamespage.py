@@ -408,3 +408,38 @@ def test_eliminar_de_la_tele_deletes_the_game_and_changes_juegos_in_place(kodi):
     for key in ("nes:beta", "nes:gamma"):
         kodi.module.delete_game(key)
     assert any("kodyfin.games.fold.s0" in command and version in command for command in kodi.builtins)
+
+
+# ----- kept: Juegos and its rows list again from fastpage while what they are made of stands ------------------
+
+def test_kept_juegos_and_its_rows_list_from_fastpage_until_a_game_goes(kodi):
+    listed = library(kodi)
+    fast = sys.modules["resources.lib.fastpage"]
+    base = "plugin://plugin.video.kodyfin/"
+    first = listing(kodi, "?page=games&t=1")
+    version = kodi.properties["kodyfin.v"]
+    row = "?page=games&sort={}&v={}&row=system&n=0&d=".format(games.SORTS[0], version)
+    made_row = listing(kodi, row)
+    assert sorted(made_row) == ["Alfa", "Beta", "Gamma"]
+    marks(kodi, "games-rows.json", {})  # what another page's listing noted since
+    kodi.listed.clear()
+    kodi.builtins.clear()
+    assert fast.serve([base, "1", "?page=games&t=2"])  # without gamespage
+    assert titles(kodi) == first
+    assert kodi.properties["kodyfin.path"] == base + "?page=games&t=2"
+    assert marks(kodi, "games-rows.json")["v"] == version  # the rows on show, for deleting in place
+    assert gamespage_scan(kodi)
+    kodi.listed.clear()
+    assert fast.serve([base, "1", row + "1"]) and titles(kodi) == made_row
+    # A game deleted (the index rewritten): the row is made anew
+    index = kodi.profile("games.json")
+    data = json.loads(index.read_text(encoding="utf-8"))
+    data["games"] = [game for game in data["games"] if game["key"] != listed[0]["key"]]
+    index.write_text(json.dumps(data), encoding="utf-8")
+    kodi.listed.clear()
+    assert not fast.serve([base, "1", row + "2"])
+    assert "Alfa" not in listing(kodi, row + "2")
+
+
+def gamespage_scan(kodi):
+    return kodi.module.SCAN in kodi.builtins
