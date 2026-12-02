@@ -447,6 +447,15 @@ class ServerIndex(object):
                                values)
         return [row[0] for row in rows]
 
+    def ids_in(self, libraries):
+        """The ids of the copies in some libraries (their ids): Kodyfin Wrapped's anime (kodyfin.wrapped)."""
+        libraries = sorted(libraries)
+        if not libraries:
+            return set()
+        rows = self.db.execute("SELECT id FROM items WHERE library IN ({})".format(", ".join("?" * len(libraries))),
+                               libraries)
+        return {row[0] for row in rows}
+
     def imdb_keys(self):
         """{(type, IMDb id): duplicate group} of every copy with an IMDb id: Buscar's AI row finds a title
         it recognised by IMDb id when its copies have no TMDb id (kodyfin.aisearch.resolve)."""
