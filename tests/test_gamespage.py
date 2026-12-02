@@ -339,3 +339,16 @@ def test_the_tv_session_s_tries_keep_the_core_s_options_and_a_recompiler_start_i
     assert kodi.written == [] and kodi.settings[N64]["mupen64plus-cpucore"] == "dynamic_recompiler"
     assert json.loads(kodi.profile(games.START_MARK).read_text(encoding="utf-8"))["path"] == str(jam)
     assert kodi.clients == [N64]
+
+
+def test_seguir_jugando_takes_a_game_saved_before_kodyfin_noted_its_start(kodi):
+    listed = library(kodi)
+    beta = listed[1]
+    folder = kodi.tmp / "profile" / "games" / "Beta (Europe).nes_{:08x}".format(
+        games.kodi_crc(games.save_key(beta["path"])))
+    folder.mkdir(parents=True)
+    (folder / "20261130_101010.sav").write_bytes(b"x")
+    marks(kodi, "games-played.json", {"nes:gamma": time.time() - 3 * 86400})
+    listing(kodi, "?page=games")
+    assert kodi.properties["kodyfin.ncontinue"] == "2"
+    assert listing(kodi, kodi.properties["kodyfin.rowbase"] + "&row=continue") == ["Beta", "Gamma"]
