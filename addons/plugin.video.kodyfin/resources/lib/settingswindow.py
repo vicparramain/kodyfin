@@ -62,8 +62,16 @@ RAIL_AJUSTES = 9005  # the rail's Ajustes (Rail in the skin's Includes.xml), the
 RAIL = (9001, 9002, 9003, 9005)  # the rail's icons
 PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240, "services": 250, "apps": 2601, "games": 270}
 # Juegos (board 145): Enviar juegos desde el ordenador opens the dialog with the TV's address and code
-# (the skin's Custom_1135_SendGames.xml; service.kodyfin's sendgamesservice.py)
+# (the skin's Custom_1135_SendGames.xml; service.kodyfin's sendgamesservice.py); Conectar un mando the pad's
+# dialog (Custom_1136_Pad.xml) and Configurar botones Kodi's own (DialogGameControllers.xml); Guardar al salir
+# and Rebobinar are Kodi's game settings (21 and 22); Nintendo 64 explains its two modes; Espacio ocupado
+# is Juegos' folder and Kodi's saves, measured in a thread
 SEND_GAMES, SEND_GAMES_DIALOG = 2701, 1135
+PAD_ROW, BUTTONS_ROW, AUTOSAVE, REWIND, N64_ROW, GAMES_SPACE = 2702, 2703, 2704, 2705, 2706, 2707
+PAD_DIALOG = 1136
+REWIND_SECONDS = 20  # Kodi keeps every frame of these in memory (its buffer has no other limit: Kodi #29383)
+NO_PAD, N64_HEADING, N64_TEXT, NOT_MEASURED = 30998, 31000, 31001, 31003
+GAME_SAVES = "special://profile/games"
 # Aplicaciones (board L23): Inicio's apps row as it stands (Añadir app last), Mover and Quitar de
 # Inicio for the tile in focus, the caption under it, the switch for new apps, and the hidden button
 # that keeps the focus while a tile moves, so Left and Right reach onAction and move no control
@@ -189,6 +197,14 @@ def kodi_setting(name, default=None):
     except Exception as error:  # a setting this Kodi lacks
         log("{}: {}".format(name, error), xbmc.LOGWARNING)
         return default
+
+
+def size_text(total):
+    """A size as the household reads it: 350 MB, 1,2 GB (the locale's decimal mark)."""
+    mark = xbmc.getRegion("decimal") or ","
+    if total >= 1000 ** 3:
+        return "{:.1f} GB".format(total / 1000.0 ** 3).replace(".", mark)
+    return "{} MB".format(max(1, int(round(total / 1000.0 ** 2)))) if total else "0 MB"
 
 
 def set_kodi_setting(name, value):
@@ -518,6 +534,20 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.drop_moving(keep=True)
         elif control_id == SEND_GAMES:
             xbmc.executebuiltin("ActivateWindow({})".format(SEND_GAMES_DIALOG))  # over Ajustes, back to it
+        elif control_id == PAD_ROW:
+            xbmc.executebuiltin("ActivateWindow({})".format(PAD_DIALOG))
+        elif control_id == BUTTONS_ROW:
+            xbmc.executebuiltin("ActivateWindow(gamecontrollers)")
+        elif control_id == AUTOSAVE:
+            set_kodi_setting("gamesgeneral.enableautosave", not kodi_setting("gamesgeneral.enableautosave", True))
+        elif control_id == REWIND:
+            on = not kodi_setting("gamesgeneral.enablerewind", False)
+            if on:
+                set_kodi_setting("gamesgeneral.rewindtime", REWIND_SECONDS)
+            set_kodi_setting("gamesgeneral.enablerewind", on)
+        elif control_id == N64_ROW:
+            string = self.addon.getLocalizedString
+            xbmcgui.Dialog().textviewer(string(N64_HEADING), string(N64_TEXT))
         # Entering a section changes nothing it shows; a window opened from it (Kodi's settings, Acerca
         # de) brings a refresh as Ajustes is back on show (tick)
         if not self.leaving and control_id != SECTIONS:
@@ -564,6 +594,9 @@ class SettingsWindow(xbmcgui.WindowXML):
         for apply in done:
             apply()
         now = time.monotonic()
+        if now >= getattr(self, "pad_at", 0.0) and getattr(self, "addon", None) is not None:
+            self.pad_at = now + 2  # the pad as the service last read it (every 5 s while Ajustes shows)
+            self.show_pad(self.addon)
         if self.focus_at and now >= self.focus_at[1]:
             self.setFocusId(self.focus_at[0])
             self.focus_at = None
@@ -717,6 +750,35 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.fill_apps(only_changed=True)
 
         self.show_services(addon)
+        self.show_games(addon)
+
+    def show_games(self, addon):
+        """Juegos: the pad (service.kodyfin's kodyfin.pad, lock-free), Kodi's game settings, the space taken
+        (measured once a window, in a thread)."""
+        self.show_pad(addon)
+        self.set("autosave", "true" if kodi_setting("gamesgeneral.enableautosave", True) else "")
+        self.set("rewind", "true" if kodi_setting("gamesgeneral.enablerewind", False) else "")
+        if not getattr(self, "measuring", False):
+            self.measuring = True
+            self.set("gamesspace", addon.getLocalizedString(NOT_MEASURED))
+
+            def measure():
+                from kodyfin import games
+                total = 0
+                for folder in (games.library_root(xbmcvfs.translatePath), xbmcvfs.translatePath(GAME_SAVES)):
+                    for base, _, names in os.walk(folder):
+                        for name in names:
+                            try:
+                                total += os.path.getsize(os.path.join(base, name))
+                            except OSError:
+                                continue
+                self.later(lambda: self.set("gamesspace", size_text(total)))
+            threading.Thread(target=measure, name="kodyfin-settings-games").start()
+
+    def show_pad(self, addon):
+        name = xbmc.getInfoLabel("Window(Home).Property(kodyfin.pad)")
+        known = xbmc.getInfoLabel("Window(Home).Property(kodyfin.pad.known)") == "1"
+        self.set("pad", name or (addon.getLocalizedString(NO_PAD) if known else ""))
 
     def show_services(self, addon):
         """Mis servicios: each service's switch (kodyfin.providers.chosen) and logo (TMDb's, w92, asked

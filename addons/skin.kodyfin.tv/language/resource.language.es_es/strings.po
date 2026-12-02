@@ -1544,3 +1544,127 @@ msgstr "Enviar juegos desde el ordenador"
 msgctxt "#31873"
 msgid "From the browser, with nothing to install"
 msgstr "Desde el navegador, sin instalar nada"
+
+msgctxt "#31878"
+msgid "Pad"
+msgstr "Mando"
+
+msgctxt "#31879"
+msgid "Connect your pad"
+msgstr "Conecta tu mando"
+
+msgctxt "#31880"
+msgid "Connected"
+msgstr "Conectado"
+
+msgctxt "#31881"
+msgid "With the pad off, hold Create and the PS button until its light blinks."
+msgstr "Con el mando apagado, mantén pulsados Create y el botón PS hasta que la luz parpadee."
+
+msgctxt "#31882"
+msgid "Open Bluetooth settings and choose Pair accessory."
+msgstr "Abre los ajustes de Bluetooth y elige Vincular accesorio."
+
+msgctxt "#31883"
+msgid "Pick DualSense Wireless Controller: its light stays on once it is paired."
+msgstr "Elige DualSense Wireless Controller: la luz se queda fija al vincularse."
+
+msgctxt "#31884"
+msgid "Open Bluetooth settings"
+msgstr "Abrir ajustes de Bluetooth"
+
+msgctxt "#31885"
+msgid "Set up buttons"
+msgstr "Configurar botones"
+
+msgctxt "#31886"
+msgid "If a button does not do what you expect, change it in Set up buttons."
+msgstr "Si un botón no hace lo que esperas, cámbialo en Configurar botones."
+
+msgctxt "#31887"
+msgid "Already paired? Turn it on with the PS button: it comes back by itself."
+msgstr "¿Ya está vinculado? Enciéndelo con el botón PS: vuelve solo."
+
+msgctxt "#31888"
+msgid "Pair another pad"
+msgstr "Vincular otro mando"
+
+msgctxt "#31889"
+msgid "Set up your pad"
+msgstr "Configura tu mando"
+
+msgctxt "#31890"
+msgid "Pick a console, then a button, and press on the pad the one you want for it."
+msgstr "Elige una consola y luego un botón, y pulsa en el mando el que quieras para él."
+
+msgctxt "#31891"
+msgid "Consoles"
+msgstr "Consolas"
+
+msgctxt "#31892"
+msgid "Buttons"
+msgstr "Botones"
+
+msgctxt "#31893"
+msgid "Reset"
+msgstr "Restablecer"
+
+msgctxt "#31894"
+msgid "Help"
+msgstr "Ayuda"
+
+msgctxt "#31895"
+msgid "Connect a pad"
+msgstr "Conectar un mando"
+
+msgctxt "#31896"
+msgid "Pair a DualSense or another pad over Bluetooth"
+msgstr "Vincula un DualSense u otro mando por Bluetooth"
+
+msgctxt "#31897"
+msgid "Change what each button does in each console"
+msgstr "Cambia qué hace cada botón en cada consola"
+
+msgctxt "#31898"
+msgid "While you play"
+msgstr "Al jugar"
+
+msgctxt "#31899"
+msgid "Save on exit"
+msgstr "Guardar al salir"
+
+msgctxt "#31902"
+msgid "Leaving a game saves it, and next time it goes on where you left it"
+msgstr "Al salir de un juego se guarda, y la próxima vez sigue donde lo dejaste"
+
+msgctxt "#31903"
+msgid "Rewind"
+msgstr "Rebobinar"
+
+msgctxt "#31904"
+msgid "Go back a few seconds while you play. It takes a lot of memory: it may close Kodyfin on this TV"
+msgstr "Vuelve unos segundos atrás mientras juegas. Usa mucha memoria: puede cerrar Kodyfin en esta tele"
+
+msgctxt "#31905"
+msgid "Nintendo 64"
+msgstr "Nintendo 64"
+
+msgctxt "#31906"
+msgid "Fast for your cartridges, safe for the rest. OK to know more"
+msgstr "Rápido para tus cartuchos, seguro para los demás. OK para saber más"
+
+msgctxt "#31907"
+msgid "Your games"
+msgstr "Tus juegos"
+
+msgctxt "#31908"
+msgid "Space used"
+msgstr "Espacio ocupado"
+
+msgctxt "#31909"
+msgid "Your games, their saves and their pictures"
+msgstr "Tus juegos, sus partidas y sus carátulas"
+
+msgctxt "#31910"
+msgid "Ignore a stuck button"
+msgstr "Ignorar un botón atascado"

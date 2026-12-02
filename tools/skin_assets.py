@@ -3587,6 +3587,712 @@ def build_pagetextures():
     print("the video window's button textures written to", path.relative_to(REPO))
 
 
+# ----- Juegos (docs/retro.md, boards 136 to 138): the boxes' masks, the marks of a game with no box ---------
+
+# The rows' box shapes (kodyfin.gamecovers.SHAPES), 300 tall, cut by a mask of their own drawn at their size,
+# the posters' radius 12
+GAME_SHAPES = {"md": 210, "nes": 216, "gb": 276, "square": 300, "wide": 414, "screen": 400}
+GAME_RADIUS = 12
+# A game with no box shows its system's kind on its plate: a cartridge, a handheld, a disc, an arcade's
+# stick, a pad (the games that are a core of their own) or a computer; and the hero's line of where it was
+# left, a floppy (saved) or a plus (not started). Lucide's shapes in 24 units, as the rail's icons.
+GAME_MARKS = {
+    "cartridge": [("rect", 5, 2, 14, 20, 2), ("rect", 8, 5, 8, 7, 1), ("line", [(9, 17), (9, 19.5)]),
+                  ("line", [(12, 17), (12, 19.5)]), ("line", [(15, 17), (15, 19.5)])],
+    "handheld": [("rect", 5.5, 2, 13, 20, 2), ("rect", 8, 4.5, 8, 7, 1), ("line", [(8.5, 16), (11.5, 16)]),
+                 ("line", [(10, 14.5), (10, 17.5)]), ("circle", 15.5, 15, 0.6), ("circle", 14, 17, 0.6)],
+    "disc": [("circle", 12, 12, 9), ("circle", 12, 12, 2.5)],
+    "arcade": [("rect", 3, 15, 18, 6, 2), ("line", [(12, 15), (12, 9)]), ("circle", 12, 6, 3),
+               ("line", [(6.5, 18), (8.5, 18)])],
+    "pad": ICONS["gamepad"],
+    "computer": [("rect", 3, 4, 18, 12, 2), ("line", [(12, 16), (12, 20)]), ("line", [(8, 20), (16, 20)])],
+}
+GAME_LINE_ICONS = {
+    "save": [("rect", 4, 4, 16, 16, 2), ("line", [(8, 4), (8, 9), (15, 9), (15, 4)]),
+             ("line", [(7.5, 20), (7.5, 14), (16.5, 14), (16.5, 20)])],
+    "new": [("line", [(12, 6), (12, 18)]), ("line", [(6, 12), (18, 12)])],
+}
+
+
+def build_games():
+    for name, width in GAME_SHAPES.items():
+        save(white(rounded_mask(width, 300, GAME_RADIUS)), "masks/game-{}.png".format(name))
+    for name, strokes in GAME_MARKS.items():
+        save(icon(48, strokes, width=1.6), "games/marks/{}.png".format(name))
+    for name, strokes in GAME_LINE_ICONS.items():
+        save(icon(24, strokes, width=1.8), "games/{}.png".format(name))
+    # The landscape cards' foot (Seguir jugando, Favoritos): the game's name reads on it, whatever the picture
+    w, h = CARD_SIZE
+    foot = Image.new("L", (1, h), 0)
+    for y in range(h):
+        share = max(0.0, (y - h * 0.38) / (h * 0.62))
+        foot.putpixel((0, y), round(255 * 0.78 * (share ** 1.4)))
+    scrim = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    scrim.putalpha(foot.resize((w, h)))
+    save(scrim, "scrims/card-foot.png")
+    print("Juegos' masks and marks written")
+    build_games_xml()
+
+
+# ----- Juegos' page (GamesIncludes.xml, written by build_games) ----------------------------------------------
+
+# The rows: Seguir jugando and Favoritos (landscape cards), then a slot per system (kodyfin's gamespage.SLOTS)
+GAMES_CONTINUE, GAMES_FAVOURITES, GAMES_FIRST_SLOT, GAMES_SLOTS = 7500, 7501, 7510, 10
+GAMES_ROW_IDS = [GAMES_CONTINUE, GAMES_FAVOURITES] + [GAMES_FIRST_SLOT + k for k in range(GAMES_SLOTS)]
+# Where the rows sit: the first title under the hero's pills, a landscape row 306 below the one before, a
+# box row 400
+GAMES_FIRST_TOP, GAMES_WIDE_PITCH, GAMES_BOX_PITCH = 500, 306, 400
+GAMES_ROW_LIST_GAP = 46  # from a row's title to its cards
+GAMES_PILLS = 8350
+GAMES_HERO_ROW = "Window(videos).Property(kodyfin.gameshero)"  # the row the hero follows
+GAMES_ROW = "Window(videos).Property(kodyfin.gamesrow)"  # the row in focus, for the rows' rise
+GAMES_NOT_PILLS = "!ControlGroup({}).HasFocus".format(GAMES_PILLS)
+
+
+def games_variable(name, field, fallback=""):
+    values = "".join('    <value condition="String.IsEqual({},{})">$INFO[Container({}).{}]</value>\n'.format(
+        GAMES_HERO_ROW, list_id, list_id, field) for list_id in GAMES_ROW_IDS)
+    return '  <variable name="{}">\n{}    <value>{}</value>\n  </variable>\n'.format(name, values, fallback)
+
+
+def games_expression(name, test):
+    """True when the hero's row's focused item passes test (a format with {item}: Container(id).ListItem)."""
+    terms = " | ".join("[String.IsEqual({},{}) + {}]".format(GAMES_HERO_ROW, list_id,
+                                                           test.format(item="Container({}).ListItem".format(list_id)))
+                       for list_id in GAMES_ROW_IDS)
+    return '  <expression name="{}">{}</expression>\n'.format(name, terms)
+
+
+def games_box_layouts(list_id, slot):
+    out = []
+    for shape, width in GAME_SHAPES.items():
+        condition = "String.IsEqual(Container.Property(kodyfin.r{}.shape),{})".format(slot, shape)
+        body = ('<include content="GameBoxBody"><param name="width" value="{}"/><param name="inner" value="{}"/>'
+                '<param name="shape" value="{}"/></include>').format(width, width - 36, shape)
+        out.append('''        <itemlayout width="{lw}" height="324" condition="{c}">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            {body}
+          </control>
+        </itemlayout>
+        <focusedlayout width="{lw}" height="324" condition="{c}">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="{cx},154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              {body}
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>{rw}</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus({list_id})</visible>
+            </control>
+          </control>
+        </focusedlayout>
+'''.format(lw=width + 24, c=condition, body=body, cx=(width + 8) // 2, rw=width + 8, list_id=list_id))
+    return "".join(out)
+
+
+def games_row_list(list_id, up, down, top, wide, path_var):
+    reset = ""
+    for key in ("onup", "ondown"):
+        reset += ('        <{k} condition="Integer.IsGreater(Container({i}).CurrentItem,1)">Control.Move({i},-$INFO[Container({i}).CurrentItem])</{k}>\n'
+                  '        <{k} condition="Integer.IsGreater(Container({i}).CurrentItem,1)">Control.Move({i},1)</{k}>\n'
+                  ).format(k=key, i=list_id)
+    layouts = '<include content="GameWideLayouts"><param name="list" value="{}"/></include>'.format(list_id) if wide \
+        else games_box_layouts(list_id, list_id - GAMES_FIRST_SLOT)
+    return '''      <control type="fixedlist" id="{i}">
+        <left>164</left>
+        <top>{top}</top>
+        <width>1756</width>
+        <height>{height}</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>{movement}</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(kodyfin.gamesrow,{i},videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,{i},videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.gamesfocus,videos)</onfocus>
+{reset}        <onup>{up}</onup>
+        <ondown>{down}</ondown>
+        <onleft>SetProperty(kodyfin.railfrom,{i},videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onback condition="Integer.IsGreater(Container({i}).CurrentItem,1)">Control.Move({i},-$INFO[Container({i}).CurrentItem])</onback>
+        <onback condition="Integer.IsGreater(Container({i}).CurrentItem,1)">Control.Move({i},1)</onback>
+        <onback condition="!Integer.IsGreater(Container({i}).CurrentItem,1)">9460</onback>
+        <onclick>RunPlugin($INFO[Container({i}).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container({i}).NumItems,0)">Conditional</animation>
+{layouts}        <content target="videos">$VAR[{path_var}]</content>
+      </control>
+'''.format(i=list_id, top=top, height=250 if wide else 324, movement=3 if wide else 2, reset=reset, up=up, down=down,
+           layouts=layouts, path_var=path_var)
+
+
+def build_games_xml():
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>\n',
+             "<!-- Written by tools/skin_assets.py games: edit it there. Juegos (docs/retro.md, boards 136 to 138 and\n"
+             "     146), a page of the video window as Mi lista is (MyListIncludes.xml): its own listing one item, in view\n"
+             "     58 out of sight, the plugin's container properties (gamespage.py) and its rows, lists the plugin fills\n"
+             "     from ?page=games&row=...: 7500 Seguir jugando and 7501 Favoritos (landscape cards: where the game was\n"
+             "     left, else a shot), then 7510 to 7519, a system each (its box in the system's shape, the property\n"
+             "     kodyfin.rN.shape picking the row's layouts; a game with no box shows its system's mark and its name).\n"
+             "     The hero follows the row last in focus (kodyfin.gameshero); the rows rise so the row in focus sits\n"
+             "     under the hero (kodyfin.gamesrow), those above fading, and fall back while the pills have the\n"
+             "     focus. Up and Down pass over a row with nothing (a list with no items follows its own navigation)\n"
+             "     and put the row left back at its first game. -->\n",
+             "<includes>\n\n"]
+    # The hero's values, from the row it follows
+    for name, field in (("GamesHeroTitle", "ListItem.Label"), ("GamesHeroArt", "ListItem.Art(fanart)"),
+                        ("GamesHeroMeta", "ListItem.Property(herometa)"), ("GamesHeroLine", "ListItem.Property(heroline)"),
+                        ("GamesHeroSaved", "ListItem.Property(saved)"), ("GamesHeroHint", "ListItem.Property(hint)"),
+                        ("GamesHeroBox", "ListItem.Art(box)")):
+        lines.append(games_variable(name, field))
+    lines.append('  <variable name="GamesHeroSavedIcon">\n'
+                 '    <value condition="$EXP[GamesHeroSavedNew]">games/new.png</value>\n'
+                 '    <value>games/save.png</value>\n  </variable>\n')
+    lines.append(games_expression("GamesHeroSavedNew", "String.IsEqual({item}.Property(savedicon),new)"))
+    for size in ("l", "m", "s"):
+        lines.append(games_expression("GamesHeroTitle" + size.upper(), "String.IsEqual({item}.Property(titlesize)," + size + ")"))
+    lines.append(games_expression("GamesHeroHasArt", "!String.IsEmpty({item}.Art(fanart))"))
+    # The hero's box, in its shape, for the landscape rows' games (a system row's cards are their boxes)
+    lines.append('  <expression name="GamesHeroWide">[String.IsEqual({0},{1}) | String.IsEqual({0},{2})]</expression>\n'.format(
+        GAMES_HERO_ROW, GAMES_CONTINUE, GAMES_FAVOURITES))
+    for shape in GAME_SHAPES:
+        lines.append(games_expression("GamesHeroShape" + shape.capitalize(),
+                                      "String.IsEqual({item}.Property(shape)," + shape + ") + !String.IsEmpty({item}.Art(box))"))
+    lines.append('''
+  <expression name="GamesOn">String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[PageCurrent]</expression>
+  <expression name="GamesHasContinue">!String.IsEmpty(Container.Property(kodyfin.ncontinue))</expression>
+  <expression name="GamesHasFavourites">!String.IsEmpty(Container.Property(kodyfin.nfavourites))</expression>
+  <expression name="GamesListed">Integer.IsGreater(Container(58).NumItems,0)</expression>
+
+  <!-- The rows' paths: the page's version in them (kodyfin.rowbase), anew only when what they show changed.
+       While another page shows, the last Juegos' (kodyfin.gamesbase, which Timers.xml's gamesbase keeps), so
+       the rows keep their games and place; none before Juegos was ever on show. -->
+  <variable name="GamesRowBase">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games)">$INFO[Container.Property(kodyfin.rowbase)]</value>
+    <value condition="!String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$INFO[Window(videos).Property(kodyfin.gamesbase)]</value>
+  </variable>
+  <variable name="GamesContinuePath">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[GamesHasContinue]">$VAR[GamesRowBase]&amp;row=continue</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=continue</value>
+  </variable>
+  <variable name="GamesFavouritesPath">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[GamesHasFavourites]">$VAR[GamesRowBase]&amp;row=favourites</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=favourites</value>
+  </variable>
+''')
+    for slot in range(GAMES_SLOTS):
+        lines.append('''  <variable name="GamesSlot{k}Path">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),{k})">$VAR[GamesRowBase]&amp;row=system&amp;n={k}</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n={k}</value>
+  </variable>
+'''.format(k=slot))
+
+    # The hero's pictures, in a layer of their own before the page's group, as Mi lista's (MyListPictures)
+    lines.append('''
+  <!-- The hero's picture (the game's shot or title screen, kodyfin.gamecovers' hero), its scrims under the
+       text, as Mi lista's hero: each hides by its own visible while Juegos is not the page, so Kodi lets the
+       picture go; the scrims never fade, the picture fades in by its fadetime once it is ready -->
+  <include name="GamesPictures">
+    <control type="image">
+      <left>520</left>
+      <top>0</top>
+      <width>1400</width>
+      <height>820</height>
+      <texture background="true">$VAR[GamesHeroArt]</texture>
+      <aspectratio>scale</aspectratio>
+      <fadetime>300</fadetime>
+      <visible>$EXP[GamesOn] + $EXP[GamesListed]</visible>
+      <include>PageClose</include>
+    </control>
+    <control type="image">
+      <left>520</left>
+      <top>0</top>
+      <width>860</width>
+      <height>820</height>
+      <texture colordiffuse="ground">scrims/hero-left.png</texture>
+      <visible>$EXP[GamesOn] + $EXP[GamesListed]</visible>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>400</top>
+      <width>1920</width>
+      <height>420</height>
+      <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
+      <visible>$EXP[GamesOn] + $EXP[GamesListed]</visible>
+    </control>
+  </include>
+''')
+    # The page
+    rise = []
+    rise.append('<animation effect="slide" end="0,-{p}" time="240" tween="cubic" easing="inout" condition="$EXP[GamesHasContinue] + '
+                'Integer.IsGreaterOrEqual({row},{fav}) + {np}">Conditional</animation>'.format(
+                    p=GAMES_WIDE_PITCH, row=GAMES_ROW, fav=GAMES_FAVOURITES, np=GAMES_NOT_PILLS))
+    rise.append('<animation effect="slide" end="0,-{p}" time="240" tween="cubic" easing="inout" condition="$EXP[GamesHasFavourites] + '
+                'Integer.IsGreaterOrEqual({row},{first}) + {np}">Conditional</animation>'.format(
+                    p=GAMES_WIDE_PITCH, row=GAMES_ROW, first=GAMES_FIRST_SLOT, np=GAMES_NOT_PILLS))
+    for k in range(1, GAMES_SLOTS):
+        rise.append('<animation effect="slide" end="0,-{p}" time="240" tween="cubic" easing="inout" condition="'
+                    'Integer.IsGreaterOrEqual({row},{id}) + {np}">Conditional</animation>'.format(
+                        p=GAMES_BOX_PITCH, row=GAMES_ROW, id=GAMES_FIRST_SLOT + k, np=GAMES_NOT_PILLS))
+    rows = []
+    # Seguir jugando
+    top = GAMES_FIRST_TOP
+    rows.append('''      <control type="group">
+        <animation effect="fade" start="100" end="0" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual({row},{fav}) + {np}"/></include>
+        <include content="ListRowTitle">
+          <param name="top" value="{t}"/>
+          <param name="label" value="$INFO[Container.Property(kodyfin.continue)]"/>
+          <param name="count" value=""/>
+        </include>
+{lst}      </control>
+'''.format(row=GAMES_ROW, fav=GAMES_FAVOURITES, np=GAMES_NOT_PILLS, t=top,
+           lst=games_row_list(GAMES_CONTINUE, GAMES_PILLS, GAMES_FAVOURITES, top + GAMES_ROW_LIST_GAP, True, "GamesContinuePath")))
+    top += GAMES_WIDE_PITCH
+    rows.append('''      <control type="group">
+        <animation effect="slide" end="0,-{p}" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <animation effect="fade" start="100" end="0" time="0" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
+        <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual({row},{first}) + {np}"/></include>
+        <include content="ListRowTitle">
+          <param name="top" value="{t}"/>
+          <param name="label" value="$INFO[Container.Property(kodyfin.favourites)]"/>
+          <param name="count" value="$INFO[Container.Property(kodyfin.nfavourites)]"/>
+        </include>
+{lst}      </control>
+'''.format(p=GAMES_WIDE_PITCH, row=GAMES_ROW, first=GAMES_FIRST_SLOT, np=GAMES_NOT_PILLS, t=top,
+           lst=games_row_list(GAMES_FAVOURITES, GAMES_CONTINUE, GAMES_FIRST_SLOT, top + GAMES_ROW_LIST_GAP, True,
+                              "GamesFavouritesPath")))
+    top += GAMES_WIDE_PITCH
+    slots = []
+    for k in range(GAMES_SLOTS):
+        list_id = GAMES_FIRST_SLOT + k
+        up = GAMES_FAVOURITES if k == 0 else list_id - 1
+        down = list_id + 1 if k < GAMES_SLOTS - 1 else "noop"
+        slot_top = top + k * GAMES_BOX_PITCH
+        slots.append('''        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),{k})">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual({row},{nxt}) + {np}"/></include>
+          <include content="ListRowTitle">
+            <param name="top" value="{t}"/>
+            <param name="label" value="$INFO[Container.Property(kodyfin.r{k}.title)]"/>
+            <param name="count" value="$INFO[Container.Property(kodyfin.r{k}.count)]"/>
+          </include>
+{lst}        </control>
+'''.format(k=k, row=GAMES_ROW, nxt=list_id + 1, np=GAMES_NOT_PILLS, t=slot_top,
+           lst=games_row_list(list_id, up, down, slot_top + GAMES_ROW_LIST_GAP, False, "GamesSlot{}Path".format(k))))
+    rows.append('''      <control type="group">
+        <animation effect="slide" end="0,-{p}" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <animation effect="slide" end="0,-{p}" time="0" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
+{slots}      </control>
+'''.format(p=GAMES_WIDE_PITCH, slots="".join(slots)))
+
+    focus_now = "!System.HasActiveModalDialog + !Window.IsVisible(busydialog) + !Window.IsVisible(busydialognocancel)"
+    view_focus = "".join(
+        '        <onfocus condition="String.IsEqual(Container.Property(kodyfin.firstrow),{i}) + Integer.IsGreater(Container({i}).NumItems,0) + {now}">SetFocus({i})</onfocus>\n'
+        .format(i=list_id, now=focus_now) for list_id in (GAMES_CONTINUE, GAMES_FAVOURITES, GAMES_FIRST_SLOT))
+    lines.append('''
+  <include name="GamesPage">
+    <include>GamesPictures</include>
+    <control type="group">
+      <visible>$EXP[GamesOn]</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <include>PageClose</include>
+
+      <!-- Juegos with no game: its name, what it holds and where games go; Enviar juegos has the focus -->
+      <control type="grouplist">
+        <left>168</left>
+        <top>104</top>
+        <width>1300</width>
+        <height>48</height>
+        <orientation>horizontal</orientation>
+        <itemgap>16</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <visible>!$EXP[GamesListed]</visible>
+        <control type="label">
+          <width>auto</width>
+          <height>48</height>
+          <aligny>center</aligny>
+          <font>heading</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Container.Property(kodyfin.title)]</label>
+        </control>
+        <control type="label">
+          <top>5</top>
+          <width>auto</width>
+          <height>48</height>
+          <aligny>center</aligny>
+          <font>metasmall</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[Container.Property(kodyfin.count)]</label>
+        </control>
+      </control>
+      <control type="label">
+        <left>168</left>
+        <top>236</top>
+        <width>1600</width>
+        <height>36</height>
+        <aligny>center</aligny>
+        <font>meta</font>
+        <textcolor>meta</textcolor>
+        <label>$INFO[Container.Property(kodyfin.folder)]</label>
+        <visible>!$EXP[GamesListed]</visible>
+      </control>
+
+      <!-- The hero: the focused game's name in the display font (three sizes, by its length), its system and
+           when it was last played or its licence, its author, where it was left (or that it is not started)
+           and what OK does. Kodi sets text lower in its box than CSS: tops 26 px above the board's, as Mi
+           lista's. -->
+      <control type="group">
+        <visible>$EXP[GamesListed]</visible>
+        <control type="label">
+          <left>168</left>
+          <top>94</top>
+          <width>1180</width>
+          <height>96</height>
+          <font>display84</font>
+          <textcolor>text</textcolor>
+          <label>[UPPERCASE]$VAR[GamesHeroTitle][/UPPERCASE]</label>
+          <visible>$EXP[GamesHeroTitleL]</visible>
+        </control>
+        <control type="label">
+          <left>168</left>
+          <top>122</top>
+          <width>1180</width>
+          <height>70</height>
+          <font>display60</font>
+          <textcolor>text</textcolor>
+          <label>[UPPERCASE]$VAR[GamesHeroTitle][/UPPERCASE]</label>
+          <visible>$EXP[GamesHeroTitleM]</visible>
+        </control>
+        <control type="label">
+          <left>168</left>
+          <top>140</top>
+          <width>1180</width>
+          <height>52</height>
+          <font>display44</font>
+          <textcolor>text</textcolor>
+          <label>[UPPERCASE]$VAR[GamesHeroTitle][/UPPERCASE]</label>
+          <visible>$EXP[GamesHeroTitleS]</visible>
+        </control>
+        <control type="label">
+          <left>168</left>
+          <top>214</top>
+          <width>1180</width>
+          <height>34</height>
+          <aligny>center</aligny>
+          <font>mono24</font>
+          <textcolor>text</textcolor>
+          <label>$VAR[GamesHeroMeta]</label>
+        </control>
+        <control type="label">
+          <left>168</left>
+          <top>254</top>
+          <width>1180</width>
+          <height>28</height>
+          <aligny>center</aligny>
+          <font>mono19</font>
+          <textcolor>meta</textcolor>
+          <label>$VAR[GamesHeroLine]</label>
+        </control>
+        <control type="image">
+          <left>168</left>
+          <top>300</top>
+          <width>52</width>
+          <height>52</height>
+          <texture colordiffuse="panel">masks/circle.png</texture>
+        </control>
+        <control type="image">
+          <left>182</left>
+          <top>314</top>
+          <width>24</width>
+          <height>24</height>
+          <texture colordiffuse="text">$VAR[GamesHeroSavedIcon]</texture>
+        </control>
+        <control type="label">
+          <left>236</left>
+          <top>300</top>
+          <width>1100</width>
+          <height>52</height>
+          <aligny>center</aligny>
+          <font>label</font>
+          <textcolor>text</textcolor>
+          <label>$VAR[GamesHeroSaved]</label>
+        </control>
+        <control type="label">
+          <left>168</left>
+          <top>366</top>
+          <width>1180</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>hint</font>
+          <textcolor>meta</textcolor>
+          <label>$VAR[GamesHeroHint]</label>
+        </control>
+''')
+    for shape, width in GAME_SHAPES.items():
+        lines.append('''        <control type="image">
+          <left>{left}</left>
+          <top>120</top>
+          <width>{w}</width>
+          <height>300</height>
+          <texture diffuse="masks/game-{s}.png" background="true">$VAR[GamesHeroBox]</texture>
+          <aspectratio scalediffuse="false">scale</aspectratio>
+          <fadetime>200</fadetime>
+          <visible>$EXP[GamesHeroWide] + $EXP[GamesHeroShape{S}]</visible>
+        </control>
+'''.format(left=1824 - width, w=width, s=shape, S=shape.capitalize()))
+    lines.append('''      </control>
+
+      <include content="JuegosPills"><param name="top" value="404"/></include>
+
+      <!-- The rows: the row in focus under the hero, the next peeking in; the rows rise as the focus goes
+           down (one slide a row passed, all 240 ms in and out, so Up plays the same move back) -->
+      <control type="group">
+        <visible>$EXP[GamesListed]</visible>
+        {rise}
+{rows}      </control>
+
+      <!-- The view Kodi needs: one listed item, the page's own, out of sight. As it takes the focus (the
+           page opens, the rail's Right) it hands it to the first row with games: at once when that row holds
+           them, else Timers.xml's gamesfocus as soon as it can take it. Should no row ever load, any key
+           reaches the rail. -->
+      <control type="list" id="58">
+        <left>-2000</left>
+        <top>0</top>
+        <width>10</width>
+        <height>10</height>
+        <viewtype label="31030">list</viewtype>
+        <visible>String.IsEqual(Container.Property(kodyfin.page),games)</visible>
+        <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.going),games)">ClearProperty(kodyfin.rail.going,home)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,$INFO[Container.Property(kodyfin.firstrow)],videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gamesfocus,$INFO[Container.Property(kodyfin.firstrow)],videos)</onfocus>
+{view_focus}        <onup>9004</onup>
+        <ondown>9004</ondown>
+        <onleft>9004</onleft>
+        <onright>9004</onright>
+        <itemlayout width="10" height="10"/>
+        <focusedlayout width="10" height="10"/>
+      </control>
+    </control>
+  </include>
+'''.format(rise="\n        ".join(rise), rows="".join(rows), view_focus=view_focus))
+
+    # The cards
+    lines.append('''
+  <!-- A system row's card: the game's box in its system's shape (masks/game-*.png, at their size); with no box,
+       a plate in the page's own look with the system's mark, the game's name and the system's -->
+  <include name="GameBoxBody">
+    <param name="width"/>
+    <param name="inner"/>
+    <param name="shape"/>
+    <definition>
+      <control type="group">
+        <visible>String.IsEqual(ListItem.Property(boxless),true)</visible>
+        <control type="image">
+          <width>$PARAM[width]</width>
+          <height>300</height>
+          <texture border="14" colordiffuse="card">shapes/r12.png</texture>
+        </control>
+        <control type="image">
+          <left>18</left>
+          <top>18</top>
+          <width>40</width>
+          <height>40</height>
+          <texture colordiffuse="quiet">$INFO[ListItem.Property(mark)]</texture>
+        </control>
+        <control type="textbox">
+          <left>18</left>
+          <top>76</top>
+          <width>$PARAM[inner]</width>
+          <height>168</height>
+          <font>display22</font>
+          <textcolor>text</textcolor>
+          <label>[UPPERCASE]$INFO[ListItem.Label][/UPPERCASE]</label>
+        </control>
+        <control type="label">
+          <left>18</left>
+          <top>256</top>
+          <width>$PARAM[inner]</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>eyebrow</font>
+          <textcolor>quiet</textcolor>
+          <label>[UPPERCASE]$INFO[ListItem.Property(systemname)][/UPPERCASE]</label>
+        </control>
+      </control>
+      <control type="image">
+        <width>$PARAM[width]</width>
+        <height>300</height>
+        <texture diffuse="masks/game-$PARAM[shape].png" background="true">$INFO[ListItem.Art(box)]</texture>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+        <visible>!String.IsEqual(ListItem.Property(boxless),true)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Seguir jugando's and Favoritos' card (board 136): where the game was left (Kodi's picture of its save),
+       else a shot of it, its name over the picture's foot; with no picture, the plate with its system's mark
+       and its name. Under it, its system and when it was played. -->
+  <include name="GameWideBody">
+    <control type="group">
+      <visible>String.IsEqual(ListItem.Property(pictureless),true)</visible>
+      <control type="image">
+        <width>352</width>
+        <height>198</height>
+        <texture border="16" colordiffuse="card">shapes/r14.png</texture>
+      </control>
+      <control type="image">
+        <left>18</left>
+        <top>18</top>
+        <width>40</width>
+        <height>40</height>
+        <texture colordiffuse="quiet">$INFO[ListItem.Property(mark)]</texture>
+      </control>
+    </control>
+    <control type="group">
+      <visible>!String.IsEqual(ListItem.Property(pictureless),true)</visible>
+      <control type="image">
+        <width>352</width>
+        <height>198</height>
+        <texture diffuse="masks/card.png" background="true">$INFO[ListItem.Art(landscape)]</texture>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+      </control>
+      <control type="image">
+        <width>352</width>
+        <height>198</height>
+        <texture diffuse="masks/card.png">scrims/card-foot.png</texture>
+      </control>
+    </control>
+    <control type="label">
+      <left>18</left>
+      <top>148</top>
+      <width>316</width>
+      <height>36</height>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <font>display22</font>
+      <textcolor>white</textcolor>
+      <label>[UPPERCASE]$INFO[ListItem.Label][/UPPERCASE]</label>
+      <visible>!String.IsEqual(ListItem.Property(pictureless),true)</visible>
+    </control>
+    <control type="label">
+      <left>18</left>
+      <top>148</top>
+      <width>316</width>
+      <height>36</height>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <font>display22</font>
+      <textcolor>text</textcolor>
+      <label>[UPPERCASE]$INFO[ListItem.Label][/UPPERCASE]</label>
+      <visible>String.IsEqual(ListItem.Property(pictureless),true)</visible>
+    </control>
+    <control type="label">
+      <left>0</left>
+      <top>210</top>
+      <width>352</width>
+      <height>26</height>
+      <scroll>false</scroll>
+      <font>caption</font>
+      <textcolor>body</textcolor>
+      <label>$INFO[ListItem.Property(meta)]</label>
+    </control>
+  </include>
+  <include name="GameWideLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="376" height="250">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <include>GameWideBody</include>
+        </control>
+      </itemlayout>
+      <focusedlayout width="376" height="250">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="180,103"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>GameWideBody</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>360</width>
+            <height>206</height>
+            <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
+            <include>RingFade</include>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <!-- Mando (Custom_1136_Pad.xml): its buttons say what fits the state first (a pad connected: its button
+       setup; none: Android's pairing), and a step of the pairing: its number in a disc, its words beside -->
+  <variable name="PadFirstLabel">
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.pad))">$LOCALIZE[31885]</value>
+    <value>$LOCALIZE[31884]</value>
+  </variable>
+  <variable name="PadSecondLabel">
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.pad))">$LOCALIZE[31888]</value>
+    <value>$LOCALIZE[31885]</value>
+  </variable>
+  <include name="PadStep">
+    <param name="top"/>
+    <param name="number"/>
+    <param name="label"/>
+    <definition>
+      <control type="image">
+        <left>48</left>
+        <top>$PARAM[top]</top>
+        <width>44</width>
+        <height>44</height>
+        <texture colordiffuse="panel">masks/circle.png</texture>
+      </control>
+      <control type="label">
+        <left>48</left>
+        <top>$PARAM[top]</top>
+        <width>44</width>
+        <height>44</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>mono22</font>
+        <textcolor>text</textcolor>
+        <label>$NUMBER[$PARAM[number]]</label>
+      </control>
+      <control type="textbox">
+        <left>112</left>
+        <top>$PARAM[top]</top>
+        <width>740</width>
+        <height>80</height>
+        <font>body24</font>
+        <textcolor>body</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+
+</includes>
+''')
+    path = SKIN / "1080i" / "GamesIncludes.xml"
+    path.write_text("".join(lines), encoding="utf-8", newline="\n")
+    print("Juegos' page written to", path.relative_to(REPO))
+
+
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
                              "mylist", "sources", "settings", "skips", "setup", "rating", "discovery", "inicio", "ai",
@@ -3602,7 +4308,7 @@ def main():
          "discovery": build_discovery, "inicio": build_inicio, "ai": build_ai, "recap": build_recap,
          "notifications": build_notifications, "weather": build_weather, "themes": build_themes,
          "splash": build_splash, "light": build_light, "apps": build_apps,
-         "pagetextures": build_pagetextures}[step]()
+         "pagetextures": build_pagetextures, "games": build_games}[step]()
 
 
 if __name__ == "__main__":
