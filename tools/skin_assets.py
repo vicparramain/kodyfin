@@ -352,6 +352,9 @@ ACTION_ICONS = {
     "order": ([("line", [(4, 7), (13, 7)]), ("line", [(17, 7), (20, 7)]), ("line", [(4, 12), (7, 12)]),
                ("line", [(11, 12), (20, 12)]), ("line", [(4, 17), (15, 17)]), ("line", [(19, 17), (20, 17)])],
               1.8, []),
+    # Plan de maratón: Lucide's calendar-check, the series page's button and its menu's options
+    "plan": ([("line", [(8, 2), (8, 6)]), ("line", [(16, 2), (16, 6)]), ("rect", 3, 4, 18, 18, 2),
+              ("line", [(3, 10), (21, 10)]), ("line", [(9, 16), (11, 18), (15, 14)])], 1.8, []),
     # Mi lista (mockup 37): the heart empty while the title is not in it, full once it is
     "heart": (ICONS["heart"], 2, []),
     "heartfull": (ICONS["heart"], 2, [heart_outline()]),
@@ -544,7 +547,7 @@ def build_textures():
     # each icon gets its own 9-slice background with the icon inside the left border
     # (border="60,16,26,16": icon at 22, label after it, 26 px right padding). As tall as the
     # button, so the icon is never stretched. Colours are baked in: icon and fill differ.
-    for name in ("play", "restart", "trailer", "versions", "seen", "series", "more"):
+    for name in ("play", "restart", "trailer", "versions", "seen", "series", "more", "plan"):
         for focused in (True, False):
             save(page_button(ACTION_ICONS[name], focused), "buttons/{}-{}.png".format(name, PAGE_BUTTON_STATES[focused]))
 
@@ -2262,7 +2265,7 @@ MYLIST_GLOW = {"centre": (0.18 * 1920, 0.0), "share": 0.38, "color": (110, 128, 
 
 # A full row's round buttons (mockup 37): 64 px, the icon 26 px in the middle
 ROUND_BUTTON, ROUND_ICON = 64, 26
-PAGE_ICONS = ("play", "restart", "trailer", "versions", "seen", "series", "more", "heart", "heartfull")
+PAGE_ICONS = ("play", "restart", "trailer", "versions", "seen", "series", "more", "heart", "heartfull", "plan")
 
 
 def round_button(glyph_spec, focused, ink=None):
