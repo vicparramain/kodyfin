@@ -34,6 +34,8 @@ SIMULATED = ("inicionear", "iniciopreload", "inicioskin")
 CAROUSEL, APPS, CONTINUE, LIBRARIES = 5050, 5020, 5000, 5900
 # YouTube's row, under Seguir viendo: a file, but never asked on Inicio's load (INICIO_WAITS)
 YOUTUBE = 5010
+# En directo's, under YouTube's: a file too, waiting as it does, a step after it (skin_assets.py's first_reach)
+LIVE = 5030
 PATHS = {CAROUSEL: "$VAR[CarouselPath]", **{i: CONTROLS[i].findtext("content") for i in ORDER}}
 FRAME, SLOW, LOAD = 50, 500, 800  # ms: a frame, Kodi's reads of the timers, a row's plugin call
 
@@ -345,22 +347,22 @@ def test_inicio_opens_with_the_first_rows_and_the_rest_wait():
     inicio = Inicio()
     inicio.tick()
     assert inicio.loads == [CAROUSEL, APPS, CONTINUE, 5300, 5350, 5400, 5360]
-    assert all(not inicio.paths[list_id] for list_id in [YOUTUBE] + ORDER[7:])
+    assert all(not inicio.paths[list_id] for list_id in [YOUTUBE, LIVE] + ORDER[8:])
 
 
 def test_while_idle_the_rows_load_one_at_a_time_top_to_bottom_each_once():
     inicio = opened()
     inicio.wait(60)
     steps = inicio.preload_steps(since=0.1)
-    assert [list_id for list_id, _ in steps] == [YOUTUBE, 5500, 5100, 5200, 5370, 5600, 5700, 5380, 5800, 5900,
-                                                 6000, 6001, 6002, 6003]
+    assert [list_id for list_id, _ in steps] == [YOUTUBE, LIVE, 5500, 5100, 5200, 5370, 5600, 5700, 5380, 5800,
+                                                 5900, 6000, 6001, 6002, 6003]
     assert all(others == [] for _, others in steps)  # each row loads alone
     assert len(inicio.loads) == len(set(inicio.loads))
     # the libraries Bibliotecas lists, no more: the other library rows ask for nothing
     assert all(not inicio.paths[6000 + j] for j in range(4, 16))
     first, last = inicio.log[7][0], inicio.log[-1][0]
     assert first >= 2.0  # two seconds without a key before the first row
-    assert last - first < 14 * (LOAD / 1000 + 1.6)  # then a row whenever the last has loaded and a second passed
+    assert last - first < 15 * (LOAD / 1000 + 1.6)  # then a row whenever the last has loaded and a second passed
 
 
 def test_a_key_pauses_the_preload_and_it_goes_on_after():
@@ -397,18 +399,38 @@ def test_youtube_waits_for_the_focus_or_the_preload_and_hidden_asks_for_nothing(
     assert 5500 in hidden.loads
 
 
+def test_live_waits_a_row_after_youtube_and_hidden_asks_for_nothing():
+    inicio = opened()
+    inicio.wait(1, keys=True)
+    inicio.focus(1)  # Seguir viendo: YouTube's opens, not yet En directo's
+    assert sorted(inicio.jobs) == [YOUTUBE] and not inicio.paths[LIVE]
+    inicio.finish()
+    inicio.focus(2)  # YouTube's: the row under it opens, alone
+    assert sorted(inicio.jobs) == [LIVE]
+    assert "?row=live&v=" in inicio.paths[LIVE]
+    hidden = opened(hidden=("live",))
+    hidden.focus(1)
+    hidden.focus(2)
+    hidden.wait(60)
+    assert LIVE not in hidden.loads and not hidden.paths[LIVE]
+    assert 5500 in hidden.loads
+
+
 def test_the_focus_still_loads_the_rows_ahead_of_it_at_once():
     inicio = opened()
     inicio.wait(1, keys=True)  # Inicio's first second after the skin loaded (inicioskin): the first rows alone
     inicio.focus(1)  # Seguir viendo
     assert sorted(inicio.jobs) == [YOUTUBE]
     inicio.finish()
-    inicio.focus(2)
-    inicio.focus(3)  # Top 10, under the apps, Seguir viendo and YouTube
+    inicio.focus(2)  # YouTube's: En directo's under it
+    assert sorted(inicio.jobs) == [LIVE]
+    inicio.finish()
+    inicio.focus(3)
+    inicio.focus(4)  # Top 10, under the apps, Seguir viendo, YouTube and En directo
     assert sorted(inicio.jobs) == [5500]  # four rows ahead, as before
     inicio.finish()
-    inicio.focus(4)
     inicio.focus(5)
+    inicio.focus(6)
     assert sorted(inicio.jobs) == [5100, 5200]
 
 
@@ -416,7 +438,7 @@ def test_the_focus_still_loads_the_rows_ahead_of_it_at_once():
 def loaded_inicio():
     inicio = opened()
     inicio.wait(60)
-    assert all(inicio.paths[list_id] for list_id in ORDER[:20])
+    assert all(inicio.paths[list_id] for list_id in ORDER[:21])
     inicio.loads.clear()
     inicio.log.clear()
     return inicio
@@ -429,18 +451,19 @@ def test_after_a_reload_of_every_row_only_those_near_the_focus_load_at_once(load
     inicio.tick()
     assert inicio.loads == [CAROUSEL]  # the carousel's picks at once; the rows wait, showing what they had
     inicio.wait(2.5, keys=True)
-    # near the focus: a row each half second (YouTube's has nothing that reloads it)
-    assert rows_only(inicio.loads) == [5300, 5350, 5400]
+    # near the focus: a row each half second (YouTube's and En directo's have nothing that reloads them)
+    assert rows_only(inicio.loads) == [5300, 5350]
     assert inicio.items[5800] == 5 and "w=1733000000" not in inicio.paths[5800]
     before = inicio.now / 1000
     inicio.wait(60)
     steps = inicio.preload_steps(since=before)
-    # the first themed row, past YouTube's, is no longer near Seguir viendo: the preload's first
-    assert [list_id for list_id, _ in steps] == [5360, 5500, 5100, 5200, 5370, 5700, 5380, 5800, 6000, 6001, 6002,
-                                                 6003]
+    # Porque viste and the first themed row, past YouTube's and En directo's, are no longer near Seguir viendo:
+    # the preload's first
+    assert [list_id for list_id, _ in steps] == [5400, 5360, 5500, 5100, 5200, 5370, 5700, 5380, 5800, 6000, 6001,
+                                                 6002, 6003]
     assert all(others == [] for _, others in steps)
     assert len(inicio.loads) == len(set(inicio.loads))  # each once, Explorar por género and Bibliotecas not at all
-    assert all("w=1733000000" in inicio.paths[list_id] for list_id in ORDER[3:20] if list_id not in (5600, 5900))
+    assert all("w=1733000000" in inicio.paths[list_id] for list_id in ORDER[4:21] if list_id not in (5600, 5900))
 
 
 def test_a_title_watched_reloads_a_far_row_only_when_idle_and_a_near_one_at_once(loaded_inicio):
@@ -472,15 +495,18 @@ def test_a_row_reached_after_a_reload_loads_once_with_the_new_values():
     inicio.wait(3, keys=True)
     inicio.finish()
     inicio.loads.clear()
-    inicio.focus(2)  # YouTube's
-    inicio.focus(3)  # Top 10: opens Recomendado para ti (row 7) as the focus comes near
+    inicio.focus(2)  # YouTube's: En directo's opens
+    inicio.focus(3)  # En directo's
+    inicio.focus(4)  # Top 10: opens Recomendado para ti (row 8) as the focus comes near
     inicio.wait(2, keys=True)
-    assert inicio.loads == [5360, 5500]  # the first themed row, near from YouTube's, and Recomendado: once each
-    assert "w=1733000000&" in inicio.paths[5500] and "w=1733000000&" in inicio.paths[5360]
+    # En directo's as it opened, then Porque viste and the first themed row, near from the rows above Top 10, and
+    # Recomendado: once each
+    assert inicio.loads == [LIVE, 5400, 5360, 5500]
+    assert all("w=1733000000&" in inicio.paths[list_id] for list_id in (5400, 5360, 5500))
 
 
 def test_down_over_rows_with_nothing_still_loads_the_rows_after_them_after_a_reload():
-    """Rows 7 to 10 came back empty and fold; Down from row 6 passes over them, each passed row's own
+    """Rows 8 to 11 came back empty and fold; Down from row 7 passes over them, each passed row's own
     Down pushing kodyfin.home.reach further and taking the values of the row it opens: those rows
     load at once and once, though a reload came before any of them had loaded."""
     inicio = opened()
@@ -488,12 +514,13 @@ def test_down_over_rows_with_nothing_still_loads_the_rows_after_them_after_a_rel
     inicio.props["kodyfin.watched"] = "1733000000"
     inicio.wait(3, keys=True)
     inicio.counts.update({list_id: 0 for list_id in (5500, 5100, 5200, 5370)})
-    for k in range(2, 7):
+    for k in range(2, 8):
         inicio.focus(k)
         inicio.finish()
+    inicio.finish()  # a row near from the last focus takes the new values in its turn
     inicio.loads.clear()
-    inicio.down_over(range(6, 11))
-    assert sorted(inicio.jobs) == [5380, 5600, 5700, 5800, 5900]  # rows 11 to 15
+    inicio.down_over(range(7, 12))
+    assert sorted(inicio.jobs) == [5380, 5600, 5700, 5800, 5900]  # rows 12 to 16
     inicio.wait(3, keys=True)
     assert sorted(inicio.loads) == [5380, 5600, 5700, 5800, 5900]  # once each: nothing left to copy
     assert "w=1733000000&" in inicio.paths[5800]
@@ -529,8 +556,8 @@ def test_after_a_skin_reload_only_the_first_rows_ask_then_the_rest_one_at_a_time
     assert not reloaded.props.get("kodyfin.home.reach")
     reloaded.wait(60)
     steps = reloaded.preload_steps(since=0.1)
-    assert [list_id for list_id, _ in steps] == [YOUTUBE, 5500, 5100, 5200, 5370, 5600, 5700, 5380, 5800, 5900,
-                                                 6000, 6001, 6002, 6003]
+    assert [list_id for list_id, _ in steps] == [YOUTUBE, LIVE, 5500, 5100, 5200, 5370, 5600, 5700, 5380, 5800,
+                                                 5900, 6000, 6001, 6002, 6003]
     assert all(others == [] for _, others in steps)
 
 

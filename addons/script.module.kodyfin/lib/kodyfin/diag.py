@@ -2,7 +2,7 @@
 
 Pure: no Kodi. service.kodyfin's hidden setting diag_quiet names the background work it holds while
 the diagnosis measures Inicio (the daily work, Trakt, where to watch, the apps' looks, the start-up
-picture's watch, the weather, Juegos' intake), and the service names its threads in its log when the
+picture's watch, the weather, Juegos' intake, En directo's guide), and the service names its threads in its log when the
 diagnosis asks (NotifyAll(service.kodyfin,diag.threads)), so the tool can tell Kodi's threads apart:
 Python 3.14 names a thread after threading's name, Kodi 22 RC2 leaves its own threads unnamed on
 Android, and a thread that touches Java takes the JVM's "Thread-N".
@@ -12,7 +12,7 @@ Off by default: with the setting empty (or "off") the service runs as always.
 
 SETTING = "diag_quiet"
 # What diag_quiet can hold, by name; "all" holds every one
-PARTS = ("daily", "trakt", "where", "apps", "splash", "weather", "games", "prefetch")
+PARTS = ("daily", "trakt", "where", "apps", "splash", "weather", "games", "prefetch", "live")
 ALL = "all"
 # Values that hold nothing: the dev bridge cannot pass an empty argument, so the tool sends "off"
 OFF = ("", "off", "none", "no", "false", "0")
