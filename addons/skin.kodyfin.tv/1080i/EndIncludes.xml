@@ -457,14 +457,16 @@
        takes back the rating given) and goes back to Valorar; Back, Up and Down go back as it was
        (through the relay 8690, as a Back running a built-in would leave the page too). Param base:
        the ids' start (860 on the movie page, 870 on the series page: the group 8600, its three 8601
-       to 8603); top: the row's; line: its line's. -->
+       to 8603); top: the row's; line: its line's. From the page's left edge, 168 beside the rail, as
+       the row they stand in for and the text above: at 96, the top bar's edge, they sat 72 px left of
+       the page, against the rail (the user's photo, 2 December 2026). -->
   <include name="RateTray">
     <param name="base"/>
     <param name="top"/>
     <param name="line"/>
     <definition>
       <control type="group" id="$PARAM[base]0">
-        <left>96</left>
+        <left>168</left>
         <top>$PARAM[top]</top>
         <visible allowhiddenfocus="true">ControlGroup($PARAM[base]0).HasFocus</visible>
         <!-- In and out with the row's own fade (MyVideoNav.xml), so the two cross: gone at once, the
@@ -487,7 +489,7 @@
       </control>
       <!-- The row's line: the focused one's name, and its note -->
       <control type="grouplist">
-        <left>96</left>
+        <left>168</left>
         <top>$PARAM[line]</top>
         <width>1700</width>
         <height>28</height>
