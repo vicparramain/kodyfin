@@ -34,6 +34,7 @@
        (kodyfin.keyboard.ai), or what came of the listening (kodyfin.keyboard.heard, searchwindow.py) -->
   <variable name="KeyboardVoiceHint">
     <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.keyboard.heard))">$LOCALIZE[31781]</value>
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.keyboard.scene))">$LOCALIZE[31554]</value>
     <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.keyboard.ai))">$LOCALIZE[31785]</value>
     <value>$LOCALIZE[31166]</value>
   </variable>

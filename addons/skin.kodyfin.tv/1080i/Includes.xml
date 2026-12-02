@@ -30,6 +30,8 @@
   <include file="CarouselIncludes.xml"/>
   <!-- Ponme al día and ¿Qué me he perdido? (mockups 115 to 118) -->
   <include file="RecapIncludes.xml"/>
+  <!-- ¿Quién es este? and Buscar una escena: the paused player's top row and its panels -->
+  <include file="XrayIncludes.xml"/>
   <!-- Kodi's start-up picture handing over to Inicio (mockups 133 to 135) -->
   <include file="StartupIncludes.xml"/>
   <!-- Inicio's Aplicaciones: the apps' tiles under the carousel (boards L21 to L28) -->
