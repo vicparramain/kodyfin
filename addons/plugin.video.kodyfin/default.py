@@ -47,6 +47,12 @@ elif QUERY.startswith("?page=games") or QUERY.startswith("?action=playgame"):
     from resources.lib import gamespage
 
     gamespage.run(sys.argv)
+elif QUERY.startswith("?page=live") or QUERY.startswith("?action=playlive") or QUERY.startswith("?row=live"):
+    # En directo: Pluto TV's and Samsung TV Plus' channels, Inicio's row and the player's strip, without the
+    # router (resources/lib/livepage.py, kodyfin.livetv)
+    from resources.lib import livepage
+
+    livepage.run(sys.argv)
 elif QUERY.startswith("?row=apps"):
     # Inicio's Aplicaciones, on every Inicio: without the router's imports (resources/lib/appsrow.py)
     from resources.lib import appsrow

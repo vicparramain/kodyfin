@@ -349,6 +349,38 @@
           <visible>false</visible>
           <control type="toggle"/>
         </setting>
+        <!-- En directo (Inicio's row, kodyfin.livetv): the channels watched last and what is on them -->
+        <setting id="row_live" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <!-- Ajustes › En directo: each service's switch, and the categories left out (their ids joined by
+             commas, kodyfin.livetv.CATEGORIES) -->
+        <setting id="live_pluto" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="live_samsung" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="live_hidden" type="string" label="30260" help="">
+          <level>0</level>
+          <default></default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <visible>false</visible>
+          <control type="edit" format="string">
+            <heading>30260</heading>
+          </control>
+        </setting>
       </group>
     </category>
   </section>
