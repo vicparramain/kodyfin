@@ -68,10 +68,6 @@ else:
     # (resources/lib/fastpage.py, kodyfin.pagecache); anything else, or one no longer good, goes on
     from resources.lib import fastpage
 
-    if QUERY.startswith("?action=prefetch"):
-        # A page made before its OK (kodyfin.prefetch): marked as being made before the router loads, so
-        # an opening meanwhile waits for it rather than asking the server the same
-        fastpage.mark_prefetch(QUERY)
     if not fastpage.attempt(sys.argv):
         from resources.lib import router
 

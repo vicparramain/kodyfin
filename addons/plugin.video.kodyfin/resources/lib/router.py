@@ -3461,8 +3461,10 @@ def prefetch_page(params):
     is on show, whose own calls make them then."""
     global BEGUN, LISTING
     from kodyfin import prefetch
-    if params.get("page") == "mylist":
+    if params.get("page") == "mylist" or params.get("place") == "mylist":
         return prefetch_mylist(params)
+    if params.get("place") in prefetch.PLACE_PAGES:
+        return prefetch_place(params)
     item_id, kind = params.get("id", ""), params.get("kind", "movie")
     began = time.perf_counter()
     kept, now_stamp = fastpage.folder(), fastpage.stamp()
@@ -3486,7 +3488,9 @@ def prefetch_page(params):
 
     made, skipped = [], []
     page_query = prefetch.page_queries(item_id, kind)[0]
-    pagecache.making(kept, item_id)  # default.py wrote it already; an opening meanwhile waits for it
+    # Marked once the router is loaded: an opening waits only for a prefetch already making its page, never for
+    # one still importing (the first call after an update compiles them: 7 s on the PC)
+    pagecache.making(kept, item_id)
     try:
         inner, page, good = entry_of(page_query)
         season = (page or {}).get("properties", {}).get("kodyfin.season") if good else None
@@ -3520,6 +3524,33 @@ def prefetch_page(params):
     log("prefetch {} made {} in {:.0f} ms{}".format(kind, ", ".join(made) or "nothing (kept already)",
                                                    (time.perf_counter() - began) * 1000,
                                                    "; " + ", ".join(skipped) if skipped else ""), xbmc.LOGDEBUG)
+
+
+def prefetch_place(params):
+    """A rail place's grid made ahead as the focus comes to its icon (kodyfin.prefetch.PLACE_PAGES): the
+    grid works out its titles and fetches its posters, which it keeps for its opening (kodyfin.grid), only
+    while the focus is on the icon or the grid opens; an opening meanwhile waits for it."""
+    global BEGUN, LISTING
+    from kodyfin import prefetch
+    place = params.get("place")
+    control, query = prefetch.PLACE_PAGES[place]
+    marker = prefetch.place_marker(place)
+    kept = fastpage.folder()
+    began = time.perf_counter()
+    if not prefetch.still_wanted(marker, params.get("control", control), "",
+                                 xbmc.getInfoLabel("System.CurrentControlId"), "",
+                                 xbmc.getInfoLabel("Container.FolderPath")):
+        return
+    pagecache.making(kept, marker)
+    listed = []
+    try:
+        inner = pagecache.parse(query)
+        BEGUN, LISTING = time.time(), fastpage.Listing(-1)
+        listed, _ = build(inner, -1)
+    finally:
+        pagecache.made(kept, marker)
+    log("prefetch {} listed {} in {:.0f} ms".format(place, len(listed), (time.perf_counter() - began) * 1000),
+        xbmc.LOGDEBUG)
 
 
 def prefetch_mylist(params):
