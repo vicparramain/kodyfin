@@ -144,6 +144,19 @@ def remove(addon_id, name):
     return f"removed {addon_id} {name}"
 
 
+def remove_saves(folder):
+    """One game's saves (special://profile/games/<folder>/: Kodi's savestates and the core's memory),
+    removed by Kodi, which owns them: on the TV, adb may not delete there. Only a plain folder name there."""
+    import shutil
+    if not folder or folder != os.path.basename(folder) or folder.startswith("."):
+        raise ValueError(f"refusing {folder!r}: a plain folder name only")
+    path = os.path.join(xbmcvfs.translatePath("special://profile/games/"), folder)
+    if os.path.islink(path) or not os.path.isdir(path):
+        return f"none {folder}"
+    shutil.rmtree(path)
+    return f"removed saves {folder}"
+
+
 # Settings whose values must not travel as arguments: Kodi logs a script's arguments at debug
 # level (CPythonInvoker "adding args"), so the computer stages them in a one-shot JSON file
 # ({key: value}), on the PC in Kodi's temp folder, on the TV in shared storage. The OpenSubtitles.com
@@ -233,6 +246,8 @@ def run(command, rest):
         return get_setting(*rest)
     if command == "remove" and len(rest) == 2:
         return remove(*rest)
+    if command == "remove-saves" and len(rest) == 1:
+        return remove_saves(rest[0])
     if command == "secret-settings" and len(rest) == 1:
         return secret_settings(rest[0])
     if command == "subtitle-file" and len(rest) == 1:
