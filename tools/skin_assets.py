@@ -156,6 +156,22 @@ def soft_disc(box, diameter, soft, gamma, ss=32):
     return masks[0], masks[1].crop((box // 2, 0, box // 2 + 1, box))
 
 
+def calendar_shapes():
+    """Kodyfin Wrapped's calendar (Custom_1137_Wrapped.xml), with the carousel dots' soft edge: a day's circle,
+    43.5 px in a 48 px box (the streak's first and last days); the streak's band, one pill as tall, its two halves
+    with a column between (9-slice 24,0,24,0, so a week row's run of days is one shape); and the 6 px dot under a
+    day watched outside the streak."""
+    day, column = soft_disc(48, 43.5, 0.32, 0.75)
+    save(white(day), "shapes/day.png")
+    band = Image.new("L", (49, 48), 0)
+    band.paste(day.crop((0, 0, 24, 48)), (0, 0))
+    band.paste(column, (24, 0))
+    band.paste(day.crop((24, 0, 48, 48)), (25, 0))
+    save(white(band), "shapes/day-band.png")
+    dot, _ = soft_disc(8, 6, 0.32, 0.75)
+    save(white(dot), "shapes/day-dot.png")
+
+
 def save(image, relative):
     path = MEDIA / relative
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -464,6 +480,7 @@ def build_textures():
     save(white(dot.crop((0, 0, 5, 10))), "shapes/dot-left.png")
     save(white(dot.crop((5, 0, 10, 10))), "shapes/dot-right.png")
     save(white(middle), "shapes/pill-middle.png")
+    calendar_shapes()
 
     # 9-slice fills, coloured in the skin with colordiffuse. Border = radius + 2.
     for r in (5, 6, 12, 14, 20, 28, 32):
