@@ -358,6 +358,10 @@ def test_the_copies_of_a_library_or_of_a_genre_for_the_grids(server, path):
         assert [row[0] for row in index.grid_copies("Series", every=True)] == ["show"]
         assert sorted((title.id, title.is4k) for title in grid.titles(every, hidden={"estrenos"})) == [
             ("other", False), ("solo", False), ("uhd", True)]
+        # Ajustes takes Películas 4K out of Películas (grid_left_out, joined to the hidden): its film still
+        # shows, once, from the other library's copy; switched back on, from the 4K one again
+        assert sorted((title.id, title.is4k) for title in grid.titles(every, hidden={"estrenos", "k4"})) == [
+            ("hd", False), ("other", False), ("solo", False)]
         assert index.raw_genres("Movie") == {"Acción", "Aventura", "Action & Adventure", "Comedia"}
         assert index.raw_genres("Series") == {"Acción"}
         found = grid.titles(action, hidden={"estrenos"}, genre="Acción")
