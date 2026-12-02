@@ -838,21 +838,26 @@ def upcoming_texts():
     return words
 
 
-def upcoming_entries(api):
-    """Próximamente's cards as the service made them (kodyfin.upcoming), from today on, less those of a
-    service switched off since or put aside since: with no request."""
-    from kodyfin import dismissed, providers, stamps, upcoming
-    made = upcoming.read(UPCOMING, stamps.fingerprint(api))
+def upcoming_entries(api, made=None):
+    """Próximamente's cards as the service made them (kodyfin.upcoming; made: as read already), from today
+    on, less those of a service switched off since or put aside since: with no request."""
+    from kodyfin import stamps, upcoming
+    made = upcoming.read(UPCOMING, stamps.fingerprint(api)) if made is None else made
     if not made.get("titles"):
         return []
+    from kodyfin import dismissed, providers
     return upcoming.kept(made, datetime.date.today(), providers.parse_choices(ADDON.getSetting("services")),
                          ADDON.getSettingBool("rent_buy"), upcoming.not_for_me(dismissed.load(DISMISSED)))
 
 
 def upcoming_today(api, named):
-    """Today's cards of Próximamente no notice named yet: [(notice key, title, kind)]."""
-    from kodyfin import upcoming
-    return upcoming.due(upcoming_entries(api), datetime.date.today(), named)
+    """Today's cards of Próximamente no notice named yet: [(notice key, title, kind)]. Seguir viendo asks on
+    every listing: the file alone unless something comes today."""
+    from kodyfin import stamps, upcoming
+    made, today = upcoming.read(UPCOMING, stamps.fingerprint(api)), datetime.date.today()
+    if not upcoming.due(made.get("titles") or [], today, named):
+        return []
+    return upcoming.due(upcoming_entries(api, made), today, named)
 
 
 def upcoming_row(api):
