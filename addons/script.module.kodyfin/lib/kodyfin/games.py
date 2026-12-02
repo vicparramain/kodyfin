@@ -632,6 +632,12 @@ def zip_game(path):
         return None
     games = [(name, size) for name, size in members
              if not name.lower().endswith(NOT_GAMES) or extension(name) == ".p8.png"]
+    # Its makers' files beside the game (a group's art under an extension of its own, 'eAt.RiZe', next to the
+    # .nfo and file_id.diz) count for nothing when one file alone has an extension a system takes
+    known = [(name, size) for name, size in games
+             if extension(name) in UNIQUE or extension(name) in SNIFFED or extension(name) == ".p8.png"]
+    if len(known) == 1:
+        games = known
     if len(games) != 1:
         return None
     name = games[0][0]
