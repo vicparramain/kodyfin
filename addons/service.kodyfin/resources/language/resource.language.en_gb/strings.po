@@ -804,3 +804,24 @@ msgstr ""
 msgctxt "#32669"
 msgid "at the end"
 msgstr ""
+
+# ¿Quién es este? and Buscar una escena (resources/lib/xrayscenes.py)
+msgctxt "#32820"
+msgid "Nobody is named in the last minutes."
+msgstr ""
+
+msgctxt "#32821"
+msgid "It isn't in the subtitles."
+msgstr ""
+
+msgctxt "#32822"
+msgid "That line isn't in the subtitles. To look for what happens, add a Gemini key in Ajustes › Cuentas."
+msgstr ""
+
+msgctxt "#32823"
+msgid "later on"
+msgstr ""
+
+msgctxt "#32824"
+msgid "Asking Gemini…"
+msgstr ""

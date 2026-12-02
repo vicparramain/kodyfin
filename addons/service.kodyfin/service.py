@@ -134,7 +134,7 @@ import xbmcvfs
 
 from kodyfin import diag, filler, freshstart, jellyfin, segmentsources, serverindex, splash
 from resources.lib import (aipass, gamesservice, homeapps, marksservice, prefetcher, railwatch, recaps, traktservice,
-                           weatherservice)
+                           weatherservice, xrayscenes)
 from resources.lib import sendgamesservice
 from resources.lib.nolock import HOME, each, holds
 from resources.lib.nowplaying import NowPlaying
@@ -1229,6 +1229,7 @@ def main():
     player.now = now
     now.clear()  # what a previous run published, after an update or a crash
     recapper = recaps.Recaps(plugin_client)
+    recapper.lookups = xrayscenes.XrayScenes(recapper)  # ¿Quién es este? and Buscar una escena, on a press only
     recapper.clear()
     # The weather beside the clock: what it keeps shows at once, and it asks by the daily work's rules
     weather = weatherservice.Weather(quiet_for=QUIET_FOR, busy=BUSY, gap=INDEX_GAP,
