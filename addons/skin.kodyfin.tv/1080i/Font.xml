@@ -81,6 +81,8 @@
     <font><name>ajtitle</name><filename>Inter-SemiBold.ttf</filename><size>38</size></font>
     <font><name>ajrow</name><filename>Inter-SemiBold.ttf</filename><size>28</size></font>
     <font><name>ajsection</name><filename>Inter-Medium.ttf</filename><size>28</size></font>
+    <!-- The rail's names while it has the focus (RailName in Includes.xml): Kodi shares the font with ajsection -->
+    <font><name>railname</name><filename>Inter-Medium.ttf</filename><size>28</size></font>
     <font><name>ajhelp</name><filename>Inter-Regular.ttf</filename><size>22</size></font>
     <font><name>ajhelpwrap</name><filename>Inter-Regular.ttf</filename><size>22</size><linespacing>1.12</linespacing></font>
     <font><name>ajbody</name><filename>Inter-Regular.ttf</filename><size>26</size><linespacing>1.24</linespacing></font>
