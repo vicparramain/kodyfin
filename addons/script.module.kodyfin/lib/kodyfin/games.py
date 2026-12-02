@@ -12,6 +12,7 @@ import gzip
 import io
 import os
 import re
+import shutil
 import struct
 import time
 import unicodedata
@@ -658,18 +659,75 @@ def zip_game(path):
 Found = namedtuple("Found", "key member arcade")
 
 
+# ----- what comes with a game and serves nothing --------------------------------------------------------
+
+# Its makers' files (a release's notes, a group's sign): deleted when they arrive loose in Juegos' inboxes
+# with the games, never in a system's folder nor in Download
+MAKERS = (".nfo", ".diz", ".url", ".sfv", ".md5", ".sha1", ".htm", ".html")
+KEEP_IN_ZIP = (".srm", ".sav", ".state")  # a save a zip carries keeps the whole zip as it came
+
+
+def is_makers_file(name):
+    return name.lower().endswith(MAKERS)
+
+
+def zip_extras(path):
+    """What a zip of one console game carries besides it and serves nothing (an .nfo, a file_id.diz, a
+    readme, a group's art under an extension of its own), or [] when there is nothing, when it is an arcade
+    set (its files are its chips) or when it holds a save."""
+    members = _zip_members(path)
+    if not members:
+        return []
+    arcade = arcade_sets().get(stem_of(os.path.basename(path)).lower())
+    if arcade and looks_like_chips(members):
+        return []
+    found = zip_game(path)
+    if not found:
+        return []
+    extras = [name for name, _ in members if name != found[0]]
+    if any(name.lower().endswith(KEEP_IN_ZIP) for name in extras):
+        return []
+    return extras
+
+
+def strip_zip(path):
+    """Write a zip of one console game again with the game alone (zip_extras gone), through a temporary
+    file beside it: how many files went (0 when there was nothing to take or it could not be done)."""
+    extras = zip_extras(path)
+    if not extras:
+        return 0
+    member = zip_game(path)[0]
+    temporary = path + ".tmp"
+    try:
+        with zipfile.ZipFile(path) as source, zipfile.ZipFile(temporary, "w") as target:
+            info = source.getinfo(member)
+            kept = zipfile.ZipInfo(info.filename, info.date_time)
+            kept.compress_type = zipfile.ZIP_DEFLATED
+            with source.open(info) as data, target.open(kept, "w", force_zip64=info.file_size > 0x7FFFFFFF) as out:
+                shutil.copyfileobj(data, out, 1 << 20)
+        os.replace(temporary, path)
+        return len(extras)
+    except (OSError, zipfile.BadZipFile, ValueError, RuntimeError, EOFError):
+        try:
+            os.remove(temporary)
+        except OSError:
+            pass
+        return 0
+
+
 def identify(path, name=None):
     """What a file in an inbox is: Found(system key, a zip's game inside it or None, the arcade set or
     None), or None when nothing says which system with certainty."""
     name = name or os.path.basename(path)
     ext = extension(name)
     if ext == ".zip":
-        inside = zip_game(path)
-        if inside:
-            return Found(inside[1], inside[0], None)
+        # An arcade set first, by its name and its chips: one of its chips is never taken for a console's game
         arcade = arcade_sets().get(stem_of(name).lower())
         if arcade and looks_like_chips(_zip_members(path)):
             return Found("arcade", None, arcade)
+        inside = zip_game(path)
+        if inside:
+            return Found(inside[1], inside[0], None)
         return None
     if ext == ".7z":
         arcade = arcade_sets().get(stem_of(name).lower())

@@ -276,6 +276,26 @@ def test_a_zip_of_one_game_is_that_game_s_and_an_arcade_set_is_known_by_its_name
     assert games.identify(str(write(tmp_path / "Rally (Europe).md", cartridge(0x100, b"SEGA MEGA DRIVE")))).key == "md"
 
 
+def test_what_comes_with_a_game_goes_and_an_arcade_set_or_a_save_stays(tmp_path):
+    import zipfile
+    rom = bytes(range(256)) * 64
+    leaf = zipped(tmp_path / "Leaf (Europe).zip", {"rs-leaf.gba": rom, "eAt.RiZe": b"art", "rs-leaf.nfo": b"x",
+                                                    "file_id.diz": b"x", "readme.txt": b"x"})
+    assert sorted(games.zip_extras(str(leaf))) == ["eAt.RiZe", "file_id.diz", "readme.txt", "rs-leaf.nfo"]
+    assert games.strip_zip(str(leaf)) == 4
+    with zipfile.ZipFile(leaf) as packed:
+        assert packed.namelist() == ["rs-leaf.gba"] and packed.read("rs-leaf.gba") == rom
+    assert games.strip_zip(str(leaf)) == 0 and games.identify(str(leaf)).key == "gba"
+    # An arcade set's files are its chips, and a zip that carries a save keeps it whole
+    arcade = zipped(tmp_path / "gridlee.zip", {"chip1.bin": bytes(16), "chip2.bin": bytes(16), "x.nfo": b"x"})
+    assert games.zip_extras(str(arcade)) == [] and games.strip_zip(str(arcade)) == 0
+    saved = zipped(tmp_path / "Tiny Tank (World).zip", {"Tiny Tank (World).nes": b"NES" + bytes(32),
+                                                         "Tiny Tank (World).sav": b"s", "x.nfo": b"x"})
+    assert games.zip_extras(str(saved)) == []
+    assert games.is_makers_file("file_id.DIZ") and games.is_makers_file("rs-leaf.nfo")
+    assert not games.is_makers_file("Leaf.sav") and not games.is_makers_file("game.gba")
+
+
 # ----- the library ------------------------------------------------------------------------------------------------------------
 
 def test_the_library_lists_one_entry_per_game_and_hides_what_cannot_play(tmp_path):
