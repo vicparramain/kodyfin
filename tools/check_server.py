@@ -31,10 +31,6 @@ Usage: python tools/check_server.py [--openapi local_copy.json] [--tmdb-openapi 
    each for a public place (Madrid); and GeoJS, which publishes no document, by one live call whose
    fields are checked and never printed: its answer is this computer's place.
 
-8. En directo (kodyfin.livetv): Pluto TV's boot, channels, categories and timelines, and Samsung TV Plus's
-   channels and guide for Spain (i.mjh.nz), each by one live call whose fields are checked (neither publishes
-   an API document), and a stream of each opened as Kodi would: HLS with no DRM. Counts only.
-
 Read-only: it only sends GET requests, but for --trakt-live's device code, which changes nothing.
 Secrets are never printed, nor request URLs, nor the place GeoJS gives.
 """
@@ -42,7 +38,6 @@ Secrets are never printed, nor request URLs, nor the place GeoJS gives.
 import argparse
 import json
 import sys
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -882,75 +877,6 @@ def check_anime_list():
     return 1 if missing or not rows else 0
 
 
-def check_live():
-    """En directo (kodyfin.livetv). Neither Pluto TV nor Samsung TV Plus publishes an API document, so each
-    route is probed live, read-only and anonymous (Pluto's session is a new device's, never kept), and only
-    counts and verdicts are printed: never an address (Pluto's carry the session's token), nor what boot says
-    of the network's place. Each answer's fields that livetv reads are checked, and one stream of each
-    service is opened as Kodi would: an HLS playlist whose keys are plain AES-128 or none (no DRM)."""
-    import uuid
-    from kodyfin import livetv
-    problems, now = 0, time.time()
-
-    def verdict(good, text):
-        nonlocal problems
-        problems += 0 if good else 1
-        print(f"  {'ok' if good else 'WARN':7} {text}")
-
-    def playlist_ok(url, headers=None):
-        """A master playlist and its first variant: HLS, no SAMPLE-AES nor a DRM system's key."""
-        master = livetv.http_get(url, headers).decode("utf-8", "replace")
-        variants = [line for line in master.splitlines() if line and not line.startswith("#")]
-        if not master.startswith("#EXTM3U") or not variants:
-            return False
-        media = livetv.http_get(urllib.parse.urljoin(url, variants[0]), headers).decode("utf-8", "replace")
-        keys = [line for line in (master + "\n" + media).splitlines() if line.startswith(("#EXT-X-KEY", "#EXT-X-SESSION-KEY"))]
-        return media.startswith("#EXTM3U") and all("METHOD=AES-128" in key or "METHOD=NONE" in key for key in keys)
-
-    try:
-        boot = livetv.get_json(livetv.http_get, livetv.PLUTO_BOOT + "?" + urllib.parse.urlencode(
-            livetv.pluto_boot_params(uuid.uuid4().hex, now)))
-        verdict(all(field in boot for field in ("sessionToken", "servers", "refreshInSec"))
-                and "channels" in boot["servers"], "Pluto TV's boot: sessionToken, servers.channels, refreshInSec")
-        session = livetv.pluto_session(boot, now)
-        auth = {"Authorization": "Bearer " + session["token"]}
-        channels = livetv.get_json(livetv.http_get, session["channels"] + livetv.PLUTO_CHANNELS +
-                                   "?channelIds=&offset=0&limit=1000&sort=number%3Aasc", auth)
-        categories = livetv.get_json(livetv.http_get, session["channels"] + livetv.PLUTO_CATEGORIES, auth)
-        listed = livetv.pluto_channels(channels, categories)
-        sample = (channels.get("data") or [{}])[0]
-        verdict(bool(listed) and all(field in sample for field in ("id", "name", "number", "images", "isStitched")),
-                f"Pluto TV's channels: {len(listed)} here, {sum(1 for c in listed if c['category'] != 'other')} "
-                "in a category of Kodyfin's")
-        query = urllib.parse.urlencode({"start": time.strftime("%Y-%m-%dT%H:00:00.000Z", time.gmtime(now)),
-                                        "channelIds": ",".join(c["id"] for c in listed[:5]), "duration": 120})
-        timelines = livetv.get_json(livetv.http_get, session["channels"] + livetv.PLUTO_TIMELINES + "?" + query, auth)
-        programmes = livetv.pluto_programmes(timelines)
-        verdict(sum(len(found) for found in programmes.values()) > 0,
-                f"Pluto TV's timelines: {sum(len(found) for found in programmes.values())} programmes for 5 channels, "
-                f"{sum(1 for found in programmes.values() for entry in found if entry[5])} with a picture")
-        verdict(playlist_ok(livetv.pluto_stream(listed[0]["id"], session)), "Pluto TV's stream: HLS, no DRM")
-    except (livetv.LiveError, KeyError, IndexError, ValueError) as error:
-        verdict(False, f"Pluto TV: {error}")
-    try:
-        data = livetv.get_json(livetv.http_get, livetv.SAMSUNG_CHANNELS)
-        region = ((data.get("regions") or {}).get(livetv.REGION) or {}).get("channels") or {}
-        listed, _ = livetv.samsung_channels(data)
-        verdict(bool(listed) and "slug" in data, f"Samsung TV Plus's channels for Spain: {len(region)}, "
-                f"{len(region) - len(listed)} with DRM left out")
-        guide = livetv.samsung_guide(livetv.gunzip(livetv.http_get(livetv.SAMSUNG_GUIDE.format(region=livetv.REGION))))
-        keys = {channel["key"] for channel in listed}
-        verdict(any(key in keys for key in guide), f"Samsung TV Plus's guide for Spain: "
-                f"{sum(len(found) for key, found in guide.items() if key in keys)} programmes")
-        channel = listed[0]
-        headers = {"User-Agent": channel["agent"]} if channel.get("agent") else None
-        stream = livetv.http_get(livetv.samsung_stream(channel), headers, answer_redirect=True)
-        verdict(playlist_ok(stream, headers), "Samsung TV Plus's stream through its redirect: HLS, no DRM")
-    except (livetv.LiveError, KeyError, IndexError, ValueError) as error:
-        verdict(False, f"Samsung TV Plus: {error}")
-    return problems
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--openapi", help="use a local copy of openapi.json instead of downloading it")
@@ -1012,9 +938,6 @@ def main():
 
     print("\n7. The weather (Open-Meteo, GeoJS)")
     problems += check_weather()
-
-    print("\n8. En directo (Pluto TV, Samsung TV Plus)")
-    problems += check_live()
 
     print(f"\nProblems: {problems}")
     sys.exit(1 if problems else 0)

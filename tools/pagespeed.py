@@ -243,10 +243,9 @@ def press(button):
 
 
 # The rail's icons, top to bottom (Rail in Includes.xml): Buscar and Mi lista, then Inicio, Películas, Series,
-# Anime, Documentales, Juegos (only once games are set up: RailHasGames), En directo (unless both its services
-# are off: RailHasLive) and Ajustes. A place opens once the focus rests on its icon (kodyfin.rail.REST, 0.35 s),
-# so keys PASS_MS apart pass icons and open nothing.
-RAIL = ("9001", "9002", "9003", "9006", "9007", "9011", "9012", "9004", "9013", "9005")
+# Anime, Documentales, Juegos (only once games are set up: RailHasGames) and Ajustes. A place opens once the
+# focus rests on its icon (kodyfin.rail.REST, 0.35 s), so keys PASS_MS apart pass icons and open nothing.
+RAIL = ("9001", "9002", "9003", "9006", "9007", "9011", "9012", "9004", "9005")
 PASS_MS = 150
 
 
