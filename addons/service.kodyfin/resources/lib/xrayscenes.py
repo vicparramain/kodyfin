@@ -60,7 +60,6 @@ class XrayScenes(object):
         self.recaps = recaps
         self.answers = {}  # ¿Quién es este?'s last answer: (item, bucket) -> (found, texts, note)
         self.found = []  # Buscar una escena's moments on show
-        self.lock = threading.Lock()
 
     def clear(self):
         self.found = []
