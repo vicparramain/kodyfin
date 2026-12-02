@@ -556,7 +556,7 @@ msgstr ""
 
 # Enviar juegos (kodyfin.sendgames): the page the TV serves, in the browser of a computer or a phone
 msgctxt "#32600"
-msgid "Send games · Kodyfin"
+msgid "Kodyfin"
 msgstr ""
 
 msgctxt "#32601"
@@ -568,7 +568,7 @@ msgid "Type the TV's code"
 msgstr ""
 
 msgctxt "#32603"
-msgid "You'll see it on the TV, in Settings › Games › Send games from your computer. It's only needed the first time in this browser."
+msgid "You'll see it on the TV, in Settings › Accounts › Kodyfin on your phone. It's only needed the first time in this browser."
 msgstr ""
 
 msgctxt "#32604"
@@ -588,11 +588,11 @@ msgid "Too many tries. Wait {0} s and try again."
 msgstr ""
 
 msgctxt "#32608"
-msgid "Open Settings › Games › Send games from your computer on the TV to see the code."
+msgid "Open Settings › Accounts › Kodyfin on your phone on the TV to see the code."
 msgstr ""
 
 msgctxt "#32609"
-msgid "The TV isn't answering. Check that it's on and on the same network."
+msgid "The TV isn't answering. Check that it's on, with Kodyfin open, on the same network. On a phone, Chrome needs the Nearby devices permission: Settings › Apps › Chrome › Permissions."
 msgstr ""
 
 msgctxt "#32610"
@@ -803,4 +803,77 @@ msgstr ""
 
 msgctxt "#32669"
 msgid "at the end"
+msgstr ""
+
+# Kodyfin en el móvil (the page's tabs, resources/sendgames/page.html; resources/lib/phoneservice.py)
+msgctxt "#32780"
+msgid "Kodyfin on your phone"
+msgstr ""
+
+msgctxt "#32781"
+msgid "Remote|Share|On the TV|Games"
+msgstr ""
+
+msgctxt "#32782"
+msgid "Up|Down|Left|Right|OK|Back|Home|Play or pause|Back 10 seconds|Forward 10 seconds"
+msgstr ""
+
+msgctxt "#32783"
+msgid "Type to search on the TV"
+msgstr ""
+
+msgctxt "#32784"
+msgid "Search"
+msgstr ""
+
+msgctxt "#32785"
+msgid "Hold OK for a title's menu."
+msgstr ""
+
+msgctxt "#32786"
+msgid "Find it on the TV"
+msgstr ""
+
+msgctxt "#32787"
+msgid "Paste a link or a post's text: a trailer, IMDb, TMDb, Letterboxd, JustWatch, Netflix, TikTok or Instagram. Kodyfin opens it on the TV."
+msgstr ""
+
+msgctxt "#32788"
+msgid "In the app: Share › Copy link. Then touch the box: the keyboard offers what you copied, or hold your finger on it and choose Paste."
+msgstr ""
+
+msgctxt "#32789"
+msgid "Open on the TV"
+msgstr ""
+
+msgctxt "#32790"
+msgid "{0} is on the TV now."
+msgstr ""
+
+msgctxt "#32791"
+msgid "{0} isn't in Kodyfin, but you have it on {1}: see it on the TV."
+msgstr ""
+
+msgctxt "#32792"
+msgid "{0} isn't in Kodyfin nor on your services."
+msgstr ""
+
+msgctxt "#32793"
+msgid "I can't tell which title that is. Add its name and try again."
+msgstr ""
+
+msgctxt "#32794"
+msgid "Something is playing on the TV: try again when it ends."
+msgstr ""
+
+msgctxt "#32795"
+msgid "Nothing is playing on the TV."
+msgstr ""
+
+msgctxt "#32796"
+msgid "{0} min left"
+msgstr ""
+
+msgctxt "#32797"
+msgid "Looking…"
 msgstr ""
