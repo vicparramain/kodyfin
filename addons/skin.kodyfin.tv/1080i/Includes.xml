@@ -1858,8 +1858,9 @@
     <param name="title_away"/>
     <param name="skeleton" default="false"/>
     <definition>
-      <!-- The skeleton's backdrop and logo (PageOpening): the card's, under the page's own set, which are
-           the same pictures, so nothing changes as the listing comes; they go with the window's path. -->
+      <!-- The skeleton's backdrop (PageOpening): the card's, under the page's own set, the same picture,
+           so nothing changes as the listing comes; it goes with the window's path. Its logo is below,
+           over the scrims. -->
       <control type="image">
         <left>520</left>
         <top>0</top>
@@ -1870,18 +1871,6 @@
         <fadetime>300</fadetime>
         <visible>[$PARAM[skeleton]] | [$PARAM[shown] + $EXP[PageOpening] + !String.IsEmpty(Container.Property(kodyfin.fanart))]</visible>
         <include>PageClose</include>
-      </control>
-      <control type="image">
-        <left>168</left>
-        <top>$PARAM[logo_top]</top>
-        <width>900</width>
-        <height>$PARAM[logo_height]</height>
-        <texture background="true">$INFO[Window(Home).Property(kodyfin.open.logo)]</texture>
-        <aspectratio align="left" aligny="bottom">keep</aspectratio>
-        <fadetime>300</fadetime>
-        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.open.logo)) + [[$PARAM[skeleton]] | [$PARAM[shown] + $EXP[PageOpening] + String.IsEqual(Container.Property(kodyfin.titlemode),logo)]]</visible>
-        <include>PageClose</include>
-        <animation effect="fade" start="100" end="0" time="240" condition="$PARAM[title_away]">Conditional</animation>
       </control>
       <!-- The tone, for a title with no backdrop -->
       <control type="image">
@@ -1957,6 +1946,19 @@
         <height>150</height>
         <texture colordiffuse="ground">scrims/bar-top.png</texture>
         <visible>[$PARAM[shown]] | [$PARAM[skeleton]]</visible>
+      </control>
+      <!-- The skeleton's logo: over the scrims as the page's, under the page's own, the same picture -->
+      <control type="image">
+        <left>168</left>
+        <top>$PARAM[logo_top]</top>
+        <width>900</width>
+        <height>$PARAM[logo_height]</height>
+        <texture background="true">$INFO[Window(Home).Property(kodyfin.open.logo)]</texture>
+        <aspectratio align="left" aligny="bottom">keep</aspectratio>
+        <fadetime>300</fadetime>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.open.logo)) + [[$PARAM[skeleton]] | [$PARAM[shown] + $EXP[PageOpening] + String.IsEqual(Container.Property(kodyfin.titlemode),logo)]]</visible>
+        <include>PageClose</include>
+        <animation effect="fade" start="100" end="0" time="240" condition="$PARAM[title_away]">Conditional</animation>
       </control>
       <!-- The clear logo, in place of the title's name (PageTitle). Kodi sets text lower than CSS:
            the logo keeps clear of the clock's line (it ends at 94), its box starts at 104. It fades with
