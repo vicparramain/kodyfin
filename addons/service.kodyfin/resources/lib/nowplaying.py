@@ -58,6 +58,7 @@ from resources.lib.endpanel import EndPanel
 from resources.lib.nolock import HOME, holds  # Window(Home) and conditions without the GUI lock
 from resources.lib.passthrough import Passthrough
 from resources.lib.skips import Skips
+from resources.lib.wrappedservice import PlayLog
 from resources.lib.traktservice import from_server
 
 JELLYCON_ID = "plugin.video.jellycon-currently_playing_id"
@@ -275,6 +276,7 @@ class NowPlaying(object):
         self.found = None  # (item id, properties) from the look-up thread
         self.lock = threading.Lock()
         self.skips = Skips(client, watched)
+        self.playlog = PlayLog()  # Kodyfin Wrapped's own record of each play (kodyfin.playlog)
         self.end = EndPanel(client, self.plugin_texts)
         self.player = None
         self.tracks_seen = None
@@ -360,10 +362,12 @@ class NowPlaying(object):
         self.watch_end(player)
         self.watch_timer(player)
         self.show_session()
-        self.scrobble(player)
+        paused = holds("Player.Paused")
+        self.scrobble(player, paused)
+        self.playlog.tick(self.item_id, not paused)
         return hint
 
-    def scrobble(self, player):
+    def scrobble(self, player, paused):
         """Trakt hears of what JellyCon plays from the server, nothing else (the scrobbler drops
         it all while no account is connected)."""
         if not self.scrobbler:
@@ -373,7 +377,7 @@ class NowPlaying(object):
             position, total = player.getTime(), player.getTotalTime()
         except RuntimeError:
             return
-        self.scrobbler.tick(key, self.trakt_ref if key else None, holds("Player.Paused"), position, total)
+        self.scrobbler.tick(key, self.trakt_ref if key else None, paused, position, total)
 
     def watch_resume(self, player):
         """Clear the plugin's resume flag once playback runs near its target, or after a while."""
@@ -1083,6 +1087,7 @@ class NowPlaying(object):
         """Playback stopped: everything goes, but the episodes in a row and the last item's next."""
         if self.scrobbler:
             self.scrobbler.stop()
+        self.playlog.stop()
         self.server_file = False
         self.skips.stop()
         self.ai.stop()

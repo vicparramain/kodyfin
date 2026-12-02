@@ -804,3 +804,12 @@ msgstr "Se apagará en 1 minuto · OK para seguir viendo"
 msgctxt "#32669"
 msgid "at the end"
 msgstr "al terminar"
+
+# Kodyfin Wrapped (resources/lib/wrappedservice.py): Inicio's notice of a new summary; {0} is the month
+msgctxt "#32800"
+msgid "Your {0} summary is ready · Settings › Home"
+msgstr "Ya está tu resumen de {0} · Ajustes › Inicio"
+
+msgctxt "#32801"
+msgid "Your year in Kodyfin is ready · Settings › Home"
+msgstr "Ya está tu año en Kodyfin · Ajustes › Inicio"
