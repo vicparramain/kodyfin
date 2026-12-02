@@ -134,6 +134,10 @@ def test_a_line_must_say_only_what_the_summary_says(plays):
     assert check("Habéis visto mucho drama") == ""  # the plural
     assert check("Hasta diciembre, con más «Orilla Norte»") == "Hasta diciembre, con más «Orilla Norte»"
     assert check("Un poco de anime entre tanto drama") == "Un poco de anime entre tanto drama"
+    assert check("El drama domina, con títulos como «Cobalto»") == ""  # a genre said of a title not of it
+    assert check("Drama a tope con «Orilla Norte»") == "Drama a tope con «Orilla Norte»"
+    assert check("El anime llegó con «Orilla Norte»") == ""  # not anime
+    assert check("El anime llegó con «Kaze no Michi»") == "El anime llegó con «Kaze no Michi»"
     assert check("x" * 95) == ""
 
 
