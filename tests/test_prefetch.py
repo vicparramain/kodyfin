@@ -146,3 +146,17 @@ def test_a_kept_prefetch_lets_its_title_be_asked_again():
     rest.seen(None, 3.0)
     rest.seen(card, 4.0)
     assert rest.seen(card, 5.0) == card
+
+
+def test_a_prefetch_goes_on_only_while_its_card_has_the_focus_or_its_page_opens():
+    path = "plugin://plugin.video.kodyfin/?page=item&id={}&kind=movie&t=10:00:00".format(ID)
+    assert prefetch.still_wanted(ID, "5300", "5300", "5300", ID, "")  # still resting on it
+    assert prefetch.still_wanted(ID, "5091", "5050", "5091", ID, "")  # the carousel's Ver ficha
+    assert prefetch.still_wanted(ID, "5300", "5300", "9002", "", path)  # OK came: its page opens
+    assert not prefetch.still_wanted(ID, "5300", "5300", "9002", "", "")  # on to the rail (Mi lista)
+    assert not prefetch.still_wanted(ID, "5300", "5300", "5300", OTHER, "")  # another card of the row
+    assert not prefetch.still_wanted(ID, "", "", "5300", ID, "")  # an older call, with no place named
+
+
+def test_the_prefetch_call_names_where_its_card_was():
+    assert prefetch.plugin_path(ID, "series", "5091", "5050").endswith("&kind=series&control=5091&list=5050")
