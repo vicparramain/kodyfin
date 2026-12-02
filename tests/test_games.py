@@ -260,6 +260,10 @@ def test_a_zip_of_one_game_is_that_game_s_and_an_arcade_set_is_known_by_its_name
     assert games.identify(str(sega)).key == "md"
     two = zipped(tmp_path / "pair.zip", {"one.nes": b"1", "two.nes": b"2"})
     assert games.identify(str(two)) is None
+    # Its makers' files beside the game (the user's GBA zip, 2 December 2026) count for nothing
+    leaf = zipped(tmp_path / "Leaf (Europe).zip", {"rs-leaf.gba": bytes(64), "eAt.RiZe": b"art",
+                                                    "rs-leaf.nfo": b"x", "file_id.diz": b"x"})
+    assert games.identify(str(leaf)) == games.Found("gba", "rs-leaf.gba", None)
     arcade = zipped(tmp_path / "gridlee.zip", {"chip1.bin": bytes(16), "chip2.bin": bytes(16)})
     found = games.identify(str(arcade))
     assert found.key == "arcade" and found.arcade.title == "Gridlee"
