@@ -103,6 +103,13 @@ def _read(raw):
     return "character", role, voice
 
 
+def character_name(raw):
+    """The character a role names, without its notes: 'Woody (voice)' -> 'Woody'; "" when it names none
+    (¿Quién es este? finds characters by it, kodyfin.xray)."""
+    kind, value, _ = _read(raw)
+    return value if kind == "character" else ""
+
+
 def character(raw, texts):
     """The character a role names, as said after "como": 'Columbus', 'Woody (voz)'; "" when the
     role names none (what someone does on a show, themselves, nothing)."""

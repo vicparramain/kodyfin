@@ -7,11 +7,20 @@ Usage:
   python tools/recap_try.py [--dir folder] missed N MINUTE [--dry] [--prompt]
                                                                          ¿Qué me he perdido? at a minute of
                                                                          title N's last item
-  python tools/recap_try.py invented [--record] [--dry] [--prompt]       both on the tests' invented series
-                                                                         (tests/fixtures/recap_invented.json),
-                                                                         whose text after the point has
-                                                                         words no answer may hold;
-                                                                         --record keeps Google's answers
+  python tools/recap_try.py [--dir folder] xray N MINUTE [--dry] [--prompt]
+                                                                         ¿Quién es este? at a minute of
+                                                                         title N's last item
+  python tools/recap_try.py [--dir folder] scene N "request" [--dry] [--prompt]
+                                                                         Buscar una escena in title N's
+                                                                         last item (Gemini only when no
+                                                                         line holds the request)
+  python tools/recap_try.py invented [--only recap,missed,xray,scene] [--record] [--dry] [--prompt]
+                                                                         all four on the tests' invented
+                                                                         series (tests/fixtures/
+                                                                         recap_invented.json), whose text
+                                                                         after the point has words no
+                                                                         answer may hold; --record keeps
+                                                                         Google's recap and missed answers
                                                                          as the tests' fixtures
 
 --model names another model than kodyfin.ai.DEFAULT_MODEL. --dry builds the request and prints its
@@ -40,7 +49,7 @@ from pathlib import Path
 from devenv import REPO, read_env
 
 sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
-from kodyfin import ai, jellyfin, recap, subtitletext  # noqa: E402
+from kodyfin import ai, jellyfin, recap, scenes, subtitletext, xray  # noqa: E402
 
 DEFAULT_DIR = Path(tempfile.gettempdir()) / "kodyfin-recap"
 STOP = set(("a al algo ante antes así aun aunque bien cada casa cómo como con contra cual cuando de del desde donde "
@@ -83,11 +92,11 @@ def point_of(api, title, kind, item):
     return recap.series_point(episodes, title), episodes
 
 
-def cues_of(api, store, item_id, timeout=subtitletext.FETCH_TIMEOUT):
+def cues_of(api, store, item_id):
     """The Subtitles of an item (fetched whole, as the device keeps it), or None without text."""
     item = api.item(item_id)
     started = time.monotonic()
-    found, asked = recap.subtitles_for(api, store, item, None, recap.reading_order(), timeout=timeout)
+    found, asked = recap.subtitles_for(api, store, item, None, recap.reading_order())
     if found is not None:
         print("  subtitles: {} in {:.1f} s ({} cues, {}, track {})".format("fetched" if asked else "kept",
                                                                           time.monotonic() - started, len(found.cues),
@@ -204,21 +213,101 @@ def cmd_missed(api, folder, args):
         print("  after the point only: {}".format(after_point(paragraphs, prompt, later) or "nothing"))
 
 
+def ask_xray(args, cues, position, people, later=""):
+    """¿Quién es este? at position: who is around, and what Gemini says of them (one request)."""
+    found = xray.around(cues, position, people)
+    print("  around minute {}: {}".format(int(position // 60), [(entry.character, entry.said, entry.score)
+                                                                for entry in found] or "nobody named"))
+    if not found:
+        return
+    data = xray.xray_input(cues, position, found, people)
+    system, prompt, schema = xray.prompt(data)
+
+    def run(gemini, data):
+        texts, dropped, answer = xray.ask(gemini, data)
+        told = ["{}: {}".format(data["characters"][number - 1]["name"], text) for number, text in sorted(texts.items())]
+        return told, dropped, answer
+    told = ask(args, "xray", system, prompt, schema, data, run)
+    if told and later:
+        print("  after the point only: {}".format(after_point(told, prompt, later) or "nothing"))
+
+
+def ask_scene(args, cues, request, position):
+    """Buscar una escena: the dialogue first; Gemini only when no line holds the request (one request)."""
+    hits = scenes.local(cues, request)
+    print("  {!r} read as {}; in the dialogue: {}".format(request, scenes.wanted(request), hits or "nothing"))
+    if not hits:
+        data = scenes.described(cues, request)
+        system, prompt, schema = scenes.prompt(data)
+
+        def run(gemini, data):
+            found, answer = scenes.ask(gemini, data)
+            return [str(index) for index in found], 0, answer
+        found = ask(args, "scene", system, prompt, schema, data, run)
+        hits = [int(index) for index in found or ()]
+    for moment in scenes.moments(cues, hits, position):
+        print("  {} {} {}".format(scenes.clock(moment.start + scenes.LEAD), "(ahead)" if moment.ahead else "",
+                                  moment.line))
+
+
+def cmd_xray(api, folder, args):
+    store = subtitletext.Store(str(folder / "subtitles"))
+    title, kind, name, item = titles(api)[int(args.n) - 1]
+    point, _ = point_of(api, title, kind, item)
+    item_id = point.item if point else item["Id"]
+    found = cues_of(api, store, item_id)
+    if not found:
+        sys.exit("no text subtitles")
+    position = float(args.minute) * 60
+    print("{}: minute {}".format(name, args.minute))
+    ask_xray(args, found.cues, position, api.item(item_id).get("People") or [],
+             recap.dialogue(found.cues, position, None))
+
+
+def cmd_scene(api, folder, args):
+    store = subtitletext.Store(str(folder / "subtitles"))
+    title, kind, name, item = titles(api)[int(args.n) - 1]
+    point, _ = point_of(api, title, kind, item)
+    item_id = point.item if point else item["Id"]
+    found = cues_of(api, store, item_id)
+    if not found:
+        sys.exit("no text subtitles")
+    print(name)
+    ask_scene(args, found.cues, args.minute or "", point.position if point else 0.0)
+
+
+INVENTED_PEOPLE = [  # the tests' invented cast (tests/test_xray.py's PEOPLE)
+    {"Id": "xr-person-1", "Name": "Daniel Grau", "Role": "Tomás Arrieta", "Type": "Actor"},
+    {"Id": "xr-person-2", "Name": "Lucía Ferrer", "Role": "Inés Salgado", "Type": "Actor"},
+    {"Id": "xr-person-3", "Name": "Carmen Vidal", "Role": "Rosa (voice)", "Type": "GuestStar"},
+    {"Id": "xr-person-4", "Name": "Iván Soler", "Role": "Marcos Elorza", "Type": "Actor"}]
+
+
 def cmd_invented(args):
-    """Both features on the invented series, live: the answers must not hold what comes after the point."""
+    """The four features on the invented series, live: the answers must not hold what comes after the point."""
     sample = json.loads((FIXTURES / "recap_invented.json").read_text(encoding="utf-8"))
     cues = [subtitletext.Cue(start, end, text) for start, end, text in sample["cues"]]
-    point = recap.series_point(sample["episodes"], sample["series"]["Id"])
-    data = recap.recap_input(point, sample["episodes"], cues)
-    print("Ponme al día: {}".format(recap.point_key(point)))
-    system, prompt, schema = recap.recap_prompt(data)
-    leaked = [word for word in sample["after"] if word.lower() in prompt.lower()]
-    print("  in the prompt from after the point: {}".format(leaked or "nothing"))
-    paragraphs = ask(args, "recap", system, prompt, schema, data, recap.recap,
-                     FIXTURES / "gemini_recap.json" if args.record else None)
-    if paragraphs:
-        said = [word for word in sample["after"] if word.lower() in " ".join(paragraphs).lower()]
-        print("  in the answer from after the point: {}".format(said or "nothing"))
+    only = set((args.only or "recap,missed,xray,scene").split(","))
+    if "xray" in only:
+        print("¿Quién es este? at 1830 s")
+        ask_xray(args, cues, 1830.0, INVENTED_PEOPLE, recap.dialogue(cues, 1830.0, None))
+    if "scene" in only:
+        print("Buscar una escena")
+        ask_scene(args, cues, "cuando encuentran algo escrito por su padre", sample["point"])
+    if "recap" in only:
+        point = recap.series_point(sample["episodes"], sample["series"]["Id"])
+        data = recap.recap_input(point, sample["episodes"], cues)
+        print("Ponme al día: {}".format(recap.point_key(point)))
+        system, prompt, schema = recap.recap_prompt(data)
+        leaked = [word for word in sample["after"] if word.lower() in prompt.lower()]
+        print("  in the prompt from after the point: {}".format(leaked or "nothing"))
+        paragraphs = ask(args, "recap", system, prompt, schema, data, recap.recap,
+                         FIXTURES / "gemini_recap.json" if args.record else None)
+        if paragraphs:
+            said = [word for word in sample["after"] if word.lower() in " ".join(paragraphs).lower()]
+            print("  in the answer from after the point: {}".format(said or "nothing"))
+    if "missed" not in only:
+        return
     found = recap.missed_input(cues, sample["point"])
     print("¿Qué me he perdido? at {} s".format(sample["point"]))
     system, prompt, schema = recap.missed_prompt(found)
@@ -236,7 +325,8 @@ def main():
     parser.add_argument("--dry", action="store_true")
     parser.add_argument("--prompt", action="store_true")
     parser.add_argument("--record", action="store_true")
-    parser.add_argument("command", choices=["list", "recap", "missed", "invented"])
+    parser.add_argument("--only", default=None)
+    parser.add_argument("command", choices=["list", "recap", "missed", "xray", "scene", "invented"])
     parser.add_argument("n", nargs="?")
     parser.add_argument("minute", nargs="?")
     args = parser.parse_args()
@@ -246,7 +336,8 @@ def main():
     folder = Path(args.dir)
     folder.mkdir(parents=True, exist_ok=True)
     api = client(read_env())
-    {"list": cmd_list, "recap": cmd_recap, "missed": cmd_missed}[args.command](api, folder, args)
+    {"list": cmd_list, "recap": cmd_recap, "missed": cmd_missed, "xray": cmd_xray,
+     "scene": cmd_scene}[args.command](api, folder, args)
 
 
 if __name__ == "__main__":

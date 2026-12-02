@@ -32,6 +32,8 @@
   <include file="RecapIncludes.xml"/>
   <!-- Plan de maratón: the series page's button -->
   <include file="PlanIncludes.xml"/>
+  <!-- ¿Quién es este? and Buscar una escena: the paused player's top row and its panels -->
+  <include file="XrayIncludes.xml"/>
   <!-- Kodi's start-up picture handing over to Inicio (mockups 133 to 135) -->
   <include file="StartupIncludes.xml"/>
   <!-- Inicio's Aplicaciones: the apps' tiles under the carousel (boards L21 to L28) -->
@@ -3309,7 +3311,6 @@
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/ratedown-focus.png</texturefocus><texturenofocus>buttons/ratedown-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/ratelove-focus.png</texturefocus><texturenofocus>buttons/ratelove-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/rateup-focus.png</texturefocus><texturenofocus>buttons/rateup-nofocus.png</texturenofocus></control>
-      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/recap-focus.png</texturefocus><texturenofocus>buttons/recap-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/restart-focus.png</texturefocus><texturenofocus>buttons/restart-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-down-focus.png</texturefocus><texturenofocus>buttons/round-down-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-downpicked-focus.png</texturefocus><texturenofocus>buttons/round-downpicked-nofocus.png</texturenofocus></control>
@@ -3363,8 +3364,7 @@
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/rate-nofocus.png</texturefocus><texturenofocus>light/buttons/ratedown-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/ratedown-nofocus.png</texturefocus><texturenofocus>light/buttons/ratelove-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/ratelove-nofocus.png</texturefocus><texturenofocus>light/buttons/rateup-focus.png</texturenofocus></control>
-      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/rateup-nofocus.png</texturefocus><texturenofocus>light/buttons/recap-focus.png</texturenofocus></control>
-      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/recap-nofocus.png</texturefocus><texturenofocus>light/buttons/restart-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/rateup-nofocus.png</texturefocus><texturenofocus>light/buttons/restart-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/restart-nofocus.png</texturefocus><texturenofocus>light/buttons/round-down-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-down-nofocus.png</texturefocus><texturenofocus>light/buttons/round-downpicked-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-downpicked-nofocus.png</texturefocus><texturenofocus>light/buttons/round-heart-focus.png</texturenofocus></control>

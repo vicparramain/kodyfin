@@ -280,10 +280,11 @@ class Asker(object):
         # ...and so does its discover on the user's services, for the candidates after the library's
         outside_job = (jobs.Job(self._outside, wish, pool, text) if self.services is not None
                        and self.services.active() else None)
-        keys = pool.candidates(wish, ai.SHORT_POOL if wish.short else ai.ASK_CANDIDATES)
+        limited = bool(wish.short or wish.minutes)  # "cortito", or a length ("de menos de una hora")
+        keys = pool.candidates(wish, ai.SHORT_POOL if limited else ai.ASK_CANDIDATES)
         try:
-            if wish.short:
-                keys = pool.short(keys, self.api)
+            if limited:
+                keys = pool.short(keys, self.api, wish.minutes, wish.short)
         except Exception as error:  # the runtimes are a refinement: without them, the likeliest
             log("runtimes: {}".format(error), xbmc.LOGWARNING)
             keys = keys[:ai.ASK_CANDIDATES]

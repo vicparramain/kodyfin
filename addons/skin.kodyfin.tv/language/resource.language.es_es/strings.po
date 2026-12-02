@@ -101,6 +101,31 @@ msgctxt "#31034"
 msgid "WATCHED"
 msgstr "VISTO"
 
+# ¿Qué vemos? (Inicio's entry, script-kodyfin-quevemos.xml, the voice dialog's hint)
+msgctxt "#31065"
+msgid "What shall we watch?"
+msgstr "¿Qué vemos?"
+
+msgctxt "#31066"
+msgid "Three more"
+msgstr "Otras tres"
+
+msgctxt "#31067"
+msgid "Ask for something else"
+msgstr "Pedir otra cosa"
+
+msgctxt "#31068"
+msgid "With Gemini, Google's AI: it can be wrong"
+msgstr "Con Gemini, la IA de Google: puede equivocarse"
+
+msgctxt "#31069"
+msgid "Where to watch: JustWatch"
+msgstr "Dónde verla: JustWatch"
+
+msgctxt "#31070"
+msgid "Say what you feel like: “something light under an hour”"
+msgstr "Di lo que te apetece: «algo ligero de menos de una hora»"
+
 # Player: the OSD's pills and the seek bar's segment labels
 msgctxt "#31100"
 msgid "Audio"
@@ -380,6 +405,27 @@ msgid "OK to see them all, sorted and filtered"
 msgstr "OK para verlas todas, con orden y filtros"
 
 # Mi lista: the row of films
+# Kodyfin en el móvil (Ajustes › Cuentas, and Custom_1135_SendGames.xml opened from there)
+msgctxt "#31217"
+msgid "Phone"
+msgstr "Móvil"
+
+msgctxt "#31218"
+msgid "Kodyfin on your phone"
+msgstr "Kodyfin en el móvil"
+
+msgctxt "#31219"
+msgid "Remote, keyboard, sharing and what's on, from the phone's browser"
+msgstr "Mando, teclado, compartir y lo que se ve, desde el navegador del móvil"
+
+msgctxt "#31220"
+msgid "Use your phone as a remote"
+msgstr "Usa el móvil como mando"
+
+msgctxt "#31221"
+msgid "On the page: the remote, typing into Buscar, a title you saw elsewhere opened here, and what's on now."
+msgstr "En la página: el mando, escribir en Buscar, abrir aquí un título que hayas visto por ahí y lo que se ve ahora."
+
 msgctxt "#31241"
 msgid "Movies"
 msgstr "Películas"
@@ -1600,8 +1646,8 @@ msgid "It couldn't start. Close this screen and open it again."
 msgstr "No se pudo poner en marcha. Cierra esta pantalla y vuelve a abrirla."
 
 msgctxt "#31877"
-msgid "On a phone, if the browser asks for access to the local network or to nearby devices, allow it."
-msgstr "En el móvil, si el navegador pide acceso a la red local o a dispositivos cercanos, acéptalo."
+msgid "Doesn't the page open on the phone? Give Chrome the Nearby devices permission: Settings › Apps › Chrome › Permissions."
+msgstr "¿No se abre en el móvil? Dale a Chrome el permiso «Dispositivos cercanos»: Ajustes › Aplicaciones › Chrome › Permisos."
 
 # Ajustes › Juegos: its section, until the games' own settings come, with Enviar juegos
 msgctxt "#31870"
@@ -1816,3 +1862,24 @@ msgstr "Voces más claras sobre la música"
 msgctxt "#31050"
 msgid "Coming soon"
 msgstr "Próximamente"
+
+# ¿Quién es este? and Buscar una escena: the paused player's top row and its panels (XrayIncludes.xml)
+msgctxt "#31550"
+msgid "Who's this?"
+msgstr "¿Quién es este?"
+
+msgctxt "#31551"
+msgid "Find a scene"
+msgstr "Buscar una escena"
+
+msgctxt "#31552"
+msgid "Finding who's around…"
+msgstr "Buscando quién sale…"
+
+msgctxt "#31553"
+msgid "Searching the subtitles…"
+msgstr "Buscando en los subtítulos…"
+
+msgctxt "#31554"
+msgid "Say a line or describe the scene"
+msgstr "Di una frase o describe la escena"

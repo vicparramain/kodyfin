@@ -1490,6 +1490,31 @@ msgctxt "#31025"
 msgid "OK opens it in YouTube."
 msgstr "OK lo abre en YouTube."
 
+# ¿Qué vemos? (resources/lib/quevemos.py)
+msgctxt "#31140"
+msgid "What do you feel like watching?"
+msgstr "¿Qué te apetece ver?"
+
+msgctxt "#31141"
+msgid "Choosing three for you…"
+msgstr "Eligiendo tres para ti…"
+
+msgctxt "#31142"
+msgid "Choosing three more…"
+msgstr "Eligiendo otras tres…"
+
+msgctxt "#31143"
+msgid "Nothing fits “{request}”: try asking for it another way"
+msgstr "Nada encaja con «{request}»: prueba a pedirlo de otra forma"
+
+msgctxt "#31144"
+msgid "¿Qué vemos? needs a Gemini key (Settings, Accounts)"
+msgstr "¿Qué vemos? necesita la clave de Gemini (Ajustes, Cuentas)"
+
+msgctxt "#31145"
+msgid "“{request}”"
+msgstr "«{request}»"
+
 msgctxt "#31160"
 msgid "Marathon plan"
 msgstr "Plan de maratón"
@@ -1734,3 +1759,8 @@ msgstr "{0} créditos"
 msgctxt "#31229"
 msgid "{0} filler episodes"
 msgstr "{0} episodios de relleno"
+
+# Buscar una escena: the keyboard's heading (resources/lib/scenequery.py)
+msgctxt "#31230"
+msgid "Find a scene"
+msgstr "Buscar una escena"

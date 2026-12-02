@@ -585,7 +585,7 @@ class SearchPool(ai.Pool):
         if missing:
             ai.Pool.fetch(self, missing, api)
 
-    def short(self, keys, api):
+    def short(self, keys, api, minutes=None, short=True):
         """As Pool.short: the runtimes of the cards made ahead, the rest asked of the server."""
         copies = self.shown(keys)
         self.fetch(copies, api)
@@ -593,7 +593,7 @@ class SearchPool(ai.Pool):
         for key, copy in zip(keys, copies):
             card = self.card(key)
             runtimes[copy] = card[2] if card else (self.cards.get(copy) or {}).get("RunTimeTicks") or 0
-        return self.short_only(keys, runtimes)
+        return self.short_only(keys, runtimes, minutes=minutes, short=short)
 
     def facts(self, key, copy):
         """As Pool.facts: the card made ahead, else the server's item asked for at the question."""
