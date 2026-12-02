@@ -1489,3 +1489,120 @@ msgstr "Desactivar"
 msgctxt "#31025"
 msgid "OK opens it in YouTube."
 msgstr "OK lo abre en YouTube."
+
+# Kodyfin Wrapped (resources/lib/wrappedview.py): Ajustes' rows of Tu resumen and the cards' words
+msgctxt "#31200"
+msgid "Your month in Kodyfin"
+msgstr "Tu mes en Kodyfin"
+
+msgctxt "#31201"
+msgid "Your year in Kodyfin"
+msgstr "Tu año en Kodyfin"
+
+msgctxt "#31202"
+msgid "hours watching Kodyfin"
+msgstr "horas viendo Kodyfin"
+
+msgctxt "#31203"
+msgid "hour watching Kodyfin"
+msgstr "hora viendo Kodyfin"
+
+msgctxt "#31204"
+msgid "on {0} different days"
+msgstr "en {0} días distintos"
+
+msgctxt "#31205"
+msgid "films"
+msgstr "películas"
+
+msgctxt "#31206"
+msgid "film"
+msgstr "película"
+
+msgctxt "#31207"
+msgid "episodes"
+msgstr "episodios"
+
+msgctxt "#31208"
+msgid "episode"
+msgstr "episodio"
+
+msgctxt "#31209"
+msgid "from {0} series"
+msgstr "de {0} series"
+
+msgctxt "#31210"
+msgid "from 1 series"
+msgstr "de 1 serie"
+
+msgctxt "#31211"
+msgid "{0} episodes · {1} h"
+msgstr "{0} episodios · {1} h"
+
+msgctxt "#31212"
+msgid "Watched {0} times"
+msgstr "La viste {0} veces"
+
+msgctxt "#31213"
+msgid "You loved it"
+msgstr "Te encantó"
+
+msgctxt "#31214"
+msgid "You liked it"
+msgstr "Te gustó"
+
+msgctxt "#31215"
+msgid "{0} % of your hours"
+msgstr "{0} % de tus horas"
+
+msgctxt "#31216"
+msgid "days in a row"
+msgstr "días seguidos"
+
+msgctxt "#31217"
+msgid "Your longest streak"
+msgstr "Tu racha más larga"
+
+msgctxt "#31218"
+msgid "of your hours were anime"
+msgstr "de tus horas fueron anime"
+
+msgctxt "#31219"
+msgid "{0} % everything else"
+msgstr "{0} % todo lo demás"
+
+msgctxt "#31220"
+msgid "That was your {0}"
+msgstr "Así fue tu {0}"
+
+msgctxt "#31221"
+msgid "See you in {0}"
+msgstr "Nos vemos en {0}"
+
+msgctxt "#31222"
+msgid "{0} h · {1} films · {2} episodes"
+msgstr "{0} h · {1} películas · {2} episodios"
+
+msgctxt "#31223"
+msgid "is your TV day"
+msgstr "es tu día de tele"
+
+msgctxt "#31224"
+msgid "The series of the month"
+msgstr "La serie del mes"
+
+msgctxt "#31225"
+msgid "The film of the month"
+msgstr "La película del mes"
+
+msgctxt "#31226"
+msgid "The series of the year"
+msgstr "La serie del año"
+
+msgctxt "#31227"
+msgid "The film of the year"
+msgstr "La película del año"
+
+msgctxt "#31228"
+msgid "{0} episode · {1} h"
+msgstr "{0} episodio · {1} h"

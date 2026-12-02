@@ -1497,3 +1497,120 @@ msgstr ""
 msgctxt "#31025"
 msgid "OK opens it in YouTube."
 msgstr ""
+
+# Kodyfin Wrapped (resources/lib/wrappedview.py): Ajustes' rows of Tu resumen and the cards' words
+msgctxt "#31200"
+msgid "Your month in Kodyfin"
+msgstr ""
+
+msgctxt "#31201"
+msgid "Your year in Kodyfin"
+msgstr ""
+
+msgctxt "#31202"
+msgid "hours watching Kodyfin"
+msgstr ""
+
+msgctxt "#31203"
+msgid "hour watching Kodyfin"
+msgstr ""
+
+msgctxt "#31204"
+msgid "on {0} different days"
+msgstr ""
+
+msgctxt "#31205"
+msgid "films"
+msgstr ""
+
+msgctxt "#31206"
+msgid "film"
+msgstr ""
+
+msgctxt "#31207"
+msgid "episodes"
+msgstr ""
+
+msgctxt "#31208"
+msgid "episode"
+msgstr ""
+
+msgctxt "#31209"
+msgid "from {0} series"
+msgstr ""
+
+msgctxt "#31210"
+msgid "from 1 series"
+msgstr ""
+
+msgctxt "#31211"
+msgid "{0} episodes · {1} h"
+msgstr ""
+
+msgctxt "#31212"
+msgid "Watched {0} times"
+msgstr ""
+
+msgctxt "#31213"
+msgid "You loved it"
+msgstr ""
+
+msgctxt "#31214"
+msgid "You liked it"
+msgstr ""
+
+msgctxt "#31215"
+msgid "{0} % of your hours"
+msgstr ""
+
+msgctxt "#31216"
+msgid "days in a row"
+msgstr ""
+
+msgctxt "#31217"
+msgid "Your longest streak"
+msgstr ""
+
+msgctxt "#31218"
+msgid "of your hours were anime"
+msgstr ""
+
+msgctxt "#31219"
+msgid "{0} % everything else"
+msgstr ""
+
+msgctxt "#31220"
+msgid "That was your {0}"
+msgstr ""
+
+msgctxt "#31221"
+msgid "See you in {0}"
+msgstr ""
+
+msgctxt "#31222"
+msgid "{0} h · {1} films · {2} episodes"
+msgstr ""
+
+msgctxt "#31223"
+msgid "is your TV day"
+msgstr ""
+
+msgctxt "#31224"
+msgid "The series of the month"
+msgstr ""
+
+msgctxt "#31225"
+msgid "The film of the month"
+msgstr ""
+
+msgctxt "#31226"
+msgid "The series of the year"
+msgstr ""
+
+msgctxt "#31227"
+msgid "The film of the year"
+msgstr ""
+
+msgctxt "#31228"
+msgid "{0} episode · {1} h"
+msgstr ""
