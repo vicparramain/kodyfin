@@ -127,7 +127,7 @@ def kodi(monkeypatch, tmp_path):
     return fake
 
 
-def files(kodi, cards=(FIRST,), written_ago=60, status=None):
+def files(kodi, cards=(FIRST,), written_ago=60, status=None, youtube=None):
     """apps.json as the companion writes it (version 2): Netflix and its Continue watching, the latest
     first; and status.json as 0.7.0 writes it when status is given."""
     now_ms = int(kodi.clock.time() * 1000)
@@ -137,7 +137,7 @@ def files(kodi, cards=(FIRST,), written_ago=60, status=None):
                           "title": title, "episode": "T1 E{}".format(n + 1), "label": "Quedan 20 min",
                           "progress": 40, "image": None, "last": now_ms - 60000 * (n + 1)}
                          for n, title in enumerate(cards)],
-            "youtube": None, "system": {}, "last_app": None}
+            "youtube": youtube, "system": {}, "last_app": None}
     (kodi.folder / apps.COMPANION_FILE).write_text(json.dumps(data), encoding="utf-8")
     if status is not None:
         (kodi.folder / apps.COMPANION_STATUS).write_text(json.dumps(status), encoding="utf-8")
@@ -196,6 +196,23 @@ def test_a_companion_that_syncs_by_itself_is_read_at_once_as_kodi_comes_back_and
     ticks(kodi, service, 120)
     assert asked(kodi) == []
     assert sum("0.7.0 syncs by itself" in line for line in kodi.logged) == 1
+
+
+def test_youtubes_row_is_listed_again_only_when_the_companions_videos_change(kodi):
+    files(kodi, status=status(kodi))
+    service = started(kodi)
+    first = kodi.home.get("kodyfin.youtube")
+    videos = {"channel": "Recomendado", "items": [{"row": 41, "title": "Un vídeo inventado", "image": None,
+                                                    "duration": 61000, "author": "Canal Inventado"}]}
+    kodi.clock.pass_(5)
+    files(kodi, status=status(kodi), youtube=videos)
+    service.on_notification("kodyfin.home", "Other.updated", "")
+    second = kodi.home.get("kodyfin.youtube")
+    assert second and second != first
+    kodi.clock.pass_(5)
+    files(kodi, cards=(NEXT, FIRST), status=status(kodi), youtube=videos)  # Seguir viendo's, not YouTube's
+    service.on_notification("kodyfin.home", "Other.updated", "")
+    assert refreshed(kodi) and kodi.home.get("kodyfin.youtube") == second
 
 
 def test_its_word_from_a_kodi_in_front_is_read_at_once(kodi):

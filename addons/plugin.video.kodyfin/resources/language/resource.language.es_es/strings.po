@@ -1421,3 +1421,7 @@ msgstr "Rápido para tus cartuchos, seguro para los demás"
 msgctxt "#31003"
 msgid "Not measured yet"
 msgstr "Aún sin medir"
+
+msgctxt "#31004"
+msgid "OK opens it in YouTube."
+msgstr "OK lo abre en YouTube."
