@@ -37,8 +37,9 @@ Pages open in Kodi's video window, so Kodi keeps the history and Back works:
   ?page=item&id=..                 a movie or series page; its listed items are the page's buttons
   ?page=library&id=..&t=..         the library grid: every item, a page at a time, with its sort,
                                    filters and letter: &sort=..&unwatched=1&uhd=1&genre=..&at=..
-  ?page=library&kind=movies|shows&t=..  the rail's Películas and Series: the grid of the largest
-                                   library of that kind Bibliotecas shows (rows.rail_library)
+  ?page=library&kind=movies|shows&t=..  the rail's Películas and Series: one grid of every library
+                                   of that kind, a title in several once (the server index); the
+                                   largest library alone until the index is whole (rows.rail_library)
   ?page=genre&name=..&kind=movies|shows&t=..  a genre's grid across libraries, the same grid
   ?page=person&tmdb=..[&name=..][&from=<eyebrow>]&t=..  a person (mockup 06), from Reparto and Buscar.
                                    A Reparto person comes with person=<server id> and ci=<place in
@@ -2334,8 +2335,8 @@ def grid_url(pairs):
 
 
 def grid_page(handle, api, params):
-    """The library grid (?page=library&id=..; the rail's Películas and Series name a kind instead,
-    rows.rail_library picking the library) and the genre grids (?page=genre&name=..&kind=..):
+    """The library grid (?page=library&id=..), the rail's Películas and Series (?page=library&kind=..:
+    every library of that kind in one grid) and the genre grids (?page=genre&name=..&kind=..):
     one poster per title, a bar of pills to sort and filter, and the jump by letter while sorted
     by title (kodyfin.grid, MyVideoNav.xml). A library grid's railplace (its kind) marks Películas
     or Series on the rail, wherever it was opened from.
@@ -2344,22 +2345,25 @@ def grid_page(handle, api, params):
     URL, which Kodi keeps in its history, so Back from an item page comes back to it. The titles
     come from the server index, worked out once per URL and kept in the profile with the posters
     fetched so far: Down on the last row (action=more) asks for one page more and Kodi refreshes
-    the same path, which keeps the poster in focus. Without a whole index a library grid pages
-    the server as before, its filters applied there; a genre grid then shows nothing."""
+    the same path, which keeps the poster in focus. A title in several libraries is one poster
+    (kodyfin.grid.titles), its copy the one to play. Without a whole index a library grid pages
+    the server as before, its filters applied there; Películas and Series then page the largest
+    library of their kind (rows.rail_library), as merging the others' copies needs the index; a
+    genre grid shows nothing."""
     from kodyfin import grid
     genre_scope = params.get("page") == "genre"
+    every = not genre_scope and not params.get("id")  # the rail's Películas or Series
     if genre_scope:
         name = params.get("name") or ""
         kind = params.get("kind") if params.get("kind") in rows.ITEM_TYPES else "movies"
         library, title, scope = None, name, "genre:{}|{}".format(name, kind)
         base = [("page", "genre"), ("name", name), ("kind", kind)]
-    elif params.get("id"):
+    elif every:
+        kind = params.get("kind") if params.get("kind") in rows.ITEM_TYPES else "movies"
+        library, name, title, scope = None, "", string(MOVIES_PILL if kind == "movies" else SHOWS_PILL), "all:" + kind
+        base = [("page", "library"), ("kind", kind)]
+    else:
         library = next((lib for lib in rows.libraries(cached_views(api)) if lib.id == params.get("id")), None)
-    else:  # the rail's Películas or Series (?page=library&kind=..): its largest library of that kind
-        from kodyfin import preferences
-        library = rows.rail_library(cached_views(api), params.get("kind"),
-                                    preferences.hidden_ids(ADDON.getSetting("hidden_libraries")), title_counts(api))
-    if not genre_scope:
         if not library:
             return []
         name, kind, title, scope = "", library.kind, library.name, library.id
@@ -2385,7 +2389,7 @@ def grid_page(handle, api, params):
             AFTER_LISTING.append(lambda: remember("grid", kept))
         else:
             previous = cached if cached.get("opening") == scope + "|" + opened else {}
-            cached = grid_titles(api, library, name, kind, state, previous)
+            cached = grid_titles(api, library, name, kind, state, previous, every=every)
             if cached is None:
                 if genre_scope:
                     log("genre grid: the server index is not ready yet", xbmc.LOGWARNING)
@@ -2393,6 +2397,10 @@ def grid_page(handle, api, params):
                 cached = server_grid()
             cached.update(key=key, time=time.time(), opening=scope + "|" + opened, scope=scope,
                           state=grid.key(state))
+    if every and cached["mode"] == "server":
+        library = largest_library(api, kind)  # no whole index yet: one library, as the server pages it
+        if not library:
+            return []
     fill_grid(api, library, state, cached)
 
     localised = texts()
@@ -2446,6 +2454,15 @@ def grid_page(handle, api, params):
     return listed
 
 
+def largest_library(api, kind):
+    """Películas' or Series' grid while the server index is not whole (none merges the libraries' copies
+    then): the largest library of that kind Inicio's Bibliotecas shows (rows.rail_library), paged by the
+    server."""
+    from kodyfin import preferences
+    return rows.rail_library(cached_views(api), kind, preferences.hidden_ids(ADDON.getSetting("hidden_libraries")),
+                             title_counts(api))
+
+
 def grid_again(cached, scope, state_key):
     """Whether the grid kept (grid.json) is this one in another opening and still good: the same
     library or genre, sort, filters and letter, worked out from the server index, recently and after
@@ -2457,11 +2474,13 @@ def grid_again(cached, scope, state_key):
     return 0 <= time.time() - made < pagecache.ROW_MAX_AGE and made > max(pagecache.epochs(fastpage.folder()))
 
 
-def grid_titles(api, library, genre, kind, state, previous):
+def grid_titles(api, library, genre, kind, state, previous, every=False):
     """What a grid's URL asks for, worked out from the server index: the titles in order from
     its letter on, the counts, the letters there are titles for and the Género panel's rows.
     previous: the state of the URL before, of the same grid, whose watched ids and posters serve
-    again. None without a whole index, or for a library the index does not have yet."""
+    again. every: every library of the kind (Películas, Series), whose copies are all there, so a
+    4K one marks its title with no other query. None without a whole index, or for a library the
+    index does not have yet."""
     import sqlite3
 
     from kodyfin import genres, grid, serverindex
@@ -2471,7 +2490,9 @@ def grid_titles(api, library, genre, kind, state, previous):
     item_type = rows.ITEM_TYPES[kind]
     other = False
     try:
-        if library:
+        if every:
+            copies, groups_4k = index.grid_copies(item_type, every=True), ()
+        elif library:
             copies = index.grid_copies(item_type, library=library.id)
             groups_4k = index.groups_4k({row[7] for row in copies}) if copies and kind == "movies" else ()
         else:
@@ -2485,7 +2506,7 @@ def grid_titles(api, library, genre, kind, state, previous):
         return None
     finally:
         index.close()
-    if library and not copies:
+    if (library or every) and not copies:
         return None
     found = grid.titles(copies, groups_4k, rows.hidden_ids(cached_views(api)), genre=genre or None)
     played = previous.get("played")

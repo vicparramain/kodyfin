@@ -433,6 +433,10 @@ def run_route(profile, settings, query, show_files=False, code=None, cold=False)
     if cold:  # every kept listing gone: the call makes its page from the server (kodyfin.pagecache)
         import shutil
         shutil.rmtree(os.path.join(profile, "pages", "fast"), ignore_errors=True)
+        try:  # and a grid's titles worked out by the last call, which another opening serves again (grid_again)
+            os.remove(os.path.join(profile, "pages", "grid.json"))
+        except OSError:
+            pass
     env = dict(os.environ)
     if code:
         env["KODYFIN_PERF_CODE"] = code

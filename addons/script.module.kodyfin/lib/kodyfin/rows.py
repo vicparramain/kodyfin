@@ -66,7 +66,8 @@ def shown_libraries(views, left_out=()):
 
 
 def rail_library(views, kind, left_out=(), counts=None):
-    """The library whose grid the rail's Películas (kind movies) or Series (shows) opens: of those Inicio's
+    """The library whose grid the rail's Películas (kind movies) or Series (shows) opens while the server
+    index is not whole (with one, they show every library of their kind in one grid): of those Inicio's
     Bibliotecas shows, the one of that kind with the most titles (counts: {library id: titles}, the count
     its tile shows), the first in server order on a tie or with no counts (no server index yet); of every
     library of that kind but the hidden ones when Ajustes left them all out of Inicio. None without one.

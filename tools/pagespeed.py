@@ -52,6 +52,8 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
 
 PLUGIN_BASE = "plugin://plugin.video.kodyfin/"
+# The plugin call of the page a transition opens (its query's start)
+OWN_CALL = {"page": "?page=item", "mylist": "?page=mylist"}
 GROUND_TOLERANCE = 8.0  # mean luma from the ground under which the content area is the ground
 APPEAR = 0.15  # share of the way from the ground (or the old page) to the final frame: the page shows
 COMPLETE = 0.97  # share of the way: the page stands complete (its pictures and rows in)
@@ -188,21 +190,26 @@ def transitions():
                           "pick:similar; key:return; until:" + page_on + " + " + other + "@20000; still:900",
                           "key:backspace", "String.IsEqual(Container.Property(kodyfin.id),{first}) + " + page_on,
                           focus=("810",), window=None, opens="page"),
-        # The rail's places keep the focus on their icon: what counts is when the place shows
-        "mylist": t("Mi lista by resting on the rail's icon (Down onto it from Inicio's)",
-                    HOME + "; focus:9003; still:700", "key:down", "String.IsEqual(Container.Property(kodyfin.page),"
-                    "mylist) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)",
+        # The rail's places keep the focus on their icon: what counts is when the place shows (in the video
+        # window: on Inicio, Container.Property still reads its last listing, Mi lista's). Downs from
+        # Inicio's icon pass the icons between PASS_MS apart, as a quick hand does, and the run is timed from
+        # the last (rail:<icon>): the rail's order changes (Películas and Series came between Inicio and Mi
+        # lista, so one Down opened Películas, timed as Mi lista: the TV, 2 December 2026)
+        "mylist": t("Mi lista by resting on the rail's icon (Down onto it from Inicio's, past the icons between)",
+                    HOME + "; focus:9003; still:700", "rail:9002", "Window.IsActive(videos) + String.IsEqual("
+                    "Container.Property(kodyfin.page),mylist) + String.IsEqual(Container.Property(kodyfin.path),"
+                    "Container.FolderPath)",
                     window="MyVideoNav.xml", opens="mylist"),
         "mylist-ok": t("Mi lista by OK on the rail's icon, 150 ms after Down onto it",
-                       HOME + "; focus:9003; still:700; key:down; wait:150", "key:return",
-                       "String.IsEqual(Container.Property(kodyfin.page),mylist) + "
+                       HOME + "; focus:9003; still:700", "rail:9002,return",
+                       "Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist) + "
                        "String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)",
                        window="MyVideoNav.xml", opens="mylist"),
         "search": t("Buscar by resting on the rail's icon (Up onto it from Inicio's)",
                     HOME + "; focus:9003; still:700", "key:up", "Window.IsActive(script-kodyfin-search.xml)",
                     window="script-kodyfin-search.xml", opens="search", after=LEAVE),
-        "settings": t("Ajustes by resting on the rail's icon (Down past Mi lista's, 150 ms apart)",
-                      HOME + "; focus:9003; still:700; key:down; wait:150", "key:down",
+        "settings": t("Ajustes by resting on the rail's icon (Down onto it from Inicio's, past the icons between)",
+                      HOME + "; focus:9003; still:700", "rail:9005",
                       "Window.IsActive(script-kodyfin-settings.xml)", window="script-kodyfin-settings.xml",
                       opens="settings", after=LEAVE),
     }
@@ -220,6 +227,31 @@ def holds(condition):
 
 def press(button):
     dev.rpc("Input.ButtonEvent", {"button": button, "keymap": "KB"})
+
+
+# The rail's icons, top to bottom (Rail in Includes.xml): Buscar, Inicio, Películas, Series, Mi lista, Juegos
+# (only once games are set up: RailHasGames) and Ajustes. A place opens once the focus rests on its icon
+# (kodyfin.rail.REST, 0.35 s), so Downs PASS_MS apart pass icons and open nothing.
+RAIL = ("9001", "9003", "9006", "9007", "9002", "9004", "9005")
+PASS_MS = 150
+
+
+def rail_walk(target, start="9003"):
+    """Downs from start's icon onto target's: one for each icon shown between them, and one onto it."""
+    between = RAIL[RAIL.index(start) + 1:RAIL.index(target) + 1]
+    return sum(1 for icon in between if holds("Control.IsVisible({})".format(icon)))
+
+
+def timed_keys(transition):
+    """(keys sent first, the key the run is timed from) of a transition's press: key:<button>, or rail:<icon>
+    (Down onto the rail's icon from Inicio's, past the icons between PASS_MS apart, timed from the last Down),
+    or rail:<icon>,<button> (Down onto it, then <button> PASS_MS later, timed from that)."""
+    kind, _, value = transition.press.partition(":")
+    if kind != "rail":
+        return [], value
+    target, _, button = value.partition(",")
+    downs = ["down"] * rail_walk(target)
+    return (downs, button) if button else (downs[:-1], downs[-1])
 
 
 class Refused(Exception):
@@ -516,7 +548,11 @@ def one_run(name, transition, args, folder, number, ground):
     poller = FocusLog(FOCUS_PERIOD["pc" if isinstance(dev.TARGET, dev.Pc) else "tv"])
     poller.start()
     time.sleep(0.3)
-    button = transition.press.split(":", 1)[1]
+    before, button = timed_keys(transition)
+    for key in before:  # the rail's icons passed on the way (rail:<icon>), untimed
+        press(key)
+        time.sleep(PASS_MS / 1000.0)
+    context["keys_before"] = len(before)
     if button == "return":
         check_ok(context)
     pressed = time.time()
@@ -563,9 +599,12 @@ def first_after(events, kind, pressed, test=lambda match: True):
 def summarise(name, transition, context, pressed, reached, focus_log, focus_ids, lines, marks):
     """The run's steps, in ms from the key (Kodi's own key line when the log has it)."""
     events = parse_log(lines)
-    # The log was read from just before the key: its first key line is the key, in Kodi's own clock (the
-    # TV's may stand apart from this computer's). Log steps count from it, this computer's from the send.
-    key_at = next((seconds for seconds, _, kind, _ in events if kind == "key"), None)
+    # The log was read from just before the keys: the key the run is timed from is the first key line after
+    # those sent before it (the rail's icons passed), in Kodi's own clock (the TV's may stand apart from this
+    # computer's). Log steps count from it, this computer's from the send.
+    keys = [seconds for seconds, _, kind, _ in events if kind == "key"]
+    skip = context.get("keys_before", 0)
+    key_at = keys[skip] if len(keys) > skip else None
     origin = key_at if key_at is not None else pressed
     steps = {}
 
@@ -594,7 +633,10 @@ def summarise(name, transition, context, pressed, reached, focus_log, focus_ids,
     own = None
     for call in calls:
         query = call["query"] or ""
-        if transition.opens in ("page", "mylist") and query.startswith("?page="):
+        # The page the transition opens, and no other (a rail switch that landed on another place listed a
+        # library's grid, and was timed as Mi lista: the TV, 2 December 2026)
+        prefix = OWN_CALL.get(transition.opens)
+        if prefix and query.startswith(prefix):
             own = call
             break
         if transition.opens in ("search", "settings") and query == transition.opens:
@@ -719,11 +761,18 @@ STEP_ORDER = ["key_lag_ms", "activate", "old_deinit", "load_xml", "new_init", "g
               "rows_listed_last", "done"]
 
 
+def reached(record):
+    """Whether the run's place showed (its done step): one that never did timed something else, as when a
+    rail switch landed on another place, and stays out of the table."""
+    return "done" in record["steps"]
+
+
 def line_of(record):
     steps = record["steps"]
     shown = ["{}={}".format(key, steps[key]) for key in STEP_ORDER if key in steps]
-    return "{} #{} [{}{}] {}".format(record["transition"], record["run"], steps.get("call_path") or "-",
-                                     ", cold" if record.get("cold") else "", " ".join(shown))
+    return "{} #{} [{}{}] {}{}".format(record["transition"], record["run"], steps.get("call_path") or "-",
+                                       ", cold" if record.get("cold") else "", " ".join(shown),
+                                       "" if reached(record) else "  NEVER REACHED ITS PLACE: left out of the table")
 
 
 def tabulate(sessions, names):
@@ -744,7 +793,7 @@ def tabulate(sessions, names):
         for step in STEP_ORDER:
             cells, any_value = [], False
             for records in sessions:
-                values = [r["steps"][step] for r in records if r["transition"] == transition
+                values = [r["steps"][step] for r in records if r["transition"] == transition and reached(r)
                           and isinstance(r["steps"].get(step), (int, float))]
                 if values:
                     any_value = True
@@ -753,13 +802,18 @@ def tabulate(sessions, names):
                     cells.append("-")
             if any_value:
                 out.append("  {:<22}".format(step) + "".join("{:>24}".format(cell) for cell in cells))
-        paths = []
+        paths, missed = [], []
         for name, records in zip(names, sessions):
-            found = [r["steps"].get("call_path") or "-" for r in records if r["transition"] == transition]
+            found = [(r["steps"].get("call_path") or "-") if reached(r) else "never-reached"
+                     for r in records if r["transition"] == transition]
             if found:
                 paths.append("{}: {}".format(name[-22:], " ".join(found)))
+            if "never-reached" in found:
+                missed.append("{}: {}".format(name[-22:], found.count("never-reached")))
         if paths:
             out.append("  listing: " + " | ".join(paths))
+        if missed:
+            out.append("  runs that never reached their place, left out: " + " | ".join(missed))
     return "\n".join(out)
 
 

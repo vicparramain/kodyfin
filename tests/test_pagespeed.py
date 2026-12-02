@@ -99,3 +99,57 @@ def test_inicio_holds_every_button_texture_the_video_window_allocates():
     assert text[begin:end] == skin_assets.page_textures_block()
     assert "<include>PageTexturesHeld</include>" in (ROOT / "addons" / "skin.kodyfin.tv" / "1080i" / "Home.xml").read_text(
         encoding="utf-8")
+
+
+def test_a_rail_place_is_reached_past_the_icons_between(monkeypatch):
+    """rail:<icon>: Down from Inicio's icon past every icon shown between, the last Down timed; Juegos' icon
+    shows only once games are set up. One Down from Inicio's opened Películas once Películas and Series came
+    between Inicio and Mi lista, and that was timed as Mi lista (the TV, 2 December 2026)."""
+    transitions = pagespeed.transitions()
+    for games in (False, True):
+        monkeypatch.setattr(pagespeed, "holds", lambda condition: games or condition != "Control.IsVisible(9004)")
+        assert pagespeed.timed_keys(transitions["mylist"]) == (["down"] * 2, "down")  # Películas, Series
+        assert pagespeed.timed_keys(transitions["mylist-ok"]) == (["down"] * 3, "return")
+        assert pagespeed.timed_keys(transitions["settings"]) == (["down"] * (4 if games else 3), "down")
+    assert pagespeed.timed_keys(transitions["search"]) == ([], "up")
+
+
+def test_the_tools_rail_order_is_the_skins():
+    """pagespeed.RAIL in the order the skin's Rail chains its icons with Down (Includes.xml's RailButton params)."""
+    import xml.etree.ElementTree as ET
+    root = ET.parse(ROOT / "addons" / "skin.kodyfin.tv" / "1080i" / "Includes.xml").getroot()
+    rail = next(include for include in root.iter("include") if include.get("name") == "Rail")
+    down = {}
+    for button in rail.iter("control"):
+        look = button.find("include[@content='RailButton']")
+        if button.get("type") == "button" and look is not None:
+            down[button.get("id")] = next(param.get("value") for param in look.findall("param")
+                                          if param.get("name") == "down")
+    chain, icon = [pagespeed.RAIL[0]], pagespeed.RAIL[0]
+    while down.get(icon, "noop") != "noop":
+        icon = down[icon]
+        chain.append(icon)
+    assert tuple(chain) == pagespeed.RAIL
+
+
+def test_a_rail_switch_that_opened_another_place_is_not_timed_as_its_page():
+    dev.TARGET = object.__new__(dev.Pc)
+    transition = pagespeed.transitions()["mylist"]
+    grid = "?page=library&kind=movies&t=21:00:00"
+    lines = [line(700, 100, "CInputManager::HandleKey: down (0xf081) pressed, window 10000, action is Down"),
+             line(850, 100, "CInputManager::HandleKey: down (0xf081) pressed, window 10000, action is Down"),
+             line(1000, 100, "CInputManager::HandleKey: down (0xf081) pressed, window 10000, action is Down"),
+             line(1600, 100, "Activating window ID: 10025")]
+    lines += call(1700, 300, 9, grid, "kodyfin: page=library listed 126 in 840 ms (imports 78, made 760, "
+                                      "handed to Kodi 2)", 2560)
+    key = pagespeed.log_time("2026-12-02 21:00:01.000")
+    record = pagespeed.summarise("mylist", transition, {"keys_before": 2}, key, None, [], (), lines, {})
+    record["run"] = 1
+    steps = record["steps"]
+    assert steps["activate"] == 600  # from the last Down, the timed one
+    assert "call_path" not in steps and "done" not in steps  # the grid's call is not Mi lista's
+    kept = {"transition": "mylist", "run": 2, "steps": {"call_path": "fresh", "frame_appear": 800, "done": 700}}
+    table = pagespeed.tabulate([[record, kept]], ["session"])
+    assert "frame_appear" in table and "800 (800-800)" in table
+    assert "never-reached fresh" in table and "left out: session: 1" in table
+    assert "NEVER REACHED" in pagespeed.line_of(record)
