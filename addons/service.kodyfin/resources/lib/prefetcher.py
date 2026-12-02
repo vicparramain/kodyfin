@@ -29,7 +29,7 @@ class Prefetcher:
         self.running = None  # the card whose page was asked for last, until it is kept or BUSY_FOR passed
         self.started_at = 0.0
         self.where = ("", "")  # the control with the focus and the list of the card last seen
-        self.places = {}  # a grid's place: (when it was made ahead, the marks' epoch then)
+        self.idle_next = 0.0  # when the idle look for grids not kept comes next
         profile = xbmcvfs.translatePath("special://profile/addon_data/{}/".format(PLUGIN))
         self.kept = os.path.join(profile, "pages", pagecache.FOLDER)
         self.settings = os.path.join(profile, "settings.xml")
@@ -69,6 +69,26 @@ class Prefetcher:
         return all(self.good(query, stamp, epochs) is not None
                    for query in prefetch.page_queries(item_id, kind, season)[1:])
 
+    def grid_kept(self, place):
+        """Whether a grid place's listing is kept and good under its stable key."""
+        _, query = prefetch.PLACE_PAGES[place]
+        return self.good(query, self.stamp(), pagecache.epochs(self.kept)) is not None
+
+    def idle_grids(self, now, playing):
+        """Kodi idle IDLE_FOR seconds: a grid place no longer kept (a sync, a mark, another library choice)
+        is made in the background, one at a time, so even its first opening lists at once."""
+        if playing or self.running or now < self.idle_next or xbmc.getGlobalIdleTime() < prefetch.IDLE_FOR:
+            return
+        self.idle_next = now + 5.0
+        for place in prefetch.GRID_PLACES:
+            if pagecache.being_made(self.kept, prefetch.place_marker(place)) is not None:
+                return
+            if not self.grid_kept(place):
+                self.idle_next = now + 30.0  # its build (13,000 titles on the TV) comes before the next look
+                xbmc.executebuiltin("RunPlugin({})".format(prefetch.place_path(place, background=True)))
+                log("{} made in the background".format(place))
+                return
+
     def mylist_kept(self):
         """Whether Mi lista's page and the rows of the version it lists are kept and good."""
         stamp, epochs = self.stamp(), pagecache.epochs(self.kept)
@@ -91,18 +111,15 @@ class Prefetcher:
         if place == "mylist":
             if self.mylist_kept():
                 return
-        else:
-            now = time.monotonic()
-            rows_changed = pagecache.epochs(self.kept)[1]
-            last, seen = self.places.get(place, (-prefetch.PLACE_AGAIN, 0.0))
-            if now - last < prefetch.PLACE_AGAIN and seen >= rows_changed:
-                return
-            self.places[place] = (now, rows_changed)
+        elif self.grid_kept(place):
+            return
         xbmc.executebuiltin("RunPlugin({})".format(prefetch.place_path(place)))
         log("{} on its icon".format(place))
 
     def tick(self, now, playing):
-        """The loop's look: a card that rested long enough gets its page made, unless it is kept."""
+        """The loop's look: a card that rested long enough gets its page made, unless it is kept; with Kodi
+        idle, a grid place no longer kept is made in the background."""
+        self.idle_grids(now, playing)
         if self.running and pagecache.being_made(self.kept, self.running[0]) is None:
             # The last prefetch: its page kept, its title may be asked again at once (should a mark forget
             # it); nothing kept within BUSY_FOR, RETRY holds its title
