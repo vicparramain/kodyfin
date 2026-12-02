@@ -710,11 +710,11 @@ msgid "Tracks and delays, in the next ones"
 msgstr ""
 
 msgctxt "#31379"
-msgid "Turn off after this episode"
+msgid "Sleep timer"
 msgstr ""
 
 msgctxt "#31380"
-msgid "Stops here and the TV turns itself off"
+msgid "At the end or in a while: the video stops and the TV turns off"
 msgstr ""
 
 
@@ -1668,4 +1668,44 @@ msgstr ""
 
 msgctxt "#31910"
 msgid "Ignore a stuck button"
+msgstr ""
+
+# Ajustes › Inicio: the libraries the rail's Películas merges, each on or off
+msgctxt "#31977"
+msgid "Libraries in Movies"
+msgstr ""
+
+# Ajustes › Inicio: the libraries the rail's Series merges, each on or off
+msgctxt "#31978"
+msgid "Libraries in Series"
+msgstr ""
+
+# Ajustes › Inicio: under both, a library taken out of them still opens from Bibliotecas
+msgctxt "#31979"
+msgid "Those you take out still open from Libraries"
+msgstr ""
+
+# A grid of films and series (Anime, Documentales): both, before its Películas and Series pills
+msgctxt "#31980"
+msgid "All"
+msgstr ""
+
+# The rail: Anime, films and series of every library
+msgctxt "#31981"
+msgid "Anime"
+msgstr ""
+
+# The rail: Documentales, films and series of every library
+msgctxt "#31982"
+msgid "Documentaries"
+msgstr ""
+
+# Ajustes › Inicio: the libraries the rail's Anime draws on, each on or off
+msgctxt "#31983"
+msgid "Libraries in Anime"
+msgstr ""
+
+# Ajustes › Inicio: the libraries the rail's Documentales draws on, each on or off
+msgctxt "#31984"
+msgid "Libraries in Documentaries"
 msgstr ""
