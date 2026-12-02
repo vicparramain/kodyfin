@@ -65,6 +65,21 @@ def shown_libraries(views, left_out=()):
             if library.name not in HIDDEN_LIBRARIES and library.id not in left_out]
 
 
+def rail_library(views, kind, left_out=(), counts=None):
+    """The library whose grid the rail's Películas (kind movies) or Series (shows) opens: of those Inicio's
+    Bibliotecas shows, the one of that kind with the most titles (counts: {library id: titles}, the count
+    its tile shows), the first in server order on a tie or with no counts (no server index yet); of every
+    library of that kind but the hidden ones when Ajustes left them all out of Inicio. None without one.
+    The friend's server keeps its new films in a library of their own, ordered first (01.- Novedades
+    Películas): the first would open only those."""
+    candidates = ([library for library in shown_libraries(views, left_out) if library.kind == kind]
+                  or [library for library in shown_libraries(views) if library.kind == kind])
+    if not candidates:
+        return None
+    counts = counts or {}
+    return max(candidates, key=lambda library: counts.get(library.id, 0))  # the first of the largest
+
+
 def novedades_library(libraries):
     """The library Novedades en pelis shows: the first movie library ("Novedades Películas")."""
     return next((library for library in libraries if library.kind == "movies"), None)

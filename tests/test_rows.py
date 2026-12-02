@@ -373,6 +373,23 @@ def test_estrenos_cine_never_shows_on_inicio():
     assert len(rows.libraries(views)) == 3  # the server index still reads it
 
 
+def test_the_rails_peliculas_and_series_open_the_largest_library_bibliotecas_shows():
+    views = [{"Id": "1", "Name": "01.- Novedades Películas", "CollectionType": "movies"},
+             {"Id": "2", "Name": "02.- Películas", "CollectionType": "movies"},
+             {"Id": "3", "Name": "03.- Estrenos cine", "CollectionType": "movies"},
+             {"Id": "4", "Name": "04.- Series", "CollectionType": "tvshows"},
+             {"Id": "5", "Name": "05.- Miniseries", "CollectionType": "tvshows"}]
+    counts = {"1": 40, "2": 900, "3": 5000, "4": 300, "5": 300}
+    assert rows.rail_library(views, "movies", (), counts).id == "2"  # Estrenos cine never, however large
+    assert rows.rail_library(views, "shows", (), counts).id == "4"  # a tie: the first in server order
+    # No server index yet: the first in server order
+    assert rows.rail_library(views, "movies").id == "1"
+    # Left out of Inicio in Ajustes: the others; all of them left out, still one of that kind
+    assert rows.rail_library(views, "movies", ["2"], counts).id == "1"
+    assert rows.rail_library(views, "movies", ["1", "2"], counts).id == "2"
+    assert rows.rail_library(views[:3], "shows", (), counts) is None
+
+
 def test_a_library_left_out_in_ajustes_has_no_tile_and_no_row_on_inicio():
     views = [{"Id": "1", "Name": "01.- Novedades Películas", "CollectionType": "movies"},
              {"Id": "2", "Name": "02.- Películas", "CollectionType": "movies"},
