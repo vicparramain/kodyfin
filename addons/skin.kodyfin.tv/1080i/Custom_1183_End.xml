@@ -12,7 +12,8 @@
        first. OK on a card stops playback and opens its page.
      - Back hides the panel and the credits run on; Up and Down open the controls, which the panel
        makes way for. Everything from 96, as the player's panels; Más como esta from 628. The
-       eyebrow, the note and the hint in the player's type scale (JetBrains Mono 21).
+       eyebrow, the note and the hint in the player's type scale (JetBrains Mono 21). Beside the
+       cards the left column ends by 596 (the eyebrow's 500 px), and the note by 526.
      Not over the OSD, another dialog, the pause screen or JellyCon's resume. -->
 <window type="dialog" id="1183" modality="modal">
   <visible>$EXP[SkipsMayShow] + !Window.IsActive(videoosd) + [!System.HasActiveModalDialog | Window.IsVisible(1183)] + !String.IsEmpty(Window(Home).Property(kodyfin.end.id)) + $EXP[EndOpens]</visible>
@@ -101,6 +102,21 @@
       <include content="EndRateButton"><param name="id" value="31"/><param name="colour" value="$VAR[EndRateColour31]"/><param name="kind" value="down"/><param name="left" value="0"/><param name="labelleft" value="-30"/><param name="label" value="$LOCALIZE[31502]"/><param name="rated" value="$EXP[EndRatedDown]"/><param name="onleft" value="noop"/><param name="onright" value="32"/></include>
       <include content="EndRateButton"><param name="id" value="32"/><param name="colour" value="$VAR[EndRateColour32]"/><param name="kind" value="up"/><param name="left" value="128"/><param name="labelleft" value="98"/><param name="label" value="$LOCALIZE[31503]"/><param name="rated" value="$EXP[EndRatedUp]"/><param name="onleft" value="31"/><param name="onright" value="33"/></include>
       <include content="EndRateButton"><param name="id" value="33"/><param name="colour" value="$VAR[EndRateColour33]"/><param name="kind" value="love"/><param name="left" value="256"/><param name="labelleft" value="226"/><param name="label" value="$LOCALIZE[31504]"/><param name="rated" value="$EXP[EndRatedLove]"/><param name="onleft" value="32"/><param name="onright" value="40"/></include>
+      <!-- The note under them. Beside a film's cards it wraps in 430 px, ending 100 px before the
+           first card: Me encanta también la guarda / en Mi lista (a no-break space holds "en Mi"
+           together, as Kodi wraps only at plain spaces), the English on one line. On one line it
+           ran to 616, against that card and its ring (the user's photo, 2 December 2026).
+           tests/test_ratings.py measures it. Without cards one line, as the hint comes under it. -->
+      <control type="label">
+        <top>138</top>
+        <width>430</width>
+        <height>64</height>
+        <wrapmultiline>true</wrapmultiline>
+        <font>osdhint</font>
+        <textcolor>dark.quiet</textcolor>
+        <label>$VAR[EndNote]</label>
+        <visible>$EXP[EndCards]</visible>
+      </control>
       <control type="label">
         <top>138</top>
         <width>900</width>
@@ -110,6 +126,7 @@
         <font>osdhint</font>
         <textcolor>dark.quiet</textcolor>
         <label>$VAR[EndNote]</label>
+        <visible>!$EXP[EndCards]</visible>
       </control>
     </control>
 

@@ -1,12 +1,13 @@
 """The rating (No me gusta, Me gusta, Me encanta): what it reads, what it sends, its record, and
 where the skin draws it."""
 
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
 
-from kodyfin import jellyfin, mylist, ratings
+from kodyfin import fit, jellyfin, mylist, ratings
 
 SKIN = Path(__file__).resolve().parent.parent / "addons" / "skin.kodyfin.tv"
 
@@ -209,6 +210,24 @@ def test_trakt_hears_of_each_rating(paths, tmp_path):
     assert ratings.TRAKT_CHOICES == {"down": "dislike", "up": "like", "love": "love"}
 
 
+def skin_strings(language):
+    po = (SKIN / "language" / ("resource.language." + language) / "strings.po").read_text(encoding="utf-8")
+    return {int(number): msgstr or msgid for number, msgid, msgstr in
+            re.findall(r'msgctxt "#(\d+)"\nmsgid "(.*)"\nmsgstr "(.*)"', po.replace("\r\n", "\n"))}
+
+
+def kodi_wrap(text, font, size, width):
+    """Kodi's word wrap (CGUITextLayout::WrapText): only at plain spaces, so a no-break space holds
+    two words on one line."""
+    lines = []
+    for word in text.split(" "):
+        if lines and fit.kodi_width(lines[-1] + " " + word, font, size) <= width:
+            lines[-1] += " " + word
+        else:
+            lines.append(word)
+    return lines
+
+
 def test_valorars_three_open_where_the_pages_buttons_start():
     """Open, Valorar's three and their line stand in for the page's row of buttons at its left edge,
     168 beside the rail, never left of it (at 96 they crowded the rail: the user's photo of IT, 2
@@ -220,3 +239,23 @@ def test_valorars_three_open_where_the_pages_buttons_start():
     rows = {control.get("id"): control.findtext("left") for control in page.iter("control")
             if control.get("id") in ("8000", "8100")}
     assert lefts == ["168", "168"] and rows == {"8000": "168", "8100": "168"}
+
+
+def test_the_end_panels_note_keeps_to_its_column_beside_the_cards():
+    """Beside a film's cards the note wraps in its column (JetBrains Mono 21) and ends well before the
+    first card: on one line it ran up to it (the user's photo, 2 December 2026). The Spanish breaks
+    before "en Mi lista", the English keeps one line."""
+    window = ET.parse(SKIN / "1080i" / "Custom_1183_End.xml").getroot()
+    note = next(control for control in window.iter("control")
+                if control.findtext("label") == "$VAR[EndNote]" and control.findtext("wrapmultiline") == "true")
+    column = next(group for group in window.iter("control") if note in list(group))
+    cards = next(control for control in window.iter("control") if control.get("id") == "40")
+    width = int(note.findtext("width"))
+    first_card = int(cards.findtext("left")) + 4  # the card sits 4 px into its layout (EndCardLayouts)
+    assert int(column.findtext("left")) + width <= first_card - 96
+    wrapped = {language: [kodi_wrap(skin_strings(language)[number], "jetbrainsmono-medium", 21, width)
+                          for number in (31505, 31506)] for language in ("en_gb", "es_es")}
+    assert wrapped == {"en_gb": [["Love it also saves it in My list"], ["Saved in My list"]],
+                       "es_es": [["Me encanta también la guarda", "en\u00a0Mi lista"], ["Guardada en Mi lista"]]}
+    assert all(fit.kodi_width(line, "jetbrainsmono-medium", 21) <= width
+               for notes in wrapped.values() for lines in notes for line in lines)
