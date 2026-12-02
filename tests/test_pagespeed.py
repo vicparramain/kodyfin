@@ -92,6 +92,8 @@ def test_calls_are_told_apart_by_their_arguments():
 def test_inicio_holds_every_button_texture_the_video_window_allocates():
     """Includes.xml's PageTextures are what tools/skin_assets.py pagetextures writes today: a page button
     added without them would be decoded again as each page opens from Inicio."""
+    import pytest
+    pytest.importorskip("numpy")  # skin_assets needs it; CI installs only pytest and pillow
     import skin_assets
     text = (ROOT / "addons" / "skin.kodyfin.tv" / "1080i" / "Includes.xml").read_text(encoding="utf-8")
     begin = text.index(skin_assets.PAGE_TEXTURES_BEGIN)

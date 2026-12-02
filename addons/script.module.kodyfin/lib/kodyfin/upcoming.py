@@ -269,7 +269,7 @@ def line(found, today, texts, words):
     viernes 5", "T2 · E7": kodyfin.following, words its Texts), a film's "Se estrena el viernes 12"."""
     if found.get("kind") == "Movie":
         moment = following.parse(found.get("date"))
-        when = following.when_text(moment.date(), today, words) if moment else ""
+        when = following.day_words(moment.date(), today, words) if moment and moment.date() >= today else ""
         return (texts.film.format(when=when) if when else ""), ""
     return following.upcoming({"follow": True, "next": [found.get("date"), found.get("season"), found.get("episode")]},
                               today, words)
