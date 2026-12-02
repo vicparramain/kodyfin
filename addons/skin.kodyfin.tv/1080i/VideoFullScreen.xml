@@ -100,5 +100,15 @@
         <include content="BusyDots"><param name="colour" value="dark.text"/></include>
       </control>
     </control>
+    <!-- The Temporizador fires (service.kodyfin): the picture fades to black before playback stops -->
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="dark.ground">white.png</texture>
+      <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.sleepfade))</visible>
+      <animation effect="fade" start="0" end="100" time="1500" tween="sine" easing="inout">Visible</animation>
+    </control>
   </controls>
 </window>

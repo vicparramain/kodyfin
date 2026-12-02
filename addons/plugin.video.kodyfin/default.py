@@ -30,6 +30,12 @@ if sys.argv[1:2] == ["search"]:
     from resources.lib import searchwindow
 
     searchwindow.run()
+elif sys.argv[1:2] == ["sleeptimer"]:
+    # The player's Temporizador: RunScript(plugin.video.kodyfin,sleeptimer) from the OSD
+    # (resources/lib/sleepmenu.py)
+    from resources.lib import sleepmenu
+
+    sleepmenu.run()
 elif sys.argv[1:2] == ["settings"]:
     # Ajustes: RunScript(plugin.video.kodyfin,settings[,section]), the skin's $VAR[AjustesAction]
     # (resources/lib/settingswindow.py)
@@ -82,10 +88,6 @@ else:
     # (resources/lib/fastpage.py, kodyfin.pagecache); anything else, or one no longer good, goes on
     from resources.lib import fastpage
 
-    if QUERY.startswith("?action=prefetch"):
-        # A page made before its OK (kodyfin.prefetch): marked as being made before the router loads, so
-        # an opening meanwhile waits for it rather than asking the server the same
-        fastpage.mark_prefetch(QUERY)
     if not fastpage.attempt(sys.argv):
         from resources.lib import router
 

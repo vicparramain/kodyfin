@@ -58,8 +58,63 @@ def page_queries(item_id, kind, season=None):
             "row=saga&id={}".format(item_id), "row=similar&id={}".format(item_id)]
 
 
-def plugin_path(item_id, kind):
-    return "plugin://plugin.video.kodyfin/?action=prefetch&id={}&kind={}".format(item_id, kind)
+MYLIST_ICON = "9002"  # the rail's Mi lista: a rest on it makes Mi lista's page and rows (mylist_queries)
+
+
+def mylist_queries(version=None, movies=True, shows=True):
+    """Mi lista's page's query, then its rows' for the version the page lists (its kodyfin.v), as the skin
+    asks for them (MyListIncludes.xml)."""
+    rows = []
+    if version:
+        rows += ["row=mylist&kind=movies&v={}".format(version)] if movies else []
+        rows += ["row=mylist&kind=shows&v={}".format(version)] if shows else []
+    return ["page=mylist"] + rows
+
+
+def mylist_path():
+    return "plugin://plugin.video.kodyfin/?action=prefetch&page=mylist&control={}".format(MYLIST_ICON)
+
+
+# The rail's places whose page the plugin makes (Includes.xml's Rail, its relay 9010): made ahead as the
+# focus comes to their icon, under the rail's own rest, and listed at once as they open. Mi lista keeps its
+# page and rows (mylist_queries); a grid of every film or series keeps what it worked out and the posters
+# it fetched (kodyfin.grid's own keeping), which its opening then reuses. Buscar and Ajustes are scripts:
+# nothing to make ahead. A place to come (Anime, Documentales, En directo) adds its icon and its page here.
+PLACE_PAGES = {"mylist": (MYLIST_ICON, "page=mylist"), "movies": ("9006", "page=library&kind=movies"),
+               "shows": ("9007", "page=library&kind=shows")}
+PLACE_AGAIN = 600.0  # s before a place made ahead with nothing kept to tell (a grid) is made again
+
+
+def place_path(place):
+    icon, _ = PLACE_PAGES[place]
+    return "plugin://plugin.video.kodyfin/?action=prefetch&place={}&control={}".format(place, icon)
+
+
+def place_marker(place):
+    """The marker of a place being made (pagecache.making): Mi lista's, or the grid's by its kind."""
+    return "mylist" if place == "mylist" else "place-" + place
+
+
+def plugin_path(item_id, kind, control="", listed=""):
+    """The plugin's call that makes the page: the card's id and kind, and where it was focused (the control
+    with the focus and the list whose item it is), so the call stops once the user has moved on."""
+    return "plugin://plugin.video.kodyfin/?action=prefetch&id={}&kind={}&control={}&list={}".format(
+        item_id, kind, control, listed)
+
+
+def still_wanted(item_id, control, listed, focused, focused_item, folder_path):
+    """Whether a prefetch goes on with its next step: its page is opening or on show (the window's path
+    names it: an OK came), or the focus is still on its card. Else the user moved on (to the rail, another
+    row, another place), and the prefetch would only compete with what they opened instead (Mi lista on the
+    TV: its interpreter took 348 ms, against 94, while a card's prefetch ran)."""
+    if item_id and item_id in folder_path or (item_id == "mylist" and "page=mylist" in folder_path):
+        return True
+    if item_id.startswith("place-"):  # a grid of the rail's: its path names its kind
+        kind = item_id[len("place-"):]
+        return focused == control or ("page=library" in folder_path and "kind=" + kind in folder_path)
+    if item_id == "mylist":  # the rail's icon, which no list holds
+        return focused == control
+    return bool(control) and focused == control and focused_item == item_id
 
 
 class Rest:

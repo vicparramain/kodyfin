@@ -29,6 +29,22 @@ DEFAULT_SORT = "added"
 LETTERS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 OTHER = "#"
 
+# The rail's Anime and Documentales (the user, 2 December 2026): films and series of every library in one
+# grid, a title once. A title belongs when one of its copies is in a library named so or carries one of the
+# genres: (words of a library's name, the server's genre names). Anime goes by the household's own libraries
+# (Películas Anime, Series Anime) and the genre Anime, not Animación from Japan: the server gives films their
+# countries but not series, and 48 of the 89 Japanese animated films outside those libraries were filed
+# under Películas Infantil (the server, 2 December 2026).
+CATEGORIES = {"anime": (("anime",), ("Anime",)),
+              "docs": (("documental", "documentales", "documentary", "documentaries"), ("Documental", "Documentary"))}
+
+
+def category_groups(copies, category, libraries):
+    """The duplicate groups of copies (rows as ServerIndex.grid_copies gives) that are of a category: a
+    copy in one of libraries (the ids of the libraries named for it) or with one of its genres."""
+    marks = ["|{}|".format(name) for name in CATEGORIES[category][1]]
+    return {row[7] for row in copies if row[1] in libraries or any(mark in (row[8] or "") for mark in marks)}
+
 # A card of a grid. key: its duplicate group; id: the copy it shows and opens; is4k: any copy on
 # the server is 4K; added: the newest date added among its copies in the scope (a series': its
 # newest episode's); genres: the names it goes by (kodyfin.genres), a frozenset; order: what the
