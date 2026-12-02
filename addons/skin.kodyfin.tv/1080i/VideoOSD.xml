@@ -9,7 +9,9 @@
      OSD. While a segment the button offers runs (mockup 61) the OSD draws its own Saltar intro over
      the bar, rising from where the button was, and opens on it: OK, OK still skips once the button
      on its own has gone; Down reaches the bar, Up from the bar comes back. The OSD closes 5 s after
-     the last key press (Timers.xml), not while a side panel is open, or on Back. -->
+     the last key press (Timers.xml), not while a side panel is open, or on Back. While the video is
+     paused, Up on the bar reaches the row under the title: ¿Quién es este? and Buscar una escena
+     (XrayIncludes.xml), whose panels slide in as the others. -->
 <window>
   <defaultcontrol always="true">9100</defaultcontrol>
   <!-- Info in full screen (DialogFullScreenInfo.xml) opens the OSD on its Info panel -->
@@ -33,6 +35,8 @@
       <control type="group">
         <animation effect="fade" start="100" end="0" time="200" condition="Control.HasFocus(9390) | Control.HasFocus(9391)">Conditional</animation>
         <include>PlayerTop</include>
+        <!-- ¿Quién es este? and Buscar una escena, under the title while the video is paused (XrayIncludes.xml) -->
+        <include>OsdTopRow</include>
         <include content="PlayerBar"><param name="elapsed" value="$VAR[PlayerSeekElapsed]"/></include>
         <include content="PlayerKnob">
           <param name="info" value="Player.SeekBar"/>
@@ -55,6 +59,7 @@
           <onright>Action(StepForward)</onright>
           <onup condition="$EXP[OsdSkipShows]">9110</onup>
           <onup condition="![$EXP[OsdSkipShows]] + [Window.IsVisible(1181) | Window.IsVisible(SkipDialog.xml) | Window.IsVisible(PlayNextDialog.xml)]">Dialog.Close(videoosd)</onup>
+          <onup condition="![$EXP[OsdSkipShows]] + ![Window.IsVisible(1181) | Window.IsVisible(SkipDialog.xml) | Window.IsVisible(PlayNextDialog.xml)] + $EXP[OsdTopShows]">9220</onup>
           <ondown>9102</ondown>
         </control>
 
@@ -223,6 +228,8 @@
       <include>OsdMissedPanel</include>
       <include>OsdChaptersPanel</include>
       <include>OsdEpisodesPanel</include>
+      <include>OsdXrayPanel</include>
+      <include>OsdScenePanel</include>
     </control>
   </controls>
 </window>

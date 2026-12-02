@@ -1,0 +1,462 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ¿Quién es este? and Buscar una escena: the paused player's top row and its two side panels
+     (service.kodyfin's resources/lib/xrayscenes.py fills them; kodyfin.xray and kodyfin.scenes).
+     - The top row (9220), under the title, while the video is paused: the OSD's row of pills is full
+       for an episode. Up on the seek bar reaches it, Down goes back. Each pill shows while its service
+       flag says it can (kodyfin.xray.on: a text track, a Gemini key and a cast with characters;
+       kodyfin.scene.on: a text track).
+     - ¿Quién es este? (9221) opens its panel (9450, its focus 9451) on its busy dots and asks the
+       service: up to four characters named in the last minutes, each with their photo, the actor and
+       what the dialogue up to now says of them (kodyfin.xray.1 to 4: name, actor, photo, initials,
+       tone, text; span, note, ai, message, state).
+     - Buscar una escena (9222) opens its panel (9470, its focus 9471) and the plugin's script for the
+       request (Kodi's keyboard in Buscar's voice mode); the moments come as rows (9481 to 9485, from
+       kodyfin.scene.1 to 5: line, time), the first focused by the service, and OK on one jumps there
+       and plays, as Capítulos' pick.
+     Both pause a video that plays as they open (kodyfin.pausedby xray or scene), and Back plays it
+     again only then (PlayerIncludes.xml's side panels). Nothing here asks anything of the service
+     until a pill is pressed. -->
+<includes>
+
+  <expression name="OsdTopShows">[Player.Paused | ControlGroup(9220).HasFocus] + [!String.IsEmpty(Window(Home).Property(kodyfin.xray.on)) | !String.IsEmpty(Window(Home).Property(kodyfin.scene.on))]</expression>
+  <expression name="XrayReady">String.IsEqual(Window(Home).Property(kodyfin.xray.state),ready)</expression>
+  <expression name="SceneReady">String.IsEqual(Window(Home).Property(kodyfin.scene.state),ready)</expression>
+
+  <!-- ===== The top row ===== -->
+
+  <include name="OsdTopPill">
+    <param name="id"/>
+    <param name="icon"/>
+    <param name="label"/>
+    <param name="kind"/>
+    <param name="state"/>
+    <param name="focus"/>
+    <param name="last" default="noop"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <width>auto</width>
+        <height>56</height>
+        <label>&#x2003;&#x2002;$PARAM[label]</label>
+        <font>label</font>
+        <textcolor>dark.clock</textcolor>
+        <focusedcolor>dark.ink</focusedcolor>
+        <textoffsetx>20</textoffsetx>
+        <aligny>center</aligny>
+        <pulseonselect>false</pulseonselect>
+        <texturefocus border="56,0,28,0">osd/pill-$PARAM[icon]-focus.png</texturefocus>
+        <texturenofocus border="56,0,28,0">osd/pill-$PARAM[icon]-nofocus.png</texturenofocus>
+        <!-- A video that plays pauses, noted so Back plays it again (Kodi reads every condition first) -->
+        <onclick condition="!Player.Paused">SetProperty(kodyfin.pausedby,$PARAM[kind],home)</onclick>
+        <onclick condition="Player.Paused">ClearProperty(kodyfin.pausedby,home)</onclick>
+        <onclick condition="!Player.Paused">PlayerControl(Play)</onclick>
+        <onclick>SetProperty(kodyfin.$PARAM[kind].state,$PARAM[state],home)</onclick>
+        <onclick>SetFocus($PARAM[focus])</onclick>
+        <onclick>$PARAM[last]</onclick>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.$PARAM[kind].on))</visible>
+      </control>
+    </definition>
+  </include>
+
+  <include name="OsdTopRow">
+    <control type="grouplist" id="9220">
+      <left>96</left>
+      <top>176</top>
+      <width>1300</width>
+      <height>56</height>
+      <orientation>horizontal</orientation>
+      <itemgap>16</itemgap>
+      <onleft>noop</onleft>
+      <onright>noop</onright>
+      <onup>noop</onup>
+      <ondown>9100</ondown>
+      <visible>$EXP[OsdTopShows]</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+      <include content="OsdTopPill">
+        <param name="id" value="9221"/>
+        <param name="icon" value="spark"/>
+        <param name="label" value="$LOCALIZE[31550]"/>
+        <param name="kind" value="xray"/>
+        <param name="state" value="loading"/>
+        <param name="focus" value="9451"/>
+        <param name="last" value="NotifyAll(service.kodyfin,xray)"/>
+      </include>
+      <include content="OsdTopPill">
+        <param name="id" value="9222"/>
+        <param name="icon" value="search"/>
+        <param name="label" value="$LOCALIZE[31551]"/>
+        <param name="kind" value="scene"/>
+        <param name="state" value="asking"/>
+        <param name="focus" value="9471"/>
+        <param name="last" value="RunScript(plugin.video.kodyfin,scene)"/>
+      </include>
+    </control>
+  </include>
+
+  <!-- ===== What Back says, and the busy lines ===== -->
+
+  <!-- "Atrás para seguir viendo" when the pill paused the video (and while it plays), else "Atrás vuelve
+       al vídeo, en pausa" -->
+  <variable name="XrayBackLine">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.pausedby),xray) | !Player.Paused">$LOCALIZE[31828]</value>
+    <value>$LOCALIZE[31826]</value>
+  </variable>
+  <variable name="SceneBackLine">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.pausedby),scene) | !Player.Paused">$LOCALIZE[31828]</value>
+    <value>$LOCALIZE[31826]</value>
+  </variable>
+  <variable name="XrayBusyLine">
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.xray.message))">$INFO[Window(Home).Property(kodyfin.xray.message)]</value>
+    <value>$LOCALIZE[31552]</value>
+  </variable>
+  <variable name="SceneBusyLine">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.scene.state),asking)">$LOCALIZE[31554]</value>
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.scene.message))">$INFO[Window(Home).Property(kodyfin.scene.message)]</value>
+    <value>$LOCALIZE[31553]</value>
+  </variable>
+
+  <!-- A panel's focus while it waits or tells why there is nothing: Back to its pill, playing the
+       video again if the pill paused it (only while it is still paused: PlayerControl(Play) toggles) -->
+  <include name="OsdLookupFocus">
+    <param name="id"/>
+    <param name="kind"/>
+    <param name="pill"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <left>1208</left>
+        <top>56</top>
+        <width>656</width>
+        <height>8</height>
+        <label/>
+        <texturefocus/>
+        <texturenofocus/>
+        <pulseonselect>false</pulseonselect>
+        <onclick>noop</onclick>
+        <onback condition="String.IsEqual(Window(Home).Property(kodyfin.pausedby),$PARAM[kind]) + Player.Paused">PlayerControl(Play)</onback>
+        <onback condition="String.IsEqual(Window(Home).Property(kodyfin.pausedby),$PARAM[kind])">ClearProperty(kodyfin.pausedby,home)</onback>
+        <onback>$PARAM[pill]</onback>
+        <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
+        <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+      </control>
+    </definition>
+  </include>
+
+  <!-- The busy dots and their line, and the message that says why there is nothing -->
+  <include name="OsdLookupWaits">
+    <param name="kind"/>
+    <param name="line"/>
+    <definition>
+      <control type="group">
+        <left>1208</left>
+        <top>241</top>
+        <visible>String.IsEqual(Window(Home).Property(kodyfin.$PARAM[kind].state),loading) | String.IsEqual(Window(Home).Property(kodyfin.$PARAM[kind].state),asking)</visible>
+        <include content="SubtitleSearchDots"><param name="colour" value="dark.text"/></include>
+        <control type="label">
+          <left>54</left>
+          <top>-16</top>
+          <width>602</width>
+          <height>40</height>
+          <aligny>center</aligny>
+          <font>osdbody</font>
+          <textcolor>dark.meta</textcolor>
+          <label>$PARAM[line]</label>
+        </control>
+      </control>
+      <control type="textbox">
+        <left>1208</left>
+        <top>226</top>
+        <width>656</width>
+        <height>156</height>
+        <font>osdbody</font>
+        <textcolor>dark.body</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.$PARAM[kind].message)]</label>
+        <visible>String.IsEqual(Window(Home).Property(kodyfin.$PARAM[kind].state),message)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ===== ¿Quién es este? ===== -->
+
+  <!-- A character: the photo in an 84 px circle (else their tone and initials), the name in Inter
+       SemiBold 30 and the actor in JetBrains Mono 24 beside it, and under them what is known so far,
+       as tall as its lines (the service fits the blocks to the room: kodyfin.xray.fitted) -->
+  <include name="OsdXrayBlock">
+    <param name="n"/>
+    <definition>
+      <control type="group">
+        <width>656</width>
+        <height>100</height>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.xray.$PARAM[n].name))</visible>
+        <control type="image">
+          <top>4</top>
+          <width>84</width>
+          <height>84</height>
+          <texture diffuse="masks/circle.png">$INFO[Window(Home).Property(kodyfin.xray.$PARAM[n].tone),fallback/tone-,.jpg]</texture>
+          <aspectratio>stretch</aspectratio>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.xray.$PARAM[n].photo))</visible>
+        </control>
+        <control type="label">
+          <top>4</top>
+          <width>84</width>
+          <height>84</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>display28</font>
+          <textcolor>dark.text</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.xray.$PARAM[n].initials)]</label>
+          <visible>String.IsEmpty(Window(Home).Property(kodyfin.xray.$PARAM[n].photo))</visible>
+        </control>
+        <control type="image">
+          <top>4</top>
+          <width>84</width>
+          <height>84</height>
+          <texture diffuse="masks/circle.png" background="true">$INFO[Window(Home).Property(kodyfin.xray.$PARAM[n].photo)]</texture>
+          <aspectratio scalediffuse="false">scale</aspectratio>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.xray.$PARAM[n].photo))</visible>
+        </control>
+        <control type="label">
+          <left>108</left>
+          <top>8</top>
+          <width>548</width>
+          <height>40</height>
+          <aligny>center</aligny>
+          <font>osdname</font>
+          <textcolor>dark.text</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.xray.$PARAM[n].name)]</label>
+        </control>
+        <control type="label">
+          <left>108</left>
+          <top>50</top>
+          <width>548</width>
+          <height>30</height>
+          <aligny>center</aligny>
+          <font>osdmeta</font>
+          <textcolor>dark.meta</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.xray.$PARAM[n].actor)]</label>
+        </control>
+      </control>
+      <control type="textbox">
+        <left>108</left>
+        <width>548</width>
+        <height min="39" max="117">auto</height>
+        <font>osdbody</font>
+        <textcolor>dark.body</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.xray.$PARAM[n].text)]</label>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.xray.$PARAM[n].text))</visible>
+      </control>
+      <control type="group">
+        <width>656</width>
+        <height>28</height>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.xray.$PARAM[n].name))</visible>
+      </control>
+    </definition>
+  </include>
+
+  <include name="OsdXrayPanel">
+    <include content="OsdPanelDim"><param name="group" value="9450"/></include>
+    <control type="group" id="9450">
+      <visible allowhiddenfocus="true">ControlGroup(9450).HasFocus</visible>
+      <include>PlayerPanelSlide</include>
+      <include content="PlayerPanelFrame"><param name="heading" value="$LOCALIZE[31550]"/></include>
+      <include content="OsdLookupFocus">
+        <param name="id" value="9451"/>
+        <param name="kind" value="xray"/>
+        <param name="pill" value="9221"/>
+      </include>
+      <!-- Up to which minute it tells -->
+      <control type="label">
+        <left>1208</left>
+        <top>176</top>
+        <width>656</width>
+        <height>32</height>
+        <aligny>center</aligny>
+        <font>osdmeta</font>
+        <textcolor>dark.meta</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.xray.span)]</label>
+      </control>
+      <control type="grouplist">
+        <left>1208</left>
+        <top>226</top>
+        <width>656</width>
+        <height>712</height>
+        <orientation>vertical</orientation>
+        <itemgap>0</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <visible>$EXP[XrayReady]</visible>
+        <animation effect="fade" start="0" end="100" time="240">Visible</animation>
+        <include content="OsdXrayBlock"><param name="n" value="1"/></include>
+        <include content="OsdXrayBlock"><param name="n" value="2"/></include>
+        <include content="OsdXrayBlock"><param name="n" value="3"/></include>
+        <include content="OsdXrayBlock"><param name="n" value="4"/></include>
+      </control>
+      <include content="OsdLookupWaits">
+        <param name="kind" value="xray"/>
+        <param name="line" value="$VAR[XrayBusyLine]"/>
+      </include>
+      <!-- "✦ con Gemini" under the blocks, or why there is no text -->
+      <control type="group">
+        <left>1208</left>
+        <top>952</top>
+        <visible>$EXP[XrayReady] + !String.IsEmpty(Window(Home).Property(kodyfin.xray.ai))</visible>
+        <include content="WithGemini">
+          <param name="font" value="osdhint"/>
+          <param name="height" value="30"/>
+          <param name="spark" value="20"/>
+          <param name="sparktop" value="5"/>
+          <param name="gap" value="8"/>
+        </include>
+      </control>
+      <control type="label">
+        <left>1208</left>
+        <top>952</top>
+        <width>656</width>
+        <height>30</height>
+        <aligny>center</aligny>
+        <font>osdhint</font>
+        <textcolor>dark.quiet</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.xray.note)]</label>
+        <visible>$EXP[XrayReady]</visible>
+      </control>
+      <control type="label">
+        <left>1208</left>
+        <top>1006</top>
+        <width>656</width>
+        <height>28</height>
+        <aligny>center</aligny>
+        <font>osdhint</font>
+        <textcolor>dark.quiet</textcolor>
+        <label>$VAR[XrayBackLine]</label>
+      </control>
+    </control>
+  </include>
+
+  <!-- ===== Buscar una escena ===== -->
+
+  <!-- A moment found: its subtitle line in quotes, then when it is (and "más adelante" past the point);
+       OK goes there and plays, the focus on the seek bar to show where -->
+  <include name="OsdSceneRow">
+    <param name="n"/>
+    <param name="up"/>
+    <param name="down"/>
+    <definition>
+      <control type="group">
+        <width>656</width>
+        <height>80</height>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.scene.$PARAM[n].line))</visible>
+        <include content="OsdListGround"><param name="id" value="948$PARAM[n]"/></include>
+        <include content="OsdListText">
+          <param name="id" value="948$PARAM[n]"/>
+          <param name="label" value="$INFO[Window(Home).Property(kodyfin.scene.$PARAM[n].line)]"/>
+          <param name="top" value="9"/>
+          <param name="width" value="616"/>
+          <param name="height" value="34"/>
+          <param name="font" value="osdbody"/>
+        </include>
+        <include content="OsdListText">
+          <param name="id" value="948$PARAM[n]"/>
+          <param name="label" value="$INFO[Window(Home).Property(kodyfin.scene.$PARAM[n].time)]"/>
+          <param name="top" value="45"/>
+          <param name="width" value="616"/>
+          <param name="height" value="26"/>
+          <param name="font" value="osdhint"/>
+          <param name="rest" value="dark.meta"/>
+          <param name="focused" value="dark.inksub"/>
+        </include>
+        <control type="button" id="948$PARAM[n]">
+          <width>656</width>
+          <height>80</height>
+          <label/>
+          <texturefocus/>
+          <texturenofocus/>
+          <pulseonselect>false</pulseonselect>
+          <onclick>NotifyAll(service.kodyfin,scene.$PARAM[n])</onclick>
+          <onclick>SetFocus(9100)</onclick>
+          <onup>$PARAM[up]</onup>
+          <ondown>$PARAM[down]</ondown>
+          <onleft>noop</onleft>
+          <onright>noop</onright>
+          <onback condition="String.IsEqual(Window(Home).Property(kodyfin.pausedby),scene) + Player.Paused">PlayerControl(Play)</onback>
+          <onback condition="String.IsEqual(Window(Home).Property(kodyfin.pausedby),scene)">ClearProperty(kodyfin.pausedby,home)</onback>
+          <onback>9222</onback>
+          <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
+          <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.scene.$PARAM[n].line))</visible>
+        </control>
+      </control>
+    </definition>
+  </include>
+
+  <include name="OsdScenePanel">
+    <include content="OsdPanelDim"><param name="group" value="9470"/></include>
+    <control type="group" id="9470">
+      <visible allowhiddenfocus="true">ControlGroup(9470).HasFocus</visible>
+      <include>PlayerPanelSlide</include>
+      <include content="PlayerPanelFrame"><param name="heading" value="$LOCALIZE[31551]"/></include>
+      <include content="OsdLookupFocus">
+        <param name="id" value="9471"/>
+        <param name="kind" value="scene"/>
+        <param name="pill" value="9222"/>
+      </include>
+      <!-- What was asked, in quotes -->
+      <control type="label">
+        <left>1208</left>
+        <top>176</top>
+        <width>656</width>
+        <height>34</height>
+        <aligny>center</aligny>
+        <font>osdbody</font>
+        <textcolor>dark.body</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.scene.shown)]</label>
+        <visible>!String.IsEqual(Window(Home).Property(kodyfin.scene.state),asking)</visible>
+      </control>
+      <control type="grouplist" id="9480">
+        <left>1208</left>
+        <top>226</top>
+        <width>656</width>
+        <height>440</height>
+        <orientation>vertical</orientation>
+        <itemgap>8</itemgap>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <visible allowhiddenfocus="true">$EXP[SceneReady]</visible>
+        <animation effect="fade" start="0" end="100" time="240">Visible</animation>
+        <include content="OsdSceneRow"><param name="n" value="1"/><param name="up" value="noop"/><param name="down" value="9482"/></include>
+        <include content="OsdSceneRow"><param name="n" value="2"/><param name="up" value="9481"/><param name="down" value="9483"/></include>
+        <include content="OsdSceneRow"><param name="n" value="3"/><param name="up" value="9482"/><param name="down" value="9484"/></include>
+        <include content="OsdSceneRow"><param name="n" value="4"/><param name="up" value="9483"/><param name="down" value="9485"/></include>
+        <include content="OsdSceneRow"><param name="n" value="5"/><param name="up" value="9484"/><param name="down" value="noop"/></include>
+      </control>
+      <include content="OsdLookupWaits">
+        <param name="kind" value="scene"/>
+        <param name="line" value="$VAR[SceneBusyLine]"/>
+      </include>
+      <control type="group">
+        <left>1208</left>
+        <top>952</top>
+        <visible>$EXP[SceneReady] + !String.IsEmpty(Window(Home).Property(kodyfin.scene.ai))</visible>
+        <include content="WithGemini">
+          <param name="font" value="osdhint"/>
+          <param name="height" value="30"/>
+          <param name="spark" value="20"/>
+          <param name="sparktop" value="5"/>
+          <param name="gap" value="8"/>
+        </include>
+      </control>
+      <control type="label">
+        <left>1208</left>
+        <top>1006</top>
+        <width>656</width>
+        <height>28</height>
+        <aligny>center</aligny>
+        <font>osdhint</font>
+        <textcolor>dark.quiet</textcolor>
+        <label>$VAR[SceneBackLine]</label>
+      </control>
+    </control>
+  </include>
+
+</includes>

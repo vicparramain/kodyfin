@@ -1714,3 +1714,24 @@ msgstr "Recomendado"
 msgctxt "#31997"
 msgid "on YouTube"
 msgstr "en YouTube"
+
+# ¿Quién es este? and Buscar una escena: the paused player's top row and its panels (XrayIncludes.xml)
+msgctxt "#31550"
+msgid "Who's this?"
+msgstr "¿Quién es este?"
+
+msgctxt "#31551"
+msgid "Find a scene"
+msgstr "Buscar una escena"
+
+msgctxt "#31552"
+msgid "Finding who's around…"
+msgstr "Buscando quién sale…"
+
+msgctxt "#31553"
+msgid "Searching the subtitles…"
+msgstr "Buscando en los subtítulos…"
+
+msgctxt "#31554"
+msgid "Say a line or describe the scene"
+msgstr "Di una frase o describe la escena"

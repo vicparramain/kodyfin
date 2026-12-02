@@ -1939,7 +1939,7 @@ OSD_ICONS = {
              [[(4, 9.5), (4, 14.5), (7.5, 14.5), (12, 18.5), (12, 5.5), (7.5, 9.5)]]),
 }
 OSD_ICON_SIZES = {"back": 28, "forward": 28, "pause": 26, "play": 26, "skip": 26}
-PILLS = ("subtitles", "cast", "info", "chapters", "episodes", "next")  # Audio y subtítulos wears the subtitles icon
+PILLS = ("subtitles", "cast", "info", "chapters", "episodes", "next", "search")  # Audio y subtítulos wears the subtitles icon; Buscar una escena the search one
 # Pill (mockup 07): 56 tall, round ends, the icon at 20 and the label at 56. 9-slice with
 # border="56,0,28,0": the left border holds the round end and the icon, so Kodi never stretches it.
 PILL_W, PILL_H, PILL_LEFT = 92, 56, 56
