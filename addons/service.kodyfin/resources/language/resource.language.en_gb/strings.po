@@ -805,6 +805,15 @@ msgctxt "#32669"
 msgid "at the end"
 msgstr ""
 
+# Ajustes › Reproducción: Modo noche automático (resources/lib/sonosservice.py, kodyfin.sonos)
+msgctxt "#32700"
+msgid "Automatic night mode"
+msgstr ""
+
+msgctxt "#32701"
+msgid "What you start from 23:00 plays in night mode on the Sonos soundbar"
+msgstr ""
+
 # Kodyfin Wrapped (resources/lib/wrappedservice.py): Inicio's notice of a new summary; {0} is the month
 msgctxt "#32800"
 msgid "Your {0} summary is ready · Settings › Home"

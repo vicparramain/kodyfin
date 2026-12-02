@@ -290,6 +290,7 @@ class NowPlaying(object):
         self.resume_seen = None  # when the plugin's resume flag was first seen
         self.file = None  # the file playing, whose start sets up the playback
         self.kind = None  # what the item described is: "episode" or "movie"
+        self.soundbar = None  # the Sonos (sonosservice.py): Modo noche automático hears of films and stops
         self.next_id = None  # the episode after it
         self.series = None
         self.streak = watching.Streak()  # outlives each playback: episodes in a row
@@ -659,6 +660,8 @@ class NowPlaying(object):
         self.ai.described(values.get("id"), values.get("_sources"), values.get("_aititle"), values.get("_runtime"))
         self.choices.item(self.kind, self.series)
         self.streak.next_known(self.next_id)
+        if self.soundbar and self.kind and values.get("id"):
+            self.soundbar.started(self.kind, values.get("id"))
 
     # ----- chapters ----------------------------------------------------------------------
 
@@ -1088,6 +1091,8 @@ class NowPlaying(object):
         if self.scrobbler:
             self.scrobbler.stop()
         self.playlog.stop()
+        if self.soundbar:
+            self.soundbar.stopped()
         self.server_file = False
         self.skips.stop()
         self.ai.stop()
