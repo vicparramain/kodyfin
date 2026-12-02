@@ -18,6 +18,10 @@ Usage:
                                                          would go to Gemini: by their words, the
                                                          index's titles and TMDb's; no Gemini request
   python tools/ai_try.py [--dir folder] prompt daily|"text"   print what would be sent
+  python tools/ai_try.py [--dir folder] couple "text" [--pool aisearch.json] [--dry]   ¿Qué vemos?: the request
+                                                         on the prepared pool (--pool: a Kodi profile's,
+                                                         read only; else Buscar's pool from the folder),
+                                                         then the request unless --dry, its picks in threes
 
 --model names another model than kodyfin.ai.DEFAULT_MODEL. --facts prints, under each reason, the card
 it rests on and what the model wrote when the checks (kodyfin.reasons) changed it, and why.
@@ -39,7 +43,8 @@ from pathlib import Path
 from devenv import REPO, read_env
 
 sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
-from kodyfin import ai, aisearch, dailyrows, discovery, jellyfin, reasons, rows, serverindex, themes, tmdb  # noqa: E402
+from kodyfin import (ai, aisearch, dailyrows, discovery, jellyfin, quevemos, reasons, rows, searchpool,  # noqa: E402
+                     serverindex, themes, tmdb)
 
 DEFAULT_DIR = Path(tempfile.gettempdir()) / "kodyfin-ai"
 
@@ -298,6 +303,54 @@ def cmd_ask(folder, env, args):
     print("total {:.2f} s from the request, the posters' request not counted".format(time.monotonic() - started))
 
 
+def cmd_couple(folder, env, args):
+    """¿Qué vemos? (kodyfin.ai.couple) as the plugin's window asks it, the server's titles alone: the request read
+    locally, a length kept by the server's runtimes, the candidates' cards, then Gemini unless --dry."""
+    api = client(env)
+    if args.pool:
+        stored = searchpool.read(str(args.pool))
+        if not stored:
+            sys.exit("no prepared pool in " + str(args.pool))
+        pool = searchpool.SearchPool(*stored)
+        history = pool.history
+        print("pool: {} titles, prepared {}".format(len(pool.pooled), stored[0].get("day")))
+    else:
+        data, pool = pool_for(folder, api)
+        history = data["history"]
+    started = time.monotonic()
+    wish = aisearch.wish(pool, args.text)
+    limited = wish.short or wish.minutes
+    keys = pool.candidates(wish, ai.SHORT_POOL if limited else ai.ASK_CANDIDATES)
+    if limited:
+        before = len(keys)
+        keys = pool.short(keys, api, wish.minutes, wish.short)
+        print("length: {} of {} kept".format(len(keys), before))
+    candidates = aisearch.cards(pool, keys[:ai.ASK_CANDIDATES], wish, api)
+    print("wish: kinds {}, genres {}, years {}, short {}, minutes {}; {} candidates in {:.2f} s".format(
+        wish.kinds, wish.genres, wish.years, wish.short, wish.minutes, len(candidates), time.monotonic() - started))
+    if args.dry:
+        for entry in candidates[:15]:
+            print("  " + ai.line(entry))
+        return
+    gemini = ai.Client(env.get("GEMINI_API_KEY", ""), args.model, timeout=ai.ASK_TIMEOUT)
+    try:
+        picks, answer = ai.couple(gemini, args.text, history, candidates, wish=wish)
+    except ai.AiError as error:
+        sys.exit("Gemini: {} ({})".format(error.kind, error))
+    finally:
+        gemini.close()
+    print("Gemini {}: {:.2f} s, {} tries, tokens {}".format(answer.model, answer.seconds, answer.tries, answer.usage))
+    written = written_by(answer.data, "titulos", 1, candidates)
+    by_id = {pick["id"]: pick for pick in picks}
+    for number, three in enumerate(quevemos.sets([pick["id"] for pick in picks]), 1):
+        print("three {}:".format(number))
+        for pick_id in three:
+            entry, reason = by_id[pick_id]["entry"], by_id[pick_id]["reason"]
+            print("  {} ({}, {}, {} min) · {}".format(entry["title"], entry["year"], ai.KIND_WORDS[entry["kind"]],
+                                                     entry.get("minutes"), reason))
+            explain(args, entry, written.get(entry["id"]), reason, history, args.text)
+
+
 def cmd_prompt(folder, env, args):
     data = json.loads((folder / "ai-input.json").read_text(encoding="utf-8"))
     if args.text == "daily":
@@ -321,7 +374,8 @@ def main():
     parser.add_argument("--dry", action="store_true")
     parser.add_argument("--facts", action="store_true", help="each reason's card, and what the model wrote")
     parser.add_argument("--avoid", default="", help="names of the last days' themed rows, joined by |")
-    parser.add_argument("command", choices=("index", "daily", "again", "ask", "heuristic", "prompt"))
+    parser.add_argument("--pool", type=Path, default=None, help="couple: a prepared aisearch.json, read only")
+    parser.add_argument("command", choices=("index", "daily", "again", "ask", "heuristic", "prompt", "couple"))
     parser.add_argument("text", nargs="?", default="")
     args = parser.parse_args()
     args.dir.mkdir(parents=True, exist_ok=True)
@@ -329,7 +383,7 @@ def main():
         sys.exit("keep the folder out of the repo: it holds the household's titles")
     env = read_env()
     {"index": cmd_index, "daily": cmd_daily, "again": cmd_again, "ask": cmd_ask, "heuristic": cmd_heuristic,
-     "prompt": cmd_prompt}[args.command](args.dir, env, args)
+     "prompt": cmd_prompt, "couple": cmd_couple}[args.command](args.dir, env, args)
 
 
 if __name__ == "__main__":
