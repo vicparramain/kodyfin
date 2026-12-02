@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Plan de maratón (kodyfin.marathon): the series page's button, in Includes.xml's PageButtonPlace
+     ($PARAM[id]88 labelled, 988 round). OK runs the plugin's marathon_plan, which offers the goals or,
+     with a plan of this series running, how it stands, to change its day or cancel it. The button says
+     whether a plan runs by its label, Plan de maratón or Maratón en marcha, padded by the plugin to one
+     width (kodyfin.pages), so the buttons after it stay still. The page's own state is its planned;
+     a plan made or cancelled from it switches the label at once: Home's kodyfin.planfor names the
+     series, plan says which way and planat dates it, a second past the page's builtat, so a page built
+     later shows its own state again (the plan may have ended meanwhile). -->
+<includes>
+
+  <expression name="PagePlanMine">String.IsEqual(Window(Home).Property(kodyfin.planfor),Container.Property(kodyfin.id)) + Integer.IsGreater(Window(Home).Property(kodyfin.planat),Container.Property(kodyfin.builtat))</expression>
+  <expression name="PagePlanOn">[$EXP[PagePlanMine] + String.IsEqual(Window(Home).Property(kodyfin.plan),1)] | [!$EXP[PagePlanMine] + String.IsEqual(Container.Property(kodyfin.planned),true)]</expression>
+  <variable name="PagePlanLabel">
+    <value condition="$EXP[PagePlanOn]">$INFO[Container.Property(kodyfin.planonlabel)]</value>
+    <value>$INFO[Container.Property(kodyfin.planlabel)]</value>
+  </variable>
+
+  <!-- Labelled, as PageButtonSlot: the calendar in the left border -->
+  <include name="PagePlanSlot">
+    <param name="id"/>
+    <param name="n"/>
+    <param name="show" default="true"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <pulseonselect>false</pulseonselect>
+        <width>auto</width>
+        <height>64</height>
+        <label>$VAR[PagePlanLabel]</label>
+        <font>button</font>
+        <textcolor>body</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <textoffsetx>26</textoffsetx>
+        <aligny>center</aligny>
+        <include content="LookButton">
+          <param name="focus" value="buttons/plan-focus.png"/>
+          <param name="nofocus" value="buttons/plan-nofocus.png"/>
+          <param name="border" value="60,16,26,16"/>
+        </include>
+        <onclick>RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)])</onclick>
+        <onback condition="$EXP[PageBackRelay]">9902</onback>
+        <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),plan)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Round, in a full row (mockup 37): the line below names it as it is now (Includes.xml's
+       PageRoundName) -->
+  <include name="PageRoundPlan">
+    <param name="id"/>
+    <param name="n"/>
+    <param name="show"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <pulseonselect>false</pulseonselect>
+        <width>64</width>
+        <height>64</height>
+        <label></label>
+        <include content="LookButton">
+          <param name="focus" value="buttons/round-plan-focus.png"/>
+          <param name="nofocus" value="buttons/round-plan-nofocus.png"/>
+        </include>
+        <onclick>RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)])</onclick>
+        <onback condition="$EXP[PageBackRelay]">9902</onback>
+        <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),plan)</visible>
+      </control>
+    </definition>
+  </include>
+
+</includes>
