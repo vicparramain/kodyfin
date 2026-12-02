@@ -1,0 +1,2682 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by tools/skin_assets.py games: edit it there. Juegos (docs/retro.md, boards 136 to 138 and
+     146), a page of the video window as Mi lista is (MyListIncludes.xml): its own listing one item, in view
+     58 out of sight, the plugin's container properties (gamespage.py) and its rows, lists the plugin fills
+     from ?page=games&row=...: 7500 Seguir jugando and 7501 Favoritos (landscape cards: where the game was
+     left, else a shot), then 7510 to 7519, a system each (its box in the system's shape, the property
+     kodyfin.rN.shape picking the row's layouts; a game with no box shows its system's mark and its name).
+     The hero follows the row last in focus (kodyfin.gameshero); the rows rise so the row in focus sits
+     under the hero (kodyfin.gamesrow), those above fading, and fall back while the pills have the
+     focus. Up and Down pass over a row with nothing (a list with no items follows its own navigation)
+     and put the row left back at its first game. -->
+<includes>
+
+  <variable name="GamesHeroTitle">
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500)">$INFO[Container(7500).ListItem.Label]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501)">$INFO[Container(7501).ListItem.Label]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510)">$INFO[Container(7510).ListItem.Label]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511)">$INFO[Container(7511).ListItem.Label]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512)">$INFO[Container(7512).ListItem.Label]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513)">$INFO[Container(7513).ListItem.Label]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514)">$INFO[Container(7514).ListItem.Label]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515)">$INFO[Container(7515).ListItem.Label]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516)">$INFO[Container(7516).ListItem.Label]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517)">$INFO[Container(7517).ListItem.Label]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518)">$INFO[Container(7518).ListItem.Label]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519)">$INFO[Container(7519).ListItem.Label]</value>
+    <value></value>
+  </variable>
+  <variable name="GamesHeroArt">
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500)">$INFO[Container(7500).ListItem.Art(fanart)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501)">$INFO[Container(7501).ListItem.Art(fanart)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510)">$INFO[Container(7510).ListItem.Art(fanart)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511)">$INFO[Container(7511).ListItem.Art(fanart)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512)">$INFO[Container(7512).ListItem.Art(fanart)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513)">$INFO[Container(7513).ListItem.Art(fanart)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514)">$INFO[Container(7514).ListItem.Art(fanart)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515)">$INFO[Container(7515).ListItem.Art(fanart)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516)">$INFO[Container(7516).ListItem.Art(fanart)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517)">$INFO[Container(7517).ListItem.Art(fanart)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518)">$INFO[Container(7518).ListItem.Art(fanart)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519)">$INFO[Container(7519).ListItem.Art(fanart)]</value>
+    <value></value>
+  </variable>
+  <variable name="GamesHeroMeta">
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500)">$INFO[Container(7500).ListItem.Property(herometa)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501)">$INFO[Container(7501).ListItem.Property(herometa)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510)">$INFO[Container(7510).ListItem.Property(herometa)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511)">$INFO[Container(7511).ListItem.Property(herometa)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512)">$INFO[Container(7512).ListItem.Property(herometa)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513)">$INFO[Container(7513).ListItem.Property(herometa)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514)">$INFO[Container(7514).ListItem.Property(herometa)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515)">$INFO[Container(7515).ListItem.Property(herometa)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516)">$INFO[Container(7516).ListItem.Property(herometa)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517)">$INFO[Container(7517).ListItem.Property(herometa)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518)">$INFO[Container(7518).ListItem.Property(herometa)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519)">$INFO[Container(7519).ListItem.Property(herometa)]</value>
+    <value></value>
+  </variable>
+  <variable name="GamesHeroLine">
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500)">$INFO[Container(7500).ListItem.Property(heroline)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501)">$INFO[Container(7501).ListItem.Property(heroline)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510)">$INFO[Container(7510).ListItem.Property(heroline)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511)">$INFO[Container(7511).ListItem.Property(heroline)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512)">$INFO[Container(7512).ListItem.Property(heroline)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513)">$INFO[Container(7513).ListItem.Property(heroline)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514)">$INFO[Container(7514).ListItem.Property(heroline)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515)">$INFO[Container(7515).ListItem.Property(heroline)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516)">$INFO[Container(7516).ListItem.Property(heroline)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517)">$INFO[Container(7517).ListItem.Property(heroline)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518)">$INFO[Container(7518).ListItem.Property(heroline)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519)">$INFO[Container(7519).ListItem.Property(heroline)]</value>
+    <value></value>
+  </variable>
+  <variable name="GamesHeroSaved">
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500)">$INFO[Container(7500).ListItem.Property(saved)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501)">$INFO[Container(7501).ListItem.Property(saved)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510)">$INFO[Container(7510).ListItem.Property(saved)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511)">$INFO[Container(7511).ListItem.Property(saved)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512)">$INFO[Container(7512).ListItem.Property(saved)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513)">$INFO[Container(7513).ListItem.Property(saved)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514)">$INFO[Container(7514).ListItem.Property(saved)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515)">$INFO[Container(7515).ListItem.Property(saved)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516)">$INFO[Container(7516).ListItem.Property(saved)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517)">$INFO[Container(7517).ListItem.Property(saved)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518)">$INFO[Container(7518).ListItem.Property(saved)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519)">$INFO[Container(7519).ListItem.Property(saved)]</value>
+    <value></value>
+  </variable>
+  <variable name="GamesHeroHint">
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500)">$INFO[Container(7500).ListItem.Property(hint)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501)">$INFO[Container(7501).ListItem.Property(hint)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510)">$INFO[Container(7510).ListItem.Property(hint)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511)">$INFO[Container(7511).ListItem.Property(hint)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512)">$INFO[Container(7512).ListItem.Property(hint)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513)">$INFO[Container(7513).ListItem.Property(hint)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514)">$INFO[Container(7514).ListItem.Property(hint)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515)">$INFO[Container(7515).ListItem.Property(hint)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516)">$INFO[Container(7516).ListItem.Property(hint)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517)">$INFO[Container(7517).ListItem.Property(hint)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518)">$INFO[Container(7518).ListItem.Property(hint)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519)">$INFO[Container(7519).ListItem.Property(hint)]</value>
+    <value></value>
+  </variable>
+  <variable name="GamesHeroBox">
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500)">$INFO[Container(7500).ListItem.Art(box)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501)">$INFO[Container(7501).ListItem.Art(box)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510)">$INFO[Container(7510).ListItem.Art(box)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511)">$INFO[Container(7511).ListItem.Art(box)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512)">$INFO[Container(7512).ListItem.Art(box)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513)">$INFO[Container(7513).ListItem.Art(box)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514)">$INFO[Container(7514).ListItem.Art(box)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515)">$INFO[Container(7515).ListItem.Art(box)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516)">$INFO[Container(7516).ListItem.Art(box)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517)">$INFO[Container(7517).ListItem.Art(box)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518)">$INFO[Container(7518).ListItem.Art(box)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519)">$INFO[Container(7519).ListItem.Art(box)]</value>
+    <value></value>
+  </variable>
+  <variable name="GamesHeroSavedIcon">
+    <value condition="$EXP[GamesHeroSavedNew]">games/new.png</value>
+    <value>games/save.png</value>
+  </variable>
+  <expression name="GamesHeroSavedNew">[String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500) + String.IsEqual(Container(7500).ListItem.Property(savedicon),new)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501) + String.IsEqual(Container(7501).ListItem.Property(savedicon),new)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510) + String.IsEqual(Container(7510).ListItem.Property(savedicon),new)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511) + String.IsEqual(Container(7511).ListItem.Property(savedicon),new)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512) + String.IsEqual(Container(7512).ListItem.Property(savedicon),new)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513) + String.IsEqual(Container(7513).ListItem.Property(savedicon),new)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514) + String.IsEqual(Container(7514).ListItem.Property(savedicon),new)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515) + String.IsEqual(Container(7515).ListItem.Property(savedicon),new)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516) + String.IsEqual(Container(7516).ListItem.Property(savedicon),new)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517) + String.IsEqual(Container(7517).ListItem.Property(savedicon),new)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518) + String.IsEqual(Container(7518).ListItem.Property(savedicon),new)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519) + String.IsEqual(Container(7519).ListItem.Property(savedicon),new)]</expression>
+  <expression name="GamesHeroTitleL">[String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500) + String.IsEqual(Container(7500).ListItem.Property(titlesize),l)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501) + String.IsEqual(Container(7501).ListItem.Property(titlesize),l)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510) + String.IsEqual(Container(7510).ListItem.Property(titlesize),l)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511) + String.IsEqual(Container(7511).ListItem.Property(titlesize),l)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512) + String.IsEqual(Container(7512).ListItem.Property(titlesize),l)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513) + String.IsEqual(Container(7513).ListItem.Property(titlesize),l)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514) + String.IsEqual(Container(7514).ListItem.Property(titlesize),l)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515) + String.IsEqual(Container(7515).ListItem.Property(titlesize),l)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516) + String.IsEqual(Container(7516).ListItem.Property(titlesize),l)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517) + String.IsEqual(Container(7517).ListItem.Property(titlesize),l)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518) + String.IsEqual(Container(7518).ListItem.Property(titlesize),l)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519) + String.IsEqual(Container(7519).ListItem.Property(titlesize),l)]</expression>
+  <expression name="GamesHeroTitleM">[String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500) + String.IsEqual(Container(7500).ListItem.Property(titlesize),m)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501) + String.IsEqual(Container(7501).ListItem.Property(titlesize),m)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510) + String.IsEqual(Container(7510).ListItem.Property(titlesize),m)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511) + String.IsEqual(Container(7511).ListItem.Property(titlesize),m)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512) + String.IsEqual(Container(7512).ListItem.Property(titlesize),m)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513) + String.IsEqual(Container(7513).ListItem.Property(titlesize),m)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514) + String.IsEqual(Container(7514).ListItem.Property(titlesize),m)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515) + String.IsEqual(Container(7515).ListItem.Property(titlesize),m)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516) + String.IsEqual(Container(7516).ListItem.Property(titlesize),m)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517) + String.IsEqual(Container(7517).ListItem.Property(titlesize),m)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518) + String.IsEqual(Container(7518).ListItem.Property(titlesize),m)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519) + String.IsEqual(Container(7519).ListItem.Property(titlesize),m)]</expression>
+  <expression name="GamesHeroTitleS">[String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500) + String.IsEqual(Container(7500).ListItem.Property(titlesize),s)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501) + String.IsEqual(Container(7501).ListItem.Property(titlesize),s)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510) + String.IsEqual(Container(7510).ListItem.Property(titlesize),s)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511) + String.IsEqual(Container(7511).ListItem.Property(titlesize),s)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512) + String.IsEqual(Container(7512).ListItem.Property(titlesize),s)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513) + String.IsEqual(Container(7513).ListItem.Property(titlesize),s)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514) + String.IsEqual(Container(7514).ListItem.Property(titlesize),s)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515) + String.IsEqual(Container(7515).ListItem.Property(titlesize),s)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516) + String.IsEqual(Container(7516).ListItem.Property(titlesize),s)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517) + String.IsEqual(Container(7517).ListItem.Property(titlesize),s)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518) + String.IsEqual(Container(7518).ListItem.Property(titlesize),s)] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519) + String.IsEqual(Container(7519).ListItem.Property(titlesize),s)]</expression>
+  <expression name="GamesHeroHasArt">[String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500) + !String.IsEmpty(Container(7500).ListItem.Art(fanart))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501) + !String.IsEmpty(Container(7501).ListItem.Art(fanart))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510) + !String.IsEmpty(Container(7510).ListItem.Art(fanart))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511) + !String.IsEmpty(Container(7511).ListItem.Art(fanart))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512) + !String.IsEmpty(Container(7512).ListItem.Art(fanart))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513) + !String.IsEmpty(Container(7513).ListItem.Art(fanart))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514) + !String.IsEmpty(Container(7514).ListItem.Art(fanart))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515) + !String.IsEmpty(Container(7515).ListItem.Art(fanart))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516) + !String.IsEmpty(Container(7516).ListItem.Art(fanart))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517) + !String.IsEmpty(Container(7517).ListItem.Art(fanart))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518) + !String.IsEmpty(Container(7518).ListItem.Art(fanart))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519) + !String.IsEmpty(Container(7519).ListItem.Art(fanart))]</expression>
+  <expression name="GamesHeroWide">[String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500) | String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501)]</expression>
+  <expression name="GamesHeroShapeMd">[String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500) + String.IsEqual(Container(7500).ListItem.Property(shape),md) + !String.IsEmpty(Container(7500).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501) + String.IsEqual(Container(7501).ListItem.Property(shape),md) + !String.IsEmpty(Container(7501).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510) + String.IsEqual(Container(7510).ListItem.Property(shape),md) + !String.IsEmpty(Container(7510).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511) + String.IsEqual(Container(7511).ListItem.Property(shape),md) + !String.IsEmpty(Container(7511).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512) + String.IsEqual(Container(7512).ListItem.Property(shape),md) + !String.IsEmpty(Container(7512).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513) + String.IsEqual(Container(7513).ListItem.Property(shape),md) + !String.IsEmpty(Container(7513).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514) + String.IsEqual(Container(7514).ListItem.Property(shape),md) + !String.IsEmpty(Container(7514).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515) + String.IsEqual(Container(7515).ListItem.Property(shape),md) + !String.IsEmpty(Container(7515).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516) + String.IsEqual(Container(7516).ListItem.Property(shape),md) + !String.IsEmpty(Container(7516).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517) + String.IsEqual(Container(7517).ListItem.Property(shape),md) + !String.IsEmpty(Container(7517).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518) + String.IsEqual(Container(7518).ListItem.Property(shape),md) + !String.IsEmpty(Container(7518).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519) + String.IsEqual(Container(7519).ListItem.Property(shape),md) + !String.IsEmpty(Container(7519).ListItem.Art(box))]</expression>
+  <expression name="GamesHeroShapeNes">[String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500) + String.IsEqual(Container(7500).ListItem.Property(shape),nes) + !String.IsEmpty(Container(7500).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501) + String.IsEqual(Container(7501).ListItem.Property(shape),nes) + !String.IsEmpty(Container(7501).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510) + String.IsEqual(Container(7510).ListItem.Property(shape),nes) + !String.IsEmpty(Container(7510).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511) + String.IsEqual(Container(7511).ListItem.Property(shape),nes) + !String.IsEmpty(Container(7511).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512) + String.IsEqual(Container(7512).ListItem.Property(shape),nes) + !String.IsEmpty(Container(7512).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513) + String.IsEqual(Container(7513).ListItem.Property(shape),nes) + !String.IsEmpty(Container(7513).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514) + String.IsEqual(Container(7514).ListItem.Property(shape),nes) + !String.IsEmpty(Container(7514).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515) + String.IsEqual(Container(7515).ListItem.Property(shape),nes) + !String.IsEmpty(Container(7515).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516) + String.IsEqual(Container(7516).ListItem.Property(shape),nes) + !String.IsEmpty(Container(7516).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517) + String.IsEqual(Container(7517).ListItem.Property(shape),nes) + !String.IsEmpty(Container(7517).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518) + String.IsEqual(Container(7518).ListItem.Property(shape),nes) + !String.IsEmpty(Container(7518).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519) + String.IsEqual(Container(7519).ListItem.Property(shape),nes) + !String.IsEmpty(Container(7519).ListItem.Art(box))]</expression>
+  <expression name="GamesHeroShapeGb">[String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500) + String.IsEqual(Container(7500).ListItem.Property(shape),gb) + !String.IsEmpty(Container(7500).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501) + String.IsEqual(Container(7501).ListItem.Property(shape),gb) + !String.IsEmpty(Container(7501).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510) + String.IsEqual(Container(7510).ListItem.Property(shape),gb) + !String.IsEmpty(Container(7510).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511) + String.IsEqual(Container(7511).ListItem.Property(shape),gb) + !String.IsEmpty(Container(7511).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512) + String.IsEqual(Container(7512).ListItem.Property(shape),gb) + !String.IsEmpty(Container(7512).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513) + String.IsEqual(Container(7513).ListItem.Property(shape),gb) + !String.IsEmpty(Container(7513).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514) + String.IsEqual(Container(7514).ListItem.Property(shape),gb) + !String.IsEmpty(Container(7514).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515) + String.IsEqual(Container(7515).ListItem.Property(shape),gb) + !String.IsEmpty(Container(7515).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516) + String.IsEqual(Container(7516).ListItem.Property(shape),gb) + !String.IsEmpty(Container(7516).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517) + String.IsEqual(Container(7517).ListItem.Property(shape),gb) + !String.IsEmpty(Container(7517).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518) + String.IsEqual(Container(7518).ListItem.Property(shape),gb) + !String.IsEmpty(Container(7518).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519) + String.IsEqual(Container(7519).ListItem.Property(shape),gb) + !String.IsEmpty(Container(7519).ListItem.Art(box))]</expression>
+  <expression name="GamesHeroShapeSquare">[String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500) + String.IsEqual(Container(7500).ListItem.Property(shape),square) + !String.IsEmpty(Container(7500).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501) + String.IsEqual(Container(7501).ListItem.Property(shape),square) + !String.IsEmpty(Container(7501).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510) + String.IsEqual(Container(7510).ListItem.Property(shape),square) + !String.IsEmpty(Container(7510).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511) + String.IsEqual(Container(7511).ListItem.Property(shape),square) + !String.IsEmpty(Container(7511).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512) + String.IsEqual(Container(7512).ListItem.Property(shape),square) + !String.IsEmpty(Container(7512).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513) + String.IsEqual(Container(7513).ListItem.Property(shape),square) + !String.IsEmpty(Container(7513).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514) + String.IsEqual(Container(7514).ListItem.Property(shape),square) + !String.IsEmpty(Container(7514).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515) + String.IsEqual(Container(7515).ListItem.Property(shape),square) + !String.IsEmpty(Container(7515).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516) + String.IsEqual(Container(7516).ListItem.Property(shape),square) + !String.IsEmpty(Container(7516).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517) + String.IsEqual(Container(7517).ListItem.Property(shape),square) + !String.IsEmpty(Container(7517).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518) + String.IsEqual(Container(7518).ListItem.Property(shape),square) + !String.IsEmpty(Container(7518).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519) + String.IsEqual(Container(7519).ListItem.Property(shape),square) + !String.IsEmpty(Container(7519).ListItem.Art(box))]</expression>
+  <expression name="GamesHeroShapeWide">[String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500) + String.IsEqual(Container(7500).ListItem.Property(shape),wide) + !String.IsEmpty(Container(7500).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501) + String.IsEqual(Container(7501).ListItem.Property(shape),wide) + !String.IsEmpty(Container(7501).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510) + String.IsEqual(Container(7510).ListItem.Property(shape),wide) + !String.IsEmpty(Container(7510).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511) + String.IsEqual(Container(7511).ListItem.Property(shape),wide) + !String.IsEmpty(Container(7511).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512) + String.IsEqual(Container(7512).ListItem.Property(shape),wide) + !String.IsEmpty(Container(7512).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513) + String.IsEqual(Container(7513).ListItem.Property(shape),wide) + !String.IsEmpty(Container(7513).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514) + String.IsEqual(Container(7514).ListItem.Property(shape),wide) + !String.IsEmpty(Container(7514).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515) + String.IsEqual(Container(7515).ListItem.Property(shape),wide) + !String.IsEmpty(Container(7515).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516) + String.IsEqual(Container(7516).ListItem.Property(shape),wide) + !String.IsEmpty(Container(7516).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517) + String.IsEqual(Container(7517).ListItem.Property(shape),wide) + !String.IsEmpty(Container(7517).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518) + String.IsEqual(Container(7518).ListItem.Property(shape),wide) + !String.IsEmpty(Container(7518).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519) + String.IsEqual(Container(7519).ListItem.Property(shape),wide) + !String.IsEmpty(Container(7519).ListItem.Art(box))]</expression>
+  <expression name="GamesHeroShapeScreen">[String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500) + String.IsEqual(Container(7500).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7500).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501) + String.IsEqual(Container(7501).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7501).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510) + String.IsEqual(Container(7510).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7510).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511) + String.IsEqual(Container(7511).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7511).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512) + String.IsEqual(Container(7512).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7512).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513) + String.IsEqual(Container(7513).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7513).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514) + String.IsEqual(Container(7514).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7514).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515) + String.IsEqual(Container(7515).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7515).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516) + String.IsEqual(Container(7516).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7516).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517) + String.IsEqual(Container(7517).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7517).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518) + String.IsEqual(Container(7518).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7518).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519) + String.IsEqual(Container(7519).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7519).ListItem.Art(box))]</expression>
+
+  <expression name="GamesOn">String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[PageCurrent]</expression>
+  <expression name="GamesHasContinue">!String.IsEmpty(Container.Property(kodyfin.ncontinue))</expression>
+  <expression name="GamesHasFavourites">!String.IsEmpty(Container.Property(kodyfin.nfavourites))</expression>
+  <expression name="GamesListed">Integer.IsGreater(Container(58).NumItems,0)</expression>
+
+  <!-- The rows' paths: the page's version in them (kodyfin.rowbase), anew only when what they show changed.
+       While another page shows, the last Juegos' (kodyfin.gamesbase, which Timers.xml's gamesbase keeps), so
+       the rows keep their games and place; none before Juegos was ever on show. -->
+  <variable name="GamesRowBase">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games)">$INFO[Container.Property(kodyfin.rowbase)]</value>
+    <value condition="!String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$INFO[Window(videos).Property(kodyfin.gamesbase)]</value>
+  </variable>
+  <variable name="GamesContinuePath">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[GamesHasContinue]">$VAR[GamesRowBase]&amp;row=continue</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=continue</value>
+  </variable>
+  <variable name="GamesFavouritesPath">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[GamesHasFavourites]">$VAR[GamesRowBase]&amp;row=favourites</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=favourites</value>
+  </variable>
+  <variable name="GamesSlot0Path">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),0)">$VAR[GamesRowBase]&amp;row=system&amp;n=0</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=0</value>
+  </variable>
+  <variable name="GamesSlot1Path">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),1)">$VAR[GamesRowBase]&amp;row=system&amp;n=1</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=1</value>
+  </variable>
+  <variable name="GamesSlot2Path">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),2)">$VAR[GamesRowBase]&amp;row=system&amp;n=2</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=2</value>
+  </variable>
+  <variable name="GamesSlot3Path">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),3)">$VAR[GamesRowBase]&amp;row=system&amp;n=3</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=3</value>
+  </variable>
+  <variable name="GamesSlot4Path">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),4)">$VAR[GamesRowBase]&amp;row=system&amp;n=4</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=4</value>
+  </variable>
+  <variable name="GamesSlot5Path">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),5)">$VAR[GamesRowBase]&amp;row=system&amp;n=5</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=5</value>
+  </variable>
+  <variable name="GamesSlot6Path">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),6)">$VAR[GamesRowBase]&amp;row=system&amp;n=6</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=6</value>
+  </variable>
+  <variable name="GamesSlot7Path">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),7)">$VAR[GamesRowBase]&amp;row=system&amp;n=7</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=7</value>
+  </variable>
+  <variable name="GamesSlot8Path">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),8)">$VAR[GamesRowBase]&amp;row=system&amp;n=8</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=8</value>
+  </variable>
+  <variable name="GamesSlot9Path">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),9)">$VAR[GamesRowBase]&amp;row=system&amp;n=9</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=9</value>
+  </variable>
+
+  <!-- The hero's picture (the game's shot or title screen, kodyfin.gamecovers' hero), its scrims under the
+       text, as Mi lista's hero: each hides by its own visible while Juegos is not the page, so Kodi lets the
+       picture go; the scrims never fade, the picture fades in by its fadetime once it is ready -->
+  <include name="GamesPictures">
+    <control type="image">
+      <left>520</left>
+      <top>0</top>
+      <width>1400</width>
+      <height>820</height>
+      <texture background="true">$VAR[GamesHeroArt]</texture>
+      <aspectratio>scale</aspectratio>
+      <fadetime>300</fadetime>
+      <visible>$EXP[GamesOn] + $EXP[GamesListed]</visible>
+      <include>PageClose</include>
+    </control>
+    <control type="image">
+      <left>520</left>
+      <top>0</top>
+      <width>860</width>
+      <height>820</height>
+      <texture colordiffuse="ground">scrims/hero-left.png</texture>
+      <visible>$EXP[GamesOn] + $EXP[GamesListed]</visible>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>400</top>
+      <width>1920</width>
+      <height>420</height>
+      <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
+      <visible>$EXP[GamesOn] + $EXP[GamesListed]</visible>
+    </control>
+  </include>
+
+  <include name="GamesPage">
+    <include>GamesPictures</include>
+    <control type="group">
+      <visible>$EXP[GamesOn]</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <include>PageClose</include>
+
+      <!-- Juegos with no game: its name, what it holds and where games go; Enviar juegos has the focus -->
+      <control type="grouplist">
+        <left>168</left>
+        <top>104</top>
+        <width>1300</width>
+        <height>48</height>
+        <orientation>horizontal</orientation>
+        <itemgap>16</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <visible>!$EXP[GamesListed]</visible>
+        <control type="label">
+          <width>auto</width>
+          <height>48</height>
+          <aligny>center</aligny>
+          <font>heading</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Container.Property(kodyfin.title)]</label>
+        </control>
+        <control type="label">
+          <top>5</top>
+          <width>auto</width>
+          <height>48</height>
+          <aligny>center</aligny>
+          <font>metasmall</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[Container.Property(kodyfin.count)]</label>
+        </control>
+      </control>
+      <control type="label">
+        <left>168</left>
+        <top>236</top>
+        <width>1600</width>
+        <height>36</height>
+        <aligny>center</aligny>
+        <font>meta</font>
+        <textcolor>meta</textcolor>
+        <label>$INFO[Container.Property(kodyfin.folder)]</label>
+        <visible>!$EXP[GamesListed]</visible>
+      </control>
+
+      <!-- The hero: the focused game's name in the display font (three sizes, by its length), its system and
+           when it was last played or its licence, its author, where it was left (or that it is not started)
+           and what OK does. Kodi sets text lower in its box than CSS: tops 26 px above the board's, as Mi
+           lista's. -->
+      <control type="group">
+        <visible>$EXP[GamesListed]</visible>
+        <control type="label">
+          <left>168</left>
+          <top>94</top>
+          <width>1180</width>
+          <height>96</height>
+          <font>display84</font>
+          <textcolor>text</textcolor>
+          <label>[UPPERCASE]$VAR[GamesHeroTitle][/UPPERCASE]</label>
+          <visible>$EXP[GamesHeroTitleL]</visible>
+        </control>
+        <control type="label">
+          <left>168</left>
+          <top>122</top>
+          <width>1180</width>
+          <height>70</height>
+          <font>display60</font>
+          <textcolor>text</textcolor>
+          <label>[UPPERCASE]$VAR[GamesHeroTitle][/UPPERCASE]</label>
+          <visible>$EXP[GamesHeroTitleM]</visible>
+        </control>
+        <control type="label">
+          <left>168</left>
+          <top>140</top>
+          <width>1180</width>
+          <height>52</height>
+          <font>display44</font>
+          <textcolor>text</textcolor>
+          <label>[UPPERCASE]$VAR[GamesHeroTitle][/UPPERCASE]</label>
+          <visible>$EXP[GamesHeroTitleS]</visible>
+        </control>
+        <control type="label">
+          <left>168</left>
+          <top>214</top>
+          <width>1180</width>
+          <height>34</height>
+          <aligny>center</aligny>
+          <font>mono24</font>
+          <textcolor>text</textcolor>
+          <label>$VAR[GamesHeroMeta]</label>
+        </control>
+        <control type="label">
+          <left>168</left>
+          <top>254</top>
+          <width>1180</width>
+          <height>28</height>
+          <aligny>center</aligny>
+          <font>mono19</font>
+          <textcolor>meta</textcolor>
+          <label>$VAR[GamesHeroLine]</label>
+        </control>
+        <control type="image">
+          <left>168</left>
+          <top>300</top>
+          <width>52</width>
+          <height>52</height>
+          <texture colordiffuse="panel">masks/circle.png</texture>
+        </control>
+        <control type="image">
+          <left>182</left>
+          <top>314</top>
+          <width>24</width>
+          <height>24</height>
+          <texture colordiffuse="text">$VAR[GamesHeroSavedIcon]</texture>
+        </control>
+        <control type="label">
+          <left>236</left>
+          <top>300</top>
+          <width>1100</width>
+          <height>52</height>
+          <aligny>center</aligny>
+          <font>label</font>
+          <textcolor>text</textcolor>
+          <label>$VAR[GamesHeroSaved]</label>
+        </control>
+        <control type="label">
+          <left>168</left>
+          <top>366</top>
+          <width>1180</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>hint</font>
+          <textcolor>meta</textcolor>
+          <label>$VAR[GamesHeroHint]</label>
+        </control>
+        <control type="image">
+          <left>1614</left>
+          <top>120</top>
+          <width>210</width>
+          <height>300</height>
+          <texture diffuse="masks/game-md.png" background="true">$VAR[GamesHeroBox]</texture>
+          <aspectratio scalediffuse="false">scale</aspectratio>
+          <fadetime>200</fadetime>
+          <visible>$EXP[GamesHeroWide] + $EXP[GamesHeroShapeMd]</visible>
+          <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+          <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+        </control>
+        <control type="image">
+          <left>1608</left>
+          <top>120</top>
+          <width>216</width>
+          <height>300</height>
+          <texture diffuse="masks/game-nes.png" background="true">$VAR[GamesHeroBox]</texture>
+          <aspectratio scalediffuse="false">scale</aspectratio>
+          <fadetime>200</fadetime>
+          <visible>$EXP[GamesHeroWide] + $EXP[GamesHeroShapeNes]</visible>
+          <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+          <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+        </control>
+        <control type="image">
+          <left>1548</left>
+          <top>120</top>
+          <width>276</width>
+          <height>300</height>
+          <texture diffuse="masks/game-gb.png" background="true">$VAR[GamesHeroBox]</texture>
+          <aspectratio scalediffuse="false">scale</aspectratio>
+          <fadetime>200</fadetime>
+          <visible>$EXP[GamesHeroWide] + $EXP[GamesHeroShapeGb]</visible>
+          <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+          <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+        </control>
+        <control type="image">
+          <left>1524</left>
+          <top>120</top>
+          <width>300</width>
+          <height>300</height>
+          <texture diffuse="masks/game-square.png" background="true">$VAR[GamesHeroBox]</texture>
+          <aspectratio scalediffuse="false">scale</aspectratio>
+          <fadetime>200</fadetime>
+          <visible>$EXP[GamesHeroWide] + $EXP[GamesHeroShapeSquare]</visible>
+          <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+          <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+        </control>
+        <control type="image">
+          <left>1410</left>
+          <top>120</top>
+          <width>414</width>
+          <height>300</height>
+          <texture diffuse="masks/game-wide.png" background="true">$VAR[GamesHeroBox]</texture>
+          <aspectratio scalediffuse="false">scale</aspectratio>
+          <fadetime>200</fadetime>
+          <visible>$EXP[GamesHeroWide] + $EXP[GamesHeroShapeWide]</visible>
+          <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+          <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+        </control>
+      </control>
+
+      <include content="JuegosPills"><param name="top" value="404"/></include>
+
+      <!-- The rows: the row in focus under the hero, the next peeking in; the rows rise as the focus goes
+           down (one slide a row passed, all 240 ms in and out, so Up plays the same move back) -->
+      <control type="group">
+        <visible>$EXP[GamesListed]</visible>
+        <animation effect="slide" end="0,-306" time="240" tween="cubic" easing="inout" condition="$EXP[GamesHasContinue] + Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7501) + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-306" time="240" tween="cubic" easing="inout" condition="$EXP[GamesHasFavourites] + Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7510) + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7511) + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7512) + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7513) + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7514) + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7515) + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7516) + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7517) + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7518) + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7519) + !ControlGroup(8350).HasFocus">Conditional</animation>
+      <control type="group">
+        <animation effect="fade" start="100" end="0" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7501) + !ControlGroup(8350).HasFocus"/></include>
+        <include content="ListRowTitle">
+          <param name="top" value="500"/>
+          <param name="label" value="$INFO[Container.Property(kodyfin.continue)]"/>
+          <param name="count" value=""/>
+        </include>
+      <control type="fixedlist" id="7500">
+        <left>164</left>
+        <top>546</top>
+        <width>1756</width>
+        <height>250</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>3</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(kodyfin.gamesrow,7500,videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,7500,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.gamesfocus,videos)</onfocus>
+        <onup condition="Integer.IsGreater(Container(7500).CurrentItem,1)">Control.Move(7500,-$INFO[Container(7500).CurrentItem])</onup>
+        <onup condition="Integer.IsGreater(Container(7500).CurrentItem,1)">Control.Move(7500,1)</onup>
+        <ondown condition="Integer.IsGreater(Container(7500).CurrentItem,1)">Control.Move(7500,-$INFO[Container(7500).CurrentItem])</ondown>
+        <ondown condition="Integer.IsGreater(Container(7500).CurrentItem,1)">Control.Move(7500,1)</ondown>
+        <onup>8350</onup>
+        <ondown>7501</ondown>
+        <onleft>SetProperty(kodyfin.railfrom,7500,videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onback condition="Integer.IsGreater(Container(7500).CurrentItem,1)">Control.Move(7500,-$INFO[Container(7500).CurrentItem])</onback>
+        <onback condition="Integer.IsGreater(Container(7500).CurrentItem,1)">Control.Move(7500,1)</onback>
+        <onback condition="!Integer.IsGreater(Container(7500).CurrentItem,1)">9460</onback>
+        <onclick>RunPlugin($INFO[Container(7500).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(7500).NumItems,0)">Conditional</animation>
+<include content="GameWideLayouts"><param name="list" value="7500"/></include>        <content target="videos">$VAR[GamesContinuePath]</content>
+      </control>
+      </control>
+      <control type="group">
+        <animation effect="slide" end="0,-306" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <animation effect="fade" start="100" end="0" time="0" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
+        <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7510) + !ControlGroup(8350).HasFocus"/></include>
+        <include content="ListRowTitle">
+          <param name="top" value="806"/>
+          <param name="label" value="$INFO[Container.Property(kodyfin.favourites)]"/>
+          <param name="count" value="$INFO[Container.Property(kodyfin.nfavourites)]"/>
+        </include>
+      <control type="fixedlist" id="7501">
+        <left>164</left>
+        <top>852</top>
+        <width>1756</width>
+        <height>250</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>3</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(kodyfin.gamesrow,7501,videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,7501,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.gamesfocus,videos)</onfocus>
+        <onup condition="Integer.IsGreater(Container(7501).CurrentItem,1)">Control.Move(7501,-$INFO[Container(7501).CurrentItem])</onup>
+        <onup condition="Integer.IsGreater(Container(7501).CurrentItem,1)">Control.Move(7501,1)</onup>
+        <ondown condition="Integer.IsGreater(Container(7501).CurrentItem,1)">Control.Move(7501,-$INFO[Container(7501).CurrentItem])</ondown>
+        <ondown condition="Integer.IsGreater(Container(7501).CurrentItem,1)">Control.Move(7501,1)</ondown>
+        <onup>7500</onup>
+        <ondown>7510</ondown>
+        <onleft>SetProperty(kodyfin.railfrom,7501,videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onback condition="Integer.IsGreater(Container(7501).CurrentItem,1)">Control.Move(7501,-$INFO[Container(7501).CurrentItem])</onback>
+        <onback condition="Integer.IsGreater(Container(7501).CurrentItem,1)">Control.Move(7501,1)</onback>
+        <onback condition="!Integer.IsGreater(Container(7501).CurrentItem,1)">9460</onback>
+        <onclick>RunPlugin($INFO[Container(7501).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(7501).NumItems,0)">Conditional</animation>
+<include content="GameWideLayouts"><param name="list" value="7501"/></include>        <content target="videos">$VAR[GamesFavouritesPath]</content>
+      </control>
+      </control>
+      <control type="group">
+        <animation effect="slide" end="0,-306" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <animation effect="slide" end="0,-306" time="0" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),0)">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7511) + !ControlGroup(8350).HasFocus"/></include>
+          <include content="ListRowTitle">
+            <param name="top" value="1112"/>
+            <param name="label" value="$INFO[Container.Property(kodyfin.r0.title)]"/>
+            <param name="count" value="$INFO[Container.Property(kodyfin.r0.count)]"/>
+          </include>
+      <control type="fixedlist" id="7510">
+        <left>164</left>
+        <top>1158</top>
+        <width>1756</width>
+        <height>324</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>2</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(kodyfin.gamesrow,7510,videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,7510,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.gamesfocus,videos)</onfocus>
+        <onup condition="Integer.IsGreater(Container(7510).CurrentItem,1)">Control.Move(7510,-$INFO[Container(7510).CurrentItem])</onup>
+        <onup condition="Integer.IsGreater(Container(7510).CurrentItem,1)">Control.Move(7510,1)</onup>
+        <ondown condition="Integer.IsGreater(Container(7510).CurrentItem,1)">Control.Move(7510,-$INFO[Container(7510).CurrentItem])</ondown>
+        <ondown condition="Integer.IsGreater(Container(7510).CurrentItem,1)">Control.Move(7510,1)</ondown>
+        <onup>7501</onup>
+        <ondown>7511</ondown>
+        <onleft>SetProperty(kodyfin.railfrom,7510,videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onback condition="Integer.IsGreater(Container(7510).CurrentItem,1)">Control.Move(7510,-$INFO[Container(7510).CurrentItem])</onback>
+        <onback condition="Integer.IsGreater(Container(7510).CurrentItem,1)">Control.Move(7510,1)</onback>
+        <onback condition="!Integer.IsGreater(Container(7510).CurrentItem,1)">9460</onback>
+        <onclick>RunPlugin($INFO[Container(7510).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(7510).NumItems,0)">Conditional</animation>
+        <itemlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r0.shape),md)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r0.shape),md)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="109,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>218</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7510)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r0.shape),nes)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r0.shape),nes)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="112,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>224</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7510)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r0.shape),gb)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r0.shape),gb)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="142,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>284</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7510)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r0.shape),square)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r0.shape),square)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="154,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>308</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7510)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r0.shape),wide)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r0.shape),wide)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="211,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>422</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7510)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r0.shape),screen)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r0.shape),screen)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="204,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>408</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7510)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <content target="videos">$VAR[GamesSlot0Path]</content>
+      </control>
+        </control>
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),1)">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7512) + !ControlGroup(8350).HasFocus"/></include>
+          <include content="ListRowTitle">
+            <param name="top" value="1512"/>
+            <param name="label" value="$INFO[Container.Property(kodyfin.r1.title)]"/>
+            <param name="count" value="$INFO[Container.Property(kodyfin.r1.count)]"/>
+          </include>
+      <control type="fixedlist" id="7511">
+        <left>164</left>
+        <top>1558</top>
+        <width>1756</width>
+        <height>324</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>2</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(kodyfin.gamesrow,7511,videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,7511,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.gamesfocus,videos)</onfocus>
+        <onup condition="Integer.IsGreater(Container(7511).CurrentItem,1)">Control.Move(7511,-$INFO[Container(7511).CurrentItem])</onup>
+        <onup condition="Integer.IsGreater(Container(7511).CurrentItem,1)">Control.Move(7511,1)</onup>
+        <ondown condition="Integer.IsGreater(Container(7511).CurrentItem,1)">Control.Move(7511,-$INFO[Container(7511).CurrentItem])</ondown>
+        <ondown condition="Integer.IsGreater(Container(7511).CurrentItem,1)">Control.Move(7511,1)</ondown>
+        <onup>7510</onup>
+        <ondown>7512</ondown>
+        <onleft>SetProperty(kodyfin.railfrom,7511,videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onback condition="Integer.IsGreater(Container(7511).CurrentItem,1)">Control.Move(7511,-$INFO[Container(7511).CurrentItem])</onback>
+        <onback condition="Integer.IsGreater(Container(7511).CurrentItem,1)">Control.Move(7511,1)</onback>
+        <onback condition="!Integer.IsGreater(Container(7511).CurrentItem,1)">9460</onback>
+        <onclick>RunPlugin($INFO[Container(7511).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(7511).NumItems,0)">Conditional</animation>
+        <itemlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r1.shape),md)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r1.shape),md)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="109,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>218</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7511)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r1.shape),nes)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r1.shape),nes)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="112,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>224</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7511)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r1.shape),gb)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r1.shape),gb)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="142,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>284</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7511)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r1.shape),square)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r1.shape),square)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="154,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>308</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7511)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r1.shape),wide)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r1.shape),wide)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="211,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>422</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7511)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r1.shape),screen)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r1.shape),screen)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="204,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>408</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7511)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <content target="videos">$VAR[GamesSlot1Path]</content>
+      </control>
+        </control>
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),2)">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7513) + !ControlGroup(8350).HasFocus"/></include>
+          <include content="ListRowTitle">
+            <param name="top" value="1912"/>
+            <param name="label" value="$INFO[Container.Property(kodyfin.r2.title)]"/>
+            <param name="count" value="$INFO[Container.Property(kodyfin.r2.count)]"/>
+          </include>
+      <control type="fixedlist" id="7512">
+        <left>164</left>
+        <top>1958</top>
+        <width>1756</width>
+        <height>324</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>2</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(kodyfin.gamesrow,7512,videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,7512,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.gamesfocus,videos)</onfocus>
+        <onup condition="Integer.IsGreater(Container(7512).CurrentItem,1)">Control.Move(7512,-$INFO[Container(7512).CurrentItem])</onup>
+        <onup condition="Integer.IsGreater(Container(7512).CurrentItem,1)">Control.Move(7512,1)</onup>
+        <ondown condition="Integer.IsGreater(Container(7512).CurrentItem,1)">Control.Move(7512,-$INFO[Container(7512).CurrentItem])</ondown>
+        <ondown condition="Integer.IsGreater(Container(7512).CurrentItem,1)">Control.Move(7512,1)</ondown>
+        <onup>7511</onup>
+        <ondown>7513</ondown>
+        <onleft>SetProperty(kodyfin.railfrom,7512,videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onback condition="Integer.IsGreater(Container(7512).CurrentItem,1)">Control.Move(7512,-$INFO[Container(7512).CurrentItem])</onback>
+        <onback condition="Integer.IsGreater(Container(7512).CurrentItem,1)">Control.Move(7512,1)</onback>
+        <onback condition="!Integer.IsGreater(Container(7512).CurrentItem,1)">9460</onback>
+        <onclick>RunPlugin($INFO[Container(7512).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(7512).NumItems,0)">Conditional</animation>
+        <itemlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r2.shape),md)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r2.shape),md)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="109,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>218</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7512)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r2.shape),nes)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r2.shape),nes)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="112,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>224</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7512)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r2.shape),gb)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r2.shape),gb)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="142,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>284</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7512)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r2.shape),square)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r2.shape),square)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="154,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>308</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7512)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r2.shape),wide)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r2.shape),wide)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="211,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>422</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7512)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r2.shape),screen)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r2.shape),screen)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="204,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>408</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7512)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <content target="videos">$VAR[GamesSlot2Path]</content>
+      </control>
+        </control>
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),3)">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7514) + !ControlGroup(8350).HasFocus"/></include>
+          <include content="ListRowTitle">
+            <param name="top" value="2312"/>
+            <param name="label" value="$INFO[Container.Property(kodyfin.r3.title)]"/>
+            <param name="count" value="$INFO[Container.Property(kodyfin.r3.count)]"/>
+          </include>
+      <control type="fixedlist" id="7513">
+        <left>164</left>
+        <top>2358</top>
+        <width>1756</width>
+        <height>324</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>2</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(kodyfin.gamesrow,7513,videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,7513,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.gamesfocus,videos)</onfocus>
+        <onup condition="Integer.IsGreater(Container(7513).CurrentItem,1)">Control.Move(7513,-$INFO[Container(7513).CurrentItem])</onup>
+        <onup condition="Integer.IsGreater(Container(7513).CurrentItem,1)">Control.Move(7513,1)</onup>
+        <ondown condition="Integer.IsGreater(Container(7513).CurrentItem,1)">Control.Move(7513,-$INFO[Container(7513).CurrentItem])</ondown>
+        <ondown condition="Integer.IsGreater(Container(7513).CurrentItem,1)">Control.Move(7513,1)</ondown>
+        <onup>7512</onup>
+        <ondown>7514</ondown>
+        <onleft>SetProperty(kodyfin.railfrom,7513,videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onback condition="Integer.IsGreater(Container(7513).CurrentItem,1)">Control.Move(7513,-$INFO[Container(7513).CurrentItem])</onback>
+        <onback condition="Integer.IsGreater(Container(7513).CurrentItem,1)">Control.Move(7513,1)</onback>
+        <onback condition="!Integer.IsGreater(Container(7513).CurrentItem,1)">9460</onback>
+        <onclick>RunPlugin($INFO[Container(7513).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(7513).NumItems,0)">Conditional</animation>
+        <itemlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r3.shape),md)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r3.shape),md)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="109,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>218</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7513)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r3.shape),nes)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r3.shape),nes)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="112,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>224</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7513)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r3.shape),gb)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r3.shape),gb)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="142,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>284</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7513)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r3.shape),square)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r3.shape),square)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="154,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>308</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7513)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r3.shape),wide)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r3.shape),wide)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="211,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>422</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7513)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r3.shape),screen)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r3.shape),screen)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="204,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>408</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7513)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <content target="videos">$VAR[GamesSlot3Path]</content>
+      </control>
+        </control>
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),4)">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7515) + !ControlGroup(8350).HasFocus"/></include>
+          <include content="ListRowTitle">
+            <param name="top" value="2712"/>
+            <param name="label" value="$INFO[Container.Property(kodyfin.r4.title)]"/>
+            <param name="count" value="$INFO[Container.Property(kodyfin.r4.count)]"/>
+          </include>
+      <control type="fixedlist" id="7514">
+        <left>164</left>
+        <top>2758</top>
+        <width>1756</width>
+        <height>324</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>2</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(kodyfin.gamesrow,7514,videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,7514,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.gamesfocus,videos)</onfocus>
+        <onup condition="Integer.IsGreater(Container(7514).CurrentItem,1)">Control.Move(7514,-$INFO[Container(7514).CurrentItem])</onup>
+        <onup condition="Integer.IsGreater(Container(7514).CurrentItem,1)">Control.Move(7514,1)</onup>
+        <ondown condition="Integer.IsGreater(Container(7514).CurrentItem,1)">Control.Move(7514,-$INFO[Container(7514).CurrentItem])</ondown>
+        <ondown condition="Integer.IsGreater(Container(7514).CurrentItem,1)">Control.Move(7514,1)</ondown>
+        <onup>7513</onup>
+        <ondown>7515</ondown>
+        <onleft>SetProperty(kodyfin.railfrom,7514,videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onback condition="Integer.IsGreater(Container(7514).CurrentItem,1)">Control.Move(7514,-$INFO[Container(7514).CurrentItem])</onback>
+        <onback condition="Integer.IsGreater(Container(7514).CurrentItem,1)">Control.Move(7514,1)</onback>
+        <onback condition="!Integer.IsGreater(Container(7514).CurrentItem,1)">9460</onback>
+        <onclick>RunPlugin($INFO[Container(7514).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(7514).NumItems,0)">Conditional</animation>
+        <itemlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r4.shape),md)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r4.shape),md)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="109,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>218</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7514)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r4.shape),nes)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r4.shape),nes)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="112,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>224</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7514)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r4.shape),gb)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r4.shape),gb)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="142,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>284</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7514)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r4.shape),square)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r4.shape),square)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="154,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>308</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7514)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r4.shape),wide)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r4.shape),wide)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="211,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>422</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7514)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r4.shape),screen)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r4.shape),screen)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="204,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>408</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7514)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <content target="videos">$VAR[GamesSlot4Path]</content>
+      </control>
+        </control>
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),5)">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7516) + !ControlGroup(8350).HasFocus"/></include>
+          <include content="ListRowTitle">
+            <param name="top" value="3112"/>
+            <param name="label" value="$INFO[Container.Property(kodyfin.r5.title)]"/>
+            <param name="count" value="$INFO[Container.Property(kodyfin.r5.count)]"/>
+          </include>
+      <control type="fixedlist" id="7515">
+        <left>164</left>
+        <top>3158</top>
+        <width>1756</width>
+        <height>324</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>2</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(kodyfin.gamesrow,7515,videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,7515,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.gamesfocus,videos)</onfocus>
+        <onup condition="Integer.IsGreater(Container(7515).CurrentItem,1)">Control.Move(7515,-$INFO[Container(7515).CurrentItem])</onup>
+        <onup condition="Integer.IsGreater(Container(7515).CurrentItem,1)">Control.Move(7515,1)</onup>
+        <ondown condition="Integer.IsGreater(Container(7515).CurrentItem,1)">Control.Move(7515,-$INFO[Container(7515).CurrentItem])</ondown>
+        <ondown condition="Integer.IsGreater(Container(7515).CurrentItem,1)">Control.Move(7515,1)</ondown>
+        <onup>7514</onup>
+        <ondown>7516</ondown>
+        <onleft>SetProperty(kodyfin.railfrom,7515,videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onback condition="Integer.IsGreater(Container(7515).CurrentItem,1)">Control.Move(7515,-$INFO[Container(7515).CurrentItem])</onback>
+        <onback condition="Integer.IsGreater(Container(7515).CurrentItem,1)">Control.Move(7515,1)</onback>
+        <onback condition="!Integer.IsGreater(Container(7515).CurrentItem,1)">9460</onback>
+        <onclick>RunPlugin($INFO[Container(7515).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(7515).NumItems,0)">Conditional</animation>
+        <itemlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r5.shape),md)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r5.shape),md)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="109,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>218</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7515)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r5.shape),nes)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r5.shape),nes)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="112,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>224</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7515)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r5.shape),gb)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r5.shape),gb)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="142,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>284</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7515)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r5.shape),square)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r5.shape),square)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="154,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>308</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7515)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r5.shape),wide)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r5.shape),wide)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="211,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>422</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7515)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r5.shape),screen)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r5.shape),screen)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="204,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>408</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7515)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <content target="videos">$VAR[GamesSlot5Path]</content>
+      </control>
+        </control>
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),6)">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7517) + !ControlGroup(8350).HasFocus"/></include>
+          <include content="ListRowTitle">
+            <param name="top" value="3512"/>
+            <param name="label" value="$INFO[Container.Property(kodyfin.r6.title)]"/>
+            <param name="count" value="$INFO[Container.Property(kodyfin.r6.count)]"/>
+          </include>
+      <control type="fixedlist" id="7516">
+        <left>164</left>
+        <top>3558</top>
+        <width>1756</width>
+        <height>324</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>2</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(kodyfin.gamesrow,7516,videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,7516,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.gamesfocus,videos)</onfocus>
+        <onup condition="Integer.IsGreater(Container(7516).CurrentItem,1)">Control.Move(7516,-$INFO[Container(7516).CurrentItem])</onup>
+        <onup condition="Integer.IsGreater(Container(7516).CurrentItem,1)">Control.Move(7516,1)</onup>
+        <ondown condition="Integer.IsGreater(Container(7516).CurrentItem,1)">Control.Move(7516,-$INFO[Container(7516).CurrentItem])</ondown>
+        <ondown condition="Integer.IsGreater(Container(7516).CurrentItem,1)">Control.Move(7516,1)</ondown>
+        <onup>7515</onup>
+        <ondown>7517</ondown>
+        <onleft>SetProperty(kodyfin.railfrom,7516,videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onback condition="Integer.IsGreater(Container(7516).CurrentItem,1)">Control.Move(7516,-$INFO[Container(7516).CurrentItem])</onback>
+        <onback condition="Integer.IsGreater(Container(7516).CurrentItem,1)">Control.Move(7516,1)</onback>
+        <onback condition="!Integer.IsGreater(Container(7516).CurrentItem,1)">9460</onback>
+        <onclick>RunPlugin($INFO[Container(7516).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(7516).NumItems,0)">Conditional</animation>
+        <itemlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r6.shape),md)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r6.shape),md)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="109,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>218</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7516)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r6.shape),nes)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r6.shape),nes)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="112,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>224</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7516)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r6.shape),gb)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r6.shape),gb)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="142,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>284</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7516)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r6.shape),square)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r6.shape),square)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="154,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>308</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7516)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r6.shape),wide)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r6.shape),wide)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="211,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>422</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7516)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r6.shape),screen)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r6.shape),screen)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="204,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>408</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7516)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <content target="videos">$VAR[GamesSlot6Path]</content>
+      </control>
+        </control>
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),7)">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7518) + !ControlGroup(8350).HasFocus"/></include>
+          <include content="ListRowTitle">
+            <param name="top" value="3912"/>
+            <param name="label" value="$INFO[Container.Property(kodyfin.r7.title)]"/>
+            <param name="count" value="$INFO[Container.Property(kodyfin.r7.count)]"/>
+          </include>
+      <control type="fixedlist" id="7517">
+        <left>164</left>
+        <top>3958</top>
+        <width>1756</width>
+        <height>324</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>2</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(kodyfin.gamesrow,7517,videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,7517,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.gamesfocus,videos)</onfocus>
+        <onup condition="Integer.IsGreater(Container(7517).CurrentItem,1)">Control.Move(7517,-$INFO[Container(7517).CurrentItem])</onup>
+        <onup condition="Integer.IsGreater(Container(7517).CurrentItem,1)">Control.Move(7517,1)</onup>
+        <ondown condition="Integer.IsGreater(Container(7517).CurrentItem,1)">Control.Move(7517,-$INFO[Container(7517).CurrentItem])</ondown>
+        <ondown condition="Integer.IsGreater(Container(7517).CurrentItem,1)">Control.Move(7517,1)</ondown>
+        <onup>7516</onup>
+        <ondown>7518</ondown>
+        <onleft>SetProperty(kodyfin.railfrom,7517,videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onback condition="Integer.IsGreater(Container(7517).CurrentItem,1)">Control.Move(7517,-$INFO[Container(7517).CurrentItem])</onback>
+        <onback condition="Integer.IsGreater(Container(7517).CurrentItem,1)">Control.Move(7517,1)</onback>
+        <onback condition="!Integer.IsGreater(Container(7517).CurrentItem,1)">9460</onback>
+        <onclick>RunPlugin($INFO[Container(7517).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(7517).NumItems,0)">Conditional</animation>
+        <itemlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r7.shape),md)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r7.shape),md)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="109,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>218</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7517)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r7.shape),nes)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r7.shape),nes)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="112,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>224</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7517)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r7.shape),gb)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r7.shape),gb)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="142,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>284</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7517)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r7.shape),square)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r7.shape),square)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="154,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>308</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7517)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r7.shape),wide)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r7.shape),wide)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="211,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>422</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7517)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r7.shape),screen)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r7.shape),screen)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="204,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>408</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7517)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <content target="videos">$VAR[GamesSlot7Path]</content>
+      </control>
+        </control>
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),8)">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7519) + !ControlGroup(8350).HasFocus"/></include>
+          <include content="ListRowTitle">
+            <param name="top" value="4312"/>
+            <param name="label" value="$INFO[Container.Property(kodyfin.r8.title)]"/>
+            <param name="count" value="$INFO[Container.Property(kodyfin.r8.count)]"/>
+          </include>
+      <control type="fixedlist" id="7518">
+        <left>164</left>
+        <top>4358</top>
+        <width>1756</width>
+        <height>324</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>2</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(kodyfin.gamesrow,7518,videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,7518,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.gamesfocus,videos)</onfocus>
+        <onup condition="Integer.IsGreater(Container(7518).CurrentItem,1)">Control.Move(7518,-$INFO[Container(7518).CurrentItem])</onup>
+        <onup condition="Integer.IsGreater(Container(7518).CurrentItem,1)">Control.Move(7518,1)</onup>
+        <ondown condition="Integer.IsGreater(Container(7518).CurrentItem,1)">Control.Move(7518,-$INFO[Container(7518).CurrentItem])</ondown>
+        <ondown condition="Integer.IsGreater(Container(7518).CurrentItem,1)">Control.Move(7518,1)</ondown>
+        <onup>7517</onup>
+        <ondown>7519</ondown>
+        <onleft>SetProperty(kodyfin.railfrom,7518,videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onback condition="Integer.IsGreater(Container(7518).CurrentItem,1)">Control.Move(7518,-$INFO[Container(7518).CurrentItem])</onback>
+        <onback condition="Integer.IsGreater(Container(7518).CurrentItem,1)">Control.Move(7518,1)</onback>
+        <onback condition="!Integer.IsGreater(Container(7518).CurrentItem,1)">9460</onback>
+        <onclick>RunPlugin($INFO[Container(7518).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(7518).NumItems,0)">Conditional</animation>
+        <itemlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r8.shape),md)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r8.shape),md)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="109,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>218</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7518)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r8.shape),nes)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r8.shape),nes)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="112,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>224</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7518)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r8.shape),gb)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r8.shape),gb)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="142,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>284</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7518)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r8.shape),square)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r8.shape),square)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="154,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>308</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7518)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r8.shape),wide)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r8.shape),wide)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="211,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>422</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7518)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r8.shape),screen)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r8.shape),screen)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="204,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>408</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7518)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <content target="videos">$VAR[GamesSlot8Path]</content>
+      </control>
+        </control>
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),9)">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7520) + !ControlGroup(8350).HasFocus"/></include>
+          <include content="ListRowTitle">
+            <param name="top" value="4712"/>
+            <param name="label" value="$INFO[Container.Property(kodyfin.r9.title)]"/>
+            <param name="count" value="$INFO[Container.Property(kodyfin.r9.count)]"/>
+          </include>
+      <control type="fixedlist" id="7519">
+        <left>164</left>
+        <top>4758</top>
+        <width>1756</width>
+        <height>324</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>2</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(kodyfin.gamesrow,7519,videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,7519,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.gamesfocus,videos)</onfocus>
+        <onup condition="Integer.IsGreater(Container(7519).CurrentItem,1)">Control.Move(7519,-$INFO[Container(7519).CurrentItem])</onup>
+        <onup condition="Integer.IsGreater(Container(7519).CurrentItem,1)">Control.Move(7519,1)</onup>
+        <ondown condition="Integer.IsGreater(Container(7519).CurrentItem,1)">Control.Move(7519,-$INFO[Container(7519).CurrentItem])</ondown>
+        <ondown condition="Integer.IsGreater(Container(7519).CurrentItem,1)">Control.Move(7519,1)</ondown>
+        <onup>7518</onup>
+        <ondown>noop</ondown>
+        <onleft>SetProperty(kodyfin.railfrom,7519,videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onback condition="Integer.IsGreater(Container(7519).CurrentItem,1)">Control.Move(7519,-$INFO[Container(7519).CurrentItem])</onback>
+        <onback condition="Integer.IsGreater(Container(7519).CurrentItem,1)">Control.Move(7519,1)</onback>
+        <onback condition="!Integer.IsGreater(Container(7519).CurrentItem,1)">9460</onback>
+        <onclick>RunPlugin($INFO[Container(7519).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(7519).NumItems,0)">Conditional</animation>
+        <itemlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r9.shape),md)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="234" height="324" condition="String.IsEqual(Container.Property(kodyfin.r9.shape),md)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="109,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="210"/><param name="inner" value="174"/><param name="shape" value="md"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>218</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7519)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r9.shape),nes)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="240" height="324" condition="String.IsEqual(Container.Property(kodyfin.r9.shape),nes)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="112,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="216"/><param name="inner" value="180"/><param name="shape" value="nes"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>224</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7519)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r9.shape),gb)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="300" height="324" condition="String.IsEqual(Container.Property(kodyfin.r9.shape),gb)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="142,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="276"/><param name="inner" value="240"/><param name="shape" value="gb"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>284</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7519)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r9.shape),square)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="324" height="324" condition="String.IsEqual(Container.Property(kodyfin.r9.shape),square)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="154,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="300"/><param name="inner" value="264"/><param name="shape" value="square"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>308</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7519)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r9.shape),wide)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="438" height="324" condition="String.IsEqual(Container.Property(kodyfin.r9.shape),wide)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="211,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="414"/><param name="inner" value="378"/><param name="shape" value="wide"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>422</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7519)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <itemlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r9.shape),screen)">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="424" height="324" condition="String.IsEqual(Container.Property(kodyfin.r9.shape),screen)">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="204,154"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include content="GameBoxBody"><param name="width" value="400"/><param name="inner" value="364"/><param name="shape" value="screen"/></include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>408</width>
+              <height>308</height>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+              <include>RingFade</include>
+              <visible>Control.HasFocus(7519)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+        <content target="videos">$VAR[GamesSlot9Path]</content>
+      </control>
+        </control>
+      </control>
+      </control>
+
+      <!-- The view Kodi needs: one listed item, the page's own, out of sight. As it takes the focus (the
+           page opens, the rail's Right) it hands it to the first row with games: at once when that row holds
+           them, else Timers.xml's gamesfocus as soon as it can take it. Should no row ever load, any key
+           reaches the rail. -->
+      <control type="list" id="58">
+        <left>-2000</left>
+        <top>0</top>
+        <width>10</width>
+        <height>10</height>
+        <viewtype label="31030">list</viewtype>
+        <visible>String.IsEqual(Container.Property(kodyfin.page),games)</visible>
+        <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.going),games)">ClearProperty(kodyfin.rail.going,home)</onfocus>
+        <onfocus>SetProperty(kodyfin.gameshero,$INFO[Container.Property(kodyfin.firstrow)],videos)</onfocus>
+        <onfocus>SetProperty(kodyfin.gamesfocus,$INFO[Container.Property(kodyfin.firstrow)],videos)</onfocus>
+        <onfocus condition="String.IsEqual(Container.Property(kodyfin.firstrow),7500) + Integer.IsGreater(Container(7500).NumItems,0) + !System.HasActiveModalDialog + !Window.IsVisible(busydialog) + !Window.IsVisible(busydialognocancel)">SetFocus(7500)</onfocus>
+        <onfocus condition="String.IsEqual(Container.Property(kodyfin.firstrow),7501) + Integer.IsGreater(Container(7501).NumItems,0) + !System.HasActiveModalDialog + !Window.IsVisible(busydialog) + !Window.IsVisible(busydialognocancel)">SetFocus(7501)</onfocus>
+        <onfocus condition="String.IsEqual(Container.Property(kodyfin.firstrow),7510) + Integer.IsGreater(Container(7510).NumItems,0) + !System.HasActiveModalDialog + !Window.IsVisible(busydialog) + !Window.IsVisible(busydialognocancel)">SetFocus(7510)</onfocus>
+        <onup>9004</onup>
+        <ondown>9004</ondown>
+        <onleft>9004</onleft>
+        <onright>9004</onright>
+        <itemlayout width="10" height="10"/>
+        <focusedlayout width="10" height="10"/>
+      </control>
+    </control>
+  </include>
+
+  <!-- A system row's card: the game's box in its system's shape (masks/game-*.png, at their size); with no box,
+       a plate in the page's own look with the system's mark, the game's name and the system's -->
+  <include name="GameBoxBody">
+    <param name="width"/>
+    <param name="inner"/>
+    <param name="shape"/>
+    <definition>
+      <control type="group">
+        <visible>String.IsEqual(ListItem.Property(boxless),true)</visible>
+        <control type="image">
+          <width>$PARAM[width]</width>
+          <height>300</height>
+          <texture border="14" colordiffuse="card">shapes/r12.png</texture>
+        </control>
+        <control type="image">
+          <left>18</left>
+          <top>18</top>
+          <width>40</width>
+          <height>40</height>
+          <texture colordiffuse="quiet">$INFO[ListItem.Property(mark)]</texture>
+        </control>
+        <control type="textbox">
+          <left>18</left>
+          <top>76</top>
+          <width>$PARAM[inner]</width>
+          <height>168</height>
+          <font>display22</font>
+          <textcolor>text</textcolor>
+          <label>[UPPERCASE]$INFO[ListItem.Label][/UPPERCASE]</label>
+        </control>
+        <control type="label">
+          <left>18</left>
+          <top>256</top>
+          <width>$PARAM[inner]</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>eyebrow</font>
+          <textcolor>quiet</textcolor>
+          <label>[UPPERCASE]$INFO[ListItem.Property(systemname)][/UPPERCASE]</label>
+        </control>
+      </control>
+      <control type="image">
+        <width>$PARAM[width]</width>
+        <height>300</height>
+        <texture diffuse="masks/game-$PARAM[shape].png" background="true">$INFO[ListItem.Art(box)]</texture>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+        <visible>!String.IsEqual(ListItem.Property(boxless),true)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Seguir jugando's and Favoritos' card (board 136): where the game was left (Kodi's picture of its save),
+       else a shot of it, its name over the picture's foot; with no picture, the plate with its system's mark
+       and its name. Under it, its system and when it was played. -->
+  <include name="GameWideBody">
+    <control type="group">
+      <visible>String.IsEqual(ListItem.Property(pictureless),true)</visible>
+      <control type="image">
+        <width>352</width>
+        <height>198</height>
+        <texture border="16" colordiffuse="card">shapes/r14.png</texture>
+      </control>
+      <control type="image">
+        <left>18</left>
+        <top>18</top>
+        <width>40</width>
+        <height>40</height>
+        <texture colordiffuse="quiet">$INFO[ListItem.Property(mark)]</texture>
+      </control>
+    </control>
+    <control type="group">
+      <visible>!String.IsEqual(ListItem.Property(pictureless),true)</visible>
+      <control type="image">
+        <width>352</width>
+        <height>198</height>
+        <texture diffuse="masks/card.png" background="true">$INFO[ListItem.Art(landscape)]</texture>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+      </control>
+      <control type="image">
+        <width>352</width>
+        <height>198</height>
+        <texture diffuse="masks/card.png">scrims/card-foot.png</texture>
+      </control>
+    </control>
+    <control type="label">
+      <left>18</left>
+      <top>148</top>
+      <width>316</width>
+      <height>36</height>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <font>display22</font>
+      <textcolor>white</textcolor>
+      <label>[UPPERCASE]$INFO[ListItem.Label][/UPPERCASE]</label>
+      <visible>!String.IsEqual(ListItem.Property(pictureless),true)</visible>
+    </control>
+    <control type="label">
+      <left>18</left>
+      <top>148</top>
+      <width>316</width>
+      <height>36</height>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <font>display22</font>
+      <textcolor>text</textcolor>
+      <label>[UPPERCASE]$INFO[ListItem.Label][/UPPERCASE]</label>
+      <visible>String.IsEqual(ListItem.Property(pictureless),true)</visible>
+    </control>
+    <control type="label">
+      <left>0</left>
+      <top>210</top>
+      <width>352</width>
+      <height>26</height>
+      <scroll>false</scroll>
+      <font>caption</font>
+      <textcolor>body</textcolor>
+      <label>$INFO[ListItem.Property(meta)]</label>
+    </control>
+  </include>
+  <include name="GameWideLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="376" height="250">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <include>GameWideBody</include>
+        </control>
+      </itemlayout>
+      <focusedlayout width="376" height="250">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="180,103"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>GameWideBody</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>360</width>
+            <height>206</height>
+            <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
+            <include>RingFade</include>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <!-- Mando (Custom_1136_Pad.xml): its buttons say what fits the state first (a pad connected: its button
+       setup; none: Android's pairing), and a step of the pairing: its number in a disc, its words beside -->
+  <variable name="PadFirstLabel">
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.pad))">$LOCALIZE[31885]</value>
+    <value>$LOCALIZE[31884]</value>
+  </variable>
+  <variable name="PadSecondLabel">
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.pad))">$LOCALIZE[31888]</value>
+    <value>$LOCALIZE[31885]</value>
+  </variable>
+  <include name="PadStep">
+    <param name="top"/>
+    <param name="number"/>
+    <param name="label"/>
+    <definition>
+      <control type="image">
+        <left>48</left>
+        <top>$PARAM[top]</top>
+        <width>44</width>
+        <height>44</height>
+        <texture colordiffuse="panel">masks/circle.png</texture>
+      </control>
+      <control type="label">
+        <left>48</left>
+        <top>$PARAM[top]</top>
+        <width>44</width>
+        <height>44</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>mono22</font>
+        <textcolor>text</textcolor>
+        <label>$NUMBER[$PARAM[number]]</label>
+      </control>
+      <control type="textbox">
+        <left>112</left>
+        <top>$PARAM[top]</top>
+        <width>740</width>
+        <height>80</height>
+        <font>body24</font>
+        <textcolor>body</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+
+</includes>

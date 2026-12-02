@@ -338,7 +338,7 @@ def group_key(system_key, title):
 
 # ----- arcade sets (arcade.tsv.gz, tools/arcade_dat.py) ---------------------------------------------------
 
-ArcadeSet = namedtuple("ArcadeSet", "name parent bios cores title label")
+ArcadeSet = namedtuple("ArcadeSet", "name parent bios cores title label description")
 _ARCADE = None
 
 
@@ -354,7 +354,7 @@ def arcade_sets():
                         continue
                     name, parent, bios, cores, description = line.rstrip("\n").split("\t", 4)
                     found[name] = ArcadeSet(name, parent, bios, cores, clean_title(description),
-                                            ", ".join(tags_of(description)) or name)
+                                            ", ".join(tags_of(description)) or name, description)
         except (OSError, ValueError):
             found = {}
         _ARCADE = found
@@ -1065,6 +1065,18 @@ def zip_member_url(path, member):
     return "zip://" + quote(path, safe="-._!()") + "/" + member
 
 
+def kodi_path(path, core, temp):
+    """The path Kodi is given for a game (launch_path's, nothing unpacked): what its saves are keyed by."""
+    if extension(path) != ".zip" or core in READS_ZIP:
+        return path
+    inside = zip_game(path)
+    if not inside:
+        return path
+    if core in KODI_FILES:
+        return zip_member_url(path, inside[0])
+    return os.path.join(temp, os.path.basename(inside[0]))
+
+
 def launch_path(path, core, temp):
     """The path to give a core for a game: a zip's one game through Kodi's files for a core that reads
     them, unpacked into temp for one that reads neither zips nor Kodi's files; any other file as it is."""
@@ -1183,7 +1195,7 @@ def recompiles(core, options):
 # first), which the skin answers with the newest while Juegos resumes. Kodyfin notes when each game was last
 # started (the plugin's games-played.json) and the household's favourites (games-favourites.json), by the
 # game's key, so its versions share them.
-SORTS = ("recent", "title", "system", "added")  # Juegos' orders: recent (Jugados hace poco) first
+SORTS = ("recent", "title", "added")  # the order in each of Juegos' rows: recent (Jugados hace poco) first
 SAVES_DIALOG = 10830  # WINDOW_DIALOG_GAME_SAVES
 
 

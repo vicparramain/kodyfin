@@ -285,3 +285,92 @@ def test_the_rail_shows_juegos_while_it_has_something_to_list(kodi):
     assert kodi.builtins.count("Skin.SetBool(kodyfin.games)") == 1
     kodi.service.make_index(str(kodi.root), force=True)
     assert kodi.builtins.count("Skin.SetBool(kodyfin.games)") == 1  # said once
+
+
+def covers_web(kodi, monkeypatch, refuse=False):
+    """GitHub with one picture of one invented game, as the service's covers ask it."""
+    from kodyfin import pngscale
+    top = json.dumps({"tree": [{"path": "Named_Boxarts", "type": "tree", "sha": "b1"}]}).encode()
+    listing = json.dumps({"tree": [{"path": "Plumber Quest (Europe).png", "type": "blob"}]}).encode()
+    box = pngscale.write(600, 420, 3, [bytes(1800)] * 420)
+    asked = []
+
+    def get(url):
+        asked.append(url)
+        if refuse:
+            return 403, {"x-ratelimit-reset": str(int(kodi.clock.time()) + 3600)}, b""
+        if url.endswith("/git/trees/HEAD"):
+            return 200, {}, top
+        if url.endswith("/git/trees/b1"):
+            return 200, {}, listing
+        if "Named_Boxarts/Plumber%20Quest" in url:
+            return 200, {}, box
+        return 404, {}, b""
+    monkeypatch.setattr(kodi.module, "web_get", get)
+    return asked
+
+
+def covers_step(kodi, after=1):
+    kodi.clock.pass_(after)
+    if kodi.service.covers_due():
+        kodi.service.covers(kodi.monitor)
+
+
+def test_pictures_only_when_idle_and_once(kodi, monkeypatch):
+    from kodyfin import gamecovers
+    for core in gamecovers.STANDALONE_REPOS:  # only the one game here
+        (kodi.addons / core).rmdir()
+    write(kodi.root / "Super Nintendo" / "Plumber Quest (Europe).sfc")
+    kodi.service.make_index(str(kodi.root))
+    asked = covers_web(kodi, monkeypatch)
+    kodi.idle = 30
+    covers_step(kodi)
+    assert not asked  # someone pressed a key half a minute ago
+    kodi.idle, kodi.playing = 200, True
+    covers_step(kodi)
+    assert not asked  # nothing while a video or a game plays
+    kodi.playing = False
+    covers_step(kodi)
+    state = gamecovers.read_state(str(kodi.root))
+    entry = state["snes:plumberquest"]
+    assert entry["box"] and entry["name"] == "Plumber Quest (Europe)"
+    assert os.path.isfile(gamecovers.files_of(str(kodi.root), "snes:plumberquest")["box"])
+    count = len(asked)
+    kodi.folder_path, kodi.videos = "plugin://plugin.video.kodyfin/?page=games", True
+    covers_step(kodi)
+    assert len(asked) == count  # nothing more to ask
+    assert "Container.Refresh" in kodi.builtins  # the batch is in, Juegos on show and idle: it lists again
+
+
+def test_github_refusing_waits(kodi, monkeypatch):
+    write(kodi.root / "Super Nintendo" / "Plumber Quest (Europe).sfc")
+    kodi.service.make_index(str(kodi.root))
+    asked = covers_web(kodi, monkeypatch, refuse=True)
+    kodi.idle = 200
+    covers_step(kodi)
+    assert len(asked) == 1
+    covers_step(kodi, 600)
+    assert len(asked) == 1  # until its limit lifts
+
+
+def test_a_game_ending_lists_juegos_again(kodi):
+    kodi.folder_path, kodi.videos = "plugin://plugin.video.kodyfin/?page=games", True
+    kodi.service.watch_game(True)
+    kodi.service.watch_game(False)
+    assert "Container.Refresh" not in kodi.builtins
+    kodi.clock.pass_(2)
+    kodi.service.watch_game(False)
+    assert "Container.Refresh" in kodi.builtins
+
+
+def test_the_pad_goes_to_home(kodi, monkeypatch):
+    from kodyfin import pads
+    monkeypatch.setattr(pads, "read", lambda: (["DualSense Wireless Controller"], True))
+    kodi.service.watch_pad(True)
+    assert kodi.home.get("kodyfin.pad") == "DualSense Wireless Controller" and kodi.home.get("kodyfin.pad.known") == "1"
+    monkeypatch.setattr(pads, "read", lambda: ([], False))
+    kodi.service.watch_pad(True)
+    assert kodi.home.get("kodyfin.pad") == "DualSense Wireless Controller"  # not yet: once every PAD_EVERY s
+    kodi.clock.pass_(kodi.module.PAD_EVERY + 1)
+    kodi.service.watch_pad(True)
+    assert not kodi.home.get("kodyfin.pad") and not kodi.home.get("kodyfin.pad.known")
