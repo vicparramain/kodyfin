@@ -2963,11 +2963,13 @@ def wanted_cores(groups):
 
 
 def free_titles():
-    """titles.json for Juegos: every free game's and archive's listed file, its title and licence."""
-    titles = {game["file"]: {"title": game["title"], "licence": game["licence"]} for game in FREE_GAMES}
+    """titles.json for Juegos: every free game's and archive's listed file, its title, licence and author
+    (Juegos' hero says them: "De NovaSquirrel · Licencia GPL-3.0")."""
+    titles = {game["file"]: {"title": game["title"], "licence": game["licence"], "author": game["author"]}
+              for game in FREE_GAMES}
     for archive in FREE_ARCHIVES:
         for name, title in (archive.get("titles") or {}).items():
-            titles[name] = {"title": title, "licence": archive["licence"]}
+            titles[name] = {"title": title, "licence": archive["licence"], "author": archive["author"]}
     return titles
 
 
