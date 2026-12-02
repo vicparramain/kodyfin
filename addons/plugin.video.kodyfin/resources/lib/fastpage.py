@@ -301,6 +301,8 @@ def serve(argv):
         properties["kodyfin.path"] = argv[0] + query
     if found == ("page", "item"):
         properties["kodyfin.artslot"] = art_slot(properties.get("kodyfin.id", ""))
+    if found in pagecache.GRIDS:
+        properties = pagecache.with_opening(properties, pagecache.parse(value.get("query") or "").get("t", ""), params.get("t", ""))
     for prop, prop_value in properties.items():
         xbmcplugin.setProperty(handle, prop, prop_value)
     if value["category"]:
