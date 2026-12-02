@@ -2802,4 +2802,18 @@
     </definition>
   </include>
 
+  <!-- Custom_1135_SendGames.xml's lines: Kodyfin en el móvil's when it opens from Ajustes › Cuentas
+       (kodyfin.sendgames.for, which its onunload clears), else Enviar juegos' -->
+  <variable name="SendGamesEyebrow">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.sendgames.for),phone)">$LOCALIZE[31218]</value>
+    <value>$LOCALIZE[31860]</value>
+  </variable>
+  <variable name="SendGamesHeading">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.sendgames.for),phone)">$LOCALIZE[31220]</value>
+    <value>$LOCALIZE[31861]</value>
+  </variable>
+  <variable name="SendGamesNote">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.sendgames.for),phone)">$LOCALIZE[31221]</value>
+    <value>$LOCALIZE[31866]</value>
+  </variable>
 </includes>
