@@ -245,7 +245,7 @@ class QueVemosWindow(xbmcgui.WindowXML):
             _, answer = self.picker.state(self.handle)
             if answer is not None and answer is not self.answer:
                 self.answer = answer
-                self.show(answer)
+                self.show_answer(answer)
         ours, home = nolock.each("Window.IsActive({})".format(self.window_id) if self.window_id else "false",
                                  "Window.IsActive(home)")
         if ours:
@@ -291,7 +291,7 @@ class QueVemosWindow(xbmcgui.WindowXML):
         self.set("message", self.strings[THINKING_MORE if round_ else THINKING])
         self.handle = self.picker.pick(self.request, settings[0], settings[1], self.shown, self.shown_outside, round_)
 
-    def show(self, answer):
+    def show_answer(self, answer):  # not show(): WindowXML's own shows the window
         self.set("busy", "")
         if answer.state == askai.FOUND:
             self.threes = quevemos.sets(list(zip(answer.found, answer.items)), answer.outside)
