@@ -21,6 +21,9 @@ BACKDROP = {"fillWidth": 1280}  # the hero's 1400x820: a 16:9 backdrop comes at 
 # at three quarters of the size and of the blur it looks the same once drawn, a 960x1440 texture
 # instead of 1280x1920
 BLURRED = {"fillWidth": 960, "blur": 30}
+# Kodyfin Wrapped's scenes, a backdrop full bleed (Custom_1137_Wrapped.xml): Kodi 22 decodes a picture at its
+# control's size, so one sent smaller is drawn stretched, soft
+SCENE = {"fillWidth": 1920, "fillHeight": 1080}
 LOGO = {"maxWidth": 900, "maxHeight": 108}  # the hero's 900x96, the movie page's 900x108, the cards' 200x56
 
 
