@@ -157,6 +157,26 @@
     <onstop>SetProperty($VAR[InicioNearCopyW],home)</onstop>
     <onstop>SetProperty($VAR[InicioNearCopyAi],home)</onstop>
   </timer>
+  <!-- The rows further under the focus (Rows.xml, INICIO_AWAKE_RESTING): awake for three seconds
+       once the keys have rested a second, so their cards' pictures are made before a walk
+       reaches them (Kodi frees Inicio's pictures as it leaves), then asleep again, keeping them
+       (hiding frees nothing); once more after the next key. kodyfin.home.ahead: 1 while they
+       are awake, 2 once done. A walk's frames work out the rows near the focus only. -->
+  <timer>
+    <name>inicioahead</name>
+    <description>Wake the rows further under the focus a moment while the keys rest</description>
+    <start reset="true">Window.IsActive(home) + System.IdleTime(1) + String.IsEmpty(Window(Home).Property(kodyfin.home.ahead))</start>
+    <onstart>SetProperty(kodyfin.home.ahead,1,home)</onstart>
+    <stop>!Window.IsActive(home) | !System.IdleTime(1) | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(inicioahead),3)</stop>
+    <onstop>SetProperty(kodyfin.home.ahead,2,home)</onstop>
+  </timer>
+  <timer>
+    <name>inicioaheadagain</name>
+    <description>Let the next rest wake them again once a key came</description>
+    <start>!System.IdleTime(1) + String.IsEqual(Window(Home).Property(kodyfin.home.ahead),2)</start>
+    <onstart>ClearProperty(kodyfin.home.ahead,home)</onstart>
+    <stop>true</stop>
+  </timer>
   <!-- The hero's text (Home.xml, Rows.xml's HeroStale): the title in focus copied, so its text
        fades in once the focus has stayed, at most half a second after it came (Kodi reads timers
        every half second), and fast moves along a row never flash it -->

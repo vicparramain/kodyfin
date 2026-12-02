@@ -101,7 +101,7 @@ def test_g_drops_the_extras_added_since_midday_inside_their_includes():
     assert "rankfill" in include(before, "Top10Layouts") and "rankfill" not in include(after, "Top10Layouts")
     card = include(after, "CardBody")
     assert card.count('include content="CardPicture"') == 1 and "CardBar" not in card
-    assert card.count("scrims/card.png") == 1 and card.count('type="progress"') == 1
+    assert card.count('<param name="scrimmed" value="true"/>') == 1 and card.count('type="progress"') == 1
     for name in ("PosterLayouts", "GenreBody", "WatchedMark", "SourceMark", "CardBar", "EpisodeBody"):
         assert include(after, name) == include(before, name)
     assert "dot-right.png" not in include(texts["1080i/CarouselIncludes.xml"], "CarouselDots")
@@ -332,12 +332,14 @@ def test_interval_stats_tell_the_door_state_from_smooth_frames():
 def test_awake_window_changes_only_the_rows_own_visibility():
     rows = fpsdiag.read_text(SKIN_DIR / "1080i" / "Rows.xml")
     narrow = fpsdiag.awake_window(3)(rows)
-    assert "Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),7)] | String.IsEqual" in narrow  # row 10
+    assert "Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),7)] | [Control.IsVisible" in narrow  # row 10
+    assert "!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),11) + Integer.IsGreaterOrEqual(" \
+           "Window(Home).Property(kodyfin.home.row),5)] | String.IsEqual" in narrow  # its rest's moment kept
     gone, added = changed_lines(rows, narrow)
     assert gone and all("<visible" in line for line in gone | added)
     near = [line for line in rows.splitlines() if "<value condition=" in line and "kodyfin.home.row" in line]
     assert near and all(line in narrow.splitlines() for line in near)  # the timers' targets untouched
-    assert fpsdiag.awake_window(5)(rows) == rows  # the generator's own window
+    assert fpsdiag.awake_window(2)(rows) == rows  # the generator's own window
     with pytest.raises(fpsdiag.PatchError):
         fpsdiag.awake_window(3)("<window/>")
 
@@ -391,6 +393,30 @@ def test_framecost_counts_fewer_rows_worked_with_rows_asleep():
     assert framecost.awake("!Integer.IsGreater({0},3) + Integer.IsGreaterOrEqual({0},1)".format(framecost.ROW), 2)
     assert not framecost.awake("!Integer.IsGreater({0},3)".format(framecost.ROW), 4)
     assert framecost.awake(None, 9) and framecost.awake("$EXP[CarouselOn]", 0)
+
+
+def test_framecost_works_out_a_groups_children_only_while_it_shows():
+    import xml.etree.ElementTree as ET
+    import framecost
+    card = {"ListItem.Art(landscape)": "l.jpg", "ListItem.PercentPlayed": "40", "ListItem.Property(titlemode)": "text"}
+    assert framecost.holds(None, card) and framecost.holds("String.IsEqual(ListItem.Property(titlemode),text)", card)
+    assert framecost.holds("Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4) + Integer.IsLess(ListItem.PercentPlayed,100)", card)
+    assert not framecost.holds("String.IsEmpty(ListItem.Art(landscape)) | [!Integer.IsLess(ListItem.PercentPlayed,100)]", card)
+    assert framecost.holds("!String.IsEqual(ListItem.Property(watched),true) + Skin.HasSetting(x) | true", card)
+    assert framecost.holds("Control.HasFocus(5000)", card, True) and not framecost.holds("Control.HasFocus(5000)", card)
+    layout = ET.fromstring(
+        "<itemlayout><control type='group'><visible>Integer.IsLess(ListItem.PercentPlayed,4)</visible>"
+        "<control type='image'/><control type='image'/></control>"
+        "<control type='group'><visible>Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4)</visible>"
+        "<control type='image'><visible>String.IsEmpty(ListItem.Art(landscape))</visible></control>"
+        "<control type='image'/></control><control type='label'/></itemlayout>")
+    assert framecost.worked_and_drawn(list(layout), card) == (5, 2, 3)  # two groups, the shown one's two, the label
+    rows = framecost.skin_rows(SKIN_DIR)
+    cards = next(row for row in rows if row["id"] == 5000)
+    assert cards["typical"][0] < cards["item"] and cards["typical"][1] < cards["typical"][0]
+    worked, drawn, read = framecost.typical_cost(rows, 2)
+    assert drawn < worked < framecost.frame_cost(rows, 2)[0] and read > 0
+    assert framecost.terms("!String.IsEmpty(ListItem.Art(a)) + [String.IsEqual(x,1) | Skin.HasSetting(y)]") == 3
 
 
 def test_framecost_counts_only_the_include_a_param_picks():

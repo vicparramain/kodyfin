@@ -954,13 +954,19 @@ INICIO_FIRST = 6
 # pictures (hiding frees nothing), still takes the focus once it holds items, still moves
 # (Control.Move) and still loads a new path: CGUIBaseContainer::UpdateVisibility gives up only when
 # CGUIControl::CanFocus fails, which allowhiddenfocus keeps true (Kodi 21 and 22). A row is awake
-# from the one above the focus (fading out as the focus leaves it) to INICIO_AWAKE under it, so the
-# row that peeks in at the bottom and those after it are drawn before they come on screen (folded
-# rows between them take no room); asleep, a row still loads what the timers' steps give it (the
-# preload's, far from the focus). Every row worked out every frame made the Streamer's frames slow
-# enough for Kodi's door for add-ons' calls (CApplication::FrameMove, JellyCon polling every 100 ms)
-# to hold Inicio at 10 frames a second (spec: Performance).
-INICIO_AWAKE = 5
+# from the one above the focus (fading out as the focus leaves it) to INICIO_AWAKE under it: the row
+# that peeks in at the bottom and the one after it, which the next Down brings in. Folded rows take no
+# room, so the row under an awake folded one is awake too: the first row with items under the focus,
+# the one that peeks in, is always awake, past any number folded.
+# While the keys rest, the rows to INICIO_AWAKE_RESTING under the focus wake for a moment (Timers.xml's
+# inicioahead), so their cards' pictures are made before a walk reaches them; then they sleep again,
+# keeping them. Asleep, a row still loads what the timers' steps give it (the preload's, far from the
+# focus). Every row worked out every frame made the Streamer's frames slow enough for Kodi's door for
+# add-ons' calls (CApplication::FrameMove, JellyCon polling every 100 ms) to hold Inicio at 10 frames a
+# second; five rows under the focus left a seventh of a walk's frames over 25 ms, two 6 % (fpsdiag
+# compare on the TV, 2 December 2026; spec: Performance).
+INICIO_AWAKE = 2
+INICIO_AWAKE_RESTING = 5
 # What reloads a row: Home's properties that the service and the plugin bump (kodyfin.watched, the
 # row's own kodyfin.w.<list id>, kodyfin.ai). A row's path carries copies of them instead
 # (kodyfin.held.<list id>.<name>), so it loads again only when Timers.xml copies the new values: at
@@ -1108,17 +1114,26 @@ def inicio(lines):
 
     def awake(k, spec):
         """Row k is worked out every frame (INICIO_AWAKE): from the row above the focus to
-        INICIO_AWAKE under it, and while it is the preload's step (kodyfin.home.next names it until
-        the next step, after it has loaded): asleep it would still load (allowhiddenfocus), but its
-        cards' layouts and pictures would wait for the walk that wakes it, a row a key; awake for the
-        step, they are made while nobody presses a key, and stay while it sleeps (hiding frees
-        nothing). Bibliotecas, which names the library rows, stays awake while Ajustes hides it:
-        disabled then, a hidden list could not take the focus, and so would load nothing. Read every
-        frame for every row: a few plain comparisons, none of the held copies."""
+        INICIO_AWAKE under it; under an awake folded row (the row that peeks in is the first with
+        items, past any folded: Kodi has worked out the rows above this one already this frame, so
+        Control.IsVisible reads theirs); to INICIO_AWAKE_RESTING under the focus for a moment while the keys rest
+        (kodyfin.home.ahead, Timers.xml's inicioahead); and while it is the preload's step
+        (kodyfin.home.next names it until the next step, after it has loaded). Asleep it would still
+        load (allowhiddenfocus), but its cards' layouts and pictures would wait for the walk that
+        wakes it; made while nobody presses a key, they stay while it sleeps (hiding frees nothing).
+        Bibliotecas, which names the library rows, stays awake while Ajustes hides it: disabled then,
+        a hidden list could not take the focus, and so would load nothing. Read every frame for every
+        row: plain comparisons, none of the held copies, the first that holds ends it."""
         window = ["!Integer.IsGreater({},{})".format(at, k + 1)]
         if k > INICIO_AWAKE:
             window.append("Integer.IsGreaterOrEqual({},{})".format(at, k - INICIO_AWAKE))
-        terms = ["[{}]".format(" + ".join(window)), "String.IsEqual({},{})".format(home("kodyfin.home.next"), spec.id)]
+        terms = ["[{}]".format(" + ".join(window))]
+        if k >= 1:
+            terms.append("[Control.IsVisible({0}) + $EXP[InicioEmpty{0}]]".format(ids[k - 1]))
+        resting = ["String.IsEqual({},1)".format(home("kodyfin.home.ahead")), "!Integer.IsGreater({},{})".format(at, k + 1)]
+        if k > INICIO_AWAKE_RESTING:
+            resting.append("Integer.IsGreaterOrEqual({},{})".format(at, k - INICIO_AWAKE_RESTING))
+        terms += ["[{}]".format(" + ".join(resting)), "String.IsEqual({},{})".format(home("kodyfin.home.next"), spec.id)]
         if spec.id in FEEDS_OTHERS and spec.hide:
             terms.append(hidden(spec.id))
         return " | ".join(terms)
@@ -1675,6 +1690,26 @@ def write_inicio_timers(conditions):
     lines += ["    <stop>true</stop>"]
     lines += ["    <onstop>{}</onstop>".format(step) for step in near_steps]
     lines += ["  </timer>",
+              "  <!-- The rows further under the focus (Rows.xml, INICIO_AWAKE_RESTING): awake for three seconds",
+              "       once the keys have rested a second, so their cards' pictures are made before a walk",
+              "       reaches them (Kodi frees Inicio's pictures as it leaves), then asleep again, keeping them",
+              "       (hiding frees nothing); once more after the next key. kodyfin.home.ahead: 1 while they",
+              "       are awake, 2 once done. A walk's frames work out the rows near the focus only. -->",
+              "  <timer>",
+              "    <name>inicioahead</name>",
+              "    <description>Wake the rows further under the focus a moment while the keys rest</description>",
+              '    <start reset="true">Window.IsActive(home) + System.IdleTime(1) + String.IsEmpty(Window(Home).Property(kodyfin.home.ahead))</start>',
+              "    <onstart>SetProperty(kodyfin.home.ahead,1,home)</onstart>",
+              "    <stop>!Window.IsActive(home) | !System.IdleTime(1) | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(inicioahead),3)</stop>",
+              "    <onstop>SetProperty(kodyfin.home.ahead,2,home)</onstop>",
+              "  </timer>",
+              "  <timer>",
+              "    <name>inicioaheadagain</name>",
+              "    <description>Let the next rest wake them again once a key came</description>",
+              "    <start>!System.IdleTime(1) + String.IsEqual(Window(Home).Property(kodyfin.home.ahead),2)</start>",
+              "    <onstart>ClearProperty(kodyfin.home.ahead,home)</onstart>",
+              "    <stop>true</stop>",
+              "  </timer>",
               "  <!-- The hero's text (Home.xml, Rows.xml's HeroStale): the title in focus copied, so its text",
               "       fades in once the focus has stayed, at most half a second after it came (Kodi reads timers",
               "       every half second), and fast moves along a row never flash it -->",
