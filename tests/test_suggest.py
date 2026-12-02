@@ -45,14 +45,14 @@ def test_nothing_typed_or_nothing_matching_suggests_nothing():
     assert index().complete("zzz") == []
 
 
-def test_people_and_genres_follow_the_titles_from_two_letters_and_take_two_places_at_most():
+def test_people_and_genres_follow_the_titles_from_three_letters_and_take_two_places_at_most():
     made = index(people=["Bruno Brezo", "Ana Brezal", "Carla Bremen"], genre_names=["Drama", "Bélica", "Suspense"])
     found = made.complete("bre")
     assert [one.kind for one in found] == [suggest.TITLE, suggest.TITLE, suggest.TITLE, suggest.PERSON,
                                            suggest.PERSON]
     assert texts(found)[3:] == ["Bruno Brezo", "Ana Brezal"]  # by a word's start: the surname
-    # One letter: titles only
-    assert {one.kind for one in made.complete("b")} == {suggest.TITLE}
+    # Fewer letters: titles only
+    assert {one.kind for one in made.complete("br")} == {suggest.TITLE}
     # With few titles, people and genres take the rest
     alone = suggest.Index([title("Bellas", 0.5)], people=["Bela Ruiz"], genre_names=["Bélica"])
     assert [(one.text, one.kind) for one in alone.complete("bel")] == [
