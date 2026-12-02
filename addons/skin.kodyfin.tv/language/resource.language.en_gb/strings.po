@@ -426,7 +426,7 @@ msgid "Your summary"
 msgstr ""
 
 msgctxt "#31250"
-msgid "◀ ▶ through the cards · Back to leave"
+msgid "◀ ▶ through the cards · OK opens · Back to leave"
 msgstr ""
 
 msgctxt "#31251"
@@ -434,11 +434,11 @@ msgid "Your time"
 msgstr ""
 
 msgctxt "#31252"
-msgid "What you watched"
+msgid "Your top 5"
 msgstr ""
 
 msgctxt "#31253"
-msgid "Your favourites"
+msgid "What took the most hours"
 msgstr ""
 
 msgctxt "#31254"
@@ -455,6 +455,46 @@ msgstr ""
 
 msgctxt "#31257"
 msgid "And that's all"
+msgstr ""
+
+msgctxt "#31258"
+msgid "Everything you watched"
+msgstr ""
+
+msgctxt "#31259"
+msgid "Half-watched"
+msgstr ""
+
+msgctxt "#31260"
+msgid "What you left unfinished"
+msgstr ""
+
+msgctxt "#31261"
+msgid "If you liked"
+msgstr ""
+
+msgctxt "#31262"
+msgid "Three you have not watched yet"
+msgstr ""
+
+msgctxt "#31263"
+msgid "Next month"
+msgstr ""
+
+msgctxt "#31264"
+msgid "What comes of what you follow"
+msgstr ""
+
+msgctxt "#31265"
+msgid "Against last month"
+msgstr ""
+
+msgctxt "#31266"
+msgid "Kodyfin saved you"
+msgstr ""
+
+msgctxt "#31267"
+msgid "skipping intros, recaps, credits and filler"
 msgstr ""
 
 # Kodi's settings hub (Settings.xml, mockup 52): its heading and a line under each tile
