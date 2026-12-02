@@ -449,6 +449,83 @@ msgctxt "#31248"
 msgid "not in your list · OK adds it"
 msgstr "no está en tu lista · OK la añade"
 
+# Kodyfin Wrapped (Custom_1137_Wrapped.xml, Ajustes' Tu resumen): the cards' headings and keys
+msgctxt "#31249"
+msgid "Your summary"
+msgstr "Tu resumen"
+
+msgctxt "#31250"
+msgid "◀ ▶ through the cards · OK opens · Back to leave"
+msgstr "◀ ▶ por las tarjetas · OK abre · Atrás para salir"
+
+msgctxt "#31251"
+msgid "Your time"
+msgstr "Tu tiempo"
+
+msgctxt "#31252"
+msgid "Your top 5"
+msgstr "Tu top 5"
+
+msgctxt "#31253"
+msgid "What took the most hours"
+msgstr "Lo que más horas se llevó"
+
+msgctxt "#31254"
+msgid "Your genres"
+msgstr "Tus géneros"
+
+msgctxt "#31255"
+msgid "Your days"
+msgstr "Tus días"
+
+msgctxt "#31256"
+msgid "Anime"
+msgstr "Anime"
+
+msgctxt "#31257"
+msgid "And that's all"
+msgstr "Y hasta aquí"
+
+msgctxt "#31258"
+msgid "Everything you watched"
+msgstr "Todo lo que viste"
+
+msgctxt "#31259"
+msgid "Half-watched"
+msgstr "A medias"
+
+msgctxt "#31260"
+msgid "What you left unfinished"
+msgstr "Lo que dejaste sin terminar"
+
+msgctxt "#31261"
+msgid "If you liked"
+msgstr "Si te gustó"
+
+msgctxt "#31262"
+msgid "Three you have not watched yet"
+msgstr "Tres que aún no has visto"
+
+msgctxt "#31263"
+msgid "Next month"
+msgstr "El mes que viene"
+
+msgctxt "#31264"
+msgid "What comes of what you follow"
+msgstr "Lo que llega de lo que sigues"
+
+msgctxt "#31265"
+msgid "Against last month"
+msgstr "Frente al mes pasado"
+
+msgctxt "#31266"
+msgid "Kodyfin saved you"
+msgstr "Kodyfin te ahorró"
+
+msgctxt "#31267"
+msgid "skipping intros, recaps, credits and filler"
+msgstr "saltando intros, resúmenes, créditos y relleno"
+
 # Kodi's settings hub (Settings.xml, mockup 52): its heading and a line under each tile
 msgctxt "#31281"
 msgid "Kodi settings"
@@ -1769,3 +1846,24 @@ msgstr "Voces más claras sobre la música"
 msgctxt "#31050"
 msgid "Coming soon"
 msgstr "Próximamente"
+
+# ¿Quién es este? and Buscar una escena: the paused player's top row and its panels (XrayIncludes.xml)
+msgctxt "#31550"
+msgid "Who's this?"
+msgstr "¿Quién es este?"
+
+msgctxt "#31551"
+msgid "Find a scene"
+msgstr "Buscar una escena"
+
+msgctxt "#31552"
+msgid "Finding who's around…"
+msgstr "Buscando quién sale…"
+
+msgctxt "#31553"
+msgid "Searching the subtitles…"
+msgstr "Buscando en los subtítulos…"
+
+msgctxt "#31554"
+msgid "Say a line or describe the scene"
+msgstr "Di una frase o describe la escena"

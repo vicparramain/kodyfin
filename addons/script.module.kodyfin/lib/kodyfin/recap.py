@@ -398,8 +398,10 @@ def unknown_names(sentence, known):
 
 
 def clean(text):
-    """A paragraph as it may show: one line of plain text, no markdown, no quotes around it."""
-    text = re.sub(r"[*_#`]+", "", str(text or ""))
+    """A paragraph as it may show: one line of plain text, no markdown, no quotes around it, and no HTML
+    entities (Flash-Lite wrote "In&eacute;s" for Inés in a JSON answer, 2 December 2026)."""
+    import html
+    text = re.sub(r"[*_#`]+", "", html.unescape(str(text or "")))
     text = re.sub(r"^\s*[-•·]\s+", "", text)
     text = " ".join(text.split()).strip(" \"'“”")
     return text
