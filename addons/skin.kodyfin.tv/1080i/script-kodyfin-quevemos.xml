@@ -5,7 +5,7 @@
      at once, in voice mode on Android (the mic, as Buscar's), fills the cards (700) and sets the window's
      properties kodyfin.qv.*: request (the request in one line) or longrequest (in two smaller ones), message
      (Eligiendo…, nothing fits, why the AI did not answer), busy (Gemini is asked: placeholder cards), cards
-     (a three on show) and elsewhere (one of the user's services' titles shows: JustWatch is credited).
+     (a three on show), more (Otras tres asks again: it stays) and elsewhere (one of the user's services' titles shows: JustWatch is credited).
      - A three: large cards of the title's backdrop with its logo or name, the line under it and Gemini's
        reason after the sparkle, two lines of Inter 24 (kodyfin.ai.COUPLE_REASON), white on the focused card.
        A title of the user's services carries its service's official logo (SourceMark) and goes last.
@@ -124,7 +124,8 @@
         <onright>noop</onright>
         <onup>noop</onup>
         <ondown>720</ondown>
-        <visible>!String.IsEmpty(Window.Property(kodyfin.qv.cards))</visible>
+        <!-- allowhiddenfocus: quevemos.py focuses it in the frame it fills it, before it shows -->
+        <visible allowhiddenfocus="true">!String.IsEmpty(Window.Property(kodyfin.qv.cards))</visible>
         <animation effect="fade" start="0" end="100" time="240">Visible</animation>
         <itemlayout width="568" height="460">
           <control type="group">
@@ -248,7 +249,8 @@
           <aligny>center</aligny>
           <pulseonselect>false</pulseonselect>
           <include content="LookButton"><param name="focus" value="buttons/restart-focus.png"/><param name="nofocus" value="buttons/restart-nofocus.png"/><param name="border" value="60,16,26,16"/></include>
-          <visible>!String.IsEmpty(Window.Property(kodyfin.qv.cards))</visible>
+          <!-- With a three on show, and while it asks again for more (kodyfin.qv.more), so it keeps the focus -->
+          <visible>!String.IsEmpty(Window.Property(kodyfin.qv.cards)) | !String.IsEmpty(Window.Property(kodyfin.qv.more))</visible>
         </control>
         <control type="button" id="711">
           <width>auto</width>
