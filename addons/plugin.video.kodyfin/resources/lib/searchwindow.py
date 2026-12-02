@@ -61,6 +61,7 @@ import xbmcvfs
 from kodyfin import (ai, aisearch, fit, genres, jellyfin, menu, pages, people, present, providers, rows, search,
                      searchservices, serverindex, tmdb)
 from resources.lib import askai, nolock, onservices  # nolock: what its loops ask of Kodi, with no GUI lock
+from resources.lib.voicekeys import confirm_heard  # the keyboard's voice mode, which Buscar una escena shares
 
 PLUGIN = "plugin.video.kodyfin"
 XML = "script-kodyfin-search.xml"
@@ -70,7 +71,6 @@ PAGES = PROFILE + "pages/"  # the plugin's page cache (router.remember)
 MARKS = PROFILE + "marks"  # kodyfin.marks.FOLDER: the services' marks, made by service.kodyfin
 TICK = 20  # ms run() sleeps between two looks at the window's keys, searches and place
 NEVER_SHOWN = 10  # s: a window Kodi has not shown by then (it refuses one under a modal dialog) goes
-QUIET = 15  # s: the voice dialog closes when it heard nothing and no key came for this long
 CLIENTS = 5  # TMDb connections kept: Personas', and the user's services' search and lookups at once
 # s a TMDb request may take: it answers in 0.1 to 0.3 s, and the AI row waits for the user's services' titles
 TMDB_TIMEOUT = 6
@@ -94,7 +94,6 @@ READONLY = -1  # Kodi's CGUIEditControl::INPUT_TYPE_READONLY, which xbmcgui does
 RAIL_BUSCAR = 9001  # the rail's Buscar (Rail in the skin's Includes.xml), the place on show
 CONTENT = 9900  # the skin's way back from the rail: the key it was reached from (kodyfin.search.barfrom)
 HOME_ID = 10000
-KEYBOARD_DIALOG = 10103  # Kodi's keyboard dialog (DialogKeyboard.xml)
 
 # Kodi's action ids
 SELECT, MOUSE_CLICK, PREVIOUS_MENU, NAV_BACK, CONTEXT_MENU, SHOW_INFO = 7, 100, 10, 92, 117, 11
@@ -154,52 +153,6 @@ def read_json(path):
 def unique():
     """A new value each time, for paths that must look new to Kodi's ActivateWindow(..., return)."""
     return str(int(time.time() * 1000))
-
-
-def confirm_heard(initial):
-    """While the keyboard dialog is in voice mode, confirm it as soon as its text changes: Kodi
-    writes what Android heard into the text and leaves the dialog open. Usar el teclado ends
-    the voice mode, and then the user confirms. Heard nothing and no key for QUIET seconds: the
-    dialog closes, as the remote's Back only deletes characters there (Kodi's keymap).
-
-    Kodi's speech to text says Escuchando… and what came of it in toasts of its own, which the skin
-    hides (DialogNotification.xml) but cannot read out: neither can Python. Their order tells: Android
-    says Escuchando… first, and a second toast with no text heard is an outcome (most often nothing
-    understood), which goes to the dialog's hint (kodyfin.keyboard.heard). Each toast is closed at once,
-    so the next one opens the toast window again and is seen."""
-    monitor = xbmc.Monitor()
-    active = "Window.IsActive({})".format(KEYBOARD_DIALOG)
-    for _ in range(40):
-        if nolock.holds(active) or monitor.waitForAbort(0.05):
-            break
-    toasts, shown = 0, False  # the toasts of this listening, and whether one shows now
-    # Ten looks a second with no GUI lock (resources/lib/nolock.py): the conditions in one call, Home's
-    # properties as Kodi holds them (the skin sets them), the writes as builtins
-    while True:
-        on, showing, quiet = nolock.each(active, "Window.IsVisible(notification)", "System.IdleTime({})".format(QUIET))
-        if not (on and nolock.home_property("kodyfin.keyboard.voice")):
-            break
-        if nolock.home_property("kodyfin.keyboard.again"):  # Volver a escuchar: a new listening
-            nolock.HOME.clearProperty("kodyfin.keyboard.again")
-            toasts = 0
-        if showing and not shown:
-            toasts += 1
-            xbmc.executebuiltin("Dialog.Close(notification,true)")
-            if toasts == 1:  # Escuchando…
-                nolock.HOME.clearProperty("kodyfin.keyboard.heard")
-            else:
-                nolock.HOME.setProperty("kodyfin.keyboard.heard", "nomatch")
-                log("speech to text: nothing heard")
-        shown = showing
-        text = xbmc.getInfoLabel("Control.GetLabel(312).index(1)")
-        if text.strip() and text != initial:
-            xbmc.executebuiltin("SendClick({},300)".format(KEYBOARD_DIALOG))  # Hecho
-            return
-        if quiet:
-            xbmc.executebuiltin("SendClick({},301)".format(KEYBOARD_DIALOG))  # Cancelar
-            return
-        if monitor.waitForAbort(0.1):
-            return
 
 
 class Finder(object):
