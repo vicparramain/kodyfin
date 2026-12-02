@@ -101,26 +101,10 @@ msgctxt "#31034"
 msgid "WATCHED"
 msgstr "VISTO"
 
-# ¿Qué vemos? (Inicio's entry, script-kodyfin-quevemos.xml, the voice dialog's hint)
+# ¿Qué vemos? (Inicio's shortcut to Buscar listening, the voice dialog's hint)
 msgctxt "#31065"
 msgid "What shall we watch?"
 msgstr "¿Qué vemos?"
-
-msgctxt "#31066"
-msgid "Three more"
-msgstr "Otras tres"
-
-msgctxt "#31067"
-msgid "Ask for something else"
-msgstr "Pedir otra cosa"
-
-msgctxt "#31068"
-msgid "With Gemini, Google's AI: it can be wrong"
-msgstr "Con Gemini, la IA de Google: puede equivocarse"
-
-msgctxt "#31069"
-msgid "Where to watch: JustWatch"
-msgstr "Dónde verla: JustWatch"
 
 msgctxt "#31070"
 msgid "Say what you feel like: “something light under an hour”"

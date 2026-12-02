@@ -350,11 +350,12 @@
       <include>CarouselList</include>
       <include>CarouselButton</include>
 
-      <!-- ¿Qué vemos? (spec: ¿Qué vemos?): three picks for the couple from what they feel like, typed or said.
-           On the clock's line over the carousel while the top of Inicio has the focus (Ver ficha, the apps or
-           itself), with Gemini to ask (service.kodyfin's kodyfin.aiask: a key and the switch on); Up from Ver
-           ficha reaches it, and from the apps without the carousel (Ver ficha, disabled, passes Up on). OK opens
-           the plugin's window (resources/lib/quevemos.py), and Inicio comes back to it (kodyfin.homefocus). -->
+      <!-- ¿Qué vemos? (spec: ¿Qué vemos?): Buscar listening at once, for what the household feels like. On the
+           clock's line over the carousel while the top of Inicio has the focus (Ver ficha, the apps or itself),
+           with Gemini to ask (service.kodyfin's kodyfin.aiask: a key and the switch on); Up from Ver ficha reaches
+           it, and from the apps without the carousel (Ver ficha, disabled, passes Up on). OK opens Buscar with its
+           mic listening (RunScript(plugin.video.kodyfin,search,listen): voice on Android, the keys elsewhere), and
+           Inicio comes back to it (kodyfin.homefocus) when Buscar is left, or the listening cancelled. -->
       <control type="button" id="5056">
         <left>168</left>
         <top>42</top>
@@ -378,7 +379,7 @@
         <onback condition="$EXP[CarouselShown]">5052</onback>
         <onback condition="!$EXP[CarouselShown]">5020</onback>
         <onclick>SetProperty(kodyfin.homefocus,5056)</onclick>
-        <onclick>RunScript(plugin.video.kodyfin,quevemos)</onclick>
+        <onclick>RunScript(plugin.video.kodyfin,search,listen)</onclick>
       </control>
 
       <!-- Rows under a fixed hero (mockup 03): the row with focus sits right under the hero and
