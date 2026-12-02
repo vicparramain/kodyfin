@@ -167,7 +167,7 @@ def test_the_ai_candidates_take_the_kinds_in_turns_well_rated_and_not_the_server
         ("Movie", "900001"), ("Series", "900101"), ("Movie", "900006"), ("Series", "900103")]
     first = found[0]
     assert first == {"kind": "Movie", "tmdb": "900001", "title": "Comedia uno", "year": 2024, "poster": "/p.jpg",
-                     "backdrop": "", "genres": ["Comedia"], "rating": 7.1, "votes": 300, "premise": ""}
+                     "genres": ["Comedia"], "rating": 7.1, "votes": 300, "premise": ""}
     assert found[1]["genres"] == ["Comedia", "Familia"]
     assert len(searchservices.ai_candidates([films, series], TODAY, count=2)) == 2
 
@@ -255,7 +255,7 @@ def test_search_cards_keep_what_buscar_shows_and_sends():
     transport = Transport({"/3/search/multi": {"results": [
         {"id": 900001, "media_type": "movie", "title": "El último verano", "original_title": "The Last Summer",
          "release_date": "2024-07-05", "vote_count": 210, "vote_average": 6.84, "poster_path": "/v.jpg",
-         "backdrop_path": "/b.jpg", "genre_ids": [35, 18], "adult": False, "popularity": 31.5,
+         "genre_ids": [35, 18], "adult": False, "popularity": 31.5,
          "overview": "Dos hermanas  vuelven a la casa de la playa."},
         {"id": 900002, "media_type": "person", "name": "Una persona"},
         {"id": 900003, "media_type": "tv", "name": "Verano infinito", "first_air_date": "", "genre_ids": [True, 18]}]}})
@@ -263,7 +263,7 @@ def test_search_cards_keep_what_buscar_shows_and_sends():
     cards = client.search_cards("verano")
     assert cards[0] == {"id": "900001", "kind": "Movie", "title": "El último verano", "original": "The Last Summer",
                         "year": 2024, "votes": 210, "date": "2024-07-05", "rating": 6.84, "poster": "/v.jpg",
-                        "backdrop": "/b.jpg", "genres": [35, 18], "adult": False, "popularity": 31.5,
+                        "genres": [35, 18], "adult": False, "popularity": 31.5,
                         "overview": "Dos hermanas vuelven a la casa de la playa."}
     assert [card["id"] for card in cards] == ["900001", "900003"] and cards[1]["genres"] == [18]
     assert transport.calls[0][1]["query"] == "verano" and transport.calls[0][1]["include_adult"] == "false"

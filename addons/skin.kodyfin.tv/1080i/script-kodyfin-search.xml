@@ -368,7 +368,7 @@
                 <ondown condition="$EXP[SearchHas851]">851</ondown>
                 <ondown>noop</ondown>
                 <animation effect="fade" start="0" end="100" time="200" condition="$EXP[SearchHas850]">Conditional</animation>
-                <include content="ReasonLayouts"><param name="list" value="850"/></include>
+                <include content="ReasonLayouts"><param name="list" value="850"/><param name="more" value="true"/></include>
               </control>
             </control>
             <control type="group">
@@ -561,7 +561,7 @@
                         <onup>noop</onup>
                         <ondown>noop</ondown>
                         <animation effect="fade" start="0" end="100" time="200" condition="$EXP[SearchHas851]">Conditional</animation>
-                        <include content="ReasonLayouts"><param name="list" value="851"/></include>
+                        <include content="ReasonLayouts"><param name="list" value="851"/><param name="more" value="true"/></include>
                       </control>
                     </control>
                   </control>

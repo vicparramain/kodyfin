@@ -1490,30 +1490,22 @@ msgctxt "#31025"
 msgid "OK opens it in YouTube."
 msgstr "OK lo abre en YouTube."
 
-# ¿Qué vemos? (resources/lib/quevemos.py)
+# Buscar from Inicio's ¿Qué vemos? (the keyboard's heading), and the AI row's Más ideas card (searchwindow.py)
 msgctxt "#31140"
 msgid "What do you feel like watching?"
 msgstr "¿Qué te apetece ver?"
 
 msgctxt "#31141"
-msgid "Choosing three for you…"
-msgstr "Eligiendo tres para ti…"
+msgid "More ideas"
+msgstr "Más ideas"
 
 msgctxt "#31142"
-msgid "Choosing three more…"
-msgstr "Eligiendo otras tres…"
+msgid "Twelve more, none of these"
+msgstr "Otras doce, sin repetir"
 
 msgctxt "#31143"
-msgid "Nothing fits “{request}”: try asking for it another way"
-msgstr "Nada encaja con «{request}»: prueba a pedirlo de otra forma"
-
-msgctxt "#31144"
-msgid "¿Qué vemos? needs a Gemini key (Settings, Accounts)"
-msgstr "¿Qué vemos? necesita la clave de Gemini (Ajustes, Cuentas)"
-
-msgctxt "#31145"
-msgid "“{request}”"
-msgstr "«{request}»"
+msgid "Looking for more…"
+msgstr "Buscando más…"
 
 msgctxt "#31160"
 msgid "Marathon plan"
