@@ -1868,3 +1868,17 @@ msgstr ""
 msgctxt "#31554"
 msgid "Say a line or describe the scene"
 msgstr ""
+
+# Buscar's suggestions (searchwindow.py, kodyfin.suggest): the heading over the recent searches, and
+# Ajustes' row that clears them (Inicio's pane, under Buscar)
+msgctxt "#31580"
+msgid "Recent searches"
+msgstr ""
+
+msgctxt "#31581"
+msgid "Clear recent searches"
+msgstr ""
+
+msgctxt "#31582"
+msgid "The last five you made in Buscar, kept only on this TV"
+msgstr ""

@@ -365,10 +365,19 @@
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31308]"/></include>
             <include content="AjustesSwitchRow">
               <param name="id" value="2212"/>
-              <param name="up" value="2219"/><param name="down" value="noop"/>
+              <param name="up" value="2219"/><param name="down" value="2222"/>
               <param name="label" value="$LOCALIZE[31319]"/>
               <param name="help" value="$LOCALIZE[31320]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.lessmotion),true)"/>
+            </include>
+            <!-- Buscar's recent searches (kodyfin.suggest), kept on this TV only: OK forgets them -->
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31001]"/></include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2222"/>
+              <param name="up" value="2212"/><param name="down" value="noop"/>
+              <param name="label" value="$LOCALIZE[31581]"/>
+              <param name="help" value="$LOCALIZE[31582]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.searches)]"/>
             </include>
           </control>
         </control>

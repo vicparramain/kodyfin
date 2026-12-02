@@ -99,11 +99,13 @@ class Asker(object):
     """The AI row's work for one Buscar window: prepare() once a query has two words, ask(text, key,
     model) when it has settled, state(text) between callbacks. Holds no reference to the window."""
 
-    def __init__(self, api, hidden_of, tmdb_key="", services=None):
+    def __init__(self, api, hidden_of, tmdb_key="", services=None, load_pool=None):
         self.api = api
         self.hidden_of = hidden_of  # () -> the ids of the libraries kodyfin never shows
         self.tmdb_key = (tmdb_key or "").strip()
         self.services = services  # onservices.Services of the window, or None
+        # () -> (the day's pool, why not) as the window reads it once for its suggestions too; else read here
+        self.load_pool = load_pool
         self.pool, self.history, self.names, self.imdb_keys = None, [], [], {}
         self.hidden, self.skipped = set(), set()
         self.cache = aisearch.Cache()
@@ -162,7 +164,11 @@ class Asker(object):
         """The pool the service prepared today (kodyfin.searchpool): "" when it serves, else why not."""
         try:
             hidden = set(self.hidden_of())
-            pool, why = searchpool.load(xbmcvfs.translatePath(SEARCH_PATH), serverindex.fingerprint(self.api), hidden)
+            if self.load_pool is not None:
+                pool, why = self.load_pool()
+            else:
+                pool, why = searchpool.load(xbmcvfs.translatePath(SEARCH_PATH), serverindex.fingerprint(self.api),
+                                            hidden)
         except Exception as error:  # a file that does not read: the pool is built here
             return "unreadable: {!r}".format(error)
         if pool is not None:
