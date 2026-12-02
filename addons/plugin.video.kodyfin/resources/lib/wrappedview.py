@@ -30,6 +30,9 @@ KEYS = 9
 ITEMS = 5  # posters a row shows at most
 GENRES = 4
 CELLS = 42  # the calendar's six weeks, Monday first
+# The calendar as the skin draws it (Custom_1137_Wrapped.xml): a week row's days DAY_PITCH px apart, each in a
+# DAY_BOX px box (its 44 px circle), the row's ranges controls WEEK_WIDTH px wide; a dot 8 px wide in its box's middle
+DAY_PITCH, DAY_BOX, WEEK_WIDTH, DOT_INSET = 64, 48, 448, 20
 # The plugin's strings
 (MONTH_TITLE, YEAR_TITLE, HOURS, ONE_HOUR, HOURS_META, TITLES, TITLES_META, SERIES_NOTE, WATCHED_TIMES, LOVED,
  LIKED, SHARE, STREAK, ANIME, REST, THAT_WAS, SEE_YOU, TOTALS, TV_DAY, SERIES_OF_MONTH, FILM_OF_MONTH,
@@ -257,24 +260,44 @@ def coming_note(entry, string):
                       if part)
 
 
+def _span(first, last, inset=0):
+    """A week row's ranges control's span over its days first to last (columns), as percentages of the row; inset
+    narrows it to a shape in the middle of one day's box (the dot)."""
+    left, right = first * DAY_PITCH + inset, last * DAY_PITCH + DAY_BOX - inset
+    return "{:.3f},{:.3f}".format(100.0 * left / WEEK_WIDTH, 100.0 * right / WEEK_WIDTH)
+
+
 def calendar(found, summary, year):
-    """The month's calendar (cal.<i>: the day; .state: streak or watched; .join: the streak goes on to the next
-    day of the week row) or the year's months (month.<i>: the name, .range, .top)."""
+    """The month's calendar, the familiar date range's look: cal.<i>, each day's number ([COLOR] on the streak's
+    first and last day, drawn on a solid circle), .off for a day nothing was watched on; and per week row its ranges
+    (calrow.<r>.band: the streak's run of that row, one pill; .ends: the first and last day's circles; .dots: the
+    days watched outside the streak). Or the year's months (month.<i>: the name, .range, .top)."""
     start = datetime.date.fromisoformat(summary["start"])
     watched = set(summary.get("dates") or ())
-    first, last = summary.get("streak_from") or "", summary.get("streak_to") or ""
+    streaked = summary.get("streak", 0) > 1
+    first, last = (summary.get("streak_from") or "", summary.get("streak_to") or "") if streaked else ("", "")
     offset = start.weekday()
     end = datetime.date.fromisoformat(summary["end"])
+    rows = [{"band": [], "ends": [], "dots": []} for _ in range(CELLS // 7)]
     for cell in range(CELLS):
         day = start + datetime.timedelta(days=cell - offset)
         inside = not year and start <= day < end
-        text = day.isoformat()
-        streak = inside and first <= text <= last and summary.get("streak", 0) > 1
-        found["cal.{}".format(cell)] = str(day.day) if inside else ""
-        found["cal.{}.state".format(cell)] = ("streak" if streak else "watched" if text in watched else "") if inside \
-            else ""
-        tomorrow = (day + datetime.timedelta(days=1)).isoformat()
-        found["cal.{}.join".format(cell)] = "1" if streak and cell % 7 != 6 and tomorrow <= last else ""
+        text, row, column = day.isoformat(), cell // 7, cell % 7
+        streak = inside and first <= text <= last
+        edge = streak and text in (first, last)
+        found["cal.{}".format(cell)] = ("[COLOR dark.ink]{}[/COLOR]".format(day.day) if edge else str(day.day))             if inside else ""
+        found["cal.{}.off".format(cell)] = "1" if inside and text not in watched and not streak else ""
+        if streak:
+            rows[row]["band"].append(column)
+        if edge:
+            rows[row]["ends"].append(_span(column, column))
+        elif inside and text in watched and not streak:
+            rows[row]["dots"].append(_span(column, column, DOT_INSET))
+    for row, parts in enumerate(rows):
+        band = parts["band"]
+        found["calrow.{}.band".format(row)] = _span(min(band), max(band)) if band else ""
+        found["calrow.{}.ends".format(row)] = ",".join(parts["ends"])
+        found["calrow.{}.dots".format(row)] = ",".join(parts["dots"])
     for number in range(7):
         found["weekday.{}".format(number)] = kodi(SHORT_DAYS + number) if not year else ""
     months = summary.get("months") or {}

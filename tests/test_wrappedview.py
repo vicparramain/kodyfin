@@ -112,11 +112,12 @@ def test_the_cards_their_scenes_and_where_ok_and_the_keys_lead(view):
     assert (value("head.versus"), value("meta.versus"), value("meta2.versus")) == ("+6 h", "s31223", "s31225")
     assert value("meta2.saved") == "s31226 · s31228" and value("head.saved") == "s30007"
     assert (value("coming.1.name"), value("coming.1.note")) == ("Orilla Norte", "12 Dec · s30005")
-    # The calendar: Monday first, the streak's days joined in their week row
+    # The calendar: Monday first; per week row one band under the streak's days, circles on its ends, dots under
+    # the other days watched; a day nothing was watched on is faint
     assert (value("cal.6"), value("cal.5"), value("weekday.0")) == ("1", "", "K41")
-    assert [value("cal.{}.state".format(cell)) for cell in (6, 11, 18, 19, 20)] == \
-        ["watched", "watched", "streak", "streak", "streak"]
-    assert [value("cal.{}.join".format(cell)) for cell in (18, 19, 20)] == ["1", "1", ""]
+    assert (value("cal.18"), value("cal.19"), value("cal.7.off"), value("cal.6.off")) ==         ("[COLOR dark.ink]13[/COLOR]", "14", "1", "")
+    assert (value("calrow.2.band"), value("calrow.2.ends")) == ("57.143,96.429", "57.143,67.857,85.714,96.429")
+    assert (value("calrow.0.dots"), value("calrow.1.dots"), value("calrow.1.band")) ==         ("90.179,91.964", "61.607,63.393", "")
     assert value("line.hours") == "11 horas de buena compañía" and value("line.genres") == ""
     before = len(posted)
     wrappedview.show(SUMMARY, string, image)  # the same summary again: only the opening's stamps change
