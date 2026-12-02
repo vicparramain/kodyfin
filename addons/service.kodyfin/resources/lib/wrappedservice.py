@@ -269,7 +269,7 @@ def lines(today, now=None):
             else:
                 wrapped.settle_ai(summary, time.time(), texts=texts)
                 log("{}: {} lines of {} kept; {} tokens in, {} out; {:.1f} s".format(
-                    summary["key"], len(texts), len(wrapped.cards(summary)), answer.usage.get("prompt"),
+                    summary["key"], len(texts), len(wrapped.written_cards(summary)), answer.usage.get("prompt"),
                     answer.usage.get("output"), answer.seconds))
             with LOCK:
                 stored = wrapped.read(path())

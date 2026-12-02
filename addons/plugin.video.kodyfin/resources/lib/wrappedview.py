@@ -180,7 +180,7 @@ def values(summary, string, image=None, now=None):
          scene=lead.get("id"))
     row("favourites", [(entry["id"], "") for entry in (series, film) if entry])
     # Todo lo que viste: every poster, the most watched first, round again to fill the screen
-    card("mosaic", kodi(MOSAIC_SMALL), string(TITLES).format(len(titles)),
+    card("mosaic", kodi(MOSAIC_SMALL), string(TITLES).format(summary["films"] + summary["series"]),
          string(TITLES_META).format(summary["films"], summary["series"]), scene=False)  # its posters are its scene
     with_poster = [title["id"] for title in titles if (art.get(title["id"]) or {}).get("poster")]
     for place in range(wrapped.MOSAIC):
