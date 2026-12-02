@@ -204,6 +204,9 @@ class Phone(object):
                 if playing:
                     return "playing"
                 rpc(WAKE)
+                # A dialog up (the pairing dialog as the phone starts, the item menu) would make Kodi refuse
+                # Buscar's window: closed first, as for a shared title; builtins run in the order posted
+                xbmc.executebuiltin("Dialog.Close(all,true)")
                 xbmc.executebuiltin(SEARCH)
                 if not self.wait_for(SEARCH_WINDOW):
                     return "ok"  # Buscar never showed (no login yet): the phone's next text tries again

@@ -469,10 +469,10 @@ def test_a_key_is_one_json_rpc_call(tv):
 
 def test_a_text_opens_buscar_when_needed(tv):
     assert tv.phone.text("faro", False) == "ok"
-    assert tv.builtins == ["RunScript(plugin.video.kodyfin,search)"]
+    assert tv.builtins == ["Dialog.Close(all,true)", "RunScript(plugin.video.kodyfin,search)"]
     assert methods(tv)[-1] == ("Input.SendText", {"text": "faro", "done": False})
     assert tv.phone.text("faros", True) == "ok"
-    assert tv.builtins == ["RunScript(plugin.video.kodyfin,search)"]  # Buscar shows: straight in
+    assert len(tv.builtins) == 2  # Buscar shows: straight in
     assert methods(tv)[-1] == ("Input.SendText", {"text": "faros", "done": True})
 
 
