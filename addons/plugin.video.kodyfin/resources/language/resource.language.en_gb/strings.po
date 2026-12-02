@@ -1577,3 +1577,47 @@ msgstr ""
 msgctxt "#31179"
 msgid "Replaces the plan for {title}"
 msgstr ""
+
+msgctxt "#31120"
+msgid "TODAY"
+msgstr ""
+
+msgctxt "#31121"
+msgid "TOMORROW"
+msgstr ""
+
+msgctxt "#31122"
+msgid "MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY"
+msgstr ""
+
+msgctxt "#31123"
+msgid "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC"
+msgstr ""
+
+msgctxt "#31124"
+msgid "{month} {day}"
+msgstr ""
+
+msgctxt "#31125"
+msgid "Premieres {when}"
+msgstr ""
+
+msgctxt "#31126"
+msgid "Today: new episode of {title}"
+msgstr ""
+
+msgctxt "#31127"
+msgid "Today: new season of {title}"
+msgstr ""
+
+msgctxt "#31128"
+msgid "Today: {title} premieres"
+msgstr ""
+
+msgctxt "#31129"
+msgid "New today: {first} and {second}"
+msgstr ""
+
+msgctxt "#31130"
+msgid "New today: {first} and {count} more"
+msgstr ""
