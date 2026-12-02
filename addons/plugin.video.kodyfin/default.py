@@ -35,6 +35,12 @@ elif sys.argv[1:2] == ["trakt"]:
     from resources.lib import traktlogin
 
     traktlogin.run()
+elif sys.argv[1:2] == ["games"]:
+    # Juegos' Mando dialog: RunScript(plugin.video.kodyfin,games,bluetooth) opens Android's pairing of a pad
+    # (resources/lib/gamespage.py)
+    from resources.lib import gamespage
+
+    gamespage.script(sys.argv[2:])
 elif QUERY.startswith("?page=games") or QUERY.startswith("?action=playgame"):
     # Juegos (docs/retro.md, path A): the games of one folder and RetroPlayer, without the router
     # (resources/lib/gamespage.py)

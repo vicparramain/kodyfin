@@ -977,102 +977,10 @@
     </control>
 
 
-    <!-- ===================== Juegos (docs/retro.md, path A; boards 136 and 137) ===================== -->
-    <!-- The games of one folder (plugin's gamespage.py), each a poster card with its name on its tone,
-         as a title with no poster; OK plays it with Kodi's RetroPlayer, from its newest save when it has
-         one. Ordenar (jugados hace poco, título, sistema, añadidos hace poco) and Favoritos are the
-         grid's pills: what Juegos shows lives in its URL, and Back leaves it through 9460. The focused
-         game's system, Favorito and when it was last played beside its name. -->
-    <control type="group">
-      <visible>String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[PageCurrent]</visible>
-      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
-      <include>PageClose</include>
-      <control type="grouplist">
-        <left>168</left>
-        <top>104</top>
-        <width>1300</width>
-        <height>48</height>
-        <orientation>horizontal</orientation>
-        <itemgap>16</itemgap>
-        <usecontrolcoords>true</usecontrolcoords>
-        <control type="label">
-          <width>auto</width>
-          <height>48</height>
-          <aligny>center</aligny>
-          <font>heading</font>
-          <textcolor>text</textcolor>
-          <label>$INFO[Container.Property(kodyfin.title)]</label>
-        </control>
-        <control type="label">
-          <top>5</top>
-          <width>auto</width>
-          <height>48</height>
-          <aligny>center</aligny>
-          <font>metasmall</font>
-          <textcolor>quiet</textcolor>
-          <label>$INFO[Container.Property(kodyfin.count)]</label>
-        </control>
-      </control>
-      <include>JuegosPills</include>
-      <control type="grouplist">
-        <left>168</left>
-        <top>236</top>
-        <width>1600</width>
-        <height>36</height>
-        <orientation>horizontal</orientation>
-        <itemgap>18</itemgap>
-        <visible>Integer.IsGreater(Container(58).NumItems,0)</visible>
-        <control type="label">
-          <width>auto</width>
-          <height>36</height>
-          <aligny>center</aligny>
-          <font>rating</font>
-          <textcolor>text</textcolor>
-          <label>$INFO[Container(58).ListItem.Label]</label>
-        </control>
-        <control type="label">
-          <width>auto</width>
-          <height>36</height>
-          <aligny>center</aligny>
-          <font>meta</font>
-          <textcolor>meta</textcolor>
-          <label>$INFO[Container(58).ListItem.Property(meta)]</label>
-        </control>
-      </control>
-      <control type="label">
-        <left>168</left>
-        <top>236</top>
-        <width>1600</width>
-        <height>36</height>
-        <aligny>center</aligny>
-        <font>meta</font>
-        <textcolor>meta</textcolor>
-        <label>$INFO[Container.Property(kodyfin.folder)]</label>
-        <visible>Integer.IsEqual(Container(58).NumItems,0)</visible>
-      </control>
-      <control type="panel" id="58">
-        <left>164</left>
-        <top>281</top>
-        <width>1672</width>
-        <!-- Two rows the focus rests on, whole, with room for the focused card's sharp box (test_sharp_cards);
-             the third shows cut by the screen's edge, as the grid's does -->
-        <height>858</height>
-        <orientation>vertical</orientation>
-        <scrolltime tween="cubic" easing="out">240</scrolltime>
-        <viewtype label="31030">icon</viewtype>
-        <visible>String.IsEqual(Container.Property(kodyfin.page),games)</visible>
-        <!-- An empty Juegos still lists Kodi's "..", whose card would draw its scrim: nothing shows then,
-             the panel kept for Kodi (it takes the focus as soon as games come) -->
-        <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container(58).NumItems,0)">Conditional</animation>
-        <onleft>SetProperty(kodyfin.railfrom,58,videos)</onleft>
-        <onleft>9009</onleft>
-        <onup>8350</onup>
-        <onright>noop</onright>
-        <ondown>noop</ondown>
-        <onback>9460</onback>
-        <include content="PosterLayouts"><param name="list" value="58"/></include>
-      </control>
-    </control>
+    <!-- ===================== Juegos (docs/retro.md, path A; boards 136 to 138 and 146) ===================== -->
+    <!-- Its hero, rows and cards: GamesIncludes.xml. OK plays a game with Kodi's RetroPlayer, from its newest
+         save when it has one; Ordenar, Favoritos, Mando and Enviar juegos are its pills, under the hero. -->
+    <include>GamesPage</include>
 
     <include>Clock</include>
 

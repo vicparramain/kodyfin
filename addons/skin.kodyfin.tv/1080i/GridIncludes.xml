@@ -211,8 +211,9 @@
     </definition>
   </include>
 
-  <!-- ===== Juegos' pills (MyVideoNav.xml): the grid's look, under its title =====
-       Ordenar names the order in use and opens its panel there; Favoritos shows only the favourites;
+  <!-- ===== Juegos' pills (GamesIncludes.xml): the grid's look, under the hero =====
+       Ordenar names the order in use in each row and opens its panel there; Favoritos shows only the
+       favourites; Mando opens the pad's dialog (Custom_1136_Pad.xml);
        Enviar juegos opens the TV's dialog with its address, QR code and pairing code (board 147,
        Custom_1135_SendGames.xml), which an empty Juegos focuses first.
        The plugin (gamespage.py) gives the labels and URLs: kodyfin.sortname, sortindex, favlabel, fav,
@@ -220,10 +221,11 @@
   <variable name="JuegosFavText"><value condition="String.IsEqual(Container.Property(kodyfin.fav),1)">ink</value><value>body</value></variable>
   <variable name="JuegosFavFocus"><value condition="String.IsEqual(Container.Property(kodyfin.fav),1)">ink</value><value>text</value></variable>
   <include name="JuegosPills">
+    <param name="top" default="166"/>
     <definition>
       <control type="grouplist" id="8350">
         <left>164</left>
-        <top>166</top>
+        <top>$PARAM[top]</top>
         <width>1600</width>
         <height>52</height>
         <orientation>horizontal</orientation>
@@ -232,7 +234,8 @@
         <onleft>9009</onleft>
         <onright>noop</onright>
         <onup>noop</onup>
-        <ondown condition="Integer.IsGreater(Container(58).NumItems,0)">58</ondown>
+        <!-- To the first row with games (a row with none passes the focus on, GamesIncludes.xml) -->
+        <ondown condition="Integer.IsGreater(Container(58).NumItems,0)">7500</ondown>
         <ondown condition="!Integer.IsGreater(Container(58).NumItems,0)">noop</ondown>
         <onback>9460</onback>
         <control type="button" id="8351">
@@ -263,6 +266,24 @@
           <param name="focus" value="$VAR[JuegosFavFocus]"/>
           <param name="click" value="$INFO[Container.Property(kodyfin.gamesurl.fav)]"/>
         </include>
+        <!-- Mando: the pad's dialog (Custom_1136_Pad.xml): pairing it, its name, Kodi's button setup -->
+        <control type="button" id="8354">
+          <pulseonselect>false</pulseonselect>
+          <width>auto</width>
+          <height>52</height>
+          <label>$LOCALIZE[31878]</label>
+          <font>tab</font>
+          <textcolor>body</textcolor>
+          <focusedcolor>text</focusedcolor>
+          <textoffsetx>24</textoffsetx>
+          <aligny>center</aligny>
+          <include content="LookButton">
+            <param name="focus" value="grid/plain-off-focus.png"/>
+            <param name="nofocus" value="grid/plain-off.png"/>
+            <param name="border" value="28,24,28,24"/>
+          </include>
+          <onclick>ActivateWindow(1136)</onclick>
+        </control>
         <control type="button" id="8353">
           <pulseonselect>false</pulseonselect>
           <width>auto</width>
@@ -655,8 +676,7 @@
         <content>
           <include content="JuegosSortItem"><param name="n" value="0"/><param name="sort" value="recent"/></include>
           <include content="JuegosSortItem"><param name="n" value="1"/><param name="sort" value="title"/></include>
-          <include content="JuegosSortItem"><param name="n" value="2"/><param name="sort" value="system"/></include>
-          <include content="JuegosSortItem"><param name="n" value="3"/><param name="sort" value="added"/></include>
+          <include content="JuegosSortItem"><param name="n" value="2"/><param name="sort" value="added"/></include>
         </content>
       </control>
     </control>

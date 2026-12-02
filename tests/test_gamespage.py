@@ -88,6 +88,9 @@ def kodi(tmp_path, monkeypatch):
         def setProperties(self, values):
             self.props = dict(values)
 
+        def setArt(self, art):
+            self.art = dict(art)
+
         def getGameInfoTag(self):
             return Tag()
 
@@ -203,29 +206,73 @@ def titles(kodi):
     return [item.title for _, item, _ in kodi.listed]
 
 
-def test_juegos_lists_the_games_started_last_first_and_favoritos_only_the_favourites(kodi):
+def listing(kodi, query):
+    kodi.listed.clear()
+    kodi.module.page(["plugin://plugin.video.kodyfin/", "1", query])
+    return titles(kodi)
+
+
+def test_juegos_lists_its_rows_seguir_jugando_favoritos_and_each_system(kodi):
     library(kodi)
     now = time.time()
     marks(kodi, "games-played.json", {"nes:gamma": now - 3600, "nes:alfa": now - 86400 * 3})
     marks(kodi, "games-favourites.json", {"nes:beta": now})
-    kodi.module.page(["plugin://plugin.video.kodyfin/", "1", "?page=games"])
-    assert titles(kodi) == ["Gamma", "Alfa", "Beta"]
-    metas = {item.title: item.props["meta"] for _, item, _ in kodi.listed}
-    assert metas["Gamma"] == "NES · hoy" or metas["Gamma"] == "NES · ayer"  # an hour ago: today, or past midnight
-    assert metas["Alfa"] == "NES · hace 3 días" and metas["Beta"] == "NES · Favorito"
-    assert kodi.properties["kodyfin.sort"] == "recent" and kodi.properties["kodyfin.sortindex"] == "0"
-    assert kodi.properties["kodyfin.sortname"] == "Jugados hace poco"
-    assert kodi.properties["kodyfin.gamesurl.sort"] == "plugin://plugin.video.kodyfin/?page=games&sort="
-    assert kodi.properties["kodyfin.gamesurl.fav"] == "plugin://plugin.video.kodyfin/?page=games&sort=recent&fav=1"
-    assert kodi.properties["kodyfin.sort3.label"] == "Añadidos hace poco"
-    kodi.listed.clear()
-    kodi.module.page(["plugin://plugin.video.kodyfin/", "1", "?page=games&sort=title&fav=1"])
-    assert titles(kodi) == ["Beta"] and kodi.properties["kodyfin.fav"] == "1"
+    assert listing(kodi, "?page=games") == ["Juegos"]  # the page's own item: its rows list the games
+    properties = kodi.properties
+    assert properties["kodyfin.firstrow"] == "7500" and properties["kodyfin.ncontinue"] == "2"
+    assert properties["kodyfin.nfavourites"] == "1" and properties["kodyfin.rows"] == "1"
+    assert properties["kodyfin.r0.title"] == "NES" and properties["kodyfin.r0.shape"] == "nes"
+    assert properties["kodyfin.r0.count"] == "3" and properties["kodyfin.r1.title"] == ""
+    assert properties["kodyfin.sort"] == "recent" and properties["kodyfin.sortindex"] == "0"
+    assert properties["kodyfin.sortname"] == "Jugados hace poco"
+    assert properties["kodyfin.gamesurl.sort"] == "plugin://plugin.video.kodyfin/?page=games&sort="
+    assert properties["kodyfin.gamesurl.fav"] == "plugin://plugin.video.kodyfin/?page=games&sort=recent&fav=1"
+    assert properties["kodyfin.sort2.label"] == "Añadidos hace poco"
+    version = properties["kodyfin.v"]
+    base = properties["kodyfin.rowbase"]
+    assert base == "plugin://plugin.video.kodyfin/?page=games&sort=recent&v=" + version
+    assert listing(kodi, base + "&row=continue") == ["Gamma", "Alfa"]
+    metas = {item.title: item.props for _, item, _ in kodi.listed}
+    assert metas["Gamma"]["meta"] in ("NES · hoy", "NES · ayer")  # an hour ago: today, or past midnight
+    assert metas["Alfa"]["meta"] == "NES · hace 3 días" and metas["Alfa"]["herometa"] == "NES · Jugado hace 3 días"
+    assert metas["Alfa"]["saved"] == "Sin empezar" and metas["Alfa"]["hint"].startswith("OK para jugar")
+    assert metas["Alfa"]["boxless"] == "true" and metas["Alfa"]["mark"] == "games/marks/cartridge.png"
+    assert listing(kodi, base + "&row=favourites") == ["Beta"]
+    assert listing(kodi, base + "&row=system&n=0") == ["Gamma", "Alfa", "Beta"]
+    assert listing(kodi, base + "&row=system&n=1") == []
+    assert listing(kodi, "?page=games&sort=title&fav=1") == ["Juegos"]
+    assert kodi.properties["kodyfin.fav"] == "1" and kodi.properties["kodyfin.firstrow"] == "7510"
     assert kodi.properties["kodyfin.gamesurl.fav"] == "plugin://plugin.video.kodyfin/?page=games&sort=title"
-    kodi.listed.clear()
+    assert kodi.properties["kodyfin.nfavourites"] == ""  # Favoritos alone: its row would say it twice
+    assert listing(kodi, kodi.properties["kodyfin.rowbase"] + "&row=system&n=0") == ["Beta"]
     marks(kodi, "games-favourites.json", {})
-    kodi.module.page(["plugin://plugin.video.kodyfin/", "1", "?page=games&fav=1"])
-    assert titles(kodi) == [] and kodi.properties["kodyfin.count"].startswith("Aún no hay favoritos")
+    assert listing(kodi, "?page=games&fav=1") == [] and kodi.properties["kodyfin.count"].startswith("Aún no hay favoritos")
+
+
+def test_a_row_s_cards_carry_their_pictures_and_where_the_game_was_left(kodi):
+    from kodyfin import gamecovers
+    listed = library(kodi)
+    root = kodi.tmp / "home" / "Juegos"
+    gamecovers.write_state(str(root), {"nes:alfa": {"box": True, "shot": True, "hero": True, "v": 5, "at": 1}})
+    alfa = listed[0]
+    folder = kodi.tmp / "profile" / "games" / "Alfa (Europe).nes_{:08x}".format(
+        games.kodi_crc(games.save_key(alfa["path"])))
+    folder.mkdir(parents=True)
+    (folder / "20261201_153153.sav").write_bytes(b"x")
+    (folder / "20261201_153153.jpg").write_bytes(b"x")
+    marks(kodi, "games-played.json", {"nes:alfa": time.time()})
+    listing(kodi, "?page=games")
+    base = kodi.properties["kodyfin.rowbase"]
+    listing(kodi, base + "&row=system&n=0")
+    cards = {item.title: item for _, item, _ in kodi.listed}
+    alfa_card = cards["Alfa"]
+    assert alfa_card.art["box"].startswith("image://") and "transform?v=5" in alfa_card.art["box"]
+    assert "fanart" in alfa_card.art and alfa_card.props["boxless"] == ""
+    assert alfa_card.props["saved"].startswith("Partida guardada hoy a las ") and alfa_card.props["savedicon"] == "save"
+    assert alfa_card.props["hint"].startswith("OK para seguir donde lo dejaste")
+    assert cards["Beta"].props["boxless"] == "true" and "box" not in cards["Beta"].art
+    listing(kodi, base + "&row=continue")
+    assert kodi.listed[0][1].art["landscape"].endswith("20261201_153153.jpg")  # the save's own picture
 
 
 def test_a_game_with_a_save_resumes_from_it_and_empezar_de_nuevo_starts_afresh(kodi):
@@ -292,3 +339,16 @@ def test_the_tv_session_s_tries_keep_the_core_s_options_and_a_recompiler_start_i
     assert kodi.written == [] and kodi.settings[N64]["mupen64plus-cpucore"] == "dynamic_recompiler"
     assert json.loads(kodi.profile(games.START_MARK).read_text(encoding="utf-8"))["path"] == str(jam)
     assert kodi.clients == [N64]
+
+
+def test_seguir_jugando_takes_a_game_saved_before_kodyfin_noted_its_start(kodi):
+    listed = library(kodi)
+    beta = listed[1]
+    folder = kodi.tmp / "profile" / "games" / "Beta (Europe).nes_{:08x}".format(
+        games.kodi_crc(games.save_key(beta["path"])))
+    folder.mkdir(parents=True)
+    (folder / "20261130_101010.sav").write_bytes(b"x")
+    marks(kodi, "games-played.json", {"nes:gamma": time.time() - 3 * 86400})
+    listing(kodi, "?page=games")
+    assert kodi.properties["kodyfin.ncontinue"] == "2"
+    assert listing(kodi, kodi.properties["kodyfin.rowbase"] + "&row=continue") == ["Beta", "Gamma"]

@@ -20,7 +20,20 @@ Juegos is on show and nothing plays, a toast first so Kodi's question is no surp
 
 A Nintendo 64 game started on the recompiler (kodyfin.games.core_options) is noted by the plugin until it
 ends (START_MARK); a note left as the service starts means Kodi went down with that game, which then plays
-on the interpreter (UNSAFE), and the household is told once."""
+on the interpreter (UNSAFE), and the household is told once.
+
+Pictures (kodyfin.gamecovers): each listed game's box, shot and title screen from libretro's thumbnails,
+under the background rules: only once nobody has pressed a key for quiet_for seconds and nothing plays,
+one game at a time, a pause before every request and between every band of a picture's rows, stopped by
+a key, a game or a video; GitHub out of reach or refusing waits COVERS_BACKOFF (or until its limit
+lifts). Only the games in Juegos, never in bulk; a game with no picture is looked for again after
+kodyfin.gamecovers.RETRY_DAYS. Once a batch is in, Juegos refreshes if it is on show and idle.
+
+A game ending refreshes Juegos when it is the page on show, so Seguir jugando has it first, with the
+picture of where it was left. And the pads connected (kodyfin.pads, Linux's list of input devices,
+lock-free; Kodi tells nothing of them) go to Home's kodyfin.pad (the first one's name) and
+kodyfin.pad.known (the list could be read), every PAD_EVERY seconds while Juegos, Ajustes or the pad's
+dialog shows, never during a game."""
 
 import json
 import os
@@ -32,8 +45,8 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
-from kodyfin import games, lockfree
-from resources.lib.nolock import each
+from kodyfin import gamecovers, games, lockfree, pads
+from resources.lib.nolock import HOME, each
 
 PROFILE = "special://profile/addon_data/service.kodyfin/"
 INDEX = "games.json"
@@ -47,6 +60,15 @@ YES_NO = 10100  # Kodi's yes/no dialog: Yes is its button 11
 ASKING = "Window.IsActive(yesnodialog)"
 INSTALLING = "Window.IsActive(progressdialog) | Window.IsActive(extendedprogressdialog)"
 ON_SHOW = "Window.IsActive(videos)"
+COVERS_PAUSE = 0.5  # s before each request for a picture, and between two bands of its rows
+COVERS_BACKOFF = 1800  # s to wait once GitHub could not be reached
+GAME_ON = "Player.HasGame"
+REFRESH_AFTER_GAME = 1.5  # s after a game ends before Juegos lists again (Kodi back on the video window)
+PAD_EVERY = 5  # s between two looks at the pads while one of PAD_SHOWS holds
+PAD_IDLE_EVERY = 60  # s otherwise
+PAD_SHOWS = ("[Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),games)] | "
+             "Window.IsVisible(1136) | Window.IsActive(script-kodyfin-settings.xml)")
+PAD, PAD_KNOWN = "kodyfin.pad", "kodyfin.pad.known"
 # Strings (resources/language)
 (HEADING, ONE_NEW, SOME_NEW, CANNOT_PLAY, NEEDS_BIOS, ONE_UNKNOWN, SOME_UNKNOWN, INSTALLING_CORE,
  WENT_DOWN) = range(32500, 32509)
@@ -91,6 +113,14 @@ class Games(object):
         self.toast_at = 0.0
         self.refused = set()  # cores Kodi did not install this run: not asked again
         self.shown = None  # whether the rail shows Juegos (the skin setting kodyfin.games), once known
+        self.covers_state = None  # covers.json, as last read or written
+        self.covers_after = 0.0  # monotonic time before which no picture is asked for (GitHub's limit)
+        self.covers_new = False  # pictures came since Juegos last listed
+        self.cover_tops = {}  # each libretro repository's top tree, asked once a run
+        self.game_on = False
+        self.game_ended = None  # monotonic time a game ended
+        self.pad_at = 0.0
+        self.pad_seen = None
 
     # ----- Kodi's notifications (service.py's Monitor) ---------------------------------------------------
 
@@ -133,8 +163,14 @@ class Games(object):
             try:
                 self.show_toast()
                 self.watch_start()
+                game_on, pad_shows = each(GAME_ON, PAD_SHOWS)
+                self.watch_game(game_on)
+                if not game_on:
+                    self.watch_pad(pad_shows)
                 if not self.held() and self.due():
                     self.work(monitor)
+                elif not game_on and not self.held() and self.covers_due():
+                    self.covers(monitor)
             except Exception:  # a bug here must not end the intake
                 log(traceback.format_exc(), xbmc.LOGERROR)
             if monitor.waitForAbort(1.0):
@@ -232,6 +268,95 @@ class Games(object):
             xbmc.executebuiltin("Container.Refresh")
         if asked and self.index and juegos_on_show():
             self.install_cores(monitor)
+
+    # ----- a game ending, the pads -----------------------------------------------------------------------
+
+    def watch_game(self, game_on):
+        """Juegos lists again a moment after a game ends, when it is the page on show: Seguir jugando takes
+        the game first, with the picture of where it was left."""
+        if self.game_on and not game_on:
+            self.game_ended = time.monotonic()
+        self.game_on = game_on
+        if self.game_ended and time.monotonic() - self.game_ended >= REFRESH_AFTER_GAME:
+            self.game_ended = None
+            if juegos_on_show():
+                xbmc.executebuiltin("Container.Refresh")
+
+    def watch_pad(self, shows):
+        """Home's kodyfin.pad: the first pad connected, read lock-free (kodyfin.pads)."""
+        now = time.monotonic()
+        if now < self.pad_at:
+            return
+        self.pad_at = now + (PAD_EVERY if shows else PAD_IDLE_EVERY)
+        names, readable = pads.read()
+        seen = (names[0] if names else "", readable)
+        if seen != self.pad_seen:
+            if self.pad_seen is None or seen[1] != self.pad_seen[1]:
+                log("pads: {}".format(", ".join(names) or "none") if readable else "pads: the list cannot be read")
+            self.pad_seen = seen
+            HOME.setProperty(PAD, seen[0])
+            HOME.setProperty(PAD_KNOWN, "1" if readable else "")
+
+    # ----- pictures (kodyfin.gamecovers) ---------------------------------------------------------------
+
+    def cover_state(self, root):
+        if self.covers_state is None:
+            self.covers_state = gamecovers.read_state(root)
+        return self.covers_state
+
+    def covers_wanted(self, root):
+        if not self.index:
+            return []
+        return gamecovers.wanted(self.index, self.cover_state(root), installed=installed)
+
+    def covers_due(self):
+        """Pictures are looked for only once nobody has pressed a key for quiet_for seconds, nothing plays,
+        the device is awake and GitHub has not refused lately."""
+        if self.asleep or time.monotonic() < self.covers_after or not self.index:
+            return False
+        if xbmc.getGlobalIdleTime() < self.quiet_for or xbmc.Player().isPlaying():
+            return False
+        root = games.library_root(xbmcvfs.translatePath)
+        if self.covers_wanted(root):
+            return True
+        if self.covers_new:  # the batch is in: Juegos shows it, should it be on show
+            self.covers_new = False
+            if juegos_on_show():
+                log("pictures in: Juegos lists again")
+                xbmc.executebuiltin("Container.Refresh")
+        return False
+
+    def covers(self, monitor):
+        """One game's pictures, then back to the loop (the next one comes a second later, by the same rules)."""
+        root = games.library_root(xbmcvfs.translatePath)
+        wanted = self.covers_wanted(root)
+        if not wanted:
+            return
+
+        def pause():
+            if monitor.waitForAbort(COVERS_PAUSE):
+                return True
+            return self.asleep or xbmc.Player().isPlaying() or xbmc.getGlobalIdleTime() < self.busy
+
+        key, system, stem, title = wanted[0]
+        fetcher = gamecovers.Fetcher(root, web_get, pause=pause, log=log, tops=self.cover_tops)
+        try:
+            entry = fetcher.game(key, system, stem, title)
+        except gamecovers.Stopped:
+            return  # a key, a game or a video: the next quiet moment takes it up again
+        except gamecovers.Unreachable as error:
+            wait = (error.until - time.time()) if error.until else COVERS_BACKOFF
+            self.covers_after = time.monotonic() + max(60, min(wait, 6 * 3600))
+            log("pictures: GitHub {}; again in {} min".format(error, int(max(60, wait) // 60)), xbmc.LOGWARNING)
+            return
+        state = self.cover_state(root)
+        state[key] = entry
+        try:
+            gamecovers.write_state(root, state)
+        except OSError as error:
+            log("covers.json not kept: {}".format(error), xbmc.LOGWARNING)
+        if entry.get("box") or entry.get("shot"):
+            self.covers_new = True
 
     # ----- sorting ---------------------------------------------------------------------------------------
 
@@ -388,6 +513,18 @@ def remove(path):
         os.remove(path)
     except OSError:
         pass
+
+
+def web_get(url):
+    """(status, headers, body) of a GET for kodyfin.gamecovers: GitHub's API and raw files, one at a time."""
+    import urllib.error
+    import urllib.request
+    request = urllib.request.Request(url, headers={"User-Agent": gamecovers.AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return response.status, {key.lower(): value for key, value in response.headers.items()}, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, {key.lower(): value for key, value in (error.headers or {}).items()}, error.read()
 
 
 def names_of(names):

@@ -1357,3 +1357,67 @@ msgstr "noviembre"
 msgctxt "#30987"
 msgid "December"
 msgstr "diciembre"
+
+msgctxt "#30988"
+msgid "Saved {when}"
+msgstr "Partida guardada {when}"
+
+msgctxt "#30989"
+msgid "{day} at {time}"
+msgstr "{day} a las {time}"
+
+msgctxt "#30990"
+msgid "Not started"
+msgstr "Sin empezar"
+
+msgctxt "#30991"
+msgid "OK to go on where you left off · Hold OK for more"
+msgstr "OK para seguir donde lo dejaste · Mantén OK para más opciones"
+
+msgctxt "#30992"
+msgid "OK to play · Hold OK for more"
+msgstr "OK para jugar · Mantén OK para más opciones"
+
+msgctxt "#30993"
+msgid "Played {when}"
+msgstr "Jugado {when}"
+
+msgctxt "#30994"
+msgid "By {author}"
+msgstr "De {author}"
+
+msgctxt "#30995"
+msgid "Licence {licence}"
+msgstr "Licencia {licence}"
+
+msgctxt "#30996"
+msgid "Included"
+msgstr "Incluidos"
+
+msgctxt "#30997"
+msgid "Other consoles"
+msgstr "Otras consolas"
+
+msgctxt "#30998"
+msgid "No pad connected"
+msgstr "Ningún mando conectado"
+
+msgctxt "#30999"
+msgid "Connected"
+msgstr "Conectado"
+
+msgctxt "#31000"
+msgid "Nintendo 64"
+msgstr "Nintendo 64"
+
+msgctxt "#31001"
+msgid "Kodyfin plays each Nintendo 64 cartridge in one of two ways. Your original cartridges go in fast mode (the recompiler), which they need to run at full speed. Homebrew, and any game that does not start the way Nintendo's cartridges do, goes in safe mode (the interpreter): slower, but it never closes Kodyfin. Should a game ever close Kodyfin, it starts in safe mode from then on, and Kodyfin tells you so."
+msgstr "Kodyfin juega cada cartucho de Nintendo 64 de una de dos formas. Tus cartuchos originales van en modo rápido (el recompilador), el que necesitan para ir a toda velocidad. Los juegos caseros, y cualquier juego que no arranque como los cartuchos de Nintendo, van en modo seguro (el intérprete): más lento, pero nunca cierra Kodyfin. Si alguna vez un juego cierra Kodyfin, desde entonces arranca en modo seguro, y Kodyfin te lo dice."
+
+msgctxt "#31002"
+msgid "Fast for your cartridges, safe for the rest"
+msgstr "Rápido para tus cartuchos, seguro para los demás"
+
+msgctxt "#31003"
+msgid "Not measured yet"
+msgstr "Aún sin medir"
