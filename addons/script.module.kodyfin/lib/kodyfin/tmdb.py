@@ -2,7 +2,7 @@
 
 The daily rows need ids only: this week's trending titles, a title's recommendations, the
 collection a film belongs to and that collection's films, and the next episode of the series the
-user follows (Próximamente). A film page's saga row names its collection. Buscar finds people by name,
+user follows and the release dates of Mi lista's films (Próximamente). A film page's saga row names its collection. Buscar finds people by name,
 and for its AI row titles by name (a query that is a known title stays away from Gemini; the title
 Gemini recognised is looked up, with its IMDb id when the server index lacks its TMDb id), and the
 titles of the user's services it shows after the server's: those of the typed term, and a request's
@@ -149,6 +149,11 @@ class Client(object):
         if not coming.get("air_date"):
             return None
         return coming["air_date"], coming.get("season_number"), coming.get("episode_number")
+
+    def release_dates(self, movie_id):
+        """A film's release dates in every country (Próximamente: Mi lista's films), TMDb's answer as it
+        comes (kodyfin.upcoming.releases keeps Spain's). The route takes no language."""
+        return self.get("/movie/{}/release_dates".format(movie_id), language=None)
 
     def search_people(self, query, page=1):
         """People whose name matches, in TMDb's order (the most popular first):

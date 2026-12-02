@@ -269,6 +269,12 @@ class Client(object):
         episodes), the last watched first. Not paged."""
         return self.get("/sync/watched/" + kind) or []
 
+    def calendar(self, start_date, days):
+        """The episodes airing from start_date ("2026-12-01", a UTC day) for days, of the shows the account
+        watched, collected or has on its watchlist: [{"first_aired", "episode": {"season", "number"},
+        "show": {"title", "year", "ids"}}]. Read only (Próximamente: kodyfin.upcoming.calendar_shows)."""
+        return self.get("/calendars/my/shows/{}/{}".format(start_date, int(days))) or []
+
     def pages(self, path, params=None, most=MAX_PAGES):
         """Every page of a paged list, PAGE at a time, following X-Pagination-Page-Count."""
         found = []
