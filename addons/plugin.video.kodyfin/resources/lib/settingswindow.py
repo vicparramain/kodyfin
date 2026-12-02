@@ -787,7 +787,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         if place >= len(summaries):
             return
         api = client(self.addon)
-        wrappedview.show(summaries[place], self.addon.getLocalizedString, wrappedview.poster_of(api) if api else None)
+        wrappedview.show(summaries[place], self.addon.getLocalizedString, wrappedview.image_of(api) if api else None)
 
     def show_games(self, addon):
         """Juegos: the pad (service.kodyfin's kodyfin.pad, lock-free), Kodi's game settings, the space taken
