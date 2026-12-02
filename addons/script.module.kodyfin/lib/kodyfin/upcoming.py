@@ -27,7 +27,7 @@ import calendar
 import datetime
 import json
 
-from . import following, providers
+from . import following  # kodyfin.providers where it is used: Seguir viendo's notice needs it only on a day
 
 VERSION = 1
 FILENAME = "upcoming.json"  # in the plugin's profile, beside following.json
@@ -124,6 +124,7 @@ def releases(answer, region="ES"):
 
 def named_service(note, services):
     """The key of one of services (Mis servicios' keys) that a release's note names, or ""."""
+    from . import providers
     text = providers.plain(note)
     if not text:
         return ""
@@ -223,6 +224,7 @@ def kept(made, today, choices, rent_buy, put_aside=()):
     stays unless switched off since), offered as it still counts (rentals and purchases only with
     rent_buy), and not put aside since (put_aside: not_for_me's keys). In the service's order: Jellyfin
     first."""
+    from . import providers
     chosen = ({key for key in (made or {}).get("services") or () if choices.get(key, True)}
               | {key for key, on in choices.items() if on})
     out = []
@@ -275,7 +277,7 @@ def line(found, today, texts, words):
 
 def notice_key(found):
     """What the notice names once: a title on its day."""
-    return "soon:{}:{}".format(found.get("key") or providers.key(found.get("kind"), found.get("tmdb")),
+    return "soon:{}:{}".format(found.get("key") or "{}:{}".format(found.get("kind"), found.get("tmdb")),
                                found.get("date"))
 
 
