@@ -406,6 +406,8 @@
     <param name="click" default="noop"/>
     <param name="click2" default="noop"/>
     <param name="click2_if" default="false"/>
+    <param name="click3" default="noop"/>
+    <param name="click3_if" default="false"/>
     <param name="visible" default="true"/>
     <definition>
       <control type="button" id="$PARAM[id]">
@@ -422,6 +424,7 @@
         <texturenofocus border="56,0,28,0">osd/pill-$PARAM[icon]-nofocus.png</texturenofocus>
         <onclick>$PARAM[click]</onclick>
         <onclick condition="$PARAM[click2_if]">$PARAM[click2]</onclick>
+        <onclick condition="$PARAM[click3_if]">$PARAM[click3]</onclick>
         <visible>$PARAM[visible]</visible>
       </control>
     </definition>
@@ -605,17 +608,20 @@
        hides with its group, so the rows' Up and Down pass over what is hidden. Ids: audio rows
        9350 + their place (1 to 8), subtitle rows 9360 + theirs (0, off, to 23), Español ·
        traducidos con IA 9384 (after Desactivados), Buscar subtítulos 9385, the delays 9390 and
-       9391, the switches 9392 and 9393. Back from any of them returns to the button, 9201. -->
+       9391, the switches 9392 and 9393, the soundbar's 9394 and 9395 (after the audio tracks). Back
+       from any of them returns to the button, 9201. -->
 
   <!-- A section's name in the panel's list, with room above it but for the first -->
   <include name="OsdListSection">
     <param name="label"/>
     <param name="height" default="52"/>
     <param name="top" default="24"/>
+    <param name="visible" default="true"/>
     <definition>
       <control type="group">
         <width>656</width>
         <height>$PARAM[height]</height>
+        <visible>$PARAM[visible]</visible>
         <control type="label">
           <top>$PARAM[top]</top>
           <width>656</width>
@@ -1040,9 +1046,37 @@
         <include content="OsdTrackButton"><param name="id" value="9355"/><param name="kind" value="a"/><param name="n" value="5"/><param name="place" value="4"/><param name="pick" value="audio.5"/><param name="up" value="9354"/><param name="down" value="9356"/></include>
         <include content="OsdTrackButton"><param name="id" value="9356"/><param name="kind" value="a"/><param name="n" value="6"/><param name="place" value="5"/><param name="pick" value="audio.6"/><param name="up" value="9355"/><param name="down" value="9357"/></include>
         <include content="OsdTrackButton"><param name="id" value="9357"/><param name="kind" value="a"/><param name="n" value="7"/><param name="place" value="6"/><param name="pick" value="audio.7"/><param name="up" value="9356"/><param name="down" value="9358"/></include>
-        <include content="OsdTrackButton"><param name="id" value="9358"/><param name="kind" value="a"/><param name="n" value="8"/><param name="place" value="7"/><param name="pick" value="audio.8"/><param name="up" value="9357"/><param name="down" value="9360"/></include>
+        <include content="OsdTrackButton"><param name="id" value="9358"/><param name="kind" value="a"/><param name="n" value="8"/><param name="place" value="7"/><param name="pick" value="audio.8"/><param name="up" value="9357"/><param name="down" value="9394"/></include>
+        <!-- The soundbar (service.kodyfin's sonosservice.py, kodyfin.sonos): the Sonos' Night mode and
+             Speech enhancement, while one answers on the home network (kodyfin.sonos). The pill's
+             opening has the service read both (sonos.read); OK flips a switch at once through the
+             service, which sets the speaker -->
+        <include content="OsdListSection">
+          <param name="label" value="$LOCALIZE[31035]"/>
+          <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.sonos))"/>
+        </include>
+        <include content="OsdSwitchButton">
+          <param name="id" value="9394"/>
+          <param name="on" value="!String.IsEmpty(Window(Home).Property(kodyfin.sonos.night))"/>
+          <param name="label" value="$LOCALIZE[31036]"/>
+          <param name="help" value="$LOCALIZE[31037]"/>
+          <param name="click" value="NotifyAll(service.kodyfin,sonos.night)"/>
+          <param name="up" value="9358"/>
+          <param name="down" value="9395"/>
+          <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.sonos))"/>
+        </include>
+        <include content="OsdSwitchButton">
+          <param name="id" value="9395"/>
+          <param name="on" value="!String.IsEmpty(Window(Home).Property(kodyfin.sonos.speech))"/>
+          <param name="label" value="$LOCALIZE[31038]"/>
+          <param name="help" value="$LOCALIZE[31039]"/>
+          <param name="click" value="NotifyAll(service.kodyfin,sonos.speech)"/>
+          <param name="up" value="9394"/>
+          <param name="down" value="9360"/>
+          <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.sonos))"/>
+        </include>
         <include content="OsdListSection"><param name="label" value="$LOCALIZE[31112]"/></include>
-        <include content="OsdTrackButton"><param name="id" value="9360"/><param name="kind" value="s"/><param name="n" value="0"/><param name="place" value="0"/><param name="pick" value="subtitles.0"/><param name="up" value="9358"/><param name="down" value="9384"/></include>
+        <include content="OsdTrackButton"><param name="id" value="9360"/><param name="kind" value="s"/><param name="n" value="0"/><param name="place" value="0"/><param name="pick" value="subtitles.0"/><param name="up" value="9395"/><param name="down" value="9384"/></include>
         <include>OsdAiSubtitlesRow</include>
         <include content="OsdTrackButton"><param name="id" value="9361"/><param name="kind" value="s"/><param name="n" value="1"/><param name="place" value="1"/><param name="pick" value="subtitles.1"/><param name="up" value="9384"/><param name="down" value="9362"/></include>
         <include content="OsdTrackButton"><param name="id" value="9362"/><param name="kind" value="s"/><param name="n" value="2"/><param name="place" value="2"/><param name="pick" value="subtitles.2"/><param name="up" value="9361"/><param name="down" value="9363"/></include>

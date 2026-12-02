@@ -1714,3 +1714,24 @@ msgstr "Recomendado"
 msgctxt "#31997"
 msgid "on YouTube"
 msgstr "en YouTube"
+
+# The player: the Audio y subtítulos panel's soundbar (the Sonos' Night mode and Speech enhancement)
+msgctxt "#31035"
+msgid "SOUNDBAR"
+msgstr "BARRA DE SONIDO"
+
+msgctxt "#31036"
+msgid "Night mode"
+msgstr "Modo noche"
+
+msgctxt "#31037"
+msgid "Bangs softer, whispers clearer"
+msgstr "Golpes más suaves, susurros más claros"
+
+msgctxt "#31038"
+msgid "Speech enhancement"
+msgstr "Mejora de diálogos"
+
+msgctxt "#31039"
+msgid "Voices clearer over the music"
+msgstr "Voces más claras sobre la música"
