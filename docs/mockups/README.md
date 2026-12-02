@@ -2,8 +2,6 @@
 
 Design references for the skins. Each PNG is a render of a board from the design canvas at its real size: 1920×1080 for the TV, and 892×412 rendered at 2x for the phone.
 
-Live TV was dropped on 29 November 2026 (the household never watches it): boards 12 and 18 to 24 stay for reference only and are not built.
-
 The same day Pelis and Series stopped being places: there is one Inicio, and the rail keeps Buscar, Mi lista (a heart, added the same day) and Ajustes. Boards 25 on show that; the rails of boards 01 to 17 and the library tile of board 04 are superseded.
 
 Later that day a top bar replaced the rail: boards 42 to 49, option A, built with an Inicio pill between Buscar and Mi lista (the user's choice), its house the first boards' rail icon. The rails of boards 25 to 41 are superseded too, and everything starts at 96 instead of 168.
@@ -25,19 +23,11 @@ On 30 November 2026 the app turned to the singular (the user's rule: tú, never 
 | 09-player-audio-subtitles.png | Player with the audio and subtitles panel | source/ReproductorAudio.dc.html |
 | 10-resume-dialog.png | Kodi's resume dialog, restyled | source/Reanudar.dc.html |
 | 11-phone-home.png | Phone skin (touch), Inicio in landscape | source/Movil.dc.html |
-| 12-home-live.png | Inicio with the En directo row and the Directo place in the rail | source/InicioDirecto.dc.html |
 | 13-movie.png | Movie page: rating, plot, credits and progress; Reanudar, Desde el principio, Tráiler and Versión; Reparto; Más como esta below | source/Pelicula.dc.html |
 | 14-series.png | Series page: Seguir con the next episode, seasons as tabs, episodes with captions under the cards, the focused episode's plot, Reparto below | source/Serie.dc.html |
 | 15-item-menu.png | Item menu (long press of OK) over Inicio, in the resume dialog's style: the item's actions, then Kodi's | source/MenuTitulo.dc.html |
 | 16-loading.png | Inicio while loading: one frame of the busy indicator where the hero goes, placeholder cards in the rows | source/Cargando.dc.html |
 | 17-player-info.png | Player with the Info panel: the episode's title, rating, year, runtime, genre and age, air date and director, and its plot, without stopping the video. The OSD gains an Info pill between Reparto and Siguiente episodio (hidden here by the panel). For a film the eyebrow says PELÍCULA, the heading is its title and the line under the meta gives its direction and writing | source/ReproductorInfo.dc.html |
-| 18-live-guide.png | Directo: the guide by hour (Kodi's TV guide window). Guía and Canales on top, the focused programme above the grid, the categories (Kodi's channel groups), one row per channel with its logo, the now line | source/DirectoGuia.dc.html |
-| 19-live-channels.png | Directo: the channel list (Kodi's TV channels window). What each channel has on now and how far it has gone; the focused channel's programme on the right | source/DirectoCanales.dc.html |
-| 20-live-player.png | Live player OSD (OK in full screen): the channel's logo, the programme, when it ends, its progress from start to end, what comes next; Canales, Guía, Info, Audio and Subtítulos | source/ReproductorDirecto.dc.html |
-| 21-live-zap.png | Changing channel (Up or Down in full screen): the next channel's banner while the one on screen keeps playing; it tunes when the presses stop | source/ReproductorDirectoCambio.dc.html |
-| 22-live-channel-panel.png | Left in full screen: the channel list over the video, the channel on screen marked | source/ReproductorDirectoCanales.dc.html |
-| 23-live-info-panel.png | Right in full screen, or Info: the programme's details and what comes next on this channel | source/ReproductorDirectoInfo.dc.html |
-| 24-live-programme-info.png | Programme info (Kodi's PVR info dialog) for a programme still to come, over the guide: Avísame cuando empiece (Kodi's reminder) and Ver Clásicos ahora | source/DirectoInfo.dc.html |
 | 25-inicio.png | One Inicio, as it first shows: the hero, Seguir viendo and Top 10 at the skin's real sizes and places (Rows.xml). The rail keeps Buscar at the top, level with the clock, Mi lista's heart under it (one rail step, 78 px) and Ajustes at the bottom, icons only; Left from a row's first title reaches Buscar | source/InicioUno.dc.html |
 | 26-inicio-libraries.png | One Inicio further down, where the library rows begin, after Termina la saga: one row per library in server order, its 20 latest, starting with content; the library's count beside the row title; the watched mark (board 29) on the posters | source/InicioBibliotecas.dc.html (imports InicioUno) |
 | 27-library-way-a-row.png | Into a library's grid, option A: a Bibliotecas row before the library rows, one 352×176 tile per library (as Disney+'s brand tiles under its hero): its newest backdrop, its name and count. The hero says what OK opens: the count, the newest three and "OK para verlas todas, con orden y filtros" | source/BibliotecasFila.dc.html (imports InicioUno) |
