@@ -1497,3 +1497,8 @@ msgstr ""
 msgctxt "#31025"
 msgid "OK opens it in YouTube."
 msgstr ""
+
+# Buscar una escena: the keyboard's heading (resources/lib/scenequery.py)
+msgctxt "#31230"
+msgid "Find a scene"
+msgstr ""
