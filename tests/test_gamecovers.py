@@ -151,14 +151,31 @@ def test_what_is_due():
                        {"key": "psp:x", "system": "psp", "path": "/j/PSP/x.iso", "title": "X"}]}
     now = 10 ** 9
     assert gamecovers.wanted(index, {}, now=now, installed=lambda core: False) == [
-        ("nes:faro", "nes", "Faro (Europe)", "Faro")]
+        ("nes:faro", "nes", "Faro (Europe)", "Faro", None)]
     assert gamecovers.wanted(index, {"nes:faro": {"box": True, "at": 0}}, now=now, installed=lambda core: False) == []
     looked = {"nes:faro": {"box": False, "shot": False, "at": now - 86400}}
     assert gamecovers.wanted(index, looked, now=now, installed=lambda core: False) == []
     looked["nes:faro"]["at"] = now - (gamecovers.RETRY_DAYS + 1) * 86400
     assert len(gamecovers.wanted(index, looked, now=now, installed=lambda core: False)) == 1
     standalone = gamecovers.wanted({}, {}, now=now, installed=lambda core: core == "game.libretro.dinothawr")
-    assert standalone == [("standalone:game.libretro.dinothawr", "standalone", "Dinothawr", "Dinothawr")]
+    assert standalone == [("standalone:game.libretro.dinothawr", "standalone", "Dinothawr", "Dinothawr", None)]
+
+
+def test_the_databases_name_and_its_repository_first():
+    """A game its fingerprint named (kodyfin.gamedats) is looked for by its dump's name, in its dat's
+    repository first, and again at once when an earlier look by its file's name found nothing."""
+    index = {"games": [{"key": "gbc:farodeestano", "system": "gbc", "path": "/j/Game Boy Color/faro.gbc",
+                        "title": "Faro de Estano", "name": "Faro de Estano (Spain)", "dat": "Nintendo - Game Boy"}]}
+    now = 10 ** 9
+    assert gamecovers.wanted(index, {}, now=now, installed=lambda core: False) == [
+        ("gbc:farodeestano", "gbc", "Faro de Estano (Spain)", "Faro de Estano", "Nintendo - Game Boy")]
+    in_vain = {"gbc:farodeestano": {"box": False, "shot": False, "at": now - 60, "by": "faro"}}
+    assert len(gamecovers.wanted(index, in_vain, now=now, installed=lambda core: False)) == 1
+    in_vain["gbc:farodeestano"]["by"] = "Faro de Estano (Spain)"
+    assert gamecovers.wanted(index, in_vain, now=now, installed=lambda core: False) == []
+    assert gamecovers.repos_for("gbc:x", "gbc", "Nintendo - Game Boy") == ("Nintendo - Game Boy",
+                                                                           "Nintendo - Game Boy Color")
+    assert gamecovers.repos_for("gbc:x", "gbc", "Nintendo - Wii") == gamecovers.REPOS["gbc"]
 
 
 def test_art_comes_from_the_state_alone():

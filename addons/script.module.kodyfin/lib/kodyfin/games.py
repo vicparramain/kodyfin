@@ -180,6 +180,7 @@ HOME_FOLDER = "special://home/Juegos"
 DOWNLOAD = "Download"  # Send Files to TV's folder (Descargas), read on Android only
 META = ".kodyfin"  # Juegos' own data inside it (titles.json of the free games): a dot-folder, never sorted
 TITLES = "titles.json"
+FINGERPRINTS = "crcs.json"  # each listed file's CRC and the database's name for it (kodyfin.gamedats)
 
 
 def android():
@@ -757,7 +758,9 @@ def identify(path, name=None):
 
 # ----- the library: what Juegos lists -----------------------------------------------------------------
 
-Game = namedtuple("Game", "key system title path core alternatives variants added")
+# name and dat: the database's name of its version on show and the dat it is in (kodyfin.gamedats), else "";
+# aka: the keys its versions' own file names would give it (the marks kept under them come along)
+Game = namedtuple("Game", "key system title path core alternatives variants added name dat aka")
 
 
 def hidden_by_sheets(folder, names):
@@ -805,11 +808,14 @@ def takes(entry, name):
     return ext in entry.extensions or ext in entry.folder_only
 
 
-def library(root, titles=None):
+def library(root, titles=None, names=None):
     """(games, hidden): one Game per game in Juegos' systems' folders, its versions as variants (Spain's or
     Europe's standing for it), by system then title; and {system key: count} of the games sorted into a
-    folder no listing shows (a system this device cannot run, or one needing a BIOS)."""
+    folder no listing shows (a system this device cannot run, or one needing a BIOS). names: read_names'
+    {path: (the database's name of that very file, its dat)}, which gives it its title and its tags
+    whatever its file is called (titles.json's title still first)."""
     titles = titles or {}
+    named = {_path_key(path): found for path, found in (names or {}).items()}
     groups, hidden = {}, {}
     sets = None
     for entry, folder, names in _entries(root):
@@ -820,7 +826,10 @@ def library(root, titles=None):
             path = os.path.join(folder, name)
             core, alternatives, parent = entry.core, entry.alternatives, None
             known = titles.get(name) or {}
-            title = known.get("title") or title_of(os.path.relpath(path, root))
+            official, dat = (named.get(_path_key(path)) or ("", "")) if entry.key != "arcade" else ("", "")
+            own = known.get("title") or title_of(os.path.relpath(path, root))
+            title = known.get("title") or (clean_title(official) if official else "") or own
+            tagged = official + extension(name) if official else name  # its tags as the database names them
             status = entry.status
             arcade = None
             if entry.key == "arcade":
@@ -841,19 +850,21 @@ def library(root, titles=None):
             except OSError:
                 added = 0
             key = entry.key + ":set:" + parent if parent else group_key(entry.key, title)
-            label = arcade.label if entry.key == "arcade" and arcade else variant_label(name)
-            order_name = "(" + arcade.label + ")" if entry.key == "arcade" and arcade else name
+            label = arcade.label if entry.key == "arcade" and arcade else variant_label(tagged)
+            order_name = "(" + arcade.label + ")" if entry.key == "arcade" and arcade else tagged
+            former = key if parent else group_key(entry.key, own)
             groups.setdefault(key, []).append((preference(order_name), name, path, title, core, alternatives, added,
-                                               label))
+                                               label, official, dat, former))
     games = []
     order = {entry.key: index for index, entry in enumerate(SYSTEMS)}
     for key, versions in groups.items():
         versions.sort(key=lambda version: version[0])
-        _, name, path, title, core, alternatives, _, _ = versions[0]
+        _, name, path, title, core, alternatives, _, _, official, dat, _ = versions[0]
         system_key = key.split(":", 1)[0]
         variants = [(version[2], version[7]) for version in versions] if len(versions) > 1 else []
+        aka = tuple(sorted({version[10] for version in versions} - {key}))
         games.append(Game(key, system_key, title, path, core, alternatives, variants,
-                          max(version[6] for version in versions)))
+                          max(version[6] for version in versions), official, dat, aka))
     games.sort(key=lambda game: (order[game.system], _fold(game.title)))
     return games, hidden
 
@@ -1078,9 +1089,40 @@ def read_titles(root):
         return {}
 
 
+def _path_key(path):
+    return os.path.normcase(os.path.normpath(path))
+
+
+def read_names(root):
+    """{path: (the database's name of that very file, the dat it is in)} of the files whose fingerprint
+    found one (Juegos/.kodyfin/crcs.json, which kodyfin.gamedats keeps), else {}."""
+    import json
+    try:
+        with open(os.path.join(root, META, FINGERPRINTS), encoding="utf-8") as handle:
+            found = json.load(handle)
+    except (OSError, ValueError):
+        return {}
+    files = found.get("files") if isinstance(found, dict) else None
+    return {os.path.join(root, *relative.split("/")): (entry["name"], entry.get("dat") or "")
+            for relative, entry in (files if isinstance(files, dict) else {}).items()
+            if isinstance(entry, dict) and isinstance(entry.get("name"), str) and entry["name"]}
+
+
+def carry_marks(index, marks):
+    """Marks ({game key: time}: the plugin's played and favourites) kept under a game's former keys (the
+    title its file's name gave it, before its fingerprint named it) move to its key; True when one moved."""
+    moved = False
+    for game in (index or {}).get("games", []):
+        for former in game.get("aka") or ():
+            if former in marks and former != game.get("key"):
+                marks[game["key"]] = max(marks.pop(former), marks.get(game["key"], 0))
+                moved = True
+    return moved
+
+
 def folder_marks(root):
     """{folder name: its time} of Juegos' systems' folders: a game added or taken away by hand changes
-    its folder's time, so the index is made again."""
+    its folder's time, so the index is made again; and so does a name the fingerprints found."""
     marks = {}
     try:
         names = os.listdir(root)
@@ -1097,21 +1139,33 @@ def folder_marks(root):
         marks[META] = os.path.getmtime(os.path.join(root, META, TITLES))
     except OSError:
         pass
+    try:
+        marks[META + "/" + FINGERPRINTS] = os.path.getmtime(os.path.join(root, META, FINGERPRINTS))
+    except OSError:
+        pass
     return marks
 
 
-def make_index(root, now=None):
-    """The index of Juegos as the plugin lists it: its games (one per game, each with its versions), the
-    count of games sorted where no listing shows them, and its folders' times."""
+def make_index(root, now=None, names=None):
+    """The index of Juegos as the plugin lists it: its games (one per game, each with its versions; the
+    database's name of the one on show and its dat, and its former keys, when its fingerprint named it),
+    the count of games sorted where no listing shows them, and its folders' times. names: read_names'
+    (Juegos' own, by default)."""
     titles = read_titles(root)
-    listed, hidden = library(root, titles)
+    listed, hidden = library(root, titles, read_names(root) if names is None else names)
+    found = []
+    for game in listed:
+        entry = {"key": game.key, "system": game.system, "title": game.title, "path": game.path,
+                 "core": game.core, "alternatives": list(game.alternatives),
+                 "variants": [list(variant) for variant in game.variants], "added": int(game.added),
+                 "licence": (titles.get(os.path.basename(game.path)) or {}).get("licence", "")}
+        if game.name:
+            entry.update(name=game.name, dat=game.dat)
+        if game.aka:
+            entry["aka"] = list(game.aka)
+        found.append(entry)
     return {"version": INDEX_VERSION, "root": root, "made": int(now if now is not None else time.time()),
-            "games": [{"key": game.key, "system": game.system, "title": game.title, "path": game.path,
-                       "core": game.core, "alternatives": list(game.alternatives),
-                       "variants": [list(variant) for variant in game.variants], "added": int(game.added),
-                       "licence": (titles.get(os.path.basename(game.path)) or {}).get("licence", "")}
-                      for game in listed],
-            "hidden": hidden, "folders": folder_marks(root)}
+            "games": found, "hidden": hidden, "folders": folder_marks(root)}
 
 
 def same_games(old, new):
