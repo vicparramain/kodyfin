@@ -716,7 +716,6 @@ msgctxt "#31380"
 msgid "At the end or in a while: the video stops and the TV turns off"
 msgstr "Al terminar o en un rato: el vídeo se para y la tele se apaga"
 
-
 # The player: the pause screen (mockup 70)
 msgctxt "#31381"
 msgid "YOU'RE WATCHING"
@@ -725,7 +724,6 @@ msgstr "ESTÁS VIENDO"
 msgctxt "#31382"
 msgid "Ends at"
 msgstr "Termina a las"
-
 
 # The player: how it plays, in the Info panel (mockup 74)
 msgctxt "#31383"
@@ -1716,27 +1714,3 @@ msgstr "Recomendado"
 msgctxt "#31997"
 msgid "on YouTube"
 msgstr "en YouTube"
-
-msgctxt "#31930"
-msgid "Live"
-msgstr "En directo"
-
-msgctxt "#31931"
-msgid "Free channels from Pluto TV and Samsung TV Plus, with ads"
-msgstr "Canales gratis de Pluto TV y Samsung TV Plus, con anuncios"
-
-msgctxt "#31932"
-msgid "Services"
-msgstr "Servicios"
-
-msgctxt "#31933"
-msgid "Its free channels, no account needed"
-msgstr "Sus canales gratis, sin cuenta"
-
-msgctxt "#31934"
-msgid "Categories"
-msgstr "Categorías"
-
-msgctxt "#31935"
-msgid "Shown on the page and in Inicio's row"
-msgstr "Se ven en la página y en la fila de Inicio"

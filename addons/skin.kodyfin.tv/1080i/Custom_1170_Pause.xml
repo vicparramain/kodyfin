@@ -8,7 +8,7 @@
      Saltar intro, its undo and the next-episode card, which step aside and come back with the key.
      Kodi's dim still comes over it after the screensaver's time. -->
 <window type="dialog" id="1170" modality="modal">
-  <visible>Player.HasVideo + Player.Paused + Window.IsActive(fullscreenvideo) + System.IdleTime(5) + !Window.IsActive(videoosd) + !$EXP[PlayerLive] + String.IsEmpty(Window(Home).Property(kodyfin.resuming)) + String.IsEmpty(Window(Home).Property(kodyfin.switching)) + [!System.HasActiveModalDialog | Window.IsVisible(1170) | Window.IsVisible(1180) | Window.IsVisible(1181) | Window.IsVisible(1182)]</visible>
+  <visible>Player.HasVideo + Player.Paused + Window.IsActive(fullscreenvideo) + System.IdleTime(5) + !Window.IsActive(videoosd) + String.IsEmpty(Window(Home).Property(kodyfin.resuming)) + String.IsEmpty(Window(Home).Property(kodyfin.switching)) + [!System.HasActiveModalDialog | Window.IsVisible(1170) | Window.IsVisible(1180) | Window.IsVisible(1181) | Window.IsVisible(1182)]</visible>
   <defaultcontrol always="true">10</defaultcontrol>
   <animation type="WindowOpen" reversible="false">
     <effect type="fade" start="0" end="100" time="300"/>
