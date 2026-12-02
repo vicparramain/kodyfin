@@ -102,6 +102,31 @@ msgctxt "#31034"
 msgid "WATCHED"
 msgstr ""
 
+# ¿Qué vemos? (Inicio's entry, script-kodyfin-quevemos.xml, the voice dialog's hint)
+msgctxt "#31065"
+msgid "What shall we watch?"
+msgstr ""
+
+msgctxt "#31066"
+msgid "Three more"
+msgstr ""
+
+msgctxt "#31067"
+msgid "Ask for something else"
+msgstr ""
+
+msgctxt "#31068"
+msgid "With Gemini, Google's AI: it can be wrong"
+msgstr ""
+
+msgctxt "#31069"
+msgid "Where to watch: JustWatch"
+msgstr ""
+
+msgctxt "#31070"
+msgid "Say what you feel like: “something light under an hour”"
+msgstr ""
+
 # Player: the OSD's pills and the seek bar's segment labels
 msgctxt "#31100"
 msgid "Audio"

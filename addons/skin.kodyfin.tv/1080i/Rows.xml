@@ -484,7 +484,7 @@
       <onfocus>SetProperty(lastrow,5050)</onfocus>
       <onfocus>SetProperty(kodyfin.home.row,0)</onfocus>
       <onfocus>ClearProperty(kodyfin.carwant,home)</onfocus>
-      <onup>noop</onup>
+      <onup>5056</onup>
       <ondown>5020</ondown>
       <onleft condition="String.IsEqual(Window(Home).Property(kodyfin.car.key),l0)">SetProperty(kodyfin.car.key,l1,home)</onleft>
       <onleft condition="!String.IsEqual(Window(Home).Property(kodyfin.car.key),l0)">SetProperty(kodyfin.car.key,l0,home)</onleft>

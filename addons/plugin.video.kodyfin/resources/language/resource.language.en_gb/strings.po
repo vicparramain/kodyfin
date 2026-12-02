@@ -1498,6 +1498,31 @@ msgctxt "#31025"
 msgid "OK opens it in YouTube."
 msgstr ""
 
+# ¿Qué vemos? (resources/lib/quevemos.py)
+msgctxt "#31140"
+msgid "What do you feel like watching?"
+msgstr ""
+
+msgctxt "#31141"
+msgid "Choosing three for you…"
+msgstr ""
+
+msgctxt "#31142"
+msgid "Choosing three more…"
+msgstr ""
+
+msgctxt "#31143"
+msgid "Nothing fits “{request}”: try asking for it another way"
+msgstr ""
+
+msgctxt "#31144"
+msgid "¿Qué vemos? needs a Gemini key (Settings, Accounts)"
+msgstr ""
+
+msgctxt "#31145"
+msgid "“{request}”"
+msgstr ""
+
 msgctxt "#31160"
 msgid "Marathon plan"
 msgstr ""

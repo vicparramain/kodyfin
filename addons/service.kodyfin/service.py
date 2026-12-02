@@ -666,6 +666,7 @@ def index_loop(session=None, state=None, recapper=None):
     next_recaps = now + RECAPS_START
     moment = trakt_moment()
     ai_moment = aipass.moment()
+    aipass.mark_askable()
     while not monitor.waitForAbort(max(1.0, min(next_sync, next_rows, next_trakt, time.monotonic() + LOOK_EVERY)
                                        - time.monotonic())):
         if session and (trakt_moment() != moment or TRAKT_SOON.is_set()):
@@ -692,6 +693,7 @@ def index_loop(session=None, state=None, recapper=None):
         # The AI's pass after the rows, hourly, and at once for a new key, model or the switch
         if worked or aipass.moment() != ai_moment:
             ai_moment = aipass.moment()
+            aipass.mark_askable()
             try:
                 aipass.run(lambda: quiet(monitor))
             except Exception:  # a bug must not end the daily work
