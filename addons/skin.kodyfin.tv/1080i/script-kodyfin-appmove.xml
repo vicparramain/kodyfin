@@ -95,10 +95,13 @@
               <top>4</top>
               <include content="AppTile">
                 <param name="focused" value="true"/>
-                <param name="banner_w" value="339"/>
-                <param name="banner_h" value="191"/>
+                <param name="banner_w" value="345"/>
+                <param name="banner_h" value="194"/>
+                <param name="banner_zoom" value="92.7536,92.7835"/>
                 <param name="icon_w" value="170"/>
                 <param name="icon_h" value="81"/>
+                <param name="icon_zoom" value="94.1176,93.8272"/>
+                <param name="bleed_always" value="true"/>
               </include>
             </control>
             <control type="image">
