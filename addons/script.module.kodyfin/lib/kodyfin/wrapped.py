@@ -52,8 +52,8 @@ CARDS = ("hours", "top", "favourites", "mosaic", "genres", "days", "anime", "unf
 TITLES = 30  # titles kept, the most watched first
 MOSAIC, MOSAIC_LEAST = 24, 8  # posters of the mosaic, at most and at least
 TEXT_LIMIT = 90  # characters of a card's line
-# The card's line as the skin draws it (Custom_1137_Wrapped.xml's wrappedline): Inter 30 in 900 px, two lines
-TEXT_BOX = ("inter-regular", 30, 900, 2)
+# The card's line as the skin draws it (Custom_1137_Wrapped.xml's wrappedline): Inter 34 in 1100 px, two lines
+TEXT_BOX = ("inter-regular", 34, 1100, 2)
 TEMPERATURE = 0.4  # at Gemini 3's default 1.0 Flash-Lite misspelt Spanish now and then (kodyfin.recap)
 OUTPUT = 1024  # tokens the answer may take: seven short lines
 AI_TRIES = 3  # requests per summary at most, one a day: then the cards keep their own words
