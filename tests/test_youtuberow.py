@@ -116,17 +116,16 @@ def test_each_video_is_a_card_that_opens_youtube_on_it(youtuberow):
     # A service's card, as Seguir viendo's: the skin opens it, the item menu has nothing for it
     assert {name: properties[name] for name in ("kind", "service", "package", "launch")} == {
         "kind": "service", "service": "YouTube", "package": apps.YOUTUBE_TV, "launch": LAUNCH.format(31)}
-    assert (properties["chip"], properties["remaining"], properties["meta"], properties["plot"]) == (
-        "Taller Inventado", "13 min", "Taller Inventado · 13 min", "OK lo abre en YouTube.")
+    assert (properties["chip"], properties["sub"], properties["meta"], properties["plot"]) == (
+        "Un barco de papel que flota", "Taller Inventado · 13 min", "Taller Inventado · 13 min",
+        "OK lo abre en YouTube.")
     assert properties["titlemode"] == "none"  # the title shows in the hero, over the picture's frame
     assert tag[0] == "Un barco de papel que flota"
     # 0.8.0's video: YouTube where the channel goes; none with no picture draws its title on the tone
     old_properties = old[4]
-    assert (old_properties["chip"], old_properties["meta"], old_properties["launch"]) == (
-        "YouTube", "YouTube · 1 h 2 min", LAUNCH.format(32))
+    assert (old_properties["sub"], old_properties["launch"]) == ("YouTube · 1 h 2 min", LAUNCH.format(32))
     bare_properties = bare[4]
-    assert (bare[5], bare_properties["remaining"], bare_properties["meta"], bare_properties["titlemode"]) == (
-        {}, "", "YouTube", "text")
+    assert (bare[5], bare_properties["sub"], bare_properties["titlemode"]) == ({}, "YouTube", "text")
 
 
 def test_without_the_companions_videos_the_row_lists_nothing(youtuberow):

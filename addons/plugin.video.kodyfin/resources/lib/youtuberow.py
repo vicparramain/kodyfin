@@ -35,17 +35,18 @@ def words(addon):
 
 
 def card(video, texts, opens):
-    """(path, Item, folder) of a video: its picture cropped to the card, its channel and length under it,
-    and in the hero its title, channel and length and what OK does. A path of its own, its row: a row
+    """(path, Item, folder) of a video: its picture cropped to the card, its title, channel and length under
+    it, and in the hero its title, channel and length and what OK does. A path of its own, its row: a row
     listed again keeps the focus on the same video."""
     length = present.duration_text(video.duration / 1000.0, texts) if video.duration >= 1000 else ""
     listed = Item(video.title, offscreen=True)
     if video.image:
         listed.setArt({"landscape": video.image, "thumb": video.image})
-    meta = [part for part in (video.author or YOUTUBE, length) if part]
+    sub = texts.separator.join(part for part in (video.author or YOUTUBE, length) if part)
     listed.setProperties({
         "kind": "service", "service": YOUTUBE, "package": apps.YOUTUBE_TV, "launch": apps.youtube_launch(video),
-        "chip": video.author or YOUTUBE, "remaining": length, "meta": texts.separator.join(meta), "plot": opens,
+        # Under the card (board L20): its title, then the channel and the length; in the hero the same line
+        "chip": video.title, "sub": sub, "meta": sub, "plot": opens,
         # Its picture carries no title (a video's frame): the title shows in the hero, and over the tone
         # when there is no picture
         "titlemode": "text" if not video.image else "none", "titlesize": present.title_size(video.title),
