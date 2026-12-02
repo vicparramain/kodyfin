@@ -130,6 +130,20 @@ def get_setting(addon_id, key):
     return f"value {json.dumps(xbmcaddon.Addon(addon_id).getSetting(key))}"
 
 
+def remove(addon_id, name):
+    """A leftover file in a Kodyfin add-on's own data folder (special://profile/addon_data/<id>/<name>),
+    removed by Kodi, which owns it: on the TV, adb may not delete there. Only a plain file name in that
+    folder, never a folder, a link or a path outside it."""
+    check_id(addon_id)
+    if not name or name != os.path.basename(name) or name.startswith("."):
+        raise ValueError(f"refusing {name!r}: a plain file name only")
+    path = os.path.join(xbmcvfs.translatePath(f"special://profile/addon_data/{addon_id}/"), name)
+    if os.path.islink(path) or not os.path.isfile(path):
+        return f"none {addon_id} {name}"
+    os.remove(path)
+    return f"removed {addon_id} {name}"
+
+
 # Settings whose values must not travel as arguments: Kodi logs a script's arguments at debug
 # level (CPythonInvoker "adding args"), so the computer stages them in a one-shot JSON file
 # ({key: value}), on the PC in Kodi's temp folder, on the TV in shared storage. The OpenSubtitles.com
@@ -217,6 +231,8 @@ def run(command, rest):
         return setting(*rest)
     if command == "getsetting" and len(rest) == 2:
         return get_setting(*rest)
+    if command == "remove" and len(rest) == 2:
+        return remove(*rest)
     if command == "secret-settings" and len(rest) == 1:
         return secret_settings(rest[0])
     if command == "subtitle-file" and len(rest) == 1:
