@@ -35,6 +35,7 @@ KEYBOARD_GONE = 40  # looks, 50 ms apart, for the keyboard dialog to go before t
 # The line of a moment (XrayIncludes.xml's rows): Inter 26 in the row's 616 px, one line
 MOMENT_LINE = ("inter-regular", 26, 612)
 REQUEST_WIDTH = 652  # the request, in quotes over the moments: Inter 26 in the panel's 656 px
+QUOTES = "«»\"“”"
 
 # Our strings (resources/language)
 NOBODY, NOT_FOUND, NOT_FOUND_NO_KEY, LATER, ASKING = 32820, 32821, 32822, 32823, 32824
@@ -181,7 +182,9 @@ class XrayScenes(object):
         self.found = []
         from kodyfin import fit
         font, size, _ = MOMENT_LINE
-        shown = fit.first_fitting(["«{}»".format(request)], font, size, REQUEST_WIDTH)
+        # In quotes, unless it quotes a line itself («cuando dice «…»» read badly on the PC)
+        quoted = request if any(mark in request for mark in QUOTES) else "«{}»".format(request)
+        shown = fit.first_fitting([quoted], font, size, REQUEST_WIDTH)
         r.publish("kodyfin.scene.", dict(rows(scenes.SHOWN, SCENE_ROWS), ai="", message="", shown=shown,
                                          state="loading"))
         threading.Thread(target=self.find, args=(playing, request, position), name="kodyfin-scene", daemon=True).start()
