@@ -70,7 +70,7 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
 .round{position:relative; width:64px; height:64px; border-radius:32px}
 .round.big{width:76px; height:76px; border-radius:38px; background:var(--text); color:var(--ink)}
 .round.big.down{background:var(--body)}
-.round .ten{position:absolute; left:0; right:0; top:24px; font:600 11px/16px 'Inter', sans-serif; text-align:center}
+.round .ten{position:absolute; left:0; right:0; top:25px; font:600 10px/15px 'Inter', sans-serif; text-align:center}
 .type{display:flex; gap:12px; margin:34px 0 0}
 .type .field{margin:0; flex:1; min-width:0; height:52px; padding:0 18px; resize:none}
 /* What plays */
@@ -415,9 +415,9 @@ h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01
   }
   // The player's keys, the same on the remote and on what plays
   function mediaKeys(holder) {
-    [['rewind', 'M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5', true],
+    [['rewind', 'M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 5v3.5H7', true],
      ['playpause', 'M6 5.5v13l8.5-6.5zM16.5 5.5v13M20 5.5v13', false],
-     ['forward', 'M20.5 12a8.5 8.5 0 1 1-2.6-6.1l2.6 2.6M20.5 3.5v5h-5', true]].forEach(function (spec) {
+     ['forward', 'M20.5 12a8.5 8.5 0 1 1-2.6-6.1l2.6 2.6M20.5 5v3.5H17', true]].forEach(function (spec) {
       var button = el('button', 'key round' + (spec[0] === 'playpause' ? ' big' : ''));
       button.type = 'button';
       button.setAttribute('data-key', spec[0]);
