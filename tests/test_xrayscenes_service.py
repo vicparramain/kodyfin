@@ -112,7 +112,7 @@ def test_a_quote_is_found_without_asking_and_ok_jumps_there(lookups):
     lookups.home["kodyfin.scene.query"] = "cuando dice «no respondas»"
     press(lookups, "scene")
     home = lookups.home
-    assert home["kodyfin.scene.state"] == "ready" and home["kodyfin.scene.shown"] == "«cuando dice «no respondas»»"
+    assert home["kodyfin.scene.state"] == "ready" and home["kodyfin.scene.shown"] == "cuando dice «no respondas»"
     assert home["kodyfin.scene.1.line"] == "«No respondas.»" and home["kodyfin.scene.1.time"] == "21:08"
     assert home["kodyfin.scene.2.line"] == "«¿No respondas a quién?»" and "kodyfin.scene.3.line" not in home
     assert "kodyfin.scene.ai" not in home and not lookups.gemini and "SetFocus(9481)" in lookups.builtins
@@ -128,6 +128,7 @@ def test_a_description_asks_gemini_and_a_later_moment_says_so(lookups):
     press(lookups, "scene")
     home = lookups.home
     assert home["kodyfin.scene.state"] == "ready" and home["kodyfin.scene.ai"] == "1"
+    assert home["kodyfin.scene.shown"] == "«cuando encuentran la nota del padre»"
     assert home["kodyfin.scene.1.line"] == "«Hay una nota pegada. Es la letra de mi padre.»"
     assert home["kodyfin.scene.1.time"] == "19:07 · #32823"
     assert lookups.gemini[0]["request"] == "cuando encuentran la nota del padre"
