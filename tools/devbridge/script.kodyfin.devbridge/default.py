@@ -157,6 +157,31 @@ def remove_saves(folder):
     return f"removed saves {folder}"
 
 
+# The games that are a core of their own (kodyfin.games.STANDALONE): the only add-ons the bridge uninstalls
+UNINSTALLABLE = ("game.libretro.2048", "game.libretro.dinothawr", "game.libretro.mrboom", "game.libretro.nx")
+
+
+def uninstall(addon_id):
+    """One of UNINSTALLABLE gone for good: its folder, its downloaded packages and its data, then Kodi
+    looks at its add-ons again (UpdateLocalAddons) and forgets it. The caller disables it first."""
+    import glob
+    import shutil
+    if addon_id not in UNINSTALLABLE:
+        raise ValueError(f"refusing {addon_id!r}: only the games that are cores of their own")
+    gone = []
+    for path in (xbmcvfs.translatePath("special://home/addons/" + addon_id),
+                 xbmcvfs.translatePath("special://profile/addon_data/" + addon_id)):
+        if os.path.isdir(path) and not os.path.islink(path):
+            shutil.rmtree(path)
+            gone.append(os.path.basename(os.path.dirname(path)))
+    packages = xbmcvfs.translatePath("special://home/addons/packages/")
+    for zipped in glob.glob(os.path.join(packages, glob.escape(addon_id) + "-*.zip")):
+        os.remove(zipped)
+        gone.append("package")
+    xbmc.executebuiltin("UpdateLocalAddons")
+    return f"uninstalled {addon_id}: {', '.join(gone) or 'nothing left'}"
+
+
 # Settings whose values must not travel as arguments: Kodi logs a script's arguments at debug
 # level (CPythonInvoker "adding args"), so the computer stages them in a one-shot JSON file
 # ({key: value}), on the PC in Kodi's temp folder, on the TV in shared storage. The OpenSubtitles.com
@@ -248,6 +273,8 @@ def run(command, rest):
         return remove(*rest)
     if command == "remove-saves" and len(rest) == 1:
         return remove_saves(rest[0])
+    if command == "uninstall" and len(rest) == 1:
+        return uninstall(rest[0])
     if command == "secret-settings" and len(rest) == 1:
         return secret_settings(rest[0])
     if command == "subtitle-file" and len(rest) == 1:

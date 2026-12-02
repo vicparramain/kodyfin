@@ -222,9 +222,16 @@ class Juegos(object):
             if only_favourites and game["key"] not in self.favourites:
                 continue
             found.append(game)
-        for game in games.STANDALONE:
+        # A game that is a core of its own lists only while Kodi runs it: a disabled one stayed in its folder,
+        # listed but never starting (the user's "juegos fantasmas", 3 December 2026)
+        present = [game for game in games.STANDALONE if installed(game.core)]
+        enabled = []
+        if present:
+            from resources.lib import nolock
+            enabled = nolock.each(*("System.AddonIsEnabled({})".format(game.core) for game in present))
+        for game, on in zip(present, enabled):
             key = "standalone:" + game.core
-            if installed(game.core) and (key in self.favourites or not only_favourites):
+            if on and (key in self.favourites or not only_favourites):
                 found.append({"key": key, "system": "standalone", "title": game.title, "path": "", "core": game.core,
                               "added": 0, "standalone": True})
         self.games = games.sort_games(found, how, self.played)
