@@ -142,7 +142,7 @@ MYLIST = "mylist"  # Mi lista's marker name, beside the item pages' ids
 
 
 def _is_marker(name):
-    return name == MYLIST or _is_id(name)
+    return name == MYLIST or _is_id(name) or (name.startswith("place-") and name[6:].isalpha() and len(name) < 32)
 
 
 def making(folder, item_id):

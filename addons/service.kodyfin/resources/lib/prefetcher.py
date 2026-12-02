@@ -7,6 +7,7 @@ getCurrentWindowId take (the TV's lag, 1 December 2026).
 """
 
 import os
+import time
 
 import xbmc
 import xbmcvfs
@@ -28,6 +29,7 @@ class Prefetcher:
         self.running = None  # the card whose page was asked for last, until it is kept or BUSY_FOR passed
         self.started_at = 0.0
         self.where = ("", "")  # the control with the focus and the list of the card last seen
+        self.places = {}  # a grid's place: (when it was made ahead, the marks' epoch then)
         profile = xbmcvfs.translatePath("special://profile/addon_data/{}/".format(PLUGIN))
         self.kept = os.path.join(profile, "pages", pagecache.FOLDER)
         self.settings = os.path.join(profile, "settings.xml")
@@ -79,14 +81,25 @@ class Prefetcher:
             properties.get("kodyfin.cshows", "0") != "0")[1:])
 
     def rail_focus(self, place):
-        """The rail's icon of a place took the focus: Mi lista's page and rows are made at once, under the
-        rest that opens it (the call stops should the focus move on), unless they are kept."""
-        if place != "mylist" or self.running or xbmc.Player().isPlayingVideo():
+        """The rail's icon of a place took the focus: its page (Mi lista's rows too) is made at once, under
+        the rest that opens it (the call stops should the focus move on), unless it is kept or was made
+        lately (a grid keeps its own work: PLACE_AGAIN, or until a mark)."""
+        if place not in prefetch.PLACE_PAGES or self.running or xbmc.Player().isPlayingVideo():
             return
-        if pagecache.being_made(self.kept, pagecache.MYLIST) is not None or self.mylist_kept():
+        if pagecache.being_made(self.kept, prefetch.place_marker(place)) is not None:
             return
-        xbmc.executebuiltin("RunPlugin({})".format(prefetch.mylist_path()))
-        log("mylist on its icon")
+        if place == "mylist":
+            if self.mylist_kept():
+                return
+        else:
+            now = time.monotonic()
+            rows_changed = pagecache.epochs(self.kept)[1]
+            last, seen = self.places.get(place, (-prefetch.PLACE_AGAIN, 0.0))
+            if now - last < prefetch.PLACE_AGAIN and seen >= rows_changed:
+                return
+            self.places[place] = (now, rows_changed)
+        xbmc.executebuiltin("RunPlugin({})".format(prefetch.place_path(place)))
+        log("{} on its icon".format(place))
 
     def tick(self, now, playing):
         """The loop's look: a card that rested long enough gets its page made, unless it is kept."""
