@@ -58,6 +58,23 @@ def page_queries(item_id, kind, season=None):
             "row=saga&id={}".format(item_id), "row=similar&id={}".format(item_id)]
 
 
+MYLIST_ICON = "9002"  # the rail's Mi lista: a rest on it makes Mi lista's page and rows (mylist_queries)
+
+
+def mylist_queries(version=None, movies=True, shows=True):
+    """Mi lista's page's query, then its rows' for the version the page lists (its kodyfin.v), as the skin
+    asks for them (MyListIncludes.xml)."""
+    rows = []
+    if version:
+        rows += ["row=mylist&kind=movies&v={}".format(version)] if movies else []
+        rows += ["row=mylist&kind=shows&v={}".format(version)] if shows else []
+    return ["page=mylist"] + rows
+
+
+def mylist_path():
+    return "plugin://plugin.video.kodyfin/?action=prefetch&page=mylist&control={}".format(MYLIST_ICON)
+
+
 def plugin_path(item_id, kind, control="", listed=""):
     """The plugin's call that makes the page: the card's id and kind, and where it was focused (the control
     with the focus and the list whose item it is), so the call stops once the user has moved on."""
@@ -70,8 +87,10 @@ def still_wanted(item_id, control, listed, focused, focused_item, folder_path):
     names it: an OK came), or the focus is still on its card. Else the user moved on (to the rail, another
     row, another place), and the prefetch would only compete with what they opened instead (Mi lista on the
     TV: its interpreter took 348 ms, against 94, while a card's prefetch ran)."""
-    if item_id and item_id in folder_path:
+    if item_id and item_id in folder_path or (item_id == "mylist" and "page=mylist" in folder_path):
         return True
+    if item_id == "mylist":  # the rail's icon, which no list holds
+        return focused == control
     return bool(control) and focused == control and focused_item == item_id
 
 

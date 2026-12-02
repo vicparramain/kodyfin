@@ -245,7 +245,8 @@ def mark_prefetch(query):
     """A prefetch's page marked as being made (pagecache.making) as its call starts, before the router's
     imports: the router's prefetch_page ends the mark."""
     try:
-        pagecache.making(folder(), pagecache.parse(query).get("id", ""))
+        params = pagecache.parse(query)
+        pagecache.making(folder(), params.get("id") or (pagecache.MYLIST if params.get("page") == "mylist" else ""))
     except OSError:
         pass
 
@@ -292,8 +293,9 @@ def serve(argv):
     state = None
     if value is not None and tuple(value.get("route") or ()) == found:
         state = pagecache.verdict(value, stamp(), pagecache.epochs(kept))
-    if state is None and found == ("page", "item"):
-        value, state = made_meanwhile(kept, name, found, params.get("id", ""))
+    if state is None and found in (("page", "item"), ("page", "mylist")):
+        value, state = made_meanwhile(kept, name, found, params.get("id", "") if found == ("page", "item")
+                                      else pagecache.MYLIST)
     if state is None:
         ahead(params)
         return False

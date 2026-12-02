@@ -67,6 +67,27 @@ class Prefetcher:
         return all(self.good(query, stamp, epochs) is not None
                    for query in prefetch.page_queries(item_id, kind, season)[1:])
 
+    def mylist_kept(self):
+        """Whether Mi lista's page and the rows of the version it lists are kept and good."""
+        stamp, epochs = self.stamp(), pagecache.epochs(self.kept)
+        page = self.good(prefetch.mylist_queries()[0], stamp, epochs)
+        if page is None:
+            return False
+        properties = page.get("properties") or {}
+        return all(self.good(query, stamp, epochs) is not None for query in prefetch.mylist_queries(
+            properties.get("kodyfin.v"), properties.get("kodyfin.cmovies", "0") != "0",
+            properties.get("kodyfin.cshows", "0") != "0")[1:])
+
+    def rail_focus(self, place):
+        """The rail's icon of a place took the focus: Mi lista's page and rows are made at once, under the
+        rest that opens it (the call stops should the focus move on), unless they are kept."""
+        if place != "mylist" or self.running or xbmc.Player().isPlayingVideo():
+            return
+        if pagecache.being_made(self.kept, pagecache.MYLIST) is not None or self.mylist_kept():
+            return
+        xbmc.executebuiltin("RunPlugin({})".format(prefetch.mylist_path()))
+        log("mylist on its icon")
+
     def tick(self, now, playing):
         """The loop's look: a card that rested long enough gets its page made, unless it is kept."""
         if self.running and pagecache.being_made(self.kept, self.running[0]) is None:

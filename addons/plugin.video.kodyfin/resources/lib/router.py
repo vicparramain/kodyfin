@@ -3461,6 +3461,8 @@ def prefetch_page(params):
     is on show, whose own calls make them then."""
     global BEGUN, LISTING
     from kodyfin import prefetch
+    if params.get("page") == "mylist":
+        return prefetch_mylist(params)
     item_id, kind = params.get("id", ""), params.get("kind", "movie")
     began = time.perf_counter()
     kept, now_stamp = fastpage.folder(), fastpage.stamp()
@@ -3518,6 +3520,56 @@ def prefetch_page(params):
     log("prefetch {} made {} in {:.0f} ms{}".format(kind, ", ".join(made) or "nothing (kept already)",
                                                    (time.perf_counter() - began) * 1000,
                                                    "; " + ", ".join(skipped) if skipped else ""), xbmc.LOGDEBUG)
+
+
+def prefetch_mylist(params):
+    """Mi lista made ahead as the focus rests on its rail icon (kodyfin.prefetch.mylist_path): its page,
+    then its rows for the version the page lists, kept (pagecache's row=mylist by kind and version), so its
+    opening lists them all at once. Each step only while the focus is on the icon or Mi lista opens; an
+    opening meanwhile waits for the page (pagecache.making, MYLIST)."""
+    global BEGUN, LISTING
+    from kodyfin import prefetch
+    began = time.perf_counter()
+    kept, now_stamp = fastpage.folder(), fastpage.stamp()
+    control = params.get("control", prefetch.MYLIST_ICON)
+
+    def wanted():
+        return prefetch.still_wanted(pagecache.MYLIST, control, "", xbmc.getInfoLabel("System.CurrentControlId"), "",
+                                     xbmc.getInfoLabel("Container.FolderPath"))
+
+    def good(query):
+        value = pagecache.load(kept, pagecache.key(pagecache.parse(query)))
+        return value if value is not None and pagecache.verdict(value, now_stamp, pagecache.epochs(kept)) else None
+
+    made = []
+    pagecache.making(kept, pagecache.MYLIST)
+    try:
+        page_query = prefetch.mylist_queries()[0]
+        page = good(page_query)
+        if page is None and wanted():
+            inner = pagecache.parse(page_query)
+            BEGUN, LISTING = time.time(), fastpage.Listing(-1)
+            listed, done = build(inner, -1)
+            page = keep(inner, [entry.data(address, folder) for address, entry, folder in listed], page_query)                 if done else None
+            if page:
+                made.append("page")
+        properties = (page or {}).get("properties") or {}
+        rows = prefetch.mylist_queries(properties.get("kodyfin.v"), properties.get("kodyfin.cmovies", "0") != "0",
+                                       properties.get("kodyfin.cshows", "0") != "0")[1:]
+        for query in rows:
+            if not wanted():
+                break
+            if good(query) is not None:
+                continue
+            inner = pagecache.parse(query)
+            BEGUN, LISTING = time.time(), fastpage.Listing(-1)
+            listed, done = build(inner, -1)
+            if done and keep(inner, [entry.data(address, folder) for address, entry, folder in listed], query):
+                made.append(inner.get("kind", "?"))
+    finally:
+        pagecache.made(kept, pagecache.MYLIST)
+    log("prefetch mylist made {} in {:.0f} ms".format(", ".join(made) or "nothing", (time.perf_counter() - began) * 1000),
+        xbmc.LOGDEBUG)
 
 
 def forget_kept(item_ids=None):
