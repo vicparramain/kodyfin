@@ -123,7 +123,8 @@
         <onleft>9003</onleft>
         <onright>noop</onright>
         <onup>noop</onup>
-        <ondown>720</ondown>
+        <!-- Otras tres by name: the grouplist would give back its last focused button, Pedir otra cosa -->
+        <ondown>710</ondown>
         <!-- allowhiddenfocus: quevemos.py focuses it in the frame it fills it, before it shows -->
         <visible allowhiddenfocus="true">!String.IsEmpty(Window.Property(kodyfin.qv.cards))</visible>
         <animation effect="fade" start="0" end="100" time="240">Visible</animation>
