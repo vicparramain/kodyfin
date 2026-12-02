@@ -311,15 +311,29 @@
             </include>
             <include content="AjustesValueRow">
               <param name="id" value="2217"/>
-              <param name="up" value="2216"/><param name="down" value="2212"/>
+              <param name="up" value="2216"/><param name="down" value="2218"/>
               <param name="label" value="$LOCALIZE[31978]"/>
               <param name="help" value="$LOCALIZE[31979]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.grid.shows)]"/>
             </include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2218"/>
+              <param name="up" value="2217"/><param name="down" value="2219"/>
+              <param name="label" value="$LOCALIZE[31983]"/>
+              <param name="help" value="$LOCALIZE[31979]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.grid.anime)]"/>
+            </include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2219"/>
+              <param name="up" value="2218"/><param name="down" value="2212"/>
+              <param name="label" value="$LOCALIZE[31984]"/>
+              <param name="help" value="$LOCALIZE[31979]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.grid.docs)]"/>
+            </include>
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31308]"/></include>
             <include content="AjustesSwitchRow">
               <param name="id" value="2212"/>
-              <param name="up" value="2217"/><param name="down" value="noop"/>
+              <param name="up" value="2219"/><param name="down" value="noop"/>
               <param name="label" value="$LOCALIZE[31319]"/>
               <param name="help" value="$LOCALIZE[31320]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.lessmotion),true)"/>

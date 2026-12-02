@@ -28,6 +28,10 @@
   <variable name="GridMoviesText"><value condition="String.IsEqual(Container.Property(kodyfin.kind),movies)">ink</value><value>body</value></variable>
   <variable name="GridMoviesFocus"><value condition="String.IsEqual(Container.Property(kodyfin.kind),movies)">ink</value><value>text</value></variable>
   <variable name="GridShowsText"><value condition="String.IsEqual(Container.Property(kodyfin.kind),shows)">ink</value><value>body</value></variable>
+  <variable name="GridAllText"><value condition="String.IsEqual(Container.Property(kodyfin.kind),all)">ink</value><value>body</value></variable>
+  <variable name="GridAllFocus"><value condition="String.IsEqual(Container.Property(kodyfin.kind),all)">ink</value><value>text</value></variable>
+  <!-- The Películas and Series pills: a genre grid's with both kinds, and Anime's and Documentales' -->
+  <expression name="GridKindPills">[!String.IsEmpty(Container.Property(kodyfin.genrepage)) + String.IsEqual(Container.Property(kodyfin.hasmovies),1) + String.IsEqual(Container.Property(kodyfin.hasshows),1)] | String.IsEqual(Container.Property(kodyfin.mixed),1)</expression>
   <variable name="GridShowsFocus"><value condition="String.IsEqual(Container.Property(kodyfin.kind),shows)">ink</value><value>text</value></variable>
 
   <!-- ===== The bar of pills (mockup 30) =====
@@ -98,7 +102,19 @@
         <ondown condition="Integer.IsGreater(Container(52).NumItems,0)">52</ondown>
         <ondown condition="!Integer.IsGreater(Container(52).NumItems,0)">noop</ondown>
         <onback>9460</onback>
-        <!-- A genre grid: its films or its series, one at a time -->
+        <!-- A genre grid: its films or its series, one at a time. Anime and Documentales (mixed): Todo, its
+             films or its series (the plugin's kind: all, movies, shows) -->
+        <include content="GridToggle">
+          <param name="id" value="8303"/>
+          <param name="label" value="$LOCALIZE[31980]"/>
+          <param name="altlabel" value="&#x200A;$LOCALIZE[31980]&#x200A;"/>
+          <param name="active" value="String.IsEqual(Container.Property(kodyfin.kind),all)"/>
+          <param name="text" value="$VAR[GridAllText]"/>
+          <param name="focus" value="$VAR[GridAllFocus]"/>
+          <param name="click" value="$INFO[Container.Property(kodyfin.gridurl.all)]"/>
+          <param name="click_if" value="!String.IsEqual(Container.Property(kodyfin.kind),all)"/>
+          <param name="visible" value="String.IsEqual(Container.Property(kodyfin.mixed),1)"/>
+        </include>
         <include content="GridToggle">
           <param name="id" value="8301"/>
           <param name="label" value="$LOCALIZE[31214]"/>
@@ -108,7 +124,7 @@
           <param name="focus" value="$VAR[GridMoviesFocus]"/>
           <param name="click" value="$INFO[Container.Property(kodyfin.gridurl.movies)]"/>
           <param name="click_if" value="!String.IsEqual(Container.Property(kodyfin.kind),movies)"/>
-          <param name="visible" value="!String.IsEmpty(Container.Property(kodyfin.genrepage)) + String.IsEqual(Container.Property(kodyfin.hasmovies),1) + String.IsEqual(Container.Property(kodyfin.hasshows),1)"/>
+          <param name="visible" value="$EXP[GridKindPills]"/>
         </include>
         <include content="GridToggle">
           <param name="id" value="8302"/>
@@ -119,7 +135,7 @@
           <param name="focus" value="$VAR[GridShowsFocus]"/>
           <param name="click" value="$INFO[Container.Property(kodyfin.gridurl.shows)]"/>
           <param name="click_if" value="!String.IsEqual(Container.Property(kodyfin.kind),shows)"/>
-          <param name="visible" value="!String.IsEmpty(Container.Property(kodyfin.genrepage)) + String.IsEqual(Container.Property(kodyfin.hasmovies),1) + String.IsEqual(Container.Property(kodyfin.hasshows),1)"/>
+          <param name="visible" value="$EXP[GridKindPills]"/>
         </include>
         <!-- Ordenar: the sort in use; OK opens its panel at that row -->
         <control type="button" id="8310">
