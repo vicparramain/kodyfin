@@ -80,7 +80,7 @@ def youtuberow(tmp_path, monkeypatch):
 
         def getLocalizedString(self, string_id):
             return {30007: "{minutes} min", 30008: "{hours} h {minutes} min", 30231: "{hours} h",
-                    31004: "OK lo abre en YouTube."}.get(string_id, "")
+                    31025: "OK lo abre en YouTube."}.get(string_id, "")
 
     def module(name, **attributes):
         made = types.ModuleType(name)

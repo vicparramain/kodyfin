@@ -16,7 +16,7 @@ from resources.lib.fastpage import Item
 
 PLUGIN = "plugin.video.kodyfin"
 BASE = "plugin://{}/".format(PLUGIN)
-OPENS = 31004  # "OK opens it in YouTube."
+OPENS = 31025  # "OK opens it in YouTube."
 YOUTUBE = "YouTube"
 
 

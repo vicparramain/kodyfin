@@ -296,6 +296,13 @@ ICONS = {
              ("line", [(17, 7.5), (21, 7.5)]), ("line", [(17, 16.5), (21, 16.5)])],
     # Series: Lucide's tv, a screen with its aerial
     "tv": [("rect", 2, 7, 20, 15, 2), ("line", [(17, 2), (12, 7), (7, 2)])],
+    # Anime: a torii in Lucide's lines (Lucide has none): the top beam turned up at its ends, the tie
+    # beam, the two posts and the strut between the beams
+    "torii": [("line", [(2.5, 4), (5, 5.5), (19, 5.5), (21.5, 4)]), ("line", [(4.5, 9.5), (19.5, 9.5)]),
+              ("line", [(7, 5.5), (7, 21)]), ("line", [(17, 5.5), (17, 21)]), ("line", [(12, 5.5), (12, 9.5)])],
+    # Documentales: Lucide's globe, its meridians two arcs of r 14.5 through the poles
+    "globe": [("circle", 12, 12, 10), ("arc", 22.5, 12, 14.5, 136.4, 223.6), ("arc", 1.5, 12, 14.5, 316.4, 403.6),
+              ("line", [(2, 12), (22, 12)])],
 }
 STAR = [(12, 3.2), (14.6, 8.7), (20.6, 9.4), (16.1, 13.5), (17.3, 19.4), (12, 16.5), (6.7, 19.4), (7.9, 13.5),
         (3.4, 9.4), (9.4, 8.7)]
@@ -582,8 +589,8 @@ def build_textures():
 # units, drawn white for the skin to tint by state (quiet at rest, text on the place on show, ink on
 # the focus's white pill), so the modes and Claro need no copies
 RAIL_ICON, RAIL_STROKE = 32, 1.8
-RAIL_PLACES = {"search": "search", "home": "home", "movies": "film", "shows": "tv", "mylist": "heart",
-               "games": "gamepad", "settings": "settings"}  # place -> icon
+RAIL_PLACES = {"search": "search", "home": "home", "movies": "film", "shows": "tv", "anime": "torii",
+               "docs": "globe", "mylist": "heart", "games": "gamepad", "settings": "settings"}  # place -> icon
 
 
 # The rail open (its names, as Netflix's menu): the page's ground over the content, white here and tinted
@@ -3782,8 +3789,12 @@ def build_games_xml():
                                       "String.IsEqual({item}.Property(shape)," + shape + ") + !String.IsEmpty({item}.Art(box))"))
     lines.append('''
   <expression name="GamesOn">String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[PageCurrent]</expression>
-  <expression name="GamesHasContinue">!String.IsEmpty(Container.Property(kodyfin.ncontinue))</expression>
-  <expression name="GamesHasFavourites">!String.IsEmpty(Container.Property(kodyfin.nfavourites))</expression>
+  <!-- A row the page lists, unless a deletion left it with nothing on this version of the page (the plugin's
+       kodyfin.games.fold.<row>, its version: a page listed anew goes by its own properties again) -->
+  <expression name="GamesHasContinue">!String.IsEmpty(Container.Property(kodyfin.ncontinue)) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.c),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesHasFavourites">!String.IsEmpty(Container.Property(kodyfin.nfavourites)) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.f),Container.Property(kodyfin.v))</expression>
+  <!-- A deletion on this version of the page: the rows' counts are their own items' -->
+  <expression name="GamesDeleted">String.IsEqual(Window(Home).Property(kodyfin.games.dv),Container.Property(kodyfin.v))</expression>
   <expression name="GamesListed">Integer.IsGreater(Container(58).NumItems,0)</expression>
 
   <!-- The rows' paths: the page's version in them (kodyfin.rowbase), anew only when what they show changed.
@@ -3794,20 +3805,31 @@ def build_games_xml():
     <value condition="!String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$INFO[Window(videos).Property(kodyfin.gamesbase)]</value>
   </variable>
   <variable name="GamesContinuePath">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[GamesHasContinue]">$VAR[GamesRowBase]&amp;row=continue</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=continue</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Container.Property(kodyfin.ncontinue))">$VAR[GamesRowBase]&amp;row=continue&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.c)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=continue&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.c)]</value>
   </variable>
   <variable name="GamesFavouritesPath">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[GamesHasFavourites]">$VAR[GamesRowBase]&amp;row=favourites</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=favourites</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Container.Property(kodyfin.nfavourites))">$VAR[GamesRowBase]&amp;row=favourites&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.f)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=favourites&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.f)]</value>
   </variable>
 ''')
+    lines.append('''  <variable name="GamesFavouritesCount">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container({id}).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.nfavourites)]</value>
+  </variable>
+'''.format(id=GAMES_FAVOURITES))
     for slot in range(GAMES_SLOTS):
         lines.append('''  <variable name="GamesSlot{k}Path">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),{k})">$VAR[GamesRowBase]&amp;row=system&amp;n={k}</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n={k}</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),{k})">$VAR[GamesRowBase]&amp;row=system&amp;n={k}&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s{k})]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n={k}&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s{k})]</value>
   </variable>
-'''.format(k=slot))
+  <expression name="GamesSlot{k}Gone">Integer.IsGreater(Container.Property(kodyfin.rows),{k}) + String.IsEqual(Window(Home).Property(kodyfin.games.fold.s{k}),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesSlot{k}On">Integer.IsGreater(Container.Property(kodyfin.rows),{k}) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.s{k}),Container.Property(kodyfin.v))</expression>
+  <variable name="GamesSlot{k}Count">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container({id}).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.r{k}.count)]</value>
+  </variable>
+'''.format(k=slot, id=GAMES_FIRST_SLOT + slot))
 
     # The hero's pictures, in a layer of their own before the page's group, as Mi lista's (MyListPictures)
     lines.append('''
@@ -3854,13 +3876,13 @@ def build_games_xml():
                     p=GAMES_WIDE_PITCH, row=GAMES_ROW, first=GAMES_FIRST_SLOT, np=GAMES_NOT_PILLS))
     for k in range(1, GAMES_SLOTS):
         rise.append('<animation effect="slide" end="0,-{p}" time="240" tween="cubic" easing="inout" condition="'
-                    'Integer.IsGreaterOrEqual({row},{id}) + {np}">Conditional</animation>'.format(
-                        p=GAMES_BOX_PITCH, row=GAMES_ROW, id=GAMES_FIRST_SLOT + k, np=GAMES_NOT_PILLS))
+                    'Integer.IsGreaterOrEqual({row},{id}) + $EXP[GamesSlot{before}On] + {np}">Conditional</animation>'.format(
+                        p=GAMES_BOX_PITCH, row=GAMES_ROW, id=GAMES_FIRST_SLOT + k, before=k - 1, np=GAMES_NOT_PILLS))
     rows = []
     # Seguir jugando
     top = GAMES_FIRST_TOP
     rows.append('''      <control type="group">
-        <animation effect="fade" start="100" end="0" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesHasContinue]">Conditional</animation>
         <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual({row},{fav}) + {np}"/></include>
         <include content="ListRowTitle">
           <param name="top" value="{t}"/>
@@ -3872,13 +3894,13 @@ def build_games_xml():
            lst=games_row_list(GAMES_CONTINUE, GAMES_PILLS, GAMES_FAVOURITES, top + GAMES_ROW_LIST_GAP, True, "GamesContinuePath")))
     top += GAMES_WIDE_PITCH
     rows.append('''      <control type="group">
-        <animation effect="slide" end="0,-{p}" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
-        <animation effect="fade" start="100" end="0" time="0" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
+        <animation effect="slide" end="0,-{p}" time="240" tween="cubic" easing="inout" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
         <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual({row},{first}) + {np}"/></include>
         <include content="ListRowTitle">
           <param name="top" value="{t}"/>
           <param name="label" value="$INFO[Container.Property(kodyfin.favourites)]"/>
-          <param name="count" value="$INFO[Container.Property(kodyfin.nfavourites)]"/>
+          <param name="count" value="$VAR[GamesFavouritesCount]"/>
         </include>
 {lst}      </control>
 '''.format(p=GAMES_WIDE_PITCH, row=GAMES_ROW, first=GAMES_FIRST_SLOT, np=GAMES_NOT_PILLS, t=top,
@@ -3892,19 +3914,23 @@ def build_games_xml():
         down = list_id + 1 if k < GAMES_SLOTS - 1 else "noop"
         slot_top = top + k * GAMES_BOX_PITCH
         slots.append('''        <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),{k})">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesSlot{k}On]">Conditional</animation>
+{gone}
           <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual({row},{nxt}) + {np}"/></include>
           <include content="ListRowTitle">
             <param name="top" value="{t}"/>
             <param name="label" value="$INFO[Container.Property(kodyfin.r{k}.title)]"/>
-            <param name="count" value="$INFO[Container.Property(kodyfin.r{k}.count)]"/>
+            <param name="count" value="$VAR[GamesSlot{k}Count]"/>
           </include>
 {lst}        </control>
 '''.format(k=k, row=GAMES_ROW, nxt=list_id + 1, np=GAMES_NOT_PILLS, t=slot_top,
+           gone="".join('          <animation effect="slide" end="0,-{p}" time="240" tween="cubic" easing="inout" '
+                        'condition="$EXP[GamesSlot{j}Gone]">Conditional</animation>\n'.format(p=GAMES_BOX_PITCH, j=j)
+                        for j in range(k)),
            lst=games_row_list(list_id, up, down, slot_top + GAMES_ROW_LIST_GAP, False, "GamesSlot{}Path".format(k))))
     rows.append('''      <control type="group">
-        <animation effect="slide" end="0,-{p}" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
-        <animation effect="slide" end="0,-{p}" time="0" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
+        <animation effect="slide" end="0,-{p}" time="240" tween="cubic" easing="inout" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <animation effect="slide" end="0,-{p}" time="240" tween="cubic" easing="inout" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
 {slots}      </control>
 '''.format(p=GAMES_WIDE_PITCH, slots="".join(slots)))
 

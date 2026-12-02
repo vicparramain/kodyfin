@@ -152,6 +152,14 @@ Daijishō-style launch templates (a package, an activity, the action, the data a
 
 Board 145's pane, with what works on Kodi 21 and 22: **Mando** (*Conectar un mando*, the pad's name or *Ningún mando conectado*, opening *Mando*; *Configurar botones*, Kodi's window), **Al jugar** (*Guardar al salir*, Kodi's `gamesgeneral.enableautosave`; *Rebobinar*, `gamesgeneral.enablerewind`, set to 20 s as it turns on, its help saying it takes memory and may close Kodyfin; *Nintendo 64*, OK explains the fast and the safe mode), **Tus juegos** (*Enviar juegos desde el ordenador*; *Espacio ocupado*, Juegos' folder and Kodi's saves, measured in a thread). Kodi keeps a game's picture settings (its filter and its shape) only inside a game, in its own dialogs, which Kodyfin's pause menu does not open yet: none here. Board 145's folders and per-system cores are left for later.
 
+## Deleting a game (built 2 December 2026)
+
+The user: *"los juegos ocupan espacio, me gustaría una forma de eliminar a los que ya no juego"*. A game's item menu (a long OK) has *Eliminar de la tele*, and Ajustes › Juegos › *Espacio ocupado* lists the games biggest first (size, system, when last played), each deleted the same way. Our confirm dialog says the game, its size and *Se borrará de la tele*, focuses *Cancelar*, and, when the game has saves, says they are kept (adding it again goes on where it was left) and offers *Eliminar también las partidas*.
+
+- **What goes** (`kodyfin.gamedelete`): every version of the game; a cue sheet with the tracks it names and an image of its name; an .m3u with its discs and their tracks; a ScummVM or Quake game's folder when no other game lives in it; any other file alone (an engine's folder of two games keeps the other). A version's folder left empty goes, a system's never. Its pictures (`gamecovers.forget`) and its index entry go too; the service makes the index again.
+- **Safety:** only paths inside Juegos' systems' folders, links followed (a sheet naming `../..` is ignored), never `.kodyfin`; never while the game plays (or a game Kodi does not name); copies waiting where the intake looks (Juegos' top level and Download, the same name and size) are deleted with it, so the intake never brings it back, while a game sent again is sorted as any other. The free games tvnight installs can be deleted: `tvnight.py games apply` adds them again.
+- **Juegos in place:** only the rows that held the game list again (Home's `kodyfin.games.d.<row>` in their paths), a row left with nothing folds away and the rows under it rise over 240 ms (`kodyfin.games.fold.<row>`, for that version of the page), the counts are the rows' own items, and the focus stays on the neighbouring game (a folded row's goes to the next row). The page's rows keep their systems through `games-rows.json`, which each listing of the page writes. A toast says *«X» eliminado · N MB liberados*.
+
 ## Nintendo 64 on the Streamer
 
 The user's partner wants Nintendo 64 most.

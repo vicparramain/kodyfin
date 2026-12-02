@@ -52,10 +52,14 @@ ROUTES = {
     ("row", "seasons"): ("id",),
     ("row", "episodes"): ("series", "season"),
     ("row", "person"): ("key", "part", "filter"),
+    # Mi lista's rows, by the version of the page they list (v): a new version is a new entry, made ahead
+    # as the focus rests on Mi lista's rail icon (kodyfin.prefetch)
+    ("row", "mylist"): ("kind", "v"),
 }
 # Listings that show the household's marks, whose entries ROWS ends; the others end only by EPOCH or
 # by forget (a page of a title)
-MARKED = {("page", "mylist"), ("page", "library"), ("page", "genre"), ("row", "similar"), ("row", "saga"),
+MARKED = {("page", "mylist"), ("row", "mylist"), ("page", "library"), ("page", "genre"), ("row", "similar"),
+          ("row", "saga"),
           ("row", "seasons"), ("row", "episodes"), ("row", "person")}
 # Pages made again in the background once they are FRESH no more; the others are made again when old
 REFRESHED = {("page", "item"), ("page", "person"), ("page", "mylist")}
@@ -71,6 +75,8 @@ def route(params):
             found = (kind, name)
             if found not in ROUTES or (found == ("row", "saga") and not params.get("id")):
                 return None  # ?row=saga without an id is Inicio's Termina la saga
+            if found == ("row", "mylist") and (params.get("kind") not in ("movies", "shows") or not params.get("v")):
+                return None  # its empty page's Top 10 follows the watched stamp, not a version
             return found
     return None
 
@@ -132,10 +138,17 @@ MAKING = "making-"  # its marker's name before the page's id: a prefetch is maki
 MAKING_FOR = 6.0
 
 
+MYLIST = "mylist"  # Mi lista's marker name, beside the item pages' ids
+
+
+def _is_marker(name):
+    return name == MYLIST or _is_id(name) or (name.startswith("place-") and name[6:].isalpha() and len(name) < 32)
+
+
 def making(folder, item_id):
     """A prefetch starts making this page: an opening meanwhile waits for it (made_by_now) rather than
     asking the server the same again."""
-    if not _is_id(item_id):
+    if not _is_marker(item_id):
         return
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, MAKING + item_id), "w", encoding="utf-8") as stored:
@@ -152,7 +165,7 @@ def made(folder, item_id):
 
 def being_made(folder, item_id, now=None):
     """Seconds a prefetch has been making this page, or None when none is (or its marker is too old)."""
-    if not _is_id(item_id):
+    if not _is_marker(item_id):
         return None
     try:
         since = os.stat(os.path.join(folder, MAKING + item_id)).st_mtime
