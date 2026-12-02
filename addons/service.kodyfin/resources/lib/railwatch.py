@@ -35,10 +35,17 @@ class RailWatch:
         self.lock = threading.Lock()
         self.timer = None
 
+    on_focus = None  # service.py's: an icon that takes the focus (the prefetcher makes Mi lista ahead)
+
     def on_notification(self, sender, method, data):
         place = rail.place_of(sender, method)
         if place is None:
             return
+        if self.on_focus:
+            try:
+                self.on_focus(place)
+            except Exception as error:  # a bug there must not keep the place from opening
+                log("on focus: {!r}".format(error), xbmc.LOGWARNING)
         window = xbmc.getInfoLabel(WINDOW)
         with self.lock:
             turn = self.rest.focused(place, window, time.monotonic())

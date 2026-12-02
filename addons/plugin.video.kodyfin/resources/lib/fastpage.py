@@ -241,15 +241,6 @@ LISTED = []  # holds True once serve has handed its listing to Kodi
 WAIT_STEP = 0.03  # s between two looks at a page a prefetch is making
 
 
-def mark_prefetch(query):
-    """A prefetch's page marked as being made (pagecache.making) as its call starts, before the router's
-    imports: the router's prefetch_page ends the mark."""
-    try:
-        pagecache.making(folder(), pagecache.parse(query).get("id", ""))
-    except OSError:
-        pass
-
-
 def made_meanwhile(kept, name, found, item_id):
     """(entry, verdict) of a page a prefetch is making now (kodyfin.prefetch: the focus rested on its card
     before OK), waited for, as its requests are on their way already; (None, None) when none is under way
@@ -292,8 +283,13 @@ def serve(argv):
     state = None
     if value is not None and tuple(value.get("route") or ()) == found:
         state = pagecache.verdict(value, stamp(), pagecache.epochs(kept))
-    if state is None and found == ("page", "item"):
-        value, state = made_meanwhile(kept, name, found, params.get("id", ""))
+    if state is None and found in (("page", "item"), ("page", "mylist")):
+        value, state = made_meanwhile(kept, name, found, params.get("id", "") if found == ("page", "item")
+                                      else pagecache.MYLIST)
+    elif state is None and found == ("page", "library") and params.get("kind") and not params.get("id"):
+        # The rail's grid being made ahead (kodyfin.prefetch.PLACE_PAGES): wait for it, then make it with
+        # what it kept, rather than both working out every title at once
+        made_meanwhile(kept, name, found, "place-" + params["kind"])
     if state is None:
         ahead(params)
         return False
