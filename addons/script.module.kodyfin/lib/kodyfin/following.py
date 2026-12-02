@@ -217,6 +217,21 @@ class Texts(object):
     more = "New episodes of {first} and {count} more shows"
 
 
+def day_words(day, today, texts):
+    """A day as the UI says it from today on: "hoy", "mañana", "el viernes 5" within the week, else
+    "el 12 de diciembre" (and the year when it differs). Próximamente and Plan de maratón."""
+    days = (day - today).days
+    if days == 0:
+        return texts.today
+    if days == 1:
+        return texts.tomorrow
+    if 0 < days < 7:
+        return texts.weekday.format(weekday=texts.weekdays.split()[day.weekday()], day=day.day)
+    if day.year == today.year:
+        return texts.date.format(month=texts.months.split()[day.month - 1], day=day.day)
+    return texts.date_year.format(month=texts.months.split()[day.month - 1], day=day.day, year=day.year)
+
+
 def upcoming(entry, today, texts):
     """(line, reference) for a followed series whose next episode TMDb knows ("Nuevo episodio el
     viernes 5", "T2 · E7"), or ("", ""). today: the local date; an air date already passed says
@@ -229,19 +244,9 @@ def upcoming(entry, today, texts):
     if not moment:
         return "", ""
     day = moment.date()
-    days = (day - today).days
-    if days < 0:
+    if day < today:
         return "", ""
-    if days == 0:
-        when = texts.today
-    elif days == 1:
-        when = texts.tomorrow
-    elif days < 7:
-        when = texts.weekday.format(weekday=texts.weekdays.split()[day.weekday()], day=day.day)
-    elif day.year == today.year:
-        when = texts.date.format(month=texts.months.split()[day.month - 1], day=day.day)
-    else:
-        when = texts.date_year.format(month=texts.months.split()[day.month - 1], day=day.day, year=day.year)
+    when = day_words(day, today, texts)
     season, episode = nxt[1], nxt[2]
     premiere = episode == 1 and isinstance(season, int) and season > 1
     line = (texts.season if premiere else texts.episode).format(when=when)
