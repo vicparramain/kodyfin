@@ -337,10 +337,10 @@ class Fetcher(object):
     rows (the service's pause before each step: True stops). Writes the pictures and their listings
     under Juegos' own folder; the caller keeps covers.json."""
 
-    def __init__(self, root, get, pause=lambda: False, now=time.time, log=lambda message: None):
+    def __init__(self, root, get, pause=lambda: False, now=time.time, log=lambda message: None, tops=None):
         self.root, self.get, self.pause, self.now, self.log = root, get, pause, now, log
         self.listings = {}
-        self.tops = {}  # a repository's top tree, asked once a pass
+        self.tops = {} if tops is None else tops  # each repository's top tree: asked once (the service keeps it)
 
     def _ask(self, url):
         if self.pause():

@@ -1643,7 +1643,7 @@ msgid "Rewind"
 msgstr ""
 
 msgctxt "#31904"
-msgid "Go back a few seconds while you play. It takes a lot of memory: it may close Kodyfin on this TV"
+msgid "Go back a few seconds. It takes a lot of memory: it may close Kodyfin"
 msgstr ""
 
 msgctxt "#31905"
