@@ -261,11 +261,13 @@ def test_marks_follow_a_game_its_fingerprint_named():
     assert not games.carry_marks(index, played)
 
 
-def test_every_listed_cartridge_system_has_its_dats():
-    for entry in games.SYSTEMS:
-        if entry.status == games.PLAYS and all(ext not in (".zip", ".bin", ".cue") for ext in entry.extensions) \
-                and entry.key in ("nes", "snes", "n64", "gb", "gbc", "gba", "md", "sms", "gg", "pce", "ps1"):
-            assert entry.key in gamedats.DATS, entry.key
-    for dats in gamedats.DATS.values():
-        for folder, _ in dats:
+def test_each_dat_is_one_of_its_systems_picture_repositories():
+    """A dat's name is its thumbnails' repository's, which the pictures look in first."""
+    from kodyfin import gamecovers
+    for system, dats in gamedats.DATS.items():
+        assert games.BY_KEY[system].status in (games.PLAYS, games.BIOS), system
+        for folder, name in dats:
             assert folder in (gamedats.NO_INTRO, gamedats.REDUMP)
+            assert name in gamecovers.REPOS[system], (system, name)
+    for system in ("nes", "snes", "n64", "gb", "gbc", "gba", "md", "sms", "gg", "pce", "ps1"):
+        assert system in gamedats.DATS
