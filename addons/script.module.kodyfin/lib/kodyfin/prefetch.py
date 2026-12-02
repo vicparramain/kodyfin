@@ -58,8 +58,21 @@ def page_queries(item_id, kind, season=None):
             "row=saga&id={}".format(item_id), "row=similar&id={}".format(item_id)]
 
 
-def plugin_path(item_id, kind):
-    return "plugin://plugin.video.kodyfin/?action=prefetch&id={}&kind={}".format(item_id, kind)
+def plugin_path(item_id, kind, control="", listed=""):
+    """The plugin's call that makes the page: the card's id and kind, and where it was focused (the control
+    with the focus and the list whose item it is), so the call stops once the user has moved on."""
+    return "plugin://plugin.video.kodyfin/?action=prefetch&id={}&kind={}&control={}&list={}".format(
+        item_id, kind, control, listed)
+
+
+def still_wanted(item_id, control, listed, focused, focused_item, folder_path):
+    """Whether a prefetch goes on with its next step: its page is opening or on show (the window's path
+    names it: an OK came), or the focus is still on its card. Else the user moved on (to the rail, another
+    row, another place), and the prefetch would only compete with what they opened instead (Mi lista on the
+    TV: its interpreter took 348 ms, against 94, while a card's prefetch ran)."""
+    if item_id and item_id in folder_path:
+        return True
+    return bool(control) and focused == control and focused_item == item_id
 
 
 class Rest:

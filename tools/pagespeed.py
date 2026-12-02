@@ -452,7 +452,10 @@ def frame_marks(frames, times, pressed, ground):
     marks = {}
     gone = next((index for index in range(start, len(times)) if distance_ground[index] < GROUND_TOLERANCE
                  and distance_final[index] > GROUND_TOLERANCE), None)
-    base = gone if gone is not None else start
+    # No frame at the ground (the rail's panel or the busy dots stay up): the transition's darkest frame,
+    # not the key's, or a page leaving towards the ground would count as the next one arriving (a dark
+    # place such as Mi lista "appeared" as Inicio faded out)
+    base = gone if gone is not None else min(range(start, len(times)), key=lambda index: distance_ground[index])
     span = distance_final[base]
     if span < 2.0:  # nothing changed on screen
         return marks
