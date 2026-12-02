@@ -1786,3 +1786,24 @@ msgstr ""
 msgctxt "#31050"
 msgid "Coming soon"
 msgstr ""
+
+# ¿Quién es este? and Buscar una escena: the paused player's top row and its panels (XrayIncludes.xml)
+msgctxt "#31550"
+msgid "Who's this?"
+msgstr ""
+
+msgctxt "#31551"
+msgid "Find a scene"
+msgstr ""
+
+msgctxt "#31552"
+msgid "Finding who's around…"
+msgstr ""
+
+msgctxt "#31553"
+msgid "Searching the subtitles…"
+msgstr ""
+
+msgctxt "#31554"
+msgid "Say a line or describe the scene"
+msgstr ""

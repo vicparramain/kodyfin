@@ -77,7 +77,7 @@ ALLOWED = {
 POLLS = {
     (PLUGIN + "searchwindow.py", "SearchWindow.tick"),  # fifty times a second while Buscar lives
     (PLUGIN + "searchwindow.py", "SearchWindow.ai_tick"),
-    (PLUGIN + "searchwindow.py", "confirm_heard"),  # ten times a second while the voice keyboard is up
+    (PLUGIN + "voicekeys.py", "confirm_heard"),  # ten times a second while the voice keyboard is up
     (PLUGIN + "quevemos.py", "QueVemosWindow.tick"),  # fifty times a second while ¿Qué vemos? lives
     (PLUGIN + "settingswindow.py", "SettingsWindow.still_whole"),
     (PLUGIN + "settingswindow.py", "wait_for_skin"),

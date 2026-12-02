@@ -1646,3 +1646,8 @@ msgstr ""
 msgctxt "#31130"
 msgid "New today: {first} and {count} more"
 msgstr ""
+
+# Buscar una escena: the keyboard's heading (resources/lib/scenequery.py)
+msgctxt "#31230"
+msgid "Find a scene"
+msgstr ""

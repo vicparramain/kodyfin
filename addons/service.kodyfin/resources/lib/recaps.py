@@ -23,6 +23,8 @@
 - Ahead (prepare(), from the daily thread while Kodi is idle): recaps for Seguir viendo's first
   titles last played 6 hours ago or more, paced by kodyfin.recap.Pace (a few extractions and about
   twenty requests a day at most, ten seconds apart).
+- ¿Quién es este? and Buscar una escena (xrayscenes.py, which service.py hangs on lookups) read this
+  what plays and its dialogue on a press; look_up publishes whether their pills show.
 
 Logs name counts, tokens and times, never a title or a word of the text.
 """
@@ -38,7 +40,7 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
-from kodyfin import ai, jellyfin, logo, playing, present, recap, subtitletext, tracks
+from kodyfin import ai, jellyfin, logo, playing, present, recap, subtitletext, tracks, xray
 from resources.lib.nolock import HOME, holds  # Window(Home) and conditions without the GUI lock
 
 PLUGIN = "plugin.video.kodyfin"
@@ -55,7 +57,7 @@ OFFER_FOR = 10  # seconds of playback the offer stays
 OFFER_WITHIN = 120.0  # seconds of playback in which it may still come, once nothing else shows
 PREPARE = 8  # Seguir viendo's first titles prepared ahead...
 PREPARE_AFTER = 6 * 3600  # ...once last played this long ago (seconds)
-GEMINI_TIMEOUT = {"recap": 25, "missed": 10}
+GEMINI_TIMEOUT = {"recap": 25, "missed": 10, "xray": 15, "scene": 20}
 
 # Nothing else on screen over the video: what the offer waits for
 FREE = ("Window.IsActive(fullscreenvideo) + !Window.IsActive(videoosd) + !System.HasActiveModalDialog"
@@ -185,6 +187,7 @@ class Playing(object):
         self.seen_from = None  # Kodi's position when the resumed playback was first seen running
         self.offer = None  # the recap to offer, until it is offered
         self.offered = False
+        self.cast = None  # its cast with its series', for ¿Quién es este? (xrayscenes.py), once pressed
 
 
 class Recaps(object):
@@ -195,6 +198,7 @@ class Recaps(object):
         self.client = client
         self.playing = None
         self.answers = {}  # ¿Qué me he perdido?'s last answer, by item and position (15 s)
+        self.lookups = None  # ¿Quién es este? and Buscar una escena on what plays here (xrayscenes.py, service.py's)
 
     # ----- what plays ----------------------------------------------------------------------
 
@@ -255,6 +259,12 @@ class Recaps(object):
         playing.item = item
         if self.playing is playing:
             publish("kodyfin.missed.", {"on": "1" if playing.has_text else ""})
+            # The paused player's top row: Buscar una escena with any text track, ¿Quién es este? with a
+            # key and a cast whose characters can be found (xrayscenes.py)
+            dialogue = recap.has_text(item, playing.source_id)
+            publish("kodyfin.scene.", {"on": "1" if dialogue else ""})
+            findable = xray.cast(item.get("People")) or item.get("Type") == "Episode"  # or its series' cast
+            publish("kodyfin.xray.", {"on": "1" if playing.has_text and findable else ""})
 
     def fetch(self, playing):
         """The dialogue of what plays, fetched and kept in a thread of its own."""
@@ -297,6 +307,10 @@ class Recaps(object):
         self.playing = None
         publish("kodyfin.missed.", dict.fromkeys(("on",) + MISSED, ""))
         publish("kodyfin.offer.", dict.fromkeys(OFFER, ""))
+        publish("kodyfin.xray.", {"on": ""})
+        publish("kodyfin.scene.", {"on": ""})
+        if self.lookups:
+            self.lookups.clear()
 
     # ----- the skin's presses ---------------------------------------------------------------
 
@@ -308,6 +322,8 @@ class Recaps(object):
             self.missed()
         elif name == "recap":
             self.recap_asked()
+        elif self.lookups:
+            self.lookups.on_notification(name)
 
     def missed(self):
         playing = self.playing
@@ -325,10 +341,13 @@ class Recaps(object):
     def missed_message(self, text):
         publish("kodyfin.missed.", {"text": "", "lines": "", "message": text, "state": "message"})
 
-    def dialogue_now(self, playing):
+    def dialogue_now(self, playing, busy=None, message=None):
         """The cues of what plays for a press: kept, or the fetch under way waited for (WAIT seconds,
         the busy line saying the first time takes longer after SLOW), or fetched now. None, with
-        the panel's message said, when there are none."""
+        the panel's message said, when there are none. busy(text) and message(text): the panel's busy
+        line and its message (¿Qué me he perdido?'s by default; xrayscenes.py's for theirs)."""
+        busy = busy or (lambda text: HOME.setProperty("kodyfin.missed.message", text))
+        message = message or self.missed_message
         def kept():
             found, _ = recap.subtitles_for(None, store(), playing.item, playing.source_id, reading_order(), fetch=False)
             return found
@@ -338,13 +357,13 @@ class Recaps(object):
         if not playing.fetching:
             self.fetch(playing)
         if not playing.ready.wait(SLOW):
-            HOME.setProperty("kodyfin.missed.message", string(FIRST_TIME))
+            busy(string(FIRST_TIME))
             if not playing.ready.wait(WAIT - SLOW):
-                self.missed_message(string(STILL_READING))
+                message(string(STILL_READING))
                 return None
         found = kept()
         if not found:
-            self.missed_message(string(NO_TEXT))
+            message(string(NO_TEXT))
             return None
         return found.cues
 
