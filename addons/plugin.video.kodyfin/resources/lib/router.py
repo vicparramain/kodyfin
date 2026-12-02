@@ -3474,12 +3474,24 @@ def prefetch_page(params):
         good = value is not None and pagecache.verdict(value, now_stamp, pagecache.epochs(kept)) is not None
         return inner, value, good
 
+    control, listed_in = params.get("control", ""), params.get("list", "")
+
+    def wanted():
+        """Its page opening, or the focus still on its card (infolabels: no GUI lock)"""
+        return prefetch.still_wanted(item_id, control, listed_in, xbmc.getInfoLabel("System.CurrentControlId"),
+                                     xbmc.getInfoLabel("Container({}).ListItem.Property(id)".format(listed_in)),
+                                     xbmc.getInfoLabel("Container.FolderPath"))
+
     made, skipped = [], []
     page_query = prefetch.page_queries(item_id, kind)[0]
     pagecache.making(kept, item_id)  # default.py wrote it already; an opening meanwhile waits for it
     try:
         inner, page, good = entry_of(page_query)
         season = (page or {}).get("properties", {}).get("kodyfin.season") if good else None
+        if not good and not wanted():
+            skipped.append("all: the user moved on")
+            good, season = True, None
+            inner = None
         if not good:
             fastpage.ahead(inner)  # the item, and a series' seasons and next episode, at once
             BEGUN, LISTING = time.time(), fastpage.Listing(-1)
@@ -3487,9 +3499,12 @@ def prefetch_page(params):
             if done and keep(inner, [entry.data(address, folder) for address, entry, folder in listed], page_query):
                 made.append("page")
                 season = LISTING.properties.get("kodyfin.season")
-        for query in prefetch.page_queries(item_id, kind, season)[1:]:
+        for query in prefetch.page_queries(item_id, kind, season)[1:] if inner is not None else ():
             if xbmc.getInfoLabel("Container.Property(kodyfin.id)") == item_id:
                 skipped.append("the rest: the page is on show")
+                break
+            if not wanted():
+                skipped.append("the rest: the user moved on")
                 break
             inner, _, good = entry_of(query)
             if good:

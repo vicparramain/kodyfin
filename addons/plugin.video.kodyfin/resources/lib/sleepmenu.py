@@ -9,7 +9,7 @@ import xbmcgui
 
 from kodyfin import sleeptimer
 
-STRINGS = {"title": 31004, "episode": 31005, "film": 31006, "minutes": 31007, "off": 31008}
+STRINGS = {"title": 31020, "episode": 31021, "film": 31022, "minutes": 31023, "off": 31024}
 
 
 def options(string, episode):
