@@ -856,6 +856,7 @@ LIBRARIES_LIST, LIBRARY_BASE, LIBRARY_ROWS = 5900, 6000, 16
 # takes the focus: OK opens the pick's page, Left and Right move the list (Control.Move wraps around),
 # so no request and no plugin call. Ajustes' switch for it is the old row's (kodyfin.hiderow.pick).
 PICK_LIST, PICK_CARD = 5050, 5052
+QUEVEMOS_ENTRY = 5056  # ¿Qué vemos? over the carousel (Home.xml): Up from Ver ficha, and from the apps without it
 # Elegidas para ti (mockup 100): the titles Gemini chose today, each with its reason under it. Its
 # path, and the carousel's, carry Window(Home)'s kodyfin.ai, which the service changes with the answer.
 CHOSEN_LIST = 5350
@@ -1234,7 +1235,7 @@ def inicio(lines):
                  '<onfocus>SetProperty(lastrow,{})</onfocus>'.format(PICK_LIST),
                  '<onfocus>SetProperty(kodyfin.home.row,0)</onfocus>',
                  '<onfocus>ClearProperty(kodyfin.carwant,home)</onfocus>',
-                 '<onup>noop</onup>',
+                 '<onup>{}</onup>'.format(QUEVEMOS_ENTRY),
                  '<ondown>{}</ondown>'.format(ids[0])):
         lines.append('      ' + line)
     for side, step in (("left", -1), ("right", 1)):
@@ -2434,6 +2435,7 @@ CALENDAR = [("rect", 3.5, 5, 17, 15.5, 2.5), ("line", [(3.5, 10), (20.5, 10)]), 
 
 # ----- the AI's picks (mockups 100 to 104) ---------------------------------------------------
 
+QUEVEMOS_CARD = (528, 297)  # ¿Qué vemos?'s card
 # The sparkle, a four-pointed star, filled: the boards' path in 24 units
 SPARK = "M12 2.5c.7 4.9 3.1 7.3 8 8-4.9.7-7.3 3.1-8 8-.7-4.9-3.1-7.3-8-8 4.9-.7 7.3-3.1 8-8z"
 
@@ -2443,6 +2445,9 @@ def build_ai():
     reason), 24 (Preguntar and Pregúntale a la IA) and 28 (Buscar's key), tinted by colordiffuse."""
     star = [point for line in svg_polylines(SPARK) for point in line]
     save(icon(28, [], fills=[star]), "icons/spark.png")
+    # ¿Qué vemos?'s cards (script-kodyfin-quevemos.xml, AiIncludes.xml's QueVemosCard): the picture's mask and,
+    # tinted, the plates while Gemini is asked; its radius is shapes/ring-r16.png's, as Aplicaciones' tiles
+    save(white(rounded_mask(*QUEVEMOS_CARD, APP_RADIUS)), "masks/pick.png")
     print("AI icons written to", MEDIA)
 
 
