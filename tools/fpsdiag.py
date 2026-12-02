@@ -1601,7 +1601,8 @@ ROW_AWAKE = r"!Integer\.IsGreater\(Window\(Home\)\.Property\(kodyfin\.home\.row\
 
 def awake_window(below):
     """Rows.xml: every row awake from the one above the focus to `below` under it (the generator's
-    INICIO_AWAKE), in the rows' own <visible> only (the timers' targets read the same comparisons)."""
+    INICIO_AWAKE), in the rows' own <visible> only (the timers' targets read the same comparisons), and
+    there in its first window only, the walk's (the second is the rest's moment, INICIO_AWAKE_RESTING)."""
     def row(match):
         k = int(match.group(1)) - 1
         text = "!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),{})".format(k + 1)
@@ -1613,7 +1614,7 @@ def awake_window(below):
         changed = [0]
 
         def visible(match):
-            inner, count = re.subn(ROW_AWAKE, row, match.group(2))
+            inner, count = re.subn(ROW_AWAKE, row, match.group(2), count=1)
             changed[0] += count
             return match.group(1) + inner + match.group(3)
         text = re.sub(r"(<visible[^>]*>)([^<]*)(</visible>)", visible, text)

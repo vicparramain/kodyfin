@@ -66,6 +66,7 @@ class Inicio:
         self.carousel = None  # the seconds Timers.xml's carousel has counted, None while it stands
         self.now, self.last_key, self.last_slow = 0, 0, None  # ms
         self.bools = {}  # conditions read in this frame
+        self.visible = {}  # the lists worked out so far this frame (Control.IsVisible): awake_rows
 
     # ----- Kodi's conditions and labels -----
 
@@ -121,6 +122,8 @@ class Inicio:
         args = split_args(inside)
         if name == "Window.IsActive":
             return args == ["home"]
+        if name == "Control.IsVisible":
+            return self.visible.get(int(args[0]), False)
         if name == "Skin.HasSetting":
             return args[0] in self.settings
         if name == "Skin.TimerIsRunning":
@@ -539,21 +542,31 @@ def test_nothing_of_the_loading_is_read_every_frame():
 
 
 def awake_rows(inicio):
-    """The rows Kodi works out this frame: each list's own <visible> (allowhiddenfocus, Rows.xml)."""
-    inicio.bools = {}
-    return [list_id for list_id in ORDER if inicio.holds(CONTROLS[list_id].find("visible").text)]
+    """The rows Kodi works out this frame: each list's own <visible> (allowhiddenfocus, Rows.xml), top
+    to bottom, as Kodi works out Home's controls in order (Control.IsVisible reads the rows above)."""
+    inicio.bools, inicio.visible = {}, {}
+    awake = []
+    for list_id in ORDER:
+        inicio.visible[list_id] = inicio.holds(CONTROLS[list_id].find("visible").text)
+        if inicio.visible[list_id]:
+            awake.append(list_id)
+    return awake
 
 
 def test_rows_away_from_the_focus_sleep_and_those_on_screen_never_do():
-    """A row is worked out from the one above the focus to five under it: the focused row, the one
-    fading out above it and the first with items under it (the one that peeks in at the bottom, past
-    up to four folded rows) always; a frame works out a handful of the 31."""
+    """A row is worked out from the one above the focus to two under it, and under an awake folded row:
+    the focused row, the one fading out above it and the first with items under it (the one that peeks
+    in at the bottom) always, however many are folded between, and the second (the one the next Down
+    brings in) when none is folded before the first; a walk works out at most four rows with items of
+    the 31."""
     for list_id in ORDER:
         visible = CONTROLS[list_id].find("visible")
         assert visible is not None and visible.get("allowhiddenfocus") == "true", list_id
     inicio = Inicio()
-    for empties in ((), (3, 4, 5), (9, 10, 11, 12)):
+    for empties in ((), (3,), (3, 4, 5), (9, 10, 11, 12), (2, 4, 6, 8), (5, 6, 8, 9, 10)):
         for place in range(len(ORDER)):
+            if place in empties:
+                continue  # the focus never rests on a row with nothing
             inicio.props["kodyfin.home.row"] = str(place)
             inicio.items = {row(k): 0 if k in empties else 5 for k in range(len(ORDER))}
             awake = awake_rows(inicio)
@@ -562,14 +575,37 @@ def test_rows_away_from_the_focus_sleep_and_those_on_screen_never_do():
                 assert row(place - 1) in awake
             below = [k for k in range(place + 1, len(ORDER)) if k not in empties]
             if below:
-                assert row(below[0]) in awake, (place, empties)
-            assert len(awake) <= 7
+                assert row(below[0]) in awake, (place, empties)  # the one that peeks in at the bottom
+            if len(below) > 1 and below[0] == place + 1:
+                assert row(below[1]) in awake, (place, empties)  # the one the next Down brings in
+            assert len([r for r in awake if inicio.items[r]]) <= 4, (place, empties)
+            assert len(awake) <= 4 + len([k for k in empties if k > place]), (place, empties)
+    inicio.items = {row(k): 5 for k in range(len(ORDER))}
     inicio.props["kodyfin.home.row"] = "0"
-    assert awake_rows(inicio) == ORDER[:6]
+    assert awake_rows(inicio) == ORDER[:3]
+    inicio.props["kodyfin.home.row"] = "6"
+    assert awake_rows(inicio) == ORDER[5:9]
+
+
+def test_rows_further_under_the_focus_wake_a_moment_while_the_keys_rest():
+    """While the keys rest (Timers.xml's inicioahead: kodyfin.home.ahead 1 for three seconds after a
+    second without one), the rows to five under the focus are worked out too, so their pictures are
+    made before a walk reaches them; then they sleep again."""
+    inicio = Inicio(props={"kodyfin.home.row": "6"})
+    inicio.items = {row(k): 5 for k in range(len(ORDER))}
+    assert awake_rows(inicio) == ORDER[5:9]
+    inicio.props["kodyfin.home.ahead"] = "1"
+    assert awake_rows(inicio) == ORDER[5:12]
+    inicio.props["kodyfin.home.ahead"] = "2"
+    assert awake_rows(inicio) == ORDER[5:9]
+    timers = TIMERS_XML
+    assert "<name>inicioahead</name>" in timers and "<name>inicioaheadagain</name>" in timers
+    assert "SetProperty(kodyfin.home.ahead,1,home)" in timers and "ClearProperty(kodyfin.home.ahead,home)" in timers
 
 
 def test_the_preloads_row_is_awake_while_it_is_its_step():
     inicio = Inicio(props={"kodyfin.home.row": "0", "kodyfin.home.next": str(row(20))})
+    inicio.items = {row(k): 5 for k in range(len(ORDER))}
     assert row(20) in awake_rows(inicio)
     inicio.props["kodyfin.home.next"] = "none"
     assert row(20) not in awake_rows(inicio)
