@@ -1669,3 +1669,18 @@ msgstr ""
 msgctxt "#31910"
 msgid "Ignore a stuck button"
 msgstr ""
+
+# Ajustes › Inicio: the libraries the rail's Películas merges, each on or off
+msgctxt "#31977"
+msgid "Libraries in Movies"
+msgstr ""
+
+# Ajustes › Inicio: the libraries the rail's Series merges, each on or off
+msgctxt "#31978"
+msgid "Libraries in Series"
+msgstr ""
+
+# Ajustes › Inicio: under both, a library taken out of them still opens from Bibliotecas
+msgctxt "#31979"
+msgid "Those you take out still open from Libraries"
+msgstr ""
