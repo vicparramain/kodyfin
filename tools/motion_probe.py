@@ -119,7 +119,8 @@ PLAY_ICONS = ("play", "restart", "recap")  # never pressed by okbutton: they pla
 PAGE_ROWS = {"movie": 8000, "series": 8100}
 # PageButtonPlace's slots (Includes.xml): a place's buttons are its id and the slot; round ones 9 and it
 SLOTS = {"play": "1", "restart": "2", "trailer": "3", "versions": "4", "seen": "5", "series": "6", "more": "7",
-         "heart": "8", "rate": "0", "recap": "89"}
+         "heart": "8", "rate": "0", "recap": "89", "plan": "88"}
+ROUND_SLOTS = {"plan": "988"}  # PlanIncludes.xml: 98 is the heart's
 
 
 # ----- the window ---------------------------------------------------------------------------------
@@ -310,7 +311,7 @@ def page_button(icon):
             place = PAGE_ROWS[kind] + 10 * n
             slot = SLOTS[icon]
             if found["Container.Property(kodyfin.round)"] == "true" and n > 1:
-                slot = "9" + slot[-1]
+                slot = ROUND_SLOTS.get(icon, "9" + slot[-1])
             return "{}{}".format(place, slot)
     raise Stop("the page has no {} button".format(icon))
 
