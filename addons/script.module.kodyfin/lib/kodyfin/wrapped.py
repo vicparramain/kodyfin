@@ -47,7 +47,10 @@ COMPLETE = 0.7  # of a runtime the log saw watched: the title counts as watched
 LEAST_MINUTES = 60  # a period with less watched has no summary
 GENRES = 4  # genres on their card
 OTHERS = 8  # titles beyond the series and the film of the month sent with the request, the most watched
-CARDS = ("hours", "counts", "favourites", "genres", "habits", "anime", "closing")
+CARDS = ("hours", "top", "favourites", "mosaic", "genres", "days", "anime", "unfinished", "suggest", "coming",
+         "versus", "saved", "closing")
+TITLES = 30  # titles kept, the most watched first
+MOSAIC, MOSAIC_LEAST = 24, 8  # posters of the mosaic, at most and at least
 TEXT_LIMIT = 90  # characters of a card's line
 # The card's line as the skin draws it (Custom_1137_Wrapped.xml's wrappedline): Inter 30 in 900 px, two lines
 TEXT_BOX = ("inter-regular", 30, 900, 2)
@@ -296,9 +299,14 @@ def summarize(plays, period, day_of=local_day):
     weekday = max(range(7), key=lambda number: (days[number], -number))
     streak = _streak(dates)
     anime = sum(play.minutes for play in plays if play.title["anime"])
+    ranked = sorted(by_title.values(), key=lambda entry: (-entry["minutes"], -entry["last"], entry["title"]["name"]))
     taken = {entry["title"]["key"] for entry in (top_series, top_film) if entry}
-    others = sorted((entry for entry in by_title.values() if entry["title"]["key"] not in taken),
-                    key=lambda entry: (-entry["minutes"], entry["title"]["name"]))[:OTHERS]
+    others = [entry for entry in ranked if entry["title"]["key"] not in taken][:OTHERS]
+    months = {}
+    for play in plays:
+        month = day_of(play.when).month
+        months[month] = months.get(month, 0.0) + play.minutes
+    top_genre = top_genres[0][0] if top_genres else None
     summary = {"kind": period.kind, "key": key_of(period), "start": period.start.isoformat(),
                "end": period.end.isoformat(), "minutes": int(round(minutes)),
                "hours": max(1, int(round(minutes / 60.0))), "films": len(films), "episodes": len(episodes),
@@ -306,9 +314,17 @@ def summarize(plays, period, day_of=local_day):
                "weekday_share": _share(days[weekday], minutes), "streak": streak[0],
                "streak_from": streak[1].isoformat() if streak[1] else "",
                "streak_to": streak[2].isoformat() if streak[2] else "", "active_days": len(dates),
+               "dates": sorted(day.isoformat() for day in dates),
+               "months": {str(month): int(round(value)) for month, value in sorted(months.items())},
                "anime_share": _share(anime, minutes),
                "genres": [{"name": name, "share": _share(value, minutes)} for name, value in top_genres],
                "others": [_brief(entry["title"]) for entry in others],
+               # Every title watched, the most watched first: the top 5, the mosaic, the cards' pictures
+               "titles": [dict(_brief(entry["title"]), minutes=int(round(entry["minutes"])), plays=entry["plays"],
+                               episodes=len(entry["episodes"])) for entry in ranked[:TITLES]],
+               "genre_title": next((entry["title"]["id"] for entry in ranked if top_genre in entry["title"]["genres"]),
+                                   ""),
+               "anime_title": next((entry["title"]["id"] for entry in ranked if entry["title"]["anime"]), ""),
                "texts": {}, "ai": {"state": PENDING, "tries": 0}}
     if top_series:
         summary["top_series"] = dict(_brief(top_series["title"]), episodes=len(top_series["episodes"]),
@@ -322,18 +338,95 @@ def summarize(plays, period, day_of=local_day):
 
 
 def cards(summary):
-    """The cards a summary shows, in order: favourites without a series or film of the month, anime without
-    any, are left out."""
-    shown = []
-    for card in CARDS:
-        if card == "favourites" and not (summary.get("top_series") or summary.get("top_film")):
+    """The cards a summary shows, in order; a card with nothing to show is left out (no anime watched, no
+    title begun and left, no previous month to compare with, nothing skipped yet)."""
+    wanted = {"top": len(summary.get("titles") or ()) >= 2,
+              "favourites": summary.get("top_series") or summary.get("top_film"),
+              "mosaic": len(summary.get("titles") or ()) >= MOSAIC_LEAST,
+              "genres": summary.get("genres"), "anime": summary.get("anime_share"),
+              "unfinished": summary.get("unfinished"), "suggest": (summary.get("suggest") or {}).get("ids"),
+              "coming": summary.get("coming"),
+              "versus": summary.get("kind") == "month" and (summary.get("previous") or {}).get("minutes"),
+              "saved": (summary.get("saved") or {}).get("seconds", 0) >= 60}
+    return [card for card in CARDS if wanted.get(card, True)]
+
+
+def previous_of(plays):
+    """What the comparison needs of the month before (its plays): {"minutes", "genres": its first three}, or
+    None when nothing was watched then."""
+    minutes = sum(play.minutes for play in plays)
+    if minutes < LEAST_MINUTES:
+        return None
+    found = {}
+    for play in plays:
+        for name in play.title["genres"]:
+            found[name] = found.get(name, 0.0) + play.minutes / len(play.title["genres"])
+    return {"minutes": int(round(minutes)),
+            "genres": [name for name, _ in sorted(found.items(), key=lambda pair: (-pair[1], pair[0]))[:3]]}
+
+
+def savings_of(entries):
+    """What the skips saved in a period (kodyfin.playlog's savings: {"at", "kind", "seconds", "episodes"}):
+    {"seconds", "skips" (intros and recaps), "credits", "filler" (episodes)}. A jump back (undo) takes its
+    time off."""
+    saved = {"seconds": 0, "skips": 0, "credits": 0, "filler": 0}
+    for entry in entries:
+        seconds = entry.get("seconds") or 0
+        saved["seconds"] += seconds
+        kind = entry.get("kind")
+        if kind == "skip" and seconds > 0:
+            saved["skips"] += 1
+        elif kind == "credits":
+            saved["credits"] += 1
+        elif kind == "filler":
+            saved["filler"] += entry.get("episodes") or 0
+    saved["seconds"] = max(0, int(saved["seconds"]))
+    return saved
+
+
+def unfinished_of(plays, series, most=5):
+    """The titles begun in the period and left (Lo que dejaste a medias), the latest first: a film whose
+    last viewing was not whole, a series watched with episodes still unplayed (series: {id: the series with
+    its user data}). [(id, kind)]."""
+    last, whole = {}, set()
+    for play in plays:
+        key = play.title["id"]
+        last[key] = max(last.get(key, (0, ""))[0], play.when), play.title["kind"]
+        if play.complete and play.title["kind"] == "Movie":
+            whole.add(key)
+    found = []
+    for key, (when, kind) in sorted(last.items(), key=lambda pair: -pair[1][0]):
+        if kind == "Movie" and key not in whole:
+            found.append((key, kind))
+        elif kind == "Series" and ((series.get(key) or {}).get("UserData") or {}).get("UnplayedItemCount"):
+            found.append((key, kind))
+    return found[:most]
+
+
+def coming_of(ledger, start, end, most=5):
+    """The series followed whose next episode airs from start to before end (dates; kodyfin.following's
+    ledger): [{"id", "date", "season", "episode"}], the soonest first, one per date and series name."""
+    found, seen = [], set()
+    for series_id, entry in (ledger or {}).items():
+        nxt = (entry or {}).get("next")
+        if not (entry or {}).get("follow") or not isinstance(nxt, list) or len(nxt) != 3:
             continue
-        if card == "anime" and not summary.get("anime_share"):
+        day = str(nxt[0])[:10]
+        if not (start.isoformat() <= day < end.isoformat()) or (day, nxt[1], nxt[2]) in seen:
             continue
-        if card == "genres" and not summary.get("genres"):
-            continue
-        shown.append(card)
-    return shown
+        seen.add((day, nxt[1], nxt[2]))
+        found.append({"id": series_id, "date": day, "season": nxt[1], "episode": nxt[2]})
+    return sorted(found, key=lambda entry: (entry["date"], entry["id"]))[:most]
+
+
+def pictured(summary):
+    """The ids whose names and pictures the cards need (the service asks for them in one go)."""
+    ids = [(summary.get(name) or {}).get("id") for name in ("top_series", "top_film")]
+    ids += [title["id"] for title in summary.get("titles") or ()][:MOSAIC]
+    ids += [item_id for item_id, _ in summary.get("unfinished") or ()]
+    ids += (summary.get("suggest") or {}).get("ids") or []
+    ids += [entry["id"] for entry in summary.get("coming") or ()]
+    return list(dict.fromkeys(item_id for item_id in ids if item_id))
 
 
 # ----- the file -----------------------------------------------------------------------------------
@@ -408,11 +501,10 @@ Reglas:
 7. Cada tarjeta ya muestra en grande su cifra principal: la frase no la repite sin más, la cuenta desde otro ángulo con otro dato (un título, un género, el día)."""
 
 TASKS = {"hours": "las horas vistas, con lo que más horas se llevó",
-         "counts": "las películas y los episodios, con la serie o la película que destacó",
          "favourites": "la serie y la película del mes, con sus datos (episodios, horas, veces vista)",
          "genres": "cómo se reparten los géneros, con un título del primero",
-         "habits": "el día de la semana que más ve y su racha", "anime": "el anime frente al resto, con un título de anime",
-         "closing": "una despedida que recoja algo de los datos y diga hasta {next}"}
+         "days": "el día de la semana que más ve y su racha", "anime": "el anime frente al resto, con un título de anime",
+         "closing": "una despedida cálida que recoja algo de los datos y diga hasta {next}"}
 
 
 def _line(title):
@@ -435,6 +527,11 @@ def _next_name(summary):
     if summary["kind"] == "year":
         return str(start.year + 1)
     return MONTHS[start.month % 12]
+
+
+def written_cards(summary):
+    """The cards of a summary that take a line of Gemini's."""
+    return [card for card in cards(summary) if card in TASKS]
 
 
 def prompt(summary):
@@ -461,9 +558,10 @@ def prompt(summary):
                                                                         100 - summary["anime_share"]))
     if summary.get("others"):
         lines.append("- Más títulos que vio: " + "; ".join(_line(title) for title in summary["others"]))
-    tasks = ["- {}: {}".format(card, TASKS[card].format(next=_next_name(summary))) for card in shown]
+    written = written_cards(summary)
+    tasks = ["- {}: {}".format(card, TASKS[card].format(next=_next_name(summary))) for card in written]
     text = "\n".join(lines) + "\n\nEscribe una frase para cada tarjeta, sobre:\n" + "\n".join(tasks)
-    schema = {"type": "object", "properties": {card: {"type": "string"} for card in shown}, "required": shown}
+    schema = {"type": "object", "properties": {card: {"type": "string"} for card in written}, "required": written}
     return SYSTEM, text, schema
 
 
@@ -554,7 +652,7 @@ def check(text, summary):
 def settle(answer, summary):
     """{card: line} of the answer's lines that pass check()."""
     found = {}
-    for card in cards(summary):
+    for card in written_cards(summary):
         line = check(answer.get(card) if isinstance(answer, dict) else "", summary)
         if line:
             found[card] = line

@@ -86,7 +86,11 @@ def test_the_summary_of_a_month(plays):
     assert (summary["weekday"], summary["weekday_share"]) == (4, 33)  # Friday
     assert (summary["streak"], summary["streak_from"], summary["streak_to"]) == (6, "2026-11-13", "2026-11-18")
     assert (summary["active_days"], summary["anime_share"]) == (9, 11)
-    assert wrapped.cards(summary) == list(wrapped.CARDS)
+    assert wrapped.cards(summary) == ["hours", "top", "favourites", "genres", "days", "anime", "closing"]
+    assert [title["name"] for title in summary["titles"]] == ["Orilla Norte", "Faro del Norte", "Cobalto",
+                                                              "Kaze no Michi"]
+    assert (summary["genre_title"], summary["anime_title"]) == ("s-0001", "s-0002")
+    assert summary["dates"][:2] == ["2026-11-01", "2026-11-06"] and summary["months"] == {"11": 657}
     assert summary["ai"] == {"state": wrapped.PENDING, "tries": 0}
 
 
@@ -117,7 +121,7 @@ def test_the_request_sends_only_titles_years_genres_types_and_numbers(plays):
     assert "viernes (33 % de las horas)" in text and "hasta diciembre" in text
     for private in ("f-0001", "s-0001", "e-0006", "9001", "7001"):
         assert private not in text
-    assert schema["required"] == list(wrapped.CARDS)
+    assert schema["required"] == ["hours", "favourites", "genres", "days", "anime", "closing"]
 
 
 def test_a_line_must_say_only_what_the_summary_says(plays):
@@ -196,3 +200,27 @@ def test_a_series_marked_watched_at_once_is_no_play_but_copies_of_one_film_are_o
               for item_id in ("f-0004", "f-0005")]
     plays = wrapped.plays_of(at("2026-11-01T00:00:00Z"), at("2026-12-01T00:00:00Z"), marked + copies, series=SERIES)
     assert [(play.title["name"], play.minutes) for play in plays] == [("Bruma", 100)]
+
+
+def test_the_month_before_what_the_skips_saved_what_was_left_and_what_comes(plays):
+    assert wrapped.previous_of(plays) == {"minutes": 657, "genres": ["Drama", "Misterio", "Ciencia ficción"]}
+    assert wrapped.previous_of([plays[0]._replace(minutes=30)]) is None
+    saved = wrapped.savings_of([{"at": 1, "kind": "skip", "seconds": 85, "episodes": 0},
+                                {"at": 2, "kind": "skip", "seconds": -85, "episodes": 0},  # undone
+                                {"at": 3, "kind": "skip", "seconds": 90, "episodes": 0},
+                                {"at": 4, "kind": "credits", "seconds": 120, "episodes": 0},
+                                {"at": 5, "kind": "filler", "seconds": 2880, "episodes": 2}])
+    assert saved == {"seconds": 3090, "skips": 2, "credits": 1, "filler": 2}
+    series = {"s-0001": {"UserData": {"UnplayedItemCount": 4}}, "s-0002": {"UserData": {"UnplayedItemCount": 0}}}
+    assert wrapped.unfinished_of(plays, series) == [("s-0001", "Series")]  # Faro and Cobalto were watched whole
+    ledger = {"s-0001": {"follow": True, "next": ["2026-12-12", 2, 1]},
+              "s-0003": {"follow": True, "next": ["2027-01-05", 1, 4]},
+              "s-0004": {"follow": False, "next": ["2026-12-03", 1, 2]}}
+    assert wrapped.coming_of(ledger, datetime.date(2026, 12, 1), datetime.date(2027, 1, 1)) ==         [{"id": "s-0001", "date": "2026-12-12", "season": 2, "episode": 1}]
+    summary = wrapped.summarize(plays, NOVEMBER, day_of=utc_day)
+    summary.update(unfinished=[("f-0009", "Movie")], suggest={"title": "Bruma", "ids": ["x-1"]}, previous={"minutes": 60},
+                   coming=[{"id": "s-0003"}], saved=saved)
+    assert wrapped.pictured(summary)[:3] == ["s-0001", "f-0001", "f-0002"]
+    assert {"f-0009", "x-1", "s-0003"} <= set(wrapped.pictured(summary))
+    assert wrapped.cards(summary) == ["hours", "top", "favourites", "genres", "days", "anime", "unfinished", "suggest",
+                                      "coming", "versus", "saved", "closing"]
