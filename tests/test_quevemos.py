@@ -34,7 +34,10 @@ def test_a_length_keeps_films_and_episodes_that_fit_it():
     keys = ["Movie:tmdb:h1", "Movie:tmdb:h2", "Series:tmdb:h3", "Movie:tmdb:fam"]
     runtimes = {item_id: value * 600000000 for item_id, value in {"h1": 95, "h2": 58, "h3": 42, "fam": 61}.items()}
     assert pool.short_only(keys, runtimes, minutes=60, short=False) == ["Movie:tmdb:h2", "Series:tmdb:h3"]
+    runtimes["h2"] = 9 * 600000000  # a short subject is no evening's film
+    assert pool.short_only(keys, runtimes, minutes=60, short=False) == ["Series:tmdb:h3"]
     # "cortita de menos de una hora": the shorter of both limits, an episode of 42 minutes is no short one
+    runtimes["h2"] = 58 * 600000000
     assert pool.short_only(keys, runtimes, minutes=60, short=True) == ["Movie:tmdb:h2"]
 
 
