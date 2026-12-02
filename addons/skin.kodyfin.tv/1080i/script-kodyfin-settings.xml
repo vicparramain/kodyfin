@@ -626,20 +626,70 @@
           </control>
         </control>
 
-        <!-- Juegos (board 145, its first row): Enviar juegos desde el ordenador opens the dialog with the
-             TV's address and code (Custom_1135_SendGames.xml, kodyfin.sendgames); the games' own
-             settings (folders, systems, the pad) come later -->
+        <!-- Juegos (board 145): the pad (its dialog, Custom_1136_Pad.xml, with its name when the service
+             can read it, and Kodi's button setup, DialogGameControllers.xml); Kodi's own game settings that
+             work on Kodi 21 and 22 (Guardar al salir: gamesgeneral.enableautosave; Rebobinar:
+             gamesgeneral.enablerewind, which takes memory every frame); the Nintendo 64 rule explained (its
+             two modes, kodyfin.games.core_options); Enviar juegos desde el ordenador (Custom_1135_SendGames.xml,
+             kodyfin.sendgames) and the space Juegos takes. Kodi keeps a game's picture settings (filter,
+             shape) only inside a game: none here. -->
         <control type="group">
           <visible>String.IsEqual(Container(100).ListItem.Property(id),games)</visible>
           <include>AjustesPaneMotion</include>
           <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31870]"/><param name="line" value="$LOCALIZE[31871]"/></include>
           <control type="grouplist" id="270">
             <include>AjustesRows</include>
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31878]"/></include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2702"/>
+              <param name="up" value="noop"/><param name="down" value="2703"/>
+              <param name="label" value="$LOCALIZE[31895]"/>
+              <param name="help" value="$LOCALIZE[31896]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.pad)]"/>
+            </include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2703"/>
+              <param name="up" value="2702"/><param name="down" value="2704"/>
+              <param name="label" value="$LOCALIZE[31885]"/>
+              <param name="help" value="$LOCALIZE[31897]"/>
+              <param name="value" value=""/>
+            </include>
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31898]"/></include>
+            <include content="AjustesSwitchRow">
+              <param name="id" value="2704"/>
+              <param name="up" value="2703"/><param name="down" value="2705"/>
+              <param name="label" value="$LOCALIZE[31899]"/>
+              <param name="help" value="$LOCALIZE[31902]"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.autosave),true)"/>
+            </include>
+            <include content="AjustesSwitchRow">
+              <param name="id" value="2705"/>
+              <param name="up" value="2704"/><param name="down" value="2706"/>
+              <param name="label" value="$LOCALIZE[31903]"/>
+              <param name="help" value="$LOCALIZE[31904]"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.rewind),true)"/>
+            </include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2706"/>
+              <param name="up" value="2705"/><param name="down" value="2701"/>
+              <param name="label" value="$LOCALIZE[31905]"/>
+              <param name="help" value="$LOCALIZE[31906]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.n64)]"/>
+            </include>
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31907]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2701"/>
+              <param name="up" value="2706"/><param name="down" value="2707"/>
               <param name="label" value="$LOCALIZE[31872]"/>
               <param name="help" value="$LOCALIZE[31873]"/>
               <param name="value" value=""/>
+            </include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2707"/>
+              <param name="up" value="2701"/><param name="down" value="noop"/>
+              <param name="label" value="$LOCALIZE[31908]"/>
+              <param name="help" value="$LOCALIZE[31909]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.gamesspace)]"/>
             </include>
           </control>
         </control>

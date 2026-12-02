@@ -34,6 +34,24 @@
     <onstart>ClearProperty(kodyfin.listfocus,videos)</onstart>
     <stop>String.IsEmpty(Window(videos).Property(kodyfin.listfocus))</stop>
   </timer>
+  <!-- Juegos (GamesIncludes.xml): view 58 names the first row with games in kodyfin.gamesfocus, and this
+       focuses it once it holds games or is loading them -->
+  <timer>
+    <name>gamesfocus</name>
+    <description>Focus Juegos' first row once it can take it</description>
+    <start>Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),games) + !System.HasActiveModalDialog + !Window.IsVisible(busydialog) + !Window.IsVisible(busydialognocancel) + [[String.IsEqual(Window(videos).Property(kodyfin.gamesfocus),7500) + [Container(7500).IsUpdating | Integer.IsGreater(Container(7500).NumItems,0)]] | [String.IsEqual(Window(videos).Property(kodyfin.gamesfocus),7501) + [Container(7501).IsUpdating | Integer.IsGreater(Container(7501).NumItems,0)]] | [String.IsEqual(Window(videos).Property(kodyfin.gamesfocus),7510) + [Container(7510).IsUpdating | Integer.IsGreater(Container(7510).NumItems,0)]]]</start>
+    <onstart>SetFocus($INFO[Window(videos).Property(kodyfin.gamesfocus)])</onstart>
+    <onstart>ClearProperty(kodyfin.gamesfocus,videos)</onstart>
+    <stop>String.IsEmpty(Window(videos).Property(kodyfin.gamesfocus))</stop>
+  </timer>
+  <!-- Juegos' rows keep the paths of the last Juegos on show while other pages show (kodyfin.gamesbase) -->
+  <timer>
+    <name>gamesbase</name>
+    <description>Note the rows' path of Juegos on show</description>
+    <start>Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Container.Property(kodyfin.rowbase)) + !String.IsEqual(Window(videos).Property(kodyfin.gamesbase),Container.Property(kodyfin.rowbase))</start>
+    <onstart>SetProperty(kodyfin.gamesbase,$INFO[Container.Property(kodyfin.rowbase)],videos)</onstart>
+    <stop>!Window.IsActive(videos) | !String.IsEqual(Container.Property(kodyfin.page),games) | String.IsEmpty(Container.Property(kodyfin.rowbase)) | String.IsEqual(Window(videos).Property(kodyfin.gamesbase),Container.Property(kodyfin.rowbase))</stop>
+  </timer>
   <!-- Mi lista's rows (MyListIncludes.xml) keep their path while other pages show, the version of the
        last Mi lista on show: this notes it once the window's listing is Mi lista's -->
   <timer>

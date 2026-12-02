@@ -16,6 +16,8 @@
   <include file="SettingsIncludes.xml"/>
   <!-- Mi lista (mockups 34 and 36) -->
   <include file="MyListIncludes.xml"/>
+  <!-- Juegos (docs/retro.md, boards 136 to 138): its hero, rows and cards (written by tools/skin_assets.py games) -->
+  <include file="GamesIncludes.xml"/>
   <!-- The screensaver's layers, name and clock (screensaver-kodyfin.xml) -->
   <include file="ScreensaverIncludes.xml"/>
   <!-- The setup wizard's steps, buttons and checklist (mockups 88 to 92) -->
