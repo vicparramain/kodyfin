@@ -61,8 +61,8 @@ def test_the_osd_menu_marks_what_is_armed(monkeypatch):
     spec = importlib.util.spec_from_file_location("sleepmenu_under_test", path)
     menu = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(menu)
-    words = {31005: "Al terminar este episodio", 31006: "Al terminar esta película", 31007: "{0} minutos",
-             31008: "Desactivar"}
+    words = {31021: "Al terminar este episodio", 31022: "Al terminar esta película", 31023: "{0} minutos",
+             31024: "Desactivar"}
     labels = [label for _, label in menu.options(words.get, episode=False)]
     assert labels == ["Al terminar esta película", "15 minutos", "30 minutos", "60 minutos", "90 minutos", "Desactivar"]
     assert [choice for choice, _ in menu.options(words.get, episode=True)] == list(sleeptimer.CHOICES)
