@@ -555,6 +555,14 @@ def scenarios():
                             "still:1500; mark:back; action:back; until:String.IsEqual(Container.Property(kodyfin.id),"
                             "{series})@20000; still:1500",
                             setup=HOME + "; " + SERIES + "; focus:811; still:1200", needs=("series",), zoom=TABS),
+        # The same, Back as soon as the other title's page has come (its rows still loading): the series'
+        # rows and the focus must come back as they were
+        "series-similar-quick": s("a title of a series' Más como esta opens, and Back as soon as its page has come",
+                                  "mark:open; ok@811; until:!String.IsEmpty(Container.Property(kodyfin.page)) + "
+                                  "!String.IsEqual(Container.Property(kodyfin.id),{series})@20000; mark:back; "
+                                  "action:back; until:String.IsEqual(Container.Property(kodyfin.id),{series})@20000; "
+                                  "still:3000",
+                                  setup=HOME + "; " + SERIES + "; focus:811; still:1200", needs=("series",), zoom=TABS),
         # A season other than the series' current one on show (Right along the tabs, then Down), as the
         # user leaves it: the pills and the episodes must stay as they are while pages come and go
         "series-season-back": s("Back from a series' page to Inicio with its second season on show",
@@ -727,6 +735,12 @@ def scenarios():
         "settings": s("Ajustes opens, a section, and Back to the rail", "mark:open; builtin:RunScript(plugin.video.kodyfin,settings); "
                       "until:Window.IsActive(script-kodyfin-settings.xml)@20000; still:1500; mark:down; key:down; "
                       "still:800; key:down; still:800; mark:back; action:back; still:1200", setup=HOME),
+        # OK on a section goes into its rows (settingswindow.py's click, then its refresh), Back out of them
+        "settings-enter": s("OK into Ajustes' first three sections, each in turn, and Back to the sections",
+                            "mark:ok1; ok@100; still:1200; mark:back1; action:back; still:900; key:down; still:900; "
+                            "mark:ok2; ok@100; still:1200; mark:back2; action:back; still:900; key:down; still:900; "
+                            "mark:ok3; ok@100; still:1200; mark:back3; action:back; still:900",
+                            setup=HOME + "; " + SETTINGS, after="builtin:ActivateWindow(Home); still:1500"),
         # The rail (boards L41 to L43): Left from a row's first title and Back at the end of Inicio's way
         # back reach it; resting on an icon opens its place, which takes the focus on its first item (Mi
         # lista's first title 7100, Inicio's first app 5020, Buscar's "a" 4100, Ajustes' first section 100;

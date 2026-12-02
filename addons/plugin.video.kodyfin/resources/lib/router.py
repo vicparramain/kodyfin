@@ -1119,14 +1119,21 @@ def cast_row(api, params):
     title_tmdb = duplicates.provider_id(item, "Tmdb")
     listed = []
     for index, person in enumerate(cast):
-        entry = Item(person.name, person.role, offscreen=True)
+        tmdb_id = duplicates.provider_id({"ProviderIds": ids.get(person.id)}, "Tmdb")
+        shown = person.name
+        if tmdb_id and not people.drawn(shown):
+            # A name the fonts cannot draw (kanji): another of the person's, from their page's copy of
+            # TMDb's answer when one was kept (no request here; people.display_name)
+            kept = kept_person(tmdb_id)
+            if kept:
+                shown = people.display_name(kept, shown)
+        entry = Item(shown, person.role, offscreen=True)
         if person.photo:
             entry.setArt({"thumb": person.photo, "icon": person.photo})
         # index: the person page brings Back to this place in the row (ci)
-        entry.setProperties({"id": person.id, "kind": "person", "initials": person.initials, "tone": person.tone,
-                             "index": str(index)})
+        entry.setProperties({"id": person.id, "kind": "person", "tone": person.tone, "index": str(index),
+                             "initials": pages.initials(shown) if shown != person.name else person.initials})
         link = {"page": "person"}
-        tmdb_id = duplicates.provider_id({"ProviderIds": ids.get(person.id)}, "Tmdb")
         if tmdb_id:
             link["tmdb"] = tmdb_id
         link.update({"name": person.name, "from": eyebrow})
@@ -1168,16 +1175,29 @@ def tag_width(text):
     return next((width for width in TAG_WIDTHS if width >= needed), TAG_WIDTHS[-1])
 
 
+def kept_person(tmdb_id):
+    """The copy of TMDb's answer for a person cached_person kept, while under a week old, or None. A
+    name the fonts cannot draw kept with no other names (a copy from before they were kept) is none."""
+    from kodyfin import people
+    try:
+        path = os.path.join(PEOPLE_CACHE, "{}.json".format(int(tmdb_id)))  # an id, never a path
+        if 0 <= time.time() - os.path.getmtime(path) < PERSON_TTL:
+            with open(path, encoding="utf-8") as cached:
+                data = json.load(cached)
+            if isinstance(data, dict) and (people.drawn(data.get("name") or "") or "also_known_as" in data):
+                return data
+    except (OSError, ValueError):
+        pass
+    return None
+
+
 def cached_person(client, tmdb_id):
     """TMDb's answer for a person, trimmed (people.trim), from the profile when under a week old."""
     from kodyfin import people
+    data = kept_person(tmdb_id)
+    if data is not None:
+        return data
     path = os.path.join(PEOPLE_CACHE, "{}.json".format(int(tmdb_id)))  # an id, never a path
-    try:
-        if 0 <= time.time() - os.path.getmtime(path) < PERSON_TTL:
-            with open(path, encoding="utf-8") as cached:
-                return json.load(cached)
-    except (OSError, ValueError):
-        pass
     data = people.trim(client.person(tmdb_id))
     os.makedirs(PEOPLE_CACHE, exist_ok=True)
     with open(path, "w", encoding="utf-8") as cache:
@@ -1311,7 +1331,8 @@ def person_page(handle, api, params):
         for name, part in shown.items()}}
     remember("person-" + key, state)
 
-    name = (data or {}).get("name") or params.get("name", "")
+    # A name the fonts cannot draw (kanji) gives way to one of the person's others (people.display_name)
+    name = people.display_name(data, params.get("name", "")) if data else params.get("name", "")
     bio_full = people.biography(data) if data else ""
     bio, cut = fit.clamp(bio_full, *fit.PERSON)
     if data:
@@ -1473,6 +1494,7 @@ def person_row(api, params):
     state = recall("person-" + params["key"]) or {}
     name = params.get("filter") if params.get("filter") in people.FILTERS else "all"
     part = params.get("part")
+    person = urllib.parse.quote(params["key"], safe="")
     entries = ((state.get("rows") or {}).get(name) or {}).get(part) or []
     localised = texts()
     listed = []
@@ -1497,9 +1519,10 @@ def person_row(api, params):
                 # The shared poster layouts mark what the user has seen (a series: every episode)
                 "watched": "true" if card.watched else "",
                 "menu": menu.describe(item, localised)})
-            # The filter in the path: a row that changes filter finds none of its old posters
-            # among the new ones, so it stays at its first title (Kodi keeps a poster it finds)
-            listed.append((card_url(card) + "&from=person&f=" + name, listed_item, True))
+            # The filter and the person in the path: a row that changes filter, or person (a film's
+            # Reparto in turn: both often have the film), finds none of its old posters among the new
+            # ones, so it stays at its first title (Kodi keeps a poster it finds)
+            listed.append((card_url(card) + "&from=person&f=" + name + "&p=" + person, listed_item, True))
         return listed
     if part != "services":
         return listed
@@ -1527,7 +1550,7 @@ def person_row(api, params):
             # Its service's official logo where Mi lista puts it (SourceMark)
             "source": "service", "logo": providers.mark_url(logo, MARKS)})
         address = url(action="missing", kind=entry["kind"], tmdb=entry["tmdb"], title=entry["title"], year=year,
-                      poster=entry["poster"] or "", f=name)
+                      poster=entry["poster"] or "", f=name, p=params["key"])
         listed.append((address, listed_item, False))
     return listed
 
@@ -3344,11 +3367,13 @@ def build(params, handle):
         done = bool(api) and bool(params.get("page") or params.get("row"))
     except jellyfin.JellyfinError as error:
         log(str(error), xbmc.LOGWARNING)
-    page_of_row = params.get("series") if params.get("row") == "episodes" else (
-        params.get("id") if params.get("row") in PAGE_ROWS else None)
+    row = params.get("row")
+    page_of_row = (params.get("series") if row == "episodes" else params.get("key") if row == "person"
+                   else params.get("id") if row in PAGE_ROWS else None)
     if page_of_row:
         # Whose page a row's items are for: a row keeps its last items while its new path loads, and
-        # the skin hides them meanwhile when they are another page's (MyVideoNav.xml)
+        # the skin hides them meanwhile when they are another page's (MyVideoNav.xml; the person
+        # page's rows by its person, PersonIncludes.xml)
         for _, entry, _ in listed:
             entry.setProperty("for", page_of_row)
     return listed, done

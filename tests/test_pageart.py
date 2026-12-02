@@ -2,6 +2,7 @@
 control, so scrims fading with the art under them let its straight edges through; a placeholder under
 a picture shows until the picture is ready)."""
 
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -163,3 +164,84 @@ def test_scrims_never_fade_with_the_art_under_them():
         for control in art:  # the pictures fade out as the window closes or a rest begins, as the page does
             assert any((inc.text or "") == "PageClose" for inc in control.findall("include")), (name, texture(control))
 
+
+
+def page_groups():
+    """The video window's pages: each group that fades in as a listing shows it (Visible) and out with
+    the window (PageClose), in MyVideoNav.xml and the pages' own includes."""
+    found = []
+    for file in ("MyVideoNav.xml", "PersonIncludes.xml", "MyListIncludes.xml"):
+        root = ET.parse(SKIN / file).getroot()
+        for group in root.iter("control"):
+            if group.get("type") == "group" and any(kind == "Visible" for kind, _ in animations(group)) \
+                    and any((inc.text or "") == "PageClose" for inc in group.findall("include")):
+                found.append((file, (group.findtext("visible") or "").strip()))
+    return found
+
+
+def test_a_page_fades_in_as_the_video_window_opens_on_it():
+    # For a plugin path the window lists its page after it opened and sets every control's visibility
+    # there with no Visible animation (CGUIMediaWindow's PLUGIN_REFRESH_DELAY, SetInitialVisibility),
+    # and Kodi refuses a WindowOpen animation on a control hidden as the window opened: a film's or a
+    # series' page opened from Inicio came whole in one frame, its pictures alone fading in. The page
+    # waits for the window to have done opening (kodyfin.opening), which 9900 clears once the listing
+    # is the page's, in its onfocus (thread messages, run after that visibility): it fades in then.
+    root = ET.parse(SKIN / "Includes.xml").getroot()
+    expressions = {node.get("name"): node.text for node in root.iter("expression")}
+    opening = "Window(videos).Property(kodyfin.opening)"
+    assert expressions["PageCurrent"] == "$EXP[PageListed] + String.IsEmpty({})".format(opening)
+    assert expressions["PageListed"] == "String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)"
+    assert not [anim for kind, anim in animations(include("PageClose")) if kind == "WindowOpen"]
+    window = ET.parse(SKIN / "MyVideoNav.xml").getroot()
+    assert [node.text for node in window.findall("onunload")] == ["SetProperty(kodyfin.opening,1,videos)"]
+    startup = ET.parse(SKIN / "Startup.xml").getroot()
+    assert "SetProperty(kodyfin.opening,1,videos)" in [node.text for node in startup.findall("onload")]
+    default = next(control for control in window.iter("control") if control.get("id") == "9900")
+    clears = [node for node in default.findall("onfocus") if node.text == "ClearProperty(kodyfin.opening,videos)"]
+    assert [node.get("condition") for node in clears] == ["$EXP[PageListed]"]  # PageCurrent would wait for itself
+    assert all("PageCurrent" not in (node.get("condition") or "") for node in default.findall("onfocus"))
+    timers = {timer.findtext("name"): timer for timer in ET.parse(SKIN / "Timers.xml").getroot().findall("timer")}
+    assert "ClearProperty(kodyfin.opening,videos)" in [node.text for node in timers["pageopening"].findall("onstop")]
+    pages = {visible for _, visible in page_groups()}
+    for page in ("movie", "series", "library", "person", "mylist"):
+        assert any("kodyfin.page),{})".format(page) in visible or "{}PageOn".format(page.capitalize()) in visible
+                   for visible in pages), page
+
+
+def test_the_person_pages_rows_wait_for_their_own_person():
+    # A row keeps its last items while its new path loads: the next person of a film's Reparto showed
+    # the last one's posters under their name until their own came
+    root = ET.parse(SKIN / "PersonIncludes.xml").getroot()
+    expressions = {node.get("name"): node.text for node in root.iter("expression")}
+    for list_id, name in (("820", "PersonServerFresh"), ("830", "PersonServicesFresh")):
+        assert expressions[name] == ("String.IsEqual(Container({}).ListItemAbsolute(0).Property(for),"
+                                     "Container.Property(kodyfin.personkey))".format(list_id))
+        row = next(control for control in root.iter("control") if control.get("id") == list_id)
+        fresh = [inc for inc in row.findall("include") if inc.get("content") == "RowFresh"]
+        assert [inc.find("param").get("value") for inc in fresh] == ["$EXP[{}]".format(name)], list_id
+        # its heading (the row's name, its count and the focused title's line) comes with it
+        parents = {child: parent for parent in root.iter() for child in parent}
+        line = next(label for label in root.iter("control")
+                    if (label.findtext("label") or "") == "$INFO[Container({}).ListItem.Property(line)]".format(list_id))
+        heading = parents[line]
+        assert any(inc.get("content") == "RowFresh" and inc.find("param").get("value") == "$EXP[{}]".format(name)
+                   for inc in heading.findall("include")), list_id
+
+
+def test_a_focus_9900_kept_while_a_page_loaded_goes_where_9900_sends_it():
+    # Back while a page was still fading in hid its focused button; Kodi gave the window's hidden default
+    # (9900) the focus while the next listing loaded, and 9900 had no page then to send it to: the keys went
+    # nowhere. Timers.xml's pagefocus sends it on once a page is on show, as 9900 does as a page opens.
+    window = ET.parse(SKIN / "MyVideoNav.xml").getroot()
+    default = next(control for control in window.iter("control") if control.get("id") == "9900")
+    away = "!$EXP[RailStayPage] + "  # no place of the video window opened from the rail (Includes.xml)
+    sends = {node.get("condition")[len(away):]: node.text for node in default.findall("onfocus")
+             if (node.get("condition") or "").startswith(away) and "kodyfin.page)," in node.get("condition")}
+    timer = next(timer for timer in ET.parse(SKIN / "Timers.xml").getroot().findall("timer")
+                 if timer.findtext("name") == "pagefocus")
+    timer_sends = {node.get("condition"): node.text for node in timer.findall("onstart")}
+    pages = {re.search(r"kodyfin\.page\),(\w+)\)", condition).group(1) for condition in sends}
+    assert timer_sends == sends and pages >= {"movie", "series", "library", "person", "mylist", "games"}
+    start = timer.findtext("start")
+    assert "Control.HasFocus(9900)" in start and "String.IsEmpty(Window(videos).Property(kodyfin.opening))" in start
+    assert timer.findtext("stop") == "!Control.HasFocus(9900) | !Window.IsActive(videos)"
