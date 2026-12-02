@@ -9,6 +9,13 @@ def on_app_tile():
     return bool(appsrow.focused_tile())
 
 
+def on_youtube_card():
+    """The focus on a video of Inicio's YouTube row (Home's 5010). Infolabels only: no GUI lock."""
+    import xbmc
+
+    return xbmc.getInfoLabel("System.CurrentControlId") == "5010"
+
+
 def on_service_card():
     """The focus on another service's card in Seguir viendo (Home's 5000, the one control of that id): its
     menu needs neither the router nor a login. Infolabels only, which take no GUI lock."""
@@ -47,6 +54,13 @@ elif QUERY.startswith("?page=games") or QUERY.startswith("?action=playgame"):
     from resources.lib import gamespage
 
     gamespage.run(sys.argv)
+elif QUERY.startswith("?row=youtube"):
+    # Inicio's YouTube row, from the companion's file alone (resources/lib/youtuberow.py)
+    from resources.lib import youtuberow
+
+    youtuberow.run(sys.argv)
+elif QUERY.startswith("?action=menu") and on_youtube_card():
+    pass  # a video of YouTube's row: OK opens it in YouTube, and it has no menu of its own
 elif QUERY.startswith("?row=apps"):
     # Inicio's Aplicaciones, on every Inicio: without the router's imports (resources/lib/appsrow.py)
     from resources.lib import appsrow

@@ -1429,3 +1429,7 @@ msgstr ""
 msgctxt "#31003"
 msgid "Not measured yet"
 msgstr ""
+
+msgctxt "#31004"
+msgid "OK opens it in YouTube."
+msgstr ""

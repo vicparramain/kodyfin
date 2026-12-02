@@ -875,6 +875,7 @@ CAROUSEL_HIDE = "kodyfin.hiderow.pick"
 # (NotifyAll), so the app opens as OK is let go, with no Python in between; on a computer only the
 # service hears of it.
 APPS_LIST = 5020
+YOUTUBE_LIST = 5010
 APPS_PATH = PLUGIN_ROW + "apps&v=$INFO[Window(Home).Property(kodyfin.apps)]"
 APPS_OPEN = ("NotifyAll(service.kodyfin,app.$INFO[ListItem.Property(package)])",
              "StartAndroidActivity($INFO[ListItem.Property(launch)])")
@@ -898,6 +899,11 @@ HIDE_ROW = "kodyfin.hiderow.{}".format
 INICIO = (
     Row(APPS_LIST, "apps", "$LOCALIZE[31431]", APPS_PATH, None, None),
     Row(5000, "cards", "$LOCALIZE[31010]", PLUGIN_ROW + "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]", None, None),
+    # YouTube's recommended videos on the TV, as the companion syncs them (the plugin's youtuberow.py): the
+    # service lists them again when they change (kodyfin.youtube). Cards as Seguir viendo's other services':
+    # OK opens YouTube on the video through the companion, from the skin itself
+    Row(YOUTUBE_LIST, "cards", "YouTube", PLUGIN_ROW + "youtube&v=$INFO[Window(Home).Property(kodyfin.youtube)]",
+        None, HIDE_ROW("youtube")),
     Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + watched(5300), None, HIDE_ROW("top10")),
     Row(CHOSEN_LIST, "reasons", "$LOCALIZE[31670]", PLUGIN_ROW + "chosen" + watched(CHOSEN_LIST) + AI, None, HIDE_ROW("chosen")),
     Row(5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", PLUGIN_ROW + "because" + watched(5400), None,
@@ -947,7 +953,11 @@ INICIO_KINDS = {
 }
 INICIO_AHEAD = 4
 # The apps (a file, no server) and the five rows after them, as before the apps came
-INICIO_FIRST = 6
+INICIO_FIRST = 7
+# Rows among the first that still wait as the later ones do, never asked on Inicio's load: YouTube's (a
+# file, but one more plugin call where Inicio's first share three at a time). It opens as the focus comes
+# to Seguir viendo, or as the idle preload's first step, a step of its own
+INICIO_WAITS = {YOUTUBE_LIST}
 # Rows away from the focus sleep: a row's list and title hide by their own <visible
 # allowhiddenfocus="true">, and Kodi does not process a hidden control (no item's conditions,
 # layouts or pictures worked out every frame), while the list keeps its items, its place and its
@@ -1029,8 +1039,11 @@ OUTSIDE_OPEN = "RunPlugin($INFO[ListItem.FileNameAndPath])"
 # Another service's card in Seguir viendo (the plugin's servicecards.py, ListItem.Property(kind) service): OK
 # opens its app on it through the companion (its launch: StartAndroidActivity's parameters), with no Python
 # in between, as an app's tile does; the service hears of it first (coming back, the focus waits on the
-# card), and on a computer, where nothing opens, logs it
+# card), and on a computer, where nothing opens, logs it. Never while something plays or waits paused behind
+# Inicio (a page opened from the player, its rail's Inicio): an app over Kodi pauses it, and Kodi coming back
+# plays it again (SERVICE_IDLE)
 SERVICE_CARD = "String.IsEqual(ListItem.Property(kind),service)"
+SERVICE_IDLE = "!Player.HasMedia"
 SERVICE_OPEN = ("NotifyAll(service.kodyfin,card.$INFO[ListItem.Property(package)])",
                 "StartAndroidActivity($INFO[ListItem.Property(launch)])")
 # Tiles: their hero says what OK opens (HeroIsTile)
@@ -1092,7 +1105,7 @@ def inicio(lines):
         """Row k is open: None for the first ones, open from the start. The others wait for the
         first second of Timers.xml's inicioskin, which clears kodyfin.home.reach as Home first shows
         after a skin load: a reload keeps Home's properties, not what its lists hold."""
-        if k < INICIO_FIRST:
+        if k < INICIO_FIRST and INICIO[k].id not in INICIO_WAITS:
             return None
         return "[{} + Integer.IsGreaterOrEqual({},{})]".format(SKIN_LOADED, reach, first_reach(k))
 
@@ -1424,9 +1437,9 @@ def inicio(lines):
             out += ['    <onclick>{}</onclick>'.format(escape(APPS_OPEN[0])),
                     '    <onclick condition="System.Platform.Android">{}</onclick>'.format(escape(APPS_OPEN[1]))]
         elif kind == "cards":
-            out += ['    <onclick condition="{}">{}</onclick>'.format(SERVICE_CARD, escape(SERVICE_OPEN[0])),
-                    '    <onclick condition="{} + System.Platform.Android">{}</onclick>'.format(
-                        SERVICE_CARD, escape(SERVICE_OPEN[1])),
+            out += ['    <onclick condition="{} + {}">{}</onclick>'.format(SERVICE_CARD, SERVICE_IDLE, escape(SERVICE_OPEN[0])),
+                    '    <onclick condition="{} + {} + System.Platform.Android">{}</onclick>'.format(
+                        SERVICE_CARD, SERVICE_IDLE, escape(SERVICE_OPEN[1])),
                     '    <onclick condition="!{}">{}</onclick>'.format(SERVICE_CARD, escape(INICIO_OPEN[kind]))]
         else:
             condition = ' condition="!String.IsEmpty(ListItem.Property(path))"' if INICIO_OPEN[kind] == TILE_GRID else ""
