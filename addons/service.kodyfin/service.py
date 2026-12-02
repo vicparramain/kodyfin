@@ -73,7 +73,10 @@ After hours asleep, or with no key, Inicio starts again from its top, Seguir vie
 the focus on its first card, as Netflix does (kodyfin.freshstart, fresh_inicio).
 
 The series the user watches (kodyfin.following): the daily work keeps their ledger, and after an
-episode plays its series is noted at once (note_watched), so its Nuevo episodio label goes.
+episode plays its series is noted at once (note_watched), so its Nuevo episodio label goes. Inicio's
+Próximamente (kodyfin.upcoming) comes with it, from the ledger, Trakt's calendar (read once a day with
+Trakt's look) and Mi lista's titles from elsewhere; its row loads again when it is made anew or the day
+turns (UpcomingWatch).
 
 Filler and recap episodes (kodyfin.filler): once a day, while Kodi is idle, the anime among the
 series the ledger holds get MyAnimeList's per-episode flags through Jikan (a page every 1.5 s at
@@ -130,6 +133,7 @@ diag.threads) logs the service's threads with their native ids. Empty, as by def
 nothing (DIAG).
 """
 
+import datetime
 import gc
 import json
 import os
@@ -187,6 +191,10 @@ FILLER_EVERY = 24 * 3600
 ELSEWHERE_PATH = PROFILE + "elsewhere.json"  # kodyfin.elsewhere.FILENAME: Mi lista's titles from elsewhere
 WATCH_PATH = PROFILE + "watch.json"  # kodyfin.providers.FILENAME: where each can be watched, the TV's apps
 DISMISSED_PATH = PROFILE + "dismissed.json"  # kodyfin.dismissed.FILENAME: outside titles put aside
+UPCOMING_PATH = PROFILE + "upcoming.json"  # kodyfin.upcoming.FILENAME: Inicio's Próximamente
+# Próximamente's list on Home (tools/skin_assets.py's INICIO): its kodyfin.w.<list id> loads it again when
+# the daily work made it anew or the day turned, as its cards say the day (HOY, MAÑANA)
+UPCOMING_LIST = 5250
 # What screensaver.kodyfin set aside of Kodi's screensaver.mode to let the screen sleep
 # (kodyfin.screensaver.AWAY)
 SCREENSAVER_AWAY = "special://profile/addon_data/screensaver.kodyfin/away.json"
@@ -525,7 +533,7 @@ def outside_setup():
     path = xbmcvfs.translatePath(WATCH_PATH)
     services = providers.chosen(choices, providers.installed_of(providers.load(path)))
     return {"services": sorted(services), "rent_buy": rent_buy, "watch": path,
-            "dismissed": xbmcvfs.translatePath(DISMISSED_PATH)}
+            "dismissed": xbmcvfs.translatePath(DISMISSED_PATH), "elsewhere": xbmcvfs.translatePath(ELSEWHERE_PATH)}
 
 
 def rows_wanted(api):
@@ -545,7 +553,8 @@ def made_rows_wanted(api):
     """The daily rows are due: none yet, of another server or user, a day old, made with
     another TMDb key than the one set now or for other services than the user's (Mis servicios), with
     genre tiles from before they named their newest titles (the hero's "Lo último"), or from before ¿No
-    sabes qué ver? and the ledger of the series the user watches (kodyfin.following), which come with them."""
+    sabes qué ver?, the ledger of the series the user watches (kodyfin.following) and Próximamente
+    (kodyfin.upcoming), which come with them."""
     from kodyfin import discovery
     cache = discovery.read(xbmcvfs.translatePath(ROWS_PATH), serverindex.fingerprint(api))
     made = serverindex.parse(cache.get("made")) if cache else None
@@ -554,6 +563,8 @@ def made_rows_wanted(api):
     if any("latest" not in tile for tile in cache.get("genres") or []):
         return True
     if "pick" not in (cache.get("rows") or {}) or not os.path.exists(xbmcvfs.translatePath(FOLLOWING_PATH)):
+        return True
+    if not os.path.exists(xbmcvfs.translatePath(UPCOMING_PATH)):
         return True
     # Mis servicios changed: the rows' titles of the user's services follow within the hour
     services = (outside_setup() or {}).get("services") or []
@@ -582,6 +593,7 @@ def make_rows(monitor, after_sync=False):
                                  tmdb_cache=xbmcvfs.translatePath(TMDB_CACHE_PATH),
                                  logos=xbmcvfs.translatePath(LOGOS_PATH),
                                  following_path=xbmcvfs.translatePath(FOLLOWING_PATH),
+                                 upcoming_path=xbmcvfs.translatePath(UPCOMING_PATH),
                                  pause=pause_for(monitor, gentle),
                                  log=lambda message: log("daily rows: " + message, xbmc.LOGWARNING),
                                  ratings_path=xbmcvfs.translatePath(RATINGS_PATH),
@@ -1183,6 +1195,28 @@ class Monitor(xbmc.Monitor):
             log("notification: " + traceback.format_exc(), xbmc.LOGERROR)
 
 
+class UpcomingWatch:
+    """Inicio's Próximamente loads again, by its own kodyfin.w.<list id> (Inicio's rows take it near the
+    focus or one at a time while idle), when the daily work wrote it anew or the day turned: its cards
+    say the day."""
+
+    def __init__(self):
+        self.next, self.seen = 0.0, None
+
+    def tick(self, now):
+        if now < self.next:
+            return
+        self.next = now + LOOK_EVERY
+        try:
+            written = os.path.getmtime(xbmcvfs.translatePath(UPCOMING_PATH))
+        except OSError:
+            written = None
+        look = (datetime.date.today(), written)
+        if self.seen is not None and look != self.seen:
+            HOME.setProperty("kodyfin.w.{}".format(UPCOMING_LIST), str(int(time.time())))
+        self.seen = look
+
+
 class CoverWatch:
     """Lifts Ajustes' cover when nothing else will (COVER)."""
 
@@ -1297,6 +1331,7 @@ def main():
     log("started")
     cover = CoverWatch()
     pictures = SplashWatch()
+    coming = UpcomingWatch()
     # A page made before its OK: the focus resting on a card has the plugin make and keep its page
     fetcher = prefetcher.Prefetcher()
     monitor.rail.on_focus = fetcher.rail_focus  # Mi lista made ahead as the focus comes to its icon
@@ -1333,6 +1368,10 @@ def main():
             cover.tick(time.monotonic())
         except Exception:  # a bug here must not stop the rest
             log("cover: " + traceback.format_exc(), xbmc.LOGERROR)
+        try:
+            coming.tick(time.monotonic())
+        except Exception:  # a bug here must not stop the rest
+            log("Próximamente: " + traceback.format_exc(), xbmc.LOGERROR)
         try:
             pictures.tick(time.monotonic())
         except Exception:  # a bug here must not stop the rest

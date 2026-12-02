@@ -1812,3 +1812,7 @@ msgstr "Mejora de diálogos"
 msgctxt "#31039"
 msgid "Voices clearer over the music"
 msgstr "Voces más claras sobre la música"
+
+msgctxt "#31050"
+msgid "Coming soon"
+msgstr "Próximamente"

@@ -11,7 +11,10 @@ measures them on the TV.
 Then the series the user watches (kodyfin.following, with following_path): when each was watched,
 the newest episode of the few that got one since (one request each), the favourites (read for the
 ratings already), and for the followed ones TMDb's next episode. The plugin labels their cards with it (Nuevo
-episodio, Nueva temporada) and says when the next one comes (Próximamente).
+episodio, Nueva temporada) and says when the next one comes (Próximamente). With it, Inicio's Próximamente
+row (kodyfin.upcoming, with upcoming_path): those next episodes, the Trakt account's watched shows from its
+calendar, and Mi lista's titles from elsewhere (a series' next episode, a film's release in Spain), the
+server's series as Kodyfin's and any other title only on one of the user's services.
 
 TMDb's answers are kept in a small file: the collection of a film for 90 days, recommendations
 and a collection's films for 7, a series' next episode for 1 (the spec's cache of TMDb data).
@@ -221,6 +224,20 @@ class _Tmdb(object):
         self.cache.put("next/" + tmdb_id, list(answer) if answer else "")
         return list(answer) if answer else None
 
+    def release_dates(self, film):
+        """A film's release dates in Spain ([(day, type, note)], kodyfin.upcoming.releases), or None
+        (TMDb failing today)."""
+        from . import upcoming
+        fresh, value = self.cache.get("dates/" + film, upcoming.KEEP_RELEASES)
+        if fresh:
+            return [tuple(release) for release in value]
+        answer = self._call(self.client.release_dates, film)
+        if answer is None:
+            return None
+        found = upcoming.releases(answer)
+        self.cache.put("dates/" + film, [list(release) for release in found])
+        return found
+
     def recommendations(self, kind, tmdb_id):
         name = "recs/{}/{}".format(kind, tmdb_id)
         fresh, value = self.cache.get(name, KEEP)
@@ -253,7 +270,7 @@ def user_ratings(ask, api, records, played):
 
 def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, day=None, pause=None,
          tmdb_client=None, log=None, ratings_path=None, trakt=None, following_path=None, search_path=None,
-         outside=None):
+         outside=None, upcoming_path=None):
     """Work the rows out and write them to path. Returns a Summary.
 
     api: jellyfin.Client; index: a ready serverindex.ServerIndex; tmdb_key: the user's (empty:
@@ -266,8 +283,10 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
     search_path: where Buscar's AI row finds its pool ready (kodyfin.searchpool), made last.
     outside: the user's services for the rows' titles of theirs (kodyfin.outside): {"services": their keys
     (kodyfin.providers.chosen), "rent_buy": Mostrar alquiler y compra, "watch": the plugin's cache of where
-    to watch each title (kodyfin.providers), "dismissed": the plugin's titles put aside (kodyfin.dismissed)};
-    None or no services, none.
+    to watch each title (kodyfin.providers), "dismissed": the plugin's titles put aside (kodyfin.dismissed),
+    "elsewhere": Mi lista's titles from elsewhere (kodyfin.elsewhere), for Próximamente}; None or no services,
+    none. upcoming_path: where Próximamente goes (kodyfin.upcoming, coming), made after the ledger, with
+    trakt's "calendar" (its shows, kodyfin.upcoming.calendar_shows) too.
     """
     started = time.monotonic()
     now = now or serverindex.utcnow()
@@ -480,7 +499,11 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
         discovery.write(path, data)
         if following_path:
             history = episodes + [item for item in in_progress if item.get("Type") == "Episode"]
-            follow(ask, api, tmdb, catalog, history, favourites, following_path, now, serverindex.fingerprint(api))
+            ledger = follow(ask, api, tmdb, catalog, history, favourites, following_path, now,
+                            serverindex.fingerprint(api))
+            if upcoming_path:
+                coming(ask, tmdb, catalog, ledger, trakt, outside, hidden, upcoming_path, now, day,
+                       serverindex.fingerprint(api), log)
     except Stopped:
         return summary({}, complete=False)
     finally:
@@ -638,7 +661,119 @@ def follow(ask, api, tmdb, catalog, history, favourites, path, now, source):
                 break
     following.write(path, {"version": following.VERSION, "source": source, "made": serverindex.stamp(now),
                            "series": following.by_copy(entries, catalog.titles)})
-    return len(entries)
+    return entries
+
+
+def coming(ask, tmdb, catalog, ledger, trakt, setup, hidden, path, now, day, source, log, day_of=None):
+    """Próximamente (kodyfin.upcoming), written to path: the next episodes of the series the household
+    follows and the coming releases of Mi lista's films, each with its day and where it will be. ledger:
+    the ledger's entries by title key (follow); trakt: what the service read of the Trakt account (its
+    watched titles, and its calendar's shows); setup: the user's services as for the rows' titles of
+    theirs (make's outside), with Mi lista's titles from elsewhere (its "elsewhere" path). A series the
+    server shows is Kodyfin's; any other title needs one of the user's services. Returns how many titles."""
+    from . import dismissed, elsewhere, outside, providers, upcoming
+    today, until = day.isoformat(), (day + datetime.timedelta(days=upcoming.HORIZON)).isoformat()
+    shows = upcoming.next_aired((trakt or {}).get("calendar"), day, day_of or upcoming.local_day)
+    watched = {str(tmdb_id) for kind, tmdb_id in (trakt or {}).get("watched") or () if kind == "Series"}
+    found, elsewhere_shows = {}, []
+
+    def soon(date):
+        return bool(date) and today <= date <= until
+
+    def server_card(key, date, season, episode):
+        title = catalog.titles[key]
+        found[key] = upcoming.server_entry(key, catalog.shown_copy(key, False, hidden), title.name, date, season,
+                                           episode)
+
+    # The server's series followed (the ledger: TMDb's next episode; the calendar's day for the same one)
+    for key, entry in ledger.items():
+        nxt, title = entry.get("next"), catalog.titles.get(key)
+        if not entry.get("follow") or not isinstance(nxt, list) or len(nxt) != 3 or not title or not title.visible:
+            continue
+        date = nxt[0]
+        shown = shows.get(title.tmdb) if title.tmdb else None
+        if shown and [shown["season"], shown["episode"]] == list(nxt[1:]):
+            date = shown["date"]
+        if soon(date):
+            server_card(key, date, nxt[1], nxt[2])
+    # The Trakt account's watched shows: the server's are Kodyfin's (one card a title), the others the services'
+    for tmdb_id, shown in shows.items():
+        if tmdb_id not in watched or not soon(shown["date"]):
+            continue
+        key = catalog.by_tmdb.get(("Series", tmdb_id))
+        if key is None:
+            elsewhere_shows.append(shown)
+        elif key not in found and catalog.titles[key].visible:
+            server_card(key, shown["date"], shown["season"], shown["episode"])
+    services = set((setup or {}).get("services") or ())
+    if services and tmdb.live():
+        rent_buy = bool(setup.get("rent_buy"))
+        cache = providers.load(setup["watch"]) if setup.get("watch") else {"titles": {}, "apps": {}, "logos": {}}
+        put_aside = upcoming.not_for_me(dismissed.load(setup["dismissed"])) if setup.get("dismissed") else set()
+        moment = calendar.timegm(now.timetuple())
+
+        def lookup(kind, tmdb_id):
+            try:
+                return ask(tmdb.client.details, kind, tmdb_id)
+            except tmdb_api.TmdbError as error:
+                log("Próximamente: {}; the rest tomorrow".format(error))
+                gather.budget = 0
+                return None
+        gather = outside.Gatherer(cache, lookup, services, rent_buy, logos=providers.logos_of(cache), now=moment,
+                                  budget=upcoming.LOOKUPS)
+
+        def service_card(kind, tmdb_id, date, season=None, episode=None):
+            checked = gather.check(kind, tmdb_id)
+            if checked:
+                offer, about = checked
+                found[providers.key(kind, tmdb_id)] = upcoming.service_entry(
+                    outside.entry(kind, tmdb_id, about, offer, providers.logo_path(offer, gather.logos)), date, season,
+                    episode)
+        for shown in elsewhere_shows:
+            if providers.key("Series", shown["tmdb"]) not in put_aside:
+                service_card("Series", shown["tmdb"], shown["date"], shown["season"], shown["episode"])
+        # Mi lista's own titles from elsewhere: what the user saved stays, put aside or not
+        others = elsewhere.load(setup["elsewhere"]) if setup.get("elsewhere") else []
+        asked = {"Series": 0, "Movie": 0}
+        for other in others:
+            kind, tmdb_id, key = other["kind"], str(other["tmdb"]), elsewhere.key_of(other)
+            if key in found or (kind, tmdb_id) in catalog.by_tmdb or not tmdb.live():
+                continue
+            if kind == "Series":
+                if asked["Series"] >= upcoming.NEXT_A_DAY:
+                    continue
+                asked["Series"] += 1
+                nxt = tmdb.next_episode(tmdb_id)
+                if nxt and soon(nxt[0]):
+                    service_card(kind, tmdb_id, nxt[0], nxt[1], nxt[2])
+                continue
+            if other.get("year") and other["year"] < day.year - 1 or asked["Movie"] >= upcoming.RELEASES_A_DAY:
+                continue  # out long ago: only a film of this year or the last may still be coming
+            asked["Movie"] += 1
+            dates = tmdb.release_dates(tmdb_id)
+            if not dates:
+                continue
+            offers = providers.mine(providers.known(cache, key, now=moment) or [], services, rent_buy)
+            first = providers.SERVICE_OF.get(offers[0].provider) if offers else None
+            release = upcoming.film_release(dates, day, services, first.key if first else "")
+            if not release or not soon(release[0]):
+                continue
+            offer = next((offer for offer in offers if providers.SERVICE_OF[offer.provider].key == release[1]), None)
+            noted = offer is None
+            if noted:  # named by its release's note alone
+                service = providers.service(release[1])
+                offer = providers.Offer("flatrate", service.providers[0], service.name, "")
+            about = dict(other)
+            about.update(((cache.get("titles") or {}).get(key) or {}).get("about") or {})
+            found[key] = upcoming.service_entry(
+                outside.entry(kind, tmdb_id, about, offer, providers.logo_path(offer, gather.logos)), release[0],
+                noted=noted)
+        if gather.learnt and setup.get("watch"):
+            providers.merge(setup["watch"], gather.learnt)
+    titles = upcoming.ordered(found.values())
+    upcoming.write(path, {"version": upcoming.VERSION, "source": source, "made": serverindex.stamp(now),
+                          "services": sorted(services), "titles": titles})
+    return len(titles)
 
 
 def library_newest(ask, api, views, log):

@@ -352,6 +352,9 @@ ACTION_ICONS = {
     "order": ([("line", [(4, 7), (13, 7)]), ("line", [(17, 7), (20, 7)]), ("line", [(4, 12), (7, 12)]),
                ("line", [(11, 12), (20, 12)]), ("line", [(4, 17), (15, 17)]), ("line", [(19, 17), (20, 17)])],
               1.8, []),
+    # Plan de maratón: Lucide's calendar-check, the series page's button and its menu's options
+    "plan": ([("line", [(8, 2), (8, 6)]), ("line", [(16, 2), (16, 6)]), ("rect", 3, 4, 18, 18, 2),
+              ("line", [(3, 10), (21, 10)]), ("line", [(9, 16), (11, 18), (15, 14)])], 1.8, []),
     # Mi lista (mockup 37): the heart empty while the title is not in it, full once it is
     "heart": (ICONS["heart"], 2, []),
     "heartfull": (ICONS["heart"], 2, [heart_outline()]),
@@ -544,7 +547,7 @@ def build_textures():
     # each icon gets its own 9-slice background with the icon inside the left border
     # (border="60,16,26,16": icon at 22, label after it, 26 px right padding). As tall as the
     # button, so the icon is never stretched. Colours are baked in: icon and fill differ.
-    for name in ("play", "restart", "trailer", "versions", "seen", "series", "more"):
+    for name in ("play", "restart", "trailer", "versions", "seen", "series", "more", "plan"):
         for focused in (True, False):
             save(page_button(ACTION_ICONS[name], focused), "buttons/{}-{}.png".format(name, PAGE_BUTTON_STATES[focused]))
 
@@ -895,6 +898,8 @@ def library_tile(j, field):
     return "Container({}).ListItemAbsolute({}).{}".format(LIBRARIES_LIST, j, field)
 
 
+# Próximamente's list (service.kodyfin's UPCOMING_LIST names it too)
+UPCOMING_LIST = 5250
 # Ajustes › Inicio hides a row with a switch: the settings window sets the skin's
 # kodyfin.hiderow.<name> while it is off (unset, the row shows). Seguir viendo always shows, and the
 # library rows follow the libraries Ajustes leaves out (the plugin's), not a switch.
@@ -923,6 +928,11 @@ INICIO = (
     Row(5500, "posters", "$LOCALIZE[31014]", PLUGIN_ROW + "recommended" + watched(5500), None, HIDE_ROW("recommended")),
     Row(5100, "posters", "$LOCALIZE[31011]", PLUGIN_ROW + "latest_movies" + watched(5100), None, HIDE_ROW("latest_movies")),
     Row(5200, "posters", "$LOCALIZE[31012]", PLUGIN_ROW + "latest_shows" + watched(5200), None, HIDE_ROW("latest_shows")),
+    # Próximamente (kodyfin.upcoming): what comes next of the series followed and of Mi lista's films, each
+    # poster with its day and where it will be. service.kodyfin bumps its kodyfin.w.<list id> when the day
+    # turns or the daily work made it anew (UpcomingWatch)
+    Row(UPCOMING_LIST, "posters", "$LOCALIZE[31050]", PLUGIN_ROW + "upcoming" + watched(UPCOMING_LIST), None,
+        HIDE_ROW("upcoming")),
     theme_row(2),
     Row(5600, "genres", "$LOCALIZE[31015]", PLUGIN_ROW + "genres", None, HIDE_ROW("genres")),
     Row(5700, "posters", "$LOCALIZE[31016]", PLUGIN_ROW + "unwatched" + watched(5700), None, HIDE_ROW("unwatched")),
@@ -2262,7 +2272,7 @@ MYLIST_GLOW = {"centre": (0.18 * 1920, 0.0), "share": 0.38, "color": (110, 128, 
 
 # A full row's round buttons (mockup 37): 64 px, the icon 26 px in the middle
 ROUND_BUTTON, ROUND_ICON = 64, 26
-PAGE_ICONS = ("play", "restart", "trailer", "versions", "seen", "series", "more", "heart", "heartfull")
+PAGE_ICONS = ("play", "restart", "trailer", "versions", "seen", "series", "more", "heart", "heartfull", "plan")
 
 
 def round_button(glyph_spec, focused, ink=None):
