@@ -709,12 +709,12 @@ msgid "Tracks and delays, in the next ones"
 msgstr "Pistas y retrasos, en los siguientes"
 
 msgctxt "#31379"
-msgid "Turn off after this episode"
-msgstr "Apagar al terminar este episodio"
+msgid "Sleep timer"
+msgstr "Temporizador"
 
 msgctxt "#31380"
-msgid "Stops here and the TV turns itself off"
-msgstr "Para aquí y la tele se apaga sola"
+msgid "At the end or in a while: the video stops and the TV turns off"
+msgstr "Al terminar o en un rato: el vídeo se para y la tele se apaga"
 
 
 # The player: the pause screen (mockup 70)
@@ -1662,8 +1662,8 @@ msgid "Space used"
 msgstr "Espacio ocupado"
 
 msgctxt "#31909"
-msgid "Your games, their saves and their pictures"
-msgstr "Tus juegos, sus partidas y sus carátulas"
+msgid "OK to see your games by size and delete those you no longer play"
+msgstr "OK para ver tus juegos por tamaño y borrar los que ya no juegas"
 
 msgctxt "#31910"
 msgid "Ignore a stuck button"
