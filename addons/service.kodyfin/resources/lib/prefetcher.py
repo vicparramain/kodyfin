@@ -27,6 +27,7 @@ class Prefetcher:
         self.rest = prefetch.Rest()
         self.running = None  # the card whose page was asked for last, until it is kept or BUSY_FOR passed
         self.started_at = 0.0
+        self.where = ("", "")  # the control with the focus and the list of the card last seen
         profile = xbmcvfs.translatePath("special://profile/addon_data/{}/".format(PLUGIN))
         self.kept = os.path.join(profile, "pages", pagecache.FOLDER)
         self.settings = os.path.join(profile, "settings.xml")
@@ -35,13 +36,15 @@ class Prefetcher:
 
     def card(self):
         """(item id, kind) of the card whose page OK would open, or None."""
-        listed = prefetch.card_list(xbmc.getInfoLabel(WINDOW), xbmc.getInfoLabel("System.CurrentControlId"))
+        control = xbmc.getInfoLabel("System.CurrentControlId")
+        listed = prefetch.card_list(xbmc.getInfoLabel(WINDOW), control)
         if listed is None:
             return None
         kind = xbmc.getInfoLabel("Container({}).ListItem.Property(kind)".format(listed))
         if kind not in prefetch.KINDS:
             return None
         item_id = xbmc.getInfoLabel("Container({}).ListItem.Property(id)".format(listed))
+        self.where = (control, listed)
         return (item_id, kind) if pagecache.key({"page": "item", "id": item_id}) else None
 
     def stamp(self):
@@ -83,5 +86,5 @@ class Prefetcher:
             return
         self.rest.started(due, now)
         self.running, self.started_at = due, now
-        xbmc.executebuiltin("RunPlugin({})".format(prefetch.plugin_path(*due)))
+        xbmc.executebuiltin("RunPlugin({})".format(prefetch.plugin_path(due[0], due[1], *self.where)))
         log("{} after a rest".format(due[1]))
