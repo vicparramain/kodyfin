@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
-<!-- The player's switches, all on by default. Ajustes (Reproducción) may show them; Kodi's add-on
+<!-- The player's switches, on by default but Modo noche automático. Ajustes (Reproducción) may show them; Kodi's add-on
      settings show them meanwhile. -->
 <settings version="1">
   <section id="service.kodyfin">
@@ -29,6 +29,14 @@
         <setting id="still_there" type="boolean" label="32165" help="32166">
           <level>0</level>
           <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <!-- Modo noche automático: a film or an episode starting from 23:00 turns the Sonos' Night mode
+             on, and it goes back off after (resources/lib/sonosservice.py, kodyfin.sonos). Off by default:
+             it changes the household's sound by itself -->
+        <setting id="sonos_night" type="boolean" label="32700" help="32701">
+          <level>0</level>
+          <default>false</default>
           <control type="toggle"/>
         </setting>
       </group>

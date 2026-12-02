@@ -1716,6 +1716,27 @@ msgctxt "#31997"
 msgid "on YouTube"
 msgstr ""
 
+# The player: the Audio y subtítulos panel's soundbar (the Sonos' Night mode and Speech enhancement)
+msgctxt "#31035"
+msgid "SOUNDBAR"
+msgstr ""
+
+msgctxt "#31036"
+msgid "Night mode"
+msgstr ""
+
+msgctxt "#31037"
+msgid "Bangs softer, whispers clearer"
+msgstr ""
+
+msgctxt "#31038"
+msgid "Speech enhancement"
+msgstr ""
+
+msgctxt "#31039"
+msgid "Voices clearer over the music"
+msgstr ""
+
 # ¿Quién es este? and Buscar una escena: the paused player's top row and its panels (XrayIncludes.xml)
 msgctxt "#31550"
 msgid "Who's this?"
