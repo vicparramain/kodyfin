@@ -1429,3 +1429,47 @@ msgstr ""
 msgctxt "#31003"
 msgid "Not measured yet"
 msgstr ""
+
+msgctxt "#31004"
+msgid "Delete from the TV"
+msgstr ""
+
+msgctxt "#31005"
+msgid "Delete"
+msgstr ""
+
+msgctxt "#31006"
+msgid "Delete its saves too"
+msgstr ""
+
+msgctxt "#31007"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "#31008"
+msgid "It will be deleted from the TV."
+msgstr ""
+
+msgctxt "#31009"
+msgid "Its saved games are kept: add it again and you go on where you left it."
+msgstr ""
+
+msgctxt "#31010"
+msgid "«{title}» deleted · {size} freed"
+msgstr ""
+
+msgctxt "#31011"
+msgid "Not while it is being played"
+msgstr ""
+
+msgctxt "#31012"
+msgid "Some of its files could not be deleted"
+msgstr ""
+
+msgctxt "#31013"
+msgid "Your games by size"
+msgstr ""
+
+msgctxt "#31014"
+msgid "Never played"
+msgstr ""

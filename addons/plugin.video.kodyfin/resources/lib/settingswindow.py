@@ -546,7 +546,7 @@ class SettingsWindow(xbmcgui.WindowXML):
                 set_kodi_setting("gamesgeneral.rewindtime", REWIND_SECONDS)
             set_kodi_setting("gamesgeneral.enablerewind", on)
         elif control_id == GAMES_SPACE:
-            self.measuring = False  # measured again, now
+            self.games_by_size()
         elif control_id == N64_ROW:
             string = self.addon.getLocalizedString
             xbmcgui.Dialog().textviewer(string(N64_HEADING), string(N64_TEXT))
@@ -776,6 +776,24 @@ class SettingsWindow(xbmcgui.WindowXML):
                                 continue
                 self.later(lambda: self.set("gamesspace", size_text(total)))
             threading.Thread(target=measure, name="kodyfin-settings-games").start()
+
+    def games_by_size(self):
+        """Espacio ocupado: the games biggest first, each with its size, system and when it was last played;
+        one chosen is deleted as from its item menu (gamespage.delete_game: our confirm dialog first), and the
+        list comes back without it."""
+        from resources.lib import gamespage
+        string = self.addon.getLocalizedString
+        while True:
+            entries = gamespage.by_size(string)
+            if not entries:
+                break
+            items = [xbmcgui.ListItem(title, detail, offscreen=True) for _, title, detail in entries]
+            chosen = xbmcgui.Dialog().select(string(gamespage.BY_SIZE), items, useDetails=True)
+            if chosen < 0:
+                break
+            if gamespage.delete_game(entries[chosen][0]):
+                self.measuring = False  # measured again as Ajustes shows it
+        self.measuring = False
 
     def show_pad(self, addon):
         name = xbmc.getInfoLabel("Window(Home).Property(kodyfin.pad)")

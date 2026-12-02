@@ -32,6 +32,13 @@ Before a game starts, Kodyfin sets the options it wants on its core (kodyfin.gam
 64's CPU core, as Mupen64Plus-Next's recompiler can take Kodi down), and notes a start on that recompiler
 for the service, which plays a game that took Kodi down on the interpreter from then on.
 
+Eliminar de la tele (the item menu, and Ajustes › Juegos › Espacio ocupado): every file of the game and
+nothing else (kodyfin.gamedelete), after our confirm dialog, which keeps its saves unless asked; its pictures
+and its index entry go too. Juegos changes in place: only the rows that held the game list again (Home's
+kodyfin.games.d.<row> in their paths), a row left with nothing folds away (kodyfin.games.fold.<row>, for
+this version of the page), and the focus stays on the neighbouring game. The page's rows map to systems
+by games-rows.json, which each listing of the page writes, so a row keeps its system as others go.
+
 Without the router: ?page=games and ?action=playgame come here from default.py, and so does the Mando
 dialog's RunScript(plugin.video.kodyfin,games,bluetooth); the item menu's ?action=menu on a game comes from
 the router (menu()). No GUI lock while listing: items made offscreen, no window, no condition
@@ -49,7 +56,7 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from kodyfin import gamecovers, games, kodiimage
+from kodyfin import gamecovers, gamedelete, games, kodiimage
 
 PLUGIN = "plugin.video.kodyfin"
 BASE = "plugin://" + PLUGIN + "/"
@@ -57,6 +64,7 @@ ADDONS = "special://home/addons/"
 SERVICE = "special://profile/addon_data/service.kodyfin/"
 PROFILE = "special://profile/addon_data/" + PLUGIN + "/"
 PLAYED = "games-played.json"  # {game key: when last started}
+ROWS = "games-rows.json"  # the page's rows as last listed: its version, each slot's systems, the wide rows' games
 FAVOURITES = "games-favourites.json"  # {game key: when marked}
 SAVES = "special://profile/games"  # Kodi's savestates, a folder per game (kodyfin.games.newest_save)
 RESUME = "kodyfin.games.resume"  # Home's: the skin answers Kodi's save question with the newest
@@ -82,6 +90,10 @@ MONTHS = 30976  # 30976 to 30987: enero to diciembre
 (SAVED, AT_TIME, NOT_STARTED, HINT_CONTINUE, HINT_PLAY, PLAYED_WHEN, BY_AUTHOR, LICENCE, INCLUDED_ROW,
  OTHER_SYSTEMS) = range(30988, 30998)
 REGIONS = {"europe": 30950, "usa": 30951, "japan": 30952, "spain": 30953, "world": 30954}
+(DELETE_FROM_TV, DELETE, DELETE_WITH_SAVES, CANCEL, WILL_GO, SAVES_KEPT, DELETED, NOT_WHILE_PLAYING, NOT_ALL_DELETED,
+ BY_SIZE, NEVER_PLAYED) = range(31004, 31015)
+NO_FIRST = "kodyfin.dialog.nofirst"  # Home's: our confirm dialog focuses No (DialogConfirm.xml's onload)
+FOCUS_AFTER = 0.4  # s after the dialog closed before the focus moves (a SetFocus sooner reaches the dialog)
 
 
 def log(message, level=xbmc.LOGINFO):
@@ -392,6 +404,7 @@ def page(argv):
                 properties["r{}.{}".format(slot, part)] = ""
     for key, value in properties.items():
         xbmcplugin.setProperty(handle, "kodyfin." + key, value)
+    note_rows(version, systems, continuing, favourites)
     xbmcplugin.setPluginCategory(handle, title)
     xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
     if count:  # the page's own item (view 58 takes the focus and gives it to the first row)
@@ -400,6 +413,28 @@ def page(argv):
         xbmcplugin.addDirectoryItems(handle, [(url + "&self=1", item, False)])
     xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)
     log("listed {} games from {} ({} rows)".format(count, juegos.root, len(systems)))
+
+
+def note_rows(version, systems, continuing, favourites):
+    """games-rows.json: this version of the page's rows, so each system row keeps its system while games
+    are deleted (a row left with nothing folds; the others keep their places)."""
+    write_marks(ROWS, {"v": version, "slots": [[key] if key != "other" else sorted({game["system"] for game in listed})
+                                               for key, _, listed in systems],
+                       "continue": [game["key"] for game in continuing],
+                       "favourites": [game["key"] for game in favourites]})
+
+
+def slot_games(juegos, version, slot):
+    """The games of a system row: the systems the page's version gave that slot, else the slot's now."""
+    noted = read_marks(ROWS)
+    slots = noted.get("slots") if noted.get("v") == version else None
+    if isinstance(slots, list):
+        if not 0 <= slot < len(slots):
+            return []
+        keys = set(slots[slot])
+        return [game for game in juegos.games if game["system"] in keys]
+    systems = juegos.systems()
+    return systems[slot][2] if 0 <= slot < len(systems) else []
 
 
 def row(handle, query, how, only_favourites):
@@ -414,13 +449,11 @@ def row(handle, query, how, only_favourites):
     elif which == "favourites":
         listed = [game_item(juegos, game, string, version, wide=True) for game in juegos.favourite_games()]
     elif which == "system":
-        systems = juegos.systems()
         try:
             slot = int(query.get("n", ""))
         except ValueError:
             slot = -1
-        if 0 <= slot < len(systems):
-            listed = [game_item(juegos, game, string, version) for game in systems[slot][2]]
+        listed = [game_item(juegos, game, string, version) for game in slot_games(juegos, version, slot)]
     xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
     xbmcplugin.addDirectoryItems(handle, listed)
     xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)
@@ -558,10 +591,16 @@ def menu(source, ask):
     for variant_path, label in variants[1:] if len(variants) > 1 else []:
         options.append((string(VERSION).format(version=version_label(label, string)), "versions", ""))
         actions.append(("play", variant_path))
+    if path:  # a game that is a core of its own has no file to delete
+        options.append((string(DELETE_FROM_TV), "remove", ""))
+        actions.append(("delete", ""))
     choice = ask(data.get("title", ""), options, eyebrow=platform)
     if choice is None:
         return
     action, chosen = actions[choice]
+    if action == "delete":
+        delete_game(data["key"])
+        return
     if action == "favourite":
         if favourite:
             favourites.pop(data["key"], None)
@@ -577,6 +616,171 @@ def menu(source, ask):
     play("?" + urllib.parse.urlencode({"file": chosen, "core": data.get("core", ""), "title": data.get("title", ""),
                                        "platform": platform, "key": data["key"],
                                        "from": "start" if action == "start" else ""}))
+
+
+# ----- Eliminar de la tele ---------------------------------------------------------------------------
+
+def playing(game):
+    """Whether one of the game's files is what plays now (read lock-free)."""
+    from resources.lib import nolock
+    if not nolock.each("Player.HasGame")[0]:
+        return False
+    now = os.path.normcase(xbmc.getInfoLabel("Player.Filenameandpath") or "")
+    if not now:
+        return True  # a game plays, and Kodi does not say which: none is deleted meanwhile
+    temp = xbmcvfs.translatePath(TEMP)
+    for path in gamedelete._paths_of(game):
+        for candidate in (path, games.kodi_path(path, game.get("core", ""), temp)):
+            if candidate and os.path.normcase(candidate) == now:
+                return True
+    return False
+
+
+def toast(message):
+    from kodyfin import lockfree
+    string = xbmcaddon.Addon(PLUGIN).getLocalizedString
+    xbmc.executebuiltin("Notification({},{},5000)".format(lockfree.quote(string(GAMES)), lockfree.quote(message)))
+
+
+def home(name, value):
+    from kodyfin import lockfree
+    xbmc.executebuiltin(lockfree.set_property(name, value, "home"))
+
+
+def game_of(key, root):
+    listed = index(root).get("games", [])
+    return next((game for game in listed if game.get("key") == key), None), listed
+
+
+def confirm(game, found, saves, string):
+    """Our confirm dialog: 1 to delete, 2 to delete its saves too, else nothing. No is focused first."""
+    entry = games.BY_KEY.get(game.get("system"))
+    lines = ["\u00ab{}\u00bb \u00b7 {} \u00b7 {}".format(game.get("title", ""), entry.name if entry else "",
+                                                    gamedelete.size_text(found.size)),
+             string(WILL_GO) + (" " + string(SAVES_KEPT) if saves else "")]
+    home(NO_FIRST, "true")
+    try:
+        if saves:
+            return xbmcgui.Dialog().yesnocustom(string(DELETE_FROM_TV), "[CR]".join(lines), string(DELETE_WITH_SAVES),
+                                                nolabel=string(CANCEL), yeslabel=string(DELETE))
+        return 1 if xbmcgui.Dialog().yesno(string(DELETE_FROM_TV), "[CR]".join(lines), nolabel=string(CANCEL),
+                                           yeslabel=string(DELETE)) else 0
+    finally:
+        home(NO_FIRST, "")
+
+
+def delete_game(key, in_place=True):
+    """Eliminar de la tele: asks, then deletes every file of the game, its pictures and its index entry (its
+    saves too when asked), and Juegos changes in place. True when it was deleted."""
+    string = xbmcaddon.Addon(PLUGIN).getLocalizedString
+    root = games.library_root(xbmcvfs.translatePath)
+    game, listed = game_of(key, root)
+    if not game or not game.get("path"):
+        return False
+    if playing(game):
+        toast(string(NOT_WHILE_PLAYING))
+        return False
+    found = gamedelete.plan(root, game, listed)
+    temp = xbmcvfs.translatePath(TEMP)
+    saves_root = xbmcvfs.translatePath(SAVES)
+    saves = gamedelete.save_folders(saves_root, [games.kodi_path(path, game.get("core", ""), temp)
+                                                 for path in gamedelete._paths_of(game)])
+    choice = confirm(game, found, saves, string)
+    if choice not in (1, 2):
+        return False
+    if playing(game):  # started from elsewhere meanwhile
+        toast(string(NOT_WHILE_PLAYING))
+        return False
+    noted = read_marks(ROWS)
+    freed, failed = gamedelete.apply(root, found)
+    if choice == 2:
+        import shutil
+        for folder in saves:
+            if gamedelete.inside(saves_root, folder):
+                try:
+                    shutil.rmtree(folder)
+                except OSError:
+                    failed.append(folder)
+    gamedelete.forget(xbmcvfs.translatePath(INDEX), key)
+    gamecovers.forget(root, key)
+    log("deleted {} ({} files, {} folders, {} left in inboxes, {} bytes){}{}".format(
+        key, len(found.files), len(found.folders), len(found.leftovers), freed,
+        ", its saves too" if choice == 2 else "", "; not deleted: " + "; ".join(failed) if failed else ""))
+    if in_place:
+        change_rows(game, noted, root)
+    xbmc.executebuiltin(SCAN)  # the service makes its index again from the folders
+    message = string(DELETED).format(title=game.get("title", ""), size=gamedelete.size_text(freed))
+    toast(message if not failed else message + " \u00b7 " + string(NOT_ALL_DELETED))
+    return True
+
+
+def change_rows(game, noted, root):
+    """Juegos in place: the rows that held the game list again; one left with nothing folds away for this
+    version of the page, and when it had the focus, the focus goes to the next row (else the one before)."""
+    version = noted.get("v")
+    if not version:
+        return
+    key = game.get("key")
+    remaining = index(root).get("games", [])
+    stamp = "{:.3f}".format(time.time())
+    rows, folded = [], []
+    if key in (noted.get("continue") or []):
+        rows.append(("c", 7500))
+        if not [other for other in noted["continue"] if other != key and any(g.get("key") == other for g in remaining)]:
+            folded.append(("c", 7500))
+    if key in (noted.get("favourites") or []):
+        rows.append(("f", 7501))
+        if not [other for other in noted["favourites"] if other != key and any(g.get("key") == other for g in remaining)]:
+            folded.append(("f", 7501))
+    for slot, systems in enumerate(noted.get("slots") or []):
+        if game.get("system") in systems:
+            rows.append(("s{}".format(slot), 7510 + slot))
+            if not any(other.get("system") in systems for other in remaining):
+                folded.append(("s{}".format(slot), 7510 + slot))
+    for name, _ in folded:
+        home("kodyfin.games.fold." + name, version)
+    home("kodyfin.games.dv", version)
+    for name, _ in rows:
+        home("kodyfin.games.d." + name, stamp)
+    focused = xbmc.getInfoLabel("System.CurrentControlId")
+    if focused not in {str(list_id) for _, list_id in folded}:
+        return
+    present = []
+    if noted.get("continue"):
+        present.append(7500)
+    if noted.get("favourites"):
+        present.append(7501)
+    present += [7510 + slot for slot in range(len(noted.get("slots") or []))]
+    gone = {list_id for _, list_id in folded}
+    gone |= {list_id for list_id in present if xbmc.getInfoLabel(
+        "Window(Home).Property(kodyfin.games.fold.{})".format(row_name(list_id))) == version}
+    after = [list_id for list_id in present if list_id > int(focused) and list_id not in gone]
+    before = [list_id for list_id in present if list_id < int(focused) and list_id not in gone]
+    target = after[0] if after else before[-1] if before else 8350
+    xbmc.sleep(int(FOCUS_AFTER * 1000))
+    xbmc.executebuiltin("SetFocus({})".format(target))
+
+
+def row_name(list_id):
+    return {7500: "c", 7501: "f"}.get(list_id, "s{}".format(list_id - 7510))
+
+
+def by_size(string):
+    """Ajustes › Juegos › Espacio ocupado: [(game key, label, detail)] of the games biggest first, each with
+    its size, system and when it was last played."""
+    root = games.library_root(xbmcvfs.translatePath)
+    listed = index(root).get("games", [])
+    played = read_marks(PLAYED)
+    found = []
+    for game in listed:
+        size = gamedelete.plan(root, game, listed, boxes=[]).size
+        entry = games.BY_KEY.get(game.get("system"))
+        last = string(PLAYED_WHEN).format(when=when(played[game["key"]], string)) if game.get("key") in played \
+            else string(NEVER_PLAYED)
+        found.append((size, game["key"], game.get("title", ""),
+                      " \u00b7 ".join([gamedelete.size_text(size), entry.name if entry else "", last])))
+    found.sort(key=lambda entry: -entry[0])
+    return [(key, title, detail) for _, key, title, detail in found]
 
 
 def script(args):
