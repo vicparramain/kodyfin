@@ -3688,6 +3688,13 @@ GAME_MARKS = {
     "pad": ICONS["gamepad"],
     "computer": [("rect", 3, 4, 18, 12, 2), ("line", [(12, 16), (12, 20)]), ("line", [(8, 20), (16, 20)])],
 }
+# Mando's legend (Custom_1136_Pad.xml): a PlayStation pad's face buttons, drawn as the rail's icons and tinted
+PAD_SYMBOLS = {
+    "cross": [("line", [(6.5, 6.5), (17.5, 17.5)]), ("line", [(17.5, 6.5), (6.5, 17.5)])],
+    "circle": [("circle", 12, 12, 7)],
+    "square": [("rect", 5.5, 5.5, 13, 13, 1.5)],
+    "triangle": [("line", [(12, 4.8), (19.6, 18), (4.4, 18), (12, 4.8)])],
+}
 GAME_LINE_ICONS = {
     "save": [("rect", 4, 4, 16, 16, 2), ("line", [(8, 4), (8, 9), (15, 9), (15, 4)]),
              ("line", [(7.5, 20), (7.5, 14), (16.5, 14), (16.5, 20)])],
@@ -3702,6 +3709,7 @@ def build_games():
         save(icon(48, strokes, width=1.6), "games/marks/{}.png".format(name))
     for name, strokes in GAME_LINE_ICONS.items():
         save(icon(24, strokes, width=1.8), "games/{}.png".format(name))
+    build_pad_symbols()
     # The landscape cards' foot (Seguir jugando, Favoritos): the game's name reads on it, whatever the picture
     w, h = CARD_SIZE
     foot = Image.new("L", (1, h), 0)
@@ -3713,6 +3721,11 @@ def build_games():
     save(scrim, "scrims/card-foot.png")
     print("Juegos' masks and marks written")
     build_games_xml()
+
+
+def build_pad_symbols():
+    for name, strokes in PAD_SYMBOLS.items():
+        save(icon(36, strokes, width=2.0), "games/ps/{}.png".format(name))
 
 
 # ----- Juegos' page (GamesIncludes.xml, written by build_games) ----------------------------------------------
