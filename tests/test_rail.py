@@ -109,7 +109,7 @@ def rail_actions(control_id, here, go, flags=()):
     control = next(c for c in rail_include.iter("control") if c.get("id") == str(control_id))
     params = {name: "true" if name == here + "_here" else "false"
               for name in ("search_here", "home_here", "movies_here", "shows_here", "anime_here", "docs_here",
-                           "mylist_here", "games_here", "settings_here")}
+                           "mylist_here", "games_here", "live_here", "settings_here")}
     labels = {"Window(Home).Property(kodyfin.rail.go)": go}
     shown = {"true": True, "false": False}
     shown.update({flag: True for flag in flags})

@@ -108,11 +108,12 @@ def test_a_rail_place_is_reached_past_the_icons_between(monkeypatch):
     transitions = pagespeed.transitions()
     for games in (False, True):
         monkeypatch.setattr(pagespeed, "holds", lambda condition: games or condition != "Control.IsVisible(9004)")
-        # Películas, Series, Anime, Documentales
-        assert pagespeed.timed_keys(transitions["mylist"]) == (["down"] * 4, "down")
-        assert pagespeed.timed_keys(transitions["mylist-ok"]) == (["down"] * 5, "return")
+        # Mi lista right under Buscar, above Inicio (the user, 2 December 2026): one Up
+        assert pagespeed.timed_keys(transitions["mylist"]) == ([], "up")
+        assert pagespeed.timed_keys(transitions["mylist-ok"]) == (["up"], "return")
+        # Películas, Series, Anime, Documentales, Juegos when shown, En directo
         assert pagespeed.timed_keys(transitions["settings"]) == (["down"] * (6 if games else 5), "down")
-    assert pagespeed.timed_keys(transitions["search"]) == ([], "up")
+        assert pagespeed.timed_keys(transitions["search"]) == (["up"], "up")  # past Mi lista
 
 
 def test_the_tools_rail_order_is_the_skins():
