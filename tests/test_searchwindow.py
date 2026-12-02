@@ -367,3 +367,91 @@ def test_opened_from_the_rail_the_focus_comes_in_to_the_keyboard(window):
     made.focused = 810
     made.onInit()
     assert made.focused == 810
+
+
+# ----- Más ideas and Inicio's ¿Qué vemos? (spec: ¿Qué vemos?) ----------------------------------------------
+
+class MoreAsker(object):
+    """askai.Asker's stand-in for Más ideas: what more() was asked, and the answer state() then gives."""
+
+    def __init__(self, answer):
+        self.asked, self.answer = [], answer
+
+    def keys_of(self, items):
+        return {"Movie:k:" + item["Id"] for item in items}
+
+    def more(self, request, round_, shown, shown_outside, key, model):
+        self.asked.append((request, round_, set(shown), set(shown_outside)))
+        return request + "\n#" + str(round_)
+
+    def state(self, text):
+        return None, self.answer
+
+
+def test_mas_ideas_asks_once_more_without_the_rows_titles_and_keeps_jellyfin_first(window, monkeypatch):
+    from kodyfin import aisearch
+    from resources.lib import askai
+    made = opened(window, Finder([], [], []))
+    made.ai_key = "key"
+    made.strings.update({31141: "Más ideas", 31142: "Otras doce, sin repetir", 31143: "Buscando más…"})
+    monkeypatch.setattr(askai, "available", lambda addon=None: ("key", ""))
+    mood = aisearch.Outcome(aisearch.MOOD, [], [], [])
+    first = askai.Answer(askai.FOUND, [item("a1", "Un verano en Cádiz", 2021)], {"a1": "Comedia de playa"}, mood, [],
+                         [entry(900003, "Verano en rojo", 2022, service="prime")])
+    made.ai_shown = ("algo de verano para reír", first)
+    made.ai_row_title = "Para «algo de verano para reír»"
+    made.place_ai()
+    row = made.getControl(850)
+    assert [one.label for one in row.items] == ["Un verano en Cádiz", "Verano en rojo", "Más ideas"]
+    assert row.items[2].props["kind"] == "more" and row.items[2].props["reason"] == "Otras doce, sin repetir"
+    more = askai.Answer(askai.FOUND, [item("a2", "La playa de los lunes", 2019), item("a1", "Un verano en Cádiz", 2021)],
+                        {"a2": "Dos hermanas y un bar"}, mood, [], [entry(900004, "Agosto", 2023)])
+    made.asker = MoreAsker(more)
+    row.selected = 2
+    made.onClick(850)  # OK on Más ideas asks, and opens nothing
+    assert made.asker.asked == [("algo de verano para reír", 1, {"Movie:k:a1"}, {"Movie:900003"})]
+    assert row.items[2].props["reason"] == "Buscando más…" and row.selected == 2
+    made.ai_tick()
+    assert [one.label for one in row.items] == ["Un verano en Cádiz", "La playa de los lunes", "Verano en rojo",
+                                                "Agosto", "Más ideas"]
+    assert row.selected == 1 and row.items[4].props["reason"] == "Otras doce, sin repetir"
+    assert not [command for command in window.builtins if "ActivateWindow" in command]
+
+
+class Keyboard(object):
+    """xbmc.Keyboard's stand-in: its heading and the voice dialog's hint noted, then cancelled."""
+    headings, hints, home = [], [], {}
+
+    def __init__(self, text, heading):
+        Keyboard.headings.append(heading)
+        Keyboard.hints.append((Keyboard.home.get("kodyfin.keyboard.ai"), Keyboard.home.get("kodyfin.keyboard.voice")))
+
+    def doModal(self):
+        pass
+
+    def isConfirmed(self):
+        return False
+
+
+def test_inicio_s_quevemos_opens_buscar_listening_and_a_cancel_goes_back(window, monkeypatch):
+    import time
+    made = opened(window, Finder([], [], []))
+    made.query.replace("")
+    made.strings[31140] = "¿Qué te apetece ver?"
+    from resources.lib import askai
+    monkeypatch.setattr(askai, "available", lambda addon=None: ("key", ""))  # reset() reads the key again
+    closed = []
+    monkeypatch.setattr(made, "close", lambda: closed.append(True), raising=False)
+    monkeypatch.setattr(window.module.nolock, "holds", lambda condition: False)  # not Android: the keys
+    monkeypatch.setattr(window.module.nolock, "each", lambda *conditions: [True, False])
+    monkeypatch.setattr(window.module.xbmc, "Keyboard", Keyboard, raising=False)
+    Keyboard.home = window.home
+    window.module.HOME.setProperty("kodyfin.search.listen", "true")
+    made.onInit()
+    assert "kodyfin.search.listen" not in window.home
+    deadline = time.monotonic() + 2
+    while made.listening and time.monotonic() < deadline:
+        time.sleep(0.01)
+    # ¿Qué vemos?'s heading and example hint; off Android the dialog's keys, not its voice mode
+    assert Keyboard.headings[-1] == "¿Qué te apetece ver?" and Keyboard.hints[-1] == ("quevemos", None)
+    assert made.tick() and closed == [True]  # cancelled with nothing asked: back to Inicio, on the pill

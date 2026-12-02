@@ -9,12 +9,14 @@
        list: the list's id. -->
   <include name="ReasonLayouts">
     <param name="list"/>
+    <param name="more" default="false"/>
     <definition>
       <itemlayout width="264" height="444">
         <control type="group">
           <left>4</left>
           <top>4</top>
           <include>PosterBody</include>
+          <include condition="$PARAM[more]">MoreIdeasMark</include>
         </control>
         <control type="textbox">
           <left>4</left>
@@ -33,6 +35,7 @@
             <left>4</left>
             <top>4</top>
             <include content="PosterBody"><param name="sharp" value="true"/></include>
+            <include condition="$PARAM[more]">MoreIdeasMark</include>
           </control>
           <control type="image">
             <left>0</left>
@@ -75,6 +78,19 @@
        (ListItem.Property(meta): "Película · 1993 · 1 h 41 min · Comedia") and plot (ListItem.Property(plot),
        cut by the plugin to three lines of Inter 26 in 860 px), as Inicio's hero says them. One item, as wide
        as the row. Param list: the list's id. -->
+  <!-- Buscar's AI rows end in Más ideas (searchwindow.py's more_card: its name on a tone, as a poster without
+       art shows its title): the AI's sparkle over the name says it asks rather than opens -->
+  <include name="MoreIdeasMark">
+    <control type="image">
+      <left>92</left>
+      <top>84</top>
+      <width>56</width>
+      <height>56</height>
+      <texture colordiffuse="white">icons/spark.png</texture>
+      <visible>String.IsEqual(ListItem.Property(kind),more)</visible>
+    </control>
+  </include>
+
   <include name="FoundLayouts">
     <param name="list"/>
     <definition>
@@ -107,55 +123,6 @@
         <include>FoundText</include>
       </focusedlayout>
     </definition>
-  </include>
-
-  <!-- ¿Qué vemos?'s card (script-kodyfin-quevemos.xml), 528x297: the title's backdrop (ListItem.Art(picture):
-       the server's at kodyfin.quevemos.PICTURE, TMDb's at TMDB_BACKDROP) through masks/pick.png, its foot
-       darkened for the logo, or the name in the display font, and for a title of the user's services its
-       service's official logo at the top left (SourceMark). The surface's plate where there is no picture, alone,
-       as two layers of one mask would add up at the corners. -->
-  <include name="QueVemosCard">
-    <control type="image">
-      <width>528</width>
-      <height>297</height>
-      <texture colordiffuse="surface">masks/pick.png</texture>
-      <visible>String.IsEmpty(ListItem.Art(picture))</visible>
-    </control>
-    <control type="group">
-      <visible>!String.IsEmpty(ListItem.Art(picture))</visible>
-      <control type="image">
-        <width>528</width>
-        <height>297</height>
-        <texture diffuse="masks/pick.png" background="true">$INFO[ListItem.Art(picture)]</texture>
-        <aspectratio scalediffuse="false">scale</aspectratio>
-      </control>
-      <control type="image">
-        <width>528</width>
-        <height>297</height>
-        <texture diffuse="masks/pick.png">scrims/card-foot.png</texture>
-      </control>
-    </control>
-    <control type="image">
-      <left>24</left>
-      <top>185</top>
-      <width>320</width>
-      <height>88</height>
-      <texture background="true">$INFO[ListItem.Art(cardlogo)]</texture>
-      <aspectratio align="left" aligny="bottom">keep</aspectratio>
-      <visible>String.IsEqual(ListItem.Property(titlemode),logo)</visible>
-    </control>
-    <control type="label">
-      <left>24</left>
-      <top>228</top>
-      <width>480</width>
-      <height>44</height>
-      <scroll>false</scroll>
-      <font>display28</font>
-      <textcolor>white</textcolor>
-      <label>$INFO[ListItem.Label]</label>
-      <visible>String.IsEqual(ListItem.Property(titlemode),text)</visible>
-    </control>
-    <include>SourceMark</include>
   </include>
 
   <include name="FoundText">

@@ -361,6 +361,42 @@ def resolve(guesses, catalog, imdb_keys=None, make_client=None):
     return [match for match in matches if match.known or match.key]
 
 
+# ----- what a request leaves out, and the series under way -------------------------------------
+
+def tmdb_keys(catalog, refs):
+    """The title keys of the catalog's titles a TMDb key names ("Movie:603", as Trakt's titles and the
+    dismissed list name them). catalog.by_tmdb: {(kind, TMDb id): key}."""
+    by_tmdb = catalog.by_tmdb
+    found = set()
+    for ref in refs or ():
+        kind, _, tmdb_id = str(ref).partition(":")
+        key = by_tmdb.get((kind, tmdb_id))
+        if key:
+            found.add(key)
+    return found
+
+
+def under_way(items, group_of):
+    """The title keys of the series under way and the films begun, from Seguir viendo's kept cards (the
+    plugin's pages/continue.json: an episode names its series), in the row's order, each once. group_of:
+    {item id: title key} (the pool's catalog)."""
+    keys = []
+    for item in items or ():
+        item_id = item.get("SeriesId") if item.get("Type") == "Episode" else item.get("Id")
+        key = group_of.get(item_id) if item_id else None
+        if key and key not in keys:
+            keys.append(key)
+    return keys
+
+
+def left_out(catalog, aside=(), begun=(), shown=()):
+    """The title keys a request's candidates leave out besides what the pool does (begun and disliked as the
+    daily pass knew): the server's titles the Trakt account watched or the dismissed list holds (aside: their
+    TMDb keys, "Movie:603", as onservices.Services.put_aside gives them), those under way (begun), and for Más
+    ideas those the row showed."""
+    return tmdb_keys(catalog, aside) | set(begun) | set(shown)
+
+
 ALIKE = 10  # titles like the one recognised, at most: TMDb's recommendations for it, then Gemini's
 
 
