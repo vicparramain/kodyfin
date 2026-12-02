@@ -136,7 +136,7 @@ def durations(episodes):
 
 
 def local_day(value, localtime=time.localtime):
-    """The local date of a server moment (UTC, "2026-12-02T21:13:44.1234567Z"), or None."""
+    """The local date of a server moment (UTC, "2026-12-02T21:13:44.0000000Z"), or None."""
     moment = parse(value)
     if not moment:
         return None
