@@ -17,6 +17,14 @@
      description of the cards: the rows, the calendar's 42 cells and the keys' 13 steps repeat. -->
 <window type="dialog" id="1137">
   <defaultcontrol always="true">9</defaultcontrol>
+  <!-- Each row starts at its first poster at every opening (a static list keeps its place from the last one):
+       SetFocus selects a row's first item, and the keys go back to the button -->
+  <onload>SetFocus(300,0)</onload>
+  <onload>SetFocus(310,0)</onload>
+  <onload>SetFocus(320,0)</onload>
+  <onload>SetFocus(330,0)</onload>
+  <onload>SetFocus(340,0)</onload>
+  <onload>SetFocus(9)</onload>
   <animation type="WindowOpen" reversible="false">
     <effect type="fade" start="0" end="100" time="220" tween="cubic" easing="out"/>
   </animation>
@@ -421,9 +429,9 @@
     </control>
     <control type="image">
       <left>0</left>
-      <top>520</top>
+      <top>640</top>
       <width>1920</width>
-      <height>560</height>
+      <height>440</height>
       <texture colordiffuse="dark.ground">scrims/hero-bottom.png</texture>
     </control>
     <control type="image">
@@ -926,7 +934,7 @@
         </control>
         <control type="list" id="300">
           <left>80</left>
-          <top>540</top>
+          <top>504</top>
           <width>1700</width>
           <height>460</height>
           <orientation>horizontal</orientation>
@@ -1171,7 +1179,7 @@
         </control>
         <control type="list" id="310">
           <left>156</left>
-          <top>552</top>
+          <top>516</top>
           <width>1700</width>
           <height>460</height>
           <orientation>horizontal</orientation>
@@ -5192,7 +5200,7 @@
         </control>
         <control type="list" id="320">
           <left>156</left>
-          <top>552</top>
+          <top>516</top>
           <width>1700</width>
           <height>460</height>
           <orientation>horizontal</orientation>
@@ -5418,7 +5426,7 @@
         </control>
         <control type="list" id="330">
           <left>156</left>
-          <top>552</top>
+          <top>516</top>
           <width>1700</width>
           <height>460</height>
           <orientation>horizontal</orientation>
@@ -5644,7 +5652,7 @@
         </control>
         <control type="list" id="340">
           <left>156</left>
-          <top>552</top>
+          <top>516</top>
           <width>1700</width>
           <height>460</height>
           <orientation>horizontal</orientation>
@@ -5999,17 +6007,6 @@
           <textcolor>dark.text</textcolor>
           <scroll>false</scroll>
           <label>$INFO[Window(Home).Property(kodyfin.wrapped.meta.closing)]</label>
-        </control>
-        <control type="label">
-          <left>168</left>
-          <top>520</top>
-          <width>1200</width>
-          <height>44</height>
-          <font>title34</font>
-          <textcolor>dark.accent</textcolor>
-          <scroll>false</scroll>
-          <label>$INFO[Window(Home).Property(kodyfin.wrapped.meta2.closing)]</label>
-          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.wrapped.line.closing))</visible>
         </control>
         <control type="label">
           <left>168</left>
