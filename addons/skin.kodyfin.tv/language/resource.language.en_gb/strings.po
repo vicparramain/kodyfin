@@ -1726,7 +1726,7 @@ msgid "Night mode"
 msgstr ""
 
 msgctxt "#31037"
-msgid "Loud bangs softer, quiet sounds clearer"
+msgid "Bangs softer, whispers clearer"
 msgstr ""
 
 msgctxt "#31038"
@@ -1734,5 +1734,5 @@ msgid "Speech enhancement"
 msgstr ""
 
 msgctxt "#31039"
-msgid "Voices clearer over music and effects"
+msgid "Voices clearer over the music"
 msgstr ""
