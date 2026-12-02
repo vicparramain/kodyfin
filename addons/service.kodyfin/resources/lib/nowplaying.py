@@ -58,6 +58,7 @@ from resources.lib.endpanel import EndPanel
 from resources.lib.nolock import HOME, holds  # Window(Home) and conditions without the GUI lock
 from resources.lib.passthrough import Passthrough
 from resources.lib.skips import Skips
+from resources.lib.wrappedservice import PlayLog
 from resources.lib.traktservice import from_server
 
 JELLYCON_ID = "plugin.video.jellycon-currently_playing_id"
@@ -276,6 +277,7 @@ class NowPlaying(object):
         self.phone_art = ""  # the backdrop of what plays, for the phone's second screen (phoneservice.py)
         self.lock = threading.Lock()
         self.skips = Skips(client, watched)
+        self.playlog = PlayLog()  # Kodyfin Wrapped's own record of each play (kodyfin.playlog)
         self.end = EndPanel(client, self.plugin_texts)
         self.player = None
         self.tracks_seen = None
@@ -362,10 +364,12 @@ class NowPlaying(object):
         self.watch_end(player)
         self.watch_timer(player)
         self.show_session()
-        self.scrobble(player)
+        paused = holds("Player.Paused")
+        self.scrobble(player, paused)
+        self.playlog.tick(self.item_id, not paused)
         return hint
 
-    def scrobble(self, player):
+    def scrobble(self, player, paused):
         """Trakt hears of what JellyCon plays from the server, nothing else (the scrobbler drops
         it all while no account is connected)."""
         if not self.scrobbler:
@@ -375,7 +379,7 @@ class NowPlaying(object):
             position, total = player.getTime(), player.getTotalTime()
         except RuntimeError:
             return
-        self.scrobbler.tick(key, self.trakt_ref if key else None, holds("Player.Paused"), position, total)
+        self.scrobbler.tick(key, self.trakt_ref if key else None, paused, position, total)
 
     def watch_resume(self, player):
         """Clear the plugin's resume flag once playback runs near its target, or after a while."""
@@ -508,6 +512,7 @@ class NowPlaying(object):
         and recaps that follow the episode playing, when it is not one itself (kodyfin.filler's runs);
         else (next_episode, ""). The server is asked for the episodes between, which must be the run's
         as the daily work saw them: should they differ, nothing is skipped."""
+        self.skips.filler_ahead = None
         run = filler.run_after(entry, item_id) if next_episode else None
         if not run or run["ids"][0] != next_episode.get("Id") or not filler_skip_on():
             return next_episode, ""
@@ -521,6 +526,8 @@ class NowPlaying(object):
             log("filler: the series' episodes changed since the marks were made: nothing skipped")
             return next_episode, ""
         log("filler: {} episodes skipped, next {}".format(len(run["ids"]), run["after"][:8]))
+        self.skips.filler_ahead = (len(run["ids"]), sum((episode.get("RunTimeTicks") or 0) / 1e7
+                                                        for episode in listed[1:-1]))
         return listed[-1], filler.skipped_text(run, filler_texts())
 
     def tell_kodi(self, search, player):
@@ -1090,6 +1097,7 @@ class NowPlaying(object):
         """Playback stopped: everything goes, but the episodes in a row and the last item's next."""
         if self.scrobbler:
             self.scrobbler.stop()
+        self.playlog.stop()
         if self.soundbar:
             self.soundbar.stopped()
         self.server_file = False

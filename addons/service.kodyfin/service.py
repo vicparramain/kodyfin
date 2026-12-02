@@ -123,6 +123,11 @@ dialog's opening, and asks the intake to look (games.scan) as each batch ends. T
 móvil (resources/lib/phoneservice.py, kodyfin.phone and kodyfin.share): the phone's remote, its keyboard for
 Buscar, a title shared from another app opened on the TV, and what plays.
 
+Kodyfin Wrapped (resources/lib/wrappedservice.py, kodyfin.wrapped): the service's own log of each play of a
+server title (its start, stop and minutes, kodyfin.playlog); with the daily work, the month's summary from
+its first day and the year's in December, from that log, Jellyfin's played items and Trakt's history, read
+only, with the cards' lines from Gemini; and a notice on Inicio, once, when one is new.
+
 The frame-rate diagnosis (tools/fpsdiag.py, kodyfin.diag): the hidden setting diag_quiet holds the
 background work it names (the daily work, Trakt, where to watch, the apps' looks, the start-up
 picture's watch, the weather) while the tool measures Inicio, and NotifyAll(service.kodyfin,
@@ -145,8 +150,8 @@ import xbmcvfs
 
 from kodyfin import diag, filler, freshstart, jellyfin, segmentsources, serverindex, splash
 from resources.lib import (aipass, gamesservice, homeapps, marksservice, prefetcher, railwatch, recaps, traktservice,
-                           weatherservice)
-from resources.lib import phoneservice, sendgamesservice, sonosservice
+                           weatherservice, xrayscenes)
+from resources.lib import phoneservice, sendgamesservice, sonosservice, wrappedservice
 from resources.lib.nolock import HOME, each, holds
 from resources.lib.nowplaying import NowPlaying
 
@@ -652,7 +657,22 @@ def trakt_moment():
     return stamp, traktservice.sync_on()
 
 
-def index_loop(session=None, state=None, recapper=None):
+def make_wrapped(monitor, session, notice=None):
+    """Kodyfin Wrapped's summaries due and their lines, while Kodi is idle (resources/lib/wrappedservice.py);
+    a new one waits to be told on Inicio (notice)."""
+    try:
+        if not wrappedservice.wanted():
+            return
+        api = plugin_client()
+        if not api or not quiet(monitor):
+            return
+        if wrappedservice.make(api, pause_for(monitor, gentle=True), session) and notice:
+            notice.look_again()
+    except Exception:  # a bug must not end the daily work
+        log("wrapped: " + traceback.format_exc(), xbmc.LOGERROR)
+
+
+def index_loop(session=None, state=None, recapper=None, notice=None):
     """The server index a day after its last complete sync (soon after start the first time), then
     once a day, within the hour again when a sync could not finish. The daily rows right after
     each complete sync, and otherwise whenever they are due (rows_wanted), checked soon after
@@ -709,6 +729,9 @@ def index_loop(session=None, state=None, recapper=None):
             fetch_filler(monitor)
         if worked and not monitor.abortRequested() and not DIAG.holds("where"):
             fetch_where(monitor)
+        # Kodyfin Wrapped: the month's summary from its first day, the year's in December
+        if worked and not monitor.abortRequested():
+            make_wrapped(monitor, session, notice)
         if worked:
             gc.collect()  # what the big jobs left in cycles goes at once, not in a later full collection
         # Seguir viendo's recaps, made ahead while Kodi is idle (Ponme al día)
@@ -1275,6 +1298,7 @@ def main():
     player.now = now
     now.clear()  # what a previous run published, after an update or a crash
     recapper = recaps.Recaps(plugin_client)
+    recapper.lookups = xrayscenes.XrayScenes(recapper)  # ¿Quién es este? and Buscar una escena, on a press only
     recapper.clear()
     # The weather beside the clock: what it keeps shows at once, and it asks by the daily work's rules
     weather = weatherservice.Weather(quiet_for=QUIET_FOR, busy=BUSY, gap=INDEX_GAP,
@@ -1285,7 +1309,9 @@ def main():
     home_apps = homeapps.HomeApps(fresh_due=lambda: monitor.fresh.due, held=lambda: DIAG.holds("apps"))
     monitor.apps = home_apps
     home_apps.start()
-    indexer = threading.Thread(target=index_loop, args=(session, state, recapper), name="kodyfin-index")
+    # Kodyfin Wrapped: a new summary told once on Inicio, as someone is there
+    notice = wrappedservice.Notice()
+    indexer = threading.Thread(target=index_loop, args=(session, state, recapper, notice), name="kodyfin-index")
     indexer.start()
     skies = threading.Thread(target=weather.run, name="kodyfin-weather")
     skies.start()
@@ -1371,6 +1397,10 @@ def main():
             fetcher.tick(time.monotonic(), player.isPlayingVideo() or DIAG.holds("prefetch"))
         except Exception:  # a bug here must not stop the rest
             log("prefetch: " + traceback.format_exc(), xbmc.LOGERROR)
+        try:
+            notice.tick(time.monotonic())
+        except Exception:  # a bug here must not stop the rest
+            log("wrapped: " + traceback.format_exc(), xbmc.LOGERROR)
         # Sooner when a skip or the next episode is due: Kodi's own time decides the moment
         if monitor.waitForAbort(min(0.5, max(0.02, hint)) if hint else 0.5):
             break
@@ -1378,6 +1408,7 @@ def main():
         pictures.tick(time.monotonic(), force=True)
     except Exception:  # Kodi may be closing
         log("start-up picture: " + traceback.format_exc(), xbmc.LOGERROR)
+    now.playlog.stop()  # a play under way as Kodi quits is noted too
     if not xbmc.Player().isPlayingVideo():  # else the next run of the service takes over what is off
         try:
             now.passthrough.restore("the service stops")

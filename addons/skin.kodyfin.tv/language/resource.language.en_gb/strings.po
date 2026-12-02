@@ -450,6 +450,83 @@ msgctxt "#31248"
 msgid "not in your list · OK adds it"
 msgstr ""
 
+# Kodyfin Wrapped (Custom_1137_Wrapped.xml, Ajustes' Tu resumen): the cards' headings and keys
+msgctxt "#31249"
+msgid "Your summary"
+msgstr ""
+
+msgctxt "#31250"
+msgid "◀ ▶ through the cards · OK opens · Back to leave"
+msgstr ""
+
+msgctxt "#31251"
+msgid "Your time"
+msgstr ""
+
+msgctxt "#31252"
+msgid "Your top 5"
+msgstr ""
+
+msgctxt "#31253"
+msgid "What took the most hours"
+msgstr ""
+
+msgctxt "#31254"
+msgid "Your genres"
+msgstr ""
+
+msgctxt "#31255"
+msgid "Your days"
+msgstr ""
+
+msgctxt "#31256"
+msgid "Anime"
+msgstr ""
+
+msgctxt "#31257"
+msgid "And that's all"
+msgstr ""
+
+msgctxt "#31258"
+msgid "Everything you watched"
+msgstr ""
+
+msgctxt "#31259"
+msgid "Half-watched"
+msgstr ""
+
+msgctxt "#31260"
+msgid "What you left unfinished"
+msgstr ""
+
+msgctxt "#31261"
+msgid "If you liked"
+msgstr ""
+
+msgctxt "#31262"
+msgid "Three you have not watched yet"
+msgstr ""
+
+msgctxt "#31263"
+msgid "Next month"
+msgstr ""
+
+msgctxt "#31264"
+msgid "What comes of what you follow"
+msgstr ""
+
+msgctxt "#31265"
+msgid "Against last month"
+msgstr ""
+
+msgctxt "#31266"
+msgid "Kodyfin saved you"
+msgstr ""
+
+msgctxt "#31267"
+msgid "skipping intros, recaps, credits and filler"
+msgstr ""
+
 # Kodi's settings hub (Settings.xml, mockup 52): its heading and a line under each tile
 msgctxt "#31281"
 msgid "Kodi settings"
@@ -1769,4 +1846,25 @@ msgstr ""
 
 msgctxt "#31050"
 msgid "Coming soon"
+msgstr ""
+
+# ¿Quién es este? and Buscar una escena: the paused player's top row and its panels (XrayIncludes.xml)
+msgctxt "#31550"
+msgid "Who's this?"
+msgstr ""
+
+msgctxt "#31551"
+msgid "Find a scene"
+msgstr ""
+
+msgctxt "#31552"
+msgid "Finding who's around…"
+msgstr ""
+
+msgctxt "#31553"
+msgid "Searching the subtitles…"
+msgstr ""
+
+msgctxt "#31554"
+msgid "Say a line or describe the scene"
 msgstr ""

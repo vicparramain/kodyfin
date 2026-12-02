@@ -1638,3 +1638,129 @@ msgstr ""
 msgctxt "#31130"
 msgid "New today: {first} and {count} more"
 msgstr ""
+
+# Kodyfin Wrapped (resources/lib/wrappedview.py): Ajustes' rows of Tu resumen and the cards' words
+msgctxt "#31200"
+msgid "Your month in Kodyfin"
+msgstr ""
+
+msgctxt "#31201"
+msgid "Your year in Kodyfin"
+msgstr ""
+
+msgctxt "#31202"
+msgid "{0} hours"
+msgstr ""
+
+msgctxt "#31203"
+msgid "1 hour"
+msgstr ""
+
+msgctxt "#31204"
+msgid "on {0} days · {1} films and {2} episodes"
+msgstr ""
+
+msgctxt "#31205"
+msgid "{0} titles"
+msgstr ""
+
+msgctxt "#31206"
+msgid "{0} films and {1} series"
+msgstr ""
+
+msgctxt "#31207"
+msgid "{0} episodes · {1} h"
+msgstr ""
+
+msgctxt "#31208"
+msgid "Watched {0} times"
+msgstr ""
+
+msgctxt "#31209"
+msgid "You loved it"
+msgstr ""
+
+msgctxt "#31210"
+msgid "You liked it"
+msgstr ""
+
+msgctxt "#31211"
+msgid "{0} % of your hours"
+msgstr ""
+
+msgctxt "#31212"
+msgid "{0} days in a row, your longest streak"
+msgstr ""
+
+msgctxt "#31213"
+msgid "of your hours were anime"
+msgstr ""
+
+msgctxt "#31214"
+msgid "{0} % everything else"
+msgstr ""
+
+msgctxt "#31215"
+msgid "That was your {0}"
+msgstr ""
+
+msgctxt "#31216"
+msgid "See you in {0}"
+msgstr ""
+
+msgctxt "#31217"
+msgid "{0} h · {1} films · {2} episodes"
+msgstr ""
+
+msgctxt "#31218"
+msgid "is your TV day"
+msgstr ""
+
+msgctxt "#31219"
+msgid "The series of the month"
+msgstr ""
+
+msgctxt "#31220"
+msgid "The film of the month"
+msgstr ""
+
+msgctxt "#31221"
+msgid "The series of the year"
+msgstr ""
+
+msgctxt "#31222"
+msgid "The film of the year"
+msgstr ""
+
+msgctxt "#31223"
+msgid "more than in {0}"
+msgstr ""
+
+msgctxt "#31224"
+msgid "less than in {0}"
+msgstr ""
+
+msgctxt "#31225"
+msgid "New in your top: {0}"
+msgstr ""
+
+msgctxt "#31226"
+msgid "{0} intros and recaps"
+msgstr ""
+
+msgctxt "#31227"
+msgid "{0} episode · {1} h"
+msgstr ""
+
+msgctxt "#31228"
+msgid "{0} credits"
+msgstr ""
+
+msgctxt "#31229"
+msgid "{0} filler episodes"
+msgstr ""
+
+# Buscar una escena: the keyboard's heading (resources/lib/scenequery.py)
+msgctxt "#31230"
+msgid "Find a scene"
+msgstr ""
