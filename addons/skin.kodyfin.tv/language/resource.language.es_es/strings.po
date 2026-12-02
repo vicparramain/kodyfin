@@ -425,20 +425,20 @@ msgid "Your summary"
 msgstr "Tu resumen"
 
 msgctxt "#31250"
-msgid "◀ ▶ through the cards · Back to leave"
-msgstr "◀ ▶ por las tarjetas · Atrás para salir"
+msgid "◀ ▶ through the cards · OK opens · Back to leave"
+msgstr "◀ ▶ por las tarjetas · OK abre · Atrás para salir"
 
 msgctxt "#31251"
 msgid "Your time"
 msgstr "Tu tiempo"
 
 msgctxt "#31252"
-msgid "What you watched"
-msgstr "Lo que viste"
+msgid "Your top 5"
+msgstr "Tu top 5"
 
 msgctxt "#31253"
-msgid "Your favourites"
-msgstr "Tus favoritas"
+msgid "What took the most hours"
+msgstr "Lo que más horas se llevó"
 
 msgctxt "#31254"
 msgid "Your genres"
@@ -455,6 +455,46 @@ msgstr "Anime"
 msgctxt "#31257"
 msgid "And that's all"
 msgstr "Y hasta aquí"
+
+msgctxt "#31258"
+msgid "Everything you watched"
+msgstr "Todo lo que viste"
+
+msgctxt "#31259"
+msgid "Half-watched"
+msgstr "A medias"
+
+msgctxt "#31260"
+msgid "What you left unfinished"
+msgstr "Lo que dejaste sin terminar"
+
+msgctxt "#31261"
+msgid "If you liked"
+msgstr "Si te gustó"
+
+msgctxt "#31262"
+msgid "Three you have not watched yet"
+msgstr "Tres que aún no has visto"
+
+msgctxt "#31263"
+msgid "Next month"
+msgstr "El mes que viene"
+
+msgctxt "#31264"
+msgid "What comes of what you follow"
+msgstr "Lo que llega de lo que sigues"
+
+msgctxt "#31265"
+msgid "Against last month"
+msgstr "Frente al mes pasado"
+
+msgctxt "#31266"
+msgid "Kodyfin saved you"
+msgstr "Kodyfin te ahorró"
+
+msgctxt "#31267"
+msgid "skipping intros, recaps, credits and filler"
+msgstr "saltando intros, resúmenes, créditos y relleno"
 
 # Kodi's settings hub (Settings.xml, mockup 52): its heading and a line under each tile
 msgctxt "#31281"
