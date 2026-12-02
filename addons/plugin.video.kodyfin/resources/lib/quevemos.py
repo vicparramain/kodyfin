@@ -275,8 +275,10 @@ class QueVemosWindow(xbmcgui.WindowXML):
             self.set("request", quoted if one_line else "")
             self.set("longrequest", "" if one_line else fit.clamp(quoted, *REQUEST_LINES)[0])
         self.threes, self.at, self.answer = [], 0, None
-        if self.focus() in (CARDS, MORE):
-            self.setFocusId(AGAIN)  # the cards and Otras tres go meanwhile
+        focus = self.focus()
+        if focus == CARDS or (focus == MORE and not round_):
+            self.setFocusId(AGAIN)  # the cards go meanwhile, and Otras tres but while it asks for more
+        self.set("more", "true" if round_ else "")
         self.set("cards", "")
         self.set("elsewhere", "")
         settings = askai.available()
@@ -297,6 +299,9 @@ class QueVemosWindow(xbmcgui.WindowXML):
                 self.at = 0
                 self.show_three(first=not self.round)
                 return
+        if self.focus() == MORE:
+            self.setFocusId(AGAIN)  # Otras tres goes with nothing to show
+        self.set("more", "")
         if answer.state in (askai.FOUND, askai.NONE):
             self.set("message", self.strings[NOTHING].format(request=self.request))
         else:
@@ -317,11 +322,9 @@ class QueVemosWindow(xbmcgui.WindowXML):
         self.set("message", "")
         self.set("elsewhere", "true" if any(isinstance(pick, dict) for pick in three) else "")
         self.set("cards", "true")
-        focus = self.focus()
-        if first and focus not in RAIL:
-            self.setFocusId(CARDS)
-        elif focus == AGAIN and self.round:
-            self.setFocusId(MORE)
+        self.set("more", "")
+        if first and self.focus() not in RAIL:
+            self.setFocusId(CARDS)  # the list takes it as it shows (allowhiddenfocus)
 
     def more(self):
         """Otras tres: the next three, else the request asked again without what was shown."""
