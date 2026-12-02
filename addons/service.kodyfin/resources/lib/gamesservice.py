@@ -33,7 +33,9 @@ A game ending refreshes Juegos when it is the page on show, so Seguir jugando ha
 picture of where it was left. And the pads connected (kodyfin.pads, Linux's list of input devices,
 lock-free; Kodi tells nothing of them) go to Home's kodyfin.pad (the first one's name) and
 kodyfin.pad.known (the list could be read), every PAD_EVERY seconds while Juegos, Ajustes or the pad's
-dialog shows, never during a game."""
+dialog shows, never during a game. Meanwhile a PlayStation pad's button map, which Kodi makes itself as the pad
+first connects, gets each console's controller by position (kodyfin.padmaps), and Home's kodyfin.pad.ready
+names the pad whose map is ready, for Mando's legend."""
 
 import json
 import os
@@ -45,7 +47,7 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
-from kodyfin import gamecovers, games, lockfree, pads
+from kodyfin import gamecovers, games, lockfree, padmaps, pads
 from resources.lib.nolock import HOME, each
 
 PROFILE = "special://profile/addon_data/service.kodyfin/"
@@ -68,7 +70,9 @@ PAD_EVERY = 5  # s between two looks at the pads while one of PAD_SHOWS holds
 PAD_IDLE_EVERY = 60  # s otherwise
 PAD_SHOWS = ("[Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),games)] | "
              "Window.IsVisible(1136) | Window.IsActive(script-kodyfin-settings.xml)")
-PAD, PAD_KNOWN = "kodyfin.pad", "kodyfin.pad.known"
+PAD, PAD_KNOWN, PAD_READY = "kodyfin.pad", "kodyfin.pad.known", "kodyfin.pad.ready"
+# peripheral.joystick's button maps for Android's pads, in the profile (Kodi makes the folder on Android only)
+BUTTON_MAPS = "special://profile/addon_data/peripheral.joystick/resources/buttonmaps/xml/" + padmaps.PROVIDER
 # Strings (resources/language)
 (HEADING, ONE_NEW, SOME_NEW, CANNOT_PLAY, NEEDS_BIOS, ONE_UNKNOWN, SOME_UNKNOWN, INSTALLING_CORE,
  WENT_DOWN) = range(32500, 32509)
@@ -131,6 +135,8 @@ class Games(object):
         self.game_ended = None  # monotonic time a game ended
         self.pad_at = 0.0
         self.pad_seen = None
+        self.maps_seen = {}  # kodyfin.padmaps.tend's note of each map looked at
+        self.pad_ready = None
 
     # ----- Kodi's notifications (service.py's Monitor) ---------------------------------------------------
 
@@ -305,6 +311,16 @@ class Games(object):
             self.pad_seen = seen
             HOME.setProperty(PAD, seen[0])
             HOME.setProperty(PAD_KNOWN, "1" if readable else "")
+        self.tend_maps()
+
+    def tend_maps(self):
+        """A PlayStation pad's map completed with each console (kodyfin.padmaps), and Home's kodyfin.pad.ready."""
+        tended = padmaps.tend(xbmcvfs.translatePath(BUTTON_MAPS), time.time(), self.maps_seen)
+        for name in tended.written:
+            log("pad map: " + name)
+        if tended.ready != self.pad_ready:
+            self.pad_ready = tended.ready
+            HOME.setProperty(PAD_READY, tended.ready)
 
     # ----- pictures (kodyfin.gamecovers) ---------------------------------------------------------------
 

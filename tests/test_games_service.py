@@ -374,3 +374,15 @@ def test_the_pad_goes_to_home(kodi, monkeypatch):
     kodi.clock.pass_(kodi.module.PAD_EVERY + 1)
     kodi.service.watch_pad(True)
     assert not kodi.home.get("kodyfin.pad") and not kodi.home.get("kodyfin.pad.known")
+
+
+def test_a_playstation_pads_map_gets_its_consoles_and_mando_its_legend(kodi):
+    from test_padmaps import KODI_MAP, REMOTE_MAP
+    folder = kodi.module.xbmcvfs.translatePath(kodi.module.BUTTON_MAPS)
+    pad = write(Path(folder) / "DualSense_Wireless_Controller_v054C_p0CE6_13b_8a.xml", KODI_MAP.encode("utf-8"), 60)
+    remote = write(Path(folder) / "virtual-remote_v18D1_p0100_13b.xml", REMOTE_MAP.encode("utf-8"), 60)
+    kodi.service.watch_pad(True)
+    assert kodi.home.get("kodyfin.pad.ready") == "DualSense"
+    assert "game.controller.snes" in pad.read_text(encoding="utf-8")
+    assert remote.read_text(encoding="utf-8") == REMOTE_MAP
+    assert any(line.endswith("pad map: " + pad.name) for line in kodi.logged)
