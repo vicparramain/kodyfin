@@ -19,7 +19,8 @@ from resources.lib.voicekeys import confirm_heard
 HEADING = 31230  # Buscar una escena (this add-on's strings)
 PILL, PANEL_FOCUS = 9222, 9471  # the pill and the panel's focus while it waits (XrayIncludes.xml)
 VOICE = ("kodyfin.keyboard.voice", "kodyfin.keyboard.scene", "kodyfin.keyboard.heard", "kodyfin.keyboard.again")
-SETTLE = 0.3  # s after the keyboard closes before the focus moves: a SetFocus at once can go to the closing dialog
+SETTLE = 0.2  # s after the keyboard has gone before the focus moves: a SetFocus at once can go to the closing dialog
+KEYBOARD_GONE = 40  # looks, 50 ms apart, for the keyboard dialog to go
 
 
 def run():
@@ -41,9 +42,12 @@ def run():
         HOME.setProperty("kodyfin.scene.query", text)
         xbmc.executebuiltin("NotifyAll(service.kodyfin,scene)")
         return
-    # Nothing to look for: back to the pill, as Back would
-    xbmc.Monitor().waitForAbort(SETTLE)
-    if not nolock.holds("Control.HasFocus({})".format(PANEL_FOCUS)):
+    # Nothing to look for: back to the pill, as Back would, once the keyboard has gone
+    monitor = xbmc.Monitor()
+    for _ in range(KEYBOARD_GONE):
+        if not nolock.holds("Window.IsVisible(virtualkeyboard)") or monitor.waitForAbort(0.05):
+            break
+    if monitor.waitForAbort(SETTLE) or not nolock.holds("Control.HasFocus({})".format(PANEL_FOCUS)):
         return
     if nolock.home_property("kodyfin.pausedby") == "scene":
         HOME.clearProperty("kodyfin.pausedby")
