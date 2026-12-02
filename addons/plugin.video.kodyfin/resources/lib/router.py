@@ -2352,15 +2352,18 @@ def grid_page(handle, api, params):
     genre grid shows nothing."""
     from kodyfin import grid
     genre_scope = params.get("page") == "genre"
-    every = not genre_scope and not params.get("id")  # the rail's Películas or Series
+    every = not genre_scope and not params.get("id")  # the rail's Películas, Series, Anime or Documentales
+    show = ""  # Anime's and Documentales' pill: Todo (""), Películas (movies) or Series (shows)
     if genre_scope:
         name = params.get("name") or ""
         kind = params.get("kind") if params.get("kind") in rows.ITEM_TYPES else "movies"
         library, title, scope = None, name, "genre:{}|{}".format(name, kind)
         base = [("page", "genre"), ("name", name), ("kind", kind)]
     elif every:
-        kind = params.get("kind") if params.get("kind") in rows.ITEM_TYPES else "movies"
-        library, name, title, scope = None, "", string(MOVIES_PILL if kind == "movies" else SHOWS_PILL), "all:" + kind
+        kind = params.get("kind") if params.get("kind") in RAIL_GRIDS else "movies"
+        if kind in grid.CATEGORIES and params.get("show") in rows.ITEM_TYPES:
+            show = params["show"]
+        library, name, title, scope = None, "", rail_grid_title(kind), "all:" + kind
         base = [("page", "library"), ("kind", kind)]
     else:
         library = next((lib for lib in rows.libraries(cached_views(api)) if lib.id == params.get("id")), None)
@@ -2371,12 +2374,15 @@ def grid_page(handle, api, params):
     # What the grid keeps goes by the libraries Películas and Series leave out too (Ajustes), so a new
     # choice is never served what the last one worked out; the sort stays the grid's
     left_out = grid_left_out(api, kind) if every else []
-    kept_scope = scope + ("|without:" + ",".join(left_out) if left_out else "")
+    kept_scope = scope + ("|" + show if show else "") + ("|without:" + ",".join(left_out) if left_out else "")
     opened = params.get("t", "")
+    pills = list(base)  # Todo, Películas and Series: the same grid, its sort and filters kept
+    if show:
+        base.append(("show", show))
     base.append(("t", opened))
 
     state = grid.parse(params, grid.remembered_sorts(GRID_SORTS).get(scope))
-    if kind != "movies":
+    if kind == "shows" or show == "shows":
         state = state._replace(uhd=False)  # no series is 4K
     if params.get("sort") in grid.SORTS:
         grid.remember_sort(GRID_SORTS, scope, state.sort)
@@ -2393,10 +2399,11 @@ def grid_page(handle, api, params):
             AFTER_LISTING.append(lambda: remember("grid", kept))
         else:
             previous = cached if cached.get("opening") == kept_scope + "|" + opened else {}
-            cached = grid_titles(api, library, name, kind, state, previous, every=every, left_out=left_out)
+            cached = grid_titles(api, library, name, kind, state, previous, every=every, left_out=left_out,
+                                 show=show)
             if cached is None:
-                if genre_scope:
-                    log("genre grid: the server index is not ready yet", xbmc.LOGWARNING)
+                if genre_scope or kind in grid.CATEGORIES:  # both need the index to know their titles
+                    log("{} grid: the server index is not ready yet".format(kind), xbmc.LOGWARNING)
                     return []
                 cached = server_grid()
             cached.update(key=key, time=time.time(), opening=kept_scope + "|" + opened, scope=kept_scope,
@@ -2434,6 +2441,12 @@ def grid_page(handle, api, params):
         properties.update(genre_panel(base, state, cached, localised))
     if not genre_scope:
         properties["railplace"] = kind
+    if kind in grid.CATEGORIES:  # Todo, Películas, Series (GridIncludes.xml's 8303, 8301, 8302)
+        properties.update({"mixed": "1", "kind": show or "all", "uhdfilter": "" if show == "shows" else "1",
+                           "hasmovies": "1", "hasshows": "1"})
+        for choice, value in (("all", ""), ("movies", "movies"), ("shows", "shows")):
+            properties["gridurl." + choice] = grid_url(pills + ([("show", value)] if value else []) + [("t", opened)]
+                                                       + grid.query(state, uhd=state.uhd and value != "shows", at=""))
     if genre_scope:
         # Películas or Series: the same genre among the other kind's titles, in its own sort
         properties["genrepage"] = name
@@ -2467,13 +2480,27 @@ def largest_library(api, kind, left_out=()):
     return rows.rail_library(cached_views(api), kind, hidden, title_counts(api))
 
 
+# The rail's grids of every library (?page=library&kind=..): their titles, and the setting that leaves
+# libraries out of each (Ajustes › Inicio: Bibliotecas en Películas, en Series, en Anime, en Documentales)
+RAIL_GRIDS = ("movies", "shows", "anime", "docs")
+RAIL_GRID_TITLES = {"anime": 31981, "docs": 31982}  # the skin's strings, as the rail names them
+GRID_LEFT_OUT = {"movies": "grid_left_out", "shows": "grid_left_out", "anime": "anime_left_out",
+                 "docs": "docs_left_out"}
+
+
+def rail_grid_title(kind):
+    if kind in RAIL_GRID_TITLES:
+        return xbmc.getLocalizedString(RAIL_GRID_TITLES[kind])
+    return string(MOVIES_PILL if kind == "movies" else SHOWS_PILL)
+
+
 def grid_left_out(api, kind):
-    """The libraries of this kind Ajustes takes out of the rail's Películas or Series (the plugin's
-    grid_left_out: Bibliotecas en Películas, en Series), sorted, those the server still has only."""
+    """The libraries Ajustes takes out of the rail's grid of this kind (Películas' and Series' of their
+    kind, Anime's and Documentales' of both), sorted, those the server still has only."""
     from kodyfin import preferences
-    chosen = set(preferences.hidden_ids(ADDON.getSetting("grid_left_out")))
-    return sorted(library.id for library in rows.libraries(cached_views(api)) if library.kind == kind
-                  and library.id in chosen) if chosen else []
+    chosen = set(preferences.hidden_ids(ADDON.getSetting(GRID_LEFT_OUT[kind])))
+    return sorted(library.id for library in rows.libraries(cached_views(api))
+                  if library.id in chosen and (library.kind == kind or kind not in rows.ITEM_TYPES)) if chosen else []
 
 
 def grid_again(cached, scope, state_key):
@@ -2487,13 +2514,14 @@ def grid_again(cached, scope, state_key):
     return 0 <= time.time() - made < pagecache.ROW_MAX_AGE and made > max(pagecache.epochs(fastpage.folder()))
 
 
-def grid_titles(api, library, genre, kind, state, previous, every=False, left_out=()):
+def grid_titles(api, library, genre, kind, state, previous, every=False, left_out=(), show=""):
     """What a grid's URL asks for, worked out from the server index: the titles in order from
     its letter on, the counts, the letters there are titles for and the Género panel's rows.
     previous: the state of the URL before, of the same grid, whose watched ids and posters serve
     again. every: every library of the kind (Películas, Series), whose copies are all there, so a
     4K one marks its title with no other query; left_out: the libraries Ajustes takes out of them,
-    whose copies go as a hidden library's do, so a title another library has shows from that copy.
+    whose copies go as a hidden library's do, so a title another library has shows from that copy;
+    show: Anime's and Documentales' films or series alone (kind anime or docs: kodyfin.grid.CATEGORIES).
     None without a whole index, or for a library the index does not have yet."""
     import sqlite3
 
@@ -2501,11 +2529,12 @@ def grid_titles(api, library, genre, kind, state, previous, every=False, left_ou
     index = serverindex.open_ready(SERVER_INDEX, api)
     if not index:
         return None
-    item_type = rows.ITEM_TYPES[kind]
+    item_types = [rows.ITEM_TYPES[show or kind]] if (show or kind) in rows.ITEM_TYPES else list(rows.ITEM_TYPES.values())
+    item_type = item_types[0]
     other = False
     try:
         if every:
-            copies, groups_4k = index.grid_copies(item_type, every=True), ()
+            copies, groups_4k = [row for each in item_types for row in index.grid_copies(each, every=True)], ()
         elif library:
             copies = index.grid_copies(item_type, library=library.id)
             groups_4k = index.groups_4k({row[7] for row in copies}) if copies and kind == "movies" else ()
@@ -2522,11 +2551,17 @@ def grid_titles(api, library, genre, kind, state, previous, every=False, left_ou
         index.close()
     if (library or every) and not copies:
         return None
-    found = grid.titles(copies, groups_4k, rows.hidden_ids(cached_views(api)) | set(left_out), genre=genre or None)
+    hidden = rows.hidden_ids(cached_views(api)) | set(left_out)
+    if kind in grid.CATEGORIES:  # Anime, Documentales: the titles one of whose shown copies is of it
+        named = set().union(*(rows.named_ids(cached_views(api), word) for word in grid.CATEGORIES[kind][0]))
+        wanted = grid.category_groups([row for row in copies if row[1] not in hidden], kind, named)
+        copies = [row for row in copies if row[7] in wanted]
+    found = grid.titles(copies, groups_4k, hidden, genre=genre or None)
     played = previous.get("played")
     if state.unwatched and played is None:
         try:
-            played = api.played_ids(item_type, library.id if library else None)
+            played = [item_id for each in item_types
+                      for item_id in api.played_ids(each, library.id if library else None)]
         except jellyfin.JellyfinError as error:
             log("grid: what was watched: {}".format(error), xbmc.LOGWARNING)
     played = set(played or ())
