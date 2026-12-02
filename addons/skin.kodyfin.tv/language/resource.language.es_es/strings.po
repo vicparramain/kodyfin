@@ -1714,3 +1714,7 @@ msgstr "Recomendado"
 msgctxt "#31997"
 msgid "on YouTube"
 msgstr "en YouTube"
+
+msgctxt "#31050"
+msgid "Coming soon"
+msgstr "Próximamente"
