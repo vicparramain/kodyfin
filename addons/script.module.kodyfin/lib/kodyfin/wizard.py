@@ -17,12 +17,10 @@ user approves one code for both. The JellyCon it installs is the official releas
 Pure: no Kodi. The wizard passes the paths and the clock.
 """
 
-import hashlib
 import json
 import os
 import time
 import uuid
-from xml.sax.saxutils import escape
 
 # ----- the steps -------------------------------------------------------------------------------
 
@@ -198,6 +196,8 @@ JELLYCON_LOGIN = ("server_address", "username", "save_user_to_settings", "server
 def jellycon_device_id(client_id, user_name):
     """The device id JellyCon sends for a user: its client id and the md5 of the name
     (utils.get_device_id), so the session the wizard makes is the one JellyCon goes on with."""
+    import hashlib  # here, not at the top: Ajustes imports this module as it opens (as escape below)
+
     return "{}-{}".format(client_id, hashlib.md5((user_name or "").encode("utf-8")).hexdigest())
 
 
@@ -214,6 +214,9 @@ def settings_file(values):
     """An add-on's settings file as Kodi keeps it in its profile (settings.xml, values version 2,
     which Kodi 21 and 22 read), for an add-on not installed yet: Kodi reads it when it loads the
     add-on, and the settings left out keep their defaults."""
+    # xml.sax.saxutils brings urllib.request and http.client: imported only where a file is written
+    from xml.sax.saxutils import escape
+
     lines = ['<settings version="2">']
     for key, value in values:
         lines.append('    <setting id="{}">{}</setting>'.format(escape(key, {'"': "&quot;"}), escape(str(value))))
