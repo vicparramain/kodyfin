@@ -351,6 +351,13 @@ def test_the_copies_of_a_library_or_of_a_genre_for_the_grids(server, path):
         assert sorted(row[0] for row in index.grid_copies("Movie", raw_genres=["Aventura"])) == ["hd", "uhd"]
         assert [row[0] for row in index.grid_copies("Series", raw_genres=["Acción"])] == ["show"]
         assert index.grid_copies("Movie", raw_genres=[]) == [] and index.grid_copies("Movie", raw_genres=["Western"]) == []
+        # Every copy of every library (the rail's Películas): a film in two libraries once, a hidden
+        # library's left out, its 4K copy shown
+        every = index.grid_copies("Movie", every=True)
+        assert sorted(row[0] for row in every) == ["cam", "hd", "other", "solo", "uhd"]
+        assert [row[0] for row in index.grid_copies("Series", every=True)] == ["show"]
+        assert sorted((title.id, title.is4k) for title in grid.titles(every, hidden={"estrenos"})) == [
+            ("other", False), ("solo", False), ("uhd", True)]
         assert index.raw_genres("Movie") == {"Acción", "Aventura", "Action & Adventure", "Comedia"}
         assert index.raw_genres("Series") == {"Acción"}
         found = grid.titles(action, hidden={"estrenos"}, genre="Acción")
