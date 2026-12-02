@@ -785,8 +785,8 @@ def scenarios():
         # shows the account); agent/tvmotion records the same on the TV
         "mylist-rail": s("Mi lista opened by resting on the rail, its first title taking the focus, then left for "
                          "Ajustes the same way",
-                         "mark:arrive; key:down; still:3500; expect:7100|7200|7300; mark:back; key:left; still:900; "
-                         "expect:9002; mark:leave; property:kodyfin.settings.section=display; key:down; still:3500",
+                         "mark:arrive; key:up; still:3500; expect:7100|7200|7300; mark:back; key:left; still:900; "
+                         "expect:9002; mark:leave; property:kodyfin.settings.section=display; focus:9005; still:3500",
                          setup=HOME + "; key:left; still:800", after="builtin:ActivateWindow(Home); still:1500"),
         # Inicio's hero (a row in focus, Seguir viendo: keys only, never OK, which plays there) as Inicio leaves
         # and comes back, and Mi lista's as it goes to Ajustes and back (the art's edges: the item pages' frame)
@@ -796,16 +796,16 @@ def scenarios():
                        needs=("movie",)),
         "rail-hero": s("Inicio's hero (Seguir viendo in focus) to Mi lista on the rail and back to Inicio, each "
                        "taking the focus on its first item",
-                       "mark:mylist; key:down; still:2500; expect:7100|7200|7300; key:left; still:900; mark:home; "
-                       "key:up; still:2500; expect:5020|5050; mark:left; key:left; still:900; expect:9003",
+                       "mark:mylist; key:up; still:2500; expect:7100|7200|7300; key:left; still:900; mark:home; "
+                       "key:down; still:2500; expect:5020|5050; mark:left; key:left; still:900; expect:9003",
                        setup=HOME + "; focus:5091; still:1500; key:down; still:900; key:down; still:1200; key:left; "
                        "still:800", after="builtin:ActivateWindow(Home); still:1500"),
         "rail-settings": s("Mi lista to Ajustes on the rail and back to Mi lista (Ajustes on Pantalla: its first "
                            "section shows the account; opened on a section, Ajustes focuses it, so the focus goes back "
                            "to the rail first)",
-                           "mark:settings; property:kodyfin.settings.section=display; key:down; still:2500; "
-                           "focus:9005; still:600; mark:mylist; key:up; still:2500; expect:7100|7200|7300",
-                           setup=HOME + "; key:left; still:800; key:down; still:2500; key:left; still:900",
+                           "mark:settings; property:kodyfin.settings.section=display; focus:9005; still:2500; "
+                           "focus:9005; still:600; mark:mylist; focus:9002; still:2500; expect:7100|7200|7300",
+                           setup=HOME + "; key:left; still:800; key:up; still:2500; key:left; still:900",
                            after="builtin:ActivateWindow(Home); still:1500"),
         # Películas and Series (9006, 9007) open their grid on its first title (52), from Inicio's window and
         # from each other's page of the video window; the rail open (its names) while it has the focus
@@ -819,10 +819,10 @@ def scenarios():
                        "still:900; expect:9011; "
                        "mark:docs; key:down; until:Control.HasFocus(52)@15000; still:1200; expect:52; key:left; "
                        "still:900; expect:9012; "
-                       "mark:mylist; key:down; still:2500; expect:7100|7200|7300; key:left; still:900; expect:9002; "
-                       "mark:home; key:up; wait:150; key:up; wait:150; key:up; wait:150; key:up; wait:150; key:up; "
+                       "mark:home; key:up; wait:150; key:up; wait:150; key:up; wait:150; key:up; "
                        "still:2500; expect:5020|5050; "
                        "key:left; still:900; expect:9003; "
+                       "mark:mylist; key:up; still:2500; expect:7100|7200|7300; key:left; still:900; expect:9002; "
                        "mark:search; key:up; still:2500; expect:4100; key:left; still:900; expect:9001; mark:pass; "
                        "key:down; wait:150; key:down; wait:150; key:up; wait:150; key:up; still:2000; expect:9001; "
                        "mark:in; key:right; still:900", setup=HOME + "; key:left; still:800",
@@ -839,11 +839,11 @@ def scenarios():
                      "expect:52; key:left; still:900; "
                      "mark:docs; key:down; wait:150; ok@9012; until:Control.HasFocus(52)@15000; still:1200; "
                      "expect:52; key:left; still:900; "
-                     "mark:mylist; key:down; wait:150; ok@9002; still:2500; expect:7100|7200|7300; key:left; "
-                     "still:900; "
-                     "mark:home; key:up; wait:150; key:up; wait:150; key:up; wait:150; key:up; wait:150; key:up; "
+                     "mark:home; key:up; wait:150; key:up; wait:150; key:up; wait:150; key:up; "
                      "wait:150; ok@9003; still:2500; "
                      "expect:5020|5050; key:left; still:900; "
+                     "mark:mylist; key:up; wait:150; ok@9002; still:2500; expect:7100|7200|7300; key:left; "
+                     "still:900; "
                      "mark:search; key:up; wait:150; ok@9001; still:2500; expect:4100; key:left; still:900",
                      setup=HOME + "; key:left; still:800", after="builtin:ActivateWindow(Home); still:1500", zoom=RAIL),
         # The player, with tools/test_video.py's file only (python tools/test_video.py --pc first): never

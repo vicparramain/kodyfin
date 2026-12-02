@@ -1489,3 +1489,95 @@ msgstr "Desactivar"
 msgctxt "#31025"
 msgid "OK opens it in YouTube."
 msgstr "OK lo abre en YouTube."
+
+msgctxt "#30850"
+msgid "Live"
+msgstr "En directo"
+
+msgctxt "#30851"
+msgid "{count} channels"
+msgstr "{count} canales"
+
+msgctxt "#30852"
+msgid "One channel"
+msgstr "Un canal"
+
+msgctxt "#30853"
+msgid "{minutes} min left"
+msgstr "Quedan {minutes} min"
+
+msgctxt "#30854"
+msgid "Next: {title}"
+msgstr "A continuación: {title}"
+
+msgctxt "#30855"
+msgid "Live is off: switch Pluto TV or Samsung TV Plus on in Settings"
+msgstr "En directo está apagado: activa Pluto TV o Samsung TV Plus en Ajustes"
+
+msgctxt "#30856"
+msgid "This channel cannot be watched right now"
+msgstr "Este canal no se puede ver ahora"
+
+msgctxt "#30857"
+msgid "The channels are on their way"
+msgstr "Los canales llegan en un momento"
+
+msgctxt "#30858"
+msgid "On now"
+msgstr "Ahora"
+
+msgctxt "#30860"
+msgid "News"
+msgstr "Noticias"
+
+msgctxt "#30861"
+msgid "Movies"
+msgstr "Cine"
+
+msgctxt "#30862"
+msgid "Series"
+msgstr "Series"
+
+msgctxt "#30863"
+msgid "Crime and mystery"
+msgstr "Crimen y misterio"
+
+msgctxt "#30864"
+msgid "Comedy"
+msgstr "Comedia"
+
+msgctxt "#30865"
+msgid "Entertainment"
+msgstr "Entretenimiento"
+
+msgctxt "#30866"
+msgid "Reality"
+msgstr "Realities"
+
+msgctxt "#30867"
+msgid "Kids"
+msgstr "Infantil"
+
+msgctxt "#30868"
+msgid "Anime"
+msgstr "Anime"
+
+msgctxt "#30869"
+msgid "Sports"
+msgstr "Deportes"
+
+msgctxt "#30870"
+msgid "Documentaries"
+msgstr "Documentales"
+
+msgctxt "#30871"
+msgid "Lifestyle"
+msgstr "Estilo de vida"
+
+msgctxt "#30872"
+msgid "Music"
+msgstr "Música"
+
+msgctxt "#30873"
+msgid "More channels"
+msgstr "Más canales"

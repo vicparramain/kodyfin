@@ -61,6 +61,7 @@
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),services)">250</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),apps)">2601</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),games)">270</onright>
+        <onright condition="String.IsEqual(Container(100).ListItem.Property(id),live)">280</onright>
         <itemlayout width="440" height="84">
           <control type="image">
             <left>24</left>
@@ -279,8 +280,10 @@
             <include>AjustesRows</include>
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31306]"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2213"/><param name="up" value="noop"/><param name="down" value="2220"/><param name="label" value="$LOCALIZE[31714]"/><param name="row" value="pick"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2220"/><param name="up" value="2213"/><param name="down" value="2201"/><param name="label" value="YouTube"/><param name="row" value="youtube"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2201"/><param name="up" value="2220"/><param name="down" value="2214"/><param name="label" value="$LOCALIZE[31013]"/><param name="row" value="top10"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2220"/><param name="up" value="2213"/><param name="down" value="2221"/><param name="label" value="YouTube"/><param name="row" value="youtube"/></include>
+            <!-- En directo: the channels watched last, after YouTube's row -->
+            <include content="AjustesRowSwitch"><param name="id" value="2221"/><param name="up" value="2220"/><param name="down" value="2201"/><param name="label" value="$LOCALIZE[31930]"/><param name="row" value="live"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2201"/><param name="up" value="2221"/><param name="down" value="2214"/><param name="label" value="$LOCALIZE[31013]"/><param name="row" value="top10"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2214"/><param name="up" value="2201"/><param name="down" value="2215"/><param name="label" value="$LOCALIZE[31670]"/><param name="row" value="chosen"/></include>
             <!-- Filas temáticas: the three themed rows Gemini names each day (mockup 119) -->
             <include content="AjustesRowSwitch"><param name="id" value="2215"/><param name="up" value="2214"/><param name="down" value="2202"/><param name="label" value="$LOCALIZE[31800]"/><param name="row" value="themes"/></include>
@@ -722,6 +725,48 @@
               <param name="help" value="$LOCALIZE[31909]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.gamesspace)]"/>
             </include>
+          </control>
+        </control>
+
+        <!-- En directo (spec: En directo): Pluto TV and Samsung TV Plus, each on or off (both off takes En directo
+             from the rail and Inicio), and the categories shown, each a switch: a category switched off leaves the
+             page, Inicio's row and the player's strip (the plugin's live_pluto, live_samsung and live_hidden) -->
+        <control type="group">
+          <visible>String.IsEqual(Container(100).ListItem.Property(id),live)</visible>
+          <include>AjustesPaneMotion</include>
+          <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31930]"/><param name="line" value="$LOCALIZE[31931]"/></include>
+          <control type="grouplist" id="280">
+            <include>AjustesRows</include>
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31932]"/></include>
+            <include content="AjustesSwitchRow">
+              <param name="id" value="2801"/>
+              <param name="up" value="noop"/><param name="down" value="2802"/>
+              <param name="label" value="Pluto TV"/>
+              <param name="help" value="$LOCALIZE[31933]"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.livepluto),true)"/>
+            </include>
+            <include content="AjustesSwitchRow">
+              <param name="id" value="2802"/>
+              <param name="up" value="2801"/><param name="down" value="2810"/>
+              <param name="label" value="Samsung TV Plus"/>
+              <param name="help" value="$LOCALIZE[31933]"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.livesamsung),true)"/>
+            </include>
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31934]"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2810"/><param name="up" value="2802"/><param name="down" value="2811"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.news)]"/><param name="row" value="livecat.news"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2811"/><param name="up" value="2810"/><param name="down" value="2812"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.movies)]"/><param name="row" value="livecat.movies"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2812"/><param name="up" value="2811"/><param name="down" value="2813"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.series)]"/><param name="row" value="livecat.series"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2813"/><param name="up" value="2812"/><param name="down" value="2814"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.crime)]"/><param name="row" value="livecat.crime"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2814"/><param name="up" value="2813"/><param name="down" value="2815"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.comedy)]"/><param name="row" value="livecat.comedy"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2815"/><param name="up" value="2814"/><param name="down" value="2816"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.entertainment)]"/><param name="row" value="livecat.entertainment"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2816"/><param name="up" value="2815"/><param name="down" value="2817"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.reality)]"/><param name="row" value="livecat.reality"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2817"/><param name="up" value="2816"/><param name="down" value="2818"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.kids)]"/><param name="row" value="livecat.kids"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2818"/><param name="up" value="2817"/><param name="down" value="2819"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.anime)]"/><param name="row" value="livecat.anime"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2819"/><param name="up" value="2818"/><param name="down" value="2820"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.sports)]"/><param name="row" value="livecat.sports"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2820"/><param name="up" value="2819"/><param name="down" value="2821"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.documentaries)]"/><param name="row" value="livecat.documentaries"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2821"/><param name="up" value="2820"/><param name="down" value="2822"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.lifestyle)]"/><param name="row" value="livecat.lifestyle"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2822"/><param name="up" value="2821"/><param name="down" value="2823"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.music)]"/><param name="row" value="livecat.music"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2823"/><param name="up" value="2822"/><param name="down" value="noop"/><param name="label" value="$INFO[Window.Property(kodyfin.set.livename.other)]"/><param name="row" value="livecat.other"/></include>
           </control>
         </control>
 
