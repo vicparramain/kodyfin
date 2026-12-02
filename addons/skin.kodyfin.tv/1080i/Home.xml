@@ -455,5 +455,10 @@
     <!-- Over everything, at Inicio's first opening after Kodi starts: the start-up picture again,
          fading away as Inicio comes (StartupIncludes.xml) -->
     <include>StartupCover</include>
+    <!-- The video window's button textures, held while Inicio shows (Includes.xml's PageTextures, written by
+         tools/skin_assets.py pagetextures): Kodi frees a window's textures 5 s after it closes and decodes them
+         again as it opens, which held an item page's opening 80 to 150 ms on the PC before its listing was
+         asked for. Hidden buttons are allocated all the same and are never worked out a frame. -->
+    <include>PageTexturesHeld</include>
   </controls>
 </window>

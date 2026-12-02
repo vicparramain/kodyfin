@@ -133,7 +133,8 @@ import xbmcaddon
 import xbmcvfs
 
 from kodyfin import diag, filler, freshstart, jellyfin, segmentsources, serverindex, splash
-from resources.lib import aipass, gamesservice, homeapps, marksservice, railwatch, recaps, traktservice, weatherservice
+from resources.lib import (aipass, gamesservice, homeapps, marksservice, prefetcher, railwatch, recaps, traktservice,
+                           weatherservice)
 from resources.lib import sendgamesservice
 from resources.lib.nolock import HOME, each, holds
 from resources.lib.nowplaying import NowPlaying
@@ -1259,6 +1260,8 @@ def main():
     log("started")
     cover = CoverWatch()
     pictures = SplashWatch()
+    # A page made before its OK: the focus resting on a card has the plugin make and keep its page
+    fetcher = prefetcher.Prefetcher()
     while not monitor.abortRequested():
         hint = None
         try:
@@ -1306,6 +1309,10 @@ def main():
             home_apps.tick()
         except Exception:  # a bug here must not stop the rest
             log("apps: " + traceback.format_exc(), xbmc.LOGERROR)
+        try:
+            fetcher.tick(time.monotonic(), player.isPlayingVideo() or DIAG.holds("prefetch"))
+        except Exception:  # a bug here must not stop the rest
+            log("prefetch: " + traceback.format_exc(), xbmc.LOGERROR)
         # Sooner when a skip or the next episode is due: Kodi's own time decides the moment
         if monitor.waitForAbort(min(0.5, max(0.02, hint)) if hint else 0.5):
             break

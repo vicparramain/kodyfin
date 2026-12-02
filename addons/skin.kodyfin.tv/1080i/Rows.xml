@@ -472,6 +472,13 @@
       <onright>Control.Move(5050,1)</onright>
       <onback>SetFocus(9003)</onback>
       <onclick>ClearProperty(kodyfin.car.fade,home)</onclick>
+      <onclick>SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[Container(5050).ListItem.Property(id)]&amp;kind=$INFO[Container(5050).ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+      <onclick>SetProperty(kodyfin.open.kind,$INFO[Container(5050).ListItem.Property(kind)],home)</onclick>
+      <onclick>SetProperty(kodyfin.open.fanart,$ESCINFO[Container(5050).ListItem.Art(fanart)],home)</onclick>
+      <onclick>SetProperty(kodyfin.open.logo,$ESCINFO[Container(5050).ListItem.Art(clearlogo)],home)</onclick>
+      <onclick>SetProperty(kodyfin.open.title,$ESCINFO[Container(5050).ListItem.Label],home)</onclick>
+      <onclick>SetProperty(kodyfin.open.titlesize,$INFO[Container(5050).ListItem.Property(titlesize)],home)</onclick>
+      <onclick>ClearProperty(kodyfin.open.plot,home)</onclick>
       <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[Container(5050).ListItem.Property(id)]&amp;kind=$INFO[Container(5050).ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
     </control>
   </include>
@@ -1051,6 +1058,13 @@
               <onback condition="!Integer.IsEqual(Container(5300).CurrentItem,1)">SetFocus(5300,0,absolute)</onback>
               <onback condition="!$EXP[InicioFirst5300]">SetFocus(5092)</onback>
               <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
               <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
               <include content="Top10Layouts"><param name="list" value="5300"/></include>
               <content target="videos">$VAR[InicioRow5300]</content>
@@ -1122,6 +1136,13 @@
                 <onback condition="!Integer.IsEqual(Container(5350).CurrentItem,1)">SetFocus(5350,0,absolute)</onback>
                 <onback condition="!$EXP[InicioFirst5350]">SetFocus(5092)</onback>
                 <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                 <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                 <include content="ReasonLayouts"><param name="list" value="5350"/></include>
                 <content target="videos">$VAR[InicioRow5350]</content>
@@ -1173,6 +1194,13 @@
                   <onback condition="!Integer.IsEqual(Container(5400).CurrentItem,1)">SetFocus(5400,0,absolute)</onback>
                   <onback condition="!$EXP[InicioFirst5400]">SetFocus(5092)</onback>
                   <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                   <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                   <include content="PosterLayouts"><param name="list" value="5400"/></include>
                   <content target="videos">$VAR[InicioRow5400]</content>
@@ -1245,6 +1273,13 @@
                     <onback condition="!Integer.IsEqual(Container(5360).CurrentItem,1)">SetFocus(5360,0,absolute)</onback>
                     <onback condition="!$EXP[InicioFirst5360]">SetFocus(5092)</onback>
                     <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                     <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                     <include content="PosterLayouts"><param name="list" value="5360"/></include>
                     <content target="videos">$VAR[InicioRow5360]</content>
@@ -1293,6 +1328,13 @@
                       <onback condition="!Integer.IsEqual(Container(5500).CurrentItem,1)">SetFocus(5500,0,absolute)</onback>
                       <onback condition="!$EXP[InicioFirst5500]">SetFocus(5092)</onback>
                       <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                       <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                       <include content="PosterLayouts"><param name="list" value="5500"/></include>
                       <content target="videos">$VAR[InicioRow5500]</content>
@@ -1344,6 +1386,13 @@
                         <onback condition="!Integer.IsEqual(Container(5100).CurrentItem,1)">SetFocus(5100,0,absolute)</onback>
                         <onback condition="!$EXP[InicioFirst5100]">SetFocus(5092)</onback>
                         <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                         <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                         <include content="PosterLayouts"><param name="list" value="5100"/></include>
                         <content target="videos">$VAR[InicioRow5100]</content>
@@ -1395,6 +1444,13 @@
                           <onback condition="!Integer.IsEqual(Container(5200).CurrentItem,1)">SetFocus(5200,0,absolute)</onback>
                           <onback condition="!$EXP[InicioFirst5200]">SetFocus(5092)</onback>
                           <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                           <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                           <include content="PosterLayouts"><param name="list" value="5200"/></include>
                           <content target="videos">$VAR[InicioRow5200]</content>
@@ -1466,6 +1522,13 @@
                             <onback condition="!Integer.IsEqual(Container(5370).CurrentItem,1)">SetFocus(5370,0,absolute)</onback>
                             <onback condition="!$EXP[InicioFirst5370]">SetFocus(5092)</onback>
                             <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                             <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                             <include content="PosterLayouts"><param name="list" value="5370"/></include>
                             <content target="videos">$VAR[InicioRow5370]</content>
@@ -1563,6 +1626,13 @@
                                 <onback condition="!Integer.IsEqual(Container(5700).CurrentItem,1)">SetFocus(5700,0,absolute)</onback>
                                 <onback condition="!$EXP[InicioFirst5700]">SetFocus(5092)</onback>
                                 <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                 <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                 <include content="PosterLayouts"><param name="list" value="5700"/></include>
                                 <content target="videos">$VAR[InicioRow5700]</content>
@@ -1636,6 +1706,13 @@
                                   <onback condition="!Integer.IsEqual(Container(5380).CurrentItem,1)">SetFocus(5380,0,absolute)</onback>
                                   <onback condition="!$EXP[InicioFirst5380]">SetFocus(5092)</onback>
                                   <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                   <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                   <include content="PosterLayouts"><param name="list" value="5380"/></include>
                                   <content target="videos">$VAR[InicioRow5380]</content>
@@ -1686,6 +1763,13 @@
                                     <onback condition="!Integer.IsEqual(Container(5800).CurrentItem,1)">SetFocus(5800,0,absolute)</onback>
                                     <onback condition="!$EXP[InicioFirst5800]">SetFocus(5092)</onback>
                                     <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                     <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                     <include content="PosterLayouts"><param name="list" value="5800"/></include>
                                     <content target="videos">$VAR[InicioRow5800]</content>
@@ -1784,6 +1868,13 @@
                                         <onback condition="!Integer.IsEqual(Container(6000).CurrentItem,1)">SetFocus(6000,0,absolute)</onback>
                                         <onback condition="!$EXP[InicioFirst6000]">SetFocus(5092)</onback>
                                         <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                         <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                         <include content="PosterLayouts"><param name="list" value="6000"/></include>
                                         <content target="videos">$VAR[InicioRow6000]</content>
@@ -1833,6 +1924,13 @@
                                           <onback condition="!Integer.IsEqual(Container(6001).CurrentItem,1)">SetFocus(6001,0,absolute)</onback>
                                           <onback condition="!$EXP[InicioFirst6001]">SetFocus(5092)</onback>
                                           <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                           <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                           <include content="PosterLayouts"><param name="list" value="6001"/></include>
                                           <content target="videos">$VAR[InicioRow6001]</content>
@@ -1882,6 +1980,13 @@
                                             <onback condition="!Integer.IsEqual(Container(6002).CurrentItem,1)">SetFocus(6002,0,absolute)</onback>
                                             <onback condition="!$EXP[InicioFirst6002]">SetFocus(5092)</onback>
                                             <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                             <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                             <include content="PosterLayouts"><param name="list" value="6002"/></include>
                                             <content target="videos">$VAR[InicioRow6002]</content>
@@ -1931,6 +2036,13 @@
                                               <onback condition="!Integer.IsEqual(Container(6003).CurrentItem,1)">SetFocus(6003,0,absolute)</onback>
                                               <onback condition="!$EXP[InicioFirst6003]">SetFocus(5092)</onback>
                                               <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                               <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                               <include content="PosterLayouts"><param name="list" value="6003"/></include>
                                               <content target="videos">$VAR[InicioRow6003]</content>
@@ -1980,6 +2092,13 @@
                                                 <onback condition="!Integer.IsEqual(Container(6004).CurrentItem,1)">SetFocus(6004,0,absolute)</onback>
                                                 <onback condition="!$EXP[InicioFirst6004]">SetFocus(5092)</onback>
                                                 <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                                 <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                                 <include content="PosterLayouts"><param name="list" value="6004"/></include>
                                                 <content target="videos">$VAR[InicioRow6004]</content>
@@ -2029,6 +2148,13 @@
                                                   <onback condition="!Integer.IsEqual(Container(6005).CurrentItem,1)">SetFocus(6005,0,absolute)</onback>
                                                   <onback condition="!$EXP[InicioFirst6005]">SetFocus(5092)</onback>
                                                   <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                                   <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                                   <include content="PosterLayouts"><param name="list" value="6005"/></include>
                                                   <content target="videos">$VAR[InicioRow6005]</content>
@@ -2078,6 +2204,13 @@
                                                     <onback condition="!Integer.IsEqual(Container(6006).CurrentItem,1)">SetFocus(6006,0,absolute)</onback>
                                                     <onback condition="!$EXP[InicioFirst6006]">SetFocus(5092)</onback>
                                                     <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                                     <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                                     <include content="PosterLayouts"><param name="list" value="6006"/></include>
                                                     <content target="videos">$VAR[InicioRow6006]</content>
@@ -2127,6 +2260,13 @@
                                                       <onback condition="!Integer.IsEqual(Container(6007).CurrentItem,1)">SetFocus(6007,0,absolute)</onback>
                                                       <onback condition="!$EXP[InicioFirst6007]">SetFocus(5092)</onback>
                                                       <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                                       <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                                       <include content="PosterLayouts"><param name="list" value="6007"/></include>
                                                       <content target="videos">$VAR[InicioRow6007]</content>
@@ -2176,6 +2316,13 @@
                                                         <onback condition="!Integer.IsEqual(Container(6008).CurrentItem,1)">SetFocus(6008,0,absolute)</onback>
                                                         <onback condition="!$EXP[InicioFirst6008]">SetFocus(5092)</onback>
                                                         <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                                        <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                                         <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                                         <include content="PosterLayouts"><param name="list" value="6008"/></include>
                                                         <content target="videos">$VAR[InicioRow6008]</content>
@@ -2225,6 +2372,13 @@
                                                           <onback condition="!Integer.IsEqual(Container(6009).CurrentItem,1)">SetFocus(6009,0,absolute)</onback>
                                                           <onback condition="!$EXP[InicioFirst6009]">SetFocus(5092)</onback>
                                                           <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                                          <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                                           <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                                           <include content="PosterLayouts"><param name="list" value="6009"/></include>
                                                           <content target="videos">$VAR[InicioRow6009]</content>
@@ -2274,6 +2428,13 @@
                                                             <onback condition="!Integer.IsEqual(Container(6010).CurrentItem,1)">SetFocus(6010,0,absolute)</onback>
                                                             <onback condition="!$EXP[InicioFirst6010]">SetFocus(5092)</onback>
                                                             <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                                            <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                                             <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                                             <include content="PosterLayouts"><param name="list" value="6010"/></include>
                                                             <content target="videos">$VAR[InicioRow6010]</content>
@@ -2321,6 +2482,13 @@
                                                               <onback condition="!Integer.IsEqual(Container(6011).CurrentItem,1)">SetFocus(6011,0,absolute)</onback>
                                                               <onback condition="!$EXP[InicioFirst6011]">SetFocus(5092)</onback>
                                                               <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                                              <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                                               <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                                               <include content="PosterLayouts"><param name="list" value="6011"/></include>
                                                               <content target="videos">$VAR[InicioRow6011]</content>
@@ -2366,6 +2534,13 @@
                                                                 <onback condition="!Integer.IsEqual(Container(6012).CurrentItem,1)">SetFocus(6012,0,absolute)</onback>
                                                                 <onback condition="!$EXP[InicioFirst6012]">SetFocus(5092)</onback>
                                                                 <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                                                <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                                                 <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                                                 <include content="PosterLayouts"><param name="list" value="6012"/></include>
                                                                 <content target="videos">$VAR[InicioRow6012]</content>
@@ -2411,6 +2586,13 @@
                                                                   <onback condition="!Integer.IsEqual(Container(6013).CurrentItem,1)">SetFocus(6013,0,absolute)</onback>
                                                                   <onback condition="!$EXP[InicioFirst6013]">SetFocus(5092)</onback>
                                                                   <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                                                  <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                                                   <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                                                   <include content="PosterLayouts"><param name="list" value="6013"/></include>
                                                                   <content target="videos">$VAR[InicioRow6013]</content>
@@ -2456,6 +2638,13 @@
                                                                     <onback condition="!Integer.IsEqual(Container(6014).CurrentItem,1)">SetFocus(6014,0,absolute)</onback>
                                                                     <onback condition="!$EXP[InicioFirst6014]">SetFocus(5092)</onback>
                                                                     <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                                                    <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                                                     <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                                                     <include content="PosterLayouts"><param name="list" value="6014"/></include>
                                                                     <content target="videos">$VAR[InicioRow6014]</content>
@@ -2498,6 +2687,13 @@
                                                                       <onback condition="!Integer.IsEqual(Container(6015).CurrentItem,1)">SetFocus(6015,0,absolute)</onback>
                                                                       <onback condition="!$EXP[InicioFirst6015]">SetFocus(5092)</onback>
                                                                       <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+                                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.path,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],home)</onclick>
+                                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)</onclick>
+                                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)</onclick>
+                                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)</onclick>
+                                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)</onclick>
+                                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)</onclick>
+                                                                      <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)</onclick>
                                                                       <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                                                                       <include content="PosterLayouts"><param name="list" value="6015"/></include>
                                                                       <content target="videos">$VAR[InicioRow6015]</content>
