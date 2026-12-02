@@ -41,6 +41,12 @@ elif sys.argv[1:2] == ["sleeptimer"]:
     from resources.lib import sleepmenu
 
     sleepmenu.run()
+elif sys.argv[1:2] == ["scene"]:
+    # Buscar una escena's request: RunScript(plugin.video.kodyfin,scene) from the paused player's top row
+    # (resources/lib/scenequery.py)
+    from resources.lib import scenequery
+
+    scenequery.run()
 elif sys.argv[1:2] == ["settings"]:
     # Ajustes: RunScript(plugin.video.kodyfin,settings[,section]), the skin's $VAR[AjustesAction]
     # (resources/lib/settingswindow.py)
