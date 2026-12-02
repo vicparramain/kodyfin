@@ -286,6 +286,9 @@ def serve(argv):
     if state is None and found in (("page", "item"), ("page", "mylist")):
         value, state = made_meanwhile(kept, name, found, params.get("id", "") if found == ("page", "item")
                                       else pagecache.MYLIST)
+    elif state is None and found == ("page", "games"):
+        # Juegos being made ahead (its rail icon's rest): wait for it rather than both making it
+        value, state = made_meanwhile(kept, name, found, "place-games")
     elif state is None and found == ("page", "library") and params.get("kind") and not params.get("id"):
         # The rail's grid being made ahead (kodyfin.prefetch.PLACE_PAGES): wait for it, then make it with
         # what it kept, rather than both working out every title at once
@@ -307,8 +310,17 @@ def serve(argv):
         xbmcplugin.setProperty(handle, prop, prop_value)
     if value["category"]:
         xbmcplugin.setPluginCategory(handle, value["category"])
-    finish(handle, value["items"])
+    for path, text in value.get("writes") or ():  # what its listing notes (Juegos' rows on show)
+        try:
+            with open(path + ".tmp", "w", encoding="utf-8") as written:
+                written.write(text)
+            os.replace(path + ".tmp", path)
+        except OSError:
+            pass
+    finish(handle, value["items"], content=value.get("content", True))
     LISTED.append(True)
+    if value.get("then"):
+        xbmc.executebuiltin(value["then"])  # what its listing starts (Juegos' scan for new games)
     xbmc.log("kodyfin: {}={} listed {} at once in {:.0f} ms ({})".format(
         found[0], found[1], len(value["items"]), (time.perf_counter() - started) * 1000, state), xbmc.LOGDEBUG)
     if state == "stale":

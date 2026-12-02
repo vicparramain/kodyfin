@@ -3510,8 +3510,24 @@ def prefetch_page(params):
     is on show, whose own calls make them then."""
     global BEGUN, LISTING
     from kodyfin import prefetch
+    if hasattr(os, "nice"):
+        try:
+            os.nice(prefetch.NICE)  # this thread's (Linux and Android: niceness is a thread's)
+        except OSError:
+            pass
     if params.get("page") == "mylist" or params.get("place") == "mylist":
         return prefetch_mylist(params)
+    if params.get("place") == "games":
+        marker = prefetch.place_marker("games")
+
+        def wanted():
+            return params.get("bg") or prefetch.still_wanted(
+                marker, params.get("control", "9004"), "", xbmc.getInfoLabel("System.CurrentControlId"), "",
+                xbmc.getInfoLabel("Container.FolderPath"))
+        if wanted():
+            from resources.lib import gamespage
+            gamespage.prefetch(marker, wanted)
+        return
     if params.get("place") in prefetch.PLACE_PAGES:
         return prefetch_place(params)
     item_id, kind = params.get("id", ""), params.get("kind", "movie")
