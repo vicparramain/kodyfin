@@ -1698,6 +1698,26 @@ msgctxt "#31889"
 msgid "Set up your pad"
 msgstr "Configura tu mando"
 
+msgctxt "#31395"
+msgid "Ready to play"
+msgstr "Listo para jugar"
+
+msgctxt "#31396"
+msgid "OK"
+msgstr "Aceptar"
+
+msgctxt "#31397"
+msgid "Back"
+msgstr "Atrás"
+
+msgctxt "#31398"
+msgid "Options"
+msgstr "Opciones"
+
+msgctxt "#31399"
+msgid "In games each button sits where the console had it: on a Super Nintendo the cross is B and the circle A. To pause, hold Options."
+msgstr "En los juegos, cada botón está donde lo tenía la consola: en una Super Nintendo, la cruz es B y el círculo, A. Para pausar, mantén Options."
+
 msgctxt "#31890"
 msgid "Pick a console, then a button, and press on the pad the one you want for it."
 msgstr "Elige una consola y luego un botón, y pulsa en el mando el que quieras para él."
