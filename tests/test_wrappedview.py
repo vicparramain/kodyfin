@@ -123,7 +123,9 @@ def test_the_cards_their_scenes_and_where_ok_and_the_keys_lead(view):
     assert value("line.genres") == "s31211"
     before = len(posted)
     wrappedview.show(SUMMARY, string, image)  # the same summary again: only the opening's stamps change
-    assert all("path" in command or "goat" in command or "Activate" in command for command in posted[before:])
+    # Only what carries the opening's stamp may go again: a page's link, whichever card holds it (the two
+    # openings may fall in different seconds: CI's Python 3.13, 3 December 2026)
+    assert all("page=item" in command or "Activate" in command for command in posted[before:])
     wrappedview.prepare(SUMMARY, string, image, now=100)  # made ahead as the focus rests on Ajustes' row...
     before = len(posted)
     wrappedview.show(SUMMARY, string, image, now=100)  # ...OK opens them with nothing left to send
