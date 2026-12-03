@@ -15,7 +15,7 @@ fetches and wake-ups, and a lighter home at each Home press.
 ## What launcherx still does, and why it stays
 
 - **It is Home.** Kodyfin takes the home through the companion's accessibility redirect
-  (kodyfin-launcher, `home/RedirectService.kt` and `home/Rules.kt`). Every Home press still starts launcherx's
+  (companion/, `home/RedirectService.kt` and `home/Rules.kt`). Every Home press still starts launcherx's
   `HomeActivity`. The companion sees its window, raises Kodi under a cover and sends Inicio. So whatever
   launcherx loads for its home comes up, hidden, at every press: a lighter home makes the hand-over lighter.
 - **Google TV takes no other Home while launcherx is enabled.** On this build `cmd package set-home-activity`

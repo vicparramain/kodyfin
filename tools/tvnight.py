@@ -1562,8 +1562,9 @@ def cmd_kodi(ctx):
 def default_apk():
     common = git("rev-parse", "--path-format=absolute", "--git-common-dir")
     main_checkout = Path(common).parent if common else REPO
-    for base in (main_checkout.parent, REPO.parent):
-        candidate = base / "kodyfin-launcher" / "app" / "build" / "outputs" / "apk" / "release" / "app-release.apk"
+    # The companion lives in the repo's companion/ (its own repo until 3 December 2026)
+    for base in (main_checkout, REPO):
+        candidate = base / "companion" / "app" / "build" / "outputs" / "apk" / "release" / "app-release.apk"
         if candidate.exists():
             return candidate
     return None
@@ -1628,7 +1629,7 @@ def companion_check(ctx):
 def companion_install(ctx):
     apk = Path(ctx.args.apk) if ctx.args.apk else default_apk()
     if not apk or not apk.exists():
-        ctx.say("No encuentro el APK: dalo con --apk (kodyfin-launcher: tools\\gradle.ps1 assembleRelease).")
+        ctx.say("No encuentro el APK: dalo con --apk (companion: tools\\gradle.ps1 assembleRelease).")
         return 1
     facts = apk_facts(apk)
     ctx.session.log("APK {} ({} bytes, sha256 {})".format(apk, facts["size"], facts["sha256"]))
