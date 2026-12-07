@@ -81,6 +81,76 @@ Results are written in three places:
 - `Android/data/com.vesper.tv/files/results/` on the TV;
 - the session folder (`vesper/*.json`, dumps, traces), outside the repo.
 
+## Results (the TV, 7 and 8 December 2026)
+
+Release build (R8), compiled with its profile, the display at 4K 60 Hz, the app drawn at 1920x1080.
+
+**Three bugs found on the TV, fixed:**
+
+- The SDK never got the app's context: inside `createJellyfin { }` a bare `context` is the builder's own.
+- kotlin-logging's Android build logs through slf4j unless the system property
+  `kotlin-logging-to-android-native` is set. With no slf4j in the APK, the SDK's first log line threw
+  `NoClassDefFoundError`. `-dontwarn org.slf4j.**` had hidden R8's warning.
+- Jellyfin writes ids without dashes, which `UUID.fromString` refuses. Use the SDK's `toUUID()`.
+
+**Inicio:**
+
+- Drawn as gradients every frame, the hero's two full-screen scrims cost the GPU about 30 ms a frame:
+  41 fps, 47 % janky.
+- `fluidity --off` measured each part on its own. Without the glow: 42 fps. Without the hero's
+  backdrop: 42. Without the scrims: 59.5.
+- Drawn once into a dithered picture of the screen's size (`scrimPicture`), the scrims cost what the
+  backdrop does:
+
+  | Walk | fps | Janky | Gaps > 50 ms |
+  |---|---|---|---|
+  | Rows tapped 120 ms apart | 59.4 | 1.2 % | 0 |
+  | Rows held (50 ms repeats) | 58.3 | 3.5 % | 0 |
+  | The column | 59.1 | 2.9 % | 0 |
+
+- **The rule for every screen: no gradient shader over a large area. Bake gradients into pictures.**
+- The pass mark "p95 ≤ 16.7 ms" reads FrameMetrics' total duration, which on this GPU includes about
+  two frames of pipeline (p50 29 ms at a steady 59.4 fps). Judge by fps, janky % and gaps instead.
+
+**Glass** (still backdrop, six panels, the focus moving):
+
+| Variant | Frame p50 | fps | Note |
+|---|---|---|---|
+| Plain | 10 ms | 60 | |
+| Live blur (still) | 22 ms | 60 | |
+| Live blur (moving) | 28–45 ms | 60 | CPU 111 % |
+| Cached blur | 13 ms | 60 | Made once on the CPU in 151–161 ms |
+| Server blur | 13 ms | 60 | |
+| Tinted panel over video | 8 ms | 60 | The video drew 440 frames and dropped none |
+
+**Player** (Media3, each file for 45 s; no dropped frames, stalls or underruns in any run):
+
+| File | Video | Audio | Refresh rate | First frame |
+|---|---|---|---|---|
+| Dolby Vision P8 4K | The HEVC decoder (`c2.mtk.hevc.decoder`) shows the HDR10 base layer (PQ) | E-AC3 passthrough | 24 Hz | 5.4 s |
+| Anime with ASS | libass, the GL overlay | AC3 passthrough | 23.976 Hz | 5.9 s |
+| DTS | | Decoded by FFmpeg (`dca`) to PCM | 24 Hz | 2.2 s |
+
+- The first frames include the TV's HDMI resync.
+- 24p refresh strategies:
+  - `mode` (Kodi's: the mode set before the first frame) switches at +0.5 s, with no drops.
+  - `surface` switches at +2.6 s, mid-playback.
+  - `seamless` never switches, so 24p plays at 60 Hz.
+  - **Use `mode`.**
+
+**Live:**
+
+- Pluto TV's channel 1 in Media3's HLS: 1216x684 at 30 fps.
+- The channel list in 1.6 s, the first frame at 3.4 s, two minutes with no stall and no drop.
+- No ad break went by: the stitched breaks are still to be watched.
+
+**History:** the four titles' resume points, play counts and watched flags were unchanged.
+
+**Still to do:**
+
+- The user's eyes: HDR on the TV, Atmos on the Beam, the ASS styles, black seconds at the switches.
+- `fluidity remote` and `home keys`, with the user at the remote.
+
 ## Limits worth knowing
 
 - **The autopilot.** It injects keys inside the app, skipping Android's input dispatcher.

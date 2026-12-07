@@ -54,6 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
+import org.jellyfin.sdk.model.serializer.toUUID
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -200,7 +201,9 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     private suspend fun jellyfinSource(): Source {
         val server = app.server() ?: error("no server configured")
-        val id = UUID.fromString(args.item ?: error("no item"))
+        // Jellyfin writes ids without dashes (32 hex characters), which UUID.fromString refuses: the SDK's
+        // toUUID takes both forms (every player run failed so on the TV, 8 December 2026)
+        val id = (args.item ?: error("no item")).toUUID()
         val item = withContext(Dispatchers.IO) { server.item(id) }
         val source = item.mediaSources?.firstOrNull() ?: error("no media source")
         val streams = source.mediaStreams.orEmpty()
