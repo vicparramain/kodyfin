@@ -1,0 +1,16 @@
+# Build output and local machine paths
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+captures/
+.idea/
+*.iml
+.vscode/
+# The Jellyfin address and token reach the TV at run time only (tools/tvspike.py config)
+.env

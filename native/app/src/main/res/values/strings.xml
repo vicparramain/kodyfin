@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Vesper</string>
+    <string name="keys_label">Vesper: the remote\'s app buttons</string>
+    <string name="keys_description">Opens YouTube, Netflix or Vesper from the remote\'s buttons while Google TV\'s launcher is off. Reads no screen content.</string>
+
+    <string name="row_apps">Apps</string>
+    <string name="row_continue">Continue watching</string>
+    <string name="row_next_up">Next up</string>
+    <string name="row_movies">Movies added</string>
+    <string name="row_series">Series</string>
+
+    <string name="not_configured">Vesper has no server yet. On the computer: python native/tools/tvspike.py config --yes</string>
+    <string name="loading">Loading…</string>
+    <string name="load_failed">Jellyfin did not answer: %1$s</string>
+
+    <string name="glass_title">Glass: %1$s</string>
+    <string name="glass_panel">Panel %1$d</string>
+    <string name="player_status">%1$s · %2$s</string>
+    <string name="player_buttons_play">Play</string>
+    <string name="player_buttons_audio">Audio</string>
+    <string name="player_buttons_subtitles">Subtitles</string>
+    <string name="player_buttons_recap">Recap</string>
+    <string name="player_buttons_episodes">Episodes</string>
+    <string name="player_buttons_info">Info</string>
+</resources>
