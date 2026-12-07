@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel rápido (sustituye al de Google TV), sobre una película</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{cls}}">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"></path></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"></path></symbol>
+<symbol id="i-input" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="14" rx="2.5"></rect><path d="M8 21h8M12 17.5V21M12 7v6M9 10l3 3 3-3"></path></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></symbol>
+<symbol id="i-soundbar" viewBox="0 0 24 24"><rect x="2" y="8.5" width="20" height="7" rx="3.5"></rect><path d="M6.5 12h.01M10 12h.01M14 12h.01M17.5 12h.01"></path></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"></path></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5Z"></path><path d="M16 9a5 5 0 0 1 0 6M19.4 18.4a9 9 0 0 0 0-12.8"></path></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01M2 8.8a15 15 0 0 1 20 0M5 12.9a10 10 0 0 1 14 0M8.5 16.4a5 5 0 0 1 7 0"></path></symbol>
+</svg>
+<img class="frame" src="/_blob/93bc9736c6dc4fb418b44a698242839f" alt="">
+<div class="paneldim"></div>
+<div class="side" style="width:820px;padding:56px 64px 48px 112px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;margin:0 6px 26px 6px"><span style="font:700 44px/52px 'Inter',sans-serif;letter-spacing:-.02em;color:#F4F5F7;font-feature-settings:'tnum'">21:40</span><span style="font:520 21px/28px 'Inter',sans-serif;color:#C9CCD3">lunes, 7 de diciembre · 14°</span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+<div class="tint-s" style="height:150px;border-radius:26px;padding:22px 24px;color:#F4F5F7"><svg class="ic"><use href="#i-input"></use></svg><div style="margin-top:16px;font:640 22px/26px 'Inter',sans-serif">Entrada</div><div style="margin-top:4px;font:500 18px/22px 'Inter',sans-serif;color:#A3A7B0">Streamer · HDMI 1</div></div>
+<div class="tint-s" style="height:150px;border-radius:26px;padding:22px 24px;color:#F4F5F7"><svg class="ic"><use href="#i-sun"></use></svg><div style="margin-top:16px;font:640 22px/26px 'Inter',sans-serif">Imagen</div><div style="margin-top:4px;font:500 18px/22px 'Inter',sans-serif;color:#A3A7B0">4K · Dolby Vision · se ajusta al vídeo</div></div>
+<div class="tint-s" style="grid-column:span 2;height:150px;border-radius:26px;padding:22px 24px;color:#F4F5F7">
+<div style="display:flex;align-items:center;gap:14px"><svg class="ic"><use href="#i-soundbar"></use></svg><span style="font:640 22px/26px 'Inter',sans-serif">Sonido · Sonos Beam</span><span style="margin-left:auto;font:500 18px/22px 'Inter',sans-serif;color:#A3A7B0">Dolby Atmos</span></div>
+<div style="display:flex;align-items:center;gap:16px;margin-top:22px"><svg class="ic s"><use href="#i-volume"></use></svg><div style="position:relative;flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.22)"><i style="position:absolute;left:0;top:0;bottom:0;width:38%;border-radius:5px;background:#F4F5F7"></i></div><span style="font:600 19px/1 'Inter',sans-serif;font-feature-settings:'tnum'">24</span></div>
+<div style="display:flex;gap:10px;margin-top:18px"><span class="ppill" style="height:40px;font-size:17px;background:var(--accd);color:#0A0B0E">Modo noche</span><span class="ppill tint-s" style="height:40px;font-size:17px">Mejora de diálogos</span></div>
+</div>
+<div style="height:150px;border-radius:26px;padding:22px 24px;background:#F4F5F7;color:#0A0B0E;transform:scale(1.03);box-shadow:0 18px 34px -12px rgba(0,0,0,.7)"><svg class="ic"><use href="#i-moon"></use></svg><div style="margin-top:16px;font:640 22px/26px 'Inter',sans-serif">Temporizador</div><div style="margin-top:4px;font:560 18px/22px 'Inter',sans-serif;color:#4A4F59">Al acabar la película · OK cambia</div></div>
+<div class="tint-s" style="height:150px;border-radius:26px;padding:22px 24px;color:#F4F5F7"><svg class="ic"><use href="#i-wifi"></use></svg><div style="margin-top:16px;font:640 22px/26px 'Inter',sans-serif">Red</div><div style="margin-top:4px;font:500 18px/22px 'Inter',sans-serif;color:#A3A7B0">Wi-Fi de casa · excelente</div></div>
+<div class="tint-s" style="height:150px;border-radius:26px;padding:22px 24px;color:#F4F5F7"><svg class="ic"><use href="#i-bt"></use></svg><div style="margin-top:16px;font:640 22px/26px 'Inter',sans-serif">Bluetooth</div><div style="margin-top:4px;font:500 18px/22px 'Inter',sans-serif;color:#A3A7B0">DualSense · 80 %</div></div>
+<div class="tint-s" style="height:150px;border-radius:26px;padding:22px 24px;color:#F4F5F7"><svg class="ic"><use href="#i-gear"></use></svg><div style="margin-top:16px;font:640 22px/26px 'Inter',sans-serif">Ajustes</div><div style="margin-top:4px;font:500 18px/22px 'Inter',sans-serif;color:#A3A7B0">Todos los de Vesper</div></div>
+</div>
+<div style="margin:22px 6px 0;font:500 18px/25px 'Inter',sans-serif;color:#A3A7B0">Mantén Inicio para abrirlo desde cualquier sitio · Atrás lo cierra y la película sigue</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["menta","azul","lavanda","ambar","coral","rosa","lima","neutro"],"default":"menta"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { cls: 'tv dark acc-' + (this.props.accent || 'menta') };
+  }
+}
+</script>
+</body>
+</html>

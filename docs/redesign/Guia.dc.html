@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>En directo · guía de programación</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{cls}}">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-anime" viewBox="0 0 24 24"><path d="M2.5 4.5c5 1.6 14 1.6 19 0M4.5 9h15M7 5.6V21M17 5.6V21M10.5 9v3.5h3V9"></path></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9Z"></path></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"></rect><path d="M7.5 3v18M16.5 3v18M3 8h4.5M3 16h4.5M16.5 8H21M16.5 16H21M3 12h18"></path></symbol>
+<symbol id="i-game" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"></path><path d="M17.3 5H6.7a4 4 0 0 0-4 3.6l-.6 6.1A3 3 0 0 0 5.1 18c1 0 1.8-.5 2.2-1.4L8 15h8l.7 1.6c.4.9 1.3 1.4 2.2 1.4a3 3 0 0 0 3-3.3l-.6-6.1a4 4 0 0 0-4-3.6Z"></path></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"></path></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"></circle><path d="M2.5 12h19M12 2.5c2.6 2.6 3.8 5.8 3.8 9.5s-1.2 6.9-3.8 9.5c-2.6-2.6-3.8-5.8-3.8-9.5s1.2-6.9 3.8-9.5Z"></path></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"></path></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15V15H9v6.5H4.5A1.5 1.5 0 0 1 3 20Z"></path></symbol>
+<symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"></circle><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"></path></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5Z" fill="currentColor" stroke="none"></path></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"></circle><path d="m20.5 20.5-4.2-4.2"></path></symbol>
+<symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13.5" rx="2.5"></rect><path d="M8 21h8"></path></symbol>
+</svg>
+<nav class="{{railCls}}" aria-label="Lugares">
+<div class="rg top">
+<a class="ri"><svg class="ic"><use href="#i-search"></use></svg><span>Buscar</span></a>
+<a class="ri"><svg class="ic"><use href="#i-heart"></use></svg><span>Mi lista</span></a>
+</div>
+<div class="rg mid">
+<a class="{{fx}}"><svg class="ic"><use href="#i-home"></use></svg><span>Inicio</span></a>
+<a class="ri"><svg class="ic"><use href="#i-film"></use></svg><span>Películas</span></a>
+<a class="ri"><svg class="ic"><use href="#i-tv"></use></svg><span>Series</span></a>
+<a class="ri"><svg class="ic"><use href="#i-anime"></use></svg><span>Anime</span></a>
+<a class="ri"><svg class="ic"><use href="#i-globe"></use></svg><span>Documentales</span></a>
+<a class="ri on"><svg class="ic"><use href="#i-live"></use></svg><span>En directo</span></a>
+<a class="ri"><svg class="ic"><use href="#i-game"></use></svg><span>Juegos</span></a>
+</div>
+<div class="rg bot">
+<a class="ri"><svg class="ic"><use href="#i-gear"></use></svg><span>Ajustes</span></a>
+</div>
+</nav>
+<img class="amb" src="/_blob/e0c79e4247a70bba5af1e3a81f3dc2ec" alt="">
+<div class="ambveil"></div>
+<div class="clock"><span class="wx"><svg class="ic s"><use href="#i-cloud"></use></svg>14°</span><span>21:58</span></div>
+
+<img src="/_blob/e0c79e4247a70bba5af1e3a81f3dc2ec" alt="" style="position:absolute;left:168px;top:84px;width:420px;height:236px;border-radius:20px;object-fit:cover;box-shadow:0 18px 36px -14px rgba(0,0,0,.55)">
+<div style="position:absolute;left:628px;top:84px;width:1000px">
+<div style="display:flex;align-items:center;gap:12px"><span class="live" style="position:static"><i></i>Ahora</span><span class="eye" style="color:var(--body)">Naturaleza · Samsung TV Plus</span></div>
+<div style="margin-top:12px;font:720 46px/54px 'Inter',sans-serif;letter-spacing:-.02em;color:var(--text)">Planeta Tierra II · Islas</div>
+<div class="meta" style="margin-top:8px"><span>21:30 – 22:30</span><span class="dot"></span><span>Documental</span><span class="dot"></span><span>quedan 32 min</span></div>
+<p class="body" style="margin:12px 0 0;width:980px;font-size:22px;line-height:31px">Las islas son mundos aparte: allí los animales llegan a ser gigantes, diminutos o únicos en el planeta.</p>
+<div style="display:flex;gap:14px;margin-top:18px"><a class="btn glass" style="height:56px;font-size:22px"><svg class="ic"><use href="#i-play"></use></svg>Ver ahora</a><a class="btn glass" style="height:56px;font-size:22px"><svg class="ic"><use href="#i-heart"></use></svg>Canal favorito</a></div>
+</div>
+
+<div style="position:absolute;left:168px;top:372px;font:620 20px/28px 'Inter',sans-serif;color:var(--meta)">Hoy · lunes 7</div>
+<div style="position:absolute;left:420px;top:372px;width:1404px;height:28px;font:600 18px/28px 'Inter',sans-serif;color:var(--meta)"><span style="position:absolute;left:0">21:30</span><span style="position:absolute;left:281px">22:00</span><span style="position:absolute;left:562px">22:30</span><span style="position:absolute;left:842px">23:00</span><span style="position:absolute;left:1123px">23:30</span></div>
+
+<div class="ch" style="top:414px"><span class="lg" style="background:linear-gradient(140deg,#3D6BFF,#10235F)">La 1</span><div><b>La 1</b><small>Noticias</small></div></div>
+<div class="blk now" style="left:420px;top:414px;width:412px"><b>Telediario 2</b><small>21:00 – 22:15</small></div>
+<div class="blk glass" style="left:840px;top:414px;width:984px"><b>Cine de estreno</b><small>22:15 – 0:30</small></div>
+
+<div class="ch" style="top:508px"><span class="lg" style="background:linear-gradient(140deg,#FF5A4E,#8A1E24)">24h</span><div><b>24h</b><small>Noticias</small></div></div>
+<div class="blk now" style="left:420px;top:508px;width:834px"><b>La noche en 24h</b><small>21:00 – 23:00</small></div>
+<div class="blk glass" style="left:1262px;top:508px;width:273px"><b>Noticias</b><small>23:00 – 23:30</small></div>
+<div class="blk glass" style="left:1543px;top:508px;width:281px"><b>Conexión</b><small>23:30</small></div>
+
+<div class="ch" style="top:602px;background:var(--on)"><span class="lg" style="background:linear-gradient(140deg,#4FB06B,#16452A)">NAT</span><div><b>Naturaleza</b><small>Samsung TV Plus</small></div></div>
+<div class="blk f" style="left:420px;top:602px;width:553px"><b>Planeta Tierra II · Islas</b><small>21:30 – 22:30 · quedan 32 min</small></div>
+<div class="blk glass" style="left:981px;top:602px;width:460px"><b>Nuestro planeta · Bosques</b><small>22:30 – 23:20</small></div>
+<div class="blk glass" style="left:1449px;top:602px;width:375px"><b>Océanos</b><small>23:20 – 0:10</small></div>
+
+<div class="ch" style="top:696px"><span class="lg" style="background:linear-gradient(140deg,#FFD23F,#E0A100);color:#1A1406">PLUTO</span><div><b>Cine de acción</b><small>Pluto TV</small></div></div>
+<div class="blk now" style="left:420px;top:696px;width:1310px"><b>The Batman</b><small>20:45 – 23:40</small></div>
+<div class="blk glass" style="left:1738px;top:696px;width:86px"><b>…</b></div>
+
+<div class="ch" style="top:790px"><span class="lg" style="background:linear-gradient(140deg,#B49CFF,#3B2A86)">ANI</span><div><b>Animación</b><small>Pluto TV</small></div></div>
+<div class="blk glass" style="left:420px;top:790px;width:93px"><b>…</b></div>
+<div class="blk now" style="left:521px;top:790px;width:226px"><b>Arcane · 3</b><small>21:40 – 22:05</small></div>
+<div class="blk glass" style="left:755px;top:790px;width:226px"><b>Arcane · 4</b><small>22:05 – 22:30</small></div>
+<div class="blk glass" style="left:989px;top:790px;width:273px"><b>Vinland Saga · 3</b><small>22:30 – 23:00</small></div>
+<div class="blk glass" style="left:1270px;top:790px;width:554px"><b>Maratón de anime</b><small>23:00 – 0:00</small></div>
+
+<div class="ch" style="top:884px"><span class="lg" style="background:linear-gradient(140deg,#FF8A70,#8A2E1A)">COC</span><div><b>Cocina</b><small>Samsung TV Plus</small></div></div>
+<div class="blk now" style="left:420px;top:884px;width:553px"><b>Chef's Table</b><small>21:30 – 22:30</small></div>
+<div class="blk glass" style="left:981px;top:884px;width:273px"><b>Cocina en 15 minutos</b><small>22:30 – 23:00</small></div>
+<div class="blk glass" style="left:1262px;top:884px;width:562px"><b>Sabores de Japón</b><small>23:00 – 0:00</small></div>
+
+<div class="nowline" style="left:681px;top:404px;height:574px"></div>
+<div style="position:absolute;left:651px;top:366px;height:32px;padding:0 10px;border-radius:16px;background:var(--acc);color:var(--ink);display:flex;align-items:center;font:700 16px/1 'Inter',sans-serif;font-feature-settings:'tnum'">21:58</div>
+<div class="cap" style="left:420px;top:996px">Cada programa ocupa lo que dura · Arriba y Abajo cambian de canal · Izquierda y Derecha, de hora</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["oscuro","negro","claro"],"default":"oscuro"},"accent":{"editor":"enum","options":["menta","azul","lavanda","ambar","coral","rosa","lima","neutro"],"default":"menta"},"rail":{"editor":"enum","options":["reposo","abierto"],"default":"reposo"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = this.props.mode || 'oscuro';
+    const accent = this.props.accent || 'menta';
+    const open = this.props.rail === 'abierto';
+    return {
+      cls: 'tv ' + mode + ' acc-' + accent + (open ? ' railopen' : ''),
+      railCls: open ? 'rail open' : 'rail',
+      fx: open ? 'ri f' : 'ri'
+    };
+  }
+}
+</script>
+</body>
+</html>

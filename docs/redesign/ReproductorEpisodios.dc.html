@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reproductor · Episodios</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{cls}}">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></symbol>
+</svg>
+<img class="frame" src="/_blob/d9f268130b1b3e0e062b7f0800082ab9" alt="">
+<div class="paneldim"></div>
+<div style="position:absolute;left:120px;top:72px;font:600 24px/30px 'Inter',sans-serif;color:#F4F5F7">The Last of Us · T1 · E4</div>
+<div style="position:absolute;left:120px;top:106px;font:520 20px/26px 'Inter',sans-serif;color:#C9CCD3">En pausa mientras eliges · sigue al cerrar</div>
+<div class="side">
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px"><h2 style="margin:0 0 0 22px">Episodios</h2><a class="ppill tint-s">Temporada 1<svg class="ic s"><use href="#i-chev"></use></svg></a></div>
+<div class="erow"><div class="st"><img src="/_blob/dad6a34ede8287b369ac3f21cc770c7a" alt=""><span class="seen" style="left:8px;top:8px;width:26px;height:26px"><svg class="ic"><use href="#i-check"></use></svg></span></div><div><b>3 · Mucho, mucho tiempo</b><span>77 min · Visto</span></div></div>
+<div class="erow"><div class="st"><img src="/_blob/5ffcd50822944857867f957a444ef51c" alt=""><div class="bar"><i style="width:55%"></i></div></div><div><b>4 · Por favor, no me sueltes la mano</b><span><span class="eq"><i style="height:9px"></i><i style="height:16px"></i><i style="height:12px"></i></span>Reproduciendo · quedan 21 min</span></div></div>
+<div class="erow f"><div class="st"><img src="/_blob/80c5e52d4ee8a1cb4b2afd2f5926899e" alt=""></div><div><b>5 · Resistir y sobrevivir</b><span>60 min</span></div></div>
+<div class="erow"><div class="st"><img src="/_blob/65860aa7d0835b490390cfb9f9b6a9c0" alt=""></div><div><b>6 · Familia</b><span>61 min</span></div></div>
+<div class="erow"><div class="st"><img src="/_blob/6b2f28f0a5f61fd891c5002e1812a41b" alt=""></div><div><b>7 · Lo que dejamos atrás</b><span>57 min</span></div></div>
+<div class="erow"><div class="st"><img src="/_blob/8826ef47a44b8e30bbb5ac454a630791" alt=""></div><div><b>8 · En nuestras horas más bajas</b><span>52 min</span></div></div>
+<div class="erow"><div class="st"><img src="/_blob/a5895fefb04e9ae733e9d38190f82c17" alt=""></div><div><b>9 · Busca la luz</b><span>46 min · final de temporada</span></div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["menta","azul","lavanda","ambar","coral","rosa","lima","neutro"],"default":"menta"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { cls: 'tv dark acc-' + (this.props.accent || 'menta') };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reproductor · Ponme al día</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{cls}}">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5Z" fill="currentColor" stroke="none"></path></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5Z" fill="currentColor" stroke="none"></path><path d="M19 15.5c.2 1.6 1 2.4 2.5 2.5-1.5.2-2.3 1-2.5 2.5-.2-1.5-1-2.3-2.5-2.5 1.5-.1 2.3-.9 2.5-2.5Z" fill="currentColor" stroke="none"></path></symbol>
+</svg>
+<img class="frame" src="/_blob/6921774372d6766fb921c0b8c20a0207" alt="">
+<div class="frame" style="background:linear-gradient(90deg,rgba(5,6,8,.94) 0%,rgba(5,6,8,.90) 50%,rgba(5,6,8,.72) 100%)"></div>
+<div style="position:absolute;left:120px;top:120px;width:980px">
+<div style="display:flex;align-items:center;gap:10px;font:650 17px/22px 'Inter',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#C9CCD3"><svg class="ic s spark"><use href="#i-spark"></use></svg>Ponme al día</div>
+<img src="/_blob/59ba02c89154277c021cbfe3e3b76d27" alt="The Last of Us" style="display:block;margin-top:22px;width:420px;height:78px;object-fit:contain;object-position:left center">
+<div style="margin-top:20px;font:560 22px/28px 'Inter',sans-serif;color:#A3A7B0">Hasta T1 · E2, minuto 35 · lo dejaste hace 12 días</div>
+<div style="margin-top:34px;display:flex;flex-direction:column;gap:20px;font:420 26px/38px 'Inter',sans-serif;color:#E6E8EC">
+<p style="margin:0">Boston, veinte años después de la pandemia. Joel, un contrabandista curtido, acepta con su socia Tess sacar a Ellie de la zona de cuarentena a cambio de un cargamento.</p>
+<p style="margin:0">Ellie tiene catorce años, es lista y tiene la lengua afilada, y guarda un secreto que podría importar mucho más que el encargo.</p>
+<p style="margin:0">Para cruzar la ciudad en ruinas sin las patrullas, los tres se meten en un museo abandonado, donde la cosa se tuerce.</p>
+</div>
+<div style="display:flex;gap:16px;margin-top:44px"><a class="pbtn f"><svg class="ic"><use href="#i-play"></use></svg>Seguir viendo</a><a class="pbtn tint-s">Cerrar</a></div>
+</div>
+<div style="position:absolute;left:120px;bottom:64px;width:1100px;font:500 18px/26px 'Inter',sans-serif;color:#8A8F99">Hecho con Gemini a partir de los subtítulos hasta donde lo dejaste y los resúmenes de lo que ya viste. Nada de lo que viene después.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["menta","azul","lavanda","ambar","coral","rosa","lima","neutro"],"default":"menta"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { cls: 'tv dark acc-' + (this.props.accent || 'menta') };
+  }
+}
+</script>
+</body>
+</html>

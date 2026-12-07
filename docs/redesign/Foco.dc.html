@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El foco · elevación, escala, paralaje y brillo</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv oscuro acc-menta" style="background:#0A0B0E">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"></rect><path d="M7.5 3v18M16.5 3v18M3 8h4.5M3 16h4.5M16.5 8H21M16.5 16H21M3 12h18"></path></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15V15H9v6.5H4.5A1.5 1.5 0 0 1 3 20Z"></path></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"></circle><path d="m20.5 20.5-4.2-4.2"></path></symbol>
+</svg>
+<h1 class="h-m" style="position:absolute;left:64px;top:36px;margin:0;color:#F4F5F7">El foco: sin anillo, con luz</h1>
+<div class="eye" style="position:absolute;left:64px;top:112px;color:#C9CCD3">En reposo</div>
+<div class="eye" style="position:absolute;left:420px;top:112px;color:#C9CCD3">Con el foco</div>
+<div class="card poster" style="left:64px;top:156px"><img class="art" src="/_blob/82095602fff044b4619d1f01c4a0fe1a" alt=""></div>
+<div class="card poster f" style="left:420px;top:156px"><img class="art" src="/_blob/82095602fff044b4619d1f01c4a0fe1a" alt=""></div>
+<div style="position:absolute;left:720px;top:150px;width:560px;display:flex;flex-direction:column;gap:20px;font:520 20px/28px 'Inter',sans-serif;color:#C9CCD3">
+<div><b style="color:#F4F5F7">1 · Elevación.</b> Sube 8 px y aparece su sombra: una imagen de sombra ya hecha, que solo cambia de opacidad.</div>
+<div><b style="color:#F4F5F7">2 · Escala.</b> 1,08 en carteles y tarjetas, 1,06 en botones, 1,05 en filas y teclas del menú.</div>
+<div><b style="color:#F4F5F7">3 · Paralaje.</b> La imagen se desplaza 4–6 px hacia donde llegó el foco y vuelve en 240 ms: parece que la tarjeta se inclina, pero solo se mueve la imagen.</div>
+<div><b style="color:#F4F5F7">4 · Brillo especular.</b> Un degradado blanco cruza en diagonal una vez y se queda quieto arriba a la izquierda, con un filo de luz de 1 px.</div>
+</div>
+
+<div class="eye" style="position:absolute;left:1340px;top:112px;color:#C9CCD3">Botones, filas y menú</div>
+<div style="position:absolute;left:1340px;top:156px;display:flex;flex-direction:column;gap:22px">
+<div class="tv oscuro" style="position:relative;width:520px;height:120px;border-radius:24px;background:#15171C;display:flex;align-items:center;gap:18px;padding:0 24px"><a class="btn glass">Reposo</a><a class="btn f">Con el foco</a></div>
+<div class="tv oscuro" style="position:relative;width:520px;height:120px;border-radius:24px;background:#15171C;display:flex;align-items:center;gap:18px;padding:0 24px"><span class="rail" style="position:relative;width:auto;height:auto;left:auto;top:auto"><span style="display:flex;gap:16px"><a class="ri" style="width:56px"><svg class="ic"><use href="#i-film"></use></svg></a><a class="ri on" style="width:56px"><svg class="ic"><use href="#i-home"></use></svg></a><a class="ri f" style="width:56px"><svg class="ic"><use href="#i-search"></use></svg></a></span></span><span style="font:500 18px/24px 'Inter',sans-serif;color:#A3A7B0">reposo · lugar en pantalla · foco</span></div>
+<div class="tv claro" style="position:relative;width:520px;height:120px;border-radius:24px;background:#EDEFF3;display:flex;align-items:center;gap:18px;padding:0 24px"><a class="btn glass">Reposo</a><a class="btn f">Con el foco</a></div>
+</div>
+
+<div class="eye" style="position:absolute;left:64px;top:600px;color:#C9CCD3">En Claro, el foco se levanta con su propia sombra</div>
+<div class="tv claro" style="position:absolute;left:64px;top:640px;width:1180px;height:380px;border-radius:28px;background:#EDEFF3">
+<div class="card land" style="left:40px;top:80px"><img class="art" src="/_blob/fbafcf4d47a38f8f89cb327206d74d27" alt=""><div class="shade"></div><img class="clogo" src="/_blob/59ba02c89154277c021cbfe3e3b76d27" alt=""><div class="bar"><i style="width:62%"></i></div></div>
+<div class="card land f" style="left:428px;top:80px"><img class="art" src="/_blob/bef50402cd424cddbf2b4de8bb6fecfb" alt=""><div class="shade"></div><img class="clogo" src="/_blob/a0529863b7a9e991e42a2cf0f9f28ff1" alt=""><div class="bar"><i style="width:40%"></i></div></div>
+<div class="card land" style="left:816px;top:80px"><img class="art" src="/_blob/2f8fb40c6b319435b28fd0365d459986" alt=""><div class="shade"></div><img class="clogo" src="/_blob/ae83caf13acc4516039448fc792b7254" alt=""><div class="bar"><i style="width:35%"></i></div></div>
+<div style="position:absolute;left:40px;top:316px;font:520 19px/26px 'Inter',sans-serif;color:#4C525E">Sombra más corta y más densa que en Oscuro: sobre blanco, una sombra larga se pierde y una gris ensucia.</div>
+</div>
+<div style="position:absolute;left:1340px;top:600px;width:520px;display:flex;flex-direction:column;gap:16px;font:520 20px/28px 'Inter',sans-serif;color:#C9CCD3">
+<div class="eye" style="color:#C9CCD3">Estados</div>
+<div><b style="color:#F4F5F7">Pulsado:</b> baja a 0,97 un instante (120 ms) y vuelve.</div>
+<div><b style="color:#F4F5F7">Desactivado:</b> al 40 %, nunca recibe el foco.</div>
+<div><b style="color:#F4F5F7">Lugar en pantalla:</b> píldora suave con el acento a poca intensidad.</div>
+<div><b style="color:#F4F5F7">Con Menos animaciones:</b> sin escala ni paralaje; el brillo y la sombra entran con un fundido.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

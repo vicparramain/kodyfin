@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reproductor · pantalla de pausa</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{cls}}">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor" stroke="none"></rect><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor" stroke="none"></rect></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9Z"></path></symbol>
+</svg>
+<img class="frame" src="/_blob/b7e7ddc5fda004d1a5e8cc0401348db4" alt="">
+<div class="frame" style="background:linear-gradient(90deg,rgba(5,6,8,.86) 0%,rgba(5,6,8,.74) 38%,rgba(5,6,8,.40) 70%,rgba(5,6,8,.30) 100%)"></div>
+<div style="position:absolute;left:120px;top:250px;width:860px">
+<div class="eye" style="color:#C9CCD3">Estás viendo</div>
+<img src="/_blob/9bb0c20f40e5be78af20246dab692ec1" alt="Interstellar" style="display:block;margin-top:22px;width:560px;height:96px;object-fit:contain;object-position:left center">
+<div class="meta" style="margin-top:26px;color:#A3A7B0"><span class="star" style="color:#F4F5F7"><svg class="ic"><use href="#i-star"></use></svg>8,5</span><span class="dot"></span><span>2014</span><span class="dot"></span><span>2 h 49 min</span><span class="dot"></span><span>Ciencia ficción · Aventura</span></div>
+<p style="margin:18px 0 0;font:420 25px/37px 'Inter',sans-serif;color:#C9CCD3">Un grupo de exploradores atraviesa un agujero de gusano recién descubierto para superar los límites de los viajes espaciales tripulados y salvar las enormes distancias entre las estrellas.</p>
+<div style="display:flex;align-items:center;gap:18px;margin-top:34px"><div style="position:relative;width:420px;height:6px;border-radius:3px;background:rgba(255,255,255,.24);overflow:hidden"><i style="position:absolute;left:0;top:0;bottom:0;width:43%;background:var(--accd)"></i></div><span style="font:560 21px/1 'Inter',sans-serif;color:#F4F5F7;font-feature-settings:'tnum'">1:12:40 de 2:49:00</span></div>
+<div style="margin-top:16px;font:520 21px/28px 'Inter',sans-serif;color:#A3A7B0">Si sigues ahora, termina a las 23:48</div>
+</div>
+<div style="position:absolute;left:120px;bottom:72px;display:flex;align-items:center;gap:12px;font:520 19px/24px 'Inter',sans-serif;color:#8A8F99"><svg class="ic s"><use href="#i-pause"></use></svg>En pausa · cualquier tecla te devuelve a la película</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["menta","azul","lavanda","ambar","coral","rosa","lima","neutro"],"default":"menta"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { cls: 'tv dark acc-' + (this.props.accent || 'menta') };
+  }
+}
+</script>
+</body>
+</html>

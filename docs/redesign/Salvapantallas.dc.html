@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Salvapantallas</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{cls}}">
+<img class="frame" src="/_blob/16dc7d5d7cf0015a59ef584f0cceb57f" alt="">
+<div class="frame" style="background:linear-gradient(90deg,rgba(5,6,8,.72) 0%,rgba(5,6,8,.35) 45%,rgba(5,6,8,.10) 75%)"></div>
+<div class="frame" style="background:linear-gradient(0deg,rgba(5,6,8,.70) 0%,rgba(5,6,8,0) 50%)"></div>
+<div style="position:absolute;right:120px;top:84px;text-align:right">
+<div style="font:300 150px/1 'Inter',sans-serif;letter-spacing:-.04em;color:rgba(244,245,247,.94);font-feature-settings:'tnum'">22:41</div>
+<div style="margin-top:12px;font:520 26px/32px 'Inter',sans-serif;color:#DADDE3">lunes, 7 de diciembre · 13°</div>
+</div>
+<div style="position:absolute;left:120px;bottom:120px;width:900px">
+<div style="font:650 18px/22px 'Inter',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#DADDE3">En tu lista · nueva temporada</div>
+<img src="/_blob/175ae62759ab9e49684ca1422808ef7f" alt="Separación" style="display:block;margin-top:20px;width:480px;height:96px;object-fit:contain;object-position:left center">
+<div style="margin-top:18px;font:520 22px/30px 'Inter',sans-serif;color:#DADDE3">2022 · Drama · Misterio · 3 temporadas</div>
+<p style="margin:12px 0 0;width:820px;font:420 24px/35px 'Inter',sans-serif;color:#DADDE3">En Lumon, Mark dirige un equipo cuyos recuerdos del trabajo y de casa están separados por una operación. Hasta que un misterio le obliga a mirar qué hace allí dentro.</p>
+</div>
+<div style="position:absolute;right:120px;bottom:120px;display:flex;align-items:center;gap:6px"><span style="font:400 46px/1 'Instrument Serif',serif;color:rgba(244,245,247,.86)">Vesper</span><span style="width:8px;height:8px;border-radius:4px;background:#FFE3B0;box-shadow:0 0 8px 2px rgba(255,214,150,.7);margin-top:-22px"></span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["menta","azul","lavanda","ambar","coral","rosa","lima","neutro"],"default":"menta"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { cls: 'tv dark acc-' + (this.props.accent || 'menta') };
+  }
+}
+</script>
+</body>
+</html>

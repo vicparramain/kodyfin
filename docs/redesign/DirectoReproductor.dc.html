@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>En directo · un canal, con la lista de canales encima</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{cls}}">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></symbol>
+</svg>
+<img class="frame" src="/_blob/e0c79e4247a70bba5af1e3a81f3dc2ec" alt="">
+<div style="position:absolute;left:0;top:0;width:820px;height:1080px;background:linear-gradient(90deg,rgba(16,17,22,.90) 0px,rgba(16,17,22,.88) 700px,rgba(16,17,22,0) 820px)"></div>
+<div style="position:absolute;left:700px;top:0;width:1px;height:1080px;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.10) 30%,rgba(255,255,255,.10) 70%,rgba(255,255,255,0))"></div>
+<div style="position:absolute;left:72px;top:56px;width:600px">
+<div style="display:flex;align-items:center;justify-content:space-between"><span style="margin-left:14px;font:700 36px/44px 'Inter',sans-serif;color:#F4F5F7">Canales</span><span class="ppill tint-s" style="height:44px;font-size:19px">Favoritos<svg class="ic s"><use href="#i-chev"></use></svg></span></div>
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:20px">
+<div class="erow" style="height:86px"><span class="lg" style="width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,#3D6BFF,#10235F);font:800 18px/1 'Inter',sans-serif;color:#fff;flex:none">La 1</span><div><b>La 1</b><span>Telediario 2 · quedan 9 min</span></div></div>
+<div class="erow" style="height:86px"><span class="lg" style="width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,#FF5A4E,#8A1E24);font:800 18px/1 'Inter',sans-serif;color:#fff;flex:none">24h</span><div><b>24h</b><span>La noche en 24h · quedan 1 h</span></div></div>
+<div class="erow" style="height:86px;background:rgba(255,255,255,.08)"><span class="lg" style="width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,#4FB06B,#16452A);font:800 16px/1 'Inter',sans-serif;color:#fff;flex:none">NAT</span><div><b>Naturaleza</b><span><span class="livedot"></span>Viendo · Planeta Tierra II</span></div></div>
+<div class="erow f" style="height:86px"><span class="lg" style="width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,#FFD23F,#E0A100);font:800 14px/1 'Inter',sans-serif;color:#1A1406;flex:none">PLUTO</span><div><b>Cine de acción</b><span>The Batman · quedan 1 h 42 min · OK cambia</span></div></div>
+<div class="erow" style="height:86px"><span class="lg" style="width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,#B49CFF,#3B2A86);font:800 16px/1 'Inter',sans-serif;color:#fff;flex:none">ANI</span><div><b>Animación</b><span>Arcane · 3 · quedan 7 min</span></div></div>
+<div class="erow" style="height:86px"><span class="lg" style="width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,#FF8A70,#8A2E1A);font:800 16px/1 'Inter',sans-serif;color:#fff;flex:none">COC</span><div><b>Cocina</b><span>Chef's Table · quedan 32 min</span></div></div>
+<div class="erow" style="height:86px"><span class="lg" style="width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,#38C6F4,#0F5C85);font:800 15px/1 'Inter',sans-serif;color:#fff;flex:none">MUN</span><div><b>Noticias del mundo</b><span>Edición internacional</span></div></div>
+<div class="erow" style="height:86px"><span class="lg" style="width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,#FFC15C,#9A5A12);font:800 15px/1 'Inter',sans-serif;color:#fff;flex:none">TIE</span><div><b>El tiempo</b><span>Previsión para mañana</span></div></div>
+</div>
+<div style="margin:18px 0 0 14px;font:500 18px/25px 'Inter',sans-serif;color:#A3A7B0">Arriba y Abajo recorren la lista sin cambiar nada. OK pone el canal; Atrás la cierra.</div>
+</div>
+
+<div class="tint" style="position:absolute;right:96px;bottom:96px;width:620px;padding:26px 30px;border-radius:26px">
+<div style="display:flex;align-items:center;gap:10px;font:650 16px/20px 'Inter',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#C9CCD3"><span class="livedot"></span>Naturaleza · Samsung TV Plus</div>
+<div style="margin-top:12px;font:640 26px/32px 'Inter',sans-serif;color:#F4F5F7">Ahora · Planeta Tierra II · Islas</div>
+<div style="display:flex;align-items:center;gap:14px;margin-top:12px"><div style="position:relative;width:300px;height:5px;border-radius:3px;background:rgba(255,255,255,.24);overflow:hidden"><i style="position:absolute;left:0;top:0;bottom:0;width:47%;background:var(--accd)"></i></div><span style="font:520 19px/1 'Inter',sans-serif;color:#C9CCD3">quedan 32 min</span></div>
+<div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.10);font:520 20px/26px 'Inter',sans-serif;color:#C9CCD3">Después · 22:30 · <b style="color:#F4F5F7;font-weight:600">Nuestro planeta · Bosques</b></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["menta","azul","lavanda","ambar","coral","rosa","lima","neutro"],"default":"menta"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { cls: 'tv dark acc-' + (this.props.accent || 'menta') };
+  }
+}
+</script>
+</body>
+</html>
