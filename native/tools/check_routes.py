@@ -48,6 +48,8 @@ def read_env(path):
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     base = read_env(sys.argv[1]).get("JELLYFIN_URL", "").rstrip("/")
