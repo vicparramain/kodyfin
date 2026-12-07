@@ -16,7 +16,9 @@ In this order (ask before each step):
   4  config --yes                Jellyfin's address, the dev token and its identity into the app
   5  items                       read only, from the server: 4K HDR HEVC with E-AC3 or Atmos, an anime episode
                                  with ASS, a DTS film, a 24p film; their resume points kept for step 10
-  6  fluidity --yes [--trace]    Inicio: the rows walked tapping (120 ms) and held (50 ms), the column
+  6  fluidity --yes [--trace] [--off glow,scrims,...] [--plan rows:120]
+                                Inicio: the rows walked tapping (120 ms) and held (50 ms), the column;
+                                --off leaves parts out to tell what a frame costs
      fluidity remote --yes       the user walks Inicio with the real remote for 20 s
   7  glass --yes                 plain, live blur (still), live blur (moving), cached blur, server blur;
                                  then a tinted panel over playing video
@@ -618,12 +620,19 @@ def cmd_fluidity(spike, args):
     if ctx.writes and (not spike.installed() or not spike.guard_screen()):
         spike.say("Hace falta Vesper instalada y configurada (install, config) y nada reproduciéndose.")
         return 1
+    # A start while Inicio already shows reuses the screen (MainActivity's route is the same), which then
+    # never says ready again: close the app first, so every measurement starts from a fresh Inicio
+    spike.shell("am force-stop " + APP, write=True)
     since = spike.mark()
-    spike.start({"screen": "inicio"})
+    extras = {"screen": "inicio"}
+    if args.off:
+        extras["off"] = args.off
+        spike.say("Inicio sin: {} (para ver lo que cuesta cada parte)".format(args.off))
+    spike.start(extras)
     if ctx.writes and not spike.ready(since, "inicio", 90):
         return 1
     time.sleep(2)
-    results = {}
+    results = {"off": args.off or ""}
     if args.action == "remote":
         spike.call("mark", "start", write=True)
         spike.say("Ahora tú: recorre Inicio con el mando 20 s (abajo, derecha deprisa, arriba). Grabo los fotogramas.")
@@ -635,13 +644,15 @@ def cmd_fluidity(spike, args):
         results["remote"] = result
     else:
         spike.say("Inicio, recorridos automáticos (fotogramas de la app y gfxinfo de Android):")
-        for index, plan in enumerate(FLUIDITY_PLANS):
+        plans = [plan for plan in FLUIDITY_PLANS if not args.plan or args.plan in plan]
+        for index, plan in enumerate(plans):
             result, gfx = bench(spike, plan, plan, trace=args.trace and index == 0)
             spike.say(bench_line(plan.replace("walk:", ""), result, gfx))
             results[plan] = {"app": result, "gfxinfo": gfx}
             time.sleep(2)
     if ctx.writes:
-        spike.say("Guardado: {}".format(save(spike, "fluidity", results)))
+        name = "fluidity" + ("-sin-" + args.off.replace(",", "+") if args.off else "")
+        spike.say("Guardado: {}".format(save(spike, name, results)))
     spike.say("Aprobado si: p95 ≤ 16.7 ms, jank ≤ 5 %, ningún hueco > 50 ms (Kodi: mediana 17-19 ms, 6-14 % > 25 ms).")
     return 0
 
@@ -1188,6 +1199,8 @@ def build_parser():
     fluidity = sub.add_parser("fluidity", parents=[common])
     fluidity.add_argument("action", nargs="?", default="walk", choices=("walk", "remote"))
     fluidity.add_argument("--trace", action="store_true", help="a perfetto trace of the first walk")
+    fluidity.add_argument("--off", help="parts of Inicio left out, comma-separated: glow, border, scrims, hero, pictures")
+    fluidity.add_argument("--plan", help="only the walks whose plan contains this (rows:120, hold, column)")
     sub.add_parser("glass", parents=[common])
     player = sub.add_parser("player", parents=[common])
     player.add_argument("action", choices=("hdr", "ass", "dts", "film24", "all"))

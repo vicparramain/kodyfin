@@ -10,6 +10,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
@@ -56,6 +58,9 @@ sealed interface Route {
  */
 class MainActivity : ComponentActivity(), BenchHost {
     private var route by mutableStateOf<Route>(Route.Inicio)
+    /** One more for every start that names a screen: the screen is made anew even when it is the same one,
+     *  so it loads and says ready again (a bench's start while Inicio showed waited for nothing). */
+    private var opening by mutableIntStateOf(0)
     private var openedAsHome = false
     private lateinit var recorder: FrameRecorder
     private val autopilot by lazy { Autopilot(this) }
@@ -72,6 +77,7 @@ class MainActivity : ComponentActivity(), BenchHost {
         take(intent)
         setContent {
             VesperTheme {
+                key(opening) {
                 when (val shown = route) {
                     Route.Inicio -> {
                         // As Android's home, Back stays on Inicio; opened from the apps list it leaves
@@ -85,6 +91,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                         onPlayback = { playback = it },
                         onBack = { route = Route.Inicio },
                         onReady = { Out.ready(it) })
+                }
                 }
             }
         }
@@ -100,9 +107,12 @@ class MainActivity : ComponentActivity(), BenchHost {
         openedAsHome = intent?.hasCategory(Intent.CATEGORY_HOME) == true
         autopilot.cancel()
         notes.keys().asSequence().toList().forEach { notes.remove(it) }
+        Tuning.take(intent?.getStringExtra("off"))
         route = Route.of(intent)
+        if (intent?.hasExtra("screen") == true) opening++
         intent?.getIntExtra("rows", 0)?.takeIf { it > 0 }?.let { rows = it }
-        Out.i("screen: ${route.name}${if (openedAsHome) " (home)" else ""}")
+        Out.i("screen: ${route.name}${if (openedAsHome) " (home)" else ""}" +
+            if (Tuning.off.isEmpty()) "" else " without ${Tuning.off.sorted().joinToString(",")}")
     }
 
     override fun onResume() {

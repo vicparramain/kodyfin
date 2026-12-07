@@ -1,5 +1,10 @@
 package com.vesper.tv.ui
 
+import kotlinx.coroutines.async
+import androidx.compose.ui.graphics.toArgb
+import android.graphics.Shader
+import android.graphics.LinearGradient
+import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -63,6 +68,7 @@ import coil3.request.SuccessResult
 import coil3.toBitmap
 import com.vesper.tv.Out
 import com.vesper.tv.R
+import com.vesper.tv.Tuning
 import com.vesper.tv.VesperApp
 import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.apps.AppTile
@@ -85,7 +91,7 @@ private sealed interface Load {
     data object Loading : Load
     data object NotConfigured : Load
     data class Failed(val why: String) : Load
-    data class Ready(val data: InicioData, val apps: List<AppTile>) : Load
+    data class Ready(val data: InicioData, val apps: List<AppTile>, val scrims: ImageBitmap) : Load
 }
 
 /**
@@ -106,11 +112,13 @@ fun InicioScreen(focusStart: FocusRequester, onPlay: (UUID) -> Unit, onReady: ()
         value = if (server == null) Load.NotConfigured else withContext(Dispatchers.IO) {
             val started = System.nanoTime()
             runCatching {
+                val metrics = context.resources.displayMetrics
+                val scrims = async(Dispatchers.Default) { scrimPicture(Palette.ground, metrics.widthPixels, metrics.heightPixels) }
                 val apps = AppCatalog.tvApps(context)
                 val data = server.inicio(titles)
                 Out.i("inicio: ${data.rows.size} rows, ${data.rows.sumOf { it.cards.size }} cards, ${apps.size} apps " +
                     "in ${(System.nanoTime() - started) / 1_000_000} ms")
-                Load.Ready(data, apps)
+                Load.Ready(data, apps, scrims.await())
             }.getOrElse {
                 Out.failure("inicio: Jellyfin failed", it)
                 Load.Failed(it.javaClass.simpleName)
@@ -122,7 +130,7 @@ fun InicioScreen(focusStart: FocusRequester, onPlay: (UUID) -> Unit, onReady: ()
             Load.Loading -> Message(stringResource(R.string.loading))
             Load.NotConfigured -> Message(stringResource(R.string.not_configured))
             is Load.Failed -> Message(stringResource(R.string.load_failed, state.why))
-            is Load.Ready -> InicioContent(state.data, state.apps, focusStart, onPlay, onReady)
+            is Load.Ready -> InicioContent(state.data, state.apps, state.scrims, focusStart, onPlay, onReady)
         }
     }
 }
@@ -136,7 +144,8 @@ fun Message(text: String) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: FocusRequester, onPlay: (UUID) -> Unit,
+private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBitmap, focusStart: FocusRequester,
+                          onPlay: (UUID) -> Unit,
                           onReady: () -> Unit) {
     var focused by remember { mutableStateOf(data.hero) }
     var hero by remember { mutableStateOf(data.hero) }
@@ -149,8 +158,12 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Foc
     val columnSpec = remember { PivotSpec(fraction = 0.30f, leadingPx = 0f, keepVisible = true) }
 
     Box(Modifier.fillMaxSize()) {
-        HeroBackdrop(hero?.backdrop)
-        Scrims()
+        if (Tuning.on("hero")) HeroBackdrop(hero?.backdrop)
+        if (Tuning.on("scrims")) {
+            if (Tuning.on("scrimpicture")) {
+                Image(scrims, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+            } else Scrims()
+        }
         CompositionLocalProvider(LocalBringIntoViewSpec provides columnSpec) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 140.dp)) {
                 item(key = "hero") { HeroText(hero, Modifier.fillMaxWidth().height(290.dp)) }
@@ -228,8 +241,12 @@ private fun LiftCard(onClick: () -> Unit, modifier: Modifier, content: @Composab
         shape = CardDefaults.shape(CARD_SHAPE),
         colors = CardDefaults.colors(containerColor = Palette.surface),
         scale = CardDefaults.scale(focusedScale = 1.08f),
-        border = CardDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Palette.text), shape = CARD_SHAPE)),
-        glow = CardDefaults.glow(focusedGlow = Glow(elevationColor = Color.Black.copy(alpha = 0.6f), elevation = 14.dp)),
+        border = if (Tuning.on("border")) {
+            CardDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Palette.text), shape = CARD_SHAPE))
+        } else CardDefaults.border(),
+        glow = if (Tuning.on("glow")) {
+            CardDefaults.glow(focusedGlow = Glow(elevationColor = Color.Black.copy(alpha = 0.6f), elevation = 14.dp))
+        } else CardDefaults.glow(),
     ) { content() }
 }
 
@@ -274,7 +291,7 @@ private fun AppCard(app: AppTile, modifier: Modifier) {
 
 @Composable
 private fun Picture(url: String?, width: Int, height: Int) {
-    if (url == null) return
+    if (url == null || !Tuning.on("pictures")) return
     val context = LocalPlatformContext.current
     val request = remember(url) { ImageRequest.Builder(context).data(url).size(width, height).build() }
     AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -317,6 +334,28 @@ fun HeroBackdrop(url: String?) {
             Spacer(Modifier.fillMaxSize())
         }
     }
+}
+
+/**
+ * The hero's two scrims drawn once into a picture of the screen's size, dithered as HWUI dithers a
+ * gradient. Drawn as gradients every frame (Scrims, kept for the bench's "scrimpicture" switch) they
+ * cost the Streamer's GPU about 30 ms a frame: Inicio ran at 41 fps with 47 % janky frames, and at 60
+ * without them, while the full-screen backdrop itself cost nothing measurable (the TV, 8 December 2026).
+ */
+fun scrimPicture(ground: Color, width: Int, height: Int): ImageBitmap {
+    val bitmap = Bitmap.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    val paint = android.graphics.Paint(android.graphics.Paint.DITHER_FLAG)
+    val w = bitmap.width.toFloat()
+    val h = bitmap.height.toFloat()
+    paint.shader = LinearGradient(0f, 0f, w, 0f, intArrayOf(ground.copy(alpha = 0.92f).toArgb(), Color.Transparent.toArgb()),
+        floatArrayOf(0f, 0.55f), Shader.TileMode.CLAMP)
+    canvas.drawRect(0f, 0f, w, h, paint)
+    paint.shader = LinearGradient(0f, 0f, 0f, h,
+        intArrayOf(Color.Transparent.toArgb(), ground.copy(alpha = 0.88f).toArgb(), ground.toArgb()),
+        floatArrayOf(0.30f, 0.72f, 1f), Shader.TileMode.CLAMP)
+    canvas.drawRect(0f, 0f, w, h, paint)
+    return bitmap.asImageBitmap()
 }
 
 @Composable
