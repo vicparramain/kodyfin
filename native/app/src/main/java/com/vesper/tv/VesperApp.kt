@@ -24,6 +24,14 @@ import java.util.concurrent.TimeUnit
  */
 class VesperApp : Application(), SingletonImageLoader.Factory {
 
+    init {
+        // The SDK logs through kotlin-logging, whose Android build goes to slf4j unless this property
+        // exists when it first loads (KotlinLoggingConfiguration.detectLogger): with no slf4j in the APK,
+        // the SDK's first log line threw NoClassDefFoundError and Inicio never loaded (the TV, 7 December
+        // 2026). Set here, as the app is made, before any content provider or screen touches the SDK.
+        System.setProperty("kotlin-logging-to-android-native", "true")
+    }
+
     val http: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .addInterceptor(Guard())
@@ -70,6 +78,20 @@ object Out {
 
     fun w(message: String, error: Throwable? = null) {
         Log.w(TAG, message, error)
+    }
+
+    /**
+     * A failure the computer can read without its messages, which may hold the server's address: each
+     * cause's type, a missing class's name (only a linkage error's message, a class name) and its first
+     * frames, as R8 named them (native/app/build/outputs/mapping/release/mapping.txt turns them back).
+     */
+    fun failure(what: String, error: Throwable) {
+        val causes = generateSequence(error) { it.cause }.take(4).map { e ->
+            val missing = if (e is LinkageError || e is ClassNotFoundException) " (${e.message})" else ""
+            val frames = e.stackTrace.take(5).joinToString(" < ") { "${it.className}.${it.methodName}:${it.lineNumber}" }
+            "${e.javaClass.name}$missing at $frames"
+        }
+        Log.w(TAG, "$what: " + causes.joinToString(" | caused by "))
     }
 
     /** A step's state the script waits for: "VESPER_READY inicio". */

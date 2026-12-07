@@ -49,8 +49,11 @@ data class InicioData(val hero: CardItem?, val rows: List<MediaRow>)
  * Jellyfin through the official SDK (1.9.4, the server's API 12.4.0): documented routes only, each
  * checked by native/tools/check_routes.py; reads only (every request goes through [Guard]).
  */
-class Server(context: Context, val config: Config, http: OkHttpClient) {
+class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     private val jellyfin = createJellyfin {
+        // Inside the builder a bare `context` is its own property: name the app's apart, or it stays null
+        // and the SDK throws "An Android context is required" (the TV, 7 December 2026)
+        context = appContext.applicationContext
         clientInfo = ClientInfo(name = config.client, version = config.version)
         deviceInfo = DeviceInfo(id = config.deviceId, name = config.device)
         val factory = OkHttpFactory(http)

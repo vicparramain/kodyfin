@@ -112,7 +112,7 @@ fun InicioScreen(focusStart: FocusRequester, onPlay: (UUID) -> Unit, onReady: ()
                     "in ${(System.nanoTime() - started) / 1_000_000} ms")
                 Load.Ready(data, apps)
             }.getOrElse {
-                Out.w("inicio: Jellyfin failed (${it.javaClass.simpleName})")
+                Out.failure("inicio: Jellyfin failed", it)
                 Load.Failed(it.javaClass.simpleName)
             }
         }

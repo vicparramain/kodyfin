@@ -174,6 +174,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         display = DisplayWatch(activity) { mode, _ -> onModeChange(mode) }
         scope.launch {
             runCatching { begin() }.onFailure { error ->
+                Out.failure("player: failed", error)
                 errors.put(error.javaClass.simpleName)
                 mark("failed", error.javaClass.simpleName)
                 stop("failed")
@@ -395,6 +396,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             // The code's name only: a message may carry an address (and Pluto's carry the session's token)
             errors.put(error.errorCodeName)
             mark("error", error.errorCodeName)
+            Out.failure("player: error ${error.errorCodeName}", error)
             if (args.live && error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 exo?.seekToDefaultPosition()
                 exo?.prepare()
@@ -404,11 +406,13 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         }
 
         override fun onVideoCodecError(eventTime: AnalyticsListener.EventTime, videoCodecError: Exception) {
+            Out.failure("player: video codec error", videoCodecError)
             errors.put("video codec: " + videoCodecError.javaClass.simpleName)
             mark("video codec error", videoCodecError.javaClass.simpleName)
         }
 
         override fun onAudioSinkError(eventTime: AnalyticsListener.EventTime, audioSinkError: Exception) {
+            Out.failure("player: audio sink error", audioSinkError)
             errors.put("audio sink: " + audioSinkError.javaClass.simpleName)
             mark("audio sink error", audioSinkError.javaClass.simpleName)
         }
