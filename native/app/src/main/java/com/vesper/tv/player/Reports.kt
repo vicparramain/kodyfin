@@ -47,7 +47,7 @@ object DeviceReport {
             else -> "unknown"
         })
         if (Build.VERSION.SDK_INT >= 34) {
-            runCatching { out.put("hdr_conversion", manager.hdrConversionModeSetting.conversionMode) }
+            runCatching { out.put("hdr_conversion", manager.hdrConversionMode.conversionMode) }
         }
         val decoders = JSONObject()
         for (info in MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos) {
@@ -107,7 +107,9 @@ object AudioReport {
                 }
             })
         }
-        runCatching { out.put("surround_reported", JSONArray(manager.reportedSurroundFormats.map { encodingName(it) })) }
+        out.put("surround_enabled", JSONObject().apply {
+            for ((name, encoding) in ENCODINGS) runCatching { put(name, manager.isSurroundFormatEnabled(encoding)) }
+        })
         return out
     }
 

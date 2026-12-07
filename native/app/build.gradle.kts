@@ -5,7 +5,9 @@ plugins {
 
 android {
     namespace = "com.vesper.tv"
-    compileSdk = 36
+    // Coil 3.6 asks for 37 and Compose 1.13 for 37.1 (the portable SDK has platforms/android-37.2)
+    compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         // Vesper: the launcher, Jellyfin client and player that will replace Kodi's Kodyfin and
@@ -90,6 +92,8 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
     implementation("io.github.peerless2012:ass-media:0.5.1")
+    // ass-media's own types (AssRender, AssTrack) at compile time, not only at run time
+    implementation("io.github.peerless2012:ass-kt:0.5.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814")

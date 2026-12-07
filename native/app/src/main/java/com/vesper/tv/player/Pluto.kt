@@ -74,7 +74,7 @@ object Pluto {
             .apply { authorization?.let { header("Authorization", it) } }.build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("Pluto TV answered ${response.code}")
-            return JSONObject(response.body.string())
+            return JSONObject(response.body?.string().orEmpty())
         }
     }
 }

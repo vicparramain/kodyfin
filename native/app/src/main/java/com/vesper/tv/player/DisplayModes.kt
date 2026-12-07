@@ -24,9 +24,10 @@ data class ModeInfo(val id: Int, val width: Int, val height: Int, val refresh: F
 /**
  * Which display mode suits a video's frame rate. Pure: unit-tested with the Streamer's kind of list.
  * The current mode stays when its refresh rate is already a whole multiple of the video's (25 fps at
- * 50 Hz, 30 at 60): no switch, so no HDMI resync. Otherwise the mode of the same size whose rate
- * equals the video's (23.976 for 23.976: 24 Hz would repeat a frame every 42 s), else its smallest
- * whole multiple; null when none fits.
+ * 50 Hz, 30 at 60): no switch, so no HDMI resync. Otherwise a mode of the same size whose rate is a
+ * whole multiple of the video's: for films (under 24.5 fps) the lowest, their own rate (23.976 for
+ * 23.976: 24 Hz would repeat a frame every 42 s); for the rest the lowest at 48 Hz or more (25 fps at
+ * 50 Hz, 29.97 at 59.94), as few TVs like a 25 or 30 Hz signal. Null when none fits.
  */
 object DisplayModes {
     /** 23.976 against 24 differ by 0.1 %: the tolerance must tell them apart. */
@@ -41,10 +42,9 @@ object DisplayModes {
 
     fun choose(modes: List<ModeInfo>, current: ModeInfo, fps: Float): ModeInfo? {
         if (fps <= 0f || isMultiple(current.refresh, fps)) return null
-        val sameSize = modes.filter { it.width == current.width && it.height == current.height }
-        sameSize.filter { isMultiple(it.refresh, fps) && (it.refresh / fps).roundToInt() == 1 }
-            .minByOrNull { abs(it.refresh - fps) }?.let { return it }
-        return sameSize.filter { isMultiple(it.refresh, fps) }.minByOrNull { it.refresh }
+        val fits = modes.filter { it.width == current.width && it.height == current.height && isMultiple(it.refresh, fps) }
+        if (fps < 24.5f) return fits.minByOrNull { it.refresh }
+        return fits.filter { it.refresh >= 48f }.minByOrNull { it.refresh } ?: fits.minByOrNull { it.refresh }
     }
 }
 
