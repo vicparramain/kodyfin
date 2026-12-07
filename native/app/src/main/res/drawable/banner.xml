@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A placeholder banner for Google TV's apps list while the spike is installed: Vesper's V -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="@color/banner_top"
+        android:pathData="M0,0h320v180h-320z" />
+    <path
+        android:pathData="M134,58 L160,122 L186,58"
+        android:strokeColor="@color/banner_mark"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="14" />
+</vector>

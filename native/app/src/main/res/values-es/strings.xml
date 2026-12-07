@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keys_label">Vesper: los botones de apps del mando</string>
+    <string name="keys_description">Abre YouTube, Netflix o Vesper con los botones del mando mientras el inicio de Google TV está apagado. No lee nada de la pantalla.</string>
+
+    <string name="row_apps">Aplicaciones</string>
+    <string name="row_continue">Seguir viendo</string>
+    <string name="row_next_up">Siguientes episodios</string>
+    <string name="row_movies">Películas añadidas</string>
+    <string name="row_series">Series</string>
+
+    <string name="not_configured">Vesper aún no tiene servidor. En el ordenador: python native/tools/tvspike.py config --yes</string>
+    <string name="loading">Cargando…</string>
+    <string name="load_failed">Jellyfin no ha respondido: %1$s</string>
+
+    <string name="glass_title">Cristal: %1$s</string>
+    <string name="glass_panel">Panel %1$d</string>
+    <string name="player_status">%1$s · %2$s</string>
+    <string name="player_buttons_play">Reproducir</string>
+    <string name="player_buttons_audio">Audio</string>
+    <string name="player_buttons_subtitles">Subtítulos</string>
+    <string name="player_buttons_recap">Ponme al día</string>
+    <string name="player_buttons_episodes">Episodios</string>
+    <string name="player_buttons_info">Información</string>
+</resources>

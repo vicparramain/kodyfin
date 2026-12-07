@@ -1,0 +1,575 @@
+package com.vesper.tv.player
+
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.SystemClock
+import android.view.Surface
+import android.view.SurfaceView
+import android.view.ViewGroup
+import androidx.activity.ComponentActivity
+import androidx.annotation.OptIn
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
+import androidx.media3.exoplayer.DecoderCounters
+import androidx.media3.exoplayer.DecoderReuseEvaluation
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.hls.HlsManifest
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.ui.PlayerView
+import com.vesper.tv.Out
+import com.vesper.tv.VesperApp
+import io.github.peerless2012.ass.media.AssHandler
+import io.github.peerless2012.ass.media.kt.withAssMkvSupport
+import io.github.peerless2012.ass.media.kt.withAssSupport
+import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory
+import io.github.peerless2012.ass.media.type.AssRenderType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.jellyfin.sdk.model.api.MediaStream
+import org.jellyfin.sdk.model.api.MediaStreamType
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+/** What a player run is asked to do (the intent's extras: tools/tvspike.py player and live). */
+data class PlayerArgs(
+    val item: String?,
+    val case: String,
+    val startS: Int,
+    val seconds: Int,
+    /** mode: preferredDisplayModeId before playing (as Kodi); surface: Surface.setFrameRate ALWAYS once the
+     *  format is known; seamless: Media3's default; off: no switch. */
+    val refresh: String,
+    val overlay: String,
+    val subs: String,
+    val muted: Boolean,
+    val channel: String?,
+    val ass: String,
+) {
+    val live get() = case == "live"
+
+    fun json(): JSONObject = JSONObject().put("case", case).put("start_s", startS).put("seconds", seconds)
+        .put("refresh", refresh).put("overlay", overlay).put("subs", subs).put("muted", muted).put("ass", ass)
+
+    companion object {
+        fun from(intent: Intent) = PlayerArgs(
+            item = intent.getStringExtra("item"),
+            case = intent.getStringExtra("case") ?: if (intent.getStringExtra("screen") == "live") "live" else "free",
+            startS = intent.getIntExtra("start", 0),
+            seconds = intent.getIntExtra("seconds", 0),
+            refresh = intent.getStringExtra("refresh") ?: if (intent.getStringExtra("screen") == "live") "surface" else "mode",
+            overlay = intent.getStringExtra("overlay") ?: "none",
+            subs = intent.getStringExtra("subs") ?: "auto",
+            muted = intent.getBooleanExtra("muted", false),
+            channel = intent.getStringExtra("channel"),
+            ass = intent.getStringExtra("ass") ?: "gl",
+        )
+
+        /** OK on one of Inicio's cards: the file as it is, the display switched first, no auto-stop. */
+        fun play(id: UUID) = PlayerArgs(id.toString(), "free", 0, 0, "mode", "none", "auto", false, null, "gl")
+    }
+}
+
+/**
+ * The platform's decoders first (and passthrough, which Media3 decides from the HDMI sink's
+ * capabilities), then FFmpeg for what neither takes: DTS for a soundbar without DTS. Named here, not
+ * found by reflection, so R8 keeps it.
+ */
+@OptIn(UnstableApi::class)
+class VesperRenderers(context: Context) : DefaultRenderersFactory(context) {
+    override fun buildAudioRenderers(
+        context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector,
+        enableDecoderFallback: Boolean, audioSink: AudioSink, eventHandler: Handler,
+        eventListener: AudioRendererEventListener, out: ArrayList<Renderer>,
+    ) {
+        super.buildAudioRenderers(context, EXTENSION_RENDERER_MODE_OFF, mediaCodecSelector, enableDecoderFallback,
+            audioSink, eventHandler, eventListener, out)
+        out.add(FfmpegAudioRenderer(eventHandler, eventListener, audioSink))
+    }
+}
+
+/**
+ * One measured player run: a Jellyfin file played as it is (or a Pluto TV channel), with everything
+ * the risks turn on written down: the decoders, the HDR format, whether the sound passes through or is
+ * decoded and into what, the display's mode changes and the frames around them, the ASS renderer,
+ * drops, stalls, errors. Nothing is ever reported to Jellyfin: no session, no progress, no mark (and
+ * jellyfin/Guard.kt would refuse it). At the end one VESPER_RESULT "player" for tools/tvspike.py.
+ */
+@OptIn(UnstableApi::class)
+class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
+    val view: PlayerView = PlayerView(activity).apply {
+        useController = false
+        setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+        keepScreenOn = true
+        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+    }
+
+    /** Compose reads it: null while playing, then a one-line verdict. */
+    var finished by mutableStateOf<String?>(null)
+        private set
+
+    val player: ExoPlayer? get() = exo
+
+    private val app = VesperApp.of(activity)
+    private val scope = MainScope()
+    private val t0 = SystemClock.elapsedRealtime()
+    private val events = JSONArray()
+    private val report = JSONObject()
+    private val errors = JSONArray()
+    private val modeChanges = JSONArray()
+    private var exo: ExoPlayer? = null
+    private var ass: AssHandler? = null
+    private var display: DisplayWatch? = null
+    private var stopped = false
+    private var fps = 0f
+    private var modeRequested = false
+    private var surfaceRateSet = false
+    private var firstFrameAt = -1L
+    private var firstFrames = 0
+    private var videoFormatChanges = 0
+    private var bufferingSince = -1L
+    private var bufferings = 0
+    private var bufferingMs = 0L
+    private var wasReady = false
+    private var underruns = 0
+    private var textSelected = false
+    private var discontinuityLow = Long.MAX_VALUE
+    private var discontinuityHigh = Long.MIN_VALUE
+
+    private fun now() = SystemClock.elapsedRealtime() - t0
+
+    private fun mark(event: String, detail: Any? = null) {
+        events.put(JSONObject().put("t", now()).put("e", event).apply { detail?.let { put("d", it) } })
+        Out.i("player: +${now()} ms $event${detail?.let { " $it" } ?: ""}")
+    }
+
+    fun start() {
+        display = DisplayWatch(activity) { mode, _ -> onModeChange(mode) }
+        scope.launch {
+            runCatching { begin() }.onFailure { error ->
+                errors.put(error.javaClass.simpleName)
+                mark("failed", error.javaClass.simpleName)
+                stop("failed")
+            }
+        }
+    }
+
+    private suspend fun begin() {
+        mark("start", args.case)
+        report.put("args", args.json())
+        report.put("device", DeviceReport.json(activity))
+        report.put("audio_route", AudioReport.json(activity))
+        display?.current()?.let { report.put("mode_before", it.json()) }
+        val source = if (args.live) liveSource() else jellyfinSource()
+        fps = source.fps
+        if (args.refresh == "mode" && fps > 0f) switchFirst(fps)
+        build(source)
+        ticks()
+    }
+
+    private class Source(val uri: String, val mime: String?, val headers: Map<String, String>, val fps: Float,
+                         val subtitles: List<MediaItem.SubtitleConfiguration> = emptyList())
+
+    private suspend fun jellyfinSource(): Source {
+        val server = app.server() ?: error("no server configured")
+        val id = UUID.fromString(args.item ?: error("no item"))
+        val item = withContext(Dispatchers.IO) { server.item(id) }
+        val source = item.mediaSources?.firstOrNull() ?: error("no media source")
+        val streams = source.mediaStreams.orEmpty()
+        val video = streams.firstOrNull { it.type == MediaStreamType.VIDEO }
+        val audios = streams.filter { it.type == MediaStreamType.AUDIO }
+        val audio = audios.firstOrNull { it.index == source.defaultAudioStreamIndex } ?: audios.firstOrNull()
+        val texts = streams.filter { it.type == MediaStreamType.SUBTITLE }
+        report.put("item", JSONObject()
+            .put("type", item.type.toString()).put("container", source.container ?: "")
+            .put("size_mb", (source.size ?: 0L) / 1_000_000)
+            .put("video", video?.let { streamJson(it) })
+            .put("audio", audio?.let { streamJson(it) })
+            .put("audio_tracks", audios.size)
+            .put("subtitles", JSONArray(texts.map { streamJson(it) }))
+            .put("user_data_before", JSONObject()
+                .put("position_ticks", item.userData?.playbackPositionTicks ?: 0L)
+                .put("played", item.userData?.played ?: false)
+                .put("play_count", item.userData?.playCount ?: 0)))
+        // An external ASS file comes from the documented subtitle route, the token in the header only
+        val external = texts.firstOrNull { it.isExternal && (it.codec ?: "").lowercase() in setOf("ass", "ssa") }
+        val subtitles = if (args.subs == "ass" && external != null && texts.none { !it.isExternal && isAss(it) }) {
+            listOf(MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(
+                "${server.config.server}/Videos/${item.id}/${source.id}/Subtitles/${external.index}/Stream.ass"))
+                .setMimeType(MimeTypes.TEXT_SSA).setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build())
+        } else emptyList()
+        return Source(server.streamUrl(item, source), null, mapOf("Authorization" to server.authorization),
+            (video?.realFrameRate ?: video?.averageFrameRate ?: 0f), subtitles)
+    }
+
+    private fun isAss(stream: MediaStream) = (stream.codec ?: "").lowercase() in setOf("ass", "ssa")
+
+    private fun streamJson(stream: MediaStream): JSONObject = JSONObject()
+        .put("index", stream.index).put("codec", stream.codec ?: "").put("profile", stream.profile ?: "")
+        .put("language", stream.language ?: "").put("default", stream.isDefault).put("external", stream.isExternal)
+        .put("channels", stream.channels ?: 0).put("layout", stream.channelLayout ?: "")
+        .put("width", stream.width ?: 0).put("height", stream.height ?: 0)
+        .put("fps", (stream.realFrameRate ?: 0f).toDouble()).put("bit_depth", stream.bitDepth ?: 0)
+        .put("range", stream.videoRange?.toString() ?: "").put("range_type", stream.videoRangeType?.toString() ?: "")
+        .put("title", stream.title ?: "")
+
+    private suspend fun liveSource(): Source {
+        val started = SystemClock.elapsedRealtime()
+        val session = Pluto.boot(app.http)
+        val channels = Pluto.channels(app.http, session)
+        val wanted = args.channel
+        val channel = (wanted?.let { name -> channels.firstOrNull { it.name.contains(name, ignoreCase = true) } }
+            ?: channels.firstOrNull()) ?: error("Pluto TV listed no channel")
+        report.put("live", JSONObject().put("service", "pluto").put("channels", channels.size)
+            .put("channel", channel.name).put("number", channel.number)
+            .put("boot_and_list_ms", SystemClock.elapsedRealtime() - started))
+        mark("pluto channel", "${channel.number} ${channel.name}")
+        return Source(Pluto.stream(channel, session), MimeTypes.APPLICATION_M3U8, mapOf("User-Agent" to Pluto.AGENT), 0f)
+    }
+
+    /** Kodi's way: the display switched before the first frame, and its change awaited. */
+    private suspend fun switchFirst(rate: Float) {
+        val watch = display ?: return
+        val current = watch.current() ?: return
+        val chosen = DisplayModes.choose(watch.modes(), current, rate)
+        if (chosen == null) {
+            mark("mode kept", "${current.refresh} Hz suits $rate fps")
+            return
+        }
+        mark("mode requested", chosen.json())
+        modeRequested = true
+        activity.window.attributes = activity.window.attributes.also { it.preferredDisplayModeId = chosen.id }
+        val reached = watch.await(chosen.id, 8000)
+        mark(if (reached) "mode reached" else "mode not reached in 8 s")
+    }
+
+    private fun build(source: Source) {
+        val headers = source.headers.filterKeys { it != "User-Agent" }
+        val http = OkHttpDataSource.Factory(app.http)
+            .setUserAgent(source.headers["User-Agent"] ?: USER_AGENT)
+            .setDefaultRequestProperties(headers)
+        val dataSources = DefaultDataSource.Factory(activity, http)
+        val renderType = if (args.ass == "canvas") AssRenderType.OVERLAY_CANVAS else AssRenderType.OVERLAY_OPEN_GL
+        val assHandler = AssHandler(renderType)
+        val parsers = AssSubtitleParserFactory(assHandler)
+        val mediaSources = DefaultMediaSourceFactory(dataSources, DefaultExtractorsFactory().withAssMkvSupport(parsers, assHandler))
+        mediaSources.setSubtitleParserFactory(parsers)
+        val renderers = VesperRenderers(activity).setEnableDecoderFallback(true)
+        val player = ExoPlayer.Builder(activity)
+            .setMediaSourceFactory(mediaSources)
+            .setRenderersFactory(renderers.withAssSupport(assHandler))
+            .setTrackSelector(DefaultTrackSelector(activity))
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+            .build()
+        view.subtitleView?.withAssSupport(assHandler)
+        assHandler.init(player)
+        ass = assHandler
+        exo = player
+        player.setVideoChangeFrameRateStrategy(if (args.refresh == "seamless")
+            C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF)
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, args.muted)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, args.subs == "none")
+            .build()
+        player.addAnalyticsListener(listener)
+        view.player = player
+        val item = MediaItem.Builder().setUri(source.uri)
+            .apply { source.mime?.let { setMimeType(it) } }
+            .setSubtitleConfigurations(source.subtitles)
+            .build()
+        player.setMediaItem(item, args.startS * 1000L)
+        player.prepare()
+        player.playWhenReady = true
+        mark("prepare", if (args.live) "hls" else "static file")
+    }
+
+    private val listener = object : AnalyticsListener {
+        override fun onVideoDecoderInitialized(eventTime: AnalyticsListener.EventTime, decoderName: String,
+                                               initializedTimestampMs: Long, initializationDurationMs: Long) {
+            report.put("video_decoder", decoderName)
+            mark("video decoder", "$decoderName in $initializationDurationMs ms")
+        }
+
+        override fun onAudioDecoderInitialized(eventTime: AnalyticsListener.EventTime, decoderName: String,
+                                               initializedTimestampMs: Long, initializationDurationMs: Long) {
+            report.put("audio_decoder", decoderName)
+            mark("audio decoder", "$decoderName in $initializationDurationMs ms")
+        }
+
+        override fun onVideoInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format,
+                                               decoderReuseEvaluation: DecoderReuseEvaluation?) {
+            videoFormatChanges++
+            val json = formatJson(format)
+            if (!report.has("video_format")) report.put("video_format", json)
+            mark("video format", json)
+            if (args.refresh == "surface" && !surfaceRateSet) {
+                val rate = format.frameRate.takeIf { it > 0f } ?: fps
+                if (rate > 0f) setSurfaceRate(rate)
+            }
+        }
+
+        override fun onAudioInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format,
+                                               decoderReuseEvaluation: DecoderReuseEvaluation?) {
+            val json = formatJson(format)
+            if (!report.has("audio_format")) report.put("audio_format", json)
+            mark("audio format", json)
+        }
+
+        override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
+            val json = JSONObject()
+                .put("encoding", AudioReport.encodingName(audioTrackConfig.encoding))
+                .put("passthrough", audioTrackConfig.encoding !in PCM)
+                .put("sample_rate", audioTrackConfig.sampleRate)
+                .put("channel_mask", audioTrackConfig.channelConfig)
+                .put("tunneling", audioTrackConfig.tunneling)
+                .put("offload", audioTrackConfig.offload)
+                .put("buffer_bytes", audioTrackConfig.bufferSize)
+            report.put("audio_track", json)
+            mark("audio track", json)
+        }
+
+        override fun onRenderedFirstFrame(eventTime: AnalyticsListener.EventTime, output: Any, renderTimeMs: Long) {
+            firstFrames++
+            if (firstFrameAt < 0) {
+                firstFrameAt = now()
+                report.put("first_frame_ms", firstFrameAt)
+            }
+            mark("first frame", firstFrames)
+        }
+
+        override fun onDroppedVideoFrames(eventTime: AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
+            mark("dropped", "$droppedFrames in $elapsedMs ms")
+        }
+
+        override fun onAudioUnderrun(eventTime: AnalyticsListener.EventTime, bufferSize: Int, bufferSizeMs: Long,
+                                     elapsedSinceLastFeedMs: Long) {
+            underruns++
+        }
+
+        override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
+            when (state) {
+                Player.STATE_BUFFERING -> if (wasReady) {
+                    bufferings++
+                    bufferingSince = now()
+                    mark("stall")
+                }
+                Player.STATE_READY -> {
+                    if (bufferingSince >= 0) bufferingMs += now() - bufferingSince
+                    bufferingSince = -1
+                    if (!wasReady) mark("ready")
+                    wasReady = true
+                }
+                Player.STATE_ENDED -> stop("ended")
+            }
+        }
+
+        override fun onPlayerError(eventTime: AnalyticsListener.EventTime, error: PlaybackException) {
+            // The code's name only: a message may carry an address (and Pluto's carry the session's token)
+            errors.put(error.errorCodeName)
+            mark("error", error.errorCodeName)
+            if (args.live && error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                exo?.seekToDefaultPosition()
+                exo?.prepare()
+            } else {
+                stop("error")
+            }
+        }
+
+        override fun onVideoCodecError(eventTime: AnalyticsListener.EventTime, videoCodecError: Exception) {
+            errors.put("video codec: " + videoCodecError.javaClass.simpleName)
+            mark("video codec error", videoCodecError.javaClass.simpleName)
+        }
+
+        override fun onAudioSinkError(eventTime: AnalyticsListener.EventTime, audioSinkError: Exception) {
+            errors.put("audio sink: " + audioSinkError.javaClass.simpleName)
+            mark("audio sink error", audioSinkError.javaClass.simpleName)
+        }
+
+        override fun onTracksChanged(eventTime: AnalyticsListener.EventTime, tracks: Tracks) {
+            val selected = JSONArray()
+            for (group in tracks.groups) {
+                for (index in 0 until group.length) {
+                    if (group.isTrackSelected(index)) {
+                        val format = group.getTrackFormat(index)
+                        selected.put("${trackType(group.type)}:${format.sampleMimeType}:${format.codecs ?: ""}:${format.language ?: ""}")
+                    }
+                }
+            }
+            report.put("selected_tracks", selected)
+            if (args.subs == "ass" && !textSelected) selectAss(tracks)
+        }
+    }
+
+    /** The first ASS/SSA track, chosen over whatever the file marks as default. */
+    private fun selectAss(tracks: Tracks) {
+        val player = exo ?: return
+        val group = tracks.groups.firstOrNull { group ->
+            group.type == C.TRACK_TYPE_TEXT && (0 until group.length).any { group.getTrackFormat(it).sampleMimeType == MimeTypes.TEXT_SSA }
+        } ?: return
+        val index = (0 until group.length).first { group.getTrackFormat(it).sampleMimeType == MimeTypes.TEXT_SSA }
+        textSelected = true
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
+            .build()
+        mark("ass track selected", group.getTrackFormat(index).language ?: "")
+    }
+
+    private fun setSurfaceRate(rate: Float) {
+        val surface: Surface = (view.videoSurfaceView as? SurfaceView)?.holder?.surface ?: return
+        if (!surface.isValid) return
+        surfaceRateSet = true
+        surface.setFrameRate(rate, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, Surface.CHANGE_FRAME_RATE_ALWAYS)
+        mark("surface frame rate", rate)
+    }
+
+    /** A mode change while it plays: the frames in the 3 s after it say whether the picture went on. */
+    private fun onModeChange(mode: ModeInfo) {
+        val counters = exo?.videoDecoderCounters
+        val renderedBefore = counters?.renderedOutputBufferCount ?: 0
+        val droppedBefore = counters?.droppedBufferCount ?: 0
+        val change = JSONObject().put("t", now()).put("mode", mode.json()).put("playing", exo?.isPlaying ?: false)
+        modeChanges.put(change)
+        mark("display mode", mode.json())
+        if (exo == null || stopped) return
+        scope.launch {
+            delay(3000)
+            val after = exo?.videoDecoderCounters ?: return@launch
+            change.put("rendered_next_3s", after.renderedOutputBufferCount - renderedBefore)
+                .put("dropped_next_3s", after.droppedBufferCount - droppedBefore)
+                .put("errors_since", errors.length())
+        }
+    }
+
+    private suspend fun ticks() {
+        while (!stopped) {
+            delay(1000)
+            val player = exo ?: continue
+            if (args.live) trackDiscontinuities(player)
+            if (firstFrameAt < 0 && now() > 45_000) {
+                stop("no picture in 45 s")
+            } else if (args.seconds > 0 && firstFrameAt >= 0 && now() - firstFrameAt >= args.seconds * 1000L) {
+                stop("time")
+            }
+        }
+    }
+
+    /** HLS live: the stitched ad breaks are EXT-X-DISCONTINUITY tags; their sequence numbers as they pass. */
+    private fun trackDiscontinuities(player: ExoPlayer) {
+        val manifest = player.currentManifest as? HlsManifest ?: return
+        val playlist = manifest.mediaPlaylist
+        val newest = playlist.discontinuitySequence + (playlist.segments.lastOrNull()?.relativeDiscontinuitySequence ?: 0)
+        val oldest = playlist.discontinuitySequence.toLong()
+        discontinuityLow = minOf(discontinuityLow, oldest)
+        discontinuityHigh = maxOf(discontinuityHigh, newest.toLong())
+    }
+
+    fun stop(reason: String) {
+        if (stopped) return
+        stopped = true
+        scope.launch {
+            mark("stop", reason)
+            val player = exo
+            if (player != null) {
+                report.put("position_s", player.currentPosition / 1000.0)
+                player.videoDecoderCounters?.let { report.put("video_counters", counters(it)) }
+                player.audioDecoderCounters?.let { report.put("audio_counters", counters(it)) }
+                report.put("video_size", "${player.videoSize.width}x${player.videoSize.height}")
+                ass?.let { handler ->
+                    report.put("ass", JSONObject().put("tracks", handler.hasTracks())
+                        .put("renderer", handler.render != null).put("track", handler.track != null)
+                        .put("render_type", handler.renderType.toString()))
+                }
+                player.release()
+            }
+            exo = null
+            report.put("stop_reason", reason)
+            report.put("first_frames", firstFrames).put("video_format_changes", videoFormatChanges)
+            report.put("stalls", bufferings).put("stall_ms", bufferingMs).put("audio_underruns", underruns)
+            report.put("errors", errors).put("mode_changes", modeChanges)
+            if (args.live && discontinuityHigh >= 0) {
+                report.put("discontinuities", JSONObject().put("from", discontinuityLow).put("to", discontinuityHigh)
+                    .put("entered_window", discontinuityHigh - discontinuityLow))
+            }
+            restoreDisplay()
+            report.put("events", events)
+            report.put("mode_after", display?.current()?.json())
+            Out.result(activity, "player", report)
+            display?.release()
+            finished = "${args.case}: $reason"
+            scope.cancel()
+        }
+    }
+
+    /** Back to the mode Android chose before (the switch back is timed too: a second HDMI resync). */
+    private suspend fun restoreDisplay() {
+        val watch = display ?: return
+        if (modeRequested) {
+            runCatching { activity.window.attributes = activity.window.attributes.also { it.preferredDisplayModeId = 0 } }
+            mark("mode released")
+            val back = watch.await(DisplayWatch.ANY, 8000)
+            mark(if (back) "mode back" else "mode unchanged in 8 s")
+        }
+        if (surfaceRateSet) {
+            mark("surface frame rate cleared")
+            val back = watch.await(DisplayWatch.ANY, 8000)
+            mark(if (back) "mode back" else "mode unchanged in 8 s")
+        }
+    }
+
+    private fun counters(c: DecoderCounters): JSONObject {
+        c.ensureUpdated()
+        return JSONObject()
+            .put("rendered", c.renderedOutputBufferCount)
+            .put("dropped", c.droppedBufferCount)
+            .put("skipped", c.skippedOutputBufferCount)
+            .put("max_consecutive_dropped", c.maxConsecutiveDroppedBufferCount)
+            .put("dropped_to_keyframe", c.droppedToKeyframeCount)
+            .put("decoder_inits", c.decoderInitCount)
+    }
+
+    private fun formatJson(format: Format): JSONObject = JSONObject()
+        .put("mime", format.sampleMimeType ?: "").put("codecs", format.codecs ?: "")
+        .put("size", "${format.width}x${format.height}").put("fps", format.frameRate.toDouble())
+        .put("channels", format.channelCount).put("sample_rate", format.sampleRate)
+        .put("bitrate", format.bitrate)
+        .put("color", format.colorInfo?.let { "space=${it.colorSpace} range=${it.colorRange} transfer=${it.colorTransfer} hdr_info=${it.hdrStaticInfo != null}" } ?: "")
+
+    private fun trackType(type: Int) = when (type) {
+        C.TRACK_TYPE_VIDEO -> "video"; C.TRACK_TYPE_AUDIO -> "audio"; C.TRACK_TYPE_TEXT -> "text"; else -> "type$type"
+    }
+
+    companion object {
+        const val USER_AGENT = "Vesper/0.0.1 (spike)"
+        private val PCM = setOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_24BIT, C.ENCODING_PCM_32BIT,
+            C.ENCODING_PCM_8BIT)
+    }
+}

@@ -1,0 +1,23 @@
+# Components named in the manifest are kept by AAPT's rules. What else R8 must not rename or drop:
+
+# ass-media reads two private fields of Media3's MatroskaExtractor by name (AssMatroskaExtractor)
+-keepclassmembers class androidx.media3.extractor.mkv.MatroskaExtractor {
+    ** extractorOutput;
+    ** subtitleSample;
+}
+
+# FFmpeg's renderer and decoder: named in VesperRenderers, called back from JNI (the AAR keeps its
+# native methods); kept whole so nothing reflective breaks on a device nobody can debug from here
+-keep class androidx.media3.decoder.ffmpeg.** { *; }
+
+# libass: JNI on both sides (the AAR keeps its own classes); the media glue too
+-keep class io.github.peerless2012.ass.** { *; }
+
+# The Jellyfin SDK's models go through kotlinx.serialization; kept whole for the spike
+-keep class org.jellyfin.sdk.model.** { *; }
+-keep class org.jellyfin.sdk.api.** { *; }
+
+-dontwarn org.slf4j.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Oscuro, as kodyfin.palette has it: the window's ground before Compose draws -->
+    <color name="ground">#FF0A0B0E</color>
+    <color name="banner_top">#FF15171C</color>
+    <color name="banner_mark">#FF5EE6B8</color>
+</resources>

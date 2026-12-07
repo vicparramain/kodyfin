@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys only: no window content, one rare event type (an accessibility service must name some).
+     flagRequestFilterKeyEvents puts every key through onKeyEvent first; KeyService lets all but the
+     three app buttons through at once. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeAnnouncement"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRequestFilterKeyEvents"
+    android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/keys_description"
+    android:notificationTimeout="0" />

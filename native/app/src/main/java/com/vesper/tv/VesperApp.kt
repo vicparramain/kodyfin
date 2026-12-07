@@ -1,0 +1,111 @@
+package com.vesper.tv
+
+import android.app.Application
+import android.content.Context
+import android.util.Log
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.memory.MemoryCache
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import com.vesper.tv.dev.Config
+import com.vesper.tv.dev.ConfigStore
+import com.vesper.tv.jellyfin.Guard
+import com.vesper.tv.jellyfin.Server
+import okhttp3.OkHttpClient
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * The process's shared pieces: one OkHttp client for Jellyfin's API, its pictures and its streams
+ * (every request through [Guard], which lets only reads reach the server), the server built from the
+ * config the computer wrote (dev/DevProvider.kt), Coil's image loader, and the bench's way in.
+ */
+class VesperApp : Application(), SingletonImageLoader.Factory {
+
+    val http: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .addInterceptor(Guard())
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .build()
+    }
+
+    val bench = BenchBus()
+
+    @Volatile
+    private var server: Pair<Long, Server?>? = null
+
+    /** The server of the config on disk, built again when the computer writes a new one. */
+    fun server(): Server? {
+        val file = ConfigStore.file(this)
+        val stamp = if (file.exists()) file.lastModified() else -1L
+        server?.let { (seen, built) -> if (seen == stamp) return built }
+        val config: Config? = ConfigStore.load(this)
+        val built = config?.let { Server(this, it, http) }
+        server = stamp to built
+        return built
+    }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { http })) }
+            .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.25).build() }
+            .build()
+
+    companion object {
+        fun of(context: Context): VesperApp = context.applicationContext as VesperApp
+    }
+}
+
+/** Logcat lines for tools/tvspike.py: tag "Vesper", results as JSON in parts the script joins. */
+object Out {
+    const val TAG = "Vesper"
+    private const val PART = 3000
+
+    fun i(message: String) {
+        Log.i(TAG, message)
+    }
+
+    fun w(message: String, error: Throwable? = null) {
+        Log.w(TAG, message, error)
+    }
+
+    /** A step's state the script waits for: "VESPER_READY inicio". */
+    fun ready(what: String) = i("VESPER_READY $what")
+
+    /**
+     * A result: logged as "VESPER_RESULT <id> <part>/<parts> <json piece>" (a logcat line holds about
+     * 4 KB) and kept in the app's external files (Android/data/com.vesper.tv/files/results/<id>.json),
+     * which adb can read on Android 14.
+     */
+    fun result(context: Context, kind: String, json: JSONObject) {
+        val id = kind + "-" + System.currentTimeMillis()
+        json.put("id", id).put("kind", kind)
+        val text = json.toString()
+        val parts = (text.length + PART - 1) / PART
+        for (index in 0 until parts) {
+            val piece = text.substring(index * PART, minOf(text.length, (index + 1) * PART))
+            Log.i(TAG, "VESPER_RESULT $id ${index + 1}/$parts $piece")
+        }
+        runCatching {
+            val folder = File(context.getExternalFilesDir(null), "results").apply { mkdirs() }
+            File(folder, "$id.json").writeText(json.toString(1))
+        }.onFailure { w("result file not written", it) }
+    }
+}
+
+/** What the computer asks of the screen on show (dev/DevProvider.kt "run" and "mark"). */
+interface BenchHost {
+    /** Starts [plan] ("walk:rows:120:tap"...); false when one already runs or nothing can. */
+    fun run(plan: String): Boolean
+
+    /** "start" opens a manual window of frame timings (the user presses the remote), "stop" reports it. */
+    fun mark(action: String): String
+}
+
+class BenchBus {
+    @Volatile
+    var host: BenchHost? = null
+}
