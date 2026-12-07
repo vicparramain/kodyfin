@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reproductor · controles, progreso y Saltar intro</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{cls}}">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 16.5v-5M12 7.8h.01"></path></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor" stroke="none"></rect><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor" stroke="none"></rect></symbol>
+<symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 4.5v15l10-7.5Z"></path><path d="M19 5v14"></path></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5Z" fill="currentColor" stroke="none"></path><path d="M19 15.5c.2 1.6 1 2.4 2.5 2.5-1.5.2-2.3 1-2.5 2.5-.2-1.5-1-2.3-2.5-2.5 1.5-.1 2.3-.9 2.5-2.5Z" fill="currentColor" stroke="none"></path></symbol>
+<symbol id="i-subs" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"></rect><path d="M7 15h4M14 15h3M7 11h2M12 11h5"></path></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"></path></symbol>
+</svg>
+<img class="frame" src="/_blob/c92961909b01c3d94d1e289631f1a137" alt="">
+<div class="osdt"></div>
+<div class="osdb"></div>
+
+<div style="position:absolute;left:120px;top:64px;display:flex;align-items:center;gap:16px;font:600 22px/30px 'Inter',sans-serif;color:#C9CCD3"><span class="vm" style="position:static;width:30px;height:30px;font-size:23px">V<i></i></span>Reproducción directa · 4K</div>
+<div class="ptime" style="right:120px;top:64px;color:#C9CCD3;font-weight:520">Termina a las 22:14 · 21:50</div>
+
+<img src="/_blob/1d92482ca93abad052811c9a24bca49a" alt="Frieren" style="position:absolute;left:120px;top:676px;width:320px;height:80px;object-fit:contain;object-position:left center">
+<div style="position:absolute;left:120px;top:770px;font:600 26px/32px 'Inter',sans-serif;color:#F4F5F7">T1 · E5 · Espectros de los difuntos</div>
+
+<div style="position:absolute;right:120px;top:764px;display:flex;align-items:center;gap:20px">
+<span style="font:520 21px/1 'Inter',sans-serif;color:#C9CCD3">Intro · termina en 1:08</span>
+<a class="pbtn f">Saltar intro<svg class="ic"><use href="#i-skip"></use></svg></a>
+</div>
+
+<div style="position:absolute;left:120px;top:842px;width:1680px;height:22px;font:650 15px/1 'Inter',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#C9CCD3"><span style="position:absolute;left:84px">Intro</span><span style="position:absolute;right:78px">Créditos</span></div>
+<div class="seek" style="top:870px">
+<div class="seg" style="left:84px;width:105px"></div>
+<div class="seg" style="left:1602px;width:78px;border-radius:0 4px 4px 0"></div>
+<div class="done" style="width:107px"></div>
+<div class="tick" style="left:560px"></div><div class="tick" style="left:1130px"></div>
+<div class="knob" style="left:107px"></div>
+</div>
+<div class="ptime" style="left:120px;top:896px">1:32</div>
+<div class="ptime" style="right:120px;top:896px;color:#C9CCD3">−22:38</div>
+
+<div style="position:absolute;left:120px;top:952px;display:flex;align-items:center;gap:14px">
+<a class="ppill tint-s" aria-label="Pausa" style="width:52px;padding:0;justify-content:center"><svg class="ic"><use href="#i-pause"></use></svg></a>
+<a class="ppill tint-s"><svg class="ic s"><use href="#i-subs"></use></svg>Audio y subtítulos</a>
+<a class="ppill tint-s"><svg class="ic s"><use href="#i-list"></use></svg>Episodios</a>
+<a class="ppill tint-s"><svg class="ic s"><use href="#i-info"></use></svg>Info</a>
+<a class="ppill tint-s"><svg class="ic s"><use href="#i-users"></use></svg>Reparto</a>
+<a class="ppill tint-s"><svg class="ic s spark"><use href="#i-spark"></use></svg>¿Qué me he perdido?</a>
+<a class="ppill tint-s"><svg class="ic s"><use href="#i-skip"></use></svg>Siguiente episodio</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["menta","azul","lavanda","ambar","coral","rosa","lima","neutro"],"default":"menta"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { cls: 'tv dark acc-' + (this.props.accent || 'menta') };
+  }
+}
+</script>
+</body>
+</html>

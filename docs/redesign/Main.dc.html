@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inicio · carrusel, tus apps y Seguir viendo</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{cls}}">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"></circle><path d="m20.5 20.5-4.2-4.2"></path></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"></path></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15V15H9v6.5H4.5A1.5 1.5 0 0 1 3 20Z"></path></symbol>
+<symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"></circle><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"></path></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"></rect><path d="M7.5 3v18M16.5 3v18M3 8h4.5M3 16h4.5M16.5 8H21M16.5 16H21M3 12h18"></path></symbol>
+<symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13.5" rx="2.5"></rect><path d="M8 21h8"></path></symbol>
+<symbol id="i-anime" viewBox="0 0 24 24"><path d="M2.5 4.5c5 1.6 14 1.6 19 0M4.5 9h15M7 5.6V21M17 5.6V21M10.5 9v3.5h3V9"></path></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"></circle><path d="M2.5 12h19M12 2.5c2.6 2.6 3.8 5.8 3.8 9.5s-1.2 6.9-3.8 9.5c-2.6-2.6-3.8-5.8-3.8-9.5s1.2-6.9 3.8-9.5Z"></path></symbol>
+<symbol id="i-game" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"></path><path d="M17.3 5H6.7a4 4 0 0 0-4 3.6l-.6 6.1A3 3 0 0 0 5.1 18c1 0 1.8-.5 2.2-1.4L8 15h8l.7 1.6c.4.9 1.3 1.4 2.2 1.4a3 3 0 0 0 3-3.3l-.6-6.1a4 4 0 0 0-4-3.6Z"></path></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"></path></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5Z" fill="currentColor" stroke="none"></path><path d="M19 15.5c.2 1.6 1 2.4 2.5 2.5-1.5.2-2.3 1-2.5 2.5-.2-1.5-1-2.3-2.5-2.5 1.5-.1 2.3-.9 2.5-2.5Z" fill="currentColor" stroke="none"></path></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 16.5v-5M12 7.8h.01"></path></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9Z"></path></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9Z"></path></symbol>
+</svg>
+
+<img class="bd" src="/_blob/9c77435a2b4e4eece29bcdac34a47fcf" alt="">
+<div class="scrim-l"></div>
+<div class="scrim-b"></div>
+<div class="scrim-t"></div>
+
+<nav class="{{railCls}}" aria-label="Lugares">
+<div class="rg top">
+<a class="ri"><svg class="ic"><use href="#i-search"></use></svg><span>Buscar</span></a>
+<a class="ri"><svg class="ic"><use href="#i-heart"></use></svg><span>Mi lista</span></a>
+</div>
+<div class="rg mid">
+<a class="ri on"><svg class="ic"><use href="#i-home"></use></svg><span>Inicio</span></a>
+<a class="{{fx}}"><svg class="ic"><use href="#i-film"></use></svg><span>Películas</span></a>
+<a class="ri"><svg class="ic"><use href="#i-tv"></use></svg><span>Series</span></a>
+<a class="ri"><svg class="ic"><use href="#i-anime"></use></svg><span>Anime</span></a>
+<a class="ri"><svg class="ic"><use href="#i-globe"></use></svg><span>Documentales</span></a>
+<a class="ri"><svg class="ic"><use href="#i-live"></use></svg><span>En directo</span></a>
+<a class="ri"><svg class="ic"><use href="#i-game"></use></svg><span>Juegos</span></a>
+</div>
+<div class="rg bot">
+<a class="ri"><svg class="ic"><use href="#i-gear"></use></svg><span>Ajustes</span></a>
+</div>
+</nav>
+
+<div class="clock">
+<a class="pill glass"><svg class="ic s spark"><use href="#i-spark"></use></svg>¿Qué vemos?</a>
+<span class="wx"><svg class="ic s"><use href="#i-cloud"></use></svg>14°</span>
+<span>21:40</span>
+</div>
+
+<div style="position:absolute;left:168px;top:110px;display:flex;align-items:center;gap:10px;font:600 22px/30px 'Inter',sans-serif;color:var(--text)"><svg class="ic s spark"><use href="#i-spark"></use></svg>Porque te gustó «La llegada»: también es de Denis Villeneuve</div>
+<img class="hlogo" src="/_blob/af5a0a9d93ba8d03c6ff1e5c02008d7c" alt="Dune: Parte dos" style="position:absolute;left:168px;top:152px;width:560px;height:120px">
+<div class="meta" style="position:absolute;left:168px;top:292px"><span class="star"><svg class="ic"><use href="#i-star"></use></svg>8,1</span><span class="dot"></span><span>2024</span><span class="dot"></span><span>2 h 46 min</span><span class="dot"></span><span>Ciencia ficción · Aventura</span><span class="badge">4K HDR</span><span class="badge">12</span></div>
+<p class="body" style="position:absolute;left:168px;top:334px;width:700px;margin:0">Paul Atreides se une a Chani y a los Fremen en una guerra de venganza contra quienes destruyeron a su familia.</p>
+<a class="btn glass" style="position:absolute;left:168px;top:426px"><svg class="ic"><use href="#i-info"></use></svg>Ver ficha</a>
+<div class="pager glass" style="right:96px;top:441px"><i></i><i></i><i class="cur"></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<div class="rt" style="top:524px">Tus apps</div>
+<div class="card tile app f" style="left:168px;top:574px"><img class="blur" src="/_blob/d6ed1dc8a3be09ad480e1c1dcb771ee6" alt=""><img class="icon" src="/_blob/d6ed1dc8a3be09ad480e1c1dcb771ee6" alt="Netflix"></div>
+<div class="card tile app" style="left:516px;top:574px"><img class="blur" src="/_blob/3f6df004bff4b249112038bf52b0488b" alt=""><img class="icon" src="/_blob/3f6df004bff4b249112038bf52b0488b" alt="YouTube"></div>
+<div class="card tile app" style="left:864px;top:574px"><img class="blur" src="/_blob/1cc272e1656767a3560cf23bbad20389" alt=""><img class="icon" src="/_blob/1cc272e1656767a3560cf23bbad20389" alt="Prime Video"></div>
+<div class="card tile app" style="left:1212px;top:574px"><img class="blur" src="/_blob/e89f0e45a1bec7ba7e46c113e4ba151f" alt=""><img class="icon" src="/_blob/e89f0e45a1bec7ba7e46c113e4ba151f" alt="Disney+"></div>
+<div class="card tile app" style="left:1560px;top:574px"><img class="blur" src="/_blob/86c1a4bcec0ce398d14965cb3071d3e3" alt=""><img class="icon" src="/_blob/86c1a4bcec0ce398d14965cb3071d3e3" alt="HBO Max"><span class="chip new" style="left:12px;top:12px">Nueva</span></div>
+<div class="card tile app" style="left:1908px;top:574px"><img class="blur" src="/_blob/d75f1db9f4bd511138f82176fd3ed298" alt=""><img class="icon" src="/_blob/d75f1db9f4bd511138f82176fd3ed298" alt="Movistar Plus+"></div>
+<div class="cap" style="left:168px;top:766px;width:320px;text-align:center"><b>Netflix</b> · la última que abriste</div>
+
+<div class="rt" style="top:794px">Seguir viendo</div>
+<div class="card land" style="left:168px;top:842px"><img class="art" src="/_blob/fbafcf4d47a38f8f89cb327206d74d27" alt=""><div class="shade"></div><img class="clogo" src="/_blob/59ba02c89154277c021cbfe3e3b76d27" alt="The Last of Us"><span class="vm">V<i></i></span><div class="bar"><i style="width:62%"></i></div></div>
+<div class="card land" style="left:552px;top:842px"><img class="art" src="/_blob/bef50402cd424cddbf2b4de8bb6fecfb" alt=""><div class="shade"></div><img class="clogo" src="/_blob/a0529863b7a9e991e42a2cf0f9f28ff1" alt="Arcane"><img class="slogo" src="/_blob/d6ed1dc8a3be09ad480e1c1dcb771ee6" alt="Netflix"><div class="bar"><i style="width:40%"></i></div></div>
+<div class="card land" style="left:936px;top:842px"><img class="art" src="/_blob/2f8fb40c6b319435b28fd0365d459986" alt=""><div class="shade"></div><img class="clogo" src="/_blob/ae83caf13acc4516039448fc792b7254" alt="Oppenheimer"><span class="vm">V<i></i></span><div class="bar"><i style="width:35%"></i></div></div>
+<div class="card land" style="left:1320px;top:842px"><img class="art" src="/_blob/3c5f388f85f96cc27b0ffc83929e58a2" alt=""><div class="shade"></div><img class="clogo" src="/_blob/175ae62759ab9e49684ca1422808ef7f" alt="Separación"><img class="slogo" src="/_blob/6d06c353eb35f97467d12fd0aa93aa4d" alt="Apple TV"><div class="bar"><i style="width:78%"></i></div></div>
+<div class="card land" style="left:1704px;top:842px"><img class="art" src="/_blob/7a6b80039c844210660689eaa61ed97b" alt=""><div class="shade"></div><img class="clogo" src="/_blob/4759eeac3acaf93e6a26137d61402816" alt="Fallout"><img class="slogo" src="/_blob/1cc272e1656767a3560cf23bbad20389" alt="Prime Video"><div class="bar"><i style="width:20%"></i></div></div>
+<div class="cap" style="left:168px;top:1052px">T1 · E4 · <b>quedan 23 min</b></div>
+<div class="cap" style="left:552px;top:1052px">T2 · E3 · en Netflix</div>
+<div class="cap" style="left:936px;top:1052px"><b>Quedan 1 h 58 min</b></div>
+<div class="cap" style="left:1320px;top:1052px">T2 · E8 · en Apple TV</div>
+<div class="cap" style="left:1704px;top:1052px">T1 · E2 · en Prime Video</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["oscuro","negro","claro"],"default":"oscuro"},"accent":{"editor":"enum","options":["menta","azul","lavanda","ambar","coral","rosa","lima","neutro"],"default":"menta"},"rail":{"editor":"enum","options":["reposo","abierto"],"default":"reposo"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = this.props.mode || 'oscuro';
+    const accent = this.props.accent || 'menta';
+    const open = this.props.rail === 'abierto';
+    return {
+      cls: 'tv ' + mode + ' acc-' + accent + (open ? ' railopen' : ''),
+      railCls: open ? 'rail open' : 'rail',
+      fx: open ? 'ri f' : 'ri'
+    };
+  }
+}
+</script>
+</body>
+</html>

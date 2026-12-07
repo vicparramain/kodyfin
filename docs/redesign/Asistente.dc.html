@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Primer arranque · Jellyfin con Quick Connect</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv oscuro acc-menta" style="background:#0A0B0E">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></symbol>
+</svg>
+<div class="frame" style="background:linear-gradient(180deg,#080B1E 0%,#16163A 42%,#33275A 72%,#6E4470 90%,#B87258 100%)"></div>
+<div class="frame" style="background:radial-gradient(60% 40% at 50% 100%,rgba(255,196,120,.35),rgba(255,196,120,0))"></div>
+<div style="position:absolute;left:120px;top:72px;display:flex;align-items:center;gap:8px"><span style="font:400 54px/1 'Instrument Serif',serif;color:#FFFFFF">Vesper</span><span style="width:9px;height:9px;border-radius:5px;background:#FFE3B0;box-shadow:0 0 10px 2px rgba(255,214,150,.75);margin-top:-26px"></span><span style="margin-left:18px;font:560 22px/1 'Inter',sans-serif;color:rgba(255,255,255,.7)">Configuración</span></div>
+
+<div class="glass" style="position:absolute;left:120px;top:176px;width:500px;height:820px;border-radius:36px;padding:30px 22px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div class="srow" style="height:76px;align-items:center"><svg class="ic" style="color:var(--accd)"><use href="#i-check"></use></svg><div><div>Bienvenida</div><div style="margin-top:6px;font:500 17px/1 'Inter',sans-serif;color:#A3A7B0">Idioma y aspecto listos</div></div></div>
+<div class="srow" style="height:76px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)"><span style="width:28px;text-align:center;font:700 20px/1 'Inter',sans-serif">2</span><div><div>Jellyfin</div><div style="margin-top:6px;font:500 17px/1 'Inter',sans-serif;color:#C9CCD3">Obligatorio</div></div></div>
+<div class="srow" style="height:76px;opacity:.78"><span style="width:28px;text-align:center;font:700 20px/1 'Inter',sans-serif">3</span><div><div>Tus servicios</div><div style="margin-top:6px;font:500 17px/1 'Inter',sans-serif;color:#A3A7B0">Se hace solo</div></div></div>
+<div class="srow" style="height:76px;opacity:.78"><span style="width:28px;text-align:center;font:700 20px/1 'Inter',sans-serif">4</span><div><div>Pantalla de inicio</div><div style="margin-top:6px;font:500 17px/1 'Inter',sans-serif;color:#A3A7B0">Vesper como inicio de la tele</div></div></div>
+<div class="srow" style="height:76px;opacity:.78"><span style="width:28px;text-align:center;font:700 20px/1 'Inter',sans-serif">5</span><div><div>Sonido e imagen</div><div style="margin-top:6px;font:500 17px/1 'Inter',sans-serif;color:#A3A7B0">Barra de sonido y ajuste al vídeo</div></div></div>
+<div class="srow" style="height:76px;opacity:.78"><span style="width:28px;text-align:center;font:700 20px/1 'Inter',sans-serif">6</span><div><div>Cuentas opcionales</div><div style="margin-top:6px;font:500 17px/1 'Inter',sans-serif;color:#A3A7B0">TMDb, Trakt, Gemini, OpenSubtitles</div></div></div>
+<div class="srow" style="height:76px;opacity:.78"><span style="width:28px;text-align:center;font:700 20px/1 'Inter',sans-serif">7</span><div><div>Mando en el móvil</div><div style="margin-top:6px;font:500 17px/1 'Inter',sans-serif;color:#A3A7B0">Opcional</div></div></div>
+</div>
+</div>
+
+<div class="glass" style="position:absolute;left:660px;top:176px;width:1140px;height:820px;border-radius:36px;padding:56px 64px">
+<div class="eye" style="color:#C9CCD3">Paso 2 de 7 · Jellyfin</div>
+<div style="margin-top:14px;font:720 54px/62px 'Inter',sans-serif;letter-spacing:-.02em;color:#FFFFFF">Entra con tu cuenta de Jellyfin</div>
+<p style="margin:16px 0 0;width:900px;font:420 25px/36px 'Inter',sans-serif;color:#DADDE3">Abre Jellyfin en el móvil o en el ordenador, ve a Ajustes › Quick Connect y escribe este código. Sin contraseñas en la tele.</p>
+<div style="display:flex;gap:16px;margin-top:44px">
+<span style="width:112px;height:140px;border-radius:24px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.12);font:700 84px/1 'Inter',sans-serif;color:#FFFFFF;font-feature-settings:'tnum'">4</span>
+<span style="width:112px;height:140px;border-radius:24px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.12);font:700 84px/1 'Inter',sans-serif;color:#FFFFFF;font-feature-settings:'tnum'">8</span>
+<span style="width:112px;height:140px;border-radius:24px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.12);font:700 84px/1 'Inter',sans-serif;color:#FFFFFF;font-feature-settings:'tnum'">2</span>
+<span style="width:28px"></span>
+<span style="width:112px;height:140px;border-radius:24px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.12);font:700 84px/1 'Inter',sans-serif;color:#FFFFFF;font-feature-settings:'tnum'">9</span>
+<span style="width:112px;height:140px;border-radius:24px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.12);font:700 84px/1 'Inter',sans-serif;color:#FFFFFF;font-feature-settings:'tnum'">1</span>
+<span style="width:112px;height:140px;border-radius:24px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.12);font:700 84px/1 'Inter',sans-serif;color:#FFFFFF;font-feature-settings:'tnum'">5</span>
+</div>
+<div style="display:flex;align-items:center;gap:18px;margin-top:34px"><div style="position:relative;width:520px;height:6px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden"><i style="position:absolute;left:0;top:0;bottom:0;width:78%;background:#FFE3B0"></i></div><span style="font:520 21px/1 'Inter',sans-serif;color:#DADDE3">Caduca en 7 min · luego sale otro solo</span></div>
+<div style="display:flex;align-items:center;gap:12px;margin-top:22px;font:520 21px/28px 'Inter',sans-serif;color:#C9CCD3"><span style="width:10px;height:10px;border-radius:5px;background:#5EE6B8;box-shadow:0 0 8px #5EE6B8"></span>Conectado con tu Jellyfin de casa · esperando el código</div>
+<div style="display:flex;gap:16px;position:absolute;left:64px;bottom:56px"><a class="btn f">Usar otra dirección</a><a class="btn glass">Necesito ayuda</a></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

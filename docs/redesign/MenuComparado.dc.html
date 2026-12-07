@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Menú lateral · en reposo y abierto, Oscuro y Claro</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv oscuro acc-menta" style="background:#07080A">
+<h1 class="h-m" style="position:absolute;left:40px;top:30px;margin:0">El menú lateral: parte del marco, no una tarjeta encima</h1>
+<div class="eye" style="position:absolute;left:40px;top:98px;color:#C9CCD3">Oscuro · en reposo</div>
+<div class="eye" style="position:absolute;left:506px;top:98px;color:#C9CCD3">Oscuro · con el foco dentro</div>
+<div class="eye" style="position:absolute;left:972px;top:98px;color:#C9CCD3">Claro · en reposo</div>
+<div class="eye" style="position:absolute;left:1438px;top:98px;color:#C9CCD3">Claro · con el foco dentro</div>
+<div style="position:absolute;left:40px;top:132px;width:442px;height:918px;overflow:hidden;border-radius:14px"><div style="width:1920px;height:1080px;transform:scale(.85);transform-origin:0 0"><dc-import name="Main" mode="oscuro" rail="reposo" hint-size="1920px,1080px"></dc-import></div></div>
+<div style="position:absolute;left:506px;top:132px;width:442px;height:918px;overflow:hidden;border-radius:14px"><div style="width:1920px;height:1080px;transform:scale(.85);transform-origin:0 0"><dc-import name="Main" mode="oscuro" rail="abierto" hint-size="1920px,1080px"></dc-import></div></div>
+<div style="position:absolute;left:972px;top:132px;width:442px;height:918px;overflow:hidden;border-radius:14px"><div style="width:1920px;height:1080px;transform:scale(.85);transform-origin:0 0"><dc-import name="Main" mode="claro" rail="reposo" hint-size="1920px,1080px"></dc-import></div></div>
+<div style="position:absolute;left:1438px;top:132px;width:442px;height:918px;overflow:hidden;border-radius:14px"><div style="width:1920px;height:1080px;transform:scale(.85);transform-origin:0 0"><dc-import name="Main" mode="claro" rail="abierto" hint-size="1920px,1080px"></dc-import></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

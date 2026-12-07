@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reproductor · Reparto</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{cls}}">
+<img class="frame" src="/_blob/f142b5a90891e6651221bcc27063e4e7" alt="">
+<div class="paneldim"></div>
+<div class="side">
+<h2 style="margin-bottom:18px">Reparto</h2>
+<div class="erow" style="height:96px"><img src="/_blob/17b68e5a6b299c421e54e491459e6c23" alt="" style="width:76px;height:76px;border-radius:38px;object-fit:cover"><div><b>Timothée Chalamet</b><span>Paul Atreides</span></div></div>
+<div class="erow f" style="height:96px"><img src="/_blob/e7e59c0bbed3d7c0d9166779029ef4d3" alt="" style="width:76px;height:76px;border-radius:38px;object-fit:cover"><div><b>Zendaya</b><span>Chani · OK abre su página</span></div></div>
+<div class="erow" style="height:96px"><img src="/_blob/05fb8b6c510d9787e43d6c86076ef63b" alt="" style="width:76px;height:76px;border-radius:38px;object-fit:cover"><div><b>Rebecca Ferguson</b><span>Jessica</span></div></div>
+<div class="erow" style="height:96px"><img src="/_blob/17acb828b8040518e9e1e509a86b11a2" alt="" style="width:76px;height:76px;border-radius:38px;object-fit:cover"><div><b>Javier Bardem</b><span>Stilgar</span></div></div>
+<div class="erow" style="height:96px"><img src="/_blob/52e25e35407ba5906190456410a0af5a" alt="" style="width:76px;height:76px;border-radius:38px;object-fit:cover"><div><b>Josh Brolin</b><span>Gurney Halleck</span></div></div>
+<div class="erow" style="height:96px"><img src="/_blob/392f5755168605b1fea4ef3abbe4afd4" alt="" style="width:76px;height:76px;border-radius:38px;object-fit:cover"><div><b>Austin Butler</b><span>Feyd-Rautha</span></div></div>
+<div class="erow" style="height:96px"><img src="/_blob/fc9d5d304cc65df161ed0d872e020578" alt="" style="width:76px;height:76px;border-radius:38px;object-fit:cover"><div><b>Florence Pugh</b><span>Princesa Irulan</span></div></div>
+<div style="margin:18px 0 0 22px;font:500 19px/26px 'Inter',sans-serif;color:#A3A7B0">Al abrir una persona la película se pausa, y sigue sola al volver.</div>
+</div>
+<div style="position:absolute;left:120px;top:72px;font:600 24px/30px 'Inter',sans-serif;color:#F4F5F7">Dune: Parte dos</div>
+<div style="position:absolute;left:120px;top:106px;font:520 20px/26px 'Inter',sans-serif;color:#C9CCD3">Reparto no pausa hasta que abres a alguien</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["menta","azul","lavanda","ambar","coral","rosa","lima","neutro"],"default":"menta"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { cls: 'tv dark acc-' + (this.props.accent || 'menta') };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Buscar · por voz</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv oscuro acc-menta">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M19 10.5a7 7 0 0 1-14 0M12 17.5v4"></path></symbol>
+</svg>
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px"><dc-import name="Buscar" mode="oscuro" rail="reposo" hint-size="1920px,1080px"></dc-import></div>
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(10,11,14,.5)"></div>
+<div class="glass" style="position:absolute;left:560px;top:300px;width:800px;padding:44px 48px 40px;border-radius:40px;display:flex;flex-direction:column;align-items:center;text-align:center">
+<div style="position:relative;width:120px;height:120px;border-radius:60px;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);box-shadow:0 0 0 10px rgba(94,230,184,.18),0 0 0 22px rgba(94,230,184,.08),var(--liftb)"><svg class="ic xl"><use href="#i-mic"></use></svg></div>
+<div style="margin-top:34px;font:650 17px/22px 'Inter',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#C9CCD3">Te escucho</div>
+<div style="margin-top:14px;font:640 38px/48px 'Inter',sans-serif;letter-spacing:-.01em;color:#F4F5F7">«una serie como Arcane pero más adulta»</div>
+<div style="margin-top:22px;font:500 20px/28px 'Inter',sans-serif;color:#A3A7B0">Di un título, una persona o lo que te apetece ver. Con el mando cerca.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

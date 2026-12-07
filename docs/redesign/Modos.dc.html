@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Los tres modos en Inicio, y lo que siempre es oscuro</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv oscuro acc-menta" style="background:#07080B">
+<h1 class="h-m" style="position:absolute;left:40px;top:28px;margin:0;color:#F4F5F7">Tres modos, la misma Vesper</h1>
+<div class="eye" style="position:absolute;left:40px;top:100px;color:#C9CCD3">Oscuro</div>
+<div class="eye" style="position:absolute;left:660px;top:100px;color:#C9CCD3">Negro</div>
+<div class="eye" style="position:absolute;left:1280px;top:100px;color:#C9CCD3">Claro</div>
+<div style="position:absolute;left:40px;top:130px;width:600px;height:338px;overflow:hidden;border-radius:16px;box-shadow:0 0 0 1px #2B2F37"><div style="width:1920px;height:1080px;transform:scale(.3125);transform-origin:0 0"><dc-import name="Main" mode="oscuro" rail="reposo" hint-size="1920px,1080px"></dc-import></div></div>
+<div style="position:absolute;left:660px;top:130px;width:600px;height:338px;overflow:hidden;border-radius:16px;box-shadow:0 0 0 1px #2B2F37"><div style="width:1920px;height:1080px;transform:scale(.3125);transform-origin:0 0"><dc-import name="Main" mode="negro" rail="reposo" hint-size="1920px,1080px"></dc-import></div></div>
+<div style="position:absolute;left:1280px;top:130px;width:600px;height:338px;overflow:hidden;border-radius:16px;box-shadow:0 0 0 1px #2B2F37"><div style="width:1920px;height:1080px;transform:scale(.3125);transform-origin:0 0"><dc-import name="Main" mode="claro" rail="reposo" hint-size="1920px,1080px"></dc-import></div></div>
+<p style="position:absolute;left:40px;top:486px;width:600px;margin:0;font:500 20px/28px 'Inter',sans-serif;color:#C9CCD3">El de siempre: suelo casi negro (#0A0B0E), cristal oscuro y el foco en blanco.</p>
+<p style="position:absolute;left:660px;top:486px;width:600px;margin:0;font:500 20px/28px 'Inter',sans-serif;color:#C9CCD3">Para OLED: suelo negro puro, superficies un paso más claras y cristal más denso para que todo se lea.</p>
+<p style="position:absolute;left:1280px;top:486px;width:600px;margin:0;font:500 20px/28px 'Inter',sans-serif;color:#C9CCD3">De primera: cristal blanco esmerilado con filos fríos, sombras propias y velos claros sobre el arte; los logotipos, en silueta.</p>
+
+<div class="eye" style="position:absolute;left:40px;top:604px;color:#C9CCD3">Siempre oscuros, en los tres modos</div>
+<div style="position:absolute;left:40px;top:640px;width:480px;height:270px;overflow:hidden;border-radius:14px"><div style="width:1920px;height:1080px;transform:scale(.25);transform-origin:0 0"><dc-import name="Reproductor" hint-size="1920px,1080px"></dc-import></div></div>
+<div style="position:absolute;left:560px;top:640px;width:480px;height:270px;overflow:hidden;border-radius:14px"><div style="width:1920px;height:1080px;transform:scale(.25);transform-origin:0 0"><dc-import name="ReproductorPausa" hint-size="1920px,1080px"></dc-import></div></div>
+<div style="position:absolute;left:1080px;top:640px;width:480px;height:270px;overflow:hidden;border-radius:14px"><div style="width:1920px;height:1080px;transform:scale(.25);transform-origin:0 0"><dc-import name="Salvapantallas" hint-size="1920px,1080px"></dc-import></div></div>
+<div style="position:absolute;left:1600px;top:640px;width:300px;font:520 20px/31px 'Inter',sans-serif;color:#C9CCD3">El reproductor y sus paneles<br>La pausa y el panel final<br>Ponme al día<br>¿Quién es este?<br>El reproductor de En directo<br>Tu resumen<br>El salvapantallas</div>
+<p style="position:absolute;left:40px;top:934px;width:1520px;margin:0;font:500 20px/28px 'Inter',sans-serif;color:#8A8F99">Como en las apps de streaming: el vídeo manda. Lo demás sigue al modo, también el texto sobre el arte: en Claro el velo del arte es claro y el texto, oscuro.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

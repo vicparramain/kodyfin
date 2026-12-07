@@ -1,0 +1,736 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-07T12:00:00Z"
+ },
+ "title": "Vesper · rediseño para Android TV",
+ "launch": {
+  "view": "canvas",
+  "page": "inicio"
+ },
+ "pages": [
+  {
+   "id": "inicio",
+   "name": "1 · Inicio"
+  },
+  {
+   "id": "menu",
+   "name": "2 · Menú lateral"
+  },
+  {
+   "id": "fichas",
+   "name": "3 · Fichas"
+  },
+  {
+   "id": "reproductor",
+   "name": "4 · Reproductor"
+  },
+  {
+   "id": "directo",
+   "name": "5 · En directo"
+  },
+  {
+   "id": "buscar",
+   "name": "6 · Buscar"
+  },
+  {
+   "id": "milista",
+   "name": "7 · Mi lista y rejillas"
+  },
+  {
+   "id": "ajustes",
+   "name": "8 · Ajustes y panel rápido"
+  },
+  {
+   "id": "extras",
+   "name": "9 · Juegos, Tu resumen, salvapantallas y primer arranque"
+  },
+  {
+   "id": "modos",
+   "name": "10 · Modos, Claro y contraste"
+  },
+  {
+   "id": "sistema",
+   "name": "11 · Marca y sistema de diseño"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 1080,
+   "title": "Inicio · carrusel, tus apps y Seguir viendo",
+   "page": "inicio"
+  },
+  "InicioSeguir.dc.html": {
+   "x": 0,
+   "y": 1600,
+   "w": 1920,
+   "h": 1080,
+   "title": "Inicio · Seguir viendo en foco y la fila En directo",
+   "page": "inicio"
+  },
+  "InicioTop10.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 1920,
+   "h": 1080,
+   "title": "Inicio · Top 10 y Porque viste",
+   "page": "inicio"
+  },
+  "InicioProximamente.dc.html": {
+   "x": 0,
+   "y": 4200,
+   "w": 1920,
+   "h": 1080,
+   "title": "Inicio · Próximamente y Recomendado en YouTube",
+   "page": "inicio"
+  },
+  "MenuComparado.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 1080,
+   "title": "Menú lateral · en reposo y abierto, Oscuro y Claro",
+   "page": "menu"
+  },
+  "MenuInicio.dc.html": {
+   "x": 0,
+   "y": 1600,
+   "w": 1920,
+   "h": 1080,
+   "title": "Menú lateral abierto · Inicio · Oscuro",
+   "page": "menu"
+  },
+  "MenuInicioClaro.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 1920,
+   "h": 1080,
+   "title": "Menú lateral abierto · Inicio · Claro",
+   "page": "menu"
+  },
+  "MenuFicha.dc.html": {
+   "x": 0,
+   "y": 4200,
+   "w": 1920,
+   "h": 1080,
+   "title": "Menú lateral abierto · ficha · Oscuro",
+   "page": "menu"
+  },
+  "MenuFichaClaro.dc.html": {
+   "x": 0,
+   "y": 5500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Menú lateral abierto · ficha · Claro",
+   "page": "menu"
+  },
+  "Pelicula.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 1080,
+   "title": "Ficha de película",
+   "page": "fichas"
+  },
+  "PeliculaFilas.dc.html": {
+   "x": 0,
+   "y": 1600,
+   "w": 1920,
+   "h": 1080,
+   "title": "Ficha de película · Reparto, La saga y Más como esta",
+   "page": "fichas"
+  },
+  "Serie.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 1920,
+   "h": 1080,
+   "title": "Ficha de serie · temporadas y episodios",
+   "page": "fichas"
+  },
+  "Persona.dc.html": {
+   "x": 0,
+   "y": 4200,
+   "w": 1920,
+   "h": 1080,
+   "title": "Ficha de una persona",
+   "page": "fichas"
+  },
+  "PersonaFicha.dc.html": {
+   "x": 0,
+   "y": 5500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Ficha de una persona · un título que no tiene nadie",
+   "page": "fichas"
+  },
+  "Reproductor.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 1080,
+   "title": "Reproductor · controles, progreso y Saltar intro",
+   "page": "reproductor"
+  },
+  "ReproductorSiguiente.dc.html": {
+   "x": 0,
+   "y": 1600,
+   "w": 1920,
+   "h": 1080,
+   "title": "Reproductor · siguiente episodio",
+   "page": "reproductor"
+  },
+  "ReproductorAudio.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 1920,
+   "h": 1080,
+   "title": "Reproductor · Audio y subtítulos, con la barra de sonido",
+   "page": "reproductor"
+  },
+  "ReproductorEpisodios.dc.html": {
+   "x": 0,
+   "y": 4200,
+   "w": 1920,
+   "h": 1080,
+   "title": "Reproductor · Episodios",
+   "page": "reproductor"
+  },
+  "ReproductorInfo.dc.html": {
+   "x": 0,
+   "y": 5500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Reproductor · Info",
+   "page": "reproductor"
+  },
+  "ReproductorReparto.dc.html": {
+   "x": 0,
+   "y": 6800,
+   "w": 1920,
+   "h": 1080,
+   "title": "Reproductor · Reparto",
+   "page": "reproductor"
+  },
+  "ReproductorPausa.dc.html": {
+   "x": 0,
+   "y": 8100,
+   "w": 1920,
+   "h": 1080,
+   "title": "Reproductor · pantalla de pausa",
+   "page": "reproductor"
+  },
+  "ReproductorFinal.dc.html": {
+   "x": 0,
+   "y": 9400,
+   "w": 1920,
+   "h": 1080,
+   "title": "Reproductor · al acabar una película",
+   "page": "reproductor"
+  },
+  "PonmeAlDia.dc.html": {
+   "x": 0,
+   "y": 10700,
+   "w": 1920,
+   "h": 1080,
+   "title": "Reproductor · Ponme al día",
+   "page": "reproductor"
+  },
+  "QuienEsEste.dc.html": {
+   "x": 0,
+   "y": 12000,
+   "w": 1920,
+   "h": 1080,
+   "title": "Reproductor · ¿Quién es este?",
+   "page": "reproductor"
+  },
+  "Directo.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 1080,
+   "title": "En directo · canales por categoría",
+   "page": "directo"
+  },
+  "Guia.dc.html": {
+   "x": 0,
+   "y": 1600,
+   "w": 1920,
+   "h": 1080,
+   "title": "En directo · guía de programación",
+   "page": "directo"
+  },
+  "DirectoReproductor.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 1920,
+   "h": 1080,
+   "title": "En directo · un canal, con la lista encima",
+   "page": "directo"
+  },
+  "Buscar.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 1080,
+   "title": "Buscar · teclado, sugerencias y resultados",
+   "page": "buscar"
+  },
+  "BuscarVoz.dc.html": {
+   "x": 0,
+   "y": 1600,
+   "w": 1920,
+   "h": 1080,
+   "title": "Buscar · por voz",
+   "page": "buscar"
+  },
+  "BuscarIA.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 1920,
+   "h": 1080,
+   "title": "Buscar · la fila de la IA y Más ideas",
+   "page": "buscar"
+  },
+  "MiLista.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 1080,
+   "title": "Mi lista",
+   "page": "milista"
+  },
+  "Rejilla.dc.html": {
+   "x": 0,
+   "y": 1600,
+   "w": 1920,
+   "h": 1080,
+   "title": "Películas · rejilla con orden y filtros",
+   "page": "milista"
+  },
+  "RejillaSeries.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 1920,
+   "h": 1080,
+   "title": "Series · rejilla",
+   "page": "milista"
+  },
+  "RejillaAnime.dc.html": {
+   "x": 0,
+   "y": 4200,
+   "w": 1920,
+   "h": 1080,
+   "title": "Anime · con el filtro de género abierto",
+   "page": "milista"
+  },
+  "RejillaDocumentales.dc.html": {
+   "x": 0,
+   "y": 5500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Documentales · rejilla",
+   "page": "milista"
+  },
+  "Ajustes.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 1080,
+   "title": "Ajustes · secciones y Mis servicios",
+   "page": "ajustes"
+  },
+  "AjustesDetalle.dc.html": {
+   "x": 0,
+   "y": 1600,
+   "w": 1920,
+   "h": 1080,
+   "title": "Ajustes · Reproducción, con una elección abierta",
+   "page": "ajustes"
+  },
+  "PanelRapido.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 1920,
+   "h": 1080,
+   "title": "Panel rápido (sustituye al de Google TV), sobre una película",
+   "page": "ajustes"
+  },
+  "Juegos.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 1080,
+   "title": "Juegos · con RetroArch detrás",
+   "page": "extras"
+  },
+  "TuResumen.dc.html": {
+   "x": 0,
+   "y": 1600,
+   "w": 1920,
+   "h": 1080,
+   "title": "Tu resumen del mes",
+   "page": "extras"
+  },
+  "Salvapantallas.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 1920,
+   "h": 1080,
+   "title": "Salvapantallas",
+   "page": "extras"
+  },
+  "Asistente.dc.html": {
+   "x": 0,
+   "y": 4200,
+   "w": 1920,
+   "h": 1080,
+   "title": "Primer arranque · Jellyfin con Quick Connect",
+   "page": "extras"
+  },
+  "Modos.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 1080,
+   "title": "Los tres modos en Inicio",
+   "page": "modos"
+  },
+  "InicioClaro.dc.html": {
+   "x": 0,
+   "y": 1600,
+   "w": 1920,
+   "h": 1080,
+   "title": "Claro · Inicio",
+   "page": "modos"
+  },
+  "FichaClaro.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 1920,
+   "h": 1080,
+   "title": "Claro · ficha de película",
+   "page": "modos"
+  },
+  "BuscarClaro.dc.html": {
+   "x": 0,
+   "y": 4200,
+   "w": 1920,
+   "h": 1080,
+   "title": "Claro · Buscar",
+   "page": "modos"
+  },
+  "AjustesClaro.dc.html": {
+   "x": 0,
+   "y": 5500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Claro · Ajustes",
+   "page": "modos"
+  },
+  "Acentos.dc.html": {
+   "x": 0,
+   "y": 6800,
+   "w": 1920,
+   "h": 1080,
+   "title": "Ocho acentos · Ajustes › Pantalla › Aspecto",
+   "page": "modos"
+  },
+  "Contraste.dc.html": {
+   "x": 0,
+   "y": 8100,
+   "w": 1920,
+   "h": 1080,
+   "title": "Contraste medido (WCAG)",
+   "page": "modos"
+  },
+  "Marca.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 1080,
+   "title": "Marca · Vesper, icono y banner",
+   "page": "sistema"
+  },
+  "Tipografia.dc.html": {
+   "x": 0,
+   "y": 1600,
+   "w": 1920,
+   "h": 1080,
+   "title": "Tipografía, rejilla y espacios",
+   "page": "sistema"
+  },
+  "Cristal.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 1920,
+   "h": 1080,
+   "title": "Materiales de cristal",
+   "page": "sistema"
+  },
+  "Foco.dc.html": {
+   "x": 0,
+   "y": 4200,
+   "w": 1920,
+   "h": 1080,
+   "title": "El foco",
+   "page": "sistema"
+  },
+  "Movimiento.dc.html": {
+   "x": 0,
+   "y": 5500,
+   "w": 1920,
+   "h": 1080,
+   "title": "Movimiento",
+   "page": "sistema"
+  },
+  "Iconos.dc.html": {
+   "x": 0,
+   "y": 6800,
+   "w": 1920,
+   "h": 1080,
+   "title": "Iconos",
+   "page": "sistema"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "InicioSeguir.dc.html",
+  "InicioTop10.dc.html",
+  "InicioProximamente.dc.html",
+  "MenuComparado.dc.html",
+  "MenuInicio.dc.html",
+  "MenuInicioClaro.dc.html",
+  "MenuFicha.dc.html",
+  "MenuFichaClaro.dc.html",
+  "Pelicula.dc.html",
+  "PeliculaFilas.dc.html",
+  "Serie.dc.html",
+  "Persona.dc.html",
+  "PersonaFicha.dc.html",
+  "Reproductor.dc.html",
+  "ReproductorSiguiente.dc.html",
+  "ReproductorAudio.dc.html",
+  "ReproductorEpisodios.dc.html",
+  "ReproductorInfo.dc.html",
+  "ReproductorReparto.dc.html",
+  "ReproductorPausa.dc.html",
+  "ReproductorFinal.dc.html",
+  "PonmeAlDia.dc.html",
+  "QuienEsEste.dc.html",
+  "Directo.dc.html",
+  "Guia.dc.html",
+  "DirectoReproductor.dc.html",
+  "Buscar.dc.html",
+  "BuscarVoz.dc.html",
+  "BuscarIA.dc.html",
+  "MiLista.dc.html",
+  "Rejilla.dc.html",
+  "RejillaSeries.dc.html",
+  "RejillaAnime.dc.html",
+  "RejillaDocumentales.dc.html",
+  "Ajustes.dc.html",
+  "AjustesDetalle.dc.html",
+  "PanelRapido.dc.html",
+  "Juegos.dc.html",
+  "TuResumen.dc.html",
+  "Salvapantallas.dc.html",
+  "Asistente.dc.html",
+  "Modos.dc.html",
+  "InicioClaro.dc.html",
+  "FichaClaro.dc.html",
+  "BuscarClaro.dc.html",
+  "AjustesClaro.dc.html",
+  "Acentos.dc.html",
+  "Contraste.dc.html",
+  "Marca.dc.html",
+  "Tipografia.dc.html",
+  "Cristal.dc.html",
+  "Foco.dc.html",
+  "Movimiento.dc.html",
+  "Iconos.dc.html"
+ ],
+ "notes": {
+  "t-inicio": {
+   "x": 0,
+   "y": 0,
+   "text": "1 · Inicio",
+   "kind": "title1",
+   "maxW": 1920,
+   "page": "inicio"
+  },
+  "s-inicio": {
+   "x": 2000,
+   "y": 300,
+   "w": 560,
+   "fill": "blue",
+   "page": "inicio",
+   "text": "Cristal en Inicio\n\n• Riel, Ver ficha, ¿Qué vemos? y el indicador del carrusel: cristal sobre imagen fija con desenfoque precalculado (una copia del fondo a 1/16, desenfocada una vez al cargarla y recortada bajo cada pieza).\n• En el fundido del carrusel (600 ms) se funden también las dos copias desenfocadas: nada se desenfoca en vivo.\n• El tinte del cristal sube con el brillo de lo que tiene debajo, medido una vez por imagen, para que el texto aguante 4,5:1.\n• Tarjetas: sin cristal. El foco es elevación, escala 1,08, paralaje de la imagen y brillo especular; sin anillo.\n• En directo: fila nueva bajo Seguir viendo, con los canales que más ves (lo que echan y cuánto queda)."
+  },
+  "t-menu": {
+   "x": 0,
+   "y": 0,
+   "text": "2 · Menú lateral",
+   "kind": "title1",
+   "maxW": 1920,
+   "page": "menu"
+  },
+  "s-menu": {
+   "x": 2000,
+   "y": 300,
+   "w": 560,
+   "fill": "blue",
+   "page": "menu",
+   "text": "El menú lateral\n\n• Pegado al borde izquierdo, de arriba abajo: es parte del marco, no una tarjeta encima. Sin esquinas por fuera ni borde duro por dentro: el material se deshace en un degradado, con a lo sumo un filo de 1 px a baja opacidad.\n• En reposo: una columna fina de iconos sobre una viñeta suave; el contenido se ve a través.\n• Al entrar el foco: barra de cristal a toda altura con los nombres, por encima del contenido (no lo empuja). Desenfoque precalculado sobre páginas quietas.\n• Lugar en pantalla: píldora suave con el acento a poca intensidad. Foco: la misma píldora, clara, con elevación y brillo.\n• Claro: blanco esmerilado, filo frío, y la viñeta es un velo claro esmerilado, nunca gris.\n• Buscar y Mi lista arriba; Ajustes abajo.\n• El menú no aparece en el reproductor (Arriba y Abajo allí abren los controles); si un día apareciera sobre vídeo, sería tinte sin desenfoque."
+  },
+  "t-fichas": {
+   "x": 0,
+   "y": 0,
+   "text": "3 · Fichas",
+   "kind": "title1",
+   "maxW": 1920,
+   "page": "fichas"
+  },
+  "s-fichas": {
+   "x": 2000,
+   "y": 300,
+   "w": 560,
+   "fill": "blue",
+   "page": "fichas",
+   "text": "Cristal en las fichas\n\n• Botones, pestañas de temporada y riel: cristal con desenfoque precalculado del fondo de la ficha (imagen fija).\n• En Claro el logotipo del título se pinta como silueta en el color del texto (tinte SrcIn): los logotipos claros no aguantan sobre el velo claro."
+  },
+  "t-reproductor": {
+   "x": 0,
+   "y": 0,
+   "text": "4 · Reproductor",
+   "kind": "title1",
+   "maxW": 1920,
+   "page": "reproductor"
+  },
+  "s-reproductor": {
+   "x": 2000,
+   "y": 300,
+   "w": 560,
+   "fill": "blue",
+   "page": "reproductor",
+   "text": "Sobre vídeo nunca hay desenfoque\n\n• Barra de transporte, Saltar intro, tarjeta del siguiente episodio, paneles, pausa, panel final, Ponme al día y ¿Quién es este?: tinte translúcido con degradado y brillo de borde, sin desenfoque (el vídeo va en un SurfaceView y no se puede leer).\n• Todo esto es oscuro en los tres modos.\n• Los paneles llevan el tinte denso (84 %) porque tienen texto secundario; los botones solos, el ligero."
+  },
+  "t-directo": {
+   "x": 0,
+   "y": 0,
+   "text": "5 · En directo",
+   "kind": "title1",
+   "maxW": 1920,
+   "page": "directo"
+  },
+  "s-directo": {
+   "x": 2000,
+   "y": 300,
+   "w": 560,
+   "fill": "blue",
+   "page": "directo",
+   "text": "En directo\n\n• Fuentes: Pluto TV y Samsung TV Plus, gratis, sin DRM, sin escribir en ninguna cuenta. Los canales y la programación de estas pizarras son de ejemplo; qué canales españoles (La 1, 24h…) llegan por estas fuentes está por confirmar.\n• Guía: bloques del ancho de su duración (en nativo es fácil), línea de ahora, detalle del programa en foco arriba.\n• En el reproductor del canal, Arriba y Abajo abren la lista sobre la imagen sin cambiar nada; OK cambia al canal enfocado. Tinte sin desenfoque, como en las películas."
+  },
+  "t-buscar": {
+   "x": 0,
+   "y": 0,
+   "text": "6 · Buscar",
+   "kind": "title1",
+   "maxW": 1920,
+   "page": "buscar"
+  },
+  "s-buscar": {
+   "x": 2000,
+   "y": 300,
+   "w": 560,
+   "fill": "blue",
+   "page": "buscar",
+   "text": "Cristal en Buscar\n\n• Teclado y sugerencias: cristal sobre un fondo ambiental fijo (la imagen del título en foco, desenfocada una vez y atenuada). Cambia con un fundido de 300 ms solo al mover el foco.\n• Voz: la cápsula de voz es cristal sobre la misma imagen fija."
+  },
+  "t-milista": {
+   "x": 0,
+   "y": 0,
+   "text": "7 · Mi lista y rejillas",
+   "kind": "title1",
+   "maxW": 1920,
+   "page": "milista"
+  },
+  "s-milista": {
+   "x": 2000,
+   "y": 300,
+   "w": 560,
+   "fill": "blue",
+   "page": "milista",
+   "text": "Cristal en Mi lista y las rejillas\n\n• Píldoras de filtro y el panel de Género: cristal sobre la rejilla quieta, de una captura desenfocada una vez al abrir el panel (la rejilla no se mueve mientras está abierto)."
+  },
+  "t-ajustes": {
+   "x": 0,
+   "y": 0,
+   "text": "8 · Ajustes y panel rápido",
+   "kind": "title1",
+   "maxW": 1920,
+   "page": "ajustes"
+  },
+  "s-ajustes": {
+   "x": 2000,
+   "y": 300,
+   "w": 560,
+   "fill": "blue",
+   "page": "ajustes",
+   "text": "Cristal en Ajustes y el panel rápido\n\n• Ajustes: secciones y filas en cristal sobre un fondo ambiental fijo (desenfoque precalculado).\n• Panel rápido: sobre las pantallas de Vesper, cristal de una captura desenfocada una vez al abrirlo; sobre vídeo u otra app, tinte sin desenfoque."
+  },
+  "t-extras": {
+   "x": 0,
+   "y": 0,
+   "text": "9 · Juegos, Tu resumen, salvapantallas y primer arranque",
+   "kind": "title1",
+   "maxW": 1920,
+   "page": "extras"
+  },
+  "s-extras": {
+   "x": 2000,
+   "y": 300,
+   "w": 560,
+   "fill": "blue",
+   "page": "extras",
+   "text": "Cristal aquí\n\n• Juegos, Tu resumen y el primer arranque: cristal con desenfoque precalculado sobre arte fijo.\n• Salvapantallas: sin cristal; texto sobre el arte con su velo oscuro. Solo se mueven los fundidos de 1,5 s entre fondos (la única excepción de duración, como antes)."
+  },
+  "t-modos": {
+   "x": 0,
+   "y": 0,
+   "text": "10 · Modos, Claro y contraste",
+   "kind": "title1",
+   "maxW": 1920,
+   "page": "modos"
+  },
+  "s-modos": {
+   "x": 2000,
+   "y": 300,
+   "w": 560,
+   "fill": "blue",
+   "page": "modos",
+   "text": "Claro, de primera\n\n• Cristal propio: blanco esmerilado (72–90 %) con filos más oscuros y sombras propias, más cortas y densas.\n• Velos claros sobre el arte: el texto oscuro solo va donde el velo pasa del 83 %.\n• Siempre oscuros, en los tres modos: el reproductor, sus paneles, la pausa, el panel final, Ponme al día, ¿Quién es este?, el reproductor de En directo, Tu resumen y el salvapantallas."
+  },
+  "t-sistema": {
+   "x": 0,
+   "y": 0,
+   "text": "11 · Marca y sistema de diseño",
+   "kind": "title1",
+   "maxW": 1920,
+   "page": "sistema"
+  },
+  "s-sistema": {
+   "x": 2000,
+   "y": 300,
+   "w": 560,
+   "fill": "blue",
+   "page": "sistema",
+   "text": "Marca y sistema\n\n• Vesper: latín de «tarde». La marca de la biblioteca es la V con la estrella de la tarde (el punto en el color de acento).\n• Fuentes abiertas: Inter (con tamaños ópticos) en toda la interfaz; Instrument Serif solo para la marca."
+  }
+ },
+ "designSystems": []
+}

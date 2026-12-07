@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reproductor · siguiente episodio, sobre los créditos</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{cls}}">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5Z" fill="currentColor" stroke="none"></path></symbol>
+</svg>
+<div class="frame" style="background:#050506"></div>
+<div style="position:absolute;left:660px;top:120px;width:600px;display:flex;flex-direction:column;align-items:center;gap:18px">
+<i style="width:220px;height:12px;border-radius:6px;background:rgba(255,255,255,.34)"></i><i style="width:300px;height:16px;border-radius:8px;background:rgba(255,255,255,.55)"></i>
+<i style="width:180px;height:12px;border-radius:6px;background:rgba(255,255,255,.34);margin-top:26px"></i><i style="width:260px;height:16px;border-radius:8px;background:rgba(255,255,255,.55)"></i><i style="width:240px;height:16px;border-radius:8px;background:rgba(255,255,255,.55)"></i>
+<i style="width:200px;height:12px;border-radius:6px;background:rgba(255,255,255,.34);margin-top:26px"></i><i style="width:320px;height:16px;border-radius:8px;background:rgba(255,255,255,.55)"></i><i style="width:280px;height:16px;border-radius:8px;background:rgba(255,255,255,.55)"></i><i style="width:230px;height:16px;border-radius:8px;background:rgba(255,255,255,.55)"></i>
+<i style="width:160px;height:12px;border-radius:6px;background:rgba(255,255,255,.34);margin-top:26px"></i><i style="width:290px;height:16px;border-radius:8px;background:rgba(255,255,255,.55)"></i>
+</div>
+<div class="eye" style="position:absolute;left:120px;top:72px;color:#8A8F99">Créditos de T1 · E4</div>
+
+<div class="tint" style="position:absolute;left:1024px;top:776px;width:800px;height:208px;border-radius:26px;overflow:hidden">
+<img src="/_blob/80c5e52d4ee8a1cb4b2afd2f5926899e" alt="" style="position:absolute;left:18px;top:18px;width:304px;height:171px;border-radius:14px;object-fit:cover">
+<div style="position:absolute;left:346px;top:24px;font:650 16px/20px 'Inter',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#C9CCD3">Siguiente episodio en 7 s</div>
+<div style="position:absolute;left:346px;top:52px;font:640 26px/32px 'Inter',sans-serif;color:#F4F5F7">5 · Resistir y sobrevivir</div>
+<div style="position:absolute;left:346px;top:88px;font:520 20px/26px 'Inter',sans-serif;color:#A3A7B0">T1 · E5 · 60 min</div>
+<div style="position:absolute;left:346px;top:128px;display:flex;gap:14px"><a class="pbtn f" style="height:56px;font-size:22px"><svg class="ic"><use href="#i-play"></use></svg>Ver ahora</a><a class="pbtn tint-s" style="height:56px;font-size:22px">Ver créditos</a></div>
+<div style="position:absolute;left:0;bottom:0;width:240px;height:4px;background:var(--accd)"></div>
+</div>
+<div style="position:absolute;left:1024px;top:1000px;width:800px;text-align:right;font:500 18px/24px 'Inter',sans-serif;color:#8A8F99">La línea crece un segundo cada vez; una pausa la detiene</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["menta","azul","lavanda","ambar","coral","rosa","lima","neutro"],"default":"menta"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { cls: 'tv dark acc-' + (this.props.accent || 'menta') };
+  }
+}
+</script>
+</body>
+</html>

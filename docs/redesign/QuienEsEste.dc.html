@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reproductor · ¿Quién es este?</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{cls}}">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor" stroke="none"></rect><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor" stroke="none"></rect></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"></circle><path d="m20.5 20.5-4.2-4.2"></path></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5Z" fill="currentColor" stroke="none"></path><path d="M19 15.5c.2 1.6 1 2.4 2.5 2.5-1.5.2-2.3 1-2.5 2.5-.2-1.5-1-2.3-2.5-2.5 1.5-.1 2.3-.9 2.5-2.5Z" fill="currentColor" stroke="none"></path></symbol>
+</svg>
+<img class="frame" src="/_blob/d9f268130b1b3e0e062b7f0800082ab9" alt="">
+<div class="osdt"></div>
+<div class="paneldim" style="background:linear-gradient(90deg,rgba(5,6,8,.20) 0%,rgba(5,6,8,.55) 60%,rgba(5,6,8,.65) 100%)"></div>
+<div style="position:absolute;left:120px;top:64px;display:flex;align-items:center;gap:12px;font:600 24px/30px 'Inter',sans-serif;color:#F4F5F7"><svg class="ic s"><use href="#i-pause"></use></svg>The Last of Us · T1 · E2</div>
+<div style="position:absolute;left:120px;top:112px;display:flex;gap:12px">
+<a class="ppill" style="background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)"><svg class="ic s spark"><use href="#i-spark"></use></svg>¿Quién es este?</a>
+<a class="ppill tint-s"><svg class="ic s"><use href="#i-search"></use></svg>Buscar una escena</a>
+</div>
+<div class="side">
+<h2>¿Quién es este?</h2>
+<div style="margin:0 0 22px 22px;font:500 20px/26px 'Inter',sans-serif;color:#A3A7B0">Los nombrados en los últimos 5 minutos</div>
+<div class="erow" style="height:118px"><img src="/_blob/1aba7bef6019e76adeeb8d84f600f8d0" alt="" style="width:92px;height:92px;border-radius:46px;object-fit:cover"><div><b style="font-size:25px">Joel</b><span>Pedro Pascal · lo nombran hace 1 min</span></div></div>
+<div class="erow f" style="height:118px"><img src="/_blob/618c8a1359a13bfee0501100b4086a90" alt="" style="width:92px;height:92px;border-radius:46px;object-fit:cover"><div><b style="font-size:25px">Ellie</b><span>Bella Ramsey · la nombran hace 30 s</span></div></div>
+<div class="erow" style="height:118px"><img src="/_blob/24af780341c1c2afd2b44708bd9c6b98" alt="" style="width:92px;height:92px;border-radius:46px;object-fit:cover"><div><b style="font-size:25px">Tess</b><span>Anna Torv · la nombran hace 3 min</span></div></div>
+<div style="margin:26px 0 0 22px;font:500 19px/27px 'Inter',sans-serif;color:#A3A7B0">Según los subtítulos de lo que acabas de ver, nunca de lo que viene. OK abre la página del actor; el vídeo sigue en pausa.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["menta","azul","lavanda","ambar","coral","rosa","lima","neutro"],"default":"menta"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { cls: 'tv dark acc-' + (this.props.accent || 'menta') };
+  }
+}
+</script>
+</body>
+</html>

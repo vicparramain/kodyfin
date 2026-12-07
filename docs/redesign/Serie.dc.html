@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ficha de serie · temporadas y episodios</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./vesper.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Instrument+Serif&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{cls}}">
+<svg class="defs" aria-hidden="true">
+<symbol id="i-anime" viewBox="0 0 24 24"><path d="M2.5 4.5c5 1.6 14 1.6 19 0M4.5 9h15M7 5.6V21M17 5.6V21M10.5 9v3.5h3V9"></path></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="17" rx="2.5"></rect><path d="M16 2.5v4M8 2.5v4M3 10h18"></path></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></symbol>
+<symbol id="i-clap" viewBox="0 0 24 24"><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"></path><path d="m6.2 5.3 3.1 3.9M12.4 3.4l3.1 4M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"></path></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9Z"></path></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"></rect><path d="M7.5 3v18M16.5 3v18M3 8h4.5M3 16h4.5M16.5 8H21M16.5 16H21M3 12h18"></path></symbol>
+<symbol id="i-game" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"></path><path d="M17.3 5H6.7a4 4 0 0 0-4 3.6l-.6 6.1A3 3 0 0 0 5.1 18c1 0 1.8-.5 2.2-1.4L8 15h8l.7 1.6c.4.9 1.3 1.4 2.2 1.4a3 3 0 0 0 3-3.3l-.6-6.1a4 4 0 0 0-4-3.6Z"></path></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"></path></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"></circle><path d="M2.5 12h19M12 2.5c2.6 2.6 3.8 5.8 3.8 9.5s-1.2 6.9-3.8 9.5c-2.6-2.6-3.8-5.8-3.8-9.5s1.2-6.9 3.8-9.5Z"></path></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"></path></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15V15H9v6.5H4.5A1.5 1.5 0 0 1 3 20Z"></path></symbol>
+<symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"></circle><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"></path></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5Z" fill="currentColor" stroke="none"></path></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"></circle><path d="m20.5 20.5-4.2-4.2"></path></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5Z" fill="currentColor" stroke="none"></path><path d="M19 15.5c.2 1.6 1 2.4 2.5 2.5-1.5.2-2.3 1-2.5 2.5-.2-1.5-1-2.3-2.5-2.5 1.5-.1 2.3-.9 2.5-2.5Z" fill="currentColor" stroke="none"></path></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9Z"></path></symbol>
+<symbol id="i-thumb" viewBox="0 0 24 24"><path d="M7 10v11M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z"></path></symbol>
+<symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13.5" rx="2.5"></rect><path d="M8 21h8"></path></symbol>
+</svg>
+<nav class="{{railCls}}" aria-label="Lugares">
+<div class="rg top">
+<a class="ri"><svg class="ic"><use href="#i-search"></use></svg><span>Buscar</span></a>
+<a class="ri"><svg class="ic"><use href="#i-heart"></use></svg><span>Mi lista</span></a>
+</div>
+<div class="rg mid">
+<a class="ri on"><svg class="ic"><use href="#i-home"></use></svg><span>Inicio</span></a>
+<a class="ri"><svg class="ic"><use href="#i-film"></use></svg><span>Películas</span></a>
+<a class="{{fx}}"><svg class="ic"><use href="#i-tv"></use></svg><span>Series</span></a>
+<a class="ri"><svg class="ic"><use href="#i-anime"></use></svg><span>Anime</span></a>
+<a class="ri"><svg class="ic"><use href="#i-globe"></use></svg><span>Documentales</span></a>
+<a class="ri"><svg class="ic"><use href="#i-live"></use></svg><span>En directo</span></a>
+<a class="ri"><svg class="ic"><use href="#i-game"></use></svg><span>Juegos</span></a>
+</div>
+<div class="rg bot">
+<a class="ri"><svg class="ic"><use href="#i-gear"></use></svg><span>Ajustes</span></a>
+</div>
+</nav>
+<img class="bd" src="/_blob/6921774372d6766fb921c0b8c20a0207" alt="" style="height:860px">
+<div class="scrim-l" style="height:860px"></div>
+<div class="scrim-b" style="top:300px;height:564px"></div>
+<div class="scrim-t"></div>
+<div class="clock"><span class="wx"><svg class="ic s"><use href="#i-cloud"></use></svg>14°</span><span>21:48</span></div>
+
+<div class="eye" style="position:absolute;left:168px;top:92px">Serie · 2 temporadas</div>
+<img class="hlogo" src="/_blob/59ba02c89154277c021cbfe3e3b76d27" alt="The Last of Us" style="position:absolute;left:168px;top:126px;width:520px;height:96px">
+<div class="meta" style="position:absolute;left:168px;top:240px"><span class="star"><svg class="ic"><use href="#i-star"></use></svg>8,4</span><span class="dot"></span><span>2023</span><span class="dot"></span><span>Drama · Ciencia ficción</span><span class="badge">4K HDR</span><span class="badge">18</span></div>
+<p class="body" style="position:absolute;left:168px;top:282px;width:820px;margin:0">Veinte años después de la pandemia, Joel debe sacar a Ellie de la zona de cuarentena. Un encargo que se convierte en un viaje brutal.</p>
+<div style="position:absolute;left:168px;top:370px;display:flex;align-items:center;gap:18px">
+<a class="btn glass"><svg class="ic"><use href="#i-play"></use></svg>Seguir con T1 · E4</a>
+<a class="btn glass" style="padding:0 26px 0 22px"><svg class="ic spark"><use href="#i-spark"></use></svg>Ponme al día</a>
+<a class="btn glass round" aria-label="Plan de maratón"><svg class="ic"><use href="#i-cal"></use></svg></a>
+<a class="btn glass round" aria-label="En Mi lista"><svg class="ic solid"><use href="#i-heart"></use></svg></a>
+<a class="btn glass round" aria-label="Valorar"><svg class="ic"><use href="#i-thumb"></use></svg></a>
+<a class="btn glass round" aria-label="Marcar como vista"><svg class="ic"><use href="#i-check"></use></svg></a>
+<a class="btn glass round" aria-label="Tráiler"><svg class="ic"><use href="#i-clap"></use></svg></a>
+</div>
+
+<div class="glass" style="position:absolute;left:168px;top:466px;height:52px;padding:4px;border-radius:26px;display:flex;gap:4px">
+<a class="pill" style="height:44px;background:var(--on);box-shadow:inset 0 0 0 1px var(--hair)">Temporada 1</a>
+<a class="pill" style="height:44px">Temporada 2</a>
+<a class="pill" style="height:44px;color:var(--meta)"><svg class="ic s"><use href="#i-cal"></use></svg>Temporada 3 · 2027</a>
+</div>
+<div class="cap" style="left:836px;top:480px">9 episodios · 3 vistos</div>
+
+<div class="card land f" style="left:168px;top:536px"><img class="art" src="/_blob/5ffcd50822944857867f957a444ef51c" alt=""><div class="bar"><i style="width:55%"></i></div></div>
+<div class="card land" style="left:552px;top:536px"><img class="art" src="/_blob/80c5e52d4ee8a1cb4b2afd2f5926899e" alt=""></div>
+<div class="card land" style="left:936px;top:536px"><img class="art" src="/_blob/65860aa7d0835b490390cfb9f9b6a9c0" alt=""></div>
+<div class="card land" style="left:1320px;top:536px"><img class="art" src="/_blob/6b2f28f0a5f61fd891c5002e1812a41b" alt=""></div>
+<div class="card land" style="left:1704px;top:536px"><img class="art" src="/_blob/8826ef47a44b8e30bbb5ac454a630791" alt=""></div>
+<div style="position:absolute;left:168px;top:752px;width:352px"><div style="font:640 21px/26px 'Inter',sans-serif;color:var(--text)">4 · Por favor, no me sueltes la mano</div><div class="cap" style="position:static;margin-top:4px">47 min · <b>quedan 21 min</b></div></div>
+<div style="position:absolute;left:552px;top:752px;width:352px"><div style="font:600 21px/26px 'Inter',sans-serif;color:var(--body)">5 · Resistir y sobrevivir</div><div class="cap" style="position:static;margin-top:4px">60 min</div></div>
+<div style="position:absolute;left:936px;top:752px;width:352px"><div style="font:600 21px/26px 'Inter',sans-serif;color:var(--body)">6 · Familia</div><div class="cap" style="position:static;margin-top:4px">61 min</div></div>
+<div style="position:absolute;left:1320px;top:752px;width:352px"><div style="font:600 21px/26px 'Inter',sans-serif;color:var(--body)">7 · Lo que dejamos atrás</div><div class="cap" style="position:static;margin-top:4px">57 min</div></div>
+<div style="position:absolute;left:1704px;top:752px;width:352px"><div style="font:600 21px/26px 'Inter',sans-serif;color:var(--body)">8 · En nuestras horas más bajas</div><div class="cap" style="position:static;margin-top:4px">52 min</div></div>
+
+<div class="rt" style="top:836px">Reparto</div>
+<div style="position:absolute;left:168px;top:886px;display:flex;gap:28px">
+<div style="width:140px;text-align:center"><img src="/_blob/1aba7bef6019e76adeeb8d84f600f8d0" alt="" style="width:116px;height:116px;border-radius:58px;object-fit:cover;margin:0 auto"><div style="margin-top:12px;font:600 19px/23px 'Inter',sans-serif">Pedro Pascal</div><div style="font:500 17px/22px 'Inter',sans-serif;color:var(--meta)">Joel</div></div>
+<div style="width:140px;text-align:center"><img src="/_blob/618c8a1359a13bfee0501100b4086a90" alt="" style="width:116px;height:116px;border-radius:58px;object-fit:cover;margin:0 auto"><div style="margin-top:12px;font:600 19px/23px 'Inter',sans-serif">Bella Ramsey</div><div style="font:500 17px/22px 'Inter',sans-serif;color:var(--meta)">Ellie</div></div>
+<div style="width:140px;text-align:center"><img src="/_blob/24af780341c1c2afd2b44708bd9c6b98" alt="" style="width:116px;height:116px;border-radius:58px;object-fit:cover;margin:0 auto"><div style="margin-top:12px;font:600 19px/23px 'Inter',sans-serif">Anna Torv</div><div style="font:500 17px/22px 'Inter',sans-serif;color:var(--meta)">Tess</div></div>
+<div style="width:140px;text-align:center"><img src="/_blob/e02970410a98caccc063a2b292af791f" alt="" style="width:116px;height:116px;border-radius:58px;object-fit:cover;margin:0 auto"><div style="margin-top:12px;font:600 19px/23px 'Inter',sans-serif">Gabriel Luna</div><div style="font:500 17px/22px 'Inter',sans-serif;color:var(--meta)">Tommy</div></div>
+<div style="width:140px;text-align:center"><img src="/_blob/3e8520213e6e749300b2a39ea46a6e53" alt="" style="width:116px;height:116px;border-radius:58px;object-fit:cover;margin:0 auto"><div style="margin-top:12px;font:600 19px/23px 'Inter',sans-serif">Nick Offerman</div><div style="font:500 17px/22px 'Inter',sans-serif;color:var(--meta)">Bill</div></div>
+<div style="width:140px;text-align:center"><img src="/_blob/7d7d6d76634179d413632de9030353a1" alt="" style="width:116px;height:116px;border-radius:58px;object-fit:cover;margin:0 auto"><div style="margin-top:12px;font:600 19px/23px 'Inter',sans-serif">Murray Bartlett</div><div style="font:500 17px/22px 'Inter',sans-serif;color:var(--meta)">Frank</div></div>
+<div style="width:140px;text-align:center"><img src="/_blob/eee5f52a8ccb3d91b12a1b61105106b3" alt="" style="width:116px;height:116px;border-radius:58px;object-fit:cover;margin:0 auto"><div style="margin-top:12px;font:600 19px/23px 'Inter',sans-serif">Merle Dandridge</div><div style="font:500 17px/22px 'Inter',sans-serif;color:var(--meta)">Marlene</div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["oscuro","negro","claro"],"default":"oscuro"},"accent":{"editor":"enum","options":["menta","azul","lavanda","ambar","coral","rosa","lima","neutro"],"default":"menta"},"rail":{"editor":"enum","options":["reposo","abierto"],"default":"reposo"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = this.props.mode || 'oscuro';
+    const accent = this.props.accent || 'menta';
+    const open = this.props.rail === 'abierto';
+    return {
+      cls: 'tv ' + mode + ' acc-' + accent + (open ? ' railopen' : ''),
+      railCls: open ? 'rail open' : 'rail',
+      fx: open ? 'ri f' : 'ri'
+    };
+  }
+}
+</script>
+</body>
+</html>
