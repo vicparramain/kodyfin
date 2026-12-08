@@ -1615,8 +1615,10 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
      `savedata.srm` in the game's folder under `/sdcard/Android/data/org.xbmc.kodi/files/.kodi/userdata/games/`
      (`<file name>_<crc>/`). Start the game once in Vesper and Salir (that makes its folder,
      `/sdcard/Juegos/.vesper/saves/gba/<its file's name, plain: lower case, no accents, words joined by ->/`; `adb shell
-     ls /sdcard/Juegos/.vesper/saves/gba/` shows it), then `adb pull` Kodi's `savedata.srm` and `adb push` it over that
-     folder's `sram.srm` before the next start. It is the same libretro memory (mGBA's, in Kodi and here).
+     ls /sdcard/Juegos/.vesper/saves/gba/` shows it), then `adb pull` Kodi's `savedata.srm`, `adb push` it over that
+     folder's `sram.srm`, and delete the folder's `auto*` files (`adb shell rm` them): a state of that first start
+     carries its own empty memory, and Continuar would load it over the pushed one. The hero then offers Jugar, which
+     boots the game with the household's save. It is the same libretro memory (mGBA's, in Kodi and here).
   4. Pair the DualSense (with it off, hold Create and then PS until the light bar blinks; Google TV's Ajustes ›
      Mandos y accesorios › Vincular accesorio). Juegos shows it beside the clock with its battery.
   5. Open Juegos from the rail: the household's GBA game listed (its name by fingerprint and its pictures within a
