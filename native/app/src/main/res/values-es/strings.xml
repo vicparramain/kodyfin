@@ -157,6 +157,13 @@
     <string name="player_passthrough">pasa a la barra</string>
     <string name="player_ends_label">Termina a las</string>
     <string name="player_version">Versión</string>
+    <string name="filler_skipped">» Relleno saltado: %1$s</string>
+    <string name="recap_skipped">» Resumen saltado: %1$s</string>
+    <string name="filler_episode">E%1$d</string>
+    <string name="filler_episode_ref">T%1$d E%2$d</string>
+    <string name="filler_tag">RELLENO</string>
+    <string name="recap_tag">RESUMEN</string>
+    <string name="play_filler">Saltar episodios de relleno</string>
     <string name="player_version_other">hay otra en %1$s</string>
     <string name="player_version_others">hay %1$d más</string>
     <string name="player_version_note">Sigue desde donde vas, en la que elijas.</string>
@@ -289,7 +296,7 @@
     <string name="home_launcher_back">Google TV ha vuelto a activarse. En el ordenador: tvspike.py home check</string>
     <string name="home_setup_back">Ojo: parte de Google TV ha vuelto. En el ordenador: tvspike.py home restore --yes</string>
     <string name="section_about">Acerca de</string>
-    <string name="section_about_note">Vesper %1$s, hecho para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.</string>
+    <string name="section_about_note">Vesper %1$s, hecho para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.</string>
     <string name="section_playback">Reproducción</string>
     <string name="play_languages">Idiomas</string>
     <string name="play_skips">Saltos</string>

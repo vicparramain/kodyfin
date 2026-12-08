@@ -184,6 +184,14 @@ object DailyKeeper {
             }
         }
         makeAi(context, server, today)
+        // The filler and recap marks of the anime followed (anime/FillerKeeper): their own day, after the rest
+        try {
+            com.vesper.tv.anime.FillerKeeper.step(context, server)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            Out.failure("daily: the filler marks failed", failed)
+        }
     }
 
     private suspend fun withTmdb(context: Context, server: Server, tmdb: Tmdb, index: ServerIndex, today: Long) {

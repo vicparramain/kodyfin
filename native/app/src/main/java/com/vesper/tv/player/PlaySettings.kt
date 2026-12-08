@@ -55,6 +55,13 @@ class PlaySettings(context: Context) {
     var stillThere: Boolean
         get() = prefs.getBoolean(STILL_THERE, true)
         set(value) = prefs.edit().putBoolean(STILL_THERE, value).apply()
+    /**
+     * Saltar episodios de relleno (Kodyfin's filler_skip): the next episode past a run of filler and recaps of an anime.
+     * Off by default: it changes what plays, so the chips inform and the switch acts.
+     */
+    var fillerSkip: Boolean
+        get() = prefs.getBoolean(FILLER, false)
+        set(value) = prefs.edit().putBoolean(FILLER, value).apply()
     /** Al acabar una película: the end panel over a film's credits and a series' last episode's (Mostrar), or not. */
     var filmEnd: Boolean
         get() = prefs.getBoolean(FILM_END, true)
@@ -76,6 +83,7 @@ class PlaySettings(context: Context) {
         const val COUNTDOWN = "next_countdown"
         const val STILL_THERE = "still_there"
         const val FILM_END = "film_end"
+        const val FILLER = "filler_skip"
     }
 }
 
@@ -266,10 +274,14 @@ object SkipRules {
 
     fun binge(pressedMs: Long?, nowMs: Long) = pressedMs != null && nowMs - pressedMs in 0 until BINGE_MS
 
-    /** Whether [season]x[number] comes right after [before], which ended under 12 hours ago. */
-    fun afterRecent(before: EndedEpisode?, season: Int?, number: Int?, nowMs: Long): Boolean {
+    /**
+     * Whether [season]x[number] comes right after [before], which ended under 12 hours ago; or, [overRun], it came past a
+     * run of filler right after it (Saltar episodios de relleno).
+     */
+    fun afterRecent(before: EndedEpisode?, season: Int?, number: Int?, nowMs: Long, overRun: Boolean = false): Boolean {
         if (before == null || season == null || number == null) return false
         if (nowMs - before.atMs !in 0 until RECENT_MS) return false
+        if (overRun) return true
         return (before.season == season && before.number == number - 1) || (before.season == season - 1 && number == 1)
     }
 
