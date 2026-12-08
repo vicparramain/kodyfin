@@ -868,6 +868,13 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   language is its code, else its title's words, as many files have none. The user had seen no
   subtitles on the TV: Media3 picks only a track the file marks as default.
 - **The player closes itself** when the film ends or cannot play, back to the page it came from.
+- **The picture's shape on Android 14** (the user, 8 December 2026: «los vídeos tienen una relación de aspecto extraña
+  hasta que pauso y reanudo»). PlayerView fits its SurfaceView to the video's aspect once Media3 tells the video's size.
+  Android 14, the Streamer's, moves a resized SurfaceView's picture only with the app's next frame, and inside Compose
+  that frame never came while nothing else drew (b/334901521, androidx/media#1237): a 2.39:1 film stayed stretched over
+  the whole screen until a pause brought the controls and their frames. Media3's opt-in workaround for a PlayerView in
+  Compose (`setEnableComposeSurfaceSyncWorkaround`) syncs the resize with a frame PlayerView draws for it; it does
+  nothing on other versions. Not seen on the TV yet: a 2.39:1 film and a 4:3 one must start in their shape.
 - **Saltar intro** (the board Reproductor). The friend's server has no media segments (no
   intro-skipper plugin: none in 110 items), but the files' chapters name their parts: 49 of the 80
   newest episodes name their credits (ED, Ending, Credits) and 19 their opening (8 December 2026,

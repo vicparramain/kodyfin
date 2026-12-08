@@ -164,6 +164,12 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
         keepScreenOn = true
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        // Android 14 (the Streamer's) moves a resized SurfaceView's picture only with the app's next frame, and inside
+        // Compose that frame may not come (b/334901521, androidx/media#1237): as the video's size came, PlayerView fitted
+        // the surface to its aspect, but the picture stayed stretched over the whole screen while nothing else drew,
+        // until a pause brought the controls (the user, 8 December 2026). Media3's own workaround for an AndroidView in
+        // Compose syncs the resize with the frame PlayerView draws for it; it does nothing on other Android versions
+        setEnableComposeSurfaceSyncWorkaround(true)
     }
 
     /** Compose reads it: null while playing, then a one-line verdict. */
