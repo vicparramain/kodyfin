@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -29,6 +31,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.Out
 import com.vesper.tv.R
+import com.vesper.tv.apps.CastKeeper
+import com.vesper.tv.apps.CastWatch
 
 /**
  * Android's own pages the household reaches for, by the actions this TV's settings answer. As Android's home
@@ -76,7 +80,10 @@ internal object SystemPages {
 private const val PANEL_ROWS_W = 1160
 private const val PANEL_ROW_GAP = 10
 
-/** Ajustes de Android: a row for each of Android's pages, which OK opens; Back there comes back here. */
+/**
+ * Ajustes de Android: Chromecast first while Vesper is Android's home (AjustesCast.kt), then a row for each of
+ * Android's pages, which OK opens; Back there comes back here.
+ */
 @Composable
 internal fun AndroidPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit) {
     val context = LocalContext.current
@@ -86,6 +93,10 @@ internal fun AndroidPanel(first: FocusRequester, section: FocusRequester, onFocu
             Out.i("ajustes: ${it.size} of Android's ${SystemPages.PAGES.size} pages answer (${SystemClock.uptimeMillis() - started} ms)")
         }
     }
+    // Cast's keeper as it stands, read at once (the record and the packages), then followed
+    remember { CastKeeper.peek(context) }
+    val cast by CastKeeper.view.collectAsState()
+    val castShown = cast.phase != CastWatch.Phase.HIDDEN
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
     Column(Modifier
@@ -95,12 +106,14 @@ internal fun AndroidPanel(first: FocusRequester, section: FocusRequester, onFocu
         .onFocusChanged { onFocusIn(it.hasFocus) }
         .focusGroup(),
         verticalArrangement = Arrangement.spacedBy(PANEL_ROW_GAP.dp)) {
+        if (castShown) CastSettings(cast, first, section)
         pages.forEachIndexed { index, (page, intent) ->
+            val top = index == 0 && !castShown
             LinkRow(stringResource(page.label), Modifier
-                .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
+                .then(if (top) Modifier.focusRequester(first) else Modifier)
                 .focusProperties {
                     left = section
-                    if (index == 0) up = FocusRequester.Cancel
+                    if (top) up = FocusRequester.Cancel
                     if (index == pages.lastIndex) down = FocusRequester.Cancel
                 }) {
                 runCatching { SystemPages.open(context, intent) }
