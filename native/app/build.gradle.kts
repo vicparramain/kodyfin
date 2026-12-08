@@ -107,6 +107,8 @@ dependencies {
     // without Google TV (docs/launcher.md). mobile.dev's dadb 2.0.0 (June 2026), Apache-2.0, pure JVM: okio and the
     // Kotlin stdlib, no adb binary, no adb server; it logs nothing unless DADB_LOGGING=true is in the environment
     implementation("dev.mobile:dadb:2.0.0")
+    // The screensaver's Sonando ahora reads Vesper's own music session as any controller would (dream/NowPlaying.kt)
+    implementation("androidx.media3:media3-session:$media3")
 
     // YouTube inside Vesper (youtube/, trailer/, music/; the household's choice of 8 December 2026): NewPipe Extractor
     // turns a video's id into its streams (GPL-3.0, NewPipe's own library, the most maintained of its kind: v0.27.1 of

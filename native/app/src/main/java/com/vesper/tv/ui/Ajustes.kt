@@ -85,6 +85,7 @@ private enum class Section(val icon: ImageVector, val label: Int, val panel: Boo
     SERVICES(Icons.layers, R.string.section_services, panel = true),
     APPS(Icons.grid, R.string.section_apps, panel = true),
     LOOK(Icons.palette, R.string.section_look, panel = true),
+    SCREENSAVER(Icons.moon, R.string.section_screensaver, panel = true),
     GAMES(Icons.game, R.string.section_games, panel = true),
     ANDROID(Icons.gear, R.string.section_android, panel = true),
     ABOUT(Icons.info, R.string.section_about),
@@ -152,6 +153,8 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     var railOpen by remember { mutableStateOf(false) }
     /** A row of Inicio or an app of Aplicaciones being moved: the panel takes every key until OK or Back. */
     var panelMoving by remember { mutableStateOf(false) }
+    /** Salvapantallas' Ver ahora: the screensaver over everything until a key. */
+    var dreaming by remember { mutableStateOf(false) }
     val rows = remember { Section.entries.associateWith { FocusRequester() } }
     fun focusBack() {
         runCatching { rows.getValue(shown).requestFocus() }
@@ -186,7 +189,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || railOpen || subtitleLook || asking != null || panelMoving) {
+            if (event.type != KeyEventType.KeyDown || railOpen || subtitleLook || asking != null || panelMoving || dreaming) {
                 return@onPreviewKeyEvent false
             }
             when (event.key) {
@@ -228,7 +231,8 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     },
                     onFocused = { shown = section }) {
                     when (section) {
-                        Section.PLAYBACK, Section.HOME, Section.SERVICES, Section.APPS, Section.LOOK, Section.GAMES, Section.ANDROID ->
+                        Section.PLAYBACK, Section.HOME, Section.SERVICES, Section.APPS, Section.LOOK, Section.SCREENSAVER,
+                        Section.GAMES, Section.ANDROID ->
                             runCatching { panelFirst.requestFocus() }
                         Section.ABOUT -> Unit
                     }
@@ -244,6 +248,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             Section.APPS -> stringResource(R.string.section_apps_note)
             Section.LOOK -> stringResource(R.string.section_look_note, stringResource(look.mode.label()),
                 stringResource(look.accentName.label()))
+            Section.SCREENSAVER -> stringResource(R.string.section_screensaver_note)
             Section.GAMES -> stringResource(R.string.section_games_note)
             Section.ANDROID -> stringResource(R.string.section_android_note)
             Section.ABOUT -> stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME)
@@ -273,6 +278,10 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         if (shown == Section.ANDROID) AndroidPanel(panelFirst, rows.getValue(Section.ANDROID)) { inPanel = it }
         if (shown == Section.GAMES) GamesPanel(panelFirst, rows.getValue(Section.GAMES)) { inPanel = it }
         if (shown == Section.LOOK) AspectPanel(onLook, panelFirst, rows.getValue(Section.LOOK)) { inPanel = it }
+        if (shown == Section.SCREENSAVER) {
+            DreamPanel(panelFirst, rows.getValue(Section.SCREENSAVER), onFocusIn = { inPanel = it }, onAsk = { asking = it },
+                onPreview = { dreaming = true })
+        }
         if (subtitleLook) SubtitleLookPage(onClose = {
             subtitleLook = false
             lookVersion++
@@ -296,6 +305,10 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 runCatching { open.from.requestFocus() }
             })
         }
+        if (dreaming) DreamPreview(onClose = {
+            dreaming = false
+            focusBack()
+        })
     }
 }
 

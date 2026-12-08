@@ -1342,41 +1342,144 @@ mark rests on an exact match.
   redistributes them (the tests use invented answers).
 - Tested in `FillerTest` (Kodyfin's cases, invented series and dates).
 
-## Salvapantallas (phase 1, 8 December 2026: built, not yet seen on the TV)
+## Salvapantallas (phase 1, and its scenes of 8 December 2026: built, not yet seen on the TV)
 
-The board Salvapantallas with Kodyfin's screensaver's behaviour (`dream/`, tested in `DreamTest`):
+The household liked phase 1's screensaver but found it monotonous, and asked for more scenes "no como reemplazo sino
+como ampliación" (8 December 2026). `dream/` now alternates ten scenes, Ajustes › Salvapantallas chooses which:
 
-- **Android's own screensaver.** `VesperDream` is a `DreamService` drawing `DreamScreen` (Compose in the
-  dream's window, with a lifecycle of its own). Android starts it after the TV's idle time, never while a
-  video plays (the player keeps the screen on, paused too), and ends it on the first key, which goes
-  nowhere else (not interactive). The TV's energy settings put it to sleep later, as they do with Google
-  TV's ambient mode: Kodyfin's "give way after an hour" is Android's own here. It shows only once the TV's
-  settings pick it (`settings put secure screensaver_components com.vesper.tv/.dream.VesperDream`, Google
-  TV having no picker for it): a change to the TV's settings, which waits for the household's OK.
-- **What it shows.** The titles of Seguir viendo, Mi lista, the Top 10 and the new films and series (the
-  two alternately), one from each in turn, each title once (a series once, whatever episode) with the
-  line of the first source that has it: "SEGUIR VIENDO · T2 E5 · QUEDAN 17 MIN" (the next episode without
-  the time), "EN TU LISTA" (with " · NUEVA TEMPORADA" or " · NUEVO EPISODIO" while Vesper knows the series
-  has one), "N.º 2 DE LA SEMANA", "NUEVA ESTA SEMANA" or "NUEVOS EPISODIOS ESTA SEMANA" (Inicio's requests
-  now ask when each came), else the row's name. Titles without a backdrop stay out; each start begins at
-  another title. Over the backdrop, the board's scrims and a soft shade from the top right corner behind
-  the clock (Kodyfin's, so a bright sky reads as shade); bottom left the line, the logo (480x96, or the
-  name at 84, 60 or 44 px when there is none or it is too dark for the scrim, Kodyfin's luma rule), the
-  facts ("2022 · Drama · Misterio · 3 temporadas") and two lines of plot; top right the time in Inter
-  Light at 150 px and "lunes, 7 de diciembre · 13°" (the temperature only while a recent forecast is
-  kept); bottom right the mark, Vesper with its evening star.
-- **Few requests.** Inicio keeps its rows for it as it lists them, and Mi lista its titles (Jellyfin's
-  alone) as its page lists them, trimmed to what a slide needs (`DreamStore`, the app's own files); with
-  no copy of a day, the screensaver asks Mi lista itself, once, 5 s at most. Otherwise only pictures:
-  each backdrop starts loading 17 s before it shows, kept out of Coil's memory cache, two at most held.
-- **Only fades move** (Kodyfin's motion, the user's choice of 29 November 2026: no drift). The window
-  fades in over a second and the first backdrop after it; each stays still 20 s and crossfades into the
-  next in 1.5 s, the new one over the old; the text fades out in 0.6 s as a crossfade starts and the next
-  title's in, in the same place, as it ends (two places take turns, so a logo loads unseen). The burn-in
-  guard: every two minutes, under a crossfade, the time, the date and the mark take the next of nine spots
-  2 px apart as two copies trade places (the new one fades in whole over the old, then the old out, 0.75 s
-  each), so the glyphs never dim.
-- **Nothing kept**, the clock alone stays. Logs count titles and sources, never names.
+- **Android's own screensaver.** `VesperDream` is a `DreamService` drawing `DreamScreen` (Compose in the dream's
+  window, with a lifecycle of its own). Android starts it after the TV's idle time, never while a video plays (the
+  player keeps the screen on, paused too), and ends it on the first key, which goes nowhere else (not interactive). The
+  TV's energy settings put it to sleep later, as they do with Google TV's ambient mode: Kodyfin's "give way after an
+  hour" is Android's own here, and nothing in the screensaver keeps the screen on or holds a wake lock (its video draws
+  on a plain SurfaceView). It shows only once the TV's settings pick it (`settings put secure screensaver_components
+  com.vesper.tv/.dream.VesperDream`, Google TV having no picker for it): a change to the TV's settings, which waits
+  for the household's OK. Ajustes' Ver ahora shows it inside Vesper meanwhile.
+- **Turns** (`Scenes.kt`, tested in `DreamScenesTest`). Sonando ahora first while Vesper's music plays (and every other
+  turn while it does), else Cielo Vesper, the household's favourite; then the cycle Cielo, Tu biblioteca, Chimenea,
+  Mosaico, Vistas aéreas, Cuadros, Reloj y agenda, Naturaleza, Tus fotos, which takes generated and video scenes by
+  turns: a video scene never follows another while another scene can (that one comes out of turn and every scene keeps
+  its turn), so the one video decoder rests. Each scene stays for the pace Ajustes chose (5 minutes until changed) or
+  until it has nothing more (the music stopped), and the next comes in once its first picture is ready (8 s at most),
+  crossfading in 600 ms (opacity alone, as Inicio's carousel): a video scene lies under the others, so the scene before
+  it fades out over its video. A scene switched off, or without what it shows (a clip not downloaded, no photos, no
+  music), is passed over; with nothing that can show, Cielo Vesper. The first turn reads no file when Sonando ahora
+  or Cielo Vesper opens it, so the screensaver shows at once; the other scenes' readiness (Tu biblioteca may ask Mi
+  lista, 5 s at most) is looked at while it shows.
+- **The night version.** From the hour Ajustes chose (23:00 until changed; never, 22:00, 00:00 or 01:00) until 7:00, a
+  black veil leaves 45 % of the light over every scene, faded in over 3 s, and no sound plays.
+- **Tu biblioteca** (phase 1's, `LibraryScene.kt`): the titles of Seguir viendo, Mi lista, the Top 10 and the new
+  films and series, one from each in turn, each title once with the line of the first source that has it ("SEGUIR
+  VIENDO · T2 E5 · QUEDAN 17 MIN", "EN TU LISTA · NUEVA TEMPORADA", "N.º 2 DE LA SEMANA", "NUEVA ESTA SEMANA"...), over
+  its backdrop with the board's scrims, the logo (or the name), the facts and two lines of plot; the time in Inter
+  Light at 150 px top right, the mark bottom right. Inicio keeps its rows for it as it lists them and Mi lista its
+  titles (`DreamStore`); with no copy of a day the screensaver asks Mi lista itself, once, 5 s at most. Each backdrop
+  stays still 20 s and crossfades into the next in 1.5 s (loading 17 s before, two held at most); each turn goes on
+  from the title after the last one shown. Logs count titles and sources, never names.
+- **Cielo Vesper** (`Sky.kt`, `SkyScene.kt`, tested in `SkyTest`): a sky of Vesper's own that follows the real day at
+  the weather's place (the network's, else the time zone's capital, else Spain's middle), worked out on the device and
+  never logged or sent: the sun and the Moon by the Astronomical Almanac's low-precision formulas (Madrid's sunrise and
+  sunset on both solstices to the minute; the Moon's phase against December 2026's), drawn on a view facing south
+  (azimuth 45 to 315 degrees across, the horizon at 720 px, 9.1 px a degree). The gradient follows the sun's height
+  through ten keys a half of the day, the morning's tints before noon and the evening's after, blended in OKLab: night
+  in Noche, the brand's own gradient (Noche, Índigo, Malva, Horizonte) with the sun 3 degrees under, the day's blues
+  over 14 degrees. Everything is baked once into pictures and only moved and faded: the gradient at a quarter of the
+  screen's pixels, dithered, drawn again every 20 s and crossfading into the last over those 20 s (continuous); the
+  glow over the horizon where the sun is, the sun setting behind the far hills, the Moon in its phase and faint by day,
+  170 stars twinkling by opacity on their own beats, the evening star after sunset and the morning star before dawn (in
+  the brand's star colours), a shooting star every 40 to 120 s on a dark night, a flock of birds about dawn, clouds by
+  the weather heard (2 clear, 4 partly cloudy, 6 or 7 overcast) drifting at 3 to 7 px a second and tinted by the hour,
+  and two lines of hills, dark enough under the clock at every hour. Slow moves draw at 20 frames a second, a shooting
+  star or birds at every frame. The clock is the brand's face, Instrument Serif at 168 px, bottom left, with the date
+  and the temperature; the mark bottom right; the clock and the mark take the burn-in guard's nine spots.
+- **Chimenea, Vistas aéreas, Naturaleza tranquila** (`VideoScenes.kt`, `ExoDreamVideo.kt`, `Clips.kt`,
+  `DreamKeeper.kt`, tested in `ClipsTest`). Clips listed in `assets/dream/clips.json` (16 clips and 5 sounds, 1.1 GB in
+  all; each with its source page, licence, address, size and picture), never the files: NASA's ISS footage (the
+  Scientific Visualization Studio's 4K Earth views, public domain), Pexels' clips (the Pexels License: free to use, no
+  credit asked, checked on each clip's page and the licence page on 8 December 2026), Freesound's CC0 sounds and a public
+  domain one of Wikimedia Commons. `native/tools/dream_clips.py` checks every address and size again (all 21 answered
+  on 8 December 2026). Chimenea plays a 4K fire for its whole turn, Naturaleza one of rain on a window, waves, a forest
+  and an aquarium a turn, Vistas aéreas one place after another (20 s to a minute each) with its caption ("La Tierra
+  desde la Estación Espacial Internacional", "Ronda · el Puente Nuevo"...). One ExoPlayer under every scene, its audio
+  tracks off, on a SurfaceView zoomed to fill the screen (AspectRatioFrameLayout's ZOOM) so a 4K clip reaches the TV at
+  4K; a change of clip, and a looping clip's seam, are covered by a still of the frame on show (PixelCopy, 1920 wide)
+  fading into the new first frame in 600 ms. A clip that fails to play is kept apart and never offered or downloaded
+  again. The sound (Ajustes, off until chosen: the fire's crackle, the rain, the waves, the birds, the aquarium) is a
+  second player, audio alone, faded in and out; never at night, nor over Vesper's music.
+- **Downloads** (`DreamKeeper`): one at a time, on Wi-Fi or a cable that is not metered, only while nobody pressed a
+  key for 10 s and nothing plays (`Quiet`), a pause before each; a download stops the moment a key is pressed or
+  something plays and goes on later from its .part (a Range request). Each scene's first clip comes before any
+  scene's second, a video's sound right after it. Under the room Ajustes allows (2 GB until changed; 1 or 4), keeping
+  1.5 GB of the device free; a smaller room lets the last ones go. A clip the device cannot decode
+  (`MediaCodecList.findDecoderForFormat` with its size and frame rate) is never asked for. MainActivity runs it while
+  Vesper is started, and the screensaver while it shows (the household away). The log counts files and megabytes.
+- **Tus fotos** (`Photos.kt`, `PhotoStore.kt`, `Places.kt`, `PhotoScene.kt`, tested in `PhotosTest`): the folder
+  Almacenamiento interno › Fotos, made by Vesper, and the photos Send Files to TV drops in Download, moved into Fotos
+  once each has held still 10 s (Kodyfin's games intake: a photo still arriving waits; a name Fotos has with the same
+  size stays where it is, with another size it comes as "name (2)"); only photos are ever touched. Vesper reads them with
+  Android's All files access (`MANAGE_EXTERNAL_STORAGE`), granted once by the TV session as Juegos' is. Full screen, 12 s
+  each with a slow Ken Burns move (scale 1 to 1.08 or back, and a drift), crossfading in 1.5 s; a photo taken upright
+  shows whole over a soft copy of itself (decoded 48 px wide and stretched: no blur worked out). Under it, from its
+  EXIF, "Valencia · agosto de 2024", the place found on the device (`assets/dream/places.tsv.gz`, built by
+  `native/tools/dream_places.py` from GeoNames' cities1000: every town of Spain, Portugal and Andorra, Europe's of
+  15,000 people and the world's of 100,000, 19,129 places, 206 KB; each place answering for a distance that grows with
+  its size, else its region in Spain or its country abroad within 60 km, else the date alone), and "Hace un año" (or
+  "Hace 3 años") on its day, when those photos come first. The mark bottom right, as the board places it. Never
+  uploaded or sent: the coordinates stay on the TV. Its switch shows once Fotos has photos.
+- **Mosaico** (`MosaicScene.kt`): the library's posters (Inicio's rows of posters and Mi lista's, kept by
+  `DreamStore`, mostly in Coil's disk cache already) as a wall of 8 x 3, a tile changing every 4 s with a 1.2 s
+  crossfade, never one changed in the last six changes nor a poster already on the wall; every other turn, with 12
+  photos or more, the household's photos as a wall of 4 x 3. It needs 24 posters, or the photos.
+- **Cuadros de museos** (`Art.kt`, `ArtScene.kt`, tested in `ArtTest`): public-domain paintings from the Art Institute of
+  Chicago (its search API, IIIF pictures at 1686 wide; 515 paintings of landscapes, seascapes, gardens and the like) and
+  the Met (its v1.1 search, the old one retired in October 2026; the full picture up to 9 MB), both CC0 and without a key;
+  a work shows only when a calm subject names it and no word of its subjects, tags or title is disturbing (war, death,
+  violence, religion's sufferings, monsters, nudes, hunting, storms...). Once a day, while fewer than 36 are kept, up to
+  six of the Art Institute's and three of the Met's (the oldest go past 48). Each painting whole on a dark wall for 40 s
+  with a 2 % approach, its title, artist and year, and its museum under it.
+- **Reloj y agenda** (`AgendaScene.kt`, tested in `AgendaTest`): the time in Inter at 210 px with the date and the
+  weather, on Vesper's night colours, beside the day: the household's reminders due today first (Avísame cuando
+  empiece, merged into main the same evening: a programme they marked, still to end today, and an episode due
+  today, each then left out of the parts below), Próximamente's series arriving today (kept from Inicio's row) and in
+  the next week, and what the favourite channels of En directo put on at 22:00 (past it, what is on, until 1:00).
+  No request of its own.
+- **Sonando ahora** (`NowPlaying.kt`): while music plays in Vesper, its cover large, the song, who sings it and the
+  lyrics' current line in Instrument Serif, over a wash of the cover's colours (the cover stretched and veiled). It reads
+  Vesper's own media session as any controller does (Media3's MediaController), connecting only to a session service of
+  Vesper's already running, so it works once YouTube Music's MediaSessionService lands; the lyrics' line is the session's
+  current cues (a song's synced lyrics as its text track). Skipped when nothing plays; it gives way after 20 s of pause.
+- **Ajustes › Salvapantallas** (`ui/AjustesSalvapantallas.kt`, a section between Pantalla y aspecto and Ajustes de
+  Android): each scene's switch with what the device has of it ("3 de 3 vídeos", "12 fotos", "Falta el acceso a los
+  archivos", "Cuando suena música"), Cambiar de escena (2, 5, 10, 30 minutes), the sound, Más oscuro de noche, Espacio
+  para vídeos (1, 2, 4 GB), Apagar la tele (by its energy settings) and Ver ahora. Acerca de credits NASA, Pexels,
+  Freesound, Wikimedia Commons, the two museums and GeoNames (CC BY 4.0, the one licence here that asks for credit).
+- **Shots**: `python native/tools/shots.py cielo-atardecer cielo-noche cielo-mediodia cielo-amanecer
+  salvapantallas-biblioteca salvapantallas-chimenea salvapantallas-aereas salvapantallas-naturaleza salvapantallas-fotos
+  salvapantallas-mosaico salvapantallas-cuadros salvapantallas-agenda salvapantallas-sonando ajustes-salvapantallas
+  salvapantallas` (the video scenes over a painted frame where the clip plays; `salvapantallas` the whole screensaver
+  as Android hosts it, opening on Cielo Vesper). The mark is the brand's Wordmark, the sky's brand colours
+  `Look.Brand`'s (a test holds the palette to them).
+
+### TV checks, in order (each with the household's OK: the TV is shared)
+
+1. Install the release APK. Ajustes › Salvapantallas: the section, its rows' notes, Ver ahora (each scene comes in
+   turn; a key closes it, and goes nowhere else).
+2. Grant All files access (`adb shell appops set --uid com.vesper.tv MANAGE_EXTERNAL_STORAGE allow`, as Juegos'), then
+   send a photo with Send Files to TV: within a pass it leaves Download for Almacenamiento interno › Fotos ("dream: 1
+   photos came into Fotos"), and Tus fotos' switch shows; its caption's place and month, a portrait photo's backdrop.
+3. Leave Vesper in front and idle on Wi-Fi: "dream: a clip came" lines, a key stopping a download and the next quiet
+   moment going on from the .part; Ajustes' counts. "dream: N clips this device cannot decode" says which 4K frame rates
+   the Streamer refuses (the North Sea's 4K60 H.264 is the likeliest).
+4. The video scenes in Ver ahora: the decoder (`c2.mtk.avc.decoder`) at 4K, dropped frames, the still between two
+   clips (no black flash, no jump), the fire's seam, the caption's fade; the sound on and off, none at night.
+5. Cielo Vesper around sunset: the colours against the real sky, the sun setting behind the hills at the real time,
+   the evening star after it, stars and the Moon later; its frame cost (`tvspike.py fluidity` while it shows).
+6. Mosaico after Inicio has listed its rows; Cuadros after a day's pass ("dream: N paintings came"); Reloj y agenda
+   with a series due today and a favourite channel's guide.
+7. Sonando ahora, once YouTube Music is in Vesper: play a song and let the screensaver start: the scene first, the
+   cover, the lyrics' line if the session gives cues; no ambient sound over it.
+8. The real screensaver (`settings put secure screensaver_components com.vesper.tv/.dream.VesperDream`): it starts
+   after the TV's idle time, downloads go on while it shows, and the TV still sleeps by its energy settings.
 
 ## Ponme al día (phase 1, 8 December 2026: built, not yet seen on the TV)
 
