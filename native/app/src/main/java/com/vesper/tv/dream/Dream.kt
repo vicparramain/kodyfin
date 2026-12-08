@@ -23,7 +23,17 @@ data class DreamRows(
     val top10: List<Title> = emptyList(),
     val movies: List<Title> = emptyList(),
     val series: List<Title> = emptyList(),
+    /** Mosaico's posters: Inicio's rows of posters and Mi lista's, each title once. */
+    val posters: List<KeptPoster> = emptyList(),
+    /** Reloj y agenda: what Próximamente last said comes of the followed series. */
+    val upcoming: List<KeptComing> = emptyList(),
 )
+
+/** A title's poster as Mosaico keeps it: its name, and its picture's address at the cards' size. */
+data class KeptPoster(val name: String, val art: String)
+
+/** What comes next of a followed series (Próximamente's card): its name, season, episode and day (days since 1970). */
+data class KeptComing(val name: String, val season: Int, val episode: Int, val day: Long?)
 
 /**
  * The line over a title that says why it shows (Kodyfin's): "Seguir viendo · T2 E5 · quedan 17 min" (the

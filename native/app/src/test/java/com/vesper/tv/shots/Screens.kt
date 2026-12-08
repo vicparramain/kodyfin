@@ -18,6 +18,7 @@ import com.vesper.tv.dream.DreamScreen
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Ficha
 import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.LibraryPrefs
 import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.ui.AjustesScreen
 import com.vesper.tv.ui.BuscarContent
@@ -40,6 +41,8 @@ import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.rememberPageMarks
+import com.vesper.tv.weather.SkyKind
+import java.time.LocalDateTime
 import java.util.UUID
 
 /** A screen the shots can show: its name on the command line, the rail's place it belongs to, and its content. */
@@ -51,7 +54,13 @@ internal class Screen(val name: String, val place: Place, val about: String, val
  */
 internal object Screens {
     val all = listOf(
-        Screen("inicio", Place.HOME, "Inicio: carousel, apps, rows") { Inicio() },
+        Screen("inicio", Place.HOME, "Inicio: carousel, apps, rows (Ahora en directo, Explorar por género, Bibliotecas...)") { Inicio() },
+        Screen("inicio-tarde", Place.HOME, "Inicio según la hora in the evening: the film suggestions after Seguir viendo") {
+            Inicio(EVENING)
+        },
+        Screen("ajustes-inicio", Place.SETTINGS, "Ajustes › Inicio: the rows, Inicio según la hora, Bibliotecas de Jellyfin") {
+            Ajustes()
+        },
         Screen("ficha", Place.HOME, "a film's page: its marks, Valorar's tray, its saga") { Page(Fakes.filmPage) },
         Screen("serie", Place.HOME, "a series' page: seasons, episodes, Reparto") { Page(Fakes.seriesPage, Fakes.seriesEpisodes) },
         Screen("milista", Place.MY_LIST, "Mi lista: Películas and Series") {
@@ -69,6 +78,9 @@ internal object Screens {
         Screen("ajustes", Place.SETTINGS, "Ajustes, with invented apps and Android's pages") { Ajustes() },
         Screen("ajustes-filas", Place.SETTINGS, "Ajustes › Reproducción's rows, the focus moving along them") { Ajustes() },
         Screen("ajustes-subtitulos", Place.SETTINGS, "Ajustes › Reproducción › Aspecto de los subtítulos: its sample and choices") {
+            Ajustes()
+        },
+        Screen("ajustes-salvapantallas", Place.SETTINGS, "Ajustes › Salvapantallas: the scenes' switches, the pace, the night, the room") {
             Ajustes()
         },
         Screen("osd", Place.HOME, "the player's controls over a painted frame, its lines and invented tracks") { PlayerShot() },
@@ -100,6 +112,28 @@ internal object Screens {
             JuegosShot(com.vesper.tv.games.Access.MISSING)
         },
         Screen("juegos-pausa", Place.GAMES, "a game's pause over its frozen frame, and Cargar partida") { JuegosPauseShot() },
+        // The screensaver's scenes (dream/), dark in every mode: Cielo Vesper at four moments of a December day in Madrid
+        Screen("cielo-atardecer", Place.HOME, "Cielo Vesper at dusk: the brand's gradient, the evening star") {
+            DreamShots.Sky(DreamShots.dusk, SkyKind.PARTLY_CLOUDY)
+        },
+        Screen("cielo-noche", Place.HOME, "Cielo Vesper at night: stars, the Moon in its phase") { DreamShots.Sky(DreamShots.night, SkyKind.CLEAR) },
+        Screen("cielo-mediodia", Place.HOME, "Cielo Vesper at midday, clouds drifting") { DreamShots.Sky(DreamShots.midday, SkyKind.PARTLY_CLOUDY) },
+        Screen("cielo-amanecer", Place.HOME, "Cielo Vesper at dawn: the morning's tints") { DreamShots.Sky(DreamShots.dawn, SkyKind.CLEAR) },
+        Screen("salvapantallas-biblioteca", Place.HOME, "Tu biblioteca: phase 1's titles over their backdrops") { DreamShots.Library() },
+        Screen("salvapantallas-chimenea", Place.HOME, "Chimenea over a painted frame: the discreet clock") {
+            DreamShots.Video(seed = 3, caption = null, eyebrow = null)
+        },
+        Screen("salvapantallas-aereas", Place.HOME, "Vistas aéreas over a painted frame: the place's caption") {
+            DreamShots.Video(seed = 6, caption = "La Tierra desde la Estación Espacial Internacional", eyebrow = "Vistas aéreas")
+        },
+        Screen("salvapantallas-naturaleza", Place.HOME, "Naturaleza tranquila over a painted frame") {
+            DreamShots.Video(seed = 2, caption = "Lluvia en la ventana", eyebrow = "Naturaleza tranquila")
+        },
+        Screen("salvapantallas-fotos", Place.HOME, "Tus fotos: Hace un año, the place and the month, the mark") { DreamShots.Photos() },
+        Screen("salvapantallas-mosaico", Place.HOME, "Mosaico: the library's posters as a wall") { DreamShots.Mosaic() },
+        Screen("salvapantallas-cuadros", Place.HOME, "Cuadros de museos: a painted painting with its words") { DreamShots.Paintings() },
+        Screen("salvapantallas-agenda", Place.HOME, "Reloj y agenda: the big clock and today's lines") { DreamShots.Agenda() },
+        Screen("salvapantallas-sonando", Place.HOME, "Sonando ahora: a song, its cover and the lyrics' line") { DreamShots.NowPlaying() },
         Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre, card by card (Ajustes > Inicio opens it)") {
             val (summary, titles) = remember { Fakes.resumen() }
             TuResumenContent(summary, titles, onOpen = {}, onBack = {})
@@ -167,18 +201,27 @@ internal fun Stage(look: Look, place: Place, content: @Composable () -> Unit) {
     }
 }
 
-/** Inicio as InicioScreen draws it once its rows have come. */
+/** A Tuesday morning and a Tuesday evening of December 2026, for Inicio según la hora. */
+private val MORNING = LocalDateTime.of(2026, 12, 8, 11, 0)
+private val EVENING = LocalDateTime.of(2026, 12, 8, 21, 0)
+
+/**
+ * Inicio as InicioScreen draws it once its rows have come, at [moment] (Inicio según la hora), what En directo keeps
+ * stood in (LiveFakes: Ahora en directo fills from it as the focus nears it) at its own time.
+ */
 @Composable
-private fun Inicio() {
+private fun Inicio(moment: LocalDateTime = MORNING) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val data = remember { Fakes.inicio(context) }
     val apps = remember { Fakes.apps(context) }
+    remember { LiveFakes.standIn(context) }
     val scrims = remember(look) { Baked.heroScrims(look, scale) }
     val focusStart = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(look.ground)) {
-        InicioContent(data, apps, scrims, focusStart, onPlay = { _, _ -> }, onOpen = {}, onPlace = { false }, onReady = {})
+        InicioContent(data, apps, scrims, focusStart, onPlay = { _, _ -> }, onOpen = {}, onPlace = { false }, onReady = {},
+            liveClock = LiveFakes.now, momentAt = moment)
     }
 }
 
@@ -193,11 +236,17 @@ private fun Page(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap()) {
         onHome = {}, onBack = {}, episodes = episodes)
 }
 
-/** Ajustes on a device that has apps and Android's settings pages, as the TV has (Device). */
+/**
+ * Ajustes on a device that has apps and Android's settings pages, as the TV has (Device), and the household's libraries
+ * as last heard, Estrenos cine switched off (Bibliotecas de Jellyfin).
+ */
 @Composable
 private fun Ajustes() {
     val context = LocalContext.current
-    remember { Device.standIn(context) }
+    remember {
+        Device.standIn(context)
+        LibraryPrefs.standIn(Fakes.libraries, off = setOf(Fakes.libraries[1].id))
+    }
     AjustesScreen(onLook = {}, onPlace = { false }, onBack = {})
 }
 

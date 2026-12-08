@@ -10,11 +10,15 @@ import com.vesper.tv.ai.AiError
 import com.vesper.tv.ai.AiKind
 import com.vesper.tv.ai.AskPool
 import com.vesper.tv.ai.DailyAi
+import com.vesper.tv.ai.History
 import com.vesper.tv.ai.LibraryTitle
 import com.vesper.tv.ai.Taste
 import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.LibraryMembers
 import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.services.Service
+import com.vesper.tv.services.Services
 import com.vesper.tv.resumen.ResumenKeeper
 import com.vesper.tv.services.CareerKeeper
 import com.vesper.tv.services.CareerPick
@@ -39,9 +43,11 @@ import java.util.UUID
 
 /**
  * The work done once a day while Vesper is in front (Kodyfin's dailyrows): the library's index by TMDb
- * id, then Top 10 de la semana from TMDb's trending titles, Termina la saga from the films finished and
+ * id (with each title's genres, rating and day), the server's libraries and the titles of those switched off
+ * ([LibraryMembers]), then Top 10 de la semana from TMDb's trending titles, Termina la saga from the films finished and
  * their TMDb collections, Próximamente from the followed series' next episodes, where Mi lista's titles
- * from elsewhere are, the titles of the household's services for Top 10 and Porque viste ([Outside]), and
+ * from elsewhere are, Recomendado para ti, De tus géneros and Explorar por género ([Discovery]), the titles of the
+ * household's services for Top 10, Porque viste, Recomendado, De tus géneros and Termina la saga ([Outside]), and
  * with a Gemini key Elegidas para ti, the carousel's reasons and the themed rows ([AiRows]), and the titles
  * Buscar's AI row chooses from ([AskPool]).
  * One request at a time, each after a pause and
@@ -85,6 +91,11 @@ object DailyKeeper {
 
     @Volatile
     private var held: Pair<Long, ServerIndex>? = null
+
+    /** When the server's libraries were last asked for (uptime ms), and how often: once a day. */
+    @Volatile
+    private var librariesAt = 0L
+    private const val LIBRARIES_EVERY_MS = 20 * 3_600_000L
 
     /**
      * The index as kept, for a page's saga: read from its file once and again only when the file changes
@@ -154,7 +165,7 @@ object DailyKeeper {
         val rows = Outside.current(read(context, OUTSIDE_FILE)?.let(Outside::readRows), today()) ?: return emptyList()
         val (chosen, rentals) = CareerKeeper.mine(context)
         val putAside = PutAside.refs(context)
-        val cards = rows.top10 + rows.because.values.flatten() + rows.saga + rows.themes
+        val cards = rows.top10 + rows.because.values.flatten() + rows.saga + rows.recommended + rows.unwatched + rows.themes
         return Outside.kept(cards, chosen.map { it.key }.toSet(), rentals).filter { it.ref !in putAside }
     }
 
@@ -175,42 +186,224 @@ object DailyKeeper {
         val server = app.server() ?: return
         val index = keepIndex(context, server, System.currentTimeMillis() / 1000)
         val today = today()
-        server.config.tmdbKey?.let { key ->
-            // TMDb's part failing leaves the AI pass its turn: it reads what TMDb's part made, or none of it
-            try {
-                withTmdb(context, server, Tmdb(app.http, key), index, today)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failed: Exception) {
-                Out.failure("daily: TMDb's rows failed", failed)
+        // The server's libraries (Bibliotecas, Ajustes' switches) and the titles of those switched off in Ajustes › Inicio,
+        // read again once a day: a library new on the server comes, and a title added to one switched off leaves too
+        if (librariesAt == 0L || SystemClock.elapsedRealtime() - librariesAt >= LIBRARIES_EVERY_MS) {
+            guarded("the libraries") {
+                pause()
+                withContext(Dispatchers.IO) { server.libraries() }
+                librariesAt = SystemClock.elapsedRealtime()
             }
         }
+        guarded("the libraries switched off") { LibraryMembers.refresh(context, server) { pause() } }
+        val tmdb = server.config.tmdbKey?.let { Tmdb(app.http, it) }
+        // TMDb's part failing leaves the rest their turn: they read what it made, or none of it
+        var trending: List<TmdbRef>? = null
+        if (tmdb != null) guarded("TMDb's rows") { trending = withTmdb(context, server, tmdb, index, today) }
+        // What the household watched and said, read once for the rows that suit their taste and for the AI's
+        val discoveryDue = Discovery.due(read(context, Discovery.FILE)?.let(Discovery::read), today)
+        val aiDue = aiDue(context, today)
+        val reads = if (discoveryDue || aiDue) guarded("the household's taste") { readTaste(context, server) } else null
+        if (reads != null && discoveryDue) {
+            guarded("the discovery rows") { makeDiscovery(context, server, tmdb, index, today, reads) }
+        }
+        if (tmdb != null) guarded("the services' titles") { makeOutside(context, server, tmdb, index, today, trending) }
         // Tu resumen: the summaries offered that are missing, and their lines; failing, it leaves the AI rows their turn
-        try {
-            ResumenKeeper.keep(context, server) { pause() }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failed: Exception) {
-            Out.failure("daily: Tu resumen failed", failed)
-        }
-        makeAi(context, server, today)
+        guarded("Tu resumen") { ResumenKeeper.keep(context, server) { pause() } }
+        if (reads != null && aiDue) makeAi(context, server, today, reads)
         // The filler and recap marks of the anime followed (anime/FillerKeeper): their own day, after the rest
-        try {
-            com.vesper.tv.anime.FillerKeeper.step(context, server)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failed: Exception) {
-            Out.failure("daily: the filler marks failed", failed)
-        }
+        guarded("the filler marks") { com.vesper.tv.anime.FillerKeeper.step(context, server) }
     }
 
-    private suspend fun withTmdb(context: Context, server: Server, tmdb: Tmdb, index: ServerIndex, today: Long) {
+    /** A part of the day's work: its failure is logged and leaves the next parts their turn. */
+    private suspend fun <T> guarded(what: String, block: suspend () -> T): T? = try {
+        block()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failed: Exception) {
+        Out.failure("daily: $what failed", failed)
+        null
+    }
+
+    /** Top 10, Termina la saga, Próximamente and Mi lista's titles from elsewhere: TMDb's trending titles as read, or null. */
+    private suspend fun withTmdb(context: Context, server: Server, tmdb: Tmdb, index: ServerIndex, today: Long): List<TmdbRef>? {
         val trending = if (read(context, TOP10_FILE)?.let(Top10::read)?.first == today) null
         else makeTop10(context, server, tmdb, index, today)
         if (read(context, SAGAS_FILE)?.let(FinishSagas::read)?.day != today) makeSagas(context, server, tmdb, index, today)
         if (read(context, UPCOMING_FILE)?.let(Upcoming::read)?.day != today) makeUpcoming(context, server, tmdb, index, today)
         lookElsewhere(context, tmdb, index, today)
-        makeOutside(context, server, tmdb, index, today, trending)
+        return trending
+    }
+
+    /** Today's Recomendado para ti, De tus géneros and Explorar por género for Inicio: the last made, while recent. */
+    fun discovery(context: Context): DiscoveryMade? = Discovery.current(read(context, Discovery.FILE)?.let(Discovery::read), today())
+
+    /**
+     * What the household watched and said, and the library's titles never played (Kodyfin's dailyrows reads), once a day
+     * for Recomendado para ti, De tus géneros and the AI rows: the films and episodes played, what is begun, liked or saved
+     * in Mi lista, and Kodyfin's ratings that came over (the server's answer wins); the children's libraries' titles; the
+     * library's films and series never played, rated 6 or more, the best first. A request at a time, each after a pause.
+     */
+    private class TasteReads(val history: History, val library: List<LibraryTitle>, val kids: Set<UUID>,
+                             val watching: List<LibraryTitle>, val requests: Int, val started: Long)
+
+    private suspend fun readTaste(context: Context, server: Server): TasteReads {
+        val started = SystemClock.uptimeMillis()
+        var requests = 0
+        suspend fun <T> ask(block: suspend () -> T): T {
+            pause()
+            requests++
+            return withContext(Dispatchers.IO) { block() }
+        }
+        val films = ask { server.aiPlayed(Kind.MOVIE, AiRows.FILMS_PLAYED) }
+        val episodes = ask { server.aiPlayed(Kind.EPISODE, AiRows.EPISODES_PLAYED) }
+        val begun = ask { server.aiInProgress() }
+        val liked = ask { server.aiRated(favourites = false, limit = AiRows.RATED) }
+        val saved = ask { server.aiRated(favourites = true, limit = AiRows.RATED) }
+        // Kodyfin's record of what it rated, No me gusta included, which Jellyfin cannot list: the server's answer wins
+        val ratedThere = withContext(Dispatchers.IO) { AiRows.rated(kodyfin(context, KodyfinImport.RATINGS)) }
+        val seriesIds = (episodes + begun).mapNotNull { it.seriesId }.distinct()
+        val looked = HashMap<UUID, LibraryTitle>()
+        for (chunk in (seriesIds + ratedThere).distinct().chunked(AiRows.IDS_A_REQUEST)) {
+            ask { server.aiTitles(chunk) }.forEach { looked[it.id] = it }
+        }
+        val now = System.currentTimeMillis() / 1000
+        val history = Taste.history(films, episodes, seriesIds.mapNotNull { looked[it] }, begun,
+            liked + saved + ratedThere.mapNotNull { looked[it] }, now)
+        val kids = HashSet<UUID>()
+        for (library in ask { server.kidsLibraries() }) {
+            var start = 0
+            while (true) {
+                val page = ask { server.libraryIds(library, start, AiRows.KIDS_PAGE) }
+                kids += page
+                if (page.size < AiRows.KIDS_PAGE) break
+                start += page.size
+            }
+        }
+        val library = ArrayList<LibraryTitle>()
+        while (library.size < AiRows.LIBRARY_MOST) {
+            val page = ask { server.aiUnplayed(library.size, AiRows.LIBRARY_PAGE) }
+            library += page
+            if (page.size < AiRows.LIBRARY_PAGE) break
+        }
+        return TasteReads(history, library, kids, episodes + begun, requests, started)
+    }
+
+    /**
+     * Recomendado para ti, De tus géneros sin ver and Explorar por género ([Discovery]; Kodyfin's discovery), once a day,
+     * never as Inicio loads. Recomendado: TMDb's recommendations for the day's seeds (with a TMDb key; each seed's list kept
+     * a week), the library's among them as Jellyfin has them now (a request a hundred). De tus géneros: the library's
+     * titles never played, scored by the household's taste. Neither takes Top 10's titles, a saga's (Termina la saga offers
+     * them in order), each other's, the children's (unless nothing else is left) or a library's switched off. The tiles:
+     * the index's genres, then their titles' names and backdrops in a request or two. TMDb leaving a seed unanswered makes
+     * them again within the hour, three tries a day at most. The log counts; it never names a title.
+     */
+    private suspend fun makeDiscovery(context: Context, server: Server, tmdb: Tmdb?, index: ServerIndex, today: Long,
+                                      reads: TasteReads) {
+        val started = SystemClock.uptimeMillis()
+        val made = withContext(Dispatchers.IO) { read(context, Discovery.FILE)?.let(Discovery::read) }
+        val off = withContext(Dispatchers.IO) { LibraryMembers.hidden(context) }
+        val profile = Taste.profile(reads.history)
+        val now = System.currentTimeMillis() / 1000
+        // What Top 10 and Termina la saga hold is theirs, every copy of it
+        val skip = HashSet<UUID>()
+        (top10(context) + sagas(context)?.let { it.next + it.rest }.orEmpty()).forEach { skip += index.copies(it) }
+        var requests = 0
+        var complete = true
+        var recommended = emptyList<UUID>()
+        var boosted = emptySet<String>()
+        var outside = emptyList<TmdbRef>()
+        if (tmdb != null) {
+            val seeds = Discovery.seeds(reads.history, { title -> refOf(index, title) }, reads.kids, today, now)
+            val cache = withContext(Dispatchers.IO) { Discovery.RecsCache(read(context, Discovery.RECS_FILE)) }
+            val asked = ArrayList<Pair<Double, List<TmdbRef>>>()
+            for (seed in seeds) {
+                val refs = cache.get(seed.ref, today) ?: run {
+                    pause()
+                    requests++
+                    tmdb.recommendations(seed.ref)?.map { it.ref }?.also { cache.put(seed.ref, today, it) }
+                }
+                if (refs == null) {
+                    complete = false
+                    break
+                }
+                asked += seed.weight to refs
+            }
+            withContext(Dispatchers.IO) { write(context, Discovery.RECS_FILE, cache.write(today)) }
+            val ranked = Discovery.rank(asked)
+            val looked = HashMap<UUID, LibraryTitle>()
+            for (chunk in ranked.mapNotNull { index.find(it) }.distinct().chunked(AiRows.IDS_A_REQUEST)) {
+                pause()
+                requests++
+                withContext(Dispatchers.IO) { server.aiTitles(chunk) }.forEach { looked[it.id] = it }
+            }
+            recommended = Discovery.recommended(ranked, { index.find(it) }, looked, reads.history, skip, reads.kids) { off.hides(it) }
+            boosted = looked.values.map { it.key }.toSet()
+            outside = ranked.filter { index.find(it) == null }.take(Discovery.OUTSIDE_KEPT)
+        }
+        val year = LocalDate.now(ZoneId.systemDefault()).year
+        val taken = skip + recommended.flatMap { index.copies(it) }
+        val unwatched = Discovery.unwatched(reads.library, profile, reads.history, today, year, boosted, taken, reads.kids) { off.hides(it) }
+        // Explorar por género: the index's genres, then their titles' pictures and names
+        val drafts = if (index.detailed) Discovery.tiles(index, profile, today) { off.hides(it) } else emptyList()
+        val wanted = drafts.flatMap { it.choices.take(Discovery.TILE_CHOICES * 2) + it.latest }.distinct()
+        val facts = HashMap<UUID, Pair<String, String?>>()
+        for (chunk in wanted.chunked(AiRows.IDS_A_REQUEST)) {
+            pause()
+            requests++
+            facts += withContext(Dispatchers.IO) { server.tileFacts(chunk) }
+        }
+        val tiles = Discovery.tileArt(drafts, facts)
+        val tries = if (made?.day == today) made.tries + 1 else 1
+        withContext(Dispatchers.IO) {
+            write(context, Discovery.FILE, Discovery.write(DiscoveryMade(today, recommended, unwatched, tiles, profile, outside, complete, tries)))
+        }
+        Out.i("daily: discovery, ${recommended.size} for Recomendado para ti (${outside.size} the library lacks), " +
+            "${unwatched.size} for De tus géneros, ${tiles.size} genre tiles; $requests requests in " +
+            "${(SystemClock.uptimeMillis() - started) / 1000} s${if (complete) "" else ", TMDb left a seed unanswered"}")
+    }
+
+    /** A title of the history by its TMDb id, as the index knows its copy. */
+    private fun refOf(index: ServerIndex, title: LibraryTitle): TmdbRef? {
+        val entry = index.entries[title.id] ?: return null
+        return entry.tmdb?.toIntOrNull()?.let { TmdbRef(entry.kind, it) }
+    }
+
+    /** Whether the AI rows or Buscar's pool are to be made today (with a Gemini key). */
+    private suspend fun aiDue(context: Context, today: Long): Boolean {
+        if (VesperApp.of(context).recaps.key() == null) return false
+        return withContext(Dispatchers.IO) {
+            AiRows.due(read(context, AiRows.FILE)?.let(AiRows::read), today) || searchPool(context)?.day != today
+        }
+    }
+
+    /**
+     * De tus géneros' titles of the household's services (Kodyfin's services_rows): TMDb's discover of their three favourite
+     * genres on their services' plans (their rentals too with Mostrar alquiler y compra), films and series by turns, a few
+     * pages as the library has the most popular; those the library lacks. Null when TMDb did not answer.
+     */
+    private suspend fun discoverGenres(tmdb: Tmdb, profile: Map<String, Double>, chosen: List<Service>, rentals: Boolean,
+                                       index: ServerIndex): List<TmdbRef>? {
+        val providers = chosen.flatMap { Services.discoverIds(it, rentals) }.distinct()
+        if (providers.isEmpty()) return emptyList()
+        val kinds = CareerPick.PLAN_KINDS + if (rentals) CareerPick.RENTAL_KINDS else emptyList()
+        val found = HashMap<Kind, List<TmdbRef>>()
+        for (kind in listOf(Kind.MOVIE, Kind.SERIES)) {
+            val genres = Discovery.genreIds(profile, kind)
+            if (genres.isEmpty()) continue
+            val refs = ArrayList<TmdbRef>()
+            var page = 1
+            var pages = 1
+            while (page <= minOf(pages, Discovery.DISCOVER_PAGES) && refs.count { index.find(it) == null } < Outside.PER_ROW + 4) {
+                pause()
+                val answer = tmdb.discover(kind, genres, providers, kinds, page) ?: return null
+                refs += answer.ids.map { TmdbRef(kind, it) }
+                pages = answer.pages
+                page++
+            }
+            found[kind] = refs.filter { index.find(it) == null }
+        }
+        return Discovery.interleave(found[Kind.MOVIE].orEmpty(), found[Kind.SERIES].orEmpty())
     }
 
     /**
@@ -260,22 +453,36 @@ object DailyKeeper {
                 left += candidates
                 if (gatherer.failed) return
             }
+            // Recomendado para ti's: the day's TMDb recommendations for its seeds that the library lacks, the best first;
+            // De tus géneros': TMDb's discover of the household's favourite genres on their services, scored by the taste
+            val discovery = discovery(context)
+            val profile = discovery?.profile.orEmpty()
+            val before = (saga + because.values.flatten()).map { it.ref }.toSet()
+            val recommended = gatherer.take(discovery?.outside.orEmpty().filter { index.find(it) == null }, Outside.PER_ROW,
+                ranked = false, tries = Outside.TRIES, skip = before + putAside)
+            if (gatherer.failed) return
+            val discovered = if (profile.isEmpty()) emptyList() else discoverGenres(tmdb, profile, chosen, rentals, index).orEmpty()
+            val unwatched = Discovery.scoredCards(gatherer.take(discovered, Outside.PER_ROW + 4, ranked = false, tries = Outside.TRIES,
+                skip = before + recommended.map { it.ref } + putAside), profile, today).take(Outside.PER_ROW)
+            if (gatherer.failed) return
             val ranking = trending ?: run {
                 pause()
                 tmdb.trending(1)?.refs
             } ?: return
-            val taken = (saga + because.values.flatten()).map { it.ref }.toSet()
+            val taken = before + (recommended + unwatched).map { it.ref }
             val top10 = gatherer.take(ranking.filter { index.find(it) == null }, Outside.TOP_PER_ROW, ranked = true,
                 tries = Outside.TOP_TRIES, skip = taken + putAside)
             if (gatherer.failed) return
-            // The themed rows' candidates (Kodyfin's outside.THEMES): what the sources left; TMDb failing here
-            // keeps the rows made, with the candidates found so far
+            // The themed rows' candidates (Kodyfin's outside.THEMES): what the sources left, De tus géneros' first; TMDb
+            // failing here keeps the rows made, with the candidates found so far
             val inRows = taken + top10.map { it.ref }
-            val themes = gatherer.take(left.filter { it !in inRows }, Outside.THEMES, ranked = false, tries = Outside.TRIES,
-                skip = inRows + putAside)
-            write(context, OUTSIDE_FILE, Outside.writeRows(OutsideRows(today, keys, rentals, top10, because, saga, themes)))
+            val themes = gatherer.take((discovered + discovery?.outside.orEmpty() + left).distinct().filter { it !in inRows && index.find(it) == null },
+                Outside.THEMES, ranked = false, tries = Outside.TRIES, skip = inRows + putAside)
+            write(context, OUTSIDE_FILE, Outside.writeRows(OutsideRows(today, keys, rentals, top10, because, saga, themes,
+                recommended, unwatched)))
             Out.i("daily: the services' titles, ${saga.size} for Termina la saga, ${top10.size} for Top 10, " +
-                "${because.values.sumOf { it.size }} for ${because.size} of Porque viste's sources and ${themes.size} for the " +
+                "${because.values.sumOf { it.size }} for ${because.size} of Porque viste's sources, ${recommended.size} for " +
+                "Recomendado para ti, ${unwatched.size} for De tus géneros and ${themes.size} for the " +
                 "themed rows, ${gatherer.asked} asked of TMDb")
         } finally {
             withContext(Dispatchers.IO) { write(context, LOOKS_FILE, Outside.writeLooks(looks, today)) }
@@ -316,7 +523,8 @@ object DailyKeeper {
     /** The index as kept while it is good, brought up to date once a day, read whole when it must be. */
     private suspend fun keepIndex(context: Context, server: Server, now: Long): ServerIndex {
         val kept = read(context, INDEX_FILE)?.let(ServerIndex::read)
-        if (kept != null && now - kept.builtAt in 0 until ServerIndex.REBUILD_S) {
+        // An index of before the genres (Explorar por género) is read whole once
+        if (kept != null && kept.detailed && now - kept.builtAt in 0 until ServerIndex.REBUILD_S) {
             if (now - kept.syncedAt in 0 until ServerIndex.SYNC_EVERY_S) return kept
             update(context, server, kept, now)?.let { return it }
         }
@@ -328,7 +536,7 @@ object DailyKeeper {
         val started = SystemClock.uptimeMillis()
         val entries = LinkedHashMap<UUID, IndexEntry>()
         var requests = 0
-        for (kind in KINDS) requests += pages(server, kind, since = null) { id, tmdb -> entries.putIfAbsent(id, IndexEntry(kind, tmdb)) }
+        for (kind in KINDS) requests += pages(server, kind, since = null) { id, entry -> entries.putIfAbsent(id, entry) }
         val index = ServerIndex(now, now, entries)
         write(context, INDEX_FILE, ServerIndex.write(index))
         Out.i("daily: the library's index read whole, ${entries.size} titles (${entries.values.count { it.tmdb != null }} " +
@@ -344,7 +552,7 @@ object DailyKeeper {
         val since = LocalDateTime.ofEpochSecond(kept.syncedAt - ServerIndex.OVERLAP_S, 0, ZoneOffset.UTC)
         val saved = LinkedHashMap<UUID, IndexEntry>()
         var requests = 0
-        for (kind in KINDS) requests += pages(server, kind, since) { id, tmdb -> saved[id] = IndexEntry(kind, tmdb) }
+        for (kind in KINDS) requests += pages(server, kind, since) { id, entry -> saved[id] = entry }
         val index = kept.updated(saved, now)
         for (kind in KINDS) {
             pause()
@@ -361,14 +569,14 @@ object DailyKeeper {
     }
 
     /** A kind's pages (since a moment, or all), each item to [take]. The number of requests made. */
-    private suspend fun pages(server: Server, kind: Kind, since: LocalDateTime?, take: (UUID, String?) -> Unit): Int {
+    private suspend fun pages(server: Server, kind: Kind, since: LocalDateTime?, take: (UUID, IndexEntry) -> Unit): Int {
         var start = 0
         var requests = 0
         while (true) {
             pause()
             val page = withContext(Dispatchers.IO) { server.indexPage(kind, start, PAGE, since) }
             requests++
-            page.forEach { (id, tmdb) -> take(id, tmdb) }
+            page.forEach { (id, entry) -> take(id, entry) }
             if (page.size < PAGE) return requests
             start += PAGE
         }
@@ -474,59 +682,31 @@ object DailyKeeper {
      * a Gemini key, once a day: the household's history (what they played, began, liked or saved, and what
      * Kodyfin rated, as the server says it now) and the library's films and series never played, the children's
      * libraries left out, a request at a time after a pause; then one request to Gemini, in its turn among the
-     * recaps'. Neither Top 10's titles nor a saga's (Termina la saga offers the next) nor the carousel's picks are
-     * Elegidas para ti's. What the answer made shows [AiRows.KEEP_DAYS] days, so a day with none shows the last;
+     * recaps'. Neither Top 10's titles nor a saga's (Termina la saga offers the next), Recomendado para ti's, De tus
+     * géneros' nor the carousel's picks are Elegidas para ti's. The reads are the day's ([readTaste]), shared with them. What the answer made shows [AiRows.KEEP_DAYS] days, so a day with none shows the last;
      * [AiRows.TRIES] tries a day at most, none after Google refuses the key or the day's quota is spent. The log
      * counts; it never names a title.
      */
-    private suspend fun makeAi(context: Context, server: Server, today: Long) {
+    private suspend fun makeAi(context: Context, server: Server, today: Long, reads: TasteReads) {
         val recaps = VesperApp.of(context).recaps
         if (recaps.key() == null) return
         val record = withContext(Dispatchers.IO) { read(context, AiRows.FILE)?.let(AiRows::read) }
         val rowsDue = AiRows.due(record, today)
         val poolDue = withContext(Dispatchers.IO) { searchPool(context)?.day != today }
         if (!rowsDue && !poolDue) return
-        val started = SystemClock.uptimeMillis()
-        var requests = 0
+        val started = reads.started
+        var requests = reads.requests
         suspend fun <T> ask(block: suspend () -> T): T {
             pause()
             requests++
             return withContext(Dispatchers.IO) { block() }
         }
-        val films = ask { server.aiPlayed(Kind.MOVIE, AiRows.FILMS_PLAYED) }
-        val episodes = ask { server.aiPlayed(Kind.EPISODE, AiRows.EPISODES_PLAYED) }
-        val begun = ask { server.aiInProgress() }
-        val liked = ask { server.aiRated(favourites = false, limit = AiRows.RATED) }
-        val saved = ask { server.aiRated(favourites = true, limit = AiRows.RATED) }
-        // Kodyfin's record of what it rated, No me gusta included, which Jellyfin cannot list: the server's answer wins
-        val ratedThere = withContext(Dispatchers.IO) { AiRows.rated(kodyfin(context, KodyfinImport.RATINGS)) }
-        val seriesIds = (episodes + begun).mapNotNull { it.seriesId }.distinct()
-        val looked = HashMap<UUID, LibraryTitle>()
-        for (chunk in (seriesIds + ratedThere).distinct().chunked(AiRows.IDS_A_REQUEST)) {
-            ask { server.aiTitles(chunk) }.forEach { looked[it.id] = it }
-        }
-        val now = System.currentTimeMillis() / 1000
-        val history = Taste.history(films, episodes, seriesIds.mapNotNull { looked[it] }, begun,
-            liked + saved + ratedThere.mapNotNull { looked[it] }, now)
-        val kids = HashSet<UUID>()
-        for (library in ask { server.kidsLibraries() }) {
-            var start = 0
-            while (true) {
-                val page = ask { server.libraryIds(library, start, AiRows.KIDS_PAGE) }
-                kids += page
-                if (page.size < AiRows.KIDS_PAGE) break
-                start += page.size
-            }
-        }
-        val library = ArrayList<LibraryTitle>()
-        while (library.size < AiRows.LIBRARY_MOST) {
-            val page = ask { server.aiUnplayed(library.size, AiRows.LIBRARY_PAGE) }
-            library += page
-            if (page.size < AiRows.LIBRARY_PAGE) break
-        }
+        val history = reads.history
+        val library = reads.library
+        val kids = reads.kids
         if (poolDue) {
             // Buscar's AI row: the same reads, kept whole for any request (its file about 200 KB for 2,000 titles)
-            val made = AskPool.of(today, history, library, kids, episodes + begun)
+            val made = AskPool.of(today, history, library, kids, reads.watching)
             withContext(Dispatchers.IO) { write(context, POOL_FILE, AskPool.write(made)) }
             Out.i("daily: Buscar's AI pool, ${made.titles.size} titles (${made.kids.size} of the children's), " +
                 "${made.history.size} of the history, ${made.watching.size} series under way")
@@ -536,6 +716,8 @@ object DailyKeeper {
         val skip = HashSet<UUID>(kids)
         skip += top10(context)
         sagas(context)?.let { skip += it.next + it.rest }
+        // Recomendado para ti's and De tus géneros' titles are theirs (Kodyfin's order: those rows take before the AI's)
+        discovery(context)?.let { skip += it.recommended + it.unwatched }
         val outside = withContext(Dispatchers.IO) {
             val rows = Outside.current(read(context, OUTSIDE_FILE)?.let(Outside::readRows), today)
             val (chosen, rentals) = CareerKeeper.mine(context)

@@ -201,7 +201,7 @@ fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
 
 /** A row whose value opens the choice dialog: its name, and the value in use at its right. */
 @Composable
-private fun <T> ChoiceRow(label: String, sub: String, note: String?, options: List<Pair<T, String>>, value: T, modifier: Modifier,
+internal fun <T> ChoiceRow(label: String, sub: String, note: String?, options: List<Pair<T, String>>, value: T, modifier: Modifier,
                           onAsk: (Asking) -> Unit, onPick: (T) -> Unit) {
     val look = LocalLook.current
     val styles = LocalStyles.current

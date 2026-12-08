@@ -46,6 +46,12 @@ data class Channel(
     val logo: String? = null,
     /** The app OK opens, and the link into the channel once one is known (null: the app's TV entry). */
     val app: String? = null,
+    /**
+     * An app's channel whose app is not on the TV: the app's name, and the Play Store page OK opens to install it (its
+     * package's page, else a search by its name). The channel still shows, so Telecinco and the others never vanish.
+     */
+    val storeName: String? = null,
+    val storeLink: String? = null,
     val link: String? = null,
     /** A few letters for its mark where it has no logo (docs/redesign: DirectoReproductor's .lg). */
     val short: String = LiveCatalog.letters(name),
@@ -110,31 +116,45 @@ object LiveCatalog {
 
     private val ATRESPLAYER = listOf("com.antena3.atresplayer.tv", "com.a3.sgt")
     private val ATRES_LABELS = listOf("atresplayer")
-    /** Mediaset Infinity's package is not known yet: its name finds it (docs/live-tv.md, tvspike.py apks will tell). */
+    /** Mediaset Infinity's TV app (its manifest takes any link of mitele.es and mediasetinfinity.es), also found by name. */
+    private val MEDIASET = listOf("tv.accedo.mitele_xdk")
     private val MEDIASET_LABELS = listOf("Mediaset Infinity", "mitele")
     const val YOUTUBE = "com.google.android.youtube.tv"
 
     val APPS = listOf(
-        InApp("app:antena3", "Antena 3", Group.GENERAL, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Antena 3 HD", "A3", 3),
-        InApp("app:telecinco", "Telecinco", Group.GENERAL, emptyList(), MEDIASET_LABELS, GuideSource.TDT to "Telecinco.TV", "T5", 0),
-        InApp("app:lasexta", "laSexta", Group.GENERAL, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "La Sexta HD", "La6", 4),
-        InApp("app:cuatro", "Cuatro", Group.GENERAL, emptyList(), MEDIASET_LABELS, GuideSource.TDT to "Cuatro.TV", "4", 1),
+        InApp("app:antena3", "Antena 3", Group.GENERAL, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Antena 3 HD", "A3", 3,
+            link = "https://www.atresplayer.com/directos/antena3/"),
+        InApp("app:telecinco", "Telecinco", Group.GENERAL, MEDIASET, MEDIASET_LABELS, GuideSource.TDT to "Telecinco.TV", "T5", 0,
+            link = "https://www.mediasetinfinity.es/directo/telecinco/"),
+        InApp("app:lasexta", "laSexta", Group.GENERAL, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "La Sexta HD", "La6", 4,
+            link = "https://www.atresplayer.com/directos/lasexta/"),
+        InApp("app:cuatro", "Cuatro", Group.GENERAL, MEDIASET, MEDIASET_LABELS, GuideSource.TDT to "Cuatro.TV", "4", 1,
+            link = "https://www.mediasetinfinity.es/directo/cuatro/"),
         InApp("app:telemadrid", "Telemadrid", Group.REGIONAL, emptyList(), listOf("Telemadrid"),
             GuideSource.TDT to "Telemadrid.TV", "TM", 0),
         InApp("app:aragontv", "Aragón TV", Group.REGIONAL, emptyList(), listOf("Aragón TV", "Aragón Play"),
             GuideSource.TDT to "AragonTV.TV", "ATV", 3),
         // La Séptima broadcasts on YouTube live (docs/live-tv.md): its channel's live page, in YouTube's app
-        InApp("app:laseptima", "La Séptima", Group.REGIONAL, listOf(YOUTUBE), emptyList(), GuideSource.TDT to "LaSeptima.TV",
+        InApp("app:laseptima", "La Séptima", Group.GENERAL, listOf(YOUTUBE), emptyList(), GuideSource.TDT to "LaSeptima.TV",
             "7", 7, link = "https://www.youtube.com/channel/UCOCGPFW1UqPP9zdol7vEK1A/live"),
-        InApp("app:neox", "Neox", Group.SERIES, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Neox", "Neox", 7),
-        InApp("app:nova", "Nova", Group.SERIES, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Nova", "Nova", 6),
-        InApp("app:atreseries", "Atreseries", Group.SERIES, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Atreseries", "A3S", 5),
-        InApp("app:fdf", "FDF", Group.SERIES, emptyList(), MEDIASET_LABELS, GuideSource.TDT to "FDF.TV", "FDF", 5),
-        InApp("app:boing", "Boing", Group.KIDS, emptyList(), MEDIASET_LABELS, GuideSource.TDT to "Boing.TV", "Boing", 3),
-        InApp("app:mega", "Mega", Group.ENTERTAINMENT, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Mega", "Mega", 1),
-        InApp("app:divinity", "Divinity", Group.ENTERTAINMENT, emptyList(), MEDIASET_LABELS, GuideSource.TDT to "Divinity.TV", "Div", 6),
-        InApp("app:energy", "Energy", Group.ENTERTAINMENT, emptyList(), MEDIASET_LABELS, GuideSource.TDT to "Energy.TV", "Ener", 4),
-        InApp("app:bemad", "Be Mad", Group.ENTERTAINMENT, emptyList(), MEDIASET_LABELS, GuideSource.TDT to "Bemad.TV", "BeMad", 2),
+        InApp("app:neox", "Neox", Group.SERIES, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Neox", "Neox", 7,
+            link = "https://www.atresplayer.com/directos/neox/"),
+        InApp("app:nova", "Nova", Group.SERIES, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Nova", "Nova", 6,
+            link = "https://www.atresplayer.com/directos/nova/"),
+        InApp("app:atreseries", "Atreseries", Group.SERIES, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Atreseries", "A3S", 5,
+            link = "https://www.atresplayer.com/directos/atreseries/"),
+        InApp("app:fdf", "FDF", Group.SERIES, MEDIASET, MEDIASET_LABELS, GuideSource.TDT to "FDF.TV", "FDF", 5,
+            link = "https://www.mediasetinfinity.es/directo/fdf/"),
+        InApp("app:boing", "Boing", Group.KIDS, MEDIASET, MEDIASET_LABELS, GuideSource.TDT to "Boing.TV", "Boing", 3,
+            link = "https://www.mediasetinfinity.es/directo/boing/"),
+        InApp("app:mega", "Mega", Group.ENTERTAINMENT, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Mega", "Mega", 1,
+            link = "https://www.atresplayer.com/directos/mega/"),
+        InApp("app:divinity", "Divinity", Group.ENTERTAINMENT, MEDIASET, MEDIASET_LABELS, GuideSource.TDT to "Divinity.TV", "Div", 6,
+            link = "https://www.mediasetinfinity.es/directo/divinity/"),
+        InApp("app:energy", "Energy", Group.ENTERTAINMENT, MEDIASET, MEDIASET_LABELS, GuideSource.TDT to "Energy.TV", "Ener", 4,
+            link = "https://www.mediasetinfinity.es/directo/energy/"),
+        InApp("app:bemad", "Be Mad", Group.ENTERTAINMENT, MEDIASET, MEDIASET_LABELS, GuideSource.TDT to "Bemad.TV", "BeMad", 2,
+            link = "https://www.mediasetinfinity.es/directo/bemad/"),
     )
 
     /** Samsung TV Plus's free channels Vesper offers, by group (the mirror's DRM ones never: Samsung.channels drops them). */
@@ -199,10 +219,10 @@ object LiveCatalog {
      * Pluto's follow them in their group, in their own order.
      */
     val ORDER = listOf(
-        "tdt:la1", "tdt:la2", "app:antena3", "app:cuatro", "app:telecinco", "app:lasexta", "tdt:trece",
+        "tdt:la1", "tdt:la2", "app:antena3", "app:cuatro", "app:telecinco", "app:lasexta", "app:laseptima", "tdt:trece",
         "tdt:24h", "tdt:3catinfo",
         "tdt:tv3", "tdt:33", "tdt:apunt", "tdt:canalsur", "tdt:etb1", "tdt:etb2", "tdt:tvg", "tdt:tvg2", "app:telemadrid",
-        "app:aragontv", "app:laseptima",
+        "app:aragontv",
         "app:neox", "app:nova", "app:atreseries", "app:fdf",
         "tdt:3catanime",
         "tdt:clan", "tdt:sx3", "app:boing",
@@ -247,4 +267,15 @@ object LiveCatalog {
     }
 
     private val APP_TAILS = setOf("tv", "app", "hd", "es", "play", "android", "androidtv")
+
+    /** The name of an app channel's app, as the household would look for it in the Play Store. */
+    fun storeName(channel: InApp): String = when {
+        channel.packages == listOf(YOUTUBE) -> "YouTube"
+        channel.labels.isNotEmpty() -> channel.labels.first()
+        else -> channel.name
+    }
+
+    /** The Play Store page that installs an app channel's app: its package's page, else a search for its name. */
+    fun storeLink(channel: InApp): String = channel.packages.firstOrNull()?.let { "market://details?id=$it" }
+        ?: ("market://search?q=" + java.net.URLEncoder.encode(storeName(channel), "UTF-8").replace("+", "%20") + "&c=apps")
 }

@@ -9,16 +9,33 @@ import org.junit.Test
 class Suite : ShotTest() {
     /**
      * Inicio as it opens (the focus on the apps, the first pick's reason over its logo), the rail open, the rows
-     * going down (the first move frame by frame), Elegidas para ti and a themed row with their reasons, then Back
-     * to Ver ficha, Down to the apps and Up again, and the carousel's next pick after 15 s with no key, its fill
-     * on the way.
+     * going down in the household's approved order (the first move frame by frame): Elegidas para ti and a themed row with
+     * their reasons, Ahora en directo (filled as the focus nears it), Recomendado para ti, Explorar por género's tiles and a
+     * tile's hero, De tus géneros, Bibliotecas and a library's row; then Back to Ver ficha, Down to the apps and Up again,
+     * and the carousel's next pick after 15 s with no key, its fill on the way.
      */
     @Test
     fun inicio() = play(Screens.named("inicio"), "shot:arriba left shot:rail-abierto right " +
         "down@0,60,120,200,300,500 shot:seguir-viendo right@0,60,120,200,300 shot:seguir-viendo-derecha " +
         "down shot:top10 down shot:elegidas down right*3 shot:porque-viste-derecha down shot:tematica " +
-        "down*3 shot:proximamente back down up shot:ver-ficha wait:6s shot:relleno " +
+        "down shot:directo right shot:directo-derecha down shot:recomendado down*2 shot:series down shot:generos " +
+        "right shot:generos-derecha down shot:de-tus-generos down shot:proximamente down shot:saga down shot:bibliotecas " +
+        "right shot:bibliotecas-derecha down shot:biblioteca down*3 shot:biblioteca-ultima " +
+        "back down up shot:ver-ficha wait:6s shot:relleno " +
         "frames:carrusel@7500,7700,7850,8000,8200")
+
+    /** Inicio según la hora in the evening: Elegidas para ti, Recomendado and Top 10 right after Seguir viendo. */
+    @Test
+    fun inicioTarde() = play(Screens.named("inicio-tarde"), "down shot:seguir-viendo down shot:elegidas down shot:recomendado " +
+        "down shot:top10")
+
+    /**
+     * Ajustes › Inicio: its rows in Inicio's order (the new ones with their switches), Inicio según la hora's switch and
+     * Bibliotecas de Jellyfin, Estrenos cine switched off. OK is pressed on nothing: the switches are the device's alone.
+     */
+    @Test
+    fun ajustesInicio() = play(Screens.named("ajustes-inicio"), "down shot:inicio right shot:filas down*9 shot:filas-medio " +
+        "down*8 shot:hora down shot:bibliotecas down*5 shot:bibliotecas-abajo")
 
     /** A film at rest (in Mi lista, rated Me encanta), Valorar's tray (OK opens it; Back closes it), its rows. */
     @Test
@@ -60,7 +77,53 @@ class Suite : ShotTest() {
     /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device), and Acerca de. */
     @Test
     fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios " +
-        "down shot:aplicaciones down shot:aspecto down shot:juegos down shot:android down shot:acerca-de")
+        "down shot:aplicaciones down shot:aspecto down shot:salvapantallas down shot:juegos down shot:android down shot:acerca-de")
+
+    /** Ajustes › Salvapantallas: its section, entered (Cielo Vesper focused), down to Cómo and to Ver ahora. */
+    @Test
+    fun ajustesSalvapantallas() = play(Screens.named("ajustes-salvapantallas"), "down*5 shot:seccion right shot:escenas down*10 shot:como " +
+        "down*5 shot:ver-ahora")
+
+    /** Cielo Vesper at dusk, at night, at midday and at dawn, each a few seconds on (clouds drift, stars twinkle). */
+    @Test
+    fun cieloAtardecer() = play(Screens.named("cielo-atardecer"), "wait:3s shot:cielo")
+
+    @Test
+    fun cieloNoche() = play(Screens.named("cielo-noche"), "wait:3s shot:cielo")
+
+    @Test
+    fun cieloMediodia() = play(Screens.named("cielo-mediodia"), "wait:3s shot:cielo")
+
+    @Test
+    fun cieloAmanecer() = play(Screens.named("cielo-amanecer"), "wait:3s shot:cielo")
+
+    /** The other scenes, each once its pictures are made (the photos' and the paintings' after their first fade). */
+    @Test
+    fun salvapantallasBiblioteca() = play(Screens.named("salvapantallas-biblioteca"), "wait:3s shot:escena")
+
+    @Test
+    fun salvapantallasChimenea() = play(Screens.named("salvapantallas-chimenea"), "wait:2s shot:escena")
+
+    @Test
+    fun salvapantallasAereas() = play(Screens.named("salvapantallas-aereas"), "wait:2s shot:escena")
+
+    @Test
+    fun salvapantallasNaturaleza() = play(Screens.named("salvapantallas-naturaleza"), "wait:2s shot:escena")
+
+    @Test
+    fun salvapantallasFotos() = play(Screens.named("salvapantallas-fotos"), "wait:4s shot:escena wait:13s shot:siguiente")
+
+    @Test
+    fun salvapantallasMosaico() = play(Screens.named("salvapantallas-mosaico"), "wait:3s shot:escena wait:9s shot:cambios")
+
+    @Test
+    fun salvapantallasCuadros() = play(Screens.named("salvapantallas-cuadros"), "wait:3s shot:escena")
+
+    @Test
+    fun salvapantallasAgenda() = play(Screens.named("salvapantallas-agenda"), "wait:2s shot:escena")
+
+    @Test
+    fun salvapantallasSonando() = play(Screens.named("salvapantallas-sonando"), "wait:2s shot:escena")
 
     /**
      * Ajustes' sections walked down frame by frame: at each Down the right side comes whole in the key's first frame, its

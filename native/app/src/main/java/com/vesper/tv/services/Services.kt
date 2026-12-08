@@ -43,7 +43,7 @@ object Services {
         Service("plex", "Plex", listOf(538), listOf("com.plexapp.android")),
         Service("flixole", "FlixOlé", listOf(393), emptyList()),
         Service("wow", "WOW Presents Plus", listOf(546), emptyList()),
-        Service("runtime", "Runtime", listOf(1875), emptyList()),
+        Service("runtime", "Runtime", listOf(1875), listOf("com.ammo.runtime.tv")),
     )
 
     private val byKey = ALL.associateBy { it.key }

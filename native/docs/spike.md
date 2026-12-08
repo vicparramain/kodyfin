@@ -19,10 +19,11 @@ lives alongside Kodi and the companion during the transition.
 | The computer's way in | `dev/DevProvider.kt` | `content write` takes the config from adb's stdin, so the token is never in a command line or log. `content call` runs a bench or turns the HOME alias on or off. It answers the shell and root users only. |
 | HOME | `AndroidManifest.xml` | A HOME activity-alias that stays disabled until `tvspike.py home apply` asks the app to enable it. |
 | The remote's buttons | `keys/KeyService.kt` | A key-filtering accessibility service for YouTube, Netflix and the star, for when launcherx is off. Enabled only by `home keys`. |
+| Cast's keeper | `apps/CastKeeper.kt`, `CastRitual.kt`, `CastWatch.kt`, `SelfAdb.kt` | Cast's credentials back by itself after every reboot without Google TV: Vesper's own adb connection (dadb), allowed once on the TV, runs the ritual at every boot and when its watch sees the receiver restarted or failing ([launcher.md](launcher.md#cast-without-google-tv-vespers-keeper)). |
 
 The stack is Kotlin 2.5, AGP 9.5.3, compileSdk 37.2, minSdk 31, Compose BOM 2026.12.00, tv-material
 1.1.0 and Coil 3.6.3. The APK is armeabi-v7a only, since the Streamer's userland is 32-bit. These are
-the versions jellyfin-androidtv ships together.
+the versions jellyfin-androidtv ships together. Cast's keeper adds dadb 2.0.0 (pure JVM, Apache-2.0).
 
 ## Build
 
@@ -46,7 +47,9 @@ python -I native/tools/check_routes.py .env
 
 On 7 December 2026 all ten routes were present on API 12.4.0. None is deprecated and none is legacy.
 
-The Python CI never sees `native/`: there is no `test_*.py` in it.
+The Python CI never builds `native/`, and there is no `test_*.py` in it. It runs one test of its tools:
+`tests/test_tvspike_home.py`, the home steps of Cast's keeper (`selfadb`, `cast`, `apply`'s RescueParty check)
+against a fake adb.
 
 ## The TV session
 
@@ -575,10 +578,10 @@ still to be checked against the boards.
     the focused section's heading, note and panel come in the same frame, and no panel fades in on its own. What the
     device must read is read as Ajustes opens, in the background: Mis servicios' apps and its logos as pictures (from
     Coil's caches, TMDb's the first time, all at once; TMDb's list asked again once a month, its pictures read before
-    they show), Aplicaciones' banners (let go as Ajustes closes), Juegos' cores and its library. A section shows only
-    once its own is read, whole; the rest show at once. Drawn on the PC frame by frame (`ajustesPaso`: each Down shows
-    the next section whole in the key's first frame). A fade of the whole side at each move (160 ms) was drawn too: its
-    first frame showed nothing and each step blinked, so the side changes at once.
+    they show), Aplicaciones' banners (let go as Ajustes closes), Juegos' cores and its library, Salvapantallas'
+    scenes. A section shows only once its own is read, whole; the rest show at once. Drawn on the PC frame by frame
+    (`ajustesPaso`: each Down shows the next section whole in the key's first frame). A fade of the whole side at each
+    move (160 ms) was drawn too: its first frame showed nothing and each step blinked, so the side changes at once.
   - **Pantalla y aspecto.** The three modes are each drawn small in their own colours, with the eight
     accents under them. OK applies one at once to every screen, and the device keeps it
     (SharedPreferences `look`). The panel under them shows what the focused accent marks: a switch, a
@@ -864,6 +867,122 @@ still to be checked against the boards.
   - **Not like Kodyfin yet**: the lines show in the hero, not under each card; the switches show even
     without a key; what Kodyfin put aside leaves only the services' titles of the themed rows.
 
+## Inicio's rows from Kodyfin, its libraries and the hour (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The user, 8 December 2026: «Veo que ahora mismo en Inicio faltan muchas filas que sí estaban en Kodyfin; además no veo
+ajustes para activar y desactivar bibliotecas de Jellyfin». Then the order they approved the same day.
+
+- **What Inicio shows, in its own order** (the household's approved order; `InicioPrefs.ORDER`): the carousel, the apps,
+  Seguir viendo, Top 10, Elegidas para ti, Porque viste, the first themed row, **Ahora en directo**, **Recomendado para
+  ti**, Películas nuevas, Series con capítulos nuevos, **Seguir escuchando**, the second themed row, **Explorar por
+  género**, **De tus géneros, sin ver**, Próximamente, **Seguir jugando**, the third themed row, Termina la saga,
+  **Bibliotecas** and **a row per library**. Elegidas para ti and the themed rows keep their places; without a Gemini key
+  or before the first daily AI pass they are not there (they were never drawn empty).
+- **The household's order wins where they moved a row.** Mover in Ajustes › Inicio now remembers which rows it moved
+  (`InicioPrefs.pinned`, the preference `moved`): those keep their place, and every other row follows Inicio's own order,
+  so a new default reaches them. An order saved before this, with no such record, gives its moved rows by Inicio's order
+  of then: the fewest rows that, taken out, leave the rest in that order (`RowOrder.moved`, a longest common subsequence).
+- **Recomendado para ti** (Kodyfin's `discovery.recommended`, `daily/Discovery.kt`, tested in `DiscoveryTest`). Made once
+  a day by the daily work, never as Inicio loads. Its seeds: of the films and series finished in the last year (none rated
+  No me gusta), the 12 best by how recent (half after 120 days), how well rated and whether the household liked or saved
+  them; 6 of them a day, another set the next. TMDb's recommendations for each (`/3/movie/{id}/recommendations`,
+  `/3/tv/{id}/recommendations`, each seed's list kept a week in `discovery-recs.json`) make one list: a title scores its
+  seed's weight for each seed that recommends it, less the further down TMDb lists it. Of those the library has (the index's
+  TMDb ids; a request a hundred for how they are now): never one begun or rated, none rated under 5, none of Top 10's or a
+  saga's (Termina la saga offers them in order), none of a children's library unless nothing else is left, 26 kept. On
+  Inicio its titles are read as they are now, in the AI rows' request by ids, and it leaves out today's picks and what Top
+  10, Porque viste and the new films and series show; it needs 4. The household's services fill the places after the
+  library's, a third at most (`Outside.mix`): TMDb's recommendations the library lacks, the best first, checked against
+  where to watch them in Spain as Porque viste's are.
+- **De tus géneros, sin ver** (Kodyfin's `discovery.unwatched`). The library's films and series never played, rated 6 or
+  more (the AI rows' read, the best rated 2000), scored by the taste (`Taste.scored`: genre weights from the last year's
+  plays, the recent more, the dropped against; Me encanta 1.2, Me gusta 0.8, saved 0.4, No me gusta -1; the rating; how new;
+  a title TMDb also recommends for the seeds 0.6 more; the day's turn), at most 5 led by one genre, none of Recomendado's,
+  Top 10's or a saga's. The services' share: TMDb's discover of the household's three favourite genres on their services'
+  plans in Spain (`/3/discover/movie` and `/3/discover/tv` with `with_genres`, `vote_count.gte=200`), films and series by
+  turns, scored by the same taste.
+- **Explorar por género** (Kodyfin's `genre_tiles`). The daily index now keeps each title's genres (by Vesper's names, so
+  "Action & Adventure" is Acción), community rating and the day it came; the index of before them is read whole once (its
+  file `vesper-index 3`; the old one serves meanwhile). A tile for each genre with 12 titles or more, films and series
+  together, one per title, the household's genres first, then the largest, 20 at most; its backdrop a title rated 7 or
+  more (another first each day, no two tiles the same), its three newest titles' names, both from one or two requests by
+  ids in the daily pass. On Inicio each tile is counted again from the index, so a library switched off leaves at once.
+  The tile (the apps' 320x180, Vesper's board look): the picture, its shade, the genre and "845 películas · 132 series".
+  Its hero (Kodyfin's "A tile's hero"): the name in the display font, the count, «Lo último: A, B y C.» (as many as fit on
+  one line) and «OK para verlas todas, con orden y filtros». OK opens the genre's grid: films and series of every library on
+  (Todo, Películas and Series pills), the genre by every name the server gives it; its Género panel narrows to a second
+  genre. The grids' Género panels now merge a genre's names too.
+- **Bibliotecas and a row per library** (Kodyfin's mockup 27). A tile per library of films or series in the server's
+  order, its name without the numeric prefix; Estrenos cine gets neither tile nor row, and the server's first library of
+  films (Novedades Películas) keeps its tile but no row, as Películas nuevas shows its newest. Each library's tile and row
+  come from one request (`/Items` with `parentId`, the 24 newest with `enableTotalRecordCount`): its newest backdrop, its
+  count (Jellyfin's count of the library's films or series: a title is once in a library) and its 20 newest, one card per
+  title (a series by its newest episode). OK on a tile opens the library's grid, named as its tile, with its own order kept.
+- **Ahora en directo** (`ui/Inicio.kt`, Directo's own cards and caption). The household's favourite channels (Directo's
+  heart) as Directo lists them, each card with what is on, the live chip and the channel's mark, «Ahora: …» and how long
+  is left under it, the programme's bar; its hero as Directo's (the chip and channel, the programme, its times and plot,
+  the bar). OK puts the channel on, or opens a broadcaster's app. After the favourites come Vesper's own channels made of
+  the library (Tu biblioteca, `live/LibraryKeeper.kt`) not marked, each with its days in the guide (`liveRowChannels`).
+  It reads what En directo keeps (`LiveKeeper`, the library's channels with it), nothing new: with no favourites and no
+  library channel made yet the row is not there.
+- **Seguir escuchando and Seguir jugando** (`ui/InicioShelves.kt`). Their places, switches and order are built; their items
+  come from a provider (`InicioShelf`: the recent items with a picture, a title and a line, and what OK does, and whether
+  something plays now), which YouTube Music's and Juegos' work register (`InicioShelves.listening`, `.games`). Until then
+  the rows are empty and folded away; Seguir jugando shows only with games. Juegos, now in main, has what its provider
+  reads: `RecentGames.recent` (each game's name, console, card and the picture of where it was left) and
+  `continueGame`, whose `Launch` MainActivity's game layer opens (`gaming`), the hook the provider's OK needs.
+- **Rows Inicio fills itself.** Ahora en directo, Seguir escuchando and jugando and each library's tile and row hold their
+  places empty, taking no room, and fill one at a time as the focus comes within two rows of them, or once nobody has
+  pressed a key for 2.5 s (after Inicio's first 4 s); only below the focus, so nothing above it grows. Nothing new is asked
+  as Inicio loads, but the server's libraries the very first time (one `/UserViews`, kept on the device after, and asked
+  again once a day by the daily pass and as Ajustes › Inicio opens).
+- **Bibliotecas de Jellyfin** (Ajustes › Inicio). Every library of films and series of the server, each with a switch, all
+  on by default, kept on the device (`jellyfin/Libraries.kt`, `LibraryPrefs`). A library switched off is nowhere in
+  Vesper: its titles are read by id once as it goes off (and again once a day, a title added since leaving too), and every
+  listing leaves them out (`Server`'s `shown`: Inicio's rows, the carousel, the rail's grids, Buscar, Mi lista, a page's
+  Más como esta and saga, someone's titles, the end panel, the AI rows' and Buscar con IA's candidates, the daily rows).
+  An episode goes by its series; a film in two libraries keeps its copy in a library on (a daily list takes that copy,
+  `Hidden.visible`). Its tile and row go, and it comes back when switched on. Mi lista keeps the dates of a favourite
+  hidden so, for when it comes back. A library added to the server since the daily pass shows its new titles until the next.
+  Tu biblioteca's channels (`live/LibraryKeeper.kt`) leave a library switched off out of the pool they make once a day:
+  as a day of theirs once made stays as it is (today's and tomorrow's), its titles leave them within two days.
+- **Inicio según la hora** (Ajustes › Inicio, on by default; `ui/HourOrder.kt`, tested in `HourOrderTest`). The same rows,
+  never one hidden, reordered by the time and the week: from 19:00 Elegidas para ti, Recomendado and Top 10 rise after
+  Seguir viendo; on Saturday and Sunday from 7 to 14 the rows of the anime and children's libraries; from midnight to 6
+  Seguir viendo and the new episodes; while music plays (Seguir escuchando's provider says so) that row comes first. The
+  rows rise to the first places not held by a row moved by hand, which stays where the household put it. The moment is
+  read again only while the focus is at the top (the carousel, the apps), never while it is in the rows.
+- **The daily work** now reads the household's taste once for the discovery rows and the AI's (`DailyKeeper.readTaste`),
+  makes the discovery rows (`discovery-rows.json`) after Top 10, Termina la saga and Próximamente and before the services'
+  titles, and the AI rows leave Recomendado's and De tus géneros' titles to them (Kodyfin's order). Its parts fail apart.
+- **Checked**: the routes (`check_routes.py`: `/Items` with `parentId`, `genres` and `enableTotalRecordCount`, `/UserViews`,
+  TMDb's discover by genres) against the server's document (API 12.4.0) and TMDb's, live where TMDb's leaves fields out.
+  Tests: `DiscoveryTest`, `LibrariesTest`, `HourOrderTest`, `RowOrderTest` (434 in all). Drawn on the PC with invented
+  titles in Oscuro and Claro (`inicio`, `inicio-tarde`, `ajustes-inicio`): the focus walks every row in the approved order,
+  Ahora en directo filling as it nears, Seguir escuchando and jugando passed over while empty; a genre's and a library's
+  tile with their heroes; the evening's order; the switches. Elegidas para ti and a themed row show there because the shots
+  hand Inicio the day's AI rows; on the TV they show once the daily AI pass has run with a Gemini key.
+- **Not like Kodyfin yet**: Ahora en directo is new (Kodyfin had no live TV in its last weeks); a genre tile counts films and
+  series (Kodyfin's films alone); the library tiles count by Jellyfin's count of the library (Kodyfin's index counted one
+  per title); the libraries switched off leave everything (Kodyfin's left only Inicio's tiles and rows, the grids having
+  their own choices).
+
+**To see on the TV, in order** (once the daily pass has run: its log says "daily: discovery, … genre tiles"):
+
+1. The daily pass's first run after the update: the index read whole once (its log, "read whole"), then the discovery
+   line with Recomendado's, De tus géneros' and the tiles' counts.
+2. Inicio in its approved order: Ahora en directo after the first themed row (the channels marked in Directo, then Tu
+   biblioteca's), the new rows in their places, Bibliotecas and the libraries' rows at the bottom filling as the focus
+   nears them (no stall).
+3. A genre tile's hero and OK: its grid of films and series, Películas and Series pills, Género narrowing it.
+4. A library tile: its count and backdrop, OK on its grid named as the tile; Estrenos cine with no tile, Novedades
+   Películas with a tile but no row.
+5. Ajustes › Inicio: switch a library off (a small one), then Inicio, Películas' grid and Buscar without its titles; on
+   again, back. The rows' switches for the new rows; Mover still holding a row where it is put.
+6. Inicio según la hora: in the evening Elegidas para ti, Recomendado and Top 10 after Seguir viendo; nothing moving while
+   the focus is in the rows.
+7. The fluidity walk with the new rows (`tvspike.py fluidity`), as the rows grow longer and tiles are new nodes.
+
 ## The player's controls (phase 1, 8 December 2026: built, not yet seen on the TV)
 
 What the app plays now has its controls (`player/Osd.kt`, the boards Reproductor, ReproductorPausa and
@@ -1077,7 +1196,8 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   so it takes Reproducción's rows of glass; `ui/AjustesInicio.kt`). After Reproducción, as on the board's
   list. *Filas:* every row in the household's order, a switch for Top 10 de la semana, Elegidas para ti,
   Porque viste «…», Filas temáticas, Películas nuevas, Series con capítulos nuevos, Próximamente and
-  Termina la saga; Seguir viendo says
+  Termina la saga (since 8 December 2026 every row of Inicio's own order, and Inicio según la hora and
+  Bibliotecas de Jellyfin: see Inicio's rows from Kodyfin); Seguir viendo says
   Siempre. A row switched off asks for nothing (no request to Jellyfin, nor its daily list read), and
   Próximamente's notice goes with its row. *Mover* (Vesper's own, the user's wish of 8 December 2026:
   Kodyfin had no order), a round button at each row's right (Right from the row): OK lifts the row, ringed
@@ -1267,41 +1387,144 @@ mark rests on an exact match.
   redistributes them (the tests use invented answers).
 - Tested in `FillerTest` (Kodyfin's cases, invented series and dates).
 
-## Salvapantallas (phase 1, 8 December 2026: built, not yet seen on the TV)
+## Salvapantallas (phase 1, and its scenes of 8 December 2026: built, not yet seen on the TV)
 
-The board Salvapantallas with Kodyfin's screensaver's behaviour (`dream/`, tested in `DreamTest`):
+The household liked phase 1's screensaver but found it monotonous, and asked for more scenes "no como reemplazo sino
+como ampliación" (8 December 2026). `dream/` now alternates ten scenes, Ajustes › Salvapantallas chooses which:
 
-- **Android's own screensaver.** `VesperDream` is a `DreamService` drawing `DreamScreen` (Compose in the
-  dream's window, with a lifecycle of its own). Android starts it after the TV's idle time, never while a
-  video plays (the player keeps the screen on, paused too), and ends it on the first key, which goes
-  nowhere else (not interactive). The TV's energy settings put it to sleep later, as they do with Google
-  TV's ambient mode: Kodyfin's "give way after an hour" is Android's own here. It shows only once the TV's
-  settings pick it (`settings put secure screensaver_components com.vesper.tv/.dream.VesperDream`, Google
-  TV having no picker for it): a change to the TV's settings, which waits for the household's OK.
-- **What it shows.** The titles of Seguir viendo, Mi lista, the Top 10 and the new films and series (the
-  two alternately), one from each in turn, each title once (a series once, whatever episode) with the
-  line of the first source that has it: "SEGUIR VIENDO · T2 E5 · QUEDAN 17 MIN" (the next episode without
-  the time), "EN TU LISTA" (with " · NUEVA TEMPORADA" or " · NUEVO EPISODIO" while Vesper knows the series
-  has one), "N.º 2 DE LA SEMANA", "NUEVA ESTA SEMANA" or "NUEVOS EPISODIOS ESTA SEMANA" (Inicio's requests
-  now ask when each came), else the row's name. Titles without a backdrop stay out; each start begins at
-  another title. Over the backdrop, the board's scrims and a soft shade from the top right corner behind
-  the clock (Kodyfin's, so a bright sky reads as shade); bottom left the line, the logo (480x96, or the
-  name at 84, 60 or 44 px when there is none or it is too dark for the scrim, Kodyfin's luma rule), the
-  facts ("2022 · Drama · Misterio · 3 temporadas") and two lines of plot; top right the time in Inter
-  Light at 150 px and "lunes, 7 de diciembre · 13°" (the temperature only while a recent forecast is
-  kept); bottom right the mark, Vesper with its evening star.
-- **Few requests.** Inicio keeps its rows for it as it lists them, and Mi lista its titles (Jellyfin's
-  alone) as its page lists them, trimmed to what a slide needs (`DreamStore`, the app's own files); with
-  no copy of a day, the screensaver asks Mi lista itself, once, 5 s at most. Otherwise only pictures:
-  each backdrop starts loading 17 s before it shows, kept out of Coil's memory cache, two at most held.
-- **Only fades move** (Kodyfin's motion, the user's choice of 29 November 2026: no drift). The window
-  fades in over a second and the first backdrop after it; each stays still 20 s and crossfades into the
-  next in 1.5 s, the new one over the old; the text fades out in 0.6 s as a crossfade starts and the next
-  title's in, in the same place, as it ends (two places take turns, so a logo loads unseen). The burn-in
-  guard: every two minutes, under a crossfade, the time, the date and the mark take the next of nine spots
-  2 px apart as two copies trade places (the new one fades in whole over the old, then the old out, 0.75 s
-  each), so the glyphs never dim.
-- **Nothing kept**, the clock alone stays. Logs count titles and sources, never names.
+- **Android's own screensaver.** `VesperDream` is a `DreamService` drawing `DreamScreen` (Compose in the dream's
+  window, with a lifecycle of its own). Android starts it after the TV's idle time, never while a video plays (the
+  player keeps the screen on, paused too), and ends it on the first key, which goes nowhere else (not interactive). The
+  TV's energy settings put it to sleep later, as they do with Google TV's ambient mode: Kodyfin's "give way after an
+  hour" is Android's own here, and nothing in the screensaver keeps the screen on or holds a wake lock (its video draws
+  on a plain SurfaceView). It shows only once the TV's settings pick it (`settings put secure screensaver_components
+  com.vesper.tv/.dream.VesperDream`, Google TV having no picker for it): a change to the TV's settings, which waits
+  for the household's OK. Ajustes' Ver ahora shows it inside Vesper meanwhile.
+- **Turns** (`Scenes.kt`, tested in `DreamScenesTest`). Sonando ahora first while Vesper's music plays (and every other
+  turn while it does), else Cielo Vesper, the household's favourite; then the cycle Cielo, Tu biblioteca, Chimenea,
+  Mosaico, Vistas aéreas, Cuadros, Reloj y agenda, Naturaleza, Tus fotos, which takes generated and video scenes by
+  turns: a video scene never follows another while another scene can (that one comes out of turn and every scene keeps
+  its turn), so the one video decoder rests. Each scene stays for the pace Ajustes chose (5 minutes until changed) or
+  until it has nothing more (the music stopped), and the next comes in once its first picture is ready (8 s at most),
+  crossfading in 600 ms (opacity alone, as Inicio's carousel): a video scene lies under the others, so the scene before
+  it fades out over its video. A scene switched off, or without what it shows (a clip not downloaded, no photos, no
+  music), is passed over; with nothing that can show, Cielo Vesper. The first turn reads no file when Sonando ahora
+  or Cielo Vesper opens it, so the screensaver shows at once; the other scenes' readiness (Tu biblioteca may ask Mi
+  lista, 5 s at most) is looked at while it shows.
+- **The night version.** From the hour Ajustes chose (23:00 until changed; never, 22:00, 00:00 or 01:00) until 7:00, a
+  black veil leaves 45 % of the light over every scene, faded in over 3 s, and no sound plays.
+- **Tu biblioteca** (phase 1's, `LibraryScene.kt`): the titles of Seguir viendo, Mi lista, the Top 10 and the new
+  films and series, one from each in turn, each title once with the line of the first source that has it ("SEGUIR
+  VIENDO · T2 E5 · QUEDAN 17 MIN", "EN TU LISTA · NUEVA TEMPORADA", "N.º 2 DE LA SEMANA", "NUEVA ESTA SEMANA"...), over
+  its backdrop with the board's scrims, the logo (or the name), the facts and two lines of plot; the time in Inter
+  Light at 150 px top right, the mark bottom right. Inicio keeps its rows for it as it lists them and Mi lista its
+  titles (`DreamStore`); with no copy of a day the screensaver asks Mi lista itself, once, 5 s at most. Each backdrop
+  stays still 20 s and crossfades into the next in 1.5 s (loading 17 s before, two held at most); each turn goes on
+  from the title after the last one shown. Logs count titles and sources, never names.
+- **Cielo Vesper** (`Sky.kt`, `SkyScene.kt`, tested in `SkyTest`): a sky of Vesper's own that follows the real day at
+  the weather's place (the network's, else the time zone's capital, else Spain's middle), worked out on the device and
+  never logged or sent: the sun and the Moon by the Astronomical Almanac's low-precision formulas (Madrid's sunrise and
+  sunset on both solstices to the minute; the Moon's phase against December 2026's), drawn on a view facing south
+  (azimuth 45 to 315 degrees across, the horizon at 720 px, 9.1 px a degree). The gradient follows the sun's height
+  through ten keys a half of the day, the morning's tints before noon and the evening's after, blended in OKLab: night
+  in Noche, the brand's own gradient (Noche, Índigo, Malva, Horizonte) with the sun 3 degrees under, the day's blues
+  over 14 degrees. Everything is baked once into pictures and only moved and faded: the gradient at a quarter of the
+  screen's pixels, dithered, drawn again every 20 s and crossfading into the last over those 20 s (continuous); the
+  glow over the horizon where the sun is, the sun setting behind the far hills, the Moon in its phase and faint by day,
+  170 stars twinkling by opacity on their own beats, the evening star after sunset and the morning star before dawn (in
+  the brand's star colours), a shooting star every 40 to 120 s on a dark night, a flock of birds about dawn, clouds by
+  the weather heard (2 clear, 4 partly cloudy, 6 or 7 overcast) drifting at 3 to 7 px a second and tinted by the hour,
+  and two lines of hills, dark enough under the clock at every hour. Slow moves draw at 20 frames a second, a shooting
+  star or birds at every frame. The clock is the brand's face, Instrument Serif at 168 px, bottom left, with the date
+  and the temperature; the mark bottom right; the clock and the mark take the burn-in guard's nine spots.
+- **Chimenea, Vistas aéreas, Naturaleza tranquila** (`VideoScenes.kt`, `ExoDreamVideo.kt`, `Clips.kt`,
+  `DreamKeeper.kt`, tested in `ClipsTest`). Clips listed in `assets/dream/clips.json` (16 clips and 5 sounds, 1.1 GB in
+  all; each with its source page, licence, address, size and picture), never the files: NASA's ISS footage (the
+  Scientific Visualization Studio's 4K Earth views, public domain), Pexels' clips (the Pexels License: free to use, no
+  credit asked, checked on each clip's page and the licence page on 8 December 2026), Freesound's CC0 sounds and a public
+  domain one of Wikimedia Commons. `native/tools/dream_clips.py` checks every address and size again (all 21 answered
+  on 8 December 2026). Chimenea plays a 4K fire for its whole turn, Naturaleza one of rain on a window, waves, a forest
+  and an aquarium a turn, Vistas aéreas one place after another (20 s to a minute each) with its caption ("La Tierra
+  desde la Estación Espacial Internacional", "Ronda · el Puente Nuevo"...). One ExoPlayer under every scene, its audio
+  tracks off, on a SurfaceView zoomed to fill the screen (AspectRatioFrameLayout's ZOOM) so a 4K clip reaches the TV at
+  4K; a change of clip, and a looping clip's seam, are covered by a still of the frame on show (PixelCopy, 1920 wide)
+  fading into the new first frame in 600 ms. A clip that fails to play is kept apart and never offered or downloaded
+  again. The sound (Ajustes, off until chosen: the fire's crackle, the rain, the waves, the birds, the aquarium) is a
+  second player, audio alone, faded in and out; never at night, nor over Vesper's music.
+- **Downloads** (`DreamKeeper`): one at a time, on Wi-Fi or a cable that is not metered, only while nobody pressed a
+  key for 10 s and nothing plays (`Quiet`), a pause before each; a download stops the moment a key is pressed or
+  something plays and goes on later from its .part (a Range request). Each scene's first clip comes before any
+  scene's second, a video's sound right after it. Under the room Ajustes allows (2 GB until changed; 1 or 4), keeping
+  1.5 GB of the device free; a smaller room lets the last ones go. A clip the device cannot decode
+  (`MediaCodecList.findDecoderForFormat` with its size and frame rate) is never asked for. MainActivity runs it while
+  Vesper is started, and the screensaver while it shows (the household away). The log counts files and megabytes.
+- **Tus fotos** (`Photos.kt`, `PhotoStore.kt`, `Places.kt`, `PhotoScene.kt`, tested in `PhotosTest`): the folder
+  Almacenamiento interno › Fotos, made by Vesper, and the photos Send Files to TV drops in Download, moved into Fotos
+  once each has held still 10 s (Kodyfin's games intake: a photo still arriving waits; a name Fotos has with the same
+  size stays where it is, with another size it comes as "name (2)"); only photos are ever touched. Vesper reads them with
+  Android's All files access (`MANAGE_EXTERNAL_STORAGE`), granted once by the TV session as Juegos' is. Full screen, 12 s
+  each with a slow Ken Burns move (scale 1 to 1.08 or back, and a drift), crossfading in 1.5 s; a photo taken upright
+  shows whole over a soft copy of itself (decoded 48 px wide and stretched: no blur worked out). Under it, from its
+  EXIF, "Valencia · agosto de 2024", the place found on the device (`assets/dream/places.tsv.gz`, built by
+  `native/tools/dream_places.py` from GeoNames' cities1000: every town of Spain, Portugal and Andorra, Europe's of
+  15,000 people and the world's of 100,000, 19,129 places, 206 KB; each place answering for a distance that grows with
+  its size, else its region in Spain or its country abroad within 60 km, else the date alone), and "Hace un año" (or
+  "Hace 3 años") on its day, when those photos come first. The mark bottom right, as the board places it. Never
+  uploaded or sent: the coordinates stay on the TV. Its switch shows once Fotos has photos.
+- **Mosaico** (`MosaicScene.kt`): the library's posters (Inicio's rows of posters and Mi lista's, kept by
+  `DreamStore`, mostly in Coil's disk cache already) as a wall of 8 x 3, a tile changing every 4 s with a 1.2 s
+  crossfade, never one changed in the last six changes nor a poster already on the wall; every other turn, with 12
+  photos or more, the household's photos as a wall of 4 x 3. It needs 24 posters, or the photos.
+- **Cuadros de museos** (`Art.kt`, `ArtScene.kt`, tested in `ArtTest`): public-domain paintings from the Art Institute of
+  Chicago (its search API, IIIF pictures at 1686 wide; 515 paintings of landscapes, seascapes, gardens and the like) and
+  the Met (its v1.1 search, the old one retired in October 2026; the full picture up to 9 MB), both CC0 and without a key;
+  a work shows only when a calm subject names it and no word of its subjects, tags or title is disturbing (war, death,
+  violence, religion's sufferings, monsters, nudes, hunting, storms...). Once a day, while fewer than 36 are kept, up to
+  six of the Art Institute's and three of the Met's (the oldest go past 48). Each painting whole on a dark wall for 40 s
+  with a 2 % approach, its title, artist and year, and its museum under it.
+- **Reloj y agenda** (`AgendaScene.kt`, tested in `AgendaTest`): the time in Inter at 210 px with the date and the
+  weather, on Vesper's night colours, beside the day: the household's reminders due today first (Avísame cuando
+  empiece, merged into main the same evening: a programme they marked, still to end today, and an episode due
+  today, each then left out of the parts below), Próximamente's series arriving today (kept from Inicio's row) and in
+  the next week, and what the favourite channels of En directo put on at 22:00 (past it, what is on, until 1:00).
+  No request of its own.
+- **Sonando ahora** (`NowPlaying.kt`): while music plays in Vesper, its cover large, the song, who sings it and the
+  lyrics' current line in Instrument Serif, over a wash of the cover's colours (the cover stretched and veiled). It reads
+  Vesper's own media session as any controller does (Media3's MediaController), connecting only to a session service of
+  Vesper's already running, so it works once YouTube Music's MediaSessionService lands; the lyrics' line is the session's
+  current cues (a song's synced lyrics as its text track). Skipped when nothing plays; it gives way after 20 s of pause.
+- **Ajustes › Salvapantallas** (`ui/AjustesSalvapantallas.kt`, a section between Pantalla y aspecto and Ajustes de
+  Android): each scene's switch with what the device has of it ("3 de 3 vídeos", "12 fotos", "Falta el acceso a los
+  archivos", "Cuando suena música"), Cambiar de escena (2, 5, 10, 30 minutes), the sound, Más oscuro de noche, Espacio
+  para vídeos (1, 2, 4 GB), Apagar la tele (by its energy settings) and Ver ahora. Acerca de credits NASA, Pexels,
+  Freesound, Wikimedia Commons, the two museums and GeoNames (CC BY 4.0, the one licence here that asks for credit).
+- **Shots**: `python native/tools/shots.py cielo-atardecer cielo-noche cielo-mediodia cielo-amanecer
+  salvapantallas-biblioteca salvapantallas-chimenea salvapantallas-aereas salvapantallas-naturaleza salvapantallas-fotos
+  salvapantallas-mosaico salvapantallas-cuadros salvapantallas-agenda salvapantallas-sonando ajustes-salvapantallas
+  salvapantallas` (the video scenes over a painted frame where the clip plays; `salvapantallas` the whole screensaver
+  as Android hosts it, opening on Cielo Vesper). The mark is the brand's Wordmark, the sky's brand colours
+  `Look.Brand`'s (a test holds the palette to them).
+
+### TV checks, in order (each with the household's OK: the TV is shared)
+
+1. Install the release APK. Ajustes › Salvapantallas: the section, its rows' notes, Ver ahora (each scene comes in
+   turn; a key closes it, and goes nowhere else).
+2. Grant All files access (`adb shell appops set --uid com.vesper.tv MANAGE_EXTERNAL_STORAGE allow`, as Juegos'), then
+   send a photo with Send Files to TV: within a pass it leaves Download for Almacenamiento interno › Fotos ("dream: 1
+   photos came into Fotos"), and Tus fotos' switch shows; its caption's place and month, a portrait photo's backdrop.
+3. Leave Vesper in front and idle on Wi-Fi: "dream: a clip came" lines, a key stopping a download and the next quiet
+   moment going on from the .part; Ajustes' counts. "dream: N clips this device cannot decode" says which 4K frame rates
+   the Streamer refuses (the North Sea's 4K60 H.264 is the likeliest).
+4. The video scenes in Ver ahora: the decoder (`c2.mtk.avc.decoder`) at 4K, dropped frames, the still between two
+   clips (no black flash, no jump), the fire's seam, the caption's fade; the sound on and off, none at night.
+5. Cielo Vesper around sunset: the colours against the real sky, the sun setting behind the hills at the real time,
+   the evening star after it, stars and the Moon later; its frame cost (`tvspike.py fluidity` while it shows).
+6. Mosaico after Inicio has listed its rows; Cuadros after a day's pass ("dream: N paintings came"); Reloj y agenda
+   with a series due today and a favourite channel's guide.
+7. Sonando ahora, once YouTube Music is in Vesper: play a song and let the screensaver start: the scene first, the
+   cover, the lyrics' line if the session gives cues; no ambient sound over it.
+8. The real screensaver (`settings put secure screensaver_components com.vesper.tv/.dream.VesperDream`): it starts
+   after the TV's idle time, downloads go on while it shows, and the TV still sleeps by its energy settings.
 
 ## Ponme al día (phase 1, 8 December 2026: built, not yet seen on the TV)
 
@@ -1872,6 +2095,44 @@ rediseño es la marca, los iconos y demás»).
   - The icon in Ajustes de Android › Apps.
   - The splash at a cold start (`am force-stop`, then Vesper from the apps) and at boot as HOME: the V on Noche, then
     Inicio fading in with its rows, no black or grey frame between them, and no splash left behind a bench's run.
+## Cast's keeper (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The user: «Chromecast, esto es muy importante, no puedo perderlo, lo uso especialmente para conectarme a YouTube.»
+Without setupwraith, Cast's receiver loses its device credentials at every reboot and every restart of its
+process, and until now only the computer's `home cast` put them back. Google TV stays off only if Vesper does it
+alone. The design, its safety rules and costs, the first night's steps and the way back are in
+[launcher.md](launcher.md#cast-without-google-tv-vespers-keeper). In short:
+
+- **Its own adb** (`apps/SelfAdb.kt`): Vesper connects to the TV's adbd at 127.0.0.1:5555 with dadb 2.0.0 and a key
+  pair of its own, made once in `noBackupFilesDir`, never logged or exported. The TV asks once for the key
+  (`tvspike.py home selfadb --yes`, or Arreglar ahora). The background's runs connect only after a connection of the
+  household's got through, so the TV never asks out of the blue but once after a week away (Android forgets a key
+  unused for 7 days).
+- **The ritual** (`apps/CastRitual.kt`, tested in `CastRitualTest` over a fake TV): launcherx on, setupwraith on
+  once launcherx surely is, the signer waited for at most 45 s, setupwraith off, launcherx off once setupwraith
+  surely is (Vesper back in front first if Home was pressed), `set-home-activity`. Never setupwraith on while
+  launcherx is off: a step not confirmed leaves Google TV the home. RescueParty's count (1 is a normal boot) or a
+  system crash rising meanwhile puts both back at once. Each change is written before it is made, so a ritual cut
+  short is put back at the next chance.
+- **When** (`apps/CastKeeper.kt`, `CastWatch.kt` tested in `CastWatchTest`): a minute after every boot
+  (BOOT_COMPLETED, or Vesper's first start after one); a look every four minutes while Vesper is in front and
+  nobody presses a key, never while Vesper plays (another app in front stops the watch); Arreglar ahora; the
+  computer's `home cast --yes`. A look reads the receiver's process and its lines since the last look; the ritual runs
+  on a failure, a retry or a new process. Automatic rituals keep 5 minutes apart, back off after failures, and stop
+  after three in a boot.
+- **Ajustes › Ajustes de Android › Chromecast**, first while Vesper is the home: Listo, Arreglándose…, Necesita tu
+  permiso en la tele, No se puede: …, with Arreglar ahora beside it and a line that says what to do.
+- **The computer**: `home selfadb` reads the keeper's state, counts and last run; `--yes` makes the first
+  connection, its undo (forget Vesper's key) journaled first, and `home restore --yes` runs it with the rest.
+  `home cast --yes` asks Vesper's keeper once it has adb. `home apply` checks RescueParty from its first reading:
+  the TV reads 1 on a normal day, which the old check (0 only) would have refused.
+- **The log**: `cast: boot: fixed in 9 s (1 retries seen)`, `cast: adb asking on the TV`, `cast: watch: receiver
+  restarted, the ritual`: states and counts, never a key or an address.
+
+**To see on the TV**: [launcher.md's steps](launcher.md#on-the-tv-the-first-time), in order: the key allowed, `apply`, a
+cast; a reboot and the boot's run (`home selfadb` reads «Último: fixed (boot)»), a cast; a receiver restart and the
+watch's run; a second reboot. Also: the TV's question on screen and Ajustes' «Necesita tu permiso en la tele» meanwhile,
+a refusal read as one, and how many seconds the signer takes after a boot.
 
 ## Limits worth knowing
 

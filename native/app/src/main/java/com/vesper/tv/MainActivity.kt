@@ -77,6 +77,9 @@ import com.vesper.tv.ui.reminderEpisode
 import com.vesper.tv.ui.DirectoScreen
 import com.vesper.tv.games.GamesKeeper
 import com.vesper.tv.games.Launch
+import com.vesper.tv.ui.InicioShelf
+import com.vesper.tv.ui.InicioShelves
+import com.vesper.tv.ui.ShelfItem
 import com.vesper.tv.ui.GameKeys
 import com.vesper.tv.ui.JuegosScreen
 import com.vesper.tv.ui.JugarScreen
@@ -165,10 +168,31 @@ class MainActivity : ComponentActivity(), BenchHost {
                 launch { LiveKeeper.run(applicationContext) }
                 // Juegos' folder, its games' names and pictures, by the same rules
                 launch { GamesKeeper.run(applicationContext) }
+                // Cast's credentials while Vesper is the home without Google TV: the boot's run, then a look every few minutes
+                launch { com.vesper.tv.apps.CastKeeper.watch(applicationContext) }
+                // The screensaver's clips, paintings and photos, by the same rules
+                launch { com.vesper.tv.dream.DreamKeeper.run(applicationContext) }
             }
         }
         // The background work waits while something plays
         lifecycleScope.launch { snapshotFlow { playing != null || gaming != null }.collect { Quiet.playing = it } }
+        // Inicio's Seguir jugando: Juegos' games left last, OK going on where each was left (InicioShelves)
+        InicioShelves.games = object : InicioShelf {
+            override suspend fun recent(context: android.content.Context): List<ShelfItem> =
+                com.vesper.tv.games.RecentGames.recent(context).map { game ->
+                    ShelfItem(key = game.id, title = game.name, subtitle = game.console, art = game.saved ?: game.cover,
+                        backdrop = game.cover ?: game.saved)
+                }
+
+            override fun open(context: android.content.Context, item: ShelfItem) {
+                lifecycleScope.launch {
+                    val launch = runCatching { com.vesper.tv.games.RecentGames.continueGame(this@MainActivity, item.key) }
+                        .onFailure { Out.w("games: Seguir jugando could not start (${it.javaClass.simpleName})") }
+                        .getOrNull() ?: return@launch
+                    gaming = launch
+                }
+            }
+        }
         // Another copy of a film marked watched once its play ended (jellyfin/Copies.kt): the pages read again
         lifecycleScope.launch {
             val changed = VesperApp.of(this@MainActivity).changed
@@ -199,7 +223,10 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     Box(Modifier.fillMaxSize().coverable(inicioCovered)) {
                                         CompositionLocalProvider(LocalCovered provides inicioCovered) {
                                             InicioScreen(focusStart, refresh, onPlay = ::play, onOpen = ::open,
-                                                onPlace = ::goTo, onReady = { Out.ready("inicio") })
+                                                onPlace = ::goTo, onReady = { Out.ready("inicio") },
+                                                // A tile's grid (a library's, a genre's) over Inicio; a channel of Ahora en directo
+                                                onGrid = { shelf -> pages = pages + Layer.Grid(shelf) },
+                                                onWatch = ::watchLive)
                                         }
                                     }
                                     pages.forEachIndexed { index, page ->

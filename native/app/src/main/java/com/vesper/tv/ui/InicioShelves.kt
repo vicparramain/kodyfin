@@ -1,0 +1,57 @@
+package com.vesper.tv.ui
+
+import android.content.Context
+import com.vesper.tv.jellyfin.InicioRows
+import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.ShelfMark
+import com.vesper.tv.jellyfin.Title
+import java.util.UUID
+
+/**
+ * An item another part of Vesper offers a row of Inicio (Seguir escuchando: YouTube Music; Seguir jugando: Juegos): its
+ * own [key], what its card shows (its [title], a line under it, its picture as an address Coil loads, 16:9, and how far
+ * it went, 0 to 1) and the picture its hero shows ([backdrop], its card's when none).
+ */
+data class ShelfItem(val key: String, val title: String, val subtitle: String? = null, val art: String? = null,
+                     val backdrop: String? = null, val progress: Float? = null)
+
+/**
+ * What a part of Vesper gives Inicio's row of its own: its recent items, the newest first, and what OK does. Inicio asks
+ * for them as it fills the row, near the focus or while nobody presses a key, never as it loads; none folds the row away.
+ */
+interface InicioShelf {
+    /** The recent items, newest first (asked off the main thread). */
+    suspend fun recent(context: Context): List<ShelfItem>
+
+    /** OK on [item] (on the main thread). */
+    fun open(context: Context, item: ShelfItem)
+
+    /** Something of it plays now (music): Inicio según la hora raises its row. */
+    fun active(): Boolean = false
+}
+
+/**
+ * The providers of Inicio's rows of other parts of Vesper, set as the app starts by the parts that have them (the lead
+ * wires YouTube Music's and Juegos' in): until then, Seguir escuchando and Seguir jugando hold their places, empty and
+ * folded away.
+ */
+object InicioShelves {
+    @Volatile
+    var listening: InicioShelf? = null
+
+    @Volatile
+    var games: InicioShelf? = null
+
+    /** The provider of a row by its key. */
+    fun of(row: String): InicioShelf? = when (row) {
+        InicioRows.LISTENING -> listening
+        InicioRows.GAMES -> games
+        else -> null
+    }
+
+    /** An item as a card of its row: the hero tells its title and line, OK goes back to its provider. */
+    fun title(row: String, item: ShelfItem): Title = Title(
+        id = UUID.nameUUIDFromBytes("$row:${item.key}".toByteArray()), kind = Kind.OTHER, name = item.title,
+        art = item.art, backdrop = item.backdrop ?: item.art, progress = item.progress,
+        special = ShelfMark(row, item.key, item.subtitle))
+}

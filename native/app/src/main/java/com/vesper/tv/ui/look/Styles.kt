@@ -128,6 +128,8 @@ class Styles(look: Look) {
     /** A chip on a small poster (Persona's Próximamente, 12 px). */
     val chipSmall = inter(12, 650, Look.Dark.text, tracking = 0.06f)
     val cardTitle = inter(26, 720, Look.Dark.text, line = 30, tracking = -0.01f)
+    /** How many titles a tile holds, under its name (Bibliotecas, Explorar por género). */
+    val tileNote = inter(19, 560, Look.Dark.body, line = 24, tabular = true)
 }
 
 /**
