@@ -97,6 +97,10 @@ dependencies {
     implementation("io.github.peerless2012:ass-media:0.5.1")
     // ass-media's own types (AssRender, AssTrack) at compile time, not only at run time
     implementation("io.github.peerless2012:ass-kt:0.5.1")
+    // Vesper's own adb connection to the TV it runs on (apps/SelfAdb.kt): Cast's credentials back after a reboot
+    // without Google TV (docs/launcher.md). mobile.dev's dadb 2.0.0 (June 2026), Apache-2.0, pure JVM: okio and the
+    // Kotlin stdlib, no adb binary, no adb server; it logs nothing unless DADB_LOGGING=true is in the environment
+    implementation("dev.mobile:dadb:2.0.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814")
