@@ -235,6 +235,13 @@
     <string name="search_people">People</string>
     <string name="search_none">Nothing for “%1$s” in Vesper</string>
     <string name="search_letters">abc</string>
+    <string name="search_ai_title">For what you ask</string>
+    <string name="search_ai_more">More ideas</string>
+    <string name="search_ai_more_note">Another twelve, none repeated</string>
+    <string name="search_ai_more_few">A few more, none repeated</string>
+    <string name="search_ai_more_asking">Looking for more…</string>
+    <string name="search_ai_more_reason">Asks the same again without what you see</string>
+    <string name="search_ai_note">Only the title, year, genres and type of your titles go to Gemini; what you type as a title never leaves the TV.</string>
     <string name="section_services">My services</string>
     <string name="section_services_note">After your own, the rows suggest what your services have. Each turns on by itself when its app is on the TV; you can change it here.</string>
     <string name="section_apps">Apps</string>
