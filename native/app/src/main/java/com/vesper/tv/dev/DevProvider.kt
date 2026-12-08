@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import com.vesper.tv.Out
 import com.vesper.tv.VesperApp
+import com.vesper.tv.apps.CastKeeper
 import com.vesper.tv.services.KodyfinImport
 import java.io.File
 import java.io.FileNotFoundException
@@ -35,7 +36,9 @@ import java.util.concurrent.atomic.AtomicInteger
  *   used, for tools/vesper_import.py ([KodyfinImport]);
  * - `content call --uri content://com.vesper.tv.dev --method <m> [--arg <a>]`: status, home on|off
  *   (the HOME alias), run <plan> (a bench on the screen on show), mark start|stop, clear (the config),
- *   imports (what Vesper holds of Kodyfin's records, counts only).
+ *   imports (what Vesper holds of Kodyfin's records, counts only), cast status|connect|fix|forget (Cast's
+ *   keeper, [com.vesper.tv.apps.CastKeeper]: its state and counts; its first adb connection, which waits up to
+ *   90 s for the household's answer on the TV; a look and the ritual now; its key forgotten).
  */
 class DevProvider : ContentProvider() {
 
@@ -133,6 +136,7 @@ class DevProvider : ContentProvider() {
                 out.putBoolean("dryrun", DryRun.on)
                 Out.i("dry run: ${if (DryRun.on) "on" else "off"}")
             }
+            "cast" -> out.putAll(CastKeeper.call(context, arg.orEmpty()))
             "imports" -> {
                 // A record adb has just written is taken a moment after it closes: wait for it first
                 val until = SystemClock.uptimeMillis() + IMPORT_WAIT_MS
