@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -346,14 +347,14 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
     var arrival by remember { mutableStateOf<String?>(null) }
     val firstRowItem = if (apps.isEmpty()) 1 else 2
     val top = focusedItem < firstRowItem
+    /** Under a page or the player, the item the focus goes back to as Inicio shows again; -1 while it shows. */
+    var comingBack by remember { mutableIntStateOf(-1) }
 
-    /** The focus back where it was: the hero's button, the apps or a row's card. */
-    fun focusBack() {
-        when {
-            focusedItem == 0 -> runCatching { heroButton.requestFocus() }
-            focusedItem < firstRowItem -> appsFocus.restore()
-            else -> data.rows.getOrNull(focusedItem - firstRowItem)?.let { rowFocus[it.key]?.restore() }
-        }
+    /** The focus on [item]: the hero's button, the apps or a row's card; false when that is not there. */
+    fun focusBack(item: Int = focusedItem): Boolean = when {
+        item == 0 -> runCatching { heroButton.requestFocus() }.getOrDefault(false)
+        item < firstRowItem -> appsFocus.restore()
+        else -> data.rows.getOrNull(item - firstRowItem)?.let { rowFocus[it.key]?.restore() } == true
     }
 
     // The hero tells the first card at once as the focus comes down from the top, then a card only once
@@ -372,16 +373,16 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
     // Under a page or the player Inicio waits as it was: not drawn, its carousel still, and its focus back
     // where it was as it shows again
     val covered = LocalCovered.current
-    var wasCovered by remember { mutableStateOf(false) }
     LaunchedEffect(covered) {
         if (covered) {
-            wasCovered = true
+            if (comingBack < 0) comingBack = focusedItem
             return@LaunchedEffect
         }
-        if (!wasCovered) return@LaunchedEffect
-        wasCovered = false
+        if (comingBack < 0) return@LaunchedEffect
         awaitFrame()
-        focusBack()
+        // Usually there already, as the focus entered Inicio (the column's onEnter below)
+        focusBack(comingBack)
+        comingBack = -1
     }
     // Unless Ajustes › Inicio stops it. The pager's pill fills over the wait, as Disney+'s and Max's do (the
     // user's wish, 8 December 2026: Kodyfin dropped its fill, which Kodi drew badly). A key starts the wait again,
@@ -455,6 +456,11 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
     Box(Modifier
         .fillMaxSize()
         .drawWithContent { if (!covered) drawContent() }
+        // As a page goes, its focused element goes with it and Compose gives the focus to the topmost one,
+        // the hero's button, before Inicio could put it back: Back from a page came to the button, which also
+        // took Inicio's place (the TV, 8 December 2026). Entering, the focus goes on to where it was instead
+        .focusProperties { onEnter = { if (comingBack >= 0) focusBack(comingBack) } }
+        .focusGroup()
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             lastKey = SystemClock.uptimeMillis()
@@ -532,6 +538,7 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
         HeroControls(data.picks.size, pick, top, heroButton,
             pager = Pager(autoAdvance, { fill.value }, leftPick, leftFill),
             onFocused = { focusedItem = 0; atEdge = false },
+            onDown = { focusBack(1) },
             onPlay = { data.picks.getOrNull(pick)?.let { onOpen(it) } },
             onStep = { step ->
                 when {
@@ -796,11 +803,13 @@ private class Pager(val filling: Boolean, val fill: () -> Float, val left: Int, 
 /**
  * The top's controls (docs/redesign: Main): Ver ficha, which Left and Right move along the picks (Left
  * at the first opens the rail), and the pager. They fade away below the top, where the button cannot
- * take the focus (Up from the first row goes to the apps).
+ * take the focus (Up from the first row goes to the apps). Down goes by [onDown]: Compose's search never
+ * found the column under the button, as the column's focus group (every scrolling list is one) fills the
+ * screen and so starts above it (Compose 1.13, the TV, 8 December 2026).
  */
 @Composable
 private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRequester, pager: Pager,
-                         onFocused: () -> Unit, onPlay: () -> Unit, onStep: (Int) -> Unit) {
+                         onFocused: () -> Unit, onDown: () -> Boolean, onPlay: () -> Unit, onStep: (Int) -> Unit) {
     val look = LocalLook.current
     val shown by animateFloatAsState(if (top) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "controls")
     Box(Modifier.fillMaxWidth().height(HERO_H.dp).graphicsLayer {
@@ -817,6 +826,7 @@ private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRe
                 when (event.key) {
                     Key.DirectionLeft -> { onStep(-1); true }
                     Key.DirectionRight -> { onStep(1); true }
+                    Key.DirectionDown -> onDown()
                     else -> false
                 }
             })
