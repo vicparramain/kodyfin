@@ -33,6 +33,8 @@ import com.vesper.tv.R
 import com.vesper.tv.ui.Palette
 import com.vesper.tv.ui.Type
 import com.vesper.tv.ui.look.Board
+import com.vesper.tv.jellyfin.Person
+import com.vesper.tv.jellyfin.Title
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 
@@ -51,6 +53,10 @@ fun PlayerScreen(
     onPlayback: (Playback?) -> Unit,
     onBack: () -> Unit,
     onReady: (String) -> Unit,
+    /** Someone's page covers the player (its video paused): the keys and Back are the page's. */
+    covered: Boolean = false,
+    /** Reparto's OK: someone's page over the player, with the title it plays. */
+    onPerson: ((Person, Title) -> Unit)? = null,
 ) {
     val playback = remember(args) { Playback(activity, args) }
     DisposableEffect(playback) {
@@ -61,11 +67,14 @@ fun PlayerScreen(
             playback.stop("left")
         }
     }
-    BackHandler { onBack() }
+    BackHandler(enabled = !covered) { onBack() }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(factory = { playback.view }, modifier = Modifier.fillMaxSize())
         if (args.overlay == "tint") OsdPanel(focusStart, Modifier.align(Alignment.BottomCenter))
-        if (args.overlay == "osd") Board { PlayerControls(playback, focusStart) }
+        if (args.overlay == "osd") Board {
+            PlayerControls(playback, focusStart, covered,
+                onPerson = onPerson?.let { open -> { person -> playback.nowPlaying?.let { open(person, it.title) } } })
+        }
         playback.finished?.takeIf { args.overlay != "osd" }?.let { verdict ->
             Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
                 Text(verdict, style = Type.heroBody)

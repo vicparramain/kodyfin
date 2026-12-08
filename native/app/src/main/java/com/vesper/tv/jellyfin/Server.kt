@@ -604,6 +604,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             video?.videoRange?.toString()), chapters, Segments.of(chapters, runtime),
             seriesId = item.seriesId.takeIf { item.type == BaseItemKind.EPISODE },
             directors = item.people.orEmpty().filter { it.type == PersonKind.DIRECTOR }.mapNotNull { it.name }.distinct(),
+            cast = item.people.orEmpty().filter { it.type == PersonKind.ACTOR || it.type == PersonKind.GUEST_STAR }
+                .map { person(it, director = false) }.distinctBy { it.id }.take(15),
             seasonId = item.seasonId.takeIf { item.type == BaseItemKind.EPISODE })
     }
 

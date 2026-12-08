@@ -109,6 +109,8 @@ class MainActivity : ComponentActivity(), BenchHost {
     private var pages by mutableStateOf<List<Layer>>(emptyList())
     /** What plays over Inicio and the pages, if anything. */
     private var playing by mutableStateOf<PlayerArgs?>(null)
+    /** Someone's page over the player, opened from its Reparto: the video waits under it, paused. */
+    private var playerPerson by mutableStateOf<Layer.People?>(null)
     /** One more after each playback: Inicio and the pages load again (progress, Seguir viendo). */
     private var refresh by mutableIntStateOf(0)
     private var look by mutableStateOf(Look(Mode.OSCURO, Accent.MENTA))
@@ -201,15 +203,36 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     // The player takes the focus as it opens, on its controls' resting place
                                     // (PlayerScreen asks for it): left on the page under it, Back closed the
                                     // page and the film went on playing
-                                    Box(Modifier.fillMaxSize()) {
+                                    val personShown = playerPerson != null
+                                    Box(Modifier.fillMaxSize().coverable(personShown)) {
                                         PlayerScreen(this@MainActivity, args, playerStart,
                                             onPlayback = { playback = it },
-                                            onBack = {
-                                                playing = null
-                                                playback = null
-                                                refresh++
-                                            },
-                                            onReady = { Out.ready(it) })
+                                            onBack = ::leavePlayer,
+                                            onReady = { Out.ready(it) },
+                                            covered = personShown,
+                                            onPerson = { person, from -> playerPerson = Layer.People(person, from) })
+                                    }
+                                }
+                            }
+                            // Someone's page over the player: Back goes back to the video, which plays again by
+                            // itself; a title or a place picked there leaves the player for it
+                            playerPerson?.let { layer ->
+                                key(layer) {
+                                    Board {
+                                        CompositionLocalProvider(LocalCovered provides false,
+                                            LocalPlace provides (pages.firstOrNull()?.let { placeOf(it) } ?: Place.HOME)) {
+                                            PersonaScreen(layer.person, layer.from, refresh,
+                                                onOpen = { title ->
+                                                    leavePlayer()
+                                                    pages = pages + layer + Layer.Page(title)
+                                                },
+                                                onPlace = { place -> goTo(place).also { if (it) leavePlayer() } },
+                                                onHome = {
+                                                    leavePlayer()
+                                                    pages = emptyList()
+                                                },
+                                                onBack = { playerPerson = null })
+                                        }
                                     }
                                 }
                             }
@@ -251,6 +274,7 @@ class MainActivity : ComponentActivity(), BenchHost {
         if (openedAsHome || intent?.hasExtra("screen") == true) {
             pages = emptyList()
             playing = null
+            playerPerson = null
         }
         intent?.getIntExtra("rows", 0)?.takeIf { it > 0 }?.let { rows = it }
         Out.i("screen: ${route.name}${if (openedAsHome) " (home)" else ""}" +
@@ -259,6 +283,14 @@ class MainActivity : ComponentActivity(), BenchHost {
 
     private fun play(id: UUID, start: Int) {
         playing = PlayerArgs.play(id, start)
+    }
+
+    /** The player closes: Inicio and the pages load again (progress, Seguir viendo). */
+    private fun leavePlayer() {
+        playerPerson = null
+        playing = null
+        playback = null
+        refresh++
     }
 
     /** The rail's place over the pages: the bottom layer's, Inicio's under a page opened from Inicio. */

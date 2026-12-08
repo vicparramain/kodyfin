@@ -125,6 +125,9 @@
     <string name="player_playback">Playback</string>
     <string name="player_passthrough">to the soundbar</string>
     <string name="player_ends_label">Ends at</string>
+    <string name="player_open_page">OK opens their page</string>
+    <string name="player_cast_note_film">Opening someone pauses the film, and it goes on by itself as you come back.</string>
+    <string name="player_cast_note_episode">Opening someone pauses the episode, and it goes on by itself as you come back.</string>
     <string name="title_year">%1$s (%2$d)</string>
     <string name="part_acting">Acting</string>
     <string name="part_directing">Directing</string>

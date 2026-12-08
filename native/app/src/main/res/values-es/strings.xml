@@ -127,6 +127,9 @@
     <string name="player_playback">Reproducción</string>
     <string name="player_passthrough">pasa a la barra</string>
     <string name="player_ends_label">Termina a las</string>
+    <string name="player_open_page">OK abre su página</string>
+    <string name="player_cast_note_film">Al abrir una persona la película se pausa, y sigue sola al volver.</string>
+    <string name="player_cast_note_episode">Al abrir una persona el episodio se pausa, y sigue solo al volver.</string>
     <string name="title_year">%1$s (%2$d)</string>
     <string name="part_acting">Interpretación</string>
     <string name="part_directing">Dirección</string>

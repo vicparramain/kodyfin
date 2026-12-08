@@ -72,6 +72,8 @@ data class NowPlaying(
     val seasonId: UUID? = null,
     /** Who directed it, for Info. */
     val directors: List<String> = emptyList(),
+    /** Who is in it, for Reparto, as a title's page lists them. */
+    val cast: List<Person> = emptyList(),
 )
 
 /**

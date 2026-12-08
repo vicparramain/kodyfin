@@ -256,13 +256,15 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
-internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
+internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: Boolean = false,
+                            onPerson: ((com.vesper.tv.jellyfin.Person) -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     val controls = remember(playback) { Controls(playback, scope) }
     val bar = remember { FocusRequester() }
     val audioPill = remember { FocusRequester() }
     val episodesPill = remember { FocusRequester() }
     val infoPill = remember { FocusRequester() }
+    val castPill = remember { FocusRequester() }
     val skipInOsd = remember { FocusRequester() }
     val skipAloneButton = remember { FocusRequester() }
     val cardFirst = remember { FocusRequester() }
@@ -316,6 +318,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
         show(when (kind) {
             PanelKind.EPISODES -> episodesPill
             PanelKind.INFO -> infoPill
+            PanelKind.CAST -> castPill
             else -> audioPill
         })
     }
@@ -341,6 +344,20 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
     }
     // A new episode in the same player starts clean
     LaunchedEffect(playback.nowPlaying) { controls.newEpisode() }
+    // Someone's page over the video paused it (What pauses plays again): it plays again as the page closes
+    val pausedForPerson = remember { booleanArrayOf(false) }
+    fun openPerson(person: com.vesper.tv.jellyfin.Person) {
+        if (!playback.paused) {
+            controls.pause()
+            pausedForPerson[0] = true
+        }
+        onPerson?.invoke(person)
+    }
+    LaunchedEffect(covered) {
+        if (covered) return@LaunchedEffect
+        if (pausedForPerson[0] && playback.paused) controls.play()
+        pausedForPerson[0] = false
+    }
     // Until a picture shows (the next episode loading too) nothing of the controls is up: the pill that
     // asked for the next one goes with them, and the focus rests rather than being lost with it
     LaunchedEffect(playback.started) {
@@ -483,7 +500,8 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
         // Where the focus rests while nothing shows; the controls' edges cancel the moves that would reach it
         Box(Modifier.size(1.dp).focusRequester(rest).onFocusChanged { onRest = it.isFocused }.focusable())
         AnimatedVisibility(controls.shown && playback.started, enter = fadeIn(tween(OSD_MS)), exit = fadeOut(tween(OSD_MS))) {
-            Osd(controls, playback, bar, OsdPills(audioPill, episodesPill, infoPill), skipInOsd, lastSkip, rise,
+            Osd(controls, playback, bar, OsdPills(audioPill, episodesPill, infoPill, castPill.takeIf { onPerson != null }),
+                skipInOsd, lastSkip, rise,
                 onBar = { onBar = it }, onPanel = { openPanel(it) },
                 onSkip = { segment ->
                     runCatching { bar.requestFocus() }
@@ -521,11 +539,16 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
             exit = fadeOut(tween(FADE_MS))) {
             InfoPanel(controls, playback, onTracks = { openPanel(PanelKind.TRACKS) })
         }
+        AnimatedVisibility(controls.panel == PanelKind.CAST, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
+            exit = fadeOut(tween(FADE_MS))) {
+            CastPanel(playback, covered, onPerson = { openPerson(it) })
+        }
     }
 }
 
 /** The pills a closing panel gives the focus back to. */
-internal class OsdPills(val audio: FocusRequester, val episodes: FocusRequester, val info: FocusRequester)
+internal class OsdPills(val audio: FocusRequester, val episodes: FocusRequester, val info: FocusRequester,
+                        val cast: FocusRequester?)
 
 /**
  * The controls (docs/redesign: Reproductor): how it plays and when it ends, what plays, an opening's skip,
@@ -590,8 +613,13 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
                 OsdPill(stringResource(R.string.player_buttons_episodes), Icons.list, onClick = { onPanel(PanelKind.EPISODES) },
                     Modifier.focusRequester(pills.episodes))
             }
+            val castShown = pills.cast != null && now?.cast?.isNotEmpty() == true
             OsdPill(stringResource(R.string.player_buttons_info), Icons.info, onClick = { onPanel(PanelKind.INFO) },
-                Modifier.focusRequester(pills.info).then(if (hasNext) Modifier else last))
+                Modifier.focusRequester(pills.info).then(if (hasNext || castShown) Modifier else last))
+            if (castShown && pills.cast != null) {
+                OsdPill(stringResource(R.string.row_cast), Icons.users, onClick = { onPanel(PanelKind.CAST) },
+                    Modifier.focusRequester(pills.cast).then(if (hasNext) Modifier else last))
+            }
             if (hasNext) {
                 OsdPill(stringResource(R.string.player_next_episode), Icons.skip, onClick = { playback.playNext(auto = false) }, last)
             }

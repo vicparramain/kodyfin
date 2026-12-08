@@ -72,6 +72,7 @@ import coil3.request.ImageRequest
 import com.vesper.tv.R
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.Person
 import com.vesper.tv.jellyfin.Season
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Title
@@ -90,7 +91,7 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlin.math.roundToInt
 
 /** Which side panel is open over the video: Info leaves it playing, the others pause it (What pauses plays again). */
-internal enum class PanelKind(val pauses: Boolean) { TRACKS(true), EPISODES(true), INFO(false) }
+internal enum class PanelKind(val pauses: Boolean) { TRACKS(true), EPISODES(true), INFO(false), CAST(false) }
 
 private val EPISODE_LIFT = listOf(Shadow(16f, 30f, -12f, Look.Player.focusShadow))
 private val INFO_LIFT = listOf(Shadow(14f, 28f, -12f, Look.Player.focusShadow))
@@ -504,3 +505,103 @@ private fun InfoRow(icon: ImageVector, label: String, value: String?, modifier: 
 internal fun trackWords() = TrackWords(mono = stringResource(R.string.track_mono), stereo = stringResource(R.string.track_stereo),
     forced = stringResource(R.string.track_forced), forcedNote = stringResource(R.string.track_forced_note),
     full = stringResource(R.string.track_full), unknown = stringResource(R.string.track_unknown))
+
+/**
+ * Reparto (docs/redesign: ReproductorReparto), which leaves the video playing: who is in it, each with
+ * their photo and role; OK opens their page over the video, paused, which plays again by itself as the
+ * page closes, back on the same row.
+ */
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+internal fun AnimatedVisibilityScope.CastPanel(playback: Playback, covered: Boolean, onPerson: (Person) -> Unit) {
+    val now = playback.nowPlaying ?: return
+    val cast = now.cast
+    val rows = remember(cast) { cast.map { FocusRequester() } }
+    var last by remember { mutableStateOf(0) }
+    SidePanel(playback, paused = false) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            BasicText(stringResource(R.string.row_cast), style = PlayerStyles.panelTitle,
+                modifier = Modifier.padding(start = 22.dp, bottom = 18.dp))
+            cast.forEachIndexed { index, person ->
+                PanelPerson(person, onClick = {
+                    last = index
+                    onPerson(person)
+                }, modifier = Modifier.focusRequester(rows[index])
+                    .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier)
+                    .then(if (index == cast.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
+            }
+            BasicText(stringResource(if (now.title.kind == Kind.EPISODE) R.string.player_cast_note_episode else R.string.player_cast_note_film),
+                style = PlayerStyles.panelNote, modifier = Modifier.padding(start = 22.dp, top = 18.dp))
+        }
+    }
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        runCatching { rows.firstOrNull()?.requestFocus() }
+    }
+    // Back from someone's page: the focus on the row that opened it
+    var wasCovered by remember { mutableStateOf(false) }
+    LaunchedEffect(covered) {
+        if (covered) {
+            wasCovered = true
+            return@LaunchedEffect
+        }
+        if (!wasCovered) return@LaunchedEffect
+        wasCovered = false
+        awaitFrame()
+        runCatching { rows.getOrNull(last)?.requestFocus() }
+    }
+}
+
+/** Someone in Reparto (.erow, 96 tall): their round photo, their name and role, and what OK does once focused. */
+@Composable
+private fun PanelPerson(person: Person, onClick: () -> Unit, modifier: Modifier) {
+    val scale = LocalDensity.current.density
+    val context = LocalPlatformContext.current
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    var measured by remember { mutableStateOf(IntSize.Zero) }
+    val shadow = remember(measured, scale) {
+        if (measured == IntSize.Zero) null
+        else Baked.shadow((measured.width / scale).roundToInt(), (measured.height / scale).roundToInt(), 18, EPISODE_LIFT, scale)
+    }
+    val p = lift.value
+    Row(modifier
+        .fillMaxWidth()
+        .height(96.dp)
+        .onSizeChanged { measured = it }
+        .onFocusChanged { focused = it.isFocused }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .graphicsLayer {
+            val grown = 1f + .02f * lift.value
+            scaleX = grown
+            scaleY = grown
+        }
+        .drawBehind {
+            val shown = lift.value
+            if (shown > .01f && shadow != null) {
+                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
+                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = shown)
+            }
+            if (shown > .01f) drawRoundRect(Look.Dark.text.copy(alpha = shown), cornerRadius = CornerRadius(18.dp.toPx()))
+        }
+        .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Box(Modifier.size(76.dp).clip(CircleShape).background(Look.Dark.chip)) {
+            val request = remember(person.photo) { person.photo?.let { ImageRequest.Builder(context).data(it).build() } }
+            if (request != null) {
+                AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            BasicText(person.name, style = PlayerStyles.episodeRow.copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+            val note = listOfNotNull(person.role, if (focused) stringResource(R.string.player_open_page) else null).joinToString(" · ")
+            if (note.isNotEmpty()) {
+                BasicText(note, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+    }
+}

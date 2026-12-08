@@ -173,6 +173,8 @@ object PlayerStyles {
     val rowValue = inter(19, 500, Look.Dark.meta, tabular = true)
     val director = inter(22, 560, Look.Dark.text, line = 30)
     val badge = inter(16, 650, Look.Dark.body, tracking = 0.02f)
+    /** A line at a panel's foot (Reparto's: what OK on someone does to the video). */
+    val panelNote = inter(19, 500, Look.Dark.meta, line = 26)
 }
 
 val LocalStyles = staticCompositionLocalOf { Styles(Look(Mode.OSCURO, Accent.MENTA)) }

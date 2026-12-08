@@ -548,9 +548,13 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   plays (Reproducción directa and the picture, the audio and "pasa a la barra" when Media3 sends it
   encoded, the subtitles, Termina a las), where Audio and Subtítulos open their panel; who directed
   it. The board's Versión row waits for the duplicates (the player does not know them yet).
-- **Still to come:** Reparto and ¿Qué me he perdido?, the delays, the soundbar's switches, the timer,
-  the quick panel, Versión, and the film's end panel (its ratings write to Jellyfin: they wait for the
-  user's OK).
+- **Reparto** (the board ReproductorReparto) leaves the video playing: who is in it, with their photo
+  and role, "OK abre su página" on the focused one. OK pauses the video and opens their page over it;
+  Back goes back to the panel on the same row and the video plays again by itself (only when the page
+  paused it). A title or a place of the rail picked on that page leaves the player for it, the person's
+  page kept under the title's, so Back walks back through both.
+- **Still to come:** ¿Qué me he perdido?, the delays, the soundbar's switches, the timer, the quick
+  panel, Versión, and the film's end panel (its ratings write to Jellyfin: they wait for the user's OK).
 
 ## Limits worth knowing
 
