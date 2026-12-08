@@ -97,9 +97,17 @@ object SelfAdb {
     @Synchronized
     fun forget(context: Context): Boolean = keyDir(context).deleteRecursively()
 
-    /** Whether USB debugging is on (the only way adbd listens); unreadable, it is tried anyway. */
-    fun debuggingOn(context: Context): Boolean =
-        runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 1) == 1 }.getOrDefault(true)
+    /**
+     * Whether adbd listens: USB debugging, or wireless debugging alone (the Streamer, 9 December 2026: adb_enabled 0 and
+     * adb_wifi_enabled 1, adbd still on port 5555 and answering on the loopback). Unreadable, it is tried anyway.
+     */
+    fun debuggingOn(context: Context): Boolean = runCatching {
+        val resolver = context.contentResolver
+        Settings.Global.getInt(resolver, Settings.Global.ADB_ENABLED, 1) == 1 || Settings.Global.getInt(resolver, ADB_WIFI, 0) == 1
+    }.getOrDefault(true)
+
+    /** Settings.Global's wireless debugging switch (hidden from the SDK, readable by any app). */
+    private const val ADB_WIFI = "adb_wifi_enabled"
 
     /**
      * Connects to the TV's adbd. The handshake waits up to [waitMs] for each answer: a key the TV does not know is
