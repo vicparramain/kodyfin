@@ -41,6 +41,7 @@ import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.rememberPageMarks
+import com.vesper.tv.weather.SkyKind
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -78,6 +79,9 @@ internal object Screens {
         Screen("ajustes-subtitulos", Place.SETTINGS, "Ajustes › Reproducción › Aspecto de los subtítulos: its sample and choices") {
             Ajustes()
         },
+        Screen("ajustes-salvapantallas", Place.SETTINGS, "Ajustes › Salvapantallas: the scenes' switches, the pace, the night, the room") {
+            Ajustes()
+        },
         Screen("osd", Place.HOME, "the player's controls over a painted frame, its lines and invented tracks") { PlayerShot() },
         Screen("osd-pausa", Place.HOME, "the player waiting paused: its pause screen and its paused pills") { PlayerShot(PlayerCase.PAUSED) },
         Screen("osd-serie", Place.HOME, "an episode at its credits: the next episode's card, Episodios") { PlayerShot(PlayerCase.EPISODE) },
@@ -98,6 +102,28 @@ internal object Screens {
             JuegosShot(com.vesper.tv.games.Access.MISSING)
         },
         Screen("juegos-pausa", Place.GAMES, "a game's pause over its frozen frame, and Cargar partida") { JuegosPauseShot() },
+        // The screensaver's scenes (dream/), dark in every mode: Cielo Vesper at four moments of a December day in Madrid
+        Screen("cielo-atardecer", Place.HOME, "Cielo Vesper at dusk: the brand's gradient, the evening star") {
+            DreamShots.Sky(DreamShots.dusk, SkyKind.PARTLY_CLOUDY)
+        },
+        Screen("cielo-noche", Place.HOME, "Cielo Vesper at night: stars, the Moon in its phase") { DreamShots.Sky(DreamShots.night, SkyKind.CLEAR) },
+        Screen("cielo-mediodia", Place.HOME, "Cielo Vesper at midday, clouds drifting") { DreamShots.Sky(DreamShots.midday, SkyKind.PARTLY_CLOUDY) },
+        Screen("cielo-amanecer", Place.HOME, "Cielo Vesper at dawn: the morning's tints") { DreamShots.Sky(DreamShots.dawn, SkyKind.CLEAR) },
+        Screen("salvapantallas-biblioteca", Place.HOME, "Tu biblioteca: phase 1's titles over their backdrops") { DreamShots.Library() },
+        Screen("salvapantallas-chimenea", Place.HOME, "Chimenea over a painted frame: the discreet clock") {
+            DreamShots.Video(seed = 3, caption = null, eyebrow = null)
+        },
+        Screen("salvapantallas-aereas", Place.HOME, "Vistas aéreas over a painted frame: the place's caption") {
+            DreamShots.Video(seed = 6, caption = "La Tierra desde la Estación Espacial Internacional", eyebrow = "Vistas aéreas")
+        },
+        Screen("salvapantallas-naturaleza", Place.HOME, "Naturaleza tranquila over a painted frame") {
+            DreamShots.Video(seed = 2, caption = "Lluvia en la ventana", eyebrow = "Naturaleza tranquila")
+        },
+        Screen("salvapantallas-fotos", Place.HOME, "Tus fotos: Hace un año, the place and the month, the mark") { DreamShots.Photos() },
+        Screen("salvapantallas-mosaico", Place.HOME, "Mosaico: the library's posters as a wall") { DreamShots.Mosaic() },
+        Screen("salvapantallas-cuadros", Place.HOME, "Cuadros de museos: a painted painting with its words") { DreamShots.Paintings() },
+        Screen("salvapantallas-agenda", Place.HOME, "Reloj y agenda: the big clock and today's lines") { DreamShots.Agenda() },
+        Screen("salvapantallas-sonando", Place.HOME, "Sonando ahora: a song, its cover and the lyrics' line") { DreamShots.NowPlaying() },
         Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre, card by card (Ajustes > Inicio opens it)") {
             val (summary, titles) = remember { Fakes.resumen() }
             TuResumenContent(summary, titles, onOpen = {}, onBack = {})

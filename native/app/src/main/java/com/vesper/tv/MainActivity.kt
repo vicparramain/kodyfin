@@ -170,6 +170,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                 launch { GamesKeeper.run(applicationContext) }
                 // Cast's credentials while Vesper is the home without Google TV: the boot's run, then a look every few minutes
                 launch { com.vesper.tv.apps.CastKeeper.watch(applicationContext) }
+                // The screensaver's clips, paintings and photos, by the same rules
+                launch { com.vesper.tv.dream.DreamKeeper.run(applicationContext) }
             }
         }
         // The background work waits while something plays

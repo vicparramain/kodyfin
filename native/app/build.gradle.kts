@@ -104,6 +104,8 @@ dependencies {
     // without Google TV (docs/launcher.md). mobile.dev's dadb 2.0.0 (June 2026), Apache-2.0, pure JVM: okio and the
     // Kotlin stdlib, no adb binary, no adb server; it logs nothing unless DADB_LOGGING=true is in the environment
     implementation("dev.mobile:dadb:2.0.0")
+    // The screensaver's Sonando ahora reads Vesper's own music session as any controller would (dream/NowPlaying.kt)
+    implementation("androidx.media3:media3-session:$media3")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814")
