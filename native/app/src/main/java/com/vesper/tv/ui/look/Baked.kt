@@ -107,45 +107,51 @@ object Baked {
         bitmap
     }
 
-    /** The rail at rest: the page darkening towards the left edge, one row stretched down the screen. */
+    /**
+     * The rail at rest: a column of the rail's glass behind the icons, whole to 120, its edge of light there, and
+     * fading to nothing by 152, before the first card's lift. Nothing shows through it: a row scrolled left fades
+     * out at its edge and goes behind it (the user, 8 December 2026: "el dock por debajo no debe mostrar nada";
+     * the boards' rest was the page darkening to .74 at the edge, and the cards and Reparto passed under the icons).
+     */
     fun railRest(look: Look, scale: Float): ImageBitmap = cached("railrest-${look.mode}-$scale") {
-        val width = size(210f, scale)
-        val bitmap = Bitmap.createBitmap(width, 1, Bitmap.Config.ARGB_8888)
-        val paint = Paint(Paint.DITHER_FLAG)
-        val stops = if (look.light) intArrayOf(Color(0xE6FFFFFF).toArgb(), Color(0xA8FAFBFD).toArgb(),
-            Color(0x1FFAFBFD).toArgb(), Color(0x00FAFBFD).toArgb())
-        else intArrayOf(look.ground.copy(alpha = .74f).toArgb(), look.ground.copy(alpha = .46f).toArgb(),
-            look.ground.copy(alpha = .10f).toArgb(), look.ground.copy(alpha = 0f).toArgb())
-        paint.shader = LinearGradient(0f, 0f, width.toFloat(), 0f, stops, floatArrayOf(0f, 104f / 210f, 168f / 210f, 1f),
-            Shader.TileMode.CLAMP)
-        Canvas(bitmap).drawRect(0f, 0f, width.toFloat(), 1f, paint)
-        bitmap
+        railGlass(look, scale, edge = 120f, end = 152f)
     }
 
     /**
-     * The rail open: a glass panel from the left edge, whole to 352 and fading out by 440, with a
-     * hairline at 352 that fades at both ends (docs/redesign: .rail.open). No blur behind it: a tint.
+     * The rail open: the same glass to 352, its edge of light there, fading out by 440 (docs/redesign: .rail.open).
+     * The boards blur the page behind it; with no blur here it is whole, so the page never shows through it (at 90 %
+     * a red logo's ghost still did, the TV, 8 December 2026).
      */
     fun railOpen(look: Look, scale: Float): ImageBitmap = cached("railopen-${look.mode}-$scale") {
-        val width = size(440f, scale)
+        railGlass(look, scale, edge = 352f, end = 440f)
+    }
+
+    /**
+     * The rail's glass, made whole so that nothing passes under it, yet the app's own material in every mode (the
+     * user: opaque, but themed as the rest of Vesper): the boards' panel tint (docs/redesign: .rail.open, Oscuro
+     * rgba(16,18,24,.66), Negro rgba(6,7,9,.74), Claro white .93 to .82) over the mode's ground, its sheen lighter
+     * at the top, whole to [edge] and fading to nothing at [end], with a hair of light at [edge] that fades
+     * towards the screen's top and bottom (.rail.open::after).
+     */
+    private fun railGlass(look: Look, scale: Float, edge: Float, end: Float): Bitmap {
+        val width = size(end, scale)
         val height = size(1080f, scale)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.DITHER_FLAG)
-        // Denser than the boards' (66 %): with no blur behind it the page showed through sharp, a logo
-        // under the places' names; at 90 % still a red logo's ghost (the TV, 8 December 2026)
-        val (base, top, bottom) = when (look.mode) {
-            Mode.CLARO -> Triple(Color(0xC7FFFFFF), Color(0xEDFFFFFF), Color(0xD1FFFFFF))
-            Mode.NEGRO -> Triple(Color(0xF2060709), Color(0x0FFFFFFF), Color(0x03FFFFFF))
-            Mode.OSCURO -> Triple(Color(0xF0101218), Color(0x12FFFFFF), Color(0x05FFFFFF))
+        val (tint, top, bottom) = when (look.mode) {
+            Mode.CLARO -> Triple(Color(0x00FFFFFF), Color(0xEDFFFFFF), Color(0xD1FFFFFF))
+            Mode.NEGRO -> Triple(Color(0xBD060709), Color(0x0FFFFFFF), Color(0x03FFFFFF))
+            Mode.OSCURO -> Triple(Color(0xA8101218), Color(0x12FFFFFF), Color(0x05FFFFFF))
         }
-        canvas.drawColor(base.toArgb())
-        paint.shader = LinearGradient(0f, 0f, 0f, height.toFloat(), top.toArgb(), bottom.toArgb(), Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-        // The fade to the right: the panel's alpha kept whole to 352, then down to nothing at 440
+        canvas.drawColor(look.ground.toArgb())
+        canvas.drawColor(tint.toArgb())
+        val sheen = Paint(Paint.DITHER_FLAG)
+        sheen.shader = LinearGradient(0f, 0f, 0f, height.toFloat(), top.toArgb(), bottom.toArgb(), Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), sheen)
+        // Whole to the edge, then down to nothing
         val mask = Paint(Paint.DITHER_FLAG)
         mask.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        mask.shader = LinearGradient(352f * scale, 0f, width.toFloat(), 0f, android.graphics.Color.BLACK, 0,
+        mask.shader = LinearGradient(edge * scale, 0f, width.toFloat(), 0f, android.graphics.Color.BLACK, 0,
             Shader.TileMode.CLAMP)
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), mask)
         val line = if (look.light) Color(0x4D687A96) else Color(0x1FFFFFFF)
@@ -153,8 +159,8 @@ object Baked {
         hair.shader = LinearGradient(0f, 0f, 0f, height.toFloat(),
             intArrayOf(line.copy(alpha = 0f).toArgb(), line.toArgb(), line.toArgb(), line.copy(alpha = 0f).toArgb()),
             floatArrayOf(0f, .28f, .72f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawRect(352f * scale, 0f, 352f * scale + scale.coerceAtLeast(1f), height.toFloat(), hair)
-        bitmap
+        canvas.drawRect(edge * scale, 0f, edge * scale + scale.coerceAtLeast(1f), height.toFloat(), hair)
+        return bitmap
     }
 
     /** How far a shadow picture reaches past its shape on each side, in board pixels. */

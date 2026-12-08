@@ -88,11 +88,11 @@ private const val GAP = 8
 private val MOVE = tween<Float>(240, easing = FastOutSlowInEasing)
 
 /**
- * The rail (docs/redesign: Menú lateral), flush with the screen's left edge from top to bottom, with no
- * outline: at rest a slim column of icons on the page darkening towards the edge, the place on show
- * tinted with the accent; open (it has the focus) a glass panel to 352 that fades out by 440, the
- * places' names beside their icons and the focused one a white pill. It never moves (Kodyfin's rule):
- * only the panel and the names fade in.
+ * The rail (docs/redesign: Menú lateral), flush with the screen's left edge from top to bottom: at rest a
+ * slim column of icons on the rail's glass, whole to 120 and soft by 152, so the rows go behind it, the place
+ * on show tinted with the accent; open (it has the focus) the same glass to 352 that fades out by 440, the
+ * places' names beside their icons and the focused one a white pill. The glass is whole: nothing passes
+ * under it (Baked.railGlass). It never moves (Kodyfin's rule): only the panel and the names fade in.
  *
  * Up and Down move along the places in order, Right and Back give the focus back to the page
  * ([onLeave]), OK opens a place ([onPick]). The page opens the rail ([open]) on Left at its left edge,
@@ -140,11 +140,9 @@ fun Rail(current: Place, open: Boolean, onPick: (Place) -> Unit, onLeave: () -> 
             }
         }
     ) {
+        // The column stays whole under the opening panel, so the page never shows through as it fades in
         Image(rest, contentDescription = null, contentScale = ContentScale.FillBounds,
-            modifier = Modifier.width(210.dp).fillMaxHeight().graphicsLayer {
-                alpha = 1f - opened
-                compositingStrategy = CompositingStrategy.ModulateAlpha
-            })
+            modifier = Modifier.width(152.dp).fillMaxHeight())
         Image(panel, contentDescription = null, contentScale = ContentScale.FillBounds,
             modifier = Modifier.width(440.dp).fillMaxHeight().graphicsLayer {
                 alpha = opened
