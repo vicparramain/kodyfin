@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalDensity
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Ficha
 import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.LibraryPrefs
 import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.ui.AjustesScreen
 import com.vesper.tv.ui.BuscarContent
@@ -38,6 +39,7 @@ import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.rememberPageMarks
+import java.time.LocalDateTime
 import java.util.UUID
 
 /** A screen the shots can show: its name on the command line, the rail's place it belongs to, and its content. */
@@ -49,7 +51,13 @@ internal class Screen(val name: String, val place: Place, val about: String, val
  */
 internal object Screens {
     val all = listOf(
-        Screen("inicio", Place.HOME, "Inicio: carousel, apps, rows") { Inicio() },
+        Screen("inicio", Place.HOME, "Inicio: carousel, apps, rows (Ahora en directo, Explorar por género, Bibliotecas...)") { Inicio() },
+        Screen("inicio-tarde", Place.HOME, "Inicio según la hora in the evening: the film suggestions after Seguir viendo") {
+            Inicio(EVENING)
+        },
+        Screen("ajustes-inicio", Place.SETTINGS, "Ajustes › Inicio: the rows, Inicio según la hora, Bibliotecas de Jellyfin") {
+            Ajustes()
+        },
         Screen("ficha", Place.HOME, "a film's page: its marks, Valorar's tray, its saga") { Page(Fakes.filmPage) },
         Screen("serie", Place.HOME, "a series' page: seasons, episodes, Reparto") { Page(Fakes.seriesPage, Fakes.seriesEpisodes) },
         Screen("milista", Place.MY_LIST, "Mi lista: Películas and Series") {
@@ -114,18 +122,27 @@ internal fun Stage(look: Look, place: Place, content: @Composable () -> Unit) {
     }
 }
 
-/** Inicio as InicioScreen draws it once its rows have come. */
+/** A Tuesday morning and a Tuesday evening of December 2026, for Inicio según la hora. */
+private val MORNING = LocalDateTime.of(2026, 12, 8, 11, 0)
+private val EVENING = LocalDateTime.of(2026, 12, 8, 21, 0)
+
+/**
+ * Inicio as InicioScreen draws it once its rows have come, at [moment] (Inicio según la hora), what En directo keeps
+ * stood in (LiveFakes: Ahora en directo fills from it as the focus nears it) at its own time.
+ */
 @Composable
-private fun Inicio() {
+private fun Inicio(moment: LocalDateTime = MORNING) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val data = remember { Fakes.inicio(context) }
     val apps = remember { Fakes.apps(context) }
+    remember { LiveFakes.standIn(context) }
     val scrims = remember(look) { Baked.heroScrims(look, scale) }
     val focusStart = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(look.ground)) {
-        InicioContent(data, apps, scrims, focusStart, onPlay = { _, _ -> }, onOpen = {}, onPlace = { false }, onReady = {})
+        InicioContent(data, apps, scrims, focusStart, onPlay = { _, _ -> }, onOpen = {}, onPlace = { false }, onReady = {},
+            liveClock = LiveFakes.now, momentAt = moment)
     }
 }
 
@@ -140,11 +157,17 @@ private fun Page(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap()) {
         onHome = {}, onBack = {}, episodes = episodes)
 }
 
-/** Ajustes on a device that has apps and Android's settings pages, as the TV has (Device). */
+/**
+ * Ajustes on a device that has apps and Android's settings pages, as the TV has (Device), and the household's libraries
+ * as last heard, Estrenos cine switched off (Bibliotecas de Jellyfin).
+ */
 @Composable
 private fun Ajustes() {
     val context = LocalContext.current
-    remember { Device.standIn(context) }
+    remember {
+        Device.standIn(context)
+        LibraryPrefs.standIn(Fakes.libraries, off = setOf(Fakes.libraries[1].id))
+    }
     AjustesScreen(onLook = {}, onPlace = { false }, onBack = {})
 }
 

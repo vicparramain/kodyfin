@@ -9,16 +9,33 @@ import org.junit.Test
 class Suite : ShotTest() {
     /**
      * Inicio as it opens (the focus on the apps, the first pick's reason over its logo), the rail open, the rows
-     * going down (the first move frame by frame), Elegidas para ti and a themed row with their reasons, then Back
-     * to Ver ficha, Down to the apps and Up again, and the carousel's next pick after 15 s with no key, its fill
-     * on the way.
+     * going down in the household's approved order (the first move frame by frame): Elegidas para ti and a themed row with
+     * their reasons, Ahora en directo (filled as the focus nears it), Recomendado para ti, Explorar por género's tiles and a
+     * tile's hero, De tus géneros, Bibliotecas and a library's row; then Back to Ver ficha, Down to the apps and Up again,
+     * and the carousel's next pick after 15 s with no key, its fill on the way.
      */
     @Test
     fun inicio() = play(Screens.named("inicio"), "shot:arriba left shot:rail-abierto right " +
         "down@0,60,120,200,300,500 shot:seguir-viendo right@0,60,120,200,300 shot:seguir-viendo-derecha " +
         "down shot:top10 down shot:elegidas down right*3 shot:porque-viste-derecha down shot:tematica " +
-        "down*3 shot:proximamente back down up shot:ver-ficha wait:6s shot:relleno " +
+        "down shot:directo right shot:directo-derecha down shot:recomendado down*2 shot:series down shot:generos " +
+        "right shot:generos-derecha down shot:de-tus-generos down shot:proximamente down shot:saga down shot:bibliotecas " +
+        "right shot:bibliotecas-derecha down shot:biblioteca down*3 shot:biblioteca-ultima " +
+        "back down up shot:ver-ficha wait:6s shot:relleno " +
         "frames:carrusel@7500,7700,7850,8000,8200")
+
+    /** Inicio según la hora in the evening: Elegidas para ti, Recomendado and Top 10 right after Seguir viendo. */
+    @Test
+    fun inicioTarde() = play(Screens.named("inicio-tarde"), "down shot:seguir-viendo down shot:elegidas down shot:recomendado " +
+        "down shot:top10")
+
+    /**
+     * Ajustes › Inicio: its rows in Inicio's order (the new ones with their switches), Inicio según la hora's switch and
+     * Bibliotecas de Jellyfin, Estrenos cine switched off. OK is pressed on nothing: the switches are the device's alone.
+     */
+    @Test
+    fun ajustesInicio() = play(Screens.named("ajustes-inicio"), "down shot:inicio right shot:filas down*9 shot:filas-medio " +
+        "down*8 shot:hora down shot:bibliotecas down*5 shot:bibliotecas-abajo")
 
     /** A film at rest (in Mi lista, rated Me encanta), Valorar's tray (OK opens it; Back closes it), its rows. */
     @Test
