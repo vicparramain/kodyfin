@@ -62,6 +62,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.vesper.tv.live.Channel
+import com.vesper.tv.live.LibraryKeeper
 import com.vesper.tv.live.LiveKeeper
 import com.vesper.tv.live.Origin
 import com.vesper.tv.live.PlutoGuide
@@ -234,6 +235,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     private var plutoRetried = false
     /** Live TV stopped as the activity went to the background: it comes back at its live edge. */
     private var liveStopped = false
+    /** A library channel's programme playing (live/Library.kt), by its start: at its end the next one follows. */
+    private var libraryOn = -1L
     /** The streams' data source, kept so that another channel's user agent can take over. */
     private var httpSource: OkHttpDataSource.Factory? = null
 
@@ -376,7 +379,9 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     }
 
     private class Source(val uri: String, val mime: String?, val headers: Map<String, String>, val fps: Float,
-                         val subtitles: List<MediaItem.SubtitleConfiguration> = emptyList())
+                         val subtitles: List<MediaItem.SubtitleConfiguration> = emptyList(),
+                         /** Where a library channel's programme is joined (0: a live stream's edge, a file's start). */
+                         val startMs: Long = 0L)
 
     // Jellyfin writes ids without dashes (32 hex characters), which UUID.fromString refuses: the SDK's
     // toUUID takes both forms (every player run failed so on the TV, 8 December 2026)
@@ -566,6 +571,23 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         Origin.BROADCASTER, Origin.SAMSUNG -> Source(channel.stream ?: error("no stream"), MimeTypes.APPLICATION_M3U8,
             mapOf("User-Agent" to (channel.agent ?: USER_AGENT)), channel.fps)
         Origin.APP -> error("an app's channel opens in its app")
+        Origin.LIBRARY -> librarySource(channel, next = fresh)
+    }
+
+    /**
+     * A library channel's programme (live/Library.kt): the one on now, joined at the minute it has reached; with [next],
+     * the one after the programme that ended. Its file as a page's play takes it, but never reported to Jellyfin (live
+     * TV's args), and Jellyfin's token only on the requests to its own server (LibraryStreams), never in the headers
+     * another channel's stream would carry.
+     */
+    private suspend fun librarySource(channel: Channel, next: Boolean): Source {
+        val now = System.currentTimeMillis() / 1000
+        val (programme, offset) = withContext(Dispatchers.IO) {
+            LibraryKeeper.tuneIn(activity.applicationContext, channel.key, now, if (next) libraryOn else null)
+        } ?: error("nothing on")
+        libraryOn = programme.start
+        val file = jellyfinSource((programme.item ?: error("no item")).toUUID())
+        return Source(file.uri, file.mime, emptyMap(), file.fps, file.subtitles, startMs = offset * 1000L)
     }
 
     /**
@@ -599,7 +621,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             if (channel != next || stopped) return@launch
             val player = exo ?: return@launch
             httpSource?.setUserAgent(source.headers["User-Agent"] ?: USER_AGENT)
-            player.setMediaItem(MediaItem.Builder().setUri(source.uri).setMimeType(source.mime).build())
+            // A library channel's lines show (its episodes in other languages); the broadcasters' streams carry none of ours
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, args.subs == "none" && next.origin != Origin.LIBRARY).build()
+            val item = MediaItem.Builder().setUri(source.uri).setMimeType(source.mime).setSubtitleConfigurations(source.subtitles).build()
+            if (source.startMs > 0) player.setMediaItem(item, source.startMs) else player.setMediaItem(item)
             player.prepare()
             player.playWhenReady = true
         }
@@ -628,7 +654,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             .setUserAgent(source?.headers?.get("User-Agent") ?: USER_AGENT)
             .setDefaultRequestProperties(headers)
         httpSource = http
-        val dataSources = DefaultDataSource.Factory(activity, http)
+        // Live TV goes from one host to another: Jellyfin's token rides only on the requests to Jellyfin (a library channel's)
+        val dataSources = DefaultDataSource.Factory(activity, if (args.live) LibraryStreams.withJellyfin(http) { app.server() } else http)
         // libass draws ASS on a canvas (its lines show on the TV; the GL overlay's never did), or with ass=text
         // Media3's own parser reads it as plain lines
         val assHandler = when (args.ass) {
@@ -671,7 +698,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF)
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, args.muted)
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, args.subs == "none")
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, args.subs == "none" && channel?.origin != Origin.LIBRARY)
             .build()
         player.addAnalyticsListener(listener)
         view.player = player
@@ -680,8 +707,10 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             .apply { source.mime?.let { setMimeType(it) } }
             .setSubtitleConfigurations(source.subtitles)
             .build()
-        // A live stream starts at its live edge (a position of 0 is its window's oldest segment)
-        if (args.live) player.setMediaItem(item) else player.setMediaItem(item, args.startS * 1000L)
+        // A live stream starts at its live edge (a position of 0 is its window's oldest segment); a library channel's
+        // programme where it has reached
+        if (args.live && source.startMs <= 0) player.setMediaItem(item)
+        else player.setMediaItem(item, if (args.live) source.startMs else args.startS * 1000L)
         player.prepare()
         player.playWhenReady = true
         mark("prepare", if (args.live) "hls" else "static file")
@@ -793,6 +822,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                     wasReady = true
                 }
                 Player.STATE_ENDED -> when {
+                    // A library channel goes on to its next programme, as a channel does
+                    channel?.origin == Origin.LIBRARY -> channel?.let { tune(it, fresh = true) }
                     // The Temporizador at the end of this one: no next episode, the device to sleep
                     sleepsAfter(nowPlaying?.title?.id) -> goToSleep("the end")
                     args.overlay == "osd" && next != null -> ended = true
@@ -918,7 +949,10 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         }
         val audio = wanted?.info ?: selectedAudio(tracks)
         val language = audio?.let { TrackRules.language(it) }
-        if (args.subs != "auto") {
+        // A library channel's episode takes its lines by the rules, never the translation (no question to Gemini for a
+        // channel on in the background)
+        val library = channel?.origin == Origin.LIBRARY
+        if (args.subs != "auto" && !library) {
             aiSubs.tracksKnown(language, false)
             return
         }
@@ -939,7 +973,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             }
             null -> bySettings(audio, texts)
         }
-        aiSubs.tracksKnown(language, wantsSpanish && settings.aiSubtitles)
+        aiSubs.tracksKnown(language, wantsSpanish && settings.aiSubtitles && !library)
     }
 
     /** The subtitles Ajustes' mode gives [audio]; whether the mode wants Spanish (the rule and Español siempre). */
@@ -1433,6 +1467,12 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             liveStopped = false
             tunedAt = now()
             tunePictured = false
+            // A library channel comes back where its timeline has reached
+            channel?.takeIf { it.origin == Origin.LIBRARY }?.let { on ->
+                tune(on)
+                mark("foreground", "library channel again")
+                return
+            }
             exo?.let { player ->
                 player.seekToDefaultPosition()
                 player.prepare()

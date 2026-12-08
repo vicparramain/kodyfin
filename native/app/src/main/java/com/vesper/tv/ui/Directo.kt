@@ -432,7 +432,7 @@ private fun LiveHero(subject: Channel?, guide: Guide, now: Long, apps: LiveApps)
         val on = Schedule.now(programmes, now)
         val next = Schedule.after(programmes, now)
         val source = sourceOf(channel, apps)
-        val inApp = if (channel.origin == Origin.APP) stringResource(R.string.live_in_app, source) else null
+        val inApp = if (channel.origin == Origin.APP) inAppLine(channel, apps) else null
         Box(Modifier.fillMaxWidth().height(LIVE_TOP.dp)) {
             Row(Modifier.offset(GUTTER.dp, 96.dp), verticalAlignment = Alignment.CenterVertically) {
                 LiveChip(stringResource(R.string.place_live))
@@ -472,8 +472,11 @@ private fun LiveHero(subject: Channel?, guide: Guide, now: Long, apps: LiveApps)
 private fun LiveRow(group: Group, channels: List<Channel>, guide: Guide, now: Long, apps: LiveApps, pivot: BringIntoViewSpec,
                     focus: RowFocus, state: LazyListState, onFocused: (Int, Channel) -> Unit, onClick: (Channel) -> Unit) {
     Box(Modifier.fillMaxWidth().height(LIVE_ROW.dp)) {
-        RowTitle(stringResource(group.label),
-            note = if (group == Group.FAVOURITES) stringResource(R.string.live_favourites_note) else null)
+        RowTitle(stringResource(group.label), note = when (group) {
+            Group.FAVOURITES -> stringResource(R.string.live_favourites_note)
+            Group.LIBRARY -> stringResource(R.string.live_library_note)
+            else -> null
+        })
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = state,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
@@ -533,7 +536,8 @@ private fun ChannelCard(channel: Channel, on: Programme?, now: Long, apps: LiveA
 
 /**
  * The card's corner mark (docs/redesign: .slogo, 34 px): the broadcaster's app for a channel that opens in it, the
- * channel's own logo for Pluto TV's and Samsung TV Plus's; none for a broadcaster's, whose name says it.
+ * channel's own logo for Pluto TV's and Samsung TV Plus's, Vesper's V on its tone for a channel of the library's; none
+ * for a broadcaster's, whose name says it.
  */
 @Composable
 private fun CornerMark(channel: Channel, apps: LiveApps, modifier: Modifier) {
@@ -541,6 +545,7 @@ private fun CornerMark(channel: Channel, apps: LiveApps, modifier: Modifier) {
         Origin.BROADCASTER -> false
         Origin.APP -> channel.app?.let { apps.icons[it] } != null
         Origin.PLUTO, Origin.SAMSUNG -> channel.logo != null
+        Origin.LIBRARY -> true
     }
     if (!shown) return
     ChannelMark(channel, apps, side = 34, radius = 9, letters = 12, modifier = modifier.drawWithContent {
@@ -566,7 +571,7 @@ private fun ChannelCaption(channel: Channel, on: Programme?, now: Long, apps: Li
                 BasicText(" · " + stringResource(R.string.left, spokenMinutes(Schedule.minutesLeft(on, now))),
                     style = styles.caption, maxLines = 1)
             }
-            channel.origin == Origin.APP -> BasicText(stringResource(R.string.live_in_app, sourceOf(channel, apps)),
+            channel.origin == Origin.APP -> BasicText(inAppLine(channel, apps),
                 style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

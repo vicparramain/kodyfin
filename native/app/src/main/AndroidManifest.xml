@@ -4,6 +4,13 @@
     <!-- Jellyfin (GET requests only: jellyfin/Guard.kt refuses anything else) and the apps' banners -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Avísame cuando empiece (live/ReminderAlarms.kt): an exact alarm at a programme's start, granted as Vesper
+         installs from Android 13 (USE_EXACT_ALARM; SCHEDULE_EXACT_ALARM before), set again at boot; Android's notification
+         while another app is in front, which Android 13 and later ask the household for as the first reminder is set -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Juegos reads the household's games in Almacenamiento interno › Juegos and keeps their saves beside them (Juegos/.vesper),
          and Tus fotos the folder Fotos and Send Files to TV's photos in Download (read and moved on the TV alone, never sent
          anywhere): All files access, which the TV session grants once (appops set com.vesper.tv MANAGE_EXTERNAL_STORAGE allow) -->
@@ -88,6 +95,19 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+
+        <!-- The reminders' alarm, and Android's moments to set it again (live/ReminderAlarms.kt). Exported for those
+             broadcasts, which only the system sends; the alarm reaches it by its explicit intent. -->
+        <receiver
+            android:name=".live.ReminderReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- The remote's YouTube, Netflix and star buttons once Google TV's launcher is off. Enabled
              only by tools/tvspike.py's home step, never by itself. -->

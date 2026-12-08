@@ -79,6 +79,7 @@ import com.vesper.tv.ui.LiveProgress
 import com.vesper.tv.ui.Notice
 import com.vesper.tv.ui.clockOf
 import com.vesper.tv.ui.fullTitle
+import com.vesper.tv.ui.inAppLine
 import com.vesper.tv.ui.openApp
 import com.vesper.tv.ui.rememberLiveNow
 import com.vesper.tv.ui.sourceOf
@@ -113,6 +114,8 @@ private const val ROOM = 12
 private const val STRIP_W = 620
 /** The strip goes this long after the last key, the list closed. */
 private const val STRIP_MS = 8_000L
+/** The lines keep left of the strip: its width, its 96 px from the right and 40 between. */
+private const val STRIP_ASIDE = STRIP_W + 96f + 40f
 
 private val ROW_LIFT = listOf(Shadow(16f, 30f, -12f, Look.Player.focusShadow))
 private val HEADER = inter(36, 700, Look.Dark.text, line = 44)
@@ -217,6 +220,9 @@ internal fun LiveControls(playback: Playback, rest: FocusRequester) {
 
     val dim by animateFloatAsState(if (open) 1f else 0f, tween(220), label = "list")
     val strip by animateFloatAsState(if (stripShown || open) 1f else 0f, tween(220), label = "strip")
+    // A library channel's lines (an anime's, a film's in another language; the broadcasters' have none): under the list's
+    // dim, away while it is open, and left of the strip while it shows
+    Subtitles(playback, aside = if (stripShown && !open) STRIP_ASIDE else 0f, hidden = open)
     Box(Modifier
         .fillMaxSize()
         .onPreviewKeyEvent { event ->
@@ -399,7 +405,7 @@ private fun ChannelRow(channel: Channel, guide: Guide, now: Long, apps: LiveApps
         playing -> stringResource(R.string.live_watching, on?.let { fullTitle(it) } ?: sourceOf(channel, apps))
         on != null -> listOfNotNull(fullTitle(on), stringResource(R.string.left, spokenMinutes(Schedule.minutesLeft(on, now))),
             if (focused) stringResource(R.string.live_ok_changes) else null).joinToString(" · ")
-        channel.origin == Origin.APP -> stringResource(R.string.live_in_app, sourceOf(channel, apps))
+        channel.origin == Origin.APP -> inAppLine(channel, apps)
         else -> listOfNotNull(sourceOf(channel, apps), if (focused) stringResource(R.string.live_ok_changes) else null)
             .joinToString(" · ")
     }

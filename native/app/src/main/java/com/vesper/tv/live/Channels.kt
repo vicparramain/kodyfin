@@ -4,9 +4,13 @@ import androidx.annotation.StringRes
 import com.vesper.tv.R
 import com.vesper.tv.services.Services
 
-/** En directo's groups, in their order on the page (docs/redesign: Directo's pills); Favoritos is the household's own. */
+/**
+ * En directo's groups, in their order on the page (docs/redesign: Directo's pills); Favoritos is the household's own, and
+ * Tu biblioteca the channels Vesper makes of what they have seen (live/Library.kt), right after it.
+ */
 enum class Group(@StringRes val label: Int) {
     FAVOURITES(R.string.live_group_favourites),
+    LIBRARY(R.string.live_group_library),
     GENERAL(R.string.live_group_general),
     NEWS(R.string.live_group_news),
     REGIONAL(R.string.live_group_regional),
@@ -22,9 +26,10 @@ enum class Group(@StringRes val label: Int) {
 
 /**
  * Where a channel plays (the user's rule, docs/live-tv.md): in Vesper from the broadcaster's own open stream, from
- * Pluto TV's anonymous session or Samsung TV Plus's free channels; or in the broadcaster's app, which OK opens.
+ * Pluto TV's anonymous session or Samsung TV Plus's free channels; or in the broadcaster's app, which OK opens. LIBRARY:
+ * Vesper's own, made of the household's library and played from Jellyfin (live/Library.kt).
  */
-enum class Origin { BROADCASTER, PLUTO, SAMSUNG, APP }
+enum class Origin { BROADCASTER, PLUTO, SAMSUNG, APP, LIBRARY }
 
 /** A channel En directo offers. */
 data class Channel(
@@ -41,6 +46,12 @@ data class Channel(
     val logo: String? = null,
     /** The app OK opens, and the link into the channel once one is known (null: the app's TV entry). */
     val app: String? = null,
+    /**
+     * An app's channel whose app is not on the TV: the app's name, and the Play Store page OK opens to install it (its
+     * package's page, else a search by its name). The channel still shows, so Telecinco and the others never vanish.
+     */
+    val storeName: String? = null,
+    val storeLink: String? = null,
     val link: String? = null,
     /** A few letters for its mark where it has no logo (docs/redesign: DirectoReproductor's .lg). */
     val short: String = LiveCatalog.letters(name),
@@ -119,7 +130,7 @@ object LiveCatalog {
         InApp("app:aragontv", "Aragón TV", Group.REGIONAL, emptyList(), listOf("Aragón TV", "Aragón Play"),
             GuideSource.TDT to "AragonTV.TV", "ATV", 3),
         // La Séptima broadcasts on YouTube live (docs/live-tv.md): its channel's live page, in YouTube's app
-        InApp("app:laseptima", "La Séptima", Group.REGIONAL, listOf(YOUTUBE), emptyList(), GuideSource.TDT to "LaSeptima.TV",
+        InApp("app:laseptima", "La Séptima", Group.GENERAL, listOf(YOUTUBE), emptyList(), GuideSource.TDT to "LaSeptima.TV",
             "7", 7, link = "https://www.youtube.com/channel/UCOCGPFW1UqPP9zdol7vEK1A/live"),
         InApp("app:neox", "Neox", Group.SERIES, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Neox", "Neox", 7),
         InApp("app:nova", "Nova", Group.SERIES, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Nova", "Nova", 6),
@@ -194,10 +205,10 @@ object LiveCatalog {
      * Pluto's follow them in their group, in their own order.
      */
     val ORDER = listOf(
-        "tdt:la1", "tdt:la2", "app:antena3", "app:cuatro", "app:telecinco", "app:lasexta", "tdt:trece",
+        "tdt:la1", "tdt:la2", "app:antena3", "app:cuatro", "app:telecinco", "app:lasexta", "app:laseptima", "tdt:trece",
         "tdt:24h", "tdt:3catinfo",
         "tdt:tv3", "tdt:33", "tdt:apunt", "tdt:canalsur", "tdt:etb1", "tdt:etb2", "tdt:tvg", "tdt:tvg2", "app:telemadrid",
-        "app:aragontv", "app:laseptima",
+        "app:aragontv",
         "app:neox", "app:nova", "app:atreseries", "app:fdf",
         "tdt:3catanime",
         "tdt:clan", "tdt:sx3", "app:boing",
@@ -242,4 +253,15 @@ object LiveCatalog {
     }
 
     private val APP_TAILS = setOf("tv", "app", "hd", "es", "play", "android", "androidtv")
+
+    /** The name of an app channel's app, as the household would look for it in the Play Store. */
+    fun storeName(channel: InApp): String = when {
+        channel.packages == listOf(YOUTUBE) -> "YouTube"
+        channel.labels.isNotEmpty() -> channel.labels.first()
+        else -> channel.name
+    }
+
+    /** The Play Store page that installs an app channel's app: its package's page, else a search for its name. */
+    fun storeLink(channel: InApp): String = channel.packages.firstOrNull()?.let { "market://details?id=$it" }
+        ?: ("market://search?q=" + java.net.URLEncoder.encode(storeName(channel), "UTF-8").replace("+", "%20") + "&c=apps")
 }
