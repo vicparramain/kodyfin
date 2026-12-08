@@ -14,6 +14,8 @@
     <!-- Juegos reads the household's games in Almacenamiento interno › Juegos and keeps their saves beside them (Juegos/.vesper):
          All files access, which the TV session grants once (appops set com.vesper.tv MANAGE_EXTERNAL_STORAGE allow) -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <!-- Cast's keeper at every boot (apps/CastKeeper.kt) takes RECEIVE_BOOT_COMPLETED, declared once above for the
+         reminders; its adb connection to 127.0.0.1 needs INTERNET alone -->
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -81,6 +83,16 @@
             android:name=".dev.DevProvider"
             android:authorities="com.vesper.tv.dev"
             android:exported="true" />
+
+        <!-- Cast's credentials after every boot while Vesper is the home without Google TV (apps/CastKeeper.kt).
+             BOOT_COMPLETED is the system's alone to send; the receiver acts on nothing else. -->
+        <receiver
+            android:name=".apps.CastBoot"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- The screensaver (docs/redesign: Salvapantallas). Android shows it only once the TV's settings
              pick it (Settings.Secure screensaver_components), which waits for the household's OK. -->
