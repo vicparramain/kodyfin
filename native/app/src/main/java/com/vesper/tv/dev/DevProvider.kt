@@ -112,6 +112,7 @@ class DevProvider : ContentProvider() {
                 out.putBoolean("home", homeEnabled(context.packageManager, context.packageName))
                 out.putBoolean("keys", keysEnabled(context))
                 out.putBoolean("screen", app.bench.host != null)
+                out.putBoolean("dryrun", DryRun.on)
             }
             "home" -> {
                 val on = arg == "on"
@@ -126,6 +127,12 @@ class DevProvider : ContentProvider() {
             "run" -> out.putString("run", onMain { app.bench.host?.run(arg.orEmpty())?.let { if (it) "started" else "busy" } ?: "no screen" })
             "mark" -> out.putString("mark", onMain { app.bench.host?.mark(arg.orEmpty()) ?: "no screen" })
             "clear" -> out.putBoolean("cleared", ConfigStore.clear(context))
+            // The PC's emulator: "on" keeps every write to Jellyfin here (DryRun), "off" lets them go again
+            "dryrun" -> {
+                if (arg == "on" || arg == "off") DryRun.set(context, arg == "on")
+                out.putBoolean("dryrun", DryRun.on)
+                Out.i("dry run: ${if (DryRun.on) "on" else "off"}")
+            }
             "imports" -> {
                 // A record adb has just written is taken a moment after it closes: wait for it first
                 val until = SystemClock.uptimeMillis() + IMPORT_WAIT_MS
