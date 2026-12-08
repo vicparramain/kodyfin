@@ -56,6 +56,16 @@ class Suite : ShotTest() {
         "down shot:aplicaciones down shot:aspecto down shot:android")
 
     /**
+     * Reproducción's rows down to Aspecto de los subtítulos, and its page: Kodyfin's look, then each row's other choices
+     * tried in the sample as the focus reaches them (Grande, Muy grande, Amarillo, Sombra, Fondo, Contorno grueso, Más
+     * alta), and Back to the row. OK is pressed on none, so every mode starts from Kodyfin's look.
+     */
+    @Test
+    fun ajustesSubtitulos() = play(Screens.named("ajustes-subtitulos"), "right down down shot:fila ok shot:kodyfin " +
+        "right shot:grande right shot:muy-grande down right shot:amarillo down right shot:sombra right shot:fondo " +
+        "right shot:grueso down right shot:alta back shot:vuelta")
+
+    /**
      * The player at rest over its frame with two lines of dialogue, its controls (Down: the seek bar; the lines go),
      * the pills (Down lands on the first, play and pause), Audio y subtítulos (the lines left of it) down to the
      * translation's row, Información with Versión, and Reparto. OK here only opens panels: the stand-in plays nothing

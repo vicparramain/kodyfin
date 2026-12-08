@@ -334,6 +334,25 @@
     <string name="play_film_end">Al acabar una película</string>
     <string name="play_film_end_sub">Cuando empiezan los créditos de una película</string>
     <string name="play_film_end_note">Tu valoración y Más como esta, sobre los créditos. Al acabar el último capítulo de una serie, solo la valoración.</string>
+    <string name="play_subtitle_look">Aspecto de los subtítulos</string>
+    <string name="subtitle_size">Tamaño</string>
+    <string name="size_small">Pequeño</string>
+    <string name="size_normal">Normal</string>
+    <string name="size_large">Grande</string>
+    <string name="size_huge">Muy grande</string>
+    <string name="subtitle_color">Color</string>
+    <string name="color_white">Blanco</string>
+    <string name="color_yellow">Amarillo</string>
+    <string name="subtitle_edge">Estilo</string>
+    <string name="edge_outline">Contorno y sombra</string>
+    <string name="edge_shadow">Sombra</string>
+    <string name="edge_band">Fondo</string>
+    <string name="edge_thick">Contorno grueso</string>
+    <string name="subtitle_place">Posición</string>
+    <string name="place_normal">Normal</string>
+    <string name="place_higher">Más alta</string>
+    <string name="subtitle_look_sample">—¿Ves la luz del faro?\n—Todavía no. Espera a que pase la niebla.</string>
+    <string name="subtitle_look_note">Al pasar por cada opción ves cómo queda; OK la elige. Los subtítulos del anime (ASS) conservan sus colores y sus carteles: solo cambia su tamaño. Los que vienen como imagen solo cambian de posición.</string>
     <string name="film_end_show">Mostrar</string>
     <string name="film_end_hide">No mostrar</string>
     <!-- The end panel over the credits (player/EndPanel.kt; docs/redesign: ReproductorFinal) -->

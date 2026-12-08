@@ -332,6 +332,25 @@
     <string name="play_film_end">When a film ends</string>
     <string name="play_film_end_sub">"When a film's credits begin"</string>
     <string name="play_film_end_note">"Your rating and More like this, over the credits. After a series' last episode, the rating alone."</string>
+    <string name="play_subtitle_look">Subtitle appearance</string>
+    <string name="subtitle_size">Size</string>
+    <string name="size_small">Small</string>
+    <string name="size_normal">Normal</string>
+    <string name="size_large">Large</string>
+    <string name="size_huge">Extra large</string>
+    <string name="subtitle_color">Colour</string>
+    <string name="color_white">White</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="subtitle_edge">Style</string>
+    <string name="edge_outline">Outline and shadow</string>
+    <string name="edge_shadow">Shadow</string>
+    <string name="edge_band">Background</string>
+    <string name="edge_thick">Thick outline</string>
+    <string name="subtitle_place">Position</string>
+    <string name="place_normal">Normal</string>
+    <string name="place_higher">Higher</string>
+    <string name="subtitle_look_sample">—Can you see the lighthouse?\n—Not yet. Wait for the fog to lift.</string>
+    <string name="subtitle_look_note">Each option shows here as you move to it; OK picks it. Anime subtitles (ASS) keep their colours and signs: only their size changes. Subtitles that come as pictures only change their position.</string>
     <string name="film_end_show">Show</string>
     <string name="film_end_hide">"Don't show"</string>
     <!-- The end panel over the credits (player/EndPanel.kt; docs/redesign: ReproductorFinal) -->

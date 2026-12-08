@@ -967,7 +967,8 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   reloaded a growing SRT, Vesper draws the lines itself: a subtitle view of its own over the player's, in
   the picture's frame, the player's own subtitles off meanwhile, each line changed as a cue starts or
   ends. Another pick, or Desactivados, stops the requests. The player's subtitles and these take
-  Kodyfin's look: white Inter with a thin outline, no band (Media3's default draws one), 44 px at 1080p.
+  Kodyfin's look by default: white Inter with a thin outline, no band (Media3's default draws one), 44 px at 1080p;
+  Ajustes' Aspecto de los subtítulos changes it (below).
   Ajustes' Traducir con IA si faltan turns that start off, and a series remembers it (below).
 - **Ajustes › Reproducción** (the board AjustesDetalle, Kodyfin's Reproducción; `player/PlaySettings.kt`
   pure where it can be and tested in `PlaySettingsTest`, `ui/AjustesReproduccion.kt`). The first section of
@@ -1004,6 +1005,20 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
     *¿Sigues ahí?* (on): off, episodes go on following by themselves.
 
   *Saltar episodios de relleno* (off), after Siguiente episodio: see Filler and recap episodes below.
+  *Aspecto de los subtítulos* (Idiomas, after Subtítulos; the user, 8 December 2026: «no hay configuración de
+  subtítulos, tipo como lucen»; `ui/AjustesSubtitulos.kt`, `SubtitleLook` tested in `PlaySettingsTest`): its row says the
+  look («Normal · Blanco · Contorno y sombra») and OK opens its page, over Ajustes as Pantalla y aspecto: two lines of
+  dialogue over a still frame (a bright sky over a dark sea), drawn by the player's own subtitles' layer at their true
+  size on a 1080p screen, and four rows of pills, Tamaño (Pequeño 36 px, Normal 44, Grande 52, Muy grande 60), Color
+  (Blanco, Amarillo), Estilo (Contorno y sombra, Kodyfin's; Sombra, darker and alone; Fondo, a translucent band;
+  Contorno grueso, Media3's outline two and a half times as wide, drawn by a view whose context counts more pixels to
+  a dp) and Posición (Normal, Media3's 8 % over the picture's foot; Más alta, 16 %). The focus along a row shows its
+  choice in the sample at once; OK keeps it, ticked; Up and Down go to the next row's kept choice; Back closes it, on
+  its row. The player reads it as each title starts: its text lines and the translation's take all of it; pictures
+  (PGS, VobSub) only the height, those in the picture's lower half moved up as far as the text; libass's lines keep
+  their own fonts, colours and places (an anime's signs) and take the size alone, as libass's font scale (ass-media's
+  renderer, scaled as each file's comes), which the page's note says. Reproducción's rows now scroll under the focus
+  where they outgrow the screen (with a Gemini key they are twelve).
 - **Ajustes › Inicio** (Kodyfin's Inicio section: its row switches and the carousel's; no board draws it,
   so it takes Reproducción's rows of glass; `ui/AjustesInicio.kt`). After Reproducción, as on the board's
   list. *Filas:* every row in the household's order, a switch for Top 10 de la semana, Elegidas para ti,
