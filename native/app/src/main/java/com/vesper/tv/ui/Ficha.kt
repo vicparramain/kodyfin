@@ -95,6 +95,7 @@ import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Ficha
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Person
+import com.vesper.tv.jellyfin.Roles
 import com.vesper.tv.jellyfin.RowShape
 import com.vesper.tv.jellyfin.Season
 import com.vesper.tv.jellyfin.Server
@@ -863,7 +864,8 @@ private fun CastRow(cast: List<Person>, pivot: BringIntoViewSpec, focus: RowFocu
                     val centred = TextAlign.Center
                     BasicText(person.name, style = styles.castName.copy(textAlign = centred), maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.width(PHOTO.dp + 24.dp).zIndex(2f))
-                    val part = if (person.director) directed else person.role
+                    // The character, never a role's raw English ("Self - Activist" says nothing: no line)
+                    val part = if (person.director) directed else Roles.characterName(person.role).ifEmpty { null }
                     if (part != null) {
                         BasicText(part, style = styles.castRole.copy(textAlign = centred), maxLines = 1,
                             overflow = TextOverflow.Ellipsis, modifier = Modifier.width(PHOTO.dp + 24.dp).zIndex(2f))

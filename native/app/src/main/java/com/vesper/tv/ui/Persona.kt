@@ -86,6 +86,7 @@ import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Part
 import com.vesper.tv.jellyfin.Person
 import com.vesper.tv.jellyfin.PersonPage
+import com.vesper.tv.jellyfin.Roles
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.sameTitle
@@ -515,7 +516,8 @@ private fun FocusedChip(item: ToWatch?, shown: Boolean) {
         .padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
         BasicText(item.name, style = styles.captionStrong, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(end = 10.dp))
-        val role = item.role?.let { stringResource(R.string.as_role, it) }
+        // "como Woody", never "como Self": appearing as themselves says no part
+        val role = Roles.characterName(item.role).ifEmpty { null }?.let { stringResource(R.string.as_role, it) }
         val where = item.outside?.let { stringResource(R.string.on_service_source, it.service.name) }
         val rest = listOfNotNull(item.year?.toString(), role, where).joinToString(" · ")
         if (rest.isNotEmpty()) BasicText(rest, style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
