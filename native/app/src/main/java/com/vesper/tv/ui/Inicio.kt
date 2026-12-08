@@ -241,7 +241,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
     // A failure tries again, more slowly each time, while Vesper is in front: as Android's home Vesper starts
     // with the TV, often before its network, and Inicio said "Jellyfin did not answer" until something played
     // (the TV asleep, 8 December 2026)
-    // Ajustes › Inicio: a row hidden or shown there lists the rows again, those on show staying meanwhile
+    // Ajustes › Inicio: a row hidden, shown or moved there lists the rows again, those on show staying meanwhile
     val rowsVersion = InicioPrefs.version
     // Ajustes › Aplicaciones: an app moved, taken off or added lists the row again
     val appsVersion = AppRowStore.version
@@ -265,9 +265,11 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
                         val apps = AppCatalog.tvApps(context)
                         // A row hidden in Ajustes asks for nothing
                         val hidden = InicioPrefs.hidden(context)
-                        val data = server.inicio(titles, if ("top10" in hidden) emptyList() else DailyKeeper.top10(context),
+                        val made = server.inicio(titles, if ("top10" in hidden) emptyList() else DailyKeeper.top10(context),
                             DailyKeeper.sagas(context).takeIf { "saga" !in hidden },
                             DailyKeeper.upcoming(context).takeIf { "upcoming" !in hidden }, outside.await(), hidden)
+                        // In the household's order (Ajustes › Inicio's Mover)
+                        val data = made.copy(rows = RowOrder.sort(made.rows, InicioPrefs.order(context)) { it.key })
                         DreamStore.keepInicio(context, data)
                         Out.i("inicio: ${data.picks.size} picks, ${data.rows.size} rows, ${data.rows.sumOf { it.titles.size }} cards, " +
                             "${apps.size} apps in ${(System.nanoTime() - started) / 1_000_000} ms")

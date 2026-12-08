@@ -3,6 +3,7 @@ package com.vesper.tv.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
@@ -11,10 +12,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -65,6 +69,9 @@ private const val LIFT_ROOM = 14
 /** Five rows show at once; more scroll. */
 private const val GRID_MAX = 5 * 99 + 4 * GAP + 2 * LIFT_ROOM
 private const val ADD = "add"
+/** The keys a move takes; any other (the volume's) goes on as ever. */
+internal val MOVE_KEYS = setOf(Key.DirectionLeft, Key.DirectionRight, Key.DirectionUp, Key.DirectionDown,
+    Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.Back, Key.Escape)
 
 /**
  * Ajustes › Aplicaciones (Kodyfin's board L23; no board draws Vesper's): Inicio's apps as the household
@@ -79,6 +86,7 @@ private const val ADD = "add"
  * section is entered; Left from the first column, and Back, go to [section]. While an app moves the screen
  * leaves the keys to the panel ([onMoving]).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppsPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit, onMoving: (Boolean) -> Unit,
               onAsk: (Asking) -> Unit) {
@@ -107,6 +115,8 @@ fun AppsPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
         list()
         appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing))
     }
+    // Gone while an app moves (the screen left): the screen takes its keys back
+    DisposableEffect(Unit) { onDispose { if (moving != null) onMoving(false) } }
     // A tile focused a frame after the row changed under it
     LaunchedEffect(refocus) {
         val name = refocus ?: return@LaunchedEffect
@@ -193,7 +203,7 @@ fun AppsPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
         .graphicsLayer { alpha = appear.value }
         .onFocusChanged { onFocusIn(it.hasFocus) }
         .onPreviewKeyEvent { event ->
-            if (moving == null) return@onPreviewKeyEvent false
+            if (moving == null || event.key !in MOVE_KEYS) return@onPreviewKeyEvent false
             if (event.type == KeyEventType.KeyDown) when (event.key) {
                 Key.DirectionLeft -> step(-1)
                 Key.DirectionRight -> step(1)
@@ -201,7 +211,6 @@ fun AppsPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
                 Key.DirectionDown -> step(COLUMNS)
                 Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> endMoving(keep = true)
                 Key.Back, Key.Escape -> endMoving(keep = false)
-                else -> return@onPreviewKeyEvent false
             }
             true
         }
@@ -213,8 +222,12 @@ fun AppsPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
                 shown.forEachIndexed { index, app ->
                     key(app.packageName) {
                         val lifted = moving == app.packageName
+                        val into = remember { BringIntoViewRequester() }
+                        // Carried past the grid's edge, the tile scrolls into view
+                        if (lifted) LaunchedEffect(index) { runCatching { into.bringIntoView() } }
                         LiftCard(CardShape.APP_SMALL, onClick = { if (moving == null) menu(app) },
                             modifier = Modifier
+                                .bringIntoViewRequester(into)
                                 .focusRequester(requester(app.packageName))
                                 .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
                                 .focusProperties {

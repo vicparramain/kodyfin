@@ -4,50 +4,80 @@ import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
+import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.PillButton
+import com.vesper.tv.ui.look.innerRing
 
 /**
  * Ajustes › Inicio as the device keeps it (Kodyfin's row_<name> switches and the carousel's 15 s): the rows
- * hidden, and whether the carousel moves on by itself. Inicio reads them as it lists its rows (a hidden row
- * asks for nothing) and loads its rows again when one changes ([version]); the carousel follows its switch
- * at once.
+ * hidden, the household's order of the rows (Vesper's own: Kodyfin had none), and whether the carousel moves
+ * on by itself. Inicio reads them as it lists its rows (a hidden row asks for nothing) and loads its rows
+ * again when one changes ([version]); the carousel follows its switch at once.
  */
 object InicioPrefs {
     /** The rows a switch can hide, in Inicio's order: Seguir viendo always shows. */
     val ROWS = listOf("top10", "because", "movies", "series", "upcoming", "saga")
 
+    /** Inicio's rows in their first order (Server.inicio's): what Ajustes lists and moves. */
+    val ORDER: List<String> get() = listOf(CONTINUE) + ROWS
+
+    const val CONTINUE = "continue"
+
     private const val FILE = "inicio"
     private const val HIDDEN = "hidden"
+    private const val ORDERED = "order"
     private const val ADVANCE = "carousel_advance"
 
     private var loaded = false
     private var hiddenRows by mutableStateOf(emptySet<String>())
+    private var orderKeys by mutableStateOf(emptyList<String>())
     private var advance by mutableStateOf(true)
-    /** Changes as a row is hidden or shown, so Inicio lists its rows again. */
+    /** Changes as a row is hidden, shown or moved, so Inicio lists its rows again. */
     var version by mutableIntStateOf(0)
         private set
 
@@ -57,6 +87,7 @@ object InicioPrefs {
         if (loaded) return@synchronized
         val prefs = prefs(context)
         hiddenRows = prefs.getString(HIDDEN, null).orEmpty().split(',').filter { it in ROWS }.toSet()
+        orderKeys = prefs.getString(ORDERED, null).orEmpty().split(',').filter { it.isNotBlank() }
         advance = prefs.getBoolean(ADVANCE, true)
         loaded = true
     }
@@ -76,6 +107,20 @@ object InicioPrefs {
         version++
     }
 
+    /** Every row's key in the household's order ([RowOrder.arrange]). */
+    fun order(context: Context): List<String> {
+        load(context)
+        return RowOrder.arrange(orderKeys, ORDER)
+    }
+
+    fun setOrder(context: Context, keys: List<String>) {
+        load(context)
+        if (keys == order(context)) return
+        orderKeys = keys
+        prefs(context).edit().putString(ORDERED, keys.joinToString(",")).apply()
+        version++
+    }
+
     /** Whether the carousel moves on to the next pick after 15 s with no key (Kodyfin's one exception). */
     fun advances(context: Context): Boolean {
         load(context)
@@ -89,21 +134,70 @@ object InicioPrefs {
     }
 }
 
+/** The household's order of Inicio's rows, pure (RowOrderTest). */
+object RowOrder {
+    /**
+     * The household's order: the [saved] keys Inicio still has, in their order, and each of [first] they
+     * lack (a row new since) right after the row it follows in [first], or first of all.
+     */
+    fun arrange(saved: List<String>, first: List<String>): List<String> {
+        val result = saved.filter { it in first }.distinct().toMutableList()
+        first.forEachIndexed { index, key ->
+            if (key in result) return@forEachIndexed
+            val before = first.subList(0, index).lastOrNull { it in result }
+            result.add(if (before == null) 0 else result.indexOf(before) + 1, key)
+        }
+        return result
+    }
+
+    /**
+     * [rows], in Inicio's first order, as [order] puts their keys. A key of several rows of a day
+     * ("themed:2") goes by its part before the colon; a row whose key [order] lacks stays right after
+     * the row it follows.
+     */
+    fun <T> sort(rows: List<T>, order: List<String>, key: (T) -> String): List<T> {
+        var last = -1.0
+        val ranked = rows.map { row ->
+            val at = order.indexOf(key(row).substringBefore(':'))
+            last = if (at >= 0) at.toDouble() else last + .001
+            row to last
+        }
+        return ranked.sortedBy { it.second }.map { it.first }
+    }
+}
+
+/** Room under the last row for its lift, inside the part that scrolls. */
+private const val LIFT_ROOM = 8
+
 /**
  * Ajustes › Inicio, in Reproducción's look (docs/redesign: AjustesDetalle's rows; no board draws this
- * section): Filas, a switch for each row but Seguir viendo, which always shows; Carrusel, whether it moves
- * on by itself. OK flips a switch. [first] takes the focus as the section is entered; Left from a row, and
- * Back, go to [section].
+ * section): Filas, every row in the household's order, each with a switch but Seguir viendo, which always
+ * shows, and Mover at its right; Carrusel, whether it moves on by itself. OK flips a switch.
+ *
+ * Mover lifts its row, ringed in the accent: Up and Down carry it, OK leaves it there and Back puts it back
+ * as it was, as Aplicaciones' Mover does. The order is kept as it is left and Inicio lists its rows again.
+ * [first] takes the focus as the section is entered; Left from a row, and Back, go to [section]. While a row
+ * moves the screen leaves the keys to the panel ([onMoving]).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit) {
+fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit, onMoving: (Boolean) -> Unit) {
     val context = LocalContext.current
+    val look = LocalLook.current
     val styles = LocalStyles.current
     var hidden by remember { mutableStateOf(InicioPrefs.hidden(context)) }
     var advances by remember { mutableStateOf(InicioPrefs.advances(context)) }
+    var order by remember { mutableStateOf(InicioPrefs.order(context)) }
+    var moving by remember { mutableStateOf<String?>(null) }
+    var before by remember { mutableStateOf(emptyList<String>()) }
+    /** The row whose Mover has the focus, for the line under the rows. */
+    var handleOf by remember { mutableStateOf<String?>(null) }
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
+    // Gone while a row moves (the screen left): the screen takes its keys back
+    DisposableEffect(Unit) { onDispose { if (moving != null) onMoving(false) } }
     val labels = mapOf(
+        InicioPrefs.CONTINUE to stringResource(R.string.row_continue),
         "top10" to stringResource(R.string.row_top10),
         "because" to stringResource(R.string.row_because, "…"),
         "movies" to stringResource(R.string.row_new_movies),
@@ -118,26 +212,98 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
         if (bottom) down = FocusRequester.Cancel
     }
 
+    fun step(by: Int) {
+        val row = moving ?: return
+        val at = order.indexOf(row)
+        val to = (at + by).coerceIn(0, order.lastIndex)
+        if (at < 0 || to == at) return
+        order = order.toMutableList().apply { add(to, removeAt(at)) }
+    }
+
+    fun endMoving(keep: Boolean) {
+        if (moving == null) return
+        moving = null
+        onMoving(false)
+        if (keep) InicioPrefs.setOrder(context, order) else order = before
+    }
+
     Column(Modifier
         .offset(640.dp, 228.dp)
         .width(1160.dp)
+        // Rows of a day may come (Elegidas para ti, the themed ones): the panel scrolls, the focused row in view
+        .heightIn(max = (1080 - 228 - 24).dp)
+        .verticalScroll(rememberScrollState())
         .graphicsLayer { alpha = appear.value }
         .onFocusChanged { onFocusIn(it.hasFocus) }
-        .focusGroup(),
+        .onPreviewKeyEvent { event ->
+            if (moving == null || event.key !in MOVE_KEYS) return@onPreviewKeyEvent false
+            if (event.type == KeyEventType.KeyDown) when (event.key) {
+                Key.DirectionUp -> step(-1)
+                Key.DirectionDown -> step(1)
+                Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> endMoving(keep = true)
+                Key.Back, Key.Escape -> endMoving(keep = false)
+            }
+            true
+        }
+        .focusGroup()
+        .padding(bottom = LIFT_ROOM.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BasicText(stringResource(R.string.home_rows).uppercase(), style = styles.eyebrow,
             modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 2.dp))
-        InicioPrefs.ROWS.forEachIndexed { index, row ->
-            val shown = row !in hidden
-            SwitchRow(labels.getValue(row), shown,
-                (if (index == 0) Modifier.focusRequester(first) else Modifier).then(edge(top = index == 0))) {
-                InicioPrefs.setHidden(context, row, shown)
-                hidden = InicioPrefs.hidden(context)
+        order.forEachIndexed { index, row ->
+            key(row) {
+                val lifted = moving == row
+                val into = remember { BringIntoViewRequester() }
+                // Carried past the panel's edge, the row scrolls into view
+                if (lifted) LaunchedEffect(index) { runCatching { into.bringIntoView() } }
+                Row(Modifier.fillMaxWidth().bringIntoViewRequester(into), verticalAlignment = Alignment.CenterVertically) {
+                    val place = Modifier
+                        .weight(1f)
+                        .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
+                        .then(edge(top = index == 0))
+                        .drawWithContent {
+                            drawContent()
+                            if (lifted) innerRing(look.accent, 20.dp.toPx(), 3.dp.toPx())
+                        }
+                    val label = labels[row] ?: row
+                    if (row in InicioPrefs.ROWS) {
+                        val shown = row !in hidden
+                        SwitchRow(label, shown, place) {
+                            if (moving != null) return@SwitchRow
+                            InicioPrefs.setHidden(context, row, shown)
+                            hidden = InicioPrefs.hidden(context)
+                        }
+                    } else {
+                        ValueRow(label, stringResource(R.string.home_row_always), place)
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    PillButton(stringResource(R.string.home_move), Icons.reorder, round = true,
+                        onClick = {
+                            if (moving == null) {
+                                before = order
+                                moving = row
+                                onMoving(true)
+                            }
+                        },
+                        modifier = Modifier
+                            .focusProperties { if (index == 0) up = FocusRequester.Cancel }
+                            .onFocusChanged { if (it.isFocused) handleOf = row else if (handleOf == row) handleOf = null })
+                }
             }
         }
+        val caption = when {
+            moving != null -> stringResource(R.string.home_moving, order.indexOf(moving) + 1, order.size)
+            handleOf != null -> handleOf?.let { row ->
+                stringResource(R.string.home_move_caption, labels[row] ?: row, order.indexOf(row) + 1, order.size)
+            }
+            else -> null
+        }
+        BasicText(caption.orEmpty(), style = styles.bio, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 20.dp))
         BasicText(stringResource(R.string.home_carousel).uppercase(), style = styles.eyebrow,
-            modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 2.dp))
+            modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 2.dp))
         SwitchRow(stringResource(R.string.home_carousel_advance), advances, edge(bottom = true)) {
+            if (moving != null) return@SwitchRow
             advances = !advances
             InicioPrefs.setAdvances(context, advances)
         }

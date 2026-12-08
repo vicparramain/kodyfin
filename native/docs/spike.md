@@ -709,12 +709,27 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   episodios de relleno (the filler marks).
 - **Ajustes › Inicio** (Kodyfin's Inicio section: its row switches and the carousel's; no board draws it,
   so it takes Reproducción's rows of glass; `ui/AjustesInicio.kt`). After Reproducción, as on the board's
-  list. *Filas:* a switch for Top 10 de la semana, Porque viste «…», Películas nuevas, Series con
-  capítulos nuevos, Próximamente and Termina la saga; Seguir viendo always shows, as the note says. A row
-  switched off asks for nothing (no request to Jellyfin, nor its daily list read), and Próximamente's
-  notice goes with its row. Inicio lists its rows again when a switch changes, those on show staying
-  until the new ones come. *Carrusel:* Avanza solo cada 15 s (on), the one thing that moves by itself; off,
-  the picks change only with Left and Right. The device keeps both (SharedPreferences `inicio`).
+  list. *Filas:* every row in the household's order, a switch for Top 10 de la semana, Porque viste «…»,
+  Películas nuevas, Series con capítulos nuevos, Próximamente and Termina la saga; Seguir viendo says
+  Siempre. A row switched off asks for nothing (no request to Jellyfin, nor its daily list read), and
+  Próximamente's notice goes with its row. *Mover* (Vesper's own, the user's wish of 8 December 2026:
+  Kodyfin had no order), a round button at each row's right (Right from the row): OK lifts the row, ringed
+  in the accent, Up and Down carry it, OK leaves it there and Back puts it back as it was. The order is
+  kept by the rows' keys (`RowOrder`, tested in `RowOrderTest`): a row new since (a row of a day) takes its
+  first place after the row it follows. Inicio lists its rows again when a switch or the order changes,
+  those on show staying until the new ones come. *Carrusel:* Avanza solo cada 15 s (on), the one thing
+  that moves by itself; off, the picks change only with Left and Right. The device keeps all three
+  (SharedPreferences `inicio`).
+- **Ajustes › Aplicaciones** (Kodyfin's apps row, `kodyfin.apps`; `apps/AppRow.kt`, tested in
+  `AppRowTest`, and `ui/AjustesApps.kt`). Inicio's apps keep the household's own order: until 8 December
+  2026 the last opened came first, and the row moved under the household's habits. The first look puts
+  Netflix, YouTube, Prime Video, Disney+, Max and Apple TV first, the rest by name and the Play Store last;
+  a new install joins at the end, before the Play Store (Apps nuevas a la fila, on), and an app uninstalled
+  leaves. The section shows the row as a grid of small banners (six a row): OK on one offers Mover (the
+  arrows carry it, OK leaves it, Back puts it back) and Quitar de Inicio (it stays off while installed;
+  the Play Store never leaves); Añadir app lists the TV's apps that are not on the row. Kodyfin's
+  `approw.json`, once `tools/vesper_import.py` put it in Vesper's files, is taken over whole the first
+  time it is newer than the last taken. The device keeps the row in `app-row.json`.
 - **Sincronización** (the board ReproductorAudio's Más, Kodyfin's mockup 56; `Delays` tested in
   `PlaySettingsTest`). Its row says both delays ("0 s · 0 s") and opens, in the panel's place, Retraso
   del audio and Retraso de los subtítulos: Left and Right move each in Kodi's steps (25 ms and 100 ms,

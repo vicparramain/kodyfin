@@ -487,8 +487,12 @@
     <string name="dream_new_episodes">Nuevos episodios esta semana</string>
     <!-- Ajustes › Inicio -->
     <string name="section_home">Inicio</string>
-    <string name="section_home_note">Las filas que ves en Inicio. Seguir viendo está siempre.</string>
+    <string name="section_home_note">Las filas de Inicio, en este orden. OK sobre una la muestra u oculta; Mover, a su derecha, la cambia de sitio.</string>
     <string name="home_rows">Filas</string>
     <string name="home_carousel">Carrusel</string>
     <string name="home_carousel_advance">Avanza solo cada 15 s</string>
+    <string name="home_row_always">Siempre</string>
+    <string name="home_move">Mover</string>
+    <string name="home_move_caption">%1$s · %2$d de %3$d · OK para moverla</string>
+    <string name="home_moving">%1$d de %2$d · ▲ ▼ la mueve · OK la deja aquí · Atrás, como estaba</string>
 </resources>

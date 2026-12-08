@@ -201,6 +201,17 @@ private fun <T> ChoiceRow(label: String, sub: String, note: String?, options: Li
     }
 }
 
+/** A row with a value at its right that OK does not change (Inicio's Seguir viendo: Siempre). */
+@Composable
+internal fun ValueRow(label: String, value: String, modifier: Modifier, onClick: () -> Unit = {}) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    GlassRow(label, modifier, onClick = onClick) { lift ->
+        BasicText(value, style = styles.settingsValue.copy(color = lerp(look.meta, look.ink.copy(alpha = .7f), lift)),
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 /** A row with a switch at its right, flipped with OK. */
 @Composable
 internal fun SwitchRow(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {

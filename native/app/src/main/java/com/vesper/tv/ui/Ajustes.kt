@@ -112,7 +112,7 @@ private fun Accent.color(mode: Mode) = Color(if (mode == Mode.CLARO) light else 
 /**
  * Ajustes (docs/redesign: Ajustes): its sections down the left, the focused one told on the right. Built so
  * far: Reproducción (AjustesDetalle: languages and skips, each value in a centred choice dialog), Inicio (its
- * rows and the carousel's switches), Mis servicios (each with its rows on the right, entered with OK or
+ * rows' switches and order, and the carousel's switch), Mis servicios (each with its rows on the right, entered with OK or
  * Right), Aplicaciones (Inicio's apps in the household's order: Mover, Quitar de Inicio, Añadir app), Pantalla
  * y aspecto (the board
  * Acentos: the mode and the accent, which every screen follows at once and the device keeps), Android's own
@@ -133,8 +133,8 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     val panelFirst = remember { FocusRequester() }
     var aspect by remember { mutableStateOf(false) }
     var railOpen by remember { mutableStateOf(false) }
-    /** An app of Aplicaciones being moved: the panel takes every key until OK or Back. */
-    var appsMoving by remember { mutableStateOf(false) }
+    /** A row of Inicio or an app of Aplicaciones being moved: the panel takes every key until OK or Back. */
+    var panelMoving by remember { mutableStateOf(false) }
     val rows = remember { Section.entries.associateWith { FocusRequester() } }
     fun focusBack() {
         runCatching { rows.getValue(shown).requestFocus() }
@@ -162,7 +162,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || railOpen || aspect || asking != null || appsMoving) {
+            if (event.type != KeyEventType.KeyDown || railOpen || aspect || asking != null || panelMoving) {
                 return@onPreviewKeyEvent false
             }
             when (event.key) {
@@ -231,10 +231,12 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         if (shown == Section.PLAYBACK) {
             PlaybackPanel(panelFirst, rows.getValue(Section.PLAYBACK), onFocusIn = { inPanel = it }, onAsk = { asking = it })
         }
-        if (shown == Section.HOME) HomePanel(panelFirst, rows.getValue(Section.HOME)) { inPanel = it }
+        if (shown == Section.HOME) {
+            HomePanel(panelFirst, rows.getValue(Section.HOME), onFocusIn = { inPanel = it }, onMoving = { panelMoving = it })
+        }
         if (shown == Section.SERVICES) ServicesPanel(panelFirst, rows.getValue(Section.SERVICES)) { inPanel = it }
         if (shown == Section.APPS) {
-            AppsPanel(panelFirst, rows.getValue(Section.APPS), onFocusIn = { inPanel = it }, onMoving = { appsMoving = it },
+            AppsPanel(panelFirst, rows.getValue(Section.APPS), onFocusIn = { inPanel = it }, onMoving = { panelMoving = it },
                 onAsk = { asking = it })
         }
         if (aspect) AspectPage(onLook, onClose = { aspect = false })
