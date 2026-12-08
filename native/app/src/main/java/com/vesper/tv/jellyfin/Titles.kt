@@ -79,6 +79,8 @@ data class NowPlaying(
     val texts: List<com.vesper.tv.ai.TextTrack> = emptyList(),
     /** Its length in seconds (0 unknown), for whether a track is its dialogue or only its signs. */
     val runtimeSeconds: Double = 0.0,
+    /** Everyone who acts in it, with their roles: ¿Quién es este? finds the characters the dialogue names. */
+    val characters: List<Person> = emptyList(),
 )
 
 /**

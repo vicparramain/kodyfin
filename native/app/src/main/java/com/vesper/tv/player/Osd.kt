@@ -46,6 +46,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.vesper.tv.VesperApp
+import com.vesper.tv.ai.Xray
+import com.vesper.tv.ai.SubtitleText
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
@@ -270,6 +272,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     val infoPill = remember { FocusRequester() }
     val castPill = remember { FocusRequester() }
     val missedPill = remember { FocusRequester() }
+    val xrayPill = remember { FocusRequester() }
     val skipInOsd = remember { FocusRequester() }
     val skipAloneButton = remember { FocusRequester() }
     val cardFirst = remember { FocusRequester() }
@@ -325,6 +328,8 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             PanelKind.INFO -> infoPill
             PanelKind.CAST -> castPill
             PanelKind.MISSED -> missedPill
+            // Its pill shows only while the video waits paused
+            PanelKind.XRAY -> if (playback.paused) xrayPill else bar
             else -> audioPill
         })
     }
@@ -363,6 +368,14 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     val app = VesperApp.of(LocalContext.current)
     val canAskMissed = remember(playback.nowPlaying) {
         playback.nowPlaying?.let { now -> app.recaps.key() != null && now.texts.any { !it.forced } } == true
+    }
+    // ¿Quién es este? reads the same dialogue, on a press only: shown with a text track and a cast with characters
+    // (an episode's series has its regulars)
+    val canXray = remember(playback.nowPlaying) {
+        playback.nowPlaying?.let { now ->
+            now.sourceId != null && SubtitleText.ranked(now.texts).isNotEmpty() &&
+                (now.seriesId != null || Xray.cast(now.characters).isNotEmpty())
+        } == true
     }
     LaunchedEffect(playback.nowPlaying, canAskMissed) {
         val now = playback.nowPlaying ?: return@LaunchedEffect
@@ -527,7 +540,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         Box(Modifier.size(1.dp).focusRequester(rest).onFocusChanged { onRest = it.isFocused }.focusable())
         AnimatedVisibility(controls.shown && playback.started, enter = fadeIn(tween(OSD_MS)), exit = fadeOut(tween(OSD_MS))) {
             Osd(controls, playback, bar, OsdPills(audioPill, episodesPill, infoPill, castPill.takeIf { onPerson != null },
-                missedPill.takeIf { canAskMissed }),
+                missedPill.takeIf { canAskMissed }, xrayPill.takeIf { canXray }),
                 skipInOsd, lastSkip, rise,
                 onBar = { onBar = it }, onPanel = { openPanel(it) },
                 onSkip = { segment ->
@@ -576,6 +589,10 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             val at = remember { controls.position }
             MissedScreen(playback, at, onResume = { resumeFromMissed() })
         }
+        AnimatedVisibility(controls.panel == PanelKind.XRAY, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
+            exit = fadeOut(tween(FADE_MS))) {
+            XrayPanel(controls, playback, covered, onPerson = { openPerson(it) })
+        }
     }
 }
 
@@ -584,7 +601,7 @@ private const val PREFETCH_MS = 45_000L
 
 /** The pills a closing panel gives the focus back to. */
 internal class OsdPills(val audio: FocusRequester, val episodes: FocusRequester, val info: FocusRequester,
-                        val cast: FocusRequester?, val missed: FocusRequester?)
+                        val cast: FocusRequester?, val missed: FocusRequester?, val xray: FocusRequester?)
 
 /**
  * The controls (docs/redesign: Reproductor): how it plays and when it ends, what plays, an opening's skip,
@@ -598,6 +615,12 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
     val position = controls.target ?: controls.position
     val duration = controls.duration
     val skip = controls.skip
+    // ¿Quién es este? waits under how it plays while the video waits paused (QuienEsEste): Up from the bar
+    val xrayShown = pills.xray != null && playback.paused
+    var xrayFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(xrayShown) {
+        if (!xrayShown && xrayFocused) runCatching { bar.requestFocus() }
+    }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(240.dp).background(Brush.verticalGradient(listOf(Look.Player.topShade, Color.Transparent))))
         Box(Modifier.offset(y = 520.dp).fillMaxWidth().height(560.dp)
@@ -607,6 +630,21 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
             VMark(side = 30, style = PlayerStyles.markV)
             BasicText(listOfNotNull(stringResource(R.string.player_direct), now?.video).joinToString(" · "),
                 style = PlayerStyles.status, maxLines = 1)
+        }
+        AnimatedVisibility(xrayShown, Modifier.offset(120.dp, 112.dp), enter = fadeIn(tween(FADE_MS)), exit = fadeOut(tween(FADE_MS))) {
+            pills.xray?.let { xray ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OsdPill(stringResource(R.string.xray_title), Icons.spark, onClick = { onPanel(PanelKind.XRAY) },
+                        Modifier.focusRequester(xray).onFocusChanged { xrayFocused = it.isFocused }
+                            .focusProperties {
+                                up = FocusRequester.Cancel
+                                left = FocusRequester.Cancel
+                                right = FocusRequester.Cancel
+                                down = bar
+                            },
+                        iconColor = LocalLook.current.accentOnArt)
+                }
+            }
         }
         if (duration > 0) {
             val ends = stringResource(R.string.player_ends_at, PlayerTime.endsAt(controls.clock, position, duration))
@@ -630,8 +668,8 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
             }
         }
         if (duration > 0) SegmentLabels(now?.segments.orEmpty(), duration, Modifier.offset(120.dp, 842.dp))
-        SeekBar(position, duration, now?.chapters.orEmpty(), now?.segments.orEmpty(), bar, if (skip != null) skipButton else null,
-            onBar, Modifier.offset(108.dp, 858.dp))
+        SeekBar(position, duration, now?.chapters.orEmpty(), now?.segments.orEmpty(), bar,
+            if (skip != null) skipButton else if (xrayShown) pills.xray else null, onBar, Modifier.offset(108.dp, 858.dp))
         BasicText(PlayerTime.of(position), style = PlayerStyles.time, modifier = Modifier.offset(120.dp, 896.dp))
         BasicText(PlayerTime.left(position, duration), style = PlayerStyles.timeLeft,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 896.dp, end = 120.dp))
@@ -944,10 +982,13 @@ internal fun PlayerButton(label: String, icon: ImageVector?, onClick: () -> Unit
     }
 }
 
-/** The player's pill (docs/redesign: .ppill on .tint-s): a dark tint at rest; focused, light, 5 % larger. */
+/**
+ * The player's pill (docs/redesign: .ppill on .tint-s): a dark tint at rest; focused, light, 5 % larger. [active]
+ * marks the pill whose panel is open (QuienEsEste: a light veil inside a ring).
+ */
 @Composable
 internal fun OsdPill(label: String?, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, iconAfter: Boolean = false,
-                     iconColor: Color? = null) {
+                     iconColor: Color? = null, active: Boolean = false) {
     val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
@@ -975,7 +1016,14 @@ internal fun OsdPill(label: String?, icon: ImageVector, onClick: () -> Unit, mod
                 val pad = (Baked.SHADOW_PAD * scale).roundToInt()
                 drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = p)
             }
-            if (p < .99f) tint(radius)
+            if (p < .99f) {
+                if (active) {
+                    val ring = 1.5.dp.toPx()
+                    drawRoundRect(Look.Player.pillActive, cornerRadius = CornerRadius(radius))
+                    drawRoundRect(Look.Player.pillActiveRing, topLeft = Offset(ring / 2, ring / 2),
+                        size = Size(size.width - ring, size.height - ring), cornerRadius = CornerRadius(radius - ring / 2), style = Stroke(ring))
+                } else tint(radius)
+            }
             if (p > .01f) drawRoundRect(Look.Dark.text.copy(alpha = p), cornerRadius = CornerRadius(radius))
         }
         .then(if (label == null) Modifier.width(52.dp) else Modifier.padding(horizontal = 22.dp)),

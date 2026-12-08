@@ -118,6 +118,9 @@ class Look(val mode: Mode, val accentName: Accent) {
         val sideLine = Color(0x1AFFFFFF)
         /** The age rating's rim over the video (ReproductorInfo's .badge). */
         val badgeRing = Color(0xFF5A5F69)
+        /** The pill whose panel is open (QuienEsEste): a veil of .16 inside a ring of .55. */
+        val pillActive = Color(0x29FFFFFF)
+        val pillActiveRing = Color(0x8CFFFFFF)
         /** Ponme al día's dim over the paused frame or the title's backdrop, from the left: .94, .90, .72. */
         val recapDim = listOf(Color(0xF0050608), Color(0xE6050608), Color(0xB8050608))
     }

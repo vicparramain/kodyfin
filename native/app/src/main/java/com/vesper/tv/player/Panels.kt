@@ -69,9 +69,14 @@ import androidx.media3.common.C
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import androidx.compose.ui.platform.LocalContext
 import com.vesper.tv.R
+import com.vesper.tv.VesperApp
+import com.vesper.tv.ai.NoText
+import com.vesper.tv.ai.XrayState
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Person
 import com.vesper.tv.jellyfin.Season
 import com.vesper.tv.jellyfin.Server
@@ -91,7 +96,7 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlin.math.roundToInt
 
 /** Which side panel is open over the video: Info leaves it playing, the others pause it (What pauses plays again). */
-internal enum class PanelKind(val pauses: Boolean) { TRACKS(true), EPISODES(true), INFO(false), CAST(false), MISSED(true) }
+internal enum class PanelKind(val pauses: Boolean) { TRACKS(true), EPISODES(true), INFO(false), CAST(false), MISSED(true), XRAY(true) }
 
 private val EPISODE_LIFT = listOf(Shadow(16f, 30f, -12f, Look.Player.focusShadow))
 private val INFO_LIFT = listOf(Shadow(14f, 28f, -12f, Look.Player.focusShadow))
@@ -103,15 +108,13 @@ private val INFO_LIFT = listOf(Shadow(14f, 28f, -12f, Look.Player.focusShadow))
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
-internal fun AnimatedVisibilityScope.SidePanel(playback: Playback, paused: Boolean, content: @Composable BoxScope.() -> Unit) {
+internal fun AnimatedVisibilityScope.SidePanel(playback: Playback, paused: Boolean, head: (@Composable () -> Unit)? = null,
+                                                content: @Composable BoxScope.() -> Unit) {
     val dim = Look.Player.panelDim
     Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to dim[0], .6f to dim[1], 1f to dim[2]))) {
-        playback.nowPlaying?.let { now ->
+        if (head != null) head() else playback.nowPlaying?.let { now ->
             Column(Modifier.offset(120.dp, 72.dp)) {
-                val numbers = if (now.title.kind == Kind.EPISODE && now.title.season != null && now.title.episode != null) {
-                    stringResource(R.string.season_episode, now.title.season, now.title.episode)
-                } else null
-                BasicText(listOfNotNull(now.title.name, numbers).joinToString(" · "), style = PlayerStyles.playing, maxLines = 1)
+                BasicText(playingLine(now), style = PlayerStyles.playing, maxLines = 1)
                 if (paused) {
                     BasicText(stringResource(R.string.player_panel_paused), style = PlayerStyles.playingNote,
                         modifier = Modifier.padding(top = 4.dp))
@@ -138,6 +141,15 @@ internal fun AnimatedVisibilityScope.SidePanel(playback: Playback, paused: Boole
                 content = content)
         }
     }
+}
+
+/** What plays, as a panel's top left says it: "The Last of Us · T1 · E2", a film's name alone. */
+@Composable
+internal fun playingLine(now: NowPlaying): String {
+    val numbers = if (now.title.kind == Kind.EPISODE && now.title.season != null && now.title.episode != null) {
+        stringResource(R.string.season_episode, now.title.season, now.title.episode)
+    } else null
+    return listOfNotNull(now.title.name, numbers).joinToString(" · ")
 }
 
 /**
@@ -552,9 +564,13 @@ internal fun AnimatedVisibilityScope.CastPanel(playback: Playback, covered: Bool
     }
 }
 
-/** Someone in Reparto (.erow, 96 tall): their round photo, their name and role, and what OK does once focused. */
+/**
+ * Someone in a panel (.erow): their round photo, a name and a line. Reparto's (96 tall): their name, their role
+ * and, focused, what OK does; ¿Quién es este?'s ([large], 118 tall): the character, then [note].
+ */
 @Composable
-private fun PanelPerson(person: Person, onClick: () -> Unit, modifier: Modifier) {
+private fun PanelPerson(person: Person, onClick: () -> Unit, modifier: Modifier, name: String = person.name,
+                        note: String? = person.role, large: Boolean = false) {
     val scale = LocalDensity.current.density
     val context = LocalPlatformContext.current
     var focused by remember { mutableStateOf(false) }
@@ -567,7 +583,7 @@ private fun PanelPerson(person: Person, onClick: () -> Unit, modifier: Modifier)
     val p = lift.value
     Row(modifier
         .fillMaxWidth()
-        .height(96.dp)
+        .height(if (large) 118.dp else 96.dp)
         .onSizeChanged { measured = it }
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
@@ -588,20 +604,123 @@ private fun PanelPerson(person: Person, onClick: () -> Unit, modifier: Modifier)
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Box(Modifier.size(76.dp).clip(CircleShape).background(Look.Dark.chip)) {
+        Box(Modifier.size(if (large) 92.dp else 76.dp).clip(CircleShape).background(Look.Dark.chip)) {
             val request = remember(person.photo) { person.photo?.let { ImageRequest.Builder(context).data(it).build() } }
             if (request != null) {
                 AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
         }
         Column(Modifier.weight(1f)) {
-            BasicText(person.name, style = PlayerStyles.episodeRow.copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-            val note = listOfNotNull(person.role, if (focused) stringResource(R.string.player_open_page) else null).joinToString(" · ")
-            if (note.isNotEmpty()) {
-                BasicText(note, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1,
+            BasicText(name, style = (if (large) PlayerStyles.xrayName else PlayerStyles.episodeRow)
+                .copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // ¿Quién es este? says what OK does under its rows, once
+            val line = if (large) note.orEmpty()
+            else listOfNotNull(note, if (focused) stringResource(R.string.player_open_page) else null).joinToString(" · ")
+            if (line.isNotEmpty()) {
+                BasicText(line, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
         }
+    }
+}
+
+/**
+ * ¿Quién es este? (docs/redesign: QuienEsEste), from the paused video's top row: the characters the dialogue
+ * names in the minutes before the moment (Kodyfin's kodyfin.xray), each with the actor's photo and name and
+ * when the dialogue last named them. OK opens the actor's page over the video, which stays paused, and Back
+ * from it comes back to the same row. Only what was said before the moment counts.
+ */
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+internal fun AnimatedVisibilityScope.XrayPanel(controls: Controls, playback: Playback, covered: Boolean, onPerson: (Person) -> Unit) {
+    val now = playback.nowPlaying ?: return
+    val app = VesperApp.of(LocalContext.current)
+    // Where the video waits: what the panel reads ends there
+    val at = remember { controls.position / 1000.0 }
+    var state by remember(now.title.id) { mutableStateOf<XrayState>(XrayState.Working()) }
+    LaunchedEffect(now.title.id) { app.recaps.whoIs(now, at) { state = it } }
+    val named = (state as? XrayState.Ready)?.around?.named.orEmpty()
+    val rows = remember(named) { named.map { FocusRequester() } }
+    var last by remember { mutableStateOf(0) }
+    SidePanel(playback, paused = false, head = { XrayHead(now) }) {
+        Column(Modifier.fillMaxSize()) {
+            BasicText(stringResource(R.string.xray_title), style = PlayerStyles.panelTitle,
+                modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+            when (val shown = state) {
+                is XrayState.Ready -> {
+                    val minutes = spokenWindow(minOf(shown.around.window, at))
+                    BasicText(pluralStringResource(R.plurals.xray_window, minutes, minutes), style = PlayerStyles.xraySub,
+                        modifier = Modifier.padding(start = 22.dp, bottom = 22.dp))
+                    shown.around.named.forEachIndexed { index, found ->
+                        PanelPerson(found.person, onClick = {
+                            last = index
+                            onPerson(found.person)
+                        }, modifier = Modifier.focusRequester(rows[index])
+                            .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier)
+                            .then(if (index == named.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier),
+                            name = found.character, note = "${found.person.name} · ${agoText(at - found.last)}", large = true)
+                    }
+                    BasicText(stringResource(R.string.xray_note), style = PlayerStyles.panelNote,
+                        modifier = Modifier.padding(start = 22.dp, top = 26.dp))
+                }
+                is XrayState.Working -> BasicText(stringResource(if (shown.reading) R.string.recap_reading else R.string.xray_working),
+                    style = PlayerStyles.xraySub, modifier = Modifier.padding(start = 22.dp, end = 22.dp))
+                is XrayState.Empty -> {
+                    val minutes = spokenWindow(shown.window)
+                    val text = when (shown.why) {
+                        NoText.NOBODY -> pluralStringResource(R.plurals.xray_nobody, minutes, minutes)
+                        NoText.NO_SUBTITLES -> stringResource(R.string.recap_no_subtitles)
+                        else -> stringResource(R.string.recap_failed)
+                    }
+                    BasicText(text, style = PlayerStyles.xraySub, modifier = Modifier.padding(start = 22.dp, end = 22.dp))
+                }
+            }
+        }
+    }
+    // The rows take the focus as they come (the dialogue may still be read when the panel opens)
+    LaunchedEffect(rows) {
+        if (rows.isEmpty()) return@LaunchedEffect
+        awaitFrame()
+        runCatching { rows[last.coerceIn(0, rows.lastIndex)].requestFocus() }
+    }
+    // Back from someone's page: the focus on the row that opened it
+    var wasCovered by remember { mutableStateOf(false) }
+    LaunchedEffect(covered) {
+        if (covered) {
+            wasCovered = true
+            return@LaunchedEffect
+        }
+        if (!wasCovered) return@LaunchedEffect
+        wasCovered = false
+        awaitFrame()
+        runCatching { rows.getOrNull(last)?.requestFocus() }
+    }
+}
+
+/** ¿Quién es este?'s top left (QuienEsEste): what waits paused, and the row of pills with its own marked. */
+@Composable
+private fun XrayHead(now: NowPlaying) {
+    Row(Modifier.offset(120.dp, 64.dp).height(30.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(Icons.pause, Look.Dark.text, size = 22.dp)
+        BasicText(playingLine(now), style = PlayerStyles.playing, maxLines = 1)
+    }
+    Row(Modifier.offset(120.dp, 112.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        OsdPill(stringResource(R.string.xray_title), Icons.spark, onClick = {}, Modifier.focusProperties { canFocus = false },
+            iconColor = LocalLook.current.accentOnArt, active = true)
+    }
+}
+
+/** The minutes a stretch of [seconds] is said as: rounded, one at least. */
+private fun spokenWindow(seconds: Double): Int = ((seconds + 30) / 60).toInt().coerceAtLeast(1)
+
+/** "ahora mismo", "hace 30 s", "hace 3 min": how long ago the dialogue last named someone. */
+@Composable
+private fun agoText(seconds: Double): String {
+    val ago = seconds.coerceAtLeast(0.0)
+    return when {
+        ago < 10 -> stringResource(R.string.xray_ago_now)
+        ago < 60 -> stringResource(R.string.xray_ago_seconds, (ago / 10).toInt() * 10)
+        else -> stringResource(R.string.xray_ago_minutes, ((ago + 30) / 60).toInt())
     }
 }

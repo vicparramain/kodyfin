@@ -610,21 +610,30 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     /** One item, all its fields (media sources and streams, user data), for the player. */
     suspend fun item(id: UUID): BaseItemDto = api.libraryApi.getItem(itemId = id, userId = userId()).content
 
+    /** Who acts in an item (a series' regulars, for ¿Quién es este?): every one of them, with their roles. */
+    suspend fun actors(id: UUID): List<Person> = actorsOf(item(id))
+
+    private fun actorsOf(item: BaseItemDto): List<Person> =
+        item.people.orEmpty().filter { it.type == PersonKind.ACTOR || it.type == PersonKind.GUEST_STAR }
+            .map { person(it, director = false) }.distinctBy { it.id }
+
     /** What the player draws of the item it plays: [item] as [item] gave it, with its streams and chapters. */
     fun nowPlaying(item: BaseItemDto): NowPlaying {
         val video = item.mediaSources?.firstOrNull()?.mediaStreams.orEmpty().firstOrNull { it.type == MediaStreamType.VIDEO }
             ?: item.mediaStreams?.firstOrNull { it.type == MediaStreamType.VIDEO }
         val chapters = item.chapters.orEmpty().map { Chapter(it.startPositionTicks / 10_000L, it.name) }.sortedBy { it.startMs }
         val runtime = (item.runTimeTicks ?: 0L) / 10_000L
+        val actors = actorsOf(item)
+        val (sourceId, texts) = textTracks(item)
         return NowPlaying(title(item), videoKind(video?.width, video?.height, video?.videoRangeType?.toString(),
             video?.videoRange?.toString()), chapters, Segments.of(chapters, runtime),
             seriesId = item.seriesId.takeIf { item.type == BaseItemKind.EPISODE },
             directors = item.people.orEmpty().filter { it.type == PersonKind.DIRECTOR }.mapNotNull { it.name }.distinct(),
-            cast = item.people.orEmpty().filter { it.type == PersonKind.ACTOR || it.type == PersonKind.GUEST_STAR }
-                .map { person(it, director = false) }.distinctBy { it.id }.take(15),
+            cast = actors.take(15),
             seasonId = item.seasonId.takeIf { item.type == BaseItemKind.EPISODE },
-            sourceId = textTracks(item).first, texts = textTracks(item).second,
-            runtimeSeconds = (item.runTimeTicks ?: 0L) / 10_000_000.0)
+            sourceId = sourceId, texts = texts,
+            runtimeSeconds = (item.runTimeTicks ?: 0L) / 10_000_000.0,
+            characters = actors)
     }
 
     /** The media source that plays (the first) and its text subtitle tracks, as the recaps read them. */

@@ -176,6 +176,9 @@ object PlayerStyles {
     /** A line at a panel's foot (Reparto's: what OK on someone does to the video). */
     val panelNote = inter(19, 500, Look.Dark.meta, line = 26)
     /** Ponme al día (PonmeAlDia): its eyebrow, the line under the logo, its paragraphs and the note at its foot. */
+    /** ¿Quién es este? (QuienEsEste): the line under its title, and a character's name. */
+    val xraySub = inter(20, 500, Look.Dark.meta, line = 26)
+    val xrayName = inter(25, 620, Look.Dark.text, line = 30)
     val recapEyebrow = inter(17, 650, Look.Dark.body, line = 22, tracking = 0.12f)
     val recapLine = inter(22, 560, Look.Dark.meta, line = 28)
     val recapText = inter(26, 420, Look.Dark.recap, line = 38)

@@ -560,8 +560,18 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   sends Gemini the subtitles of the last 10 minutes, with 10 minutes before them as context, and
   nothing after the point; a stretch with under 80 characters of dialogue is said quiet without asking.
   The subtitles are read ahead 45 s into a title, as Kodyfin did.
-- **Still to come:** the delays, the soundbar's switches, the timer, the quick panel, Versión, and the
-  film's end panel (its ratings write to Jellyfin: they wait for the user's OK).
+- **¿Quién es este?** (the board QuienEsEste, Kodyfin's). While the video waits paused, a pill under how
+  it plays (Up from the bar) opens a panel of the characters the dialogue names in the last 5 minutes (10
+  when 5 name fewer than two): the actor's photo, the character, the actor and when the dialogue last
+  named them ("hace 1 min"), the most named and latest first, four at most. A character is found by the
+  words of their name in Jellyfin's roles ("Dr. Elena Ruiz": Elena, Ruiz; a family name two share stands
+  for neither; a name that is also a word counts at a sentence's start only when the text never writes it
+  small), with an episode's series' regulars added. Nothing said after the moment counts, and nothing
+  goes to Gemini: the board shows no text of the model's. OK opens the actor's page; the video stays
+  paused, and Back comes back to the same row. It reads the dialogue the recaps read (ahead, with a key).
+- **Still to come:** Buscar una escena (its pill beside ¿Quién es este?), the delays, the soundbar's
+  switches, the timer, the quick panel, Versión, and the film's end panel (its ratings write to
+  Jellyfin: they wait for the user's OK).
 
 ## Ponme al día (phase 1, 8 December 2026: built, not yet seen on the TV)
 

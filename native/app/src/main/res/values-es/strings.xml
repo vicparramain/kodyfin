@@ -291,4 +291,19 @@
     <string name="recap_note_film">Hecho con Gemini a partir de los subtítulos hasta donde la dejaste. Nada de lo que viene después.</string>
     <string name="missed_note">Hecho con Gemini a partir de los subtítulos de los últimos minutos. Nada de lo que viene después.</string>
     <string name="recap_close">Cerrar</string>
+    <!-- ¿Quién es este? (QuienEsEste) -->
+    <string name="xray_title">¿Quién es este?</string>
+    <plurals name="xray_window">
+        <item quantity="one">Los nombrados en el último minuto</item>
+        <item quantity="other">Los nombrados en los últimos %d minutos</item>
+    </plurals>
+    <string name="xray_ago_now">ahora mismo</string>
+    <string name="xray_ago_seconds">hace %d s</string>
+    <string name="xray_ago_minutes">hace %d min</string>
+    <string name="xray_note">Según los subtítulos de lo que acabas de ver, nunca de lo que viene. OK abre la página del actor; el vídeo sigue en pausa.</string>
+    <string name="xray_working">Buscando nombres en los subtítulos…</string>
+    <plurals name="xray_nobody">
+        <item quantity="one">En el último minuto no se nombra a ningún personaje.</item>
+        <item quantity="other">En los últimos %d minutos no se nombra a ningún personaje.</item>
+    </plurals>
 </resources>

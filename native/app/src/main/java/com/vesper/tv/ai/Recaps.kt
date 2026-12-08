@@ -3,6 +3,8 @@ package com.vesper.tv.ai
 import android.os.SystemClock
 import com.vesper.tv.Out
 import com.vesper.tv.VesperApp
+import com.vesper.tv.jellyfin.NowPlaying
+import com.vesper.tv.jellyfin.Person
 import com.vesper.tv.jellyfin.Server
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -14,14 +16,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.util.UUID
 
-/** Why a recap shows no text. */
-enum class NoText { NO_KEY, NOTHING_SEEN, NO_SUBTITLES, QUIET, QUOTA, KEY, FAILED }
+/** Why a recap shows no text (and ¿Quién es este? no one: [NOBODY]). */
+enum class NoText { NO_KEY, NOTHING_SEEN, NO_SUBTITLES, QUIET, QUOTA, KEY, FAILED, NOBODY }
 
 /** What a recap's view shows: Gemini at work, its paragraphs, or why there are none. */
 sealed interface RecapState {
@@ -29,6 +32,14 @@ sealed interface RecapState {
     data class Working(val reading: Boolean = false) : RecapState
     data class Ready(val paragraphs: List<String>) : RecapState
     data class Empty(val why: NoText) : RecapState
+}
+
+/** What ¿Quién es este? shows: the dialogue being read, who it names, or why no one shows. */
+sealed interface XrayState {
+    data class Working(val reading: Boolean = false) : XrayState
+    data class Ready(val around: Around) : XrayState
+    /** [window]: the seconds it looked back over, for [NoText.NOBODY]. */
+    data class Empty(val why: NoText, val window: Double = 0.0) : XrayState
 }
 
 /** Ponme al día's view: where its text stops and when the title was last played, as soon as they are known. */
@@ -62,6 +73,9 @@ class Recaps(private val app: VesperApp) {
     private val turn = Mutex()
     @Volatile
     private var lastAsk = 0L
+    /** The cast ¿Quién es este? read for the title playing: an episode's with its series' regulars. */
+    @Volatile
+    private var castKept: Pair<UUID, List<Person>>? = null
 
     /** The household's Gemini key, as the computer wrote it; null without one (nothing of this shows then). */
     fun key(): String? = app.server()?.config?.geminiKey
@@ -223,6 +237,49 @@ class Recaps(private val app: VesperApp) {
         } catch (e: Exception) {
             show(RecapState.Empty(why(e)))
         }
+    }
+
+    /**
+     * ¿Quién es este? at [position] (seconds) of what plays: the dialogue the recaps read (read ahead, else now:
+     * nothing is asked of Gemini), then who of the cast it names before the moment. An episode's cast takes its
+     * series' regulars too, which an episode may leave out (one request a title, kept).
+     */
+    suspend fun whoIs(now: NowPlaying, position: Double, show: (XrayState) -> Unit) {
+        val server = app.server() ?: return show(XrayState.Empty(NoText.FAILED))
+        try {
+            val sourceId = now.sourceId ?: return show(XrayState.Empty(NoText.NO_SUBTITLES))
+            val cues = dialogue(server, now.title.id, sourceId, now.texts, now.runtimeSeconds / 60.0,
+                onReading = { show(XrayState.Working(reading = true)) }) ?: return show(XrayState.Empty(NoText.NO_SUBTITLES))
+            val people = castOf(server, now)
+            val found = withContext(Dispatchers.Default) { Xray.around(cues, position, people) }
+            Out.i("recaps: quién es este, ${found.named.size} named in ${found.window.toInt()} s, of ${people.size} in the cast")
+            show(if (found.named.isEmpty()) XrayState.Empty(NoText.NOBODY, minOf(found.window, position)) else XrayState.Ready(found))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Out.failure("recaps: quién es este failed", e)
+            show(XrayState.Empty(NoText.FAILED))
+        }
+    }
+
+    private suspend fun castOf(server: Server, now: NowPlaying): List<Person> {
+        castKept?.takeIf { it.first == now.title.id }?.let { return it.second }
+        val own = now.characters
+        val series = now.seriesId
+        val all = if (series == null) own else {
+            val known = own.map { it.id }.toSet()
+            val regulars = try {
+                server.actors(series).filter { it.id !in known }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Out.i("recaps: no series cast (${e.javaClass.simpleName})")
+                emptyList()
+            }
+            own + regulars
+        }
+        castKept = now.title.id to all
+        return all
     }
 
     companion object {
