@@ -1,7 +1,5 @@
 package com.vesper.tv.shots
 
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,18 +53,12 @@ import com.vesper.tv.ui.look.MarkSize
 @Composable
 internal fun WaitShot(opening: Boolean) {
     val context = LocalContext.current
-    val playback = remember { waiting(context.host(), opening) }
+    val playback = remember { waiting(context.activity(), opening) }
     val frame = remember { Pictures.paint(context, Pictures.url(Art.BACKDROP, 32), 1920, 1080).asImageBitmap() }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (!opening) Image(frame, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         PlayerWait(playback)
     }
-}
-
-private fun Context.host(): ComponentActivity = when (this) {
-    is ComponentActivity -> this
-    is ContextWrapper -> baseContext.host()
-    else -> error("No activity")
 }
 
 /** T2 · E5 of Distrito Bruma: the episode that comes after Seguir viendo's. */
@@ -86,11 +77,6 @@ private fun waiting(activity: ComponentActivity, opening: Boolean): Playback {
     state(playback, "buffering").value = true
     return playback
 }
-
-/** A Compose state Playback keeps behind a private setter. */
-@Suppress("UNCHECKED_CAST")
-private fun state(playback: Playback, name: String): MutableState<Any?> =
-    Playback::class.java.getDeclaredField("$name\$delegate").apply { isAccessible = true }.get(playback) as MutableState<Any?>
 
 /**
  * A title's page as FichaScreen draws it while Jellyfin answers: what the card that opened it knew, and the loading mark
