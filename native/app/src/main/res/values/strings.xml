@@ -17,6 +17,28 @@
     <string name="row_chosen">Picked for you</string>
     <string name="row_ai_note">with Gemini</string>
     <string name="row_themed">Themed rows</string>
+    <!-- Inicio's rows of 8 December 2026 (ui/Inicio.kt, jellyfin/Server.kt, daily/Discovery.kt) -->
+    <string name="row_recommended">Recommended for you</string>
+    <string name="row_unwatched">From your genres, unwatched</string>
+    <string name="row_genres">Browse by genre</string>
+    <string name="row_libraries">Libraries</string>
+    <string name="row_library_rows">A row for each library</string>
+    <string name="row_live">On now</string>
+    <string name="row_live_note">Your channels</string>
+    <string name="row_listening">Keep listening</string>
+    <string name="row_games">Keep playing</string>
+    <plurals name="tile_films">
+        <item quantity="one">%1$s film</item>
+        <item quantity="other">%1$s films</item>
+    </plurals>
+    <plurals name="tile_series">
+        <item quantity="one">%1$s series</item>
+        <item quantity="other">%1$s series</item>
+    </plurals>
+    <string name="tile_both">%1$s · %2$s</string>
+    <string name="tile_latest">Latest: %1$s.</string>
+    <string name="tile_hint">OK shows them all, with sorting and filters</string>
+    <string name="live_now_caption">On now: %1$s</string>
     <string name="top10_rank">No. %1$d this week</string>
 
     <string name="place_search">Search</string>
@@ -573,6 +595,10 @@
     <string name="home_rows">Rows</string>
     <string name="home_carousel">Carousel</string>
     <string name="home_carousel_advance">Moves on by itself every 15 s</string>
+    <string name="home_by_hour">Inicio by the time of day</string>
+    <string name="home_by_hour_note">In the evening the film suggestions rise; on weekend mornings, anime and family; late at night, Keep watching. A row you moved stays where you put it.</string>
+    <string name="home_libraries">Jellyfin libraries</string>
+    <string name="home_libraries_note">A library switched off is nowhere in Vesper: not in Inicio, the grids, Search or the suggestions.</string>
     <string name="home_row_always">Always</string>
     <string name="home_move">Move</string>
     <string name="home_move_caption">%1$s · %2$d of %3$d · OK to move it</string>

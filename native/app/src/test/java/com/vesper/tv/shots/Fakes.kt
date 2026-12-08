@@ -11,6 +11,9 @@ import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Ficha
 import com.vesper.tv.jellyfin.InicioData
+import com.vesper.tv.jellyfin.InicioRows
+import com.vesper.tv.jellyfin.Libraries
+import com.vesper.tv.jellyfin.Library
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.MyList
 import com.vesper.tv.jellyfin.Part
@@ -21,8 +24,10 @@ import com.vesper.tv.jellyfin.RowShape
 import com.vesper.tv.jellyfin.Saga
 import com.vesper.tv.jellyfin.SearchResults
 import com.vesper.tv.jellyfin.Season
+import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.jellyfin.ShelfData
 import com.vesper.tv.jellyfin.ShelfTitle
+import com.vesper.tv.jellyfin.TileMark
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.TitleMarks
 import com.vesper.tv.jellyfin.elsewhereId
@@ -203,6 +208,30 @@ internal object Fakes {
     private val service = Services.ALL.first { it.key == "filmin" }
     private val serviceLogo = Pictures.path(Art.SERVICE, 63, service.name)
 
+    // ----- Inicio's rows of 8 December 2026: Bibliotecas, Explorar por género, Recomendado para ti, De tus géneros -----
+
+    /** The household's libraries in the server's order: Novedades (a tile, no row), Estrenos cine (neither), the rest. */
+    val libraries = listOf(
+        Library(id("library:novedades"), "01.- Novedades Películas", series = false),
+        Library(id("library:estrenos"), "02.- Estrenos cine", series = false),
+        Library(id("library:peliculas"), "03.- Películas", series = false),
+        Library(id("library:series"), "04.- Series", series = true),
+        Library(id("library:anime"), "Series Anime", series = true),
+        Library(id("library:infantil"), "Películas Infantil", series = false),
+    )
+
+    /** A library's tile as its request tells it: its newest backdrop, its count, its newest names. */
+    private fun libraryTile(library: Library, seed: Int, count: Int, latest: List<Title>) = Title(id = library.id, kind = Kind.OTHER,
+        name = library.shown, art = Pictures.url(Art.CARD, seed), backdrop = Pictures.url(Art.BACKDROP, seed),
+        special = TileMark(Shelf.Library(library.id, library.shown, library.series), films = count.takeIf { !library.series },
+            series = count.takeIf { library.series }, latest = latest.map { it.name }))
+
+    /** A genre's tile as the day's discovery made it, counted as Inicio counts it; [seed] null: no backdrop, its tone. */
+    private fun genreTile(name: String, seed: Int?, films: Int, series: Int, latest: List<Title>) = Title(
+        id = UUID.nameUUIDFromBytes("genre:$name".toByteArray()), kind = Kind.OTHER, name = name,
+        art = seed?.let { Pictures.url(Art.CARD, it) }, backdrop = seed?.let { Pictures.url(Art.BACKDROP, it) },
+        special = TileMark(Shelf.Genre(name), films, series, latest.map { it.name }))
+
     fun inicio(context: Context): InicioData {
         val outside = Title(id = elsewhereId(TmdbRef(Kind.SERIES, 990_001)), kind = Kind.SERIES, name = "Los años de Ébano",
             backdrop = Pictures.url(Art.BACKDROP, 61), logo = Pictures.url(Art.LOGO, 61, "Los años de Ébano"),
@@ -222,6 +251,25 @@ internal object Fakes {
             comillas to "Si te gustó «Hotel Aurora», más drama", irati to "Animación de 2022 para una tarde de aventura",
             mandarina to "Si te gustó «Los Mendieta», más comedia", academia to "Si te gustó «La última sinfonía de Elena», más música")
             .map { (title, reason) -> title.copy(reason = reason) }
+        // A title of the household's services after the library's, as Recomendado para ti mixes them
+        val guardian = Title(id = elsewhereId(TmdbRef(Kind.MOVIE, 990_005)), kind = Kind.MOVIE, name = "El guardián de la luz",
+            year = 2017, minutes = 104, rating = 7.1f, genres = listOf("Drama"),
+            overview = "Un farero jubilado vuelve a encender la luz que apagaron hace treinta años.",
+            backdrop = Pictures.url(Art.BACKDROP, 62), art = Pictures.url(Art.POSTER, 62, "El guardián de la luz"),
+            elsewhere = ElsewhereMark(TmdbRef(Kind.MOVIE, 990_005), service.key, service.name, serviceLogo))
+        val novedades = libraries[0]
+        val peliculas = libraries[2]
+        val seriesLibrary = libraries[3]
+        val anime = libraries[4]
+        val infantil = libraries[5]
+        val genres = listOf(genreTile("Drama", 13, 845, 132, listOf(faro, cobalto, retiro)),
+            genreTile("Suspense", 16, 412, 98, listOf(retiro, valdecuervo, tanger)),
+            genreTile("Ciencia ficción", 18, 230, 61, listOf(cobalto, olivos, cometa)),
+            genreTile("Comedia", 20, 377, 140, listOf(mandarina, finisterre, lisboa)),
+            genreTile("Animación", null, 96, 44, listOf(olivos, irati, hoshikaze)))
+        val tilesRow = listOf(libraryTile(novedades, 33, 112, listOf(altamar3, retiro, mandarina)),
+            libraryTile(peliculas, 18, 5214, listOf(cobalto, sinfonia, retiro)), libraryTile(seriesLibrary, 41, 412, listOf(ciudad, bruma, aurora)),
+            libraryTile(anime, 47, 96, listOf(hoshikaze)), libraryTile(infantil, 22, 230, listOf(irati, olivos, faro)))
         return InicioData(
             picks = listOf(cometa.copy(reason = "Un 8,2 en TMDb para una noche de ciencia ficción"), bruma,
                 retiro.copy(reason = "Si te gustó «Niebla sobre Valdecuervo», más suspense"), ciudad,
@@ -236,13 +284,30 @@ internal object Fakes {
                     listOf(valdecuervo, tanger, retiro, albufera, ciudad, cronistas, marea)),
                 Row(AiRows.themedKey(0), "Viajes que lo cambian todo", RowShape.POSTER,
                     listOf(brujula, altamar1, lisboa, pasaporte, altamar3), note = gemini, spark = true),
+                // Filled by Inicio from what En directo keeps (LiveFakes), as the focus nears it
+                Row(InicioRows.LIVE, context.getString(R.string.row_live), RowShape.LANDSCAPE, emptyList(),
+                    note = context.getString(R.string.row_live_note), pending = true),
+                Row(InicioRows.RECOMMENDED, context.getString(R.string.row_recommended), RowShape.POSTER,
+                    listOf(albufera, finisterre, marea, tanger, lisboa, pasaporte, guardian)),
                 Row("movies", context.getString(R.string.row_new_movies), RowShape.POSTER,
                     listOf(altamar3, retiro, mandarina, cobalto, faro, sinfonia, valdecuervo, olivos, jardin, comillas)),
                 Row("series", context.getString(R.string.row_new_episodes), RowShape.POSTER,
                     listOf(ciudad, hoshikaze, aurora, bruma, cronistas, academia, pasaporte)),
+                // No part of Vesper provides it yet: held, folded away
+                Row(InicioRows.LISTENING, context.getString(R.string.row_listening), RowShape.LANDSCAPE, emptyList(), pending = true),
+                Row(InicioRows.GENRES, context.getString(R.string.row_genres), RowShape.TILE, genres),
+                Row(InicioRows.UNWATCHED, context.getString(R.string.row_unwatched), RowShape.POSTER,
+                    listOf(cronistas, academia, comillas, sinfonia, cartografia, jardin)),
                 Row("upcoming", context.getString(R.string.row_upcoming), RowShape.POSTER, upcoming,
                     note = context.getString(R.string.row_upcoming_note), caption = context.getString(R.string.upcoming_caption)),
+                Row(InicioRows.GAMES, context.getString(R.string.row_games), RowShape.LANDSCAPE, emptyList(), pending = true),
                 Row("saga", context.getString(R.string.row_finish_saga), RowShape.POSTER, listOf(altamar3, brujula, irati)),
+                Row(Libraries.TILES_KEY, context.getString(R.string.row_libraries), RowShape.TILE, tilesRow),
+                // Each library's row as its request filled it: its newest, one card a title
+                Row(Libraries.rowKey(peliculas.id), peliculas.shown, RowShape.POSTER, films.take(12)),
+                Row(Libraries.rowKey(seriesLibrary.id), seriesLibrary.shown, RowShape.POSTER, allSeries),
+                Row(Libraries.rowKey(anime.id), anime.shown, RowShape.POSTER, listOf(hoshikaze)),
+                Row(Libraries.rowKey(infantil.id), infantil.shown, RowShape.POSTER, listOf(irati, olivos, faro, pasaporte)),
             ))
     }
 

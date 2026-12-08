@@ -48,7 +48,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
+import com.vesper.tv.VesperApp
+import com.vesper.tv.daily.AiRows
+import com.vesper.tv.jellyfin.InicioRows
+import com.vesper.tv.jellyfin.Libraries
+import com.vesper.tv.jellyfin.LibraryPrefs
 import com.vesper.tv.resumen.ResumenKeeper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -62,23 +69,37 @@ import com.vesper.tv.ui.look.innerRing
  * again when one changes ([version]); the carousel follows its switch at once.
  */
 object InicioPrefs {
-    /** The rows a switch can hide, in Inicio's order: Seguir viendo always shows. */
-    val ROWS = listOf("top10", "picks", "because", "themed", "movies", "series", "upcoming", "saga")
+    /**
+     * The rows a switch can hide, in Inicio's first order (the household's, approved on 8 December 2026: Seguir viendo,
+     * Top 10, Elegidas para ti, Porque viste, the first themed row, Ahora en directo, Recomendado para ti, the new films and
+     * series, Seguir escuchando, the second themed row, Explorar por género, De tus géneros, Próximamente, Seguir jugando,
+     * the third themed row, Termina la saga, Bibliotecas and a row per library). Seguir viendo always shows.
+     */
+    val ROWS = listOf(InicioRows.TOP10, AiRows.CHOSEN_KEY, InicioRows.BECAUSE, AiRows.THEMED_KEY, InicioRows.LIVE,
+        InicioRows.RECOMMENDED, InicioRows.MOVIES, InicioRows.SERIES, InicioRows.LISTENING, InicioRows.GENRES,
+        InicioRows.UNWATCHED, InicioRows.UPCOMING, InicioRows.GAMES, InicioRows.SAGA, Libraries.TILES_KEY, Libraries.ROWS_KEY)
 
     /** Inicio's rows in their first order (Server.inicio's): what Ajustes lists and moves. */
     val ORDER: List<String> get() = listOf(CONTINUE) + ROWS
 
-    const val CONTINUE = "continue"
+    /** Inicio's order until 8 December 2026, which an order saved then was moved from (the rows placed by hand). */
+    private val FORMER = listOf("continue", "top10", "picks", "because", "themed", "movies", "series", "upcoming", "saga")
+
+    const val CONTINUE = InicioRows.CONTINUE
 
     private const val FILE = "inicio"
     private const val HIDDEN = "hidden"
     private const val ORDERED = "order"
+    private const val MOVED = "moved"
     private const val ADVANCE = "carousel_advance"
+    private const val BY_HOUR = "by_hour"
 
     private var loaded = false
     private var hiddenRows by mutableStateOf(emptySet<String>())
     private var orderKeys by mutableStateOf(emptyList<String>())
+    private var movedKeys by mutableStateOf(emptySet<String>())
     private var advance by mutableStateOf(true)
+    private var hourly by mutableStateOf(true)
     /** Changes as a row is hidden, shown or moved, so Inicio lists its rows again. */
     var version by mutableIntStateOf(0)
         private set
@@ -90,7 +111,11 @@ object InicioPrefs {
         val prefs = prefs(context)
         hiddenRows = prefs.getString(HIDDEN, null).orEmpty().split(',').filter { it in ROWS }.toSet()
         orderKeys = prefs.getString(ORDERED, null).orEmpty().split(',').filter { it.isNotBlank() }
+        // An order saved before the rows placed by hand were kept: those the household moved from Inicio's order of then
+        movedKeys = prefs.getString(MOVED, null)?.split(',')?.filter { it.isNotBlank() }?.toSet()
+            ?: RowOrder.moved(orderKeys, FORMER)
         advance = prefs.getBoolean(ADVANCE, true)
+        hourly = prefs.getBoolean(BY_HOUR, true)
         loaded = true
     }
 
@@ -109,17 +134,42 @@ object InicioPrefs {
         version++
     }
 
-    /** Every row's key in the household's order ([RowOrder.arrange]). */
+    /**
+     * Every row's key in the household's order ([RowOrder.effective]): the rows they placed by hand where they put them,
+     * the others in Inicio's own order (a row new since in its place there).
+     */
     fun order(context: Context): List<String> {
         load(context)
-        return RowOrder.arrange(orderKeys, ORDER)
+        return RowOrder.effective(orderKeys, movedKeys, ORDER)
     }
 
-    fun setOrder(context: Context, keys: List<String>) {
+    /** The rows the household placed by hand (Mover): Inicio según la hora leaves them where they are. */
+    fun pinned(context: Context): Set<String> {
+        load(context)
+        return movedKeys
+    }
+
+    /** The order as Mover left it, [moved] placed by hand. */
+    fun setOrder(context: Context, keys: List<String>, moved: String) {
         load(context)
         if (keys == order(context)) return
         orderKeys = keys
-        prefs(context).edit().putString(ORDERED, keys.joinToString(",")).apply()
+        movedKeys = movedKeys + moved
+        prefs(context).edit().putString(ORDERED, keys.joinToString(",")).putString(MOVED, movedKeys.joinToString(",")).apply()
+        version++
+    }
+
+    /** Whether Inicio's rows follow the time of day (Inicio según la hora, [HourOrder]): on until switched off. */
+    fun byHour(context: Context): Boolean {
+        load(context)
+        return hourly
+    }
+
+    fun setByHour(context: Context, on: Boolean) {
+        load(context)
+        if (on == hourly) return
+        hourly = on
+        prefs(context).edit().putBoolean(BY_HOUR, on).apply()
         version++
     }
 
@@ -138,6 +188,42 @@ object InicioPrefs {
 
 /** The household's order of Inicio's rows, pure (RowOrderTest). */
 object RowOrder {
+    /**
+     * The order Inicio shows: the rows the household placed by hand ([pinned]) where [saved] has them, and the others in
+     * [first]'s order in the places left. So Inicio's own order, when it changes, moves every row but those.
+     */
+    fun effective(saved: List<String>, pinned: Set<String>, first: List<String>): List<String> {
+        val arranged = arrange(saved, first)
+        val free = first.filter { it !in pinned }.iterator()
+        return arranged.map { if (it in pinned) it else free.next() }
+    }
+
+    /**
+     * The rows moved by hand in [saved] from [former] (the order it was moved from): the fewest that, taken out, leave the
+     * rest in [former]'s order (the rows not in a longest common subsequence of both).
+     */
+    fun moved(saved: List<String>, former: List<String>): Set<String> {
+        val kept = saved.filter { it in former }.distinct()
+        if (kept.isEmpty()) return emptySet()
+        val at = kept.map { former.indexOf(it) }
+        // The longest run of rows still in [former]'s order: its rows were not moved
+        val length = IntArray(at.size) { 1 }
+        val previous = IntArray(at.size) { -1 }
+        for (i in at.indices) for (j in 0 until i) {
+            if (at[j] < at[i] && length[j] + 1 > length[i]) {
+                length[i] = length[j] + 1
+                previous[i] = j
+            }
+        }
+        val still = HashSet<String>()
+        var i = length.indices.maxByOrNull { length[it] } ?: return emptySet()
+        while (i >= 0) {
+            still += kept[i]
+            i = previous[i]
+        }
+        return kept.toSet() - still
+    }
+
     /**
      * The household's order: the [saved] keys Inicio still has, in their order, and each of [first] they
      * lack (a row new since) right after the row it follows in [first], or first of all.
@@ -207,15 +293,31 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     DisposableEffect(Unit) { onDispose { if (moving != null) onMoving(false) } }
     val labels = mapOf(
         InicioPrefs.CONTINUE to stringResource(R.string.row_continue),
-        "top10" to stringResource(R.string.row_top10),
-        "picks" to stringResource(R.string.row_chosen),
-        "because" to stringResource(R.string.row_because, "…"),
-        "themed" to stringResource(R.string.row_themed),
-        "movies" to stringResource(R.string.row_new_movies),
-        "series" to stringResource(R.string.row_new_episodes),
-        "upcoming" to stringResource(R.string.row_upcoming),
-        "saga" to stringResource(R.string.row_finish_saga),
+        InicioRows.TOP10 to stringResource(R.string.row_top10),
+        AiRows.CHOSEN_KEY to stringResource(R.string.row_chosen),
+        InicioRows.BECAUSE to stringResource(R.string.row_because, "…"),
+        AiRows.THEMED_KEY to stringResource(R.string.row_themed),
+        InicioRows.LIVE to stringResource(R.string.row_live),
+        InicioRows.RECOMMENDED to stringResource(R.string.row_recommended),
+        InicioRows.MOVIES to stringResource(R.string.row_new_movies),
+        InicioRows.SERIES to stringResource(R.string.row_new_episodes),
+        InicioRows.LISTENING to stringResource(R.string.row_listening),
+        InicioRows.GENRES to stringResource(R.string.row_genres),
+        InicioRows.UNWATCHED to stringResource(R.string.row_unwatched),
+        InicioRows.UPCOMING to stringResource(R.string.row_upcoming),
+        InicioRows.GAMES to stringResource(R.string.row_games),
+        InicioRows.SAGA to stringResource(R.string.row_finish_saga),
+        Libraries.TILES_KEY to stringResource(R.string.row_libraries),
+        Libraries.ROWS_KEY to stringResource(R.string.row_library_rows),
     )
+    /** Bibliotecas de Jellyfin: the server's libraries as last heard, asked again as the section opens. */
+    var libraries by remember { mutableStateOf(LibraryPrefs.known(context)) }
+    var off by remember { mutableStateOf(LibraryPrefs.off(context)) }
+    var hourly by remember { mutableStateOf(InicioPrefs.byHour(context)) }
+    LaunchedEffect(Unit) {
+        val server = VesperApp.of(context).server() ?: return@LaunchedEffect
+        runCatching { withContext(Dispatchers.IO) { server.libraries() } }.getOrNull()?.let { libraries = it }
+    }
 
     fun edge(top: Boolean = false, bottom: Boolean = false) = Modifier.focusProperties {
         left = section
@@ -232,10 +334,10 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     }
 
     fun endMoving(keep: Boolean) {
-        if (moving == null) return
+        val row = moving ?: return
         moving = null
         onMoving(false)
-        if (keep) InicioPrefs.setOrder(context, order) else order = before
+        if (keep) InicioPrefs.setOrder(context, order, moved = row) else order = before
     }
 
     Column(Modifier
@@ -324,6 +426,30 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
         }
         BasicText(caption.orEmpty(), style = styles.bio, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 20.dp))
+        // Inicio según la hora: the same rows, reordered by the time of day; those moved by hand stay put
+        SwitchRow(stringResource(R.string.home_by_hour), hourly, edge()) {
+            if (moving != null) return@SwitchRow
+            hourly = !hourly
+            InicioPrefs.setByHour(context, hourly)
+        }
+        BasicText(stringResource(R.string.home_by_hour_note), style = styles.bio, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp))
+        // Bibliotecas de Jellyfin: every library of films and series, on until switched off, gone everywhere while off
+        if (libraries.isNotEmpty()) {
+            BasicText(stringResource(R.string.home_libraries).uppercase(), style = styles.eyebrow,
+                modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 2.dp))
+            libraries.forEach { library ->
+                key(library.id) {
+                    SwitchRow(library.shown, library.id !in off, edge()) {
+                        if (moving != null) return@SwitchRow
+                        LibraryPrefs.setOff(context, library.id, library.id !in off)
+                        off = LibraryPrefs.off(context)
+                    }
+                }
+            }
+            BasicText(stringResource(R.string.home_libraries_note), style = styles.bio, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp))
+        }
         BasicText(stringResource(R.string.home_carousel).uppercase(), style = styles.eyebrow,
             modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 2.dp))
         SwitchRow(stringResource(R.string.home_carousel_advance), advances, edge(bottom = true)) {
