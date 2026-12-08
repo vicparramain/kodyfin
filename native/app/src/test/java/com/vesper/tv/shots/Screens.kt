@@ -81,6 +81,11 @@ internal object Screens {
         Screen("directo-reproductor", Place.LIVE, "a channel playing: its strip, and the channel list Up or Down opens") {
             LivePlayerShot()
         },
+        Screen("juegos", Place.GAMES, "Juegos: the hero of the game in focus, Seguir jugando, a row per console") { JuegosShot() },
+        Screen("juegos-permiso", Place.GAMES, "Juegos without All files access: what to do") {
+            JuegosShot(com.vesper.tv.games.Access.MISSING)
+        },
+        Screen("juegos-pausa", Place.GAMES, "a game's pause over its frozen frame, and Cargar partida") { JuegosPauseShot() },
         Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre, card by card (Ajustes > Inicio opens it)") {
             val (summary, titles) = remember { Fakes.resumen() }
             TuResumenContent(summary, titles, onOpen = {}, onBack = {})

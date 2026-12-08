@@ -53,7 +53,7 @@ class Suite : ShotTest() {
     /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device). */
     @Test
     fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios " +
-        "down shot:aplicaciones down shot:aspecto down shot:android")
+        "down shot:aplicaciones down shot:aspecto down shot:juegos down shot:android")
 
     /**
      * Reproducción's rows down to Aspecto de los subtítulos, and its page: Kodyfin's look, then each row's other choices
@@ -137,6 +137,22 @@ class Suite : ShotTest() {
     @Test
     fun directoReproductor() = play(Screens.named("directo-reproductor"), "shot:tira down@0,60,120,220 shot:lista " +
         "down*3 shot:lista-abajo right shot:corazon left up*9 shot:filtro ok shot:favoritos ok shot:grupo back shot:cerrada")
+
+    /**
+     * Juegos on Seguir jugando's first game (its buttons: Continuar, Desde el principio, Partidas, which OK opens and Back
+     * closes), down Seguir jugando, along NES' row to its game with no picture, down to Sega's, back up and the rail.
+     */
+    @Test
+    fun juegos() = play(Screens.named("juegos"), "shot:botones right*2 ok shot:partidas back down shot:seguir right " +
+        "shot:seguir-derecha down shot:nes right*5 shot:nes-sin-portada down shot:sega up*4 shot:vuelta left shot:rail")
+
+    /** Juegos without All files access: the line that says so and its button. */
+    @Test
+    fun juegosPermiso() = play(Screens.named("juegos-permiso"), "shot:permiso")
+
+    /** A game's pause over its frozen frame, Cargar partida's moments (OK opens them, Back goes back to the menu). */
+    @Test
+    fun juegosPausa() = play(Screens.named("juegos-pausa"), "shot:pausa down*2 ok shot:cargar back shot:menu")
 
     /** Tu resumen de noviembre card by card, Down along Tu top 5's titles and Tus favoritos', to the close. */
     @Test

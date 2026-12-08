@@ -97,6 +97,9 @@ dependencies {
     implementation("io.github.peerless2012:ass-media:0.5.1")
     // ass-media's own types (AssRender, AssTrack) at compile time, not only at run time
     implementation("io.github.peerless2012:ass-kt:0.5.1")
+    // Juegos: libretro's cores played inside Vesper (native/docs/retroarch.md's recommendation), with Lemuroid's front end.
+    // GPL-3.0, as the cores it loads: Vesper is the household's own sideloaded build, never published
+    implementation("com.github.Swordfish90:LibretroDroid:0.14.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814")
