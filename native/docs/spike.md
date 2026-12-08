@@ -1438,15 +1438,19 @@ The user: «No hay spinner ni animación de carga cuando la pantalla carga víde
 todas las apps e incluso en Kodyfin». Nothing showed while a video opened or stalled (PlayerView's own buffering view
 is off), nor while a screen waited for its data.
 
-- **The mark** (`ui/look/Loading.kt`) is tvOS's activity indicator: eight short rounded spokes, the light ticking
-  round them once a second, a spoke a step, opacity alone (nothing turns or grows).
-  - One node draws it, centred in the room it is given, so a screen places it where its content will come.
-  - Its infinite transition runs only while it shows, and its spoke is an Int: it draws again eight times a second,
-    not every frame.
+- **The mark** (`ui/look/Loading.kt`) is a ring: a short arc (96 degrees, round caps) in the household's accent,
+  turning steadily once a second over a faint track of the text's colour. Until 9 December 2026 it was tvOS's activity
+  indicator, eight spokes with the light ticking round them (the user: «El spinner es bastante feo y poco
+  tematizado»).
+  - It is centred in the room it is given, so a screen places it where its content will come. The track and the glow
+    are drawn once; only the arc's own layer turns (`rotationZ`, read in the layer: no recomposition, nothing drawn
+    again), the one thing in Vesper that turns. Its turn runs only while it shows (`MarkTiming.angle`).
   - It shows only once a wait has lasted 400 ms, so a quick load never flashes it; it comes in over 200 ms and goes
-    over 160 (`MarkTiming`, tested in `LoadingMarkTest`).
-  - Three sizes: 32 inline, 56 for a page's area, 88 for the player. In the page's text colour; over video light in
-    every mode, with a soft dark shadow baked once (`Glows`) and a thin rim, so it reads on a bright picture too.
+    over 160 (`MarkTiming`, tested in `LoadingMarkTest` with the turn and the ring's stroke).
+  - Three sizes: 32 inline, 56 for a page's area, 88 for the player; the stroke 9 % of the size, kept inside its square.
+    On a page the arc takes the page's accent (Claro's darker one); a light colour (Look.Dark.text) says it lies on
+    video or artwork, where the arc takes the accent's bright shade and the track is a little stronger, with a soft dark
+    glow under the ring baked once (`Glows`), so it reads on a bright picture too.
 - **The player** draws it from one place (`player/PlayerWait.kt`, called once in PlayerScreen over the video and under
   the controls, so the end panel and the side panels lie over it):
   - from the opening until the first frame, and again while the next episode loads, on a cover: the title's backdrop
@@ -1483,7 +1487,8 @@ is off), nor while a screen waited for its data.
 - Pages opened from Inicio, a season tab changed on a series' page, someone's page the first time (TMDb's career), a
   request in Buscar with the Gemini key, Mi lista and Películas the first time after the app starts, Inicio as the TV
   wakes: the mark only where something waits more than 0.4 s.
-- The mark's look upscaled to 4K (its round ends, the shadow over a bright picture), and no drop in fps while it turns.
+- The ring upscaled to 4K (its round caps, the glow over a bright picture) in each accent, and no drop in fps while
+  it turns.
 
 ## En directo (phase 1, 8 December 2026: built, not yet seen on the TV)
 

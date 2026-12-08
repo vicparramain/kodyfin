@@ -227,10 +227,11 @@ class Suite : ShotTest() {
 
     /**
      * The loading mark alone: a wait shows nothing for 400 ms, then the mark comes in over 200 ms (the frames at 390, 450,
-     * 500 and 600 ms), ticks round, and goes over 160 ms once the wait ends.
+     * 500 and 600 ms), its arc turning steadily (a quarter of a second apart), and goes over 160 ms once the wait ends.
      */
     @Test
-    fun marca() = play(Screens.named("marca"), "shot:quieta ok@0,200,390,450,500,600 shot:esperando ok@0,80,160")
+    fun marca() = play(Screens.named("marca"), "shot:quieta ok@0,200,390,450,500,600 frames:giro@0,125,250,375,500 " +
+        "shot:esperando ok@0,80,160")
 
     /** The player waiting: before the next episode's first frame, on its cover; then stalled mid-play, the mark alone. */
     @Test
