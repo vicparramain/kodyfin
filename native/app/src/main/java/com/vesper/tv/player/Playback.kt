@@ -43,6 +43,9 @@ import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
 import com.vesper.tv.ai.AiSubs
+import com.vesper.tv.anime.Filler
+import com.vesper.tv.anime.FillerKeeper
+import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Season
@@ -180,6 +183,18 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     /** One more each time the tracks or their selection change: the panel lists them again. */
     var trackChanges by mutableIntStateOf(0)
+        private set
+
+    /** A film in several libraries: its copies, the one playing among them (jellyfin/Copies.kt); empty for one copy. */
+    var copies by mutableStateOf<List<Copies.Copy>>(emptyList())
+        private set
+
+    /** The run of filler and recaps [next] skips (Saltar episodios de relleno), for the card's line; null when none. */
+    var nextSkips by mutableStateOf<Filler.Run?>(null)
+        private set
+
+    /** The episode playing came past such a run: the recap rule takes the one before the run as the episode before. */
+    var cameOverRun = false
         private set
 
     /** The episode after this one, once the server has said (null for a film, the last one, or not yet). */
@@ -327,23 +342,25 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     // Jellyfin writes ids without dashes (32 hex characters), which UUID.fromString refuses: the SDK's
     // toUUID takes both forms (every player run failed so on the TV, 8 December 2026)
-    private suspend fun jellyfinSource(id: UUID = (args.item ?: error("no item")).toUUID()): Source {
+    private suspend fun jellyfinSource(id: UUID = (args.item ?: error("no item")).toUUID(), exact: Boolean = false): Source {
         val server = app.server() ?: error("no server configured")
-        val item = withContext(Dispatchers.IO) {
+        val (item, found) = withContext(Dispatchers.IO) {
             seriesTracks.load()
-            // A film in several libraries plays its best copy, the 4K beside the HD (jellyfin/Copies.kt): the household's
-            // plays alone, as the spike's runs measure the very file they name
-            val best = if (!args.reports) null else try {
-                server.bestCopy(id)
+            // A film in several libraries plays its best copy, the 4K beside the HD (jellyfin/Copies.kt), unless Versión
+            // picked one ([exact]): the household's plays alone, as the spike's runs measure the very file they name
+            val found: List<Copies.Copy> = if (!args.reports) emptyList() else try {
+                server.filmCopies(id)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Out.failure("player: the film's copies", e)
-                null
+                emptyList()
             }
+            val best = if (exact) null else Copies.best(found, id)?.id?.takeIf { it != id }
             if (best != null) Out.i("player: a better copy of the film plays")
-            server.item(best ?: id)
+            server.item(best ?: id) to found
         }
+        copies = found
         val source = item.mediaSources?.firstOrNull() ?: error("no media source")
         val streams = source.mediaStreams.orEmpty()
         val video = streams.firstOrNull { it.type == MediaStreamType.VIDEO }
@@ -369,11 +386,13 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             setSubtitleDelay(kept?.subtitleDelayMs ?: 0)
         }
         next = null
+        nextSkips = null
         nextKnown = false
         if (item.type == BaseItemKind.EPISODE) scope.launch {
-            runCatching { withContext(Dispatchers.IO) { server.nextEpisode(item) } }
-                .onSuccess { found ->
+            runCatching { withContext(Dispatchers.IO) { pastFiller(server, item.seriesId, item.id, server.nextEpisode(item)) } }
+                .onSuccess { (found, skips) ->
                     next = found
+                    nextSkips = skips
                     nextKnown = true
                 }
                 .onFailure { if (it !is CancellationException) Out.failure("player: next episode", it) }
@@ -1061,10 +1080,35 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     /** Another episode of the series, picked in Episodios: in this same player too. */
     fun playEpisode(episode: Episode) = play(episode, auto = false)
 
+    /**
+     * Saltar episodios de relleno (Kodyfin's): with it on, the episode after [itemId] when a run of filler and recaps
+     * starts right after it is the first one past the run, as the daily work saw it (anime/Filler.kt), only while the
+     * server still lists the same episodes between (one request). Inside a run, the next one is simply the next one.
+     */
+    private suspend fun pastFiller(server: com.vesper.tv.jellyfin.Server, seriesId: UUID?, itemId: UUID,
+                                   found: Episode?): Pair<Episode?, Filler.Run?> {
+        if (found == null || seriesId == null || !settings.fillerSkip) return found to null
+        val run = Filler.runAfter(FillerKeeper.marks(activity, seriesId), itemId) ?: return found to null
+        val after = run.after ?: return found to null
+        if (run.ids.first() != found.id) return found to null
+        val between = try {
+            server.episodesFrom(seriesId, found.id, run.ids.size + 1)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            Out.failure("player: the episodes past the filler", failed)
+            return found to null
+        }
+        if (between.map { it.id } != run.ids + after) return found to null
+        Out.i("player: the next episode skips ${run.ids.size} of filler or recaps")
+        return between.last() to run
+    }
+
     private fun play(episode: Episode, auto: Boolean) {
         // The card's count and the end can both ask: the first one plays it
         if (stopped || swapping) return
         swapping = true
+        cameOverRun = nextSkips != null && episode.id == next?.id
         chain = if (auto) chain + 1 else 0
         // A next episode begun before goes on where it was left (Netflix's)
         val startMs = if (!episode.played) episode.resumeSeconds * 1000L else 0L
@@ -1078,17 +1122,36 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         }
     }
 
-    private suspend fun swap(id: UUID, startMs: Long) {
+    /**
+     * Another copy of the film, picked in Info's Versión (Kodyfin's Elegir versión): in this same player, from where this
+     * one is.
+     */
+    fun playCopy(id: UUID) {
+        val player = exo ?: return
+        if (stopped || swapping) return
+        swapping = true
+        val at = player.currentPosition
+        scope.launch {
+            runCatching { swap(id, at, copy = true) }.onFailure { error ->
+                if (error is CancellationException) return@onFailure
+                Out.failure("player: the other copy failed", error)
+                stop("failed")
+            }
+            swapping = false
+        }
+    }
+
+    private suspend fun swap(id: UUID, startMs: Long, copy: Boolean = false) {
         val player = exo ?: return
         // The one that played ends for Jellyfin before the next one starts
         reported { reporter?.end(moment(player), failed = false) }
-        mark("next episode", if (chain > 0) "by itself, $chain in a row" else "asked")
-        // At the end of the one that played: it goes with it (its minutes go on)
-        if (sleep is Sleep.AtEnd) setSleepTimer(null)
+        if (copy) mark("another copy") else mark("next episode", if (chain > 0) "by itself, $chain in a row" else "asked")
+        // At the end of the one that played: it goes with it (its minutes go on); another copy of the film ends with it
+        if (sleep is Sleep.AtEnd) setSleepTimer(if (copy) Sleep.AtEnd(id) else null)
         ended = false
         started = false
         textSelected = false
-        val source = jellyfinSource(id)
+        val source = jellyfinSource(id, exact = copy)
         if (args.refresh == "mode" && source.fps > 0f && kotlin.math.abs(source.fps - fps) > .01f) switchFirst(source.fps)
         fps = source.fps
         player.setMediaItem(MediaItem.Builder().setUri(source.uri).setSubtitleConfigurations(source.subtitles).build(), startMs)

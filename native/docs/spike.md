@@ -382,7 +382,10 @@ device's size. After a playback Inicio and the page load again.
   title's marks from every copy: its heart leaves Mi lista from each copy in it, Marcar como vista marks
   each copy, and a rating takes back another copy's that disagrees. Once Jellyfin hears a film end
   watched, its other copies are marked watched too, as a resume point left on one would bring the film
-  back to Seguir viendo, and the pages read again. Not built: Elegir versión, and Kodyfin's daily sweep
+  back to Seguir viendo, and the pages read again. The player's Info names the copy playing and what
+  else there is («4K HDR · hay otra en HD», ReproductorInfo), and its Versión lists the copies: a pick goes
+  on in that one from where the video is (Kodyfin's Elegir versión), as Jellyfin hears the old one stop
+  and the new one start. Not built: Elegir versión from a page or a card's menu, and Kodyfin's daily sweep
   of the films watched in one copy alone (they were marked after each sync), which writes many marks at
   once and waits for the household's word.
 
@@ -987,7 +990,7 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
     película:* Mostrar (the end panel, below) or No mostrar, for films and a series' last episode alike.
     *¿Sigues ahí?* (on): off, episodes go on following by themselves.
 
-  Not drawn yet, as what it sets is not built: Saltar episodios de relleno (the filler marks).
+  *Saltar episodios de relleno* (off), after Siguiente episodio: see Filler and recap episodes below.
 - **Ajustes › Inicio** (Kodyfin's Inicio section: its row switches and the carousel's; no board draws it,
   so it takes Reproducción's rows of glass; `ui/AjustesInicio.kt`). After Reproducción, as on the board's
   list. *Filas:* every row in the household's order, a switch for Top 10 de la semana, Elegidas para ti,
@@ -1136,6 +1139,51 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
     too, Left and Right along the ratings and the cards); not yet tried on the TV.
 - **Still to come:** the soundbar's switches, the quick panel, Versión, the item menu's marks (no
   board draws Vesper's menu yet), and TMDb's recommendations in the end panel's Más como esta.
+
+## Filler and recap episodes (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+Kodyfin's `kodyfin.filler` (docs/spec.md's Filler and recap episodes, the user's request of 30 November
+2026), in `anime/`: MyAnimeList's own per-episode flags, filler and recap, which its community keeps,
+read through Jikan and matched to the server's episodes. A wrong "Relleno" is worse than none, so every
+mark rests on an exact match.
+
+- **What shows.** RELLENO or RESUMEN at the right of an episode's meta line in the player's Episodios,
+  in the age badge's quiet look (ink on the focused row). Not yet on a series' page (its episodes wait for
+  the item menu's work there) nor in Seguir viendo.
+- **Saltar episodios de relleno** (Ajustes › Reproducción › Saltos, after Siguiente episodio; off: it
+  changes what plays, so the chips inform and the switch acts; one switch for filler and recaps). On, after
+  an episode that is not marked, the next one is the first after the run of filler and recaps that follows
+  it, and the next-episode card grows by a quiet line, "» Relleno saltado: E45–E47" ("Resumen saltado: E47"
+  for recaps alone, "T3 E64–T4 E2" across seasons), 240 px tall with its foot where it was. The countdown,
+  the OSD's Siguiente episodio and the recap rule's episode before (Solo si acabas de ver el anterior: the
+  one before the run) go there too. The player asks the server for the episodes between (one request) and
+  skips only when they are the run's as the daily work saw them. Never an episode picked by hand: inside a
+  run (a filler episode chosen, watched or playing) the next one is simply the next one, so a filler arc
+  can be watched on purpose; with no episode after the run on the server yet, nothing is skipped.
+- **Which series** (the daily work, after its own part, once a day; `FillerKeeper`): those with a next
+  episode played within the year (/Shows/NextUp with nextUpDateCutoff) and those in Mi lista, with their
+  TVDb and TMDb ids and display order (/Items), that Fribb's map knows as anime; each one's episodes in
+  one request (/Shows/{id}/Episodes: ids, numbers, air dates).
+- **Fribb's map** (anime-list-mini.json on GitHub, about 1.2 MB compressed, fetched again after a week and
+  read as it comes, `AnimeMap`): the series entries with a MyAnimeList id and a TVDb or TMDb id (6,256 of
+  39,845 on 8 December 2026), kept as a small file for look-ups only.
+- **The match, exact or nothing** (`Filler.match`): Fribb's numbering confirmed by the air date (the
+  server's episode and MyAnimeList's within two days of each other), else the one episode of the series'
+  entries that aired within two days of it. No date on either side, two of MyAnimeList's episodes in the
+  window, or one claimed by two of the server's: no mark. Specials never.
+- **Jikan** (api.jikan.moe/v4, read-only): `/anime/{id}/episodes?page=N`, 100 episodes a page. A page
+  every 1.5 s at most, while nobody presses a key and nothing plays (`Quiet`), 150 a run at most; each
+  entry's list kept a month (`jikan.json`; still airing, three days; none, a week; a failure, an hour, the
+  list found before staying). A 429 or a failure ends the run's requests and the marks are made again
+  within the hour; a list cut short is never kept; past 2,000 episodes nothing is marked. The log says
+  counts only. `tools/check_routes.py` checks the route, its fields and the address against Jikan's
+  document, probes it live, and reads Fribb's fields. From the computer on 8 December 2026 Jikan did not
+  answer (a connection timeout); its document and Fribb's list did. Credit in Acerca de: "Relleno y
+  resúmenes: MyAnimeList, a través de Jikan".
+- **Terms.** As in Kodyfin: Jikan asks for responsible use; MyAnimeList's terms keep its content to
+  personal, non-commercial use. Vesper reads a few lists a month for one household and never
+  redistributes them (the tests use invented answers).
+- Tested in `FillerTest` (Kodyfin's cases, invented series and dates).
 
 ## Salvapantallas (phase 1, 8 December 2026: built, not yet seen on the TV)
 

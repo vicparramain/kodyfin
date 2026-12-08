@@ -11,6 +11,10 @@ document only, its body's schema and fields too: nothing is ever sent to them fr
 
 Then TMDb's routes (tmdb/Tmdb.kt) against TMDb's public API document, and with TMDB_API_KEY one live page
 of each: counts only, never the key (it goes in the address).
+
+Then the filler marks' sources (anime/Filler.kt, anime/FillerKeeper.kt): Jikan's route, its query and the answer's
+fields against Jikan's API document and the address it names, one live page of a public entry; and Fribb's
+anime list, the fields AnimeMap.row reads: counts only.
 """
 
 import json
@@ -25,11 +29,13 @@ ROUTES = [
                                   "enableUserData", "enableImages"],
      "app: Seguir viendo; the series followed (Próximamente); what is begun (the AI rows' daily pass, Tu resumen's)"),
     ("get", "/Shows/NextUp", ["userId", "limit", "fields", "enableImageTypes", "imageTypeLimit", "enableUserData",
-                              "seriesId", "enableImages", "enableTotalRecordCount", "enableResumable"],
-     "app: Seguir viendo, what a series' Reproducir plays, the series with something new"),
+                              "seriesId", "enableImages", "enableTotalRecordCount", "enableResumable", "nextUpDateCutoff"],
+     "app: Seguir viendo, what a series' Reproducir plays, the series with something new, the series followed "
+     "within the year (the filler marks, anime/FillerKeeper.kt)"),
     ("get", "/Shows/{seriesId}/Episodes", ["userId", "limit", "enableUserData", "seasonId", "fields", "enableImageTypes",
-                                          "imageTypeLimit", "startItemId"],
-     "app: a series' first episode, a season's episodes, the episode after the one playing; Ponme al día's whole series"),
+                                          "imageTypeLimit", "startItemId", "enableImages"],
+     "app: a series' first episode, a season's episodes, the episode after the one playing; Ponme al día's whole series; "
+     "an anime's episodes for the filler marks, and those past a run of filler (anime/Filler.kt)"),
     ("get", "/MediaSegments/{itemId}", ["includeSegmentTypes"], "app: the player's skips and the next episode's card"),
     ("get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableImages", "enableUserData"],
      "app: a series' page, its season tabs; the player's Episodios"),
@@ -50,8 +56,9 @@ ROUTES = [
      "the titles never played, a children's library's ids); Buscar con IA's cards by their ids, and whether "
      "they were begun or rated since the daily pass (ai/BuscarAsk.kt); a film's copies in other libraries, "
      "their media sources and marks (jellyfin/Copies.kt: its page, the copy the player plays, the others marked "
-     "watched after a play); Tu resumen's daily pass (the films and episodes played since the period began, "
-     "the play log's titles and their series by ids: resumen/ResumenKeeper.kt); "
+     "watched after a play); the series followed in Mi lista and their TVDb and TMDb ids (the filler marks); "
+     "Tu resumen's daily pass (the films and episodes played since the period began, the play log's titles and "
+     "their series by ids: resumen/ResumenKeeper.kt); "
      "tvspike: items"),
     ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
      "app: Buscar's people"),
@@ -143,6 +150,7 @@ def main():
     failures += bool(missing)
     failures += check_writes(spec)
     failures += check_tmdb(read_env(sys.argv[1]).get("TMDB_API_KEY", "").strip().strip('"'))
+    failures += check_filler()
     sys.exit(1 if failures else 0)
 
 
@@ -421,6 +429,97 @@ def check_tmdb_career(key, token):
     except Exception as error:  # never the address: it holds the key
         print("TMDb live call failed:", type(error).__name__)
         return failures + 1
+    return failures
+
+
+
+# The filler marks (anime/Filler.kt): Jikan, MyAnimeList's unofficial read-only API, whose document lives in its
+# repository (limits 3 a second and 60 a minute, a 24 h cache: in its description); and Fribb's anime list
+JIKAN_DOCUMENT = "https://raw.githubusercontent.com/jikan-me/jikan-rest/master/storage/api-docs/api-docs.json"
+JIKAN_SERVER = "https://api.jikan.moe/v4"
+JIKAN_ROUTE = ("/anime/{id}/episodes", ["page"],
+               ["data.mal_id", "data.aired", "data.filler", "data.recap", "pagination.has_next_page"])
+JIKAN_LIVE = "https://api.jikan.moe/v4/anime/1/episodes?page=1"
+FRIBB = "https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-mini.json"
+FRIBB_FIELDS = ["type", "mal_id", "tvdb_id", "themoviedb_id", "season", "episode_offset"]
+
+
+def _resolve(schema, spec):
+    """The schema a local $ref points to (followed until there is none)."""
+    for _ in range(20):
+        if not isinstance(schema, dict) or "$ref" not in schema:
+            break
+        node = spec
+        for part in schema["$ref"].lstrip("#/").split("/"):
+            node = node.get(part) if isinstance(node, dict) else None
+        schema = node
+    return schema if isinstance(schema, dict) else {}
+
+
+def _field_in(schema, parts, spec):
+    """Whether a schema declares a dotted field, through $ref, oneOf, anyOf, allOf and lists."""
+    schema = _resolve(schema, spec)
+    branches = [schema] + [_resolve(s, spec) for key in ("oneOf", "anyOf", "allOf") for s in schema.get(key) or []]
+    for branch in branches:
+        if branch.get("type") == "array":
+            if _field_in(branch.get("items") or {}, parts, spec):
+                return True
+            continue
+        if not parts:
+            return True
+        child = (branch.get("properties") or {}).get(parts[0])
+        if child is not None and _field_in(child, parts[1:], spec):
+            return True
+    return False
+
+
+def check_filler():
+    """Jikan's route against its document, one live page of a public entry, and Fribb's fields: counts only."""
+    failures = 0
+    request = urllib.request.Request(JIKAN_DOCUMENT, headers={"User-Agent": "vesper-spike-check"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        spec = json.loads(response.read())
+    servers = [str(server.get("url", "")).rstrip("/") for server in spec.get("servers", [])]
+    path, params, read = JIKAN_ROUTE
+    operation = spec.get("paths", {}).get(path, {}).get("get")
+    if operation is None:
+        print("MISSING Jikan GET", path)
+        return 1
+    declared = {_resolve(p, spec).get("name") for p in operation.get("parameters", [])
+                if _resolve(p, spec).get("in") == "query"}
+    notes = ["no " + p for p in params if p not in declared]
+    try:
+        schema = operation["responses"]["200"]["content"]["application/json"]["schema"]
+    except KeyError:
+        schema = {}
+    notes += ["no field " + f for f in read if not _field_in(schema, f.split("."), spec)]
+    if JIKAN_SERVER not in servers:
+        notes.append("the document names another address")
+    print("ok     " if not notes else "CHECK  ", "Jikan", spec.get("info", {}).get("version", "?"), "GET", path,
+          ("(" + ", ".join(notes) + ")") if notes else "", "· app: the filler marks (anime/Filler.kt)")
+    failures += bool(notes)
+    try:
+        live = urllib.request.Request(JIKAN_LIVE, headers={"User-Agent": "vesper-spike-check", "Accept": "application/json"})
+        with urllib.request.urlopen(live, timeout=30) as response:
+            page = json.loads(response.read())
+        data = page.get("data") or []
+        fields = all(all(name in episode for name in ("mal_id", "aired", "filler", "recap")) for episode in data)
+        print("ok     " if data and fields else "CHECK  ", "Jikan live: a page of {} episodes{}".format(
+            len(data), "" if fields else ", fields missing"))
+        failures += not (data and fields)
+    except Exception as error:  # an outage is not a change: the daily work tries again within the hour
+        print("WARN    Jikan does not answer now:", type(error).__name__)
+    request = urllib.request.Request(FRIBB, headers={"User-Agent": "vesper-spike-check"})
+    with urllib.request.urlopen(request, timeout=120) as response:
+        entries = json.loads(response.read())
+    series = [e for e in entries if isinstance(e, dict) and e.get("type") in ("TV", "ONA", "OVA")]
+    kept = [e for e in series if e.get("mal_id") and (e.get("tvdb_id") or (
+        e["themoviedb_id"].get("tv") if isinstance(e.get("themoviedb_id"), dict) else None))]
+    seen = {name for e in entries[:2000] if isinstance(e, dict) for name in e}
+    missing = [name for name in FRIBB_FIELDS if name not in seen]
+    print("ok     " if kept and not missing else "CHECK  ", "Fribb's anime list: {} entries, {} series rows kept{}".format(
+        len(entries), len(kept), (", no " + ", ".join(missing)) if missing else ""))
+    failures += not kept or bool(missing)
     return failures
 
 
