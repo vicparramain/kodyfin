@@ -234,6 +234,43 @@ On the TV a film page played its film (24 Hz, E-AC3 passed through, first frame 
 to the page on Reproducir, and Back again to Inicio on Ver ficha. The Guard kept Jellyfin's resume point
 untouched.
 
+## People and the rail's grids (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The TV went to sleep before these could be walked (about 3:40 at night). It was left asleep, as waking
+it would have turned on the television and the soundbar. The new build is installed; its screens are
+still to be checked against the boards.
+
+- **Someone's page** (`ui/Persona.kt`, the board Persona). OK on a photo in Reparto opens it over the
+  title's page. It shows:
+  - the photo (Jellyfin's, 240 for a drawn 220);
+  - what they do most in the library's credits, in words that name no gender (Interpretación,
+    Dirección...);
+  - where and when they were born, one line of their bio, and the three titles the public rates
+    highest;
+  - their films and series in the library, newest first, with Todo, Películas and Series when they have
+    both;
+  - the focused title beside the row's name, with the part they play.
+
+  The light behind it is the page's backdrop, which Jellyfin blurs at 480x270; the app draws it large.
+  `/Items` with `personIds` gives their titles in one request. También en su carrera (TMDb) and
+  PersonaFicha are still to come.
+- **The grids** (`ui/Rejilla.kt`, `jellyfin/Shelves.kt`; the boards Rejilla, RejillaSeries,
+  RejillaAnime, RejillaDocumentales). Películas, Series, Anime and Documentales open from the rail
+  wherever it is. Each grid replaces whatever was open over Inicio, and Back goes back to Inicio.
+  - **Loading.** Jellyfin sends a shelf once, the newest 60 at once and the rest in pages of 1000.
+    Every order and filter is then worked out on the device: Recién añadidas, Título, Año and
+    Valoración, with Sin ver, 4K and Género (the genres panel says how many titles each leaves).
+  - **Shelves.** Anime and Documentales gather films and series from the libraries with that word in
+    their name and from the genres (Anime; Documental, Documentary), as Kodyfin's grid did, with
+    Todo, Películas and Series pills.
+  - **One card per title.** A title is one card, its 4K version shown when there is one; it counts as
+    watched when any version is.
+  - **The letters.** With Título's order the letters run down the right. Up and Down along them move
+    the grid; Left goes into it at that letter. Titles that start with a digit or another script come
+    last, under #.
+  - **Kept between visits.** The order is kept per shelf. A shelf opened again draws what was heard last
+    while it asks again.
+
 ## Limits worth knowing
 
 - **The autopilot.** It injects keys inside the app, skipping Android's input dispatcher.

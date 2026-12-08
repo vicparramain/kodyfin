@@ -28,17 +28,20 @@ ROUTES = [
      "app: Películas añadidas, the glass backdrop"),
     ("get", "/Items", ["userId", "includeItemTypes", "recursive", "sortBy", "sortOrder", "limit", "fields",
                        "enableImageTypes", "imageTypeLimit", "enableTotalRecordCount", "parentId", "is4K",
-                       "startIndex", "enableImages", "enableUserData", "isPlayed", "minCommunityRating", "ids"],
-     "app: Series, the carousel's candidates and their streams; tvspike: items"),
-    ("get", "/Items/{itemId}", ["userId"], "app: the player, a title's page; tvspike: items, history"),
-    ("get", "/UserViews", ["userId"], "tvspike: items"),
+                       "startIndex", "enableImages", "enableUserData", "isPlayed", "minCommunityRating", "ids",
+                       "personIds", "genres"],
+     "app: Series, the carousel's candidates and their streams, someone's titles, the rail's grids and what is "
+     "4K in them; tvspike: items"),
+    ("get", "/Items/{itemId}", ["userId"], "app: the player, a title's page, a person's; tvspike: items, history"),
+    ("get", "/UserViews", ["userId"], "app: the libraries of Anime and Documentales; tvspike: items"),
     ("get", "/Videos/{itemId}/stream", ["container", "static", "mediaSourceId"], "app: the file as it is"),
     ("get", "/Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/Stream.{routeFormat}", [],
      "app: an external ASS file"),
     ("get", "/Items/{itemId}/Images/{imageType}", ["tag", "fillWidth", "fillHeight", "quality", "blur", "maxWidth",
                                                    "maxHeight"], "app: cards, backdrops, logos, the server's blur"),
 ]
-FIELDS = ["Overview", "MediaSources", "MediaStreams", "Genres", "ChildCount"]
+FIELDS = ["Overview", "MediaSources", "MediaStreams", "Genres", "ChildCount", "People", "DateCreated",
+          "DateLastMediaAdded"]
 LEGACY = "/Users/{userId}/"
 
 

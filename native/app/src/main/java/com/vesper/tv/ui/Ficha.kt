@@ -135,8 +135,8 @@ private const val MOVE_MS = 280
  * [refresh] loads it again (after the player).
  */
 @Composable
-fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit, onHome: () -> Unit,
-                onBack: () -> Unit) {
+fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
+                onPerson: (Person, Title) -> Unit, onPlace: (Place) -> Boolean, onHome: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var ficha by remember(start.id) { mutableStateOf<Ficha?>(null) }
     LaunchedEffect(start.id, refresh) {
@@ -150,7 +150,7 @@ fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen:
             }
             .onFailure { if (it !is CancellationException) Out.failure("ficha: Jellyfin failed", it) }
     }
-    FichaContent(start, ficha, onPlay, onOpen, onHome, onBack)
+    FichaContent(start, ficha, onPlay, onOpen, onPerson, onPlace, onHome, onBack)
 }
 
 /**
@@ -172,7 +172,8 @@ private class PageFocus {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
-                         onHome: () -> Unit, onBack: () -> Unit) {
+                         onPerson: (Person, Title) -> Unit, onPlace: (Place) -> Boolean, onHome: () -> Unit,
+                         onBack: () -> Unit) {
     val look = LocalLook.current
     val density = LocalDensity.current
     val scale = density.density
@@ -292,7 +293,8 @@ private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Uni
                 if (cast.isNotEmpty()) {
                     val row = index++
                     item(key = "cast") {
-                        CastRow(cast, pivot, focus.cast, onFocused = { focusedRow = row })
+                        CastRow(cast, pivot, focus.cast, onFocused = { focusedRow = row },
+                            onClick = { person -> onPerson(person, ficha?.title ?: start) })
                     }
                 }
                 if (similar.isNotEmpty()) {
@@ -314,7 +316,7 @@ private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Uni
         Rail(Place.HOME, railOpen,
             onPick = { place ->
                 railOpen = false
-                if (place == Place.HOME) onHome() else focusBack()
+                if (place == Place.HOME) onHome() else if (!onPlace(place)) focusBack()
             },
             onLeave = {
                 railOpen = false
@@ -677,7 +679,8 @@ private fun clockTime(seconds: Int): String =
 /** Reparto (docs/redesign: Pelicula): round photos with the name and the part, the director last. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CastRow(cast: List<Person>, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: () -> Unit) {
+private fun CastRow(cast: List<Person>, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: () -> Unit,
+                    onClick: (Person) -> Unit) {
     val styles = LocalStyles.current
     val directed = stringResource(R.string.directed_by)
     Box(Modifier.fillMaxWidth().height(CAST_ROW_H.dp)) {
@@ -692,7 +695,7 @@ private fun CastRow(cast: List<Person>, pivot: BringIntoViewSpec, focus: RowFocu
         ) {
             itemsIndexed(cast, key = { _, person -> "${person.id}-${person.director}" }) { index, person ->
                 Column(Modifier.liftedItem().width(PHOTO.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    LiftCard(CardShape.PERSON, onClick = {}, onFocused = onFocused,
+                    LiftCard(CardShape.PERSON, onClick = { onClick(person) }, onFocused = onFocused,
                         modifier = focus.card(index, cast.size),
                         art = { modifier ->
                             if (person.photo != null) {

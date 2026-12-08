@@ -25,6 +25,8 @@ enum class CardShape(val w: Int, val h: Int, val radius: Int) {
     POSTER(240, 360, 16),
     /** A person's photo on a title's page (docs/redesign: Pelicula's Reparto, 150 round). */
     PERSON(150, 150, 75),
+    /** A title on a person's page (docs/redesign: Persona, 200x300). */
+    SMALL_POSTER(200, 300, 14),
 }
 
 /** One CSS box-shadow: its offset down, blur, spread and colour, in board pixels. */

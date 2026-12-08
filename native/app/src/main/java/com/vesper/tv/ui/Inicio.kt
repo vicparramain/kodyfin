@@ -169,7 +169,7 @@ internal fun rowHeight(shape: RowShape) = when (shape) {
  */
 @Composable
 fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
-                onReady: () -> Unit) {
+                onPlace: (Place) -> Boolean, onReady: () -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
@@ -200,7 +200,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
             Load.Loading -> Unit
             Load.NotConfigured -> Message(stringResource(R.string.not_configured))
             is Load.Failed -> Message(stringResource(R.string.load_failed, state.why))
-            is Load.Ready -> InicioContent(state.data, state.apps, state.scrims, focusStart, onPlay, onOpen, onReady)
+            is Load.Ready -> InicioContent(state.data, state.apps, state.scrims, focusStart, onPlay, onOpen, onPlace, onReady)
         }
     }
 }
@@ -215,7 +215,8 @@ fun Message(text: String) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBitmap, focusStart: FocusRequester,
-                          onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit, onReady: () -> Unit) {
+                          onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
+                          onReady: () -> Unit) {
     val look = LocalLook.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -398,7 +399,7 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
                         awaitFrame()
                         runCatching { heroButton.requestFocus() }
                     }
-                } else {
+                } else if (!onPlace(place)) {
                     focusBack()
                     notice = context.getString(R.string.coming_soon, context.getString(place.label))
                 }

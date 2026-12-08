@@ -95,6 +95,10 @@ class Styles(look: Look) {
     /** Under an episode's still: its number and name, brighter with the focus. */
     val episodeTitle = inter(21, 640, look.text, line = 26)
     val episodeTitleQuiet = inter(21, 600, look.body, line = 26)
+    // A person's page (docs/redesign: Persona)
+    val bio = inter(22, 420, look.body, line = 31)
+    val metaBody = inter(21, 520, look.body, line = 28, tabular = true)
+    val knownFor = inter(21, 620, look.text, line = 28)
 
     /** On artwork with its dark shade: the same in every mode. */
     val chip = inter(15, 650, Look.Dark.text, tracking = 0.06f)

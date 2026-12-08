@@ -2,6 +2,8 @@ package com.vesper.tv.jellyfin
 
 import android.content.Context
 import com.vesper.tv.dev.Config
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import okhttp3.OkHttpClient
@@ -10,6 +12,7 @@ import org.jellyfin.sdk.api.client.extensions.imageApi
 import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.api.client.extensions.showApi
 import org.jellyfin.sdk.api.client.extensions.userApi
+import org.jellyfin.sdk.api.client.extensions.userViewApi
 import org.jellyfin.sdk.api.client.extensions.videoApi
 import org.jellyfin.sdk.api.client.util.AuthorizationHeaderBuilder
 import org.jellyfin.sdk.api.okhttp.OkHttpFactory
@@ -29,6 +32,7 @@ import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.SortOrder
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.UUID
 
 /**
@@ -153,7 +157,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val directors = people.filter { it.type == PersonKind.DIRECTOR }
         val actors = people.filter { it.type == PersonKind.ACTOR || it.type == PersonKind.GUEST_STAR }
         val zone = ZoneId.systemDefault()
-        val shown = title(item).copy(badges = badges(item), logo = logo(item, PAGE_LOGO_W, PAGE_LOGO_H))
+        val shown = title(item).copy(badges = badges(item), logo = logo(item, PAGE_LOGO_W, PAGE_LOGO_H),
+            blurred = backdrop(item, BLURRED_W, BLURRED_H, blur = BLUR))
         Ficha(
             title = shown,
             headerLogo = logo(item, HEADER_LOGO_W, HEADER_LOGO_H),
@@ -169,6 +174,124 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         )
     }
 
+    /**
+     * Someone's page: the person (GET /Items/{itemId}) and their films and series in the library, the newest
+     * first, each with the part they play in it (the titles' People). A title in two copies is one.
+     */
+    suspend fun persona(id: UUID): PersonPage = coroutineScope {
+        val user = userId()
+        val credits = async {
+            api.libraryApi.getItems(
+                userId = user, personIds = listOf(id), recursive = true,
+                includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
+                sortBy = listOf(ItemSortBy.PRODUCTION_YEAR, ItemSortBy.SORT_NAME),
+                sortOrder = listOf(SortOrder.DESCENDING, SortOrder.ASCENDING),
+                fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.PEOPLE, ItemFields.CHILD_COUNT),
+                enableImageTypes = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.LOGO), imageTypeLimit = 1,
+                enableUserData = true, enableTotalRecordCount = false, limit = 80,
+            ).content.items
+        }
+        val item = api.libraryApi.getItem(itemId = id, userId = user).content
+        val items = credits.await()
+        val entries = items.map { title -> title to title.people?.firstOrNull { it.id == id } }
+        val part = entries.mapNotNull { it.second?.type }.groupingBy { part(it) }.eachCount().maxByOrNull { it.value }?.key
+        PersonPage(
+            id = id,
+            name = item.name.orEmpty(),
+            photo = item.imageTags.orEmpty()[ImageType.PRIMARY]?.let { imageUrl(id, ImageType.PRIMARY, it, PERSON_PHOTO, PERSON_PHOTO) },
+            part = part,
+            born = item.premiereDate?.year,
+            died = item.endDate?.year,
+            place = item.productionLocations?.firstOrNull()?.substringBefore(',')?.trim()?.takeIf { it.isNotEmpty() },
+            overview = item.overview?.trim()?.takeIf { it.isNotEmpty() },
+            credits = entries.map { (title, person) -> Credit(title(title), person?.role?.trim()?.takeIf { it.isNotEmpty() }) }
+                .distinctBy { it.title.sameTitle() },
+        )
+    }
+
+    /**
+     * A shelf's titles (the rail's grids), every one, as they come: [onUpdate] hears the newest first
+     * ([FIRST_PAGE] of them, at once) and then the whole shelf as each page of [SHELF_PAGE] arrives, one
+     * card per title; the last call has [ShelfData.done]. Anime and Documentales gather films and series
+     * from the libraries named so and from their genres anywhere (Kodyfin's CATEGORIES), heard once whole.
+     */
+    suspend fun shelf(shelf: Shelf, onUpdate: suspend (ShelfData) -> Unit) = coroutineScope {
+        val user = userId()
+        val fourK = async { runCatching { fourK(user, shelf) }.getOrDefault(emptySet()) }
+        val types = when (shelf) {
+            Shelf.MOVIES -> listOf(BaseItemKind.MOVIE)
+            Shelf.SERIES -> listOf(BaseItemKind.SERIES)
+            else -> listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)
+        }
+        // Jellyfin's newest first, as the grid's own Recién añadidas orders them: the first page needs no moving
+        val newest = if (shelf == Shelf.SERIES) ItemSortBy.DATE_LAST_CONTENT_ADDED else ItemSortBy.DATE_CREATED
+        val sources: List<Pair<UUID?, List<String>?>> = if (!shelf.mixed) listOf(null to null) else {
+            val words = Shelves.LIBRARY_WORDS.getValue(shelf)
+            val libraries = api.userViewApi.getUserViews(userId = user).content.items.filter { view ->
+                view.name.orEmpty().lowercase().split(Regex("[^\\p{L}]+")).any { it in words }
+            }
+            libraries.map { it.id to null } + (null to Shelves.GENRES.getValue(shelf))
+        }
+        val items = LinkedHashMap<UUID, BaseItemDto>()
+        var ambient: String? = null
+        for ((parent, genres) in sources) {
+            var start = 0
+            while (true) {
+                val limit = if (items.isEmpty()) FIRST_PAGE else SHELF_PAGE
+                val images = if (ambient == null) listOf(ImageType.PRIMARY, ImageType.BACKDROP) else listOf(ImageType.PRIMARY)
+                val page = api.libraryApi.getItems(
+                    userId = user, parentId = parent, genres = genres, includeItemTypes = types, recursive = true,
+                    sortBy = listOf(newest, ItemSortBy.SORT_NAME), sortOrder = listOf(SortOrder.DESCENDING, SortOrder.ASCENDING),
+                    startIndex = start, limit = limit,
+                    fields = listOf(ItemFields.GENRES, ItemFields.DATE_CREATED, ItemFields.DATE_LAST_MEDIA_ADDED),
+                    enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
+                ).content.items
+                if (ambient == null) ambient = page.firstNotNullOfOrNull { backdrop(it, BLURRED_W, BLURRED_H, BLUR) }
+                page.forEach { items.putIfAbsent(it.id, it) }
+                start += page.size
+                if (page.size < limit) break
+                if (!shelf.mixed) onUpdate(ShelfData(shelfTitles(items.values, fourKNow(fourK)), ambient, done = false))
+            }
+        }
+        onUpdate(ShelfData(shelfTitles(items.values, fourK.await()), ambient, done = true))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun fourKNow(fourK: Deferred<Set<UUID>>): Set<UUID> = if (fourK.isCompleted) fourK.getCompleted() else emptySet()
+
+    /** What is 4K on a shelf: any version of a film, a series with any 4K episode (Jellyfin's is4K). */
+    private suspend fun fourK(user: UUID, shelf: Shelf): Set<UUID> = coroutineScope {
+        suspend fun all(kind: BaseItemKind): List<BaseItemDto> {
+            val found = ArrayList<BaseItemDto>()
+            while (true) {
+                val page = api.libraryApi.getItems(userId = user, includeItemTypes = listOf(kind), recursive = true, is4k = true,
+                    startIndex = found.size, limit = SHELF_PAGE, enableImages = false, enableUserData = false,
+                    enableTotalRecordCount = false).content.items
+                found += page
+                if (page.size < SHELF_PAGE) return found
+            }
+        }
+        val films = if (shelf != Shelf.SERIES) async { all(BaseItemKind.MOVIE).map { it.id } } else null
+        val series = if (shelf != Shelf.MOVIES) async { all(BaseItemKind.EPISODE).mapNotNull { it.seriesId } } else null
+        (films?.await().orEmpty() + series?.await().orEmpty()).toSet()
+    }
+
+    private fun shelfTitles(items: Collection<BaseItemDto>, fourK: Set<UUID>): List<ShelfTitle> = Shelves.merge(items.map { item ->
+        val order = Shelves.orderKey(item.name.orEmpty())
+        val added = (if (item.type == BaseItemKind.SERIES) item.dateLastMediaAdded else null) ?: item.dateCreated
+        ShelfTitle(title = title(item), order = order, letter = Shelves.letterOf(order), played = item.userData?.played == true,
+            is4k = item.id in fourK, genres = item.genres.orEmpty(), added = added?.toEpochSecond(ZoneOffset.UTC) ?: 0L)
+    })
+
+    private fun part(kind: PersonKind): Part = when (kind) {
+        PersonKind.ACTOR, PersonKind.GUEST_STAR -> Part.ACTING
+        PersonKind.DIRECTOR -> Part.DIRECTING
+        PersonKind.WRITER -> Part.WRITING
+        PersonKind.PRODUCER -> Part.PRODUCTION
+        PersonKind.COMPOSER -> Part.MUSIC
+        else -> Part.OTHER
+    }
+
     /** A season's episodes, in order, with their stills and where the household is in each. */
     suspend fun episodes(seriesId: UUID, seasonId: UUID): List<Episode> =
         api.showApi.getEpisodes(seriesId = seriesId, userId = userId(), seasonId = seasonId,
@@ -181,6 +304,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         role = person.role?.trim()?.takeIf { it.isNotEmpty() },
         photo = person.primaryImageTag?.let { imageUrl(person.id, ImageType.PRIMARY, it, PHOTO, PHOTO) },
         director = director,
+        photoLarge = person.primaryImageTag?.let { imageUrl(person.id, ImageType.PRIMARY, it, PERSON_PHOTO, PERSON_PHOTO) },
     )
 
     private fun season(item: BaseItemDto): Season {
@@ -339,5 +463,17 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         /** The small logo of a page's header once its rows have the focus (docs/redesign: PeliculaFilas, 240x52). */
         const val HEADER_LOGO_W = 260
         const val HEADER_LOGO_H = 56
+        /** Someone's photo on their page (docs/redesign: Persona, 220 round). */
+        const val PERSON_PHOTO = 240
+        /**
+         * The light behind a person's page: the backdrop of the page it came from, small and blurred by
+         * Jellyfin (docs/redesign: .amb, blur 64 px over 2160), then drawn large.
+         */
+        const val BLURRED_W = 480
+        const val BLURRED_H = 270
+        const val BLUR = 14
+        /** A grid's first cards, asked alone so they show at once; then the rest, a page at a time. */
+        const val FIRST_PAGE = 60
+        const val SHELF_PAGE = 1000
     }
 }

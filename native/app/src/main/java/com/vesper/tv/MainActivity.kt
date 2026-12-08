@@ -29,8 +29,14 @@ import com.vesper.tv.bench.Plan
 import com.vesper.tv.player.PlayerArgs
 import com.vesper.tv.player.PlayerScreen
 import com.vesper.tv.player.Playback
+import com.vesper.tv.jellyfin.Person
+import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.ui.FichaScreen
+import com.vesper.tv.ui.PersonaScreen
+import com.vesper.tv.ui.Place
+import com.vesper.tv.ui.RejillaScreen
+import com.vesper.tv.ui.shelf
 import com.vesper.tv.ui.GlassScreen
 import com.vesper.tv.ui.InicioScreen
 import com.vesper.tv.ui.VesperTheme
@@ -81,8 +87,8 @@ class MainActivity : ComponentActivity(), BenchHost {
     private val autopilot by lazy { Autopilot(this) }
     private val focusStart = FocusRequester()
     private val playerStart = FocusRequester()
-    /** The title pages open over Inicio, the last on top. */
-    private var pages by mutableStateOf<List<Title>>(emptyList())
+    /** The pages open over Inicio, the last on top: titles' and people's. */
+    private var pages by mutableStateOf<List<Layer>>(emptyList())
     /** What plays over Inicio and the pages, if anything. */
     private var playing by mutableStateOf<PlayerArgs?>(null)
     /** One more after each playback: Inicio and the pages load again (progress, Seguir viendo). */
@@ -113,17 +119,30 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     Box(Modifier.fillMaxSize().coverable(inicioCovered)) {
                                         CompositionLocalProvider(LocalCovered provides inicioCovered) {
                                             InicioScreen(focusStart, refresh, onPlay = ::play, onOpen = ::open,
-                                                onReady = { Out.ready("inicio") })
+                                                onPlace = ::goTo, onReady = { Out.ready("inicio") })
                                         }
                                     }
                                     pages.forEachIndexed { index, page ->
-                                        key(index, page.id) {
+                                        key(index, page) {
                                             val covered = index != pages.lastIndex || playing != null
                                             Box(Modifier.fillMaxSize().coverable(covered)) {
                                                 CompositionLocalProvider(LocalCovered provides covered) {
-                                                    FichaScreen(page, refresh, onPlay = ::play, onOpen = ::open,
-                                                        onHome = { pages = emptyList() },
-                                                        onBack = { pages = pages.dropLast(1) })
+                                                    when (page) {
+                                                        is Layer.Page -> FichaScreen(page.title, refresh, onPlay = ::play,
+                                                            onOpen = ::open,
+                                                            onPerson = { person, from -> pages = pages + Layer.People(person, from) },
+                                                            onPlace = ::goTo,
+                                                            onHome = { pages = emptyList() },
+                                                            onBack = { pages = pages.dropLast(1) })
+                                                        is Layer.People -> PersonaScreen(page.person, page.from, refresh,
+                                                            onOpen = ::open,
+                                                            onPlace = ::goTo,
+                                                            onHome = { pages = emptyList() },
+                                                            onBack = { pages = pages.dropLast(1) })
+                                                        is Layer.Grid -> RejillaScreen(page.shelf, refresh, onOpen = ::open,
+                                                            onPlace = ::goTo,
+                                                            onBack = { pages = pages.dropLast(1) })
+                                                    }
                                                 }
                                             }
                                         }
@@ -193,7 +212,28 @@ class MainActivity : ComponentActivity(), BenchHost {
     }
 
     private fun open(title: Title) {
-        pages = pages + title
+        pages = pages + Layer.Page(title)
+    }
+
+    /**
+     * A place of the rail: Inicio closes what is over it; a grid's place opens its grid over Inicio, in place
+     * of whatever was open. False for the places not built yet.
+     */
+    private fun goTo(place: Place): Boolean {
+        if (place == Place.HOME) {
+            pages = emptyList()
+            return true
+        }
+        val shelf = place.shelf() ?: return false
+        pages = listOf(Layer.Grid(shelf))
+        return true
+    }
+
+    /** What opens over Inicio: one of the rail's grids, a title's page, or someone's from a page's cast. */
+    private sealed interface Layer {
+        data class Grid(val shelf: Shelf) : Layer
+        data class Page(val title: Title) : Layer
+        data class People(val person: Person, val from: Title?) : Layer
     }
 
     override fun onResume() {

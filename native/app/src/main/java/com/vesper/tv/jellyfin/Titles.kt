@@ -46,6 +46,8 @@ data class Title(
     /** Where playback starts again, in seconds. */
     val resumeSeconds: Int = 0,
     val dateAdded: Long? = null,
+    /** The backdrop small and blurred by Jellyfin, for the light behind a page opened from this one. */
+    val blurred: String? = null,
 )
 
 /** Two versions of one film (4K and 1080p, two cuts) are one entry (Kodyfin's rule): its name and year. */
@@ -55,8 +57,35 @@ data class Row(val key: String, val title: String, val shape: RowShape, val titl
 
 data class InicioData(val picks: List<Title>, val rows: List<Row>)
 
-/** Someone in a title's credits, with their photo at the drawn size. */
-data class Person(val id: UUID, val name: String, val role: String?, val photo: String?, val director: Boolean = false)
+/**
+ * Someone in a title's credits, with their photo at the drawn size: the cast row's, and [photoLarge] for
+ * their own page, which so draws it from its first frame.
+ */
+data class Person(val id: UUID, val name: String, val role: String?, val photo: String?, val director: Boolean = false,
+                  val photoLarge: String? = null)
+
+/** What someone does most in the library's credits; words that say no one's gender. */
+enum class Part { ACTING, DIRECTING, WRITING, PRODUCTION, MUSIC, OTHER }
+
+/** One of someone's titles in the library, with the part they play in it ("Paul Atreides"). */
+data class Credit(val title: Title, val role: String?)
+
+/**
+ * Someone's page (docs/redesign: Persona): who they are, as Jellyfin has it from TMDb, and their films
+ * and series in the library, the newest first.
+ */
+data class PersonPage(
+    val id: UUID,
+    val name: String,
+    val photo: String?,
+    val part: Part?,
+    val born: Int?,
+    val died: Int?,
+    /** Where they were born, its first part ("Manhattan" of "Manhattan, New York City, New York, USA"). */
+    val place: String?,
+    val overview: String?,
+    val credits: List<Credit>,
+)
 
 /** A series' season as its tab says it: how many episodes, how many watched. */
 data class Season(val id: UUID, val number: Int?, val name: String, val episodes: Int, val watched: Int)
