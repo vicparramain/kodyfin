@@ -97,7 +97,8 @@ data class PlayerArgs(
         )
 
         /** OK on one of Inicio's cards: the file as it is, the display switched first, no auto-stop. */
-        fun play(id: UUID) = PlayerArgs(id.toString(), "free", 0, 0, "mode", "none", "auto", false, null, "gl")
+        fun play(id: UUID, startS: Int = 0) = PlayerArgs(id.toString(), "free", startS, 0, "mode", "none", "auto", false,
+            null, "canvas")
     }
 }
 

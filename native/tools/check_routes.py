@@ -17,22 +17,24 @@ ROUTES = [
     ("get", "/Users/Me", [], "app, tvspike"),
     ("get", "/UserItems/Resume", ["userId", "limit", "mediaTypes", "fields", "enableImageTypes", "imageTypeLimit",
                                   "enableUserData"], "app: Seguir viendo"),
-    ("get", "/Shows/NextUp", ["userId", "limit", "fields", "enableImageTypes", "imageTypeLimit", "enableUserData"],
-     "app: Siguientes episodios"),
+    ("get", "/Shows/NextUp", ["userId", "limit", "fields", "enableImageTypes", "imageTypeLimit", "enableUserData",
+                              "seriesId"], "app: Seguir viendo, what a series' Reproducir plays"),
+    ("get", "/Shows/{seriesId}/Episodes", ["userId", "limit", "enableUserData"], "app: a series' first episode"),
     ("get", "/Items/Latest", ["userId", "includeItemTypes", "limit", "fields", "enableImageTypes", "imageTypeLimit"],
      "app: Películas añadidas, the glass backdrop"),
     ("get", "/Items", ["userId", "includeItemTypes", "recursive", "sortBy", "sortOrder", "limit", "fields",
                        "enableImageTypes", "imageTypeLimit", "enableTotalRecordCount", "parentId", "is4K",
-                       "startIndex", "enableImages", "enableUserData"], "app: Series; tvspike: items"),
+                       "startIndex", "enableImages", "enableUserData", "isPlayed", "minCommunityRating", "ids"],
+     "app: Series, the carousel's candidates and their streams; tvspike: items"),
     ("get", "/Items/{itemId}", ["userId"], "app: the player; tvspike: items, history"),
     ("get", "/UserViews", ["userId"], "tvspike: items"),
     ("get", "/Videos/{itemId}/stream", ["container", "static", "mediaSourceId"], "app: the file as it is"),
     ("get", "/Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/Stream.{routeFormat}", [],
      "app: an external ASS file"),
-    ("get", "/Items/{itemId}/Images/{imageType}", ["tag", "fillWidth", "fillHeight", "quality", "blur"],
-     "app: cards, backdrops, the server's blur"),
+    ("get", "/Items/{itemId}/Images/{imageType}", ["tag", "fillWidth", "fillHeight", "quality", "blur", "maxWidth",
+                                                   "maxHeight"], "app: cards, backdrops, logos, the server's blur"),
 ]
-FIELDS = ["Overview", "MediaSources", "MediaStreams"]
+FIELDS = ["Overview", "MediaSources", "MediaStreams", "Genres", "ChildCount"]
 LEGACY = "/Users/{userId}/"
 
 

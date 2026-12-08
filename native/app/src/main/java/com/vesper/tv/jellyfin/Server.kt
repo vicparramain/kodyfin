@@ -22,28 +22,12 @@ import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.MediaSourceInfo
+import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.SortOrder
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
-
-/** A card of a row: what Inicio draws and what the hero shows when the card has the focus. */
-data class CardItem(
-    val id: UUID,
-    val title: String,
-    val subtitle: String?,
-    val overview: String?,
-    /** The card's own picture at its drawn size (a poster, a still or a thumb). */
-    val image: String?,
-    /** The hero's full-screen backdrop, at 1920x1080. */
-    val backdrop: String?,
-    val progress: Float?,
-    /** Whether OK plays it (a film or an episode; a series has no file of its own). */
-    val playable: Boolean,
-)
-
-data class MediaRow(val title: String, val landscape: Boolean, val cards: List<CardItem>)
-
-data class InicioData(val hero: CardItem?, val rows: List<MediaRow>)
 
 /**
  * Jellyfin through the official SDK (1.9.4, the server's API 12.4.0): documented routes only, each
@@ -73,11 +57,14 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
 
     suspend fun userId(): UUID = userId ?: api.userApi.getCurrentUser().content.id.also { userId = it }
 
-    /** Inicio's four Jellyfin rows, asked at once. */
+    /**
+     * Inicio: the carousel's picks of the day and the rows, asked at once. Seguir viendo puts what is
+     * in progress first, by when it was last played, then the next episodes of series not already in it.
+     */
     suspend fun inicio(titles: RowTitles): InicioData = coroutineScope {
         val user = userId()
-        val images = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB)
-        val fields = listOf(ItemFields.OVERVIEW)
+        val images = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO)
+        val fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)
         val resume = async {
             api.libraryApi.getResumeItems(
                 userId = user, limit = 20, mediaTypes = listOf(MediaType.VIDEO), fields = fields,
@@ -104,14 +91,41 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 enableTotalRecordCount = false,
             ).content.items
         }
+        val candidates = async {
+            api.libraryApi.getItems(
+                userId = user, includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES), recursive = true,
+                isPlayed = false, minCommunityRating = 6.5, sortBy = listOf(ItemSortBy.DATE_CREATED),
+                sortOrder = listOf(SortOrder.DESCENDING), limit = 80, fields = fields + ItemFields.CHILD_COUNT,
+                enableImageTypes = images, imageTypeLimit = 1, enableTotalRecordCount = false,
+            ).content.items
+        }
+        val day = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
+        val chosen = dailyPicks(candidates.await().map { title(it) }, day)
+        // The picks' video streams, for their 4K and HDR badges: asked for the eight alone
+        val streams = runCatching {
+            api.libraryApi.getItems(userId = user, ids = chosen.map { it.id }, fields = listOf(ItemFields.MEDIA_STREAMS),
+                enableImages = false, enableTotalRecordCount = false).content.items.associateBy { it.id }
+        }.getOrDefault(emptyMap())
+        val picks = chosen.map { pick -> streams[pick.id]?.let { pick.copy(badges = badges(it)) } ?: pick }
+
+        val started = resume.await().sortedByDescending { it.userData?.lastPlayedDate }
+        val startedSeries = started.mapNotNull { it.seriesId }.toSet()
+        val next = nextUp.await().filter { it.seriesId !in startedSeries }
         val rows = listOf(
-            MediaRow(titles.resume, landscape = true, resume.await().map { landscape(it) }),
-            MediaRow(titles.nextUp, landscape = true, nextUp.await().map { landscape(it) }),
-            MediaRow(titles.movies, landscape = false, movies.await().map { poster(it) }),
-            MediaRow(titles.series, landscape = false, series.await().map { poster(it) }),
-        ).filter { it.cards.isNotEmpty() }
-        val hero = rows.firstNotNullOfOrNull { row -> row.cards.firstOrNull { it.backdrop != null } }
-        InicioData(hero, rows)
+            Row("continue", titles.resume, RowShape.LANDSCAPE, (started + next).take(20).map { title(it, landscape = true) }),
+            Row("movies", titles.newMovies, RowShape.POSTER, movies.await().map { title(it) }.distinctBy { it.sameTitle() }),
+            Row("series", titles.newEpisodes, RowShape.POSTER, series.await().map { title(it) }.distinctBy { it.sameTitle() }),
+        ).filter { it.titles.isNotEmpty() }
+        InicioData(picks, rows)
+    }
+
+    /** What OK on a series plays: its next episode, else its first. */
+    suspend fun episodeToPlay(series: UUID): Title? {
+        val user = userId()
+        val next = api.showApi.getNextUp(userId = user, seriesId = series, limit = 1, enableUserData = true).content.items
+        val episode = next.firstOrNull() ?: api.showApi.getEpisodes(seriesId = series, userId = user, limit = 1,
+            enableUserData = true).content.items.firstOrNull() ?: return null
+        return title(episode, landscape = true)
     }
 
     /** One item, all its fields (media sources and streams, user data), for the player. */
@@ -123,11 +137,17 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             itemId = item.id, container = source.container, static = true, mediaSourceId = source.id,
         )
 
+    /** A picture cut to fill [width]x[height] (cards, backdrops). */
     fun imageUrl(itemId: UUID, type: ImageType, tag: String, width: Int, height: Int, blur: Int? = null): String =
         api.imageApi.getItemImageUrl(
             itemId = itemId, imageType = type, tag = tag, fillWidth = width, fillHeight = height, quality = 90,
             blur = blur,
         )
+
+    /** A picture kept whole within [width]x[height] (logos). */
+    private fun fitUrl(itemId: UUID, type: ImageType, tag: String, width: Int, height: Int): String =
+        api.imageApi.getItemImageUrl(itemId = itemId, imageType = type, tag = tag, maxWidth = width, maxHeight = height,
+            quality = 90)
 
     /** The item's own backdrop, else its series'. */
     fun backdrop(item: BaseItemDto, width: Int = 1920, height: Int = 1080, blur: Int? = null): String? {
@@ -137,43 +157,92 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         return imageUrl(parent, ImageType.BACKDROP, tag, width, height, blur)
     }
 
-    private fun landscape(item: BaseItemDto): CardItem {
+    private fun logo(item: BaseItemDto, width: Int, height: Int): String? {
+        item.imageTags?.get(ImageType.LOGO)?.let { return fitUrl(item.id, ImageType.LOGO, it, width, height) }
+        val parent = item.parentLogoItemId ?: return null
+        val tag = item.parentLogoImageTag ?: return null
+        return fitUrl(parent, ImageType.LOGO, tag, width, height)
+    }
+
+    /**
+     * A 16:9 card's picture: the backdrop (a series' for its episodes), which carries no title, as the
+     * card draws the title's logo over it; else the landscape art, else an episode's still. The
+     * landscape art mostly has the title written in it: under the logo it read twice (the TV, 8 December
+     * 2026).
+     */
+    private fun landscapeArt(item: BaseItemDto): String? {
         val tags = item.imageTags.orEmpty()
-        // An episode's Primary is its still (16:9); a film's is its poster, so a film takes its thumb
-        // or its backdrop instead
-        val still = if (item.type == BaseItemKind.EPISODE) tags[ImageType.PRIMARY] else null
-        val picture = tags[ImageType.THUMB]?.let { imageUrl(item.id, ImageType.THUMB, it, LANDSCAPE_W, LANDSCAPE_H) }
-            ?: still?.let { imageUrl(item.id, ImageType.PRIMARY, it, LANDSCAPE_W, LANDSCAPE_H) }
-            ?: backdrop(item, LANDSCAPE_W, LANDSCAPE_H)
-        val played = item.userData?.playedPercentage?.toFloat()?.div(100f)
-        return CardItem(item.id, item.seriesName ?: item.name.orEmpty(), episodeLine(item), item.overview, picture,
-            backdrop(item), played, playable(item))
+        val (w, h) = LANDSCAPE_W to LANDSCAPE_H
+        backdrop(item, w, h)?.let { return it }
+        if (item.type == BaseItemKind.EPISODE) {
+            val thumbParent = item.parentThumbItemId
+            val thumbTag = item.parentThumbImageTag
+            if (thumbParent != null && thumbTag != null) return imageUrl(thumbParent, ImageType.THUMB, thumbTag, w, h)
+            return tags[ImageType.PRIMARY]?.let { imageUrl(item.id, ImageType.PRIMARY, it, w, h) }
+        }
+        return tags[ImageType.THUMB]?.let { imageUrl(item.id, ImageType.THUMB, it, w, h) }
+            ?: tags[ImageType.PRIMARY]?.let { imageUrl(item.id, ImageType.PRIMARY, it, w, h) }
     }
 
-    private fun poster(item: BaseItemDto): CardItem {
-        val tag = item.imageTags.orEmpty()[ImageType.PRIMARY]
-        return CardItem(item.id, item.name.orEmpty(), item.productionYear?.toString(), item.overview,
-            tag?.let { imageUrl(item.id, ImageType.PRIMARY, it, POSTER_W, POSTER_H) }, backdrop(item), null, playable(item))
+    private fun title(item: BaseItemDto, landscape: Boolean = false): Title {
+        val kind = when (item.type) {
+            BaseItemKind.MOVIE -> Kind.MOVIE
+            BaseItemKind.SERIES -> Kind.SERIES
+            BaseItemKind.EPISODE -> Kind.EPISODE
+            else -> Kind.OTHER
+        }
+        val runtime = item.runTimeTicks?.let { (it / 600_000_000L).toInt() }?.takeIf { it > 0 }
+        val position = item.userData?.playbackPositionTicks ?: 0L
+        val played = item.userData?.playedPercentage?.toFloat()?.div(100f)?.takeIf { it > 0f && position > 0 }
+        val remaining = item.runTimeTicks?.let { ((it - position) / 600_000_000L).toInt() }?.takeIf { played != null && it > 0 }
+        val poster = item.imageTags.orEmpty()[ImageType.PRIMARY]?.let { imageUrl(item.id, ImageType.PRIMARY, it, POSTER_W, POSTER_H) }
+        return Title(
+            id = item.id,
+            kind = kind,
+            name = (if (kind == Kind.EPISODE) item.seriesName else null) ?: item.name.orEmpty(),
+            episodeName = if (kind == Kind.EPISODE) item.name else null,
+            season = item.parentIndexNumber,
+            episode = item.indexNumber,
+            year = item.productionYear,
+            minutes = runtime,
+            rating = item.communityRating?.takeIf { it > 0f },
+            ageRating = spanishAge(item.officialRating),
+            genres = item.genres.orEmpty().take(2),
+            overview = item.overview?.trim()?.takeIf { it.isNotEmpty() },
+            seasons = if (kind == Kind.SERIES) item.childCount?.takeIf { it > 0 } else null,
+            backdrop = backdrop(item),
+            logo = logo(item, LOGO_W, LOGO_H),
+            art = if (landscape) landscapeArt(item) else poster,
+            cardLogo = if (landscape) logo(item, CARD_LOGO_W, CARD_LOGO_H) else null,
+            progress = played,
+            remainingMinutes = remaining,
+            nextUp = kind == Kind.EPISODE && played == null,
+            resumeSeconds = (position / 10_000_000L).toInt(),
+        )
     }
 
-    private fun playable(item: BaseItemDto) = item.type == BaseItemKind.MOVIE || item.type == BaseItemKind.EPISODE ||
-        item.type == BaseItemKind.VIDEO
-
-    private fun episodeLine(item: BaseItemDto): String? {
-        if (item.type != BaseItemKind.EPISODE) return item.productionYear?.toString()
-        val season = item.parentIndexNumber
-        val episode = item.indexNumber
-        return listOfNotNull(if (season != null && episode != null) "T$season · E$episode" else null, item.name)
-            .joinToString(" · ").ifBlank { null }
+    /** "4K", "HDR", "Dolby Vision" from the first video stream. */
+    private fun badges(item: BaseItemDto): List<String> {
+        val video = item.mediaStreams?.firstOrNull { it.type == MediaStreamType.VIDEO } ?: return emptyList()
+        val range = video.videoRangeType?.toString().orEmpty().uppercase()
+        val hdr = when {
+            "DOVI" in range -> "Dolby Vision"
+            "HDR" in range || "HLG" in range || video.videoRange?.toString()?.uppercase() == "HDR" -> "HDR"
+            else -> null
+        }
+        val uhd = (video.width ?: 0) >= 3200
+        return listOfNotNull(if (uhd && hdr != null) "4K $hdr" else if (uhd) "4K" else hdr)
     }
 
     companion object {
-        // Drawn sizes at 1080p with the focus's zoom (Inicio's cards: 252x142 dp and 132x198 dp at 2x)
-        const val LANDSCAPE_W = 544
-        const val LANDSCAPE_H = 306
-        const val POSTER_W = 284
-        const val POSTER_H = 426
+        // Drawn sizes at 1080p with the focus's zoom (docs/redesign: .land 352x198, .poster 240x360, 1.08)
+        const val LANDSCAPE_W = 380
+        const val LANDSCAPE_H = 214
+        const val POSTER_W = 260
+        const val POSTER_H = 390
+        const val LOGO_W = 560
+        const val LOGO_H = 120
+        const val CARD_LOGO_W = 184
+        const val CARD_LOGO_H = 54
     }
 }
-
-data class RowTitles(val resume: String, val nextUp: String, val movies: String, val series: String)

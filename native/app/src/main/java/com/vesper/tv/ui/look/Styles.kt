@@ -1,0 +1,86 @@
+package com.vesper.tv.ui.look
+
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import com.vesper.tv.R
+
+/**
+ * Inter, the boards' face, from its variable font (weight 100 to 900, optical size 14 to 32): each weight
+ * the boards name is drawn as it is (640 for a row's title, 520 for a line of meta), and the optical
+ * size follows the text's size as a browser's font-optical-sizing does, in four steps so the TV keeps
+ * few typefaces.
+ */
+object Inter {
+    private val families = HashMap<Pair<Int, Float>, FontFamily>()
+
+    @Synchronized
+    fun family(weight: Int, size: Float): FontFamily {
+        val optical = when {
+            size <= 17f -> 16f
+            size <= 21f -> 20f
+            size <= 26f -> 24f
+            else -> 32f
+        }
+        return families.getOrPut(weight to optical) {
+            FontFamily(Font(R.font.inter_variable, FontWeight(weight),
+                variationSettings = FontVariation.Settings(FontVariation.weight(weight), FontVariation.Setting("opsz", optical))))
+        }
+    }
+
+    /** The library's mark, a V in Instrument Serif (docs/redesign: .vm). */
+    val serif = FontFamily(Font(R.font.instrument_serif))
+}
+
+private fun inter(size: Int, weight: Int, color: Color, line: Int? = null, tracking: Float = 0f,
+                  tabular: Boolean = false) = TextStyle(
+    fontFamily = Inter.family(weight, size.toFloat()),
+    fontWeight = FontWeight(weight),
+    fontSize = size.sp,
+    lineHeight = line?.sp ?: TextUnit.Unspecified,
+    letterSpacing = tracking.em,
+    color = color,
+    fontFeatureSettings = if (tabular) "tnum" else null,
+    // CSS puts a line's extra height half above and half below the text
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
+/** The boards' text styles (docs/redesign/vesper.css), in a [Look]'s colours. */
+class Styles(look: Look) {
+    /** A row's title (.rt) and its quiet note (.rt small). */
+    val rowTitle = inter(30, 640, look.text, line = 36, tracking = -0.012f)
+    val rowNote = inter(20, 500, look.quiet, line = 36)
+    /** The hero's plot (.body). */
+    val body = inter(24, 420, look.body, line = 34)
+    /** The hero's line of facts (.meta) and its strong parts (.meta b, .star). */
+    val meta = inter(21, 520, look.meta, line = 28, tabular = true)
+    val metaStrong = inter(21, 600, look.text, line = 28, tabular = true)
+    /** Under a card (.cap) and its bold part. */
+    val caption = inter(19, 520, look.meta, line = 24, tabular = true)
+    val captionStrong = inter(19, 600, look.text, line = 24, tabular = true)
+    /** Why a title is in the hero ("Porque te gustó…"). */
+    val reason = inter(22, 600, look.text, line = 30)
+    /** The title when it has no logo (.h-l). */
+    val title = inter(60, 720, look.text, line = 66, tracking = -0.025f)
+    val clock = inter(28, 600, look.text, line = 40, tabular = true)
+    val button = inter(24, 620, look.text)
+    val pill = inter(20, 600, look.text)
+    val rail = inter(24, 600, look.text)
+    val badge = inter(16, 650, look.body, tracking = 0.02f)
+    val notice = inter(22, 600, look.text, line = 30)
+
+    /** On artwork with its dark shade: the same in every mode. */
+    val chip = inter(15, 650, Look.Dark.text, tracking = 0.06f)
+    val cardTitle = inter(26, 720, Look.Dark.text, line = 30, tracking = -0.01f)
+    val markV = TextStyle(fontFamily = Inter.serif, fontSize = 27.sp, color = Look.Dark.text)
+}
+
+val LocalStyles = staticCompositionLocalOf { Styles(Look(Mode.OSCURO, Accent.MENTA)) }

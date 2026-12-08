@@ -24,6 +24,7 @@ import com.vesper.tv.player.Playback
 import com.vesper.tv.ui.GlassScreen
 import com.vesper.tv.ui.InicioScreen
 import com.vesper.tv.ui.VesperTheme
+import com.vesper.tv.ui.look.Board
 import org.json.JSONObject
 
 /** What the activity shows, from its intent: Inicio, a glass bench or a player run. */
@@ -82,8 +83,10 @@ class MainActivity : ComponentActivity(), BenchHost {
                     Route.Inicio -> {
                         // As Android's home, Back stays on Inicio; opened from the apps list it leaves
                         BackHandler(enabled = openedAsHome) {}
-                        InicioScreen(focusStart, onPlay = { id -> route = Route.Player(PlayerArgs.play(id)) },
-                            onReady = { Out.ready("inicio") })
+                        Board {
+                            InicioScreen(focusStart, onPlay = { id, start -> route = Route.Player(PlayerArgs.play(id, start)) },
+                                onReady = { Out.ready("inicio") })
+                        }
                     }
                     is Route.Glass -> GlassScreen(shown.variant, focusStart,
                         onNote = { key, value -> notes.put(key, value) }, onReady = { Out.ready(it) })

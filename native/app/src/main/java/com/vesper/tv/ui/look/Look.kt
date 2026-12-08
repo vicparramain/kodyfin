@@ -1,0 +1,101 @@
+package com.vesper.tv.ui.look
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+
+/** Vesper's three modes (docs/redesign: Modos), each a table of the page's colours. */
+enum class Mode(
+    val ground: Long, val surface: Long, val panel: Long, val text: Long, val body: Long, val meta: Long,
+    val quiet: Long, val line: Long, val ink: Long, val fill: Long, val hair: Long, val on: Long,
+    /** The lift under a focused card: its two shadows' colours (docs/redesign: --lift). */
+    val liftFar: Long, val liftNear: Long,
+) {
+    OSCURO(0xFF0A0B0E, 0xFF15171C, 0xFF0F1115, 0xFFF4F5F7, 0xFFC9CCD3, 0xFFA3A7B0, 0xFF8A8F99, 0xFF2E323B,
+        0xFF0A0B0E, 0xFFF4F5F7, 0x1AFFFFFF, 0x24FFFFFF, 0xC7000000, 0x80000000),
+    NEGRO(0xFF000000, 0xFF131418, 0xFF0A0B0D, 0xFFF4F5F7, 0xFFC9CCD3, 0xFFA3A7B0, 0xFF8A8F99, 0xFF2B2F37,
+        0xFF000000, 0xFFF4F5F7, 0x1FFFFFFF, 0x26FFFFFF, 0xE6000000, 0x99000000),
+    CLARO(0xFFEDEFF3, 0xFFFFFFFF, 0xFFF7F8FA, 0xFF111318, 0xFF353B45, 0xFF4C525E, 0xFF58606C, 0xFFC8CDD5,
+        0xFFFFFFFF, 0xFF111318, 0x1F111318, 0x14111318, 0x80111318, 0x2E111318),
+}
+
+/** The eight accents: the dark modes' colour and Claro's darker one, which keeps its contrast on white. */
+enum class Accent(val dark: Long, val light: Long) {
+    MENTA(0xFF5EE6B8, 0xFF0B9772),
+    AZUL(0xFF6CB6FF, 0xFF3F89CF),
+    LAVANDA(0xFFB49CFF, 0xFF8E75D4),
+    AMBAR(0xFFFFC15C, 0xFFB17A04),
+    CORAL(0xFFFF8A70, 0xFFD4634B),
+    ROSA(0xFFFF8AC8, 0xFFCE5E9B),
+    LIMA(0xFFB6E35A, 0xFF6D9100),
+    NEUTRO(0xFFD8DCE3, 0xFF3B4049),
+}
+
+/**
+ * One mode with one accent: every colour a screen draws comes from here, never a literal (Kodyfin's
+ * rule, kept). [accent] is the page's; [accentOnArt] stays the dark modes' in every mode, as what lies
+ * on artwork (a card's progress, a chip) sits on its dark shade.
+ */
+class Look(val mode: Mode, val accentName: Accent) {
+    val ground = Color(mode.ground)
+    val surface = Color(mode.surface)
+    val panel = Color(mode.panel)
+    val text = Color(mode.text)
+    val body = Color(mode.body)
+    val meta = Color(mode.meta)
+    val quiet = Color(mode.quiet)
+    val line = Color(mode.line)
+    val ink = Color(mode.ink)
+    val fill = Color(mode.fill)
+    val hair = Color(mode.hair)
+    val on = Color(mode.on)
+    val liftFar = Color(mode.liftFar)
+    val liftNear = Color(mode.liftNear)
+    val light = mode == Mode.CLARO
+    val accent = Color(if (light) accentName.light else accentName.dark)
+    val accentOnArt = Color(accentName.dark)
+
+    /** Glass where nothing is blurred behind it: a tint with a light top edge (docs/redesign: .glass). */
+    val glassTint = if (light) Color(0xD9FFFFFF) else if (mode == Mode.NEGRO) Color(0xA308090C) else Color(0x8F12141A)
+    val glassSheenTop = if (light) Color(0x00FFFFFF) else Color(0x1FFFFFFF)
+    val glassSheenBottom = if (light) Color(0x00FFFFFF) else Color(0x08FFFFFF)
+    val glassEdge = if (light) Color(0x1C111318) else Color(0x12FFFFFF)
+    val glassTopLine = if (light) Color(0xFFFFFFFF) else Color(0x3DFFFFFF)
+
+    /** Text and marks over artwork with its dark scrim: dark in every mode. */
+    object Dark {
+        val text = Color(0xFFF4F5F7)
+        val body = Color(0xFFC9CCD3)
+        val meta = Color(0xFFA3A7B0)
+        val shade = Color(0xC706070A)
+        val chip = Color(0x9E0A0B0E)
+        val chipEdge = Color(0x24FFFFFF)
+        val track = Color(0x47FFFFFF)
+    }
+}
+
+val LocalLook = staticCompositionLocalOf { Look(Mode.OSCURO, Accent.MENTA) }
+
+/**
+ * A screen drawn in the boards' pixels: docs/redesign draws every screen at 1920x1080, and inside a
+ * Board one dp is one of those pixels, so a measure is copied from a board as it is (1.dp at 1080p
+ * is a pixel of the TV's picture, whatever density the device reports).
+ */
+@Composable
+fun Board(look: Look = LocalLook.current, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val widthDp = LocalConfiguration.current.screenWidthDp
+    val board = remember(density.density, widthDp) { Density(density.density * widthDp / BOARD_WIDTH, fontScale = 1f) }
+    val styles = remember(look) { Styles(look) }
+    CompositionLocalProvider(LocalDensity provides board, LocalLook provides look, LocalStyles provides styles) {
+        content()
+    }
+}
+
+const val BOARD_WIDTH = 1920f
+const val BOARD_HEIGHT = 1080f

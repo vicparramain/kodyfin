@@ -1,0 +1,98 @@
+package com.vesper.tv.jellyfin
+
+import java.util.UUID
+
+enum class Kind { MOVIE, SERIES, EPISODE, OTHER }
+
+/** How a row draws its cards: 16:9 pictures with captions, or posters. */
+enum class RowShape { LANDSCAPE, POSTER }
+
+/**
+ * A title as Inicio draws it, on a card and in the hero: what Jellyfin says of it, the pictures already
+ * as addresses at their drawn sizes, and where the household is in it.
+ */
+data class Title(
+    val id: UUID,
+    val kind: Kind,
+    /** The film's or the series' name. */
+    val name: String,
+    val episodeName: String? = null,
+    val season: Int? = null,
+    val episode: Int? = null,
+    val year: Int? = null,
+    val minutes: Int? = null,
+    /** Jellyfin's community rating, 0 to 10. */
+    val rating: Float? = null,
+    /** The age rating as Spain writes it ("12", "16", "TP"). */
+    val ageRating: String? = null,
+    val genres: List<String> = emptyList(),
+    val overview: String? = null,
+    val seasons: Int? = null,
+    /** 4K, HDR, Dolby Vision: from the file's video stream. */
+    val badges: List<String> = emptyList(),
+    /** The hero's backdrop, 1920 wide. */
+    val backdrop: String? = null,
+    /** The hero's logo, at most 560x120. */
+    val logo: String? = null,
+    /** The card's picture at its drawn size. */
+    val art: String? = null,
+    /** The small logo on a landscape card, at most 184x54. */
+    val cardLogo: String? = null,
+    /** How much is watched, 0 to 1, when started. */
+    val progress: Float? = null,
+    val remainingMinutes: Int? = null,
+    /** The next episode, not started. */
+    val nextUp: Boolean = false,
+    /** Where playback starts again, in seconds. */
+    val resumeSeconds: Int = 0,
+    val dateAdded: Long? = null,
+)
+
+/** Two versions of one film (4K and 1080p, two cuts) are one entry (Kodyfin's rule): its name and year. */
+fun Title.sameTitle(): String = name.lowercase().trim() + "|" + (year ?: 0)
+
+data class Row(val key: String, val title: String, val shape: RowShape, val titles: List<Title>)
+
+data class InicioData(val picks: List<Title>, val rows: List<Row>)
+
+data class RowTitles(val resume: String, val newMovies: String, val newEpisodes: String)
+
+/** Ages as Spain writes them: "ES-12" and "12" are 12; the US's few become the nearest Spanish ones. */
+fun spanishAge(official: String?): String? {
+    val raw = official?.trim()?.removePrefix("ES-")?.removePrefix("es-")?.takeIf { it.isNotEmpty() } ?: return null
+    return when (raw.uppercase()) {
+        "G", "TV-G", "TV-Y", "TP", "APTA", "A", "0", "ALL" -> "TP"
+        "TV-Y7", "7" -> "7"
+        "PG", "TV-PG", "10" -> "10"
+        "12", "PG-13", "13" -> "12"
+        "TV-14", "14" -> "14"
+        "16", "R", "15" -> "16"
+        "18", "NC-17", "TV-MA", "X" -> "18"
+        else -> raw.takeIf { it.length <= 4 }
+    }
+}
+
+/** "2 h 46 min", "48 min", "2 h". */
+fun spokenMinutes(minutes: Int): String {
+    val hours = minutes / 60
+    val rest = minutes % 60
+    return when {
+        hours == 0 -> "$rest min"
+        rest == 0 -> "$hours h"
+        else -> "$hours h $rest min"
+    }
+}
+
+/** A rating with a decimal comma: 8,1. */
+fun spokenRating(rating: Float): String = String.format(java.util.Locale.forLanguageTag("es-ES"), "%.1f", rating)
+
+/**
+ * A day's picks for the carousel: the same all day, another set the next (a seeded shuffle of the
+ * candidates), those with both a backdrop and a logo first.
+ */
+fun dailyPicks(candidates: List<Title>, day: Long, count: Int = 8): List<Title> {
+    val random = java.util.Random(day * 7919L)
+    val complete = candidates.filter { it.backdrop != null && it.logo != null }.shuffled(random)
+    val rest = candidates.filter { it.backdrop != null && it.logo == null }.shuffled(random)
+    return (complete + rest).take(count)
+}

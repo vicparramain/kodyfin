@@ -3,11 +3,36 @@
     <string name="keys_label">Vesper: los botones de apps del mando</string>
     <string name="keys_description">Abre YouTube, Netflix o Vesper con los botones del mando mientras el inicio de Google TV está apagado. No lee nada de la pantalla.</string>
 
-    <string name="row_apps">Aplicaciones</string>
+    <string name="row_apps">Tus apps</string>
     <string name="row_continue">Seguir viendo</string>
     <string name="row_next_up">Siguientes episodios</string>
-    <string name="row_movies">Películas añadidas</string>
-    <string name="row_series">Series</string>
+
+    <string name="row_new_movies">Películas nuevas</string>
+    <string name="row_new_episodes">Series con capítulos nuevos</string>
+
+    <string name="place_search">Buscar</string>
+    <string name="place_my_list">Mi lista</string>
+    <string name="place_home">Inicio</string>
+    <string name="place_movies">Películas</string>
+    <string name="place_series">Series</string>
+    <string name="place_anime">Anime</string>
+    <string name="place_documentaries">Documentales</string>
+    <string name="place_live">En directo</string>
+    <string name="place_games">Juegos</string>
+    <string name="place_settings">Ajustes</string>
+    <string name="coming_soon">%1$s llega pronto a Vesper</string>
+
+    <string name="play">Reproducir</string>
+    <string name="kind_series">Serie</string>
+    <string name="season_episode">T%1$d · E%2$d</string>
+    <string name="left">quedan %1$s</string>
+    <string name="next_episode">Siguiente · %1$s</string>
+    <string name="last_opened">la última que abriste</string>
+    <plurals name="seasons">
+        <item quantity="one">%d temporada</item>
+        <item quantity="many">%d temporadas</item>
+        <item quantity="other">%d temporadas</item>
+    </plurals>
 
     <string name="not_configured">Vesper aún no tiene servidor. En el ordenador: python native/tools/tvspike.py config --yes</string>
     <string name="loading">Cargando…</string>

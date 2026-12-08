@@ -11,20 +11,29 @@ import android.util.DisplayMetrics
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 
-/** An installed TV app as Inicio's apps row draws it: its banner drawn once at the tile's size. */
-data class AppTile(val packageName: String, val label: String, val banner: ImageBitmap?)
+/**
+ * An installed TV app as Inicio's apps row draws it: its banner drawn once at the tile's size, and
+ * when Vesper last opened it (0 for never).
+ */
+data class AppTile(val packageName: String, val label: String, val banner: ImageBitmap?, val lastOpened: Long = 0)
 
 /**
  * The installed TV apps with their banners, as the companion reads them (companion/, Apps.kt): the
  * LEANBACK_LAUNCHER entries, each banner taken at the highest density the app ships so it stays
- * sharp at the tile's size.
+ * sharp at the tile's size. The ones Vesper opened come first, the last opened first; then the rest
+ * by name.
  */
 object AppCatalog {
-    const val BANNER_W = 392
-    const val BANNER_H = 220
+    // The tile's size with the focus's 8 % (docs/redesign: .tile, 320x180)
+    const val BANNER_W = 346
+    const val BANNER_H = 194
+    private const val OPENED = "apps-opened"
+    /** The TV's own settings, last: an app to watch is what the row is for. */
+    private val SYSTEM = setOf("com.android.tv.settings", "com.google.android.tv.settings")
 
     fun tvApps(context: Context): List<AppTile> {
         val pm = context.packageManager
+        val opened = context.getSharedPreferences(OPENED, Context.MODE_PRIVATE)
         val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
         return pm.queryIntentActivities(main, 0)
             .filter { it.activityInfo.packageName != context.packageName }
@@ -35,16 +44,24 @@ object AppCatalog {
                     ?: activity.loadBanner(pm) ?: activity.applicationInfo.loadBanner(pm)
                     ?: sharpest(pm, activity, activity.iconResource) ?: runCatching { activity.loadIcon(pm) }.getOrNull()
                 AppTile(activity.packageName, info.loadLabel(pm).toString(),
-                    drawable?.let { render(it, BANNER_W, BANNER_H).asImageBitmap() })
+                    drawable?.let { render(it, BANNER_W, BANNER_H).asImageBitmap() },
+                    opened.getLong(activity.packageName, 0L))
             }
-            .sortedBy { it.label.lowercase() }
+            .sortedWith(compareByDescending<AppTile> { it.lastOpened }
+                .thenBy { it.packageName in SYSTEM }
+                .thenBy { it.label.lowercase() })
     }
 
     fun launch(context: Context, packageName: String): Boolean {
         val pm = context.packageManager
         val intent = (pm.getLeanbackLaunchIntentForPackage(packageName) ?: pm.getLaunchIntentForPackage(packageName))
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ?: return false
-        return runCatching { context.startActivity(intent) }.isSuccess
+        val started = runCatching { context.startActivity(intent) }.isSuccess
+        if (started) {
+            context.getSharedPreferences(OPENED, Context.MODE_PRIVATE).edit()
+                .putLong(packageName, System.currentTimeMillis()).apply()
+        }
+        return started
     }
 
     private fun sharpest(pm: PackageManager, activity: ActivityInfo, res: Int): Drawable? =
