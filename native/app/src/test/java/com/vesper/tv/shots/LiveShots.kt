@@ -20,13 +20,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import com.vesper.tv.R
 import com.vesper.tv.live.Channel
+import com.vesper.tv.live.EpisodeReminder
 import com.vesper.tv.live.LibraryKeeper
 import com.vesper.tv.live.LibraryPool
 import com.vesper.tv.live.LibraryPools
 import com.vesper.tv.live.LibrarySeries
 import com.vesper.tv.live.PlayedEpisode
 import com.vesper.tv.live.PlayedFilm
+import com.vesper.tv.live.ProgrammeReminder
+import com.vesper.tv.live.Reminder
+import com.vesper.tv.live.programmeId
 import com.vesper.tv.live.Favourites
 import com.vesper.tv.live.Genre
 import com.vesper.tv.live.Group
@@ -44,6 +49,8 @@ import com.vesper.tv.player.Playback
 import com.vesper.tv.ui.DirectoContent
 import com.vesper.tv.ui.GuiaContent
 import com.vesper.tv.ui.LiveApps
+import com.vesper.tv.ui.ReminderCard
+import com.vesper.tv.ui.clockOf
 import java.time.LocalDate
 
 /**
@@ -287,7 +294,10 @@ internal fun DirectoShot() {
         onPlace = { false }, onBack = {})
 }
 
-/** Guía as GuiaScreen draws it, opened from Directo's buttons: the favourites first, on the first of them. */
+/**
+ * Guía as GuiaScreen draws it, opened from Directo's buttons: the favourites first, on the first of them; a reminder set
+ * on the first favourite's fourth programme (its bell), and OK on another one to come sets one here (unsaved).
+ */
 @Composable
 internal fun GuiaShot() {
     val context = LocalContext.current
@@ -295,8 +305,45 @@ internal fun GuiaShot() {
     val channels = remember(apps) { LiveChannels.favouritesFirst(LiveFakes.channels(context, apps), LiveFakes.favourites) }
     val guide = remember(apps) { LiveFakes.guide(context, apps) }
     var favourites by remember { mutableStateOf(LiveFakes.favourites) }
-    GuiaContent(channels, guide, favourites, LiveFakes.now, start = null, apps = apps, notice = null, onNoticeGone = {},
-        onWatch = {}, onFavourite = { favourites = favourites.toggled(it.key) }, onPlace = { false }, onBack = {})
+    var notice by remember { mutableStateOf<String?>(null) }
+    var reminders by remember {
+        val first = channels.first()
+        val fourth = guide[first.key].filter { it.stop > LiveFakes.now }.getOrNull(3)
+        mutableStateOf(setOfNotNull(fourth?.let { programmeId(first.key, it.start) }))
+    }
+    GuiaContent(channels, guide, favourites, LiveFakes.now, start = null, apps = apps, notice = notice,
+        onNoticeGone = { notice = null }, onWatch = {}, onFavourite = { favourites = favourites.toggled(it.key) },
+        onPlace = { false }, onBack = {}, reminders = reminders,
+        onRemind = { channel, programme ->
+            val id = programmeId(channel.key, programme.start)
+            val on = id !in reminders
+            reminders = if (on) reminders + id else reminders - id
+            notice = if (on) context.getString(R.string.live_reminder_set, clockOf(programme.start))
+                else context.getString(R.string.live_reminder_off)
+        })
+}
+
+/**
+ * A reminder told in Vesper (ui/Reminder.kt's card, drawn here in the screen rather than in a window of its own): a
+ * programme starting, over Directo; or an episode that reached Vesper, over the player's painted frame ([video]).
+ */
+@Composable
+internal fun NoticeShot(video: Boolean) {
+    val context = LocalContext.current
+    val reminder: Reminder = remember {
+        if (video) EpisodeReminder(Fakes.bruma.id.toString(), Fakes.bruma.name, 3, 2, null, LiveFakes.now, art = Fakes.bruma.backdrop)
+        else ProgrammeReminder("tdt:la2", "La 2", LiveFakes.now / 1800 * 1800, LiveFakes.now / 1800 * 1800 + 90 * 60, "Planeta azul",
+            "Arrecifes", Pictures.url(Art.BACKDROP, 120))
+    }
+    val frame = remember { Pictures.paint(context, Pictures.url(Art.BACKDROP, 37), 1920, 1080).asImageBitmap() }
+    Box(Modifier.fillMaxSize()) {
+        if (video) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                Image(frame, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
+        } else DirectoShot()
+        ReminderCard(reminder, onVideo = video, onWatch = {}, onLater = {})
+    }
 }
 
 /**

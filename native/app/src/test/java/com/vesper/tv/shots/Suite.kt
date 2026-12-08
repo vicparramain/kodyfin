@@ -126,10 +126,22 @@ class Suite : ShotTest() {
         "right*2 shot:biblioteca-derecha down shot:generalistas down*4 shot:abajo up*7 shot:grupos up shot:botones right*2 ok " +
         "shot:corazon left*2 left shot:rail")
 
-    /** Guía on the first favourite's programme on now, along its row, down the channels and a page further, the buttons. */
+    /**
+     * Guía on the first favourite's programme on now, along its row to one to come (Avísame) and OK on it (the reminder
+     * set, its bell), on to the one with a reminder already (Quitar aviso), down the channels to Vesper's own and a page
+     * further, the buttons: Avísame among them on a programme to come.
+     */
     @Test
-    fun guia() = play(Screens.named("guia"), "shot:ahora right shot:despues right*2 shot:mas-tarde down*2 shot:abajo " +
-        "down*6 shot:pagina up*8 up shot:botones right shot:favorito")
+    fun guia() = play(Screens.named("guia"), "shot:ahora right shot:despues ok shot:aviso right*2 shot:mas-tarde down*2 " +
+        "shot:abajo down*3 shot:biblioteca down*3 shot:pagina up*8 up shot:botones right shot:avisame right shot:favorito")
+
+    /** A reminder told in Vesper over Directo: a programme starting, Ver ahora focused, then Ahora no. */
+    @Test
+    fun aviso() = play(Screens.named("aviso"), "shot:programa right shot:ahora-no")
+
+    /** A reminder told over the player: an episode of a series that reached Vesper, in the player's dark card. */
+    @Test
+    fun avisoVideo() = play(Screens.named("aviso-video"), "shot:episodio")
 
     /**
      * A channel playing with its strip; Down opens the list on it (frame by frame), Down walks it, Right reaches a row's

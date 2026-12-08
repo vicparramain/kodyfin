@@ -440,7 +440,7 @@
     <!-- Próximamente -->
     <string name="row_upcoming">Coming up</string>
     <string name="row_upcoming_note">From what you follow</string>
-    <string name="upcoming_caption">We\'ll tell you on Home the day it arrives</string>
+    <string name="upcoming_caption">We\'ll tell you on Home the day it arrives · Hold OK: Remind me</string>
     <string name="upcoming_season">New season</string>
     <string name="upcoming_episode">New episode</string>
     <string name="upcoming_premiere">Premiere</string>
@@ -645,6 +645,24 @@
     <string name="library_documentary_mark">Docs</string>
     <string name="library_films">Vesper Cinema</string>
     <string name="library_films_mark">Cinema</string>
+    <string name="live_remind">Remind me</string>
+    <string name="live_unremind">Remove reminder</string>
+    <string name="live_reminder_set">We\'ll remind you at %1$s</string>
+    <string name="live_reminder_off">Reminder removed</string>
+    <string name="live_reminded">We\'ll remind you</string>
+    <string name="live_guide_hint_remind">OK reminds you when it starts · Up and Down change channel · Left and Right, the time</string>
+    <string name="live_guide_hint_unremind">OK removes the reminder · Up and Down change channel · Left and Right, the time</string>
+    <string name="reminders_channel">Reminders</string>
+    <string name="reminders_channel_about">When a programme you asked for starts, or an episode you follow reaches Vesper</string>
+    <string name="reminder_starts">“%1$s” starts now</string>
+    <string name="reminder_arrived">“%1$s” is on Vesper now</string>
+    <string name="reminder_on">On %1$s · %2$s</string>
+    <string name="reminder_now">Starting now</string>
+    <string name="reminder_in_vesper">Now on Vesper</string>
+    <string name="reminder_later">Not now</string>
+    <string name="reminder_episode_set">We\'ll tell you when it reaches Vesper</string>
+    <string name="reminder_episode_hint">when it arrives</string>
+    <string name="reminder_episode_line">we\'ll remind you</string>
     <!-- A card's menu, OK held on it (ui/CardMenu.kt) -->
     <string name="menu_series">Go to the series</string>
     <string name="menu_watch_on">Watch on %1$s</string>

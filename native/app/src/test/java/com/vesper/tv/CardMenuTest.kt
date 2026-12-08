@@ -80,6 +80,15 @@ class CardMenuTest {
         assertEquals(listOf(PAGE, REMOVE_FROM_LIST, MARK_UNWATCHED), choices(series, MenuAt.MY_LIST, favourite = true, played = true))
     }
 
+    /** Próximamente's card (live/Reminders.kt): Avísame after Ver ficha, Quitar aviso once asked. */
+    @Test
+    fun aSeriesComingAsksToBeTold() {
+        assertEquals(listOf(PAGE, Choice.REMIND, ADD_TO_LIST, MARK_WATCHED),
+            CardChoices.of(series, MenuAt.ROW, favourite = false, played = false, saved = false, resumable = false, reminded = false))
+        assertEquals(listOf(PAGE, Choice.UNREMIND, ADD_TO_LIST, MARK_WATCHED),
+            CardChoices.of(series, MenuAt.ROW, favourite = false, played = false, saved = false, resumable = false, reminded = true))
+    }
+
     @Test
     fun anEpisodeGoesToItsSeriesExceptOnTheSeriesOwnPage() {
         assertEquals(listOf(RESUME, RESTART, SERIES, MARK_WATCHED, HIDE_FROM_CONTINUE),
@@ -113,7 +122,9 @@ class CardMenuTest {
             listOf(film, series, episode, outside).flatMap { title ->
                 listOf(true, false).flatMap { on -> choices(title, at, on, on, on, on) }
             }
-        } + CardChoices.app(true)
+        } + CardChoices.app(true) +
+            // Próximamente's series: Avísame and Quitar aviso
+            listOf(true, false).flatMap { on -> CardChoices.of(series, MenuAt.ROW, false, false, false, false, reminded = on) }
         assertEquals(Choice.entries.toSet(), offered.toSet())
     }
 

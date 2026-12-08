@@ -33,9 +33,10 @@ ROUTES = [
      "app: Seguir viendo, what a series' Reproducir plays, the series with something new, the series followed "
      "within the year (the filler marks, anime/FillerKeeper.kt)"),
     ("get", "/Shows/{seriesId}/Episodes", ["userId", "limit", "enableUserData", "seasonId", "fields", "enableImageTypes",
-                                          "imageTypeLimit", "startItemId", "enableImages"],
+                                          "imageTypeLimit", "startItemId", "enableImages", "season", "isMissing"],
      "app: a series' first episode, a season's episodes, the episode after the one playing; Ponme al día's whole series; "
-     "an anime's episodes for the filler marks, and those past a run of filler (anime/Filler.kt)"),
+     "an anime's episodes for the filler marks, and those past a run of filler (anime/Filler.kt); whether the episode "
+     "a reminder waits for has come, by its season, the missing ones left out (live/ReminderAlarms.kt)"),
     ("get", "/MediaSegments/{itemId}", ["includeSegmentTypes"], "app: the player's skips and the next episode's card"),
     ("get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableImages", "enableUserData"],
      "app: a series' page, its season tabs; the player's Episodios"),

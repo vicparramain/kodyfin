@@ -86,6 +86,8 @@ import com.vesper.tv.live.LiveFavourites
 import com.vesper.tv.live.LiveKeeper
 import com.vesper.tv.live.Origin
 import com.vesper.tv.live.Programme
+import com.vesper.tv.live.Reminders
+import com.vesper.tv.live.programmeId
 import com.vesper.tv.live.Schedule
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Icons
@@ -163,11 +165,14 @@ fun GuiaScreen(start: String?, onWatch: (Channel) -> Unit, onPlace: (Place) -> B
     LaunchedEffect(Unit) {
         val app = context.applicationContext
         if (LiveApps.last == null) apps = withContext(Dispatchers.IO) { LiveApps.read(app) }
+        withContext(Dispatchers.IO) { Reminders.load(app) }
         LiveKeeper.load(app)
     }
     val lineup = LiveKeeper.lineup
     // The order as the guide opened: marking a channel here does not move its row under the focus
     val channels = remember(lineup, apps) { LiveChannels.favouritesFirst(LiveChannels.offered(lineup, apps.labels), LiveFavourites.current) }
+    val kept = Reminders.current
+    val reminders = remember(kept) { kept.map { it.id }.toSet() }
     GuiaContent(channels, LiveKeeper.guide, LiveFavourites.current, rememberLiveNow(), start, apps, notice,
         onNoticeGone = { notice = null },
         onWatch = { channel ->
@@ -177,13 +182,24 @@ fun GuiaScreen(start: String?, onWatch: (Channel) -> Unit, onPlace: (Place) -> B
             }
         },
         onFavourite = { LiveFavourites.toggle(context, it.key) },
-        onPlace = onPlace, onBack = onBack)
+        onPlace = onPlace, onBack = onBack,
+        reminders = reminders,
+        onRemind = { channel, programme ->
+            val on = Reminders.toggleProgramme(context, channel, programme)
+            notice = if (on) context.getString(R.string.live_reminder_set, clockOf(programme.start))
+                else context.getString(R.string.live_reminder_off)
+        })
 }
 
+/**
+ * The guide as GuiaScreen draws it from what it is given (the shots draw it so). [reminders]: the ids of the programmes
+ * the household asked to be told of (live/Reminders.kt); OK on a programme still to come asks or stops asking ([onRemind]).
+ */
 @Composable
 internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favourites, now: Long, start: String?,
                          apps: LiveApps, notice: String?, onNoticeGone: () -> Unit, onWatch: (Channel) -> Unit,
-                         onFavourite: (Channel) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+                         onFavourite: (Channel) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit,
+                         reminders: Set<String> = emptySet(), onRemind: (Channel, Programme) -> Unit = { _, _ -> }) {
     val look = LocalLook.current
     val covered = LocalCovered.current
     val scope = rememberCoroutineScope()
@@ -201,7 +217,8 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
     var button by remember { mutableIntStateOf(0) }
     var railOpen by remember { mutableStateOf(false) }
     val grid = remember { FocusRequester() }
-    val buttons = remember { List(2) { FocusRequester() } }
+    /** Ver ahora, Avísame (on a programme still to come) and Canal favorito. */
+    val buttons = remember { List(3) { FocusRequester() } }
     // The ruler never shows the past: as time goes on, it moves on with it
     LaunchedEffect(earliest) { if (window < earliest) window = earliest }
     val shift = remember { Animatable((window - base).toFloat()) }
@@ -215,6 +232,9 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
     val programmes = ahead(channel)
     val index = GuideGrid.indexAt(programmes, maxOf(focusTime, now))
     val focused = programmes.getOrNull(index)
+    /** A programme still to come has the focus: OK, and the top's bell, ask to be told as it starts (Avísame). */
+    val toCome = channel != null && focused != null && focused.start > now
+    val reminded = channel != null && focused != null && programmeId(channel.key, focused.start) in reminders
 
     fun moveTo(next: Int) {
         val target = channels.getOrNull(next) ?: return
@@ -234,7 +254,7 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
     }
 
     fun focusTop(which: Int) {
-        runCatching { buttons[which].requestFocus() }
+        runCatching { buttons[if (which == 1 && !toCome) 0 else which].requestFocus() }
     }
 
     fun focusGrid() {
@@ -296,7 +316,7 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
                     true
                 }
                 Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                    channel?.let(onWatch)
+                    if (toCome && channel != null && focused != null) onRemind(channel, focused) else channel?.let(onWatch)
                     true
                 }
                 else -> false
@@ -309,7 +329,7 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
         if (channel == null) {
             Message(stringResource(R.string.live_none))
         } else {
-            GuideTop(channel, focused, now, apps, styles)
+            GuideTop(channel, focused, now, apps, styles, reminded)
             Row(Modifier.offset(INFO_X.dp, BUTTONS_Y.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 PillButton(stringResource(R.string.live_watch), Icons.play, onClick = { onWatch(channel) }, height = 56,
                     modifier = Modifier.focusRequester(buttons[0]).onFocusChanged {
@@ -318,12 +338,23 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
                             button = 0
                         }
                     })
+                // Avísame, or Quitar aviso, on a programme still to come
+                if (toCome && focused != null) {
+                    PillButton(stringResource(if (reminded) R.string.live_unremind else R.string.live_remind), Icons.bell,
+                        onClick = { onRemind(channel, focused) }, height = 56, iconColor = if (reminded) look.accent else null,
+                        modifier = Modifier.focusRequester(buttons[1]).onFocusChanged {
+                            if (it.isFocused) {
+                                top = true
+                                button = 1
+                            }
+                        })
+                }
                 PillButton(stringResource(R.string.live_favourite), if (channel.key in favourites) Icons.heartFull else Icons.heart,
                     onClick = { onFavourite(channel) }, height = 56,
-                    modifier = Modifier.focusRequester(buttons[1]).onFocusChanged {
+                    modifier = Modifier.focusRequester(buttons[2]).onFocusChanged {
                         if (it.isFocused) {
                             top = true
-                            button = 1
+                            button = 2
                         }
                     })
             }
@@ -348,6 +379,7 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
                     GuideRow(rowChannel, guide[rowChannel.key], window, base, { shift.value }, now,
                         focusedStart = if (isRow && !top) focused?.start ?: NO_GUIDE else null,
                         marked = isRow, apps = apps, styles = styles,
+                        reminded = { programmeId(rowChannel.key, it.start) in reminders },
                         modifier = Modifier
                             .offset { IntOffset(0, ((ROW_TOP + (r - scrolled.value) * ROW_STEP).dp).roundToPx()) }
                             .graphicsLayer {
@@ -360,7 +392,13 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
         }
 
         NowLine({ shift.value }, base, now, styles)
-        BasicText(stringResource(R.string.live_guide_hint), style = LocalStyles.current.caption, maxLines = 1,
+        // What OK does where the focus is: on a programme still to come it asks to be told, or stops asking
+        val hint = when {
+            !toCome || top -> R.string.live_guide_hint
+            reminded -> R.string.live_guide_hint_unremind
+            else -> R.string.live_guide_hint_remind
+        }
+        BasicText(stringResource(hint), style = LocalStyles.current.caption, maxLines = 1,
             modifier = Modifier.offset(GRID_X.dp, HINT_Y.dp))
         Notice(notice, onGone = onNoticeGone)
         Rail(Place.LIVE, railOpen,
@@ -399,15 +437,16 @@ private fun dayOf(window: Long, now: Long): String {
 
 /**
  * What the focus is on (docs/redesign: Guia's top): the programme's picture, else the channel's tone; beside it the
- * live chip while it is on, the channel and where it comes from, its name, when it is and how long is left, its plot.
+ * live chip while it is on, the channel and where it comes from, its name, when it is and how long is left (or, asked
+ * for, the bell that says it will be told), its plot.
  */
 @Composable
-private fun GuideTop(channel: Channel, programme: Programme?, now: Long, apps: LiveApps, styles: GuideStyles) {
+private fun GuideTop(channel: Channel, programme: Programme?, now: Long, apps: LiveApps, styles: GuideStyles, reminded: Boolean) {
     val scale = LocalDensity.current.density
     val page = LocalStyles.current
     val look = LocalLook.current
     val shadow = remember(scale) { Baked.shadow(420, 236, 20, listOf(Shadow(18f, 36f, -14f, PICTURE_SHADOW)), scale) }
-    FadeSwap(channel to programme) { (shownChannel, shownProgramme) ->
+    FadeSwap(Triple(channel, programme, reminded)) { (shownChannel, shownProgramme, told) ->
         Box(Modifier.fillMaxSize()) {
             Box(Modifier
                 .offset(GUTTER.dp, TOP_Y.dp)
@@ -441,6 +480,12 @@ private fun GuideTop(channel: Channel, programme: Programme?, now: Long, apps: L
                         p.genre?.let { add { BasicText(stringResource(it.label), style = page.meta, maxLines = 1) } }
                         if (on) add {
                             BasicText(stringResource(R.string.left, spokenMinutes(Schedule.minutesLeft(p, now))), style = page.meta, maxLines = 1)
+                        }
+                        if (told) add {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                com.vesper.tv.ui.look.Icon(Icons.bell, look.accent, size = 20.dp)
+                                BasicText(stringResource(R.string.live_reminded), style = page.meta, maxLines = 1)
+                            }
                         }
                     }
                     if (shownChannel.origin == Origin.APP) add {
@@ -536,7 +581,8 @@ private fun NowLine(shift: () -> Float, base: Long, now: Long, styles: GuideStyl
  */
 @Composable
 private fun GuideRow(channel: Channel, programmes: List<Programme>, window: Long, base: Long, shift: () -> Float, now: Long,
-                     focusedStart: Long?, marked: Boolean, apps: LiveApps, styles: GuideStyles, modifier: Modifier) {
+                     focusedStart: Long?, marked: Boolean, apps: LiveApps, styles: GuideStyles, reminded: (Programme) -> Boolean,
+                     modifier: Modifier) {
     val look = LocalLook.current
     Box(modifier.fillMaxWidth().height(ROW_H.dp)) {
         Row(Modifier
@@ -569,7 +615,8 @@ private fun GuideRow(channel: Channel, programmes: List<Programme>, window: Long
                     val focused = i == lit
                     val visible = minOf(programme.stop, window + GuideGrid.SPAN) - maxOf(programme.start, window)
                     GuideBlock(programme, now, focused = focused, onNow = !none && programme.start <= now && now < programme.stop,
-                        narrow = visible * GRID_W / GuideGrid.SPAN < NARROW, times = !none, styles = styles)
+                        narrow = visible * GRID_W / GuideGrid.SPAN < NARROW, times = !none, styles = styles,
+                        bell = !none && programme.start > now && reminded(programme))
                 }
             }
         }, modifier = Modifier.offset(GRID_X.dp, 0.dp)) { measurables, _ ->
@@ -593,10 +640,13 @@ private fun GuideRow(channel: Channel, programmes: List<Programme>, window: Long
     }
 }
 
-/** A programme's block (.blk): glass, the one on now on --on with a hairline, the focused one lit and 3 % larger. */
+/**
+ * A programme's block (.blk): glass, the one on now on --on with a hairline, the focused one lit and 3 % larger; one the
+ * household asked to be told of, its bell before its times.
+ */
 @Composable
 private fun GuideBlock(programme: Programme, now: Long, focused: Boolean, onNow: Boolean, narrow: Boolean, times: Boolean,
-                       styles: GuideStyles) {
+                       styles: GuideStyles, bell: Boolean = false) {
     val look = LocalLook.current
     val lift = com.vesper.tv.ui.look.focusLift(focused)
     Box(Modifier
@@ -628,8 +678,14 @@ private fun GuideBlock(programme: Programme, now: Long, focused: Boolean, onNow:
             if (times) {
                 Spacer(Modifier.height(6.dp))
                 val left = if (focused && onNow) " · " + stringResource(R.string.left, spokenMinutes(Schedule.minutesLeft(programme, now))) else ""
-                BasicText(timesOf(programme) + left, style = styles.note.copy(color = lerp(look.meta, styles.noteFocused.color, p)),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val note = lerp(look.meta, styles.noteFocused.color, p)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (bell) {
+                        com.vesper.tv.ui.look.Icon(Icons.bell, lerp(look.accent, styles.noteFocused.color, p), size = 16.dp)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    BasicText(timesOf(programme) + left, style = styles.note.copy(color = note), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
