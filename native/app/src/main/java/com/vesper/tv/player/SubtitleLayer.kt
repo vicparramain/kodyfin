@@ -2,6 +2,7 @@ package com.vesper.tv.player
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Canvas
 import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.View
@@ -12,9 +13,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -62,14 +68,34 @@ object SubtitleFrame {
         val right = minOf(picture.right, width - panel).coerceAtLeast(picture.left + picture.width / 3)
         return picture.copy(right = right)
     }
+
+    /** Where the last line of text ends in [frame]: its foot, less the look's margin under the lines ([fraction] of its height). */
+    fun textFoot(frame: Box, fraction: Float): Float = frame.bottom - frame.height * fraction
+
+    /**
+     * Where a picture (PGS, VobSub) ends, as a part of its frame's height: placed at [line] by its [anchor] (Media3's
+     * Cue.ANCHOR_TYPE_START, MIDDLE or END) and [height] high, as Media3 draws it.
+     */
+    fun pictureFoot(line: Float, anchor: Int, height: Float): Float = when (anchor) {
+        Cue.ANCHOR_TYPE_END -> line
+        Cue.ANCHOR_TYPE_MIDDLE -> line + height / 2
+        else -> line + height
+    }
+
+    /**
+     * How far up lines that end at [foot] go while the controls show, so they end [margin] over the controls' foot,
+     * whose top is at [above]: nothing for lines already over it.
+     */
+    fun lift(foot: Float, above: Float, margin: Float): Float = (foot - (above - margin)).coerceAtLeast(0f)
 }
 
 /**
  * The subtitles' own layer, over the video and over the controls' dims, so neither a dim nor a side panel
- * hides them, and left of a side panel ([setPanel]); the player fades it out while its controls show. It
- * holds Media3's lines (text and pictures: SRT, VTT, ASS read as text, PGS, DVB, VobSub, which PlayerView's
- * own subtitle view drew under the dims until 8 December 2026), libass's view for ASS ([setAss]), and the
- * translation's lines (Subtítulos traducidos con IA).
+ * hides them, and left of a side panel ([setPanel]); while the player's controls show, the lines of the
+ * picture's lower half keep just above their foot ([setRaise]). It holds Media3's lines (text, and pictures
+ * in a view of their own: SRT, VTT, ASS read as text, PGS, DVB, VobSub, which PlayerView's own subtitle view
+ * drew under the dims until 8 December 2026), libass's view for ASS ([setAss]), and the translation's lines
+ * (Subtítulos traducidos con IA).
  *
  * The lines look as Ajustes says ([setLook], Aspecto de los subtítulos), by default as Kodyfin's: white Inter
  * Medium at 44 px for 1080p, a thin dark outline and a light shadow, no band. Media3 draws one edge per view,
@@ -82,6 +108,12 @@ class SubtitleLayer(context: Context) : ViewGroup(context) {
     private var aspect = 16f / 9f
     private var panel = 0
     private var look = SubtitleLook()
+    /** The picture's frame and the lines' (left of a side panel), as last laid out. */
+    private var pictureFrame = SubtitleFrame.Box(0, 0, 0, 0)
+    private var textFrame = SubtitleFrame.Box(0, 0, 0, 0)
+    /** How far the controls have come in (0 to 1, with their fade), and their foot's top in this layer's pixels (0: none). */
+    private var raised = 0f
+    private var above = 0f
     /** Inter Medium, as the boards' text, for every line. */
     private val face: Typeface? = runCatching { Typeface.create(context.resources.getFont(R.font.inter_variable), 500, false) }.getOrNull()
     /** A context whose dp is [THICK] times the screen's: Media3's 2 dp outline drawn that much wider. */
@@ -94,6 +126,9 @@ class SubtitleLayer(context: Context) : ViewGroup(context) {
     }
     private var player = build()
     private var translation = build()
+    /** The player's pictures (PGS, DVB, VobSub): a view of their own, as they sit where their file puts them. */
+    private val pictures = SubtitleView(context)
+    private var pictureCues: List<Cue> = emptyList()
     private var playerCues: List<Cue> = emptyList()
     private var aiCues: List<Cue> = emptyList()
     private var ass: View? = null
@@ -103,6 +138,7 @@ class SubtitleLayer(context: Context) : ViewGroup(context) {
         descendantFocusability = FOCUS_BLOCK_DESCENDANTS
         clipChildren = true
         attach()
+        addView(pictures)
     }
 
     /** What draws a set of lines: the shadow under them, where the look has one, and the lines themselves. */
@@ -128,10 +164,71 @@ class SubtitleLayer(context: Context) : ViewGroup(context) {
         requestLayout()
     }
 
-    /** The player's lines: pictures (PGS, DVB, VobSub) are drawn once, with no shadow of their own. */
+    /** The player's lines: pictures (PGS, DVB, VobSub) are drawn once, in their own view, with no shadow of their own. */
     fun setCues(cues: List<Cue>) {
         playerCues = cues
         showPlayerCues()
+    }
+
+    /**
+     * While the controls show, paused or playing ([shown], 0 to 1 with their fade), the lines of the picture's lower half
+     * keep [MARGIN] over the controls' foot, whose top is [above] (this layer's pixels, measured by the controls): only
+     * their place moves, never a fade (the user, 8 December 2026: «No me gusta que desaparezcan los subtítulos al pausar y
+     * navegar por las opciones de reproducción»; until then they faded out under the controls, and before that the whole
+     * layer rose 340 px to the picture's middle). The upper half stays where it is: an ASS sign at the top never leaves
+     * the screen.
+     */
+    fun setRaise(shown: Float, above: Float) {
+        if (shown == raised && above == this.above) return
+        raised = shown
+        this.above = above
+        invalidate()
+    }
+
+    /**
+     * How far up [child] draws its lower half now, to end [MARGIN] over the controls' foot: text from where the look puts
+     * its last line, pictures from where the lowest on show ends, libass's lines (which nothing tells) from the picture's
+     * foot, where they may sit.
+     */
+    private fun liftOf(child: View): Float {
+        if (raised <= 0f || above <= 0f) return 0f
+        val foot = when (child) {
+            ass -> pictureFrame.bottom.toFloat()
+            pictures -> picturesFoot()
+            else -> SubtitleFrame.textFoot(textFrame, look.place.bottom)
+        }
+        return raised * SubtitleFrame.lift(foot, above, MARGIN * height / SCREEN_HEIGHT)
+    }
+
+    /** Where the lowest picture on show ends: placed by their own corner, they tell; the frame's foot for one that does not. */
+    private fun picturesFoot(): Float {
+        val frame = textFrame
+        var lowest = frame.top.toFloat()
+        for (cue in pictureCues) {
+            if (cue.line == Cue.DIMEN_UNSET || cue.lineType != Cue.LINE_TYPE_FRACTION || cue.bitmapHeight == Cue.DIMEN_UNSET) {
+                return frame.bottom.toFloat()
+            }
+            lowest = maxOf(lowest, frame.top + frame.height * SubtitleFrame.pictureFoot(cue.line, cue.lineAnchor, cue.bitmapHeight))
+        }
+        return lowest
+    }
+
+    /** A child lifted: the lines' frame's upper half drawn where it is, its lower half [liftOf] higher. */
+    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        val lift = liftOf(child)
+        if (lift < .5f) return super.drawChild(canvas, child, drawingTime)
+        val middle = (textFrame.top + textFrame.bottom) / 2f
+        val right = width.toFloat()
+        canvas.save()
+        canvas.clipRect(0f, 0f, right, middle)
+        super.drawChild(canvas, child, drawingTime)
+        canvas.restore()
+        canvas.save()
+        canvas.translate(0f, -lift)
+        canvas.clipRect(0f, middle, right, height.toFloat())
+        val drawn = super.drawChild(canvas, child, drawingTime)
+        canvas.restore()
+        return drawn
     }
 
     /** The translation's lines. */
@@ -148,8 +245,12 @@ class SubtitleLayer(context: Context) : ViewGroup(context) {
 
     private fun showPlayerCues() {
         val shown = playerCues.map(::placed)
-        player.top.setCues(shown)
-        player.under?.setCues(shown.filter { it.bitmap == null })
+        val text = shown.filter { it.bitmap == null }
+        player.top.setCues(text)
+        player.under?.setCues(text)
+        pictureCues = shown.filter { it.bitmap != null }
+        pictures.setCues(pictureCues)
+        if (raised > 0f) invalidate()
     }
 
     /** A picture's cue where Más alta puts it (text moves by its bottom margin instead). */
@@ -232,17 +333,19 @@ class SubtitleLayer(context: Context) : ViewGroup(context) {
         val picture = SubtitleFrame.picture(width, height, aspect)
         val text = SubtitleFrame.lines(picture, width, panel)
         ass?.measure(exactly(picture.width), exactly(picture.height))
-        (player.views + translation.views).forEach { it.measure(exactly(text.width), exactly(text.height)) }
+        (player.views + translation.views + pictures).forEach { it.measure(exactly(text.width), exactly(text.height)) }
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val picture = SubtitleFrame.picture(r - l, b - t, aspect)
         val text = SubtitleFrame.lines(picture, r - l, panel)
+        pictureFrame = picture
+        textFrame = text
         ass?.layout(picture.left, picture.top, picture.right, picture.bottom)
         // libass draws the whole picture's lines: beside a side panel they move as far as the other lines' middle
         // does, so its dialogue keeps left of the panel too
         ass?.translationX = ((text.right - picture.right) / 2).toFloat()
-        (player.views + translation.views).forEach { it.layout(text.left, text.top, text.right, text.bottom) }
+        (player.views + translation.views + pictures).forEach { it.layout(text.left, text.top, text.right, text.bottom) }
     }
 
     private fun exactly(size: Int) = MeasureSpec.makeMeasureSpec(size.coerceAtLeast(0), MeasureSpec.EXACTLY)
@@ -250,41 +353,40 @@ class SubtitleLayer(context: Context) : ViewGroup(context) {
     private companion object {
         /** Contorno grueso: Media3's outline two and a half times as wide (10 px at 1080p where it draws 4). */
         const val THICK = 2.5f
+        /** What the lines keep over the controls' foot, in a 1080p screen's pixels. */
+        const val MARGIN = 24f
+        const val SCREEN_HEIGHT = 1080f
     }
 }
 
 /**
- * The subtitles where the player draws them: over the video and the dims, always at their own height; left of
- * what holds the screen's right from [aside] board pixels in (a side panel, so a choice made there can be judged; the
- * next episode's card, which they crossed); faded out while [hidden]: the controls show (the logo, the bar and the
- * pills hold the picture's foot), or a screen covers the picture. Moves follow the controls' and the panels'
- * (Movimiento).
+ * The subtitles where the player draws them: over the video and the dims, at their own height; left of what holds
+ * the screen's right from [aside] board pixels in (a side panel, so a choice made there can be judged; the next
+ * episode's card, which they crossed); while the controls show ([raised], 0 to 1 with their fade), the lines of the
+ * picture's lower half just above the controls' foot, whose top is [above] (the root's pixels, as the controls measure
+ * it); faded out while [hidden]: a screen covers the picture (the pause screen, ¿Qué me he perdido?, the end panel).
+ * Moves follow the controls' and the panels' (Movimiento).
  */
 @Composable
-internal fun Subtitles(playback: Playback, aside: Float = 0f, hidden: Boolean = false) {
+internal fun Subtitles(playback: Playback, aside: Float = 0f, hidden: Boolean = false, raised: Float = 0f, above: Float = 0f) {
     val beside by animateFloatAsState(aside, tween(PANEL_MS, easing = SOFT), label = "aside")
     val shown by animateFloatAsState(if (hidden) 0f else 1f, tween(SUBTITLE_FADE_MS), label = "subtitles")
     val density = LocalDensity.current
+    // Where the layer itself begins in the root: the controls' foot is measured there
+    var top by remember { mutableFloatStateOf(0f) }
     // One layer a player: a host that left kept it as its child, so it leaves that host first
     AndroidView(factory = { playback.subtitles.also { layer -> (layer.parent as? ViewGroup)?.removeView(layer) } },
-        modifier = Modifier.fillMaxSize(), update = { layer ->
+        modifier = Modifier.fillMaxSize().onGloballyPositioned { top = it.positionInRoot().y }, update = { layer ->
         with(density) { layer.setPanel(beside.dp.roundToPx()) }
+        layer.setRaise(raised, if (above > 0f) above - top else 0f)
         layer.alpha = shown
         layer.visibility = if (shown > 0f) View.VISIBLE else View.INVISIBLE
     })
 }
 
-/**
- * Whether the subtitles keep away: while the controls show (no side panel is open then: a panel closes them as it
- * opens), under a screen over the picture (the pause screen, ¿Qué me he perdido?) and under the end panel. Beside a
- * side panel they stay. Pure: the tests run it.
- */
-internal fun subtitlesAway(controlsShown: Boolean, panelOpen: Boolean, covered: Boolean): Boolean =
-    covered || (controlsShown && !panelOpen)
-
 /** A side panel's width (SidePanel's): the lines keep left of it. */
 internal const val PANEL_ASIDE = 780f
 /** The next episode's card, 1024 board pixels in (ReproductorSiguiente), and 40 more between it and the lines. */
 internal const val CARD_ASIDE = 1920f - 1024f + 40f
-/** The lines go and come back with the controls' own fade (180 ms; Movimiento: 160 to 300). */
+/** The lines go and come back with what covers the picture (180 ms; Movimiento: 160 to 300). */
 private const val SUBTITLE_FADE_MS = 180

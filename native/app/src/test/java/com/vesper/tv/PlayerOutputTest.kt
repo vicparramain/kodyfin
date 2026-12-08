@@ -1,9 +1,9 @@
 package com.vesper.tv
 
+import androidx.media3.common.text.Cue
 import com.vesper.tv.player.DvPlay
 import com.vesper.tv.player.SubtitleFrame
 import com.vesper.tv.player.SubtitleFrame.Box
-import com.vesper.tv.player.subtitlesAway
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -48,16 +48,31 @@ class PlayerOutputTest {
     }
 
     @Test
-    fun theLinesKeepAwayWhileTheControlsShowAndStayBesideASidePanel() {
-        // Playing with nothing on screen: the lines show
-        assertEquals(false, subtitlesAway(controlsShown = false, panelOpen = false, covered = false))
-        // The controls up, paused or playing: the lines fade out rather than rise to the picture's middle
-        assertEquals(true, subtitlesAway(controlsShown = true, panelOpen = false, covered = false))
-        // Audio y subtítulos, Info, Episodios: they stay, left of the panel, at their height
-        assertEquals(false, subtitlesAway(controlsShown = false, panelOpen = true, covered = false))
-        assertEquals(false, subtitlesAway(controlsShown = true, panelOpen = true, covered = false))
-        // The pause screen, ¿Qué me he perdido? and the end panel cover the picture
-        assertEquals(true, subtitlesAway(controlsShown = false, panelOpen = false, covered = true))
+    fun theLastLineEndsOverTheLooksMargin() {
+        // Normal (8 %) on a 16:9 screen: 86 px over its foot; Más alta (16 %) twice that
+        assertEquals(993.6f, SubtitleFrame.textFoot(Box(0, 0, 1920, 1080), .08f), .01f)
+        assertEquals(907.2f, SubtitleFrame.textFoot(Box(0, 0, 1920, 1080), .16f), .01f)
+        // A 2.39:1 film's lines end inside its picture, over the lower band
+        assertEquals(876.76f, SubtitleFrame.textFoot(Box(0, 138, 1920, 941), .08f), .01f)
+    }
+
+    @Test
+    fun aPictureEndsWhereItsPlaceAndHeightSay() {
+        // PGS: placed by its top, 12 % high from 81 %
+        assertEquals(.93f, SubtitleFrame.pictureFoot(.81f, Cue.ANCHOR_TYPE_START, .12f), .0001f)
+        assertEquals(.87f, SubtitleFrame.pictureFoot(.81f, Cue.ANCHOR_TYPE_MIDDLE, .12f), .0001f)
+        assertEquals(.81f, SubtitleFrame.pictureFoot(.81f, Cue.ANCHOR_TYPE_END, .12f), .0001f)
+    }
+
+    @Test
+    fun theLinesKeepJustOverTheControlsFoot() {
+        // The bar's parts named at 842: the last line, at 994, ends 24 px over it, 176 px higher
+        assertEquals(175.6f, SubtitleFrame.lift(993.6f, 842f, 24f), .01f)
+        // The skip over them, at 764: further up
+        assertEquals(253.6f, SubtitleFrame.lift(993.6f, 764f, 24f), .01f)
+        // Lines already over the foot (Más alta in a wide film) stay where they are
+        assertEquals(0f, SubtitleFrame.lift(700f, 842f, 24f), .01f)
+        assertEquals(0f, SubtitleFrame.lift(818f, 842f, 24f), .01f)
     }
 
     @Test

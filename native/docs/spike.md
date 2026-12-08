@@ -245,9 +245,9 @@ Playing from a page takes the defaults.
 - `--audio pcm`: everything is decoded in the device. It is the sync's comparison arm and loses Atmos.
 - Subtitles have their own layer (SubtitleLayer), drawn over the video and over the controls' and panels'
   dims.
-  - It fades out while the controls show, paused or playing (180 ms), and comes back as they go. Until
-    8 December 2026 it rose 340 px above them, to the middle of the picture: «en pausa, los subtítulos se ven en el
-    centro».
+  - While the controls show, paused or playing, the lines of the picture's lower half keep just above the controls'
+    foot (below). Until 8 December 2026 it rose 340 px above them, to the middle of the picture («en pausa, los
+    subtítulos se ven en el centro»), and then faded out under them.
   - It keeps left of a side panel, libass's lines too.
   - It fades out under the pause screen and ¿Qué me he perdido?.
   - Kodyfin's look: white Inter Medium at 44 px for 1080p, a thin black outline, a light shadow, no band.
@@ -853,9 +853,11 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   Back hides them,
   and they go by themselves 5 s after the last key. The remote's media keys work too.
 - **The controls.** The V and "Reproducción directa · 4K · Dolby Vision" (Vesper never converts) top
-  left; when it ends and the clock top right; the logo, or the name, and an episode's line; the bar,
-  with the played part in the accent and the chapters' ticks from Jellyfin; where it is and what is
-  left; the pills Pausa and Audio y subtítulos.
+  left, and under it what plays: the logo, or the name, and an episode's line; when it ends and the clock top
+  right; at the foot the bar, with the played part in the accent and the chapters' ticks from Jellyfin, where
+  it is and what is left, and the pills Pausa and Audio y subtítulos. What plays sat at the foot, over the bar,
+  until 8 December 2026; it went to the top, as Netflix and Disney+ keep it, so the foot holds only what must be
+  there (an opening's skip, the bar and its times, the pills) and the subtitles keep their place over it.
 - **The pause screen.** A pause left 5 s, as the controls go, dims the frame and says what plays: the
   logo, the facts, the plot in four lines, where it is and when it would end now. Any key only closes
   it, back to the paused player with its bar.
@@ -879,10 +881,19 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   language is its code, else its title's words, as many files have none. The user had seen no
   subtitles on the TV: Media3 picks only a track the file marks as default.
 - **The player closes itself** when the film ends or cannot play, back to the page it came from.
-- **The subtitles keep away from the controls.** While the controls show, paused or playing, the lines (Media3's,
-  libass's and the translation's) fade out in 180 ms and come back as the controls go; until 8 December 2026 they rose
-  340 px over the bar, to the middle of the picture. Beside a side panel they stay at their height, left of it, so a
-  choice made there can be judged; the pause screen, ¿Qué me he perdido? and the end panel hide them as before.
+- **The subtitles stay over the controls** (the user, 8 December 2026: «No me gusta que desaparezcan los subtítulos al
+  pausar y navegar por las opciones de reproducción»). While the controls show, paused or playing, the lines of the
+  picture's lower half keep 24 px over the controls' foot, whose top the controls measure as they lay out (the skip
+  when it shows, else the parts' names over the bar, else the bar), rising and coming down with the controls' fade
+  (180 ms, a move alone) and following the foot as the skip comes or goes (220 ms). Text rises from where its last
+  line ends (the look's margin under it), PGS and VobSub pictures (in a view of their own) from where the lowest on
+  show ends, as their own place and height say, and libass's lines, which nothing tells, from the picture's foot,
+  where they may sit. The upper half stays where it is, so a sign at the top never leaves the screen: the layer draws each view's
+  upper half in place and its lower half lifted (`SubtitleLayer.drawChild`), as libass draws a whole picture in one
+  view. Until that day they faded out under the controls, and before that the whole layer rose 340 px to the
+  picture's middle. Beside a side panel they stay at their height, left of it, so a choice made there can be judged;
+  the pause screen, ¿Qué me he perdido? and the end panel hide them as before. Drawn on the PC frame by frame
+  (`osd-letrero`, `osd-pgs`, `osd-ass`); not yet seen on the TV.
 - **The picture's shape on Android 14** (the user, 8 December 2026: «los vídeos tienen una relación de aspecto extraña
   hasta que pauso y reanudo»). PlayerView fits its SurfaceView to the video's aspect once Media3 tells the video's size.
   Android 14, the Streamer's, moves a resized SurfaceView's picture only with the app's next frame, and inside Compose

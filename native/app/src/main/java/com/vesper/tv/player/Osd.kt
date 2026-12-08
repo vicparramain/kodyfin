@@ -9,6 +9,7 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,6 +43,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,7 +81,9 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -411,6 +415,13 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     val lastUndo = remember { arrayOfNulls<Segment>(1) }
     controls.undo?.let { lastUndo[0] = it }
     val rise = with(LocalDensity.current) { 16.dp.roundToPx() }
+    // The controls' foot (the skip, the bar and its times, the pills), its top measured as it lays out (the root's pixels):
+    // while the controls show, paused or playing, the subtitles keep just above it, coming up and down with the controls'
+    // fade, and following it as the skip comes or goes; the first measure is taken as it is
+    var foot by remember { mutableFloatStateOf(0f) }
+    val raised by animateFloatAsState(if (controls.shown && playback.started && foot > 0f) 1f else 0f, tween(OSD_MS),
+        label = "raised")
+    val above by animateFloatAsState(foot, if (raised == 0f) snap<Float>() else tween(RISE_MS, easing = SOFT), label = "above")
 
     fun show(at: FocusRequester? = null) {
         controls.read()
@@ -726,7 +737,8 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
                 onSkip = { segment ->
                     runCatching { bar.requestFocus() }
                     controls.skipPast(segment)
-                })
+                },
+                onFoot = { foot = it })
         }
         AnimatedVisibility(skipAlone, enter = fadeIn(tween(RISE_MS, easing = SOFT)), exit = fadeOut(tween(160))) {
             Box(Modifier.fillMaxSize()) {
@@ -798,18 +810,19 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             exit = fadeOut(tween(FADE_MS))) {
             ScenesPanel(controls, playback, PausedPills(canXray, canFindScenes), onJump = { jumpTo(it) })
         }
-        // The subtitles over the dims and the panels, at their own height: away while the controls show (until
-        // 8 December 2026 they rose 340 px over the bar, to the middle of the picture: the user saw them "en el centro"
-        // on a pause), while a screen covers the picture (the pause screen, ¿Qué me he perdido?) and under the end
-        // panel; beside a side panel they stay, left of it, so a choice made there can be judged, and left of the next
-        // episode's card, which they crossed (an anime's ending sings its lines over the credits)
+        // The subtitles over the dims and the panels: while the controls show, paused or playing, just above their foot
+        // (the user, 8 December 2026: «No me gusta que desaparezcan los subtítulos al pausar y navegar por las opciones de
+        // reproducción»; they had faded out under the controls, and before that risen 340 px to the picture's middle, «en
+        // pausa, los subtítulos se ven en el centro»); beside a side panel at their own height, left of it, so a choice
+        // made there can be judged, and left of the next episode's card, which they crossed (an anime's ending sings its
+        // lines over the credits); away while a screen covers the picture (the pause screen, ¿Qué me he perdido?) and
+        // under the end panel
         val sidePanel = controls.panel != null && controls.panel != PanelKind.MISSED
         Subtitles(playback, aside = when {
             sidePanel -> PANEL_ASIDE
             cardShown -> CARD_ASIDE
             else -> 0f
-        }, hidden = subtitlesAway(controlsShown = controls.shown && playback.started, panelOpen = sidePanel,
-            covered = controls.pauseScreen || controls.panel == PanelKind.MISSED || endShown))
+        }, hidden = controls.pauseScreen || controls.panel == PanelKind.MISSED || endShown, raised = raised, above = above)
         // The Temporizador's last minute (Kodyfin's toast): over whatever shows, until a key or the end; at the top's
         // middle, level with the controls' status, where nothing of theirs is
         AnimatedVisibility(playback.sleepWarning, Modifier.align(Alignment.TopCenter).padding(top = 53.dp),
@@ -832,19 +845,22 @@ internal class OsdPills(val play: FocusRequester, val audio: FocusRequester, val
                         val scenes: FocusRequester?)
 
 /**
- * The controls (docs/redesign: Reproductor): how it plays and when it ends, what plays, an opening's skip,
- * the bar with the parts the chapters name, the times and the pills.
+ * The controls (docs/redesign: Reproductor): at the top, how it plays and when it ends, and under how it plays what
+ * plays (its logo and an episode's line) with, while the video waits paused, ¿Quién es este? and Buscar una escena; at
+ * the foot only what must be there: an opening's skip, the bar with the parts the chapters name, the times and the
+ * pills. What plays left the foot (8 December 2026, as Netflix and Disney+ keep it at the top) so the subtitles keep
+ * their place just over it: [onFoot] gets the foot's top as it lays out, in the root's pixels.
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pills: OsdPills, skipButton: FocusRequester,
-                lastSkip: Array<Segment?>, rise: Int, onBar: (Boolean) -> Unit, onPanel: (PanelKind) -> Unit, onSkip: (Segment) -> Unit) {
+                lastSkip: Array<Segment?>, rise: Int, onBar: (Boolean) -> Unit, onPanel: (PanelKind) -> Unit, onSkip: (Segment) -> Unit,
+                onFoot: (Float) -> Unit) {
     val now = playback.nowPlaying
     val position = controls.target ?: controls.position
     val duration = controls.duration
     val skip = controls.skip
-    // ¿Quién es este? and Buscar una escena wait under how it plays while the video waits paused (QuienEsEste):
-    // Up from the bar
+    // ¿Quién es este? and Buscar una escena wait under what plays while the video waits paused (QuienEsEste): Up from the bar
     val pausedFirst = if (playback.paused) pills.xray ?: pills.scenes else null
     val xrayShown = pausedFirst != null
     var xrayFocused by remember { mutableStateOf(false) }
@@ -852,34 +868,42 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
         if (!xrayShown && xrayFocused) runCatching { bar.requestFocus() }
     }
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().height(240.dp).background(Brush.verticalGradient(listOf(Look.Player.topShade, Color.Transparent))))
+        Box(Modifier.fillMaxWidth().height(TOP_SHADE.dp).background(Brush.verticalGradient(listOf(Look.Player.topShade, Color.Transparent))))
         Box(Modifier.offset(y = 520.dp).fillMaxWidth().height(560.dp)
             .background(Brush.verticalGradient(0f to Color.Transparent, .55f to Look.Player.bottomMid, 1f to Look.Player.bottomShade)))
-        Row(Modifier.offset(120.dp, 64.dp).height(30.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            VMark(side = 30, letter = 23)
-            BasicText(listOfNotNull(stringResource(R.string.player_direct), now?.video).joinToString(" · "),
-                style = PlayerStyles.status, maxLines = 1)
-        }
-        AnimatedVisibility(xrayShown, Modifier.offset(120.dp, 112.dp), enter = fadeIn(tween(FADE_MS)), exit = fadeOut(tween(FADE_MS))) {
-            Row(Modifier.onFocusChanged { xrayFocused = it.hasFocus }.focusProperties {
-                up = FocusRequester.Cancel
-                down = bar
-            }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pills.xray?.let { xray ->
-                    // Iconos' ¿Quién es este? (someone, and a lens on someone else), not IA's spark: nothing of it goes to Gemini
-                    OsdPill(stringResource(R.string.xray_title), Icons.who, onClick = { onPanel(PanelKind.XRAY) },
-                        Modifier.focusRequester(xray).focusProperties {
-                            left = FocusRequester.Cancel
-                            if (pills.scenes == null) right = FocusRequester.Cancel
-                        })
+        Column(Modifier.offset(120.dp, 64.dp)) {
+            Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                VMark(side = 30, letter = 23)
+                BasicText(listOfNotNull(stringResource(R.string.player_direct), now?.video).joinToString(" · "),
+                    style = PlayerStyles.status, maxLines = 1)
+            }
+            if (now != null) {
+                PlayingLogo(now, 320, 80, Modifier.padding(top = 22.dp))
+                episodeLine(now)?.let { line ->
+                    BasicText(line, style = PlayerStyles.episode, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 12.dp).width(1100.dp))
                 }
-                pills.scenes?.let { scenes ->
-                    OsdPill(stringResource(R.string.scenes_title), Icons.search, onClick = { onPanel(PanelKind.SCENES) },
-                        Modifier.focusRequester(scenes).focusProperties {
-                            if (pills.xray == null) left = FocusRequester.Cancel
-                            right = FocusRequester.Cancel
-                        })
+            }
+            AnimatedVisibility(xrayShown, Modifier.padding(top = 26.dp), enter = fadeIn(tween(FADE_MS)), exit = fadeOut(tween(FADE_MS))) {
+                Row(Modifier.onFocusChanged { xrayFocused = it.hasFocus }.focusProperties {
+                    up = FocusRequester.Cancel
+                    down = bar
+                }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    pills.xray?.let { xray ->
+                        // Iconos' ¿Quién es este? (someone, and a lens on someone else), not IA's spark: nothing of it goes to Gemini
+                        OsdPill(stringResource(R.string.xray_title), Icons.who, onClick = { onPanel(PanelKind.XRAY) },
+                            Modifier.focusRequester(xray).focusProperties {
+                                left = FocusRequester.Cancel
+                                if (pills.scenes == null) right = FocusRequester.Cancel
+                            })
+                    }
+                    pills.scenes?.let { scenes ->
+                        OsdPill(stringResource(R.string.scenes_title), Icons.search, onClick = { onPanel(PanelKind.SCENES) },
+                            Modifier.focusRequester(scenes).focusProperties {
+                                if (pills.xray == null) left = FocusRequester.Cancel
+                                right = FocusRequester.Cancel
+                            })
+                    }
                 }
             }
         }
@@ -898,60 +922,68 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
                 BasicText(sleepLeft(sleep, controls.clock), style = PlayerStyles.clock, maxLines = 1)
             }
         }
-        if (now != null) {
-            PlayingLogo(now, 320, 80, Modifier.offset(120.dp, 676.dp))
-            episodeLine(now)?.let { line ->
-                BasicText(line, style = PlayerStyles.episode, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.offset(120.dp, 770.dp).width(1100.dp))
+        // The foot, laid out from the bottom up in the board's places (the pills at 952, the times at 896, the bar at 858
+        // under its parts' names at 842, the skip 14 over them): its top is where the subtitles keep above
+        val segments = now?.segments.orEmpty()
+        val named = duration > 0 && segments.any { it.kind == SegmentKind.INTRO || it.kind == SegmentKind.OUTRO }
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = FOOT_BOTTOM.dp)
+            .onGloballyPositioned { onFoot(it.positionInRoot().y) }) {
+            // An opening that begins while the controls show brings its skip in as it would alone
+            AnimatedVisibility(skip != null, Modifier.align(Alignment.End).padding(end = 120.dp, bottom = 14.dp),
+                enter = fadeIn(tween(RISE_MS, easing = SOFT)), exit = fadeOut(tween(160))) {
+                (skip ?: lastSkip[0])?.let { segment ->
+                    SkipButton(segment, controls.position, skipButton,
+                        Modifier.animateEnterExit(enter = slideInVertically(tween(RISE_MS, easing = SOFT)) { rise }, exit = ExitTransition.None),
+                        onSkip = { onSkip(segment) }, below = bar)
+                }
             }
-        }
-        // An opening that begins while the controls show brings its skip in as it would alone
-        AnimatedVisibility(skip != null, Modifier.align(Alignment.TopEnd).padding(top = 764.dp, end = 120.dp),
-            enter = fadeIn(tween(RISE_MS, easing = SOFT)), exit = fadeOut(tween(160))) {
-            (skip ?: lastSkip[0])?.let { segment ->
-                SkipButton(segment, controls.position, skipButton,
-                    Modifier.animateEnterExit(enter = slideInVertically(tween(RISE_MS, easing = SOFT)) { rise }, exit = ExitTransition.None),
-                    onSkip = { onSkip(segment) }, below = bar)
+            Box {
+                if (named) SegmentLabels(segments, duration, Modifier.padding(start = 120.dp))
+                SeekBar(position, duration, now?.chapters.orEmpty(), segments, bar, if (skip != null) skipButton else pausedFirst,
+                    pills.play, onBar, Modifier.padding(start = 108.dp, top = if (named) 16.dp else 0.dp))
             }
-        }
-        if (duration > 0) SegmentLabels(now?.segments.orEmpty(), duration, Modifier.offset(120.dp, 842.dp))
-        SeekBar(position, duration, now?.chapters.orEmpty(), now?.segments.orEmpty(), bar,
-            if (skip != null) skipButton else pausedFirst, pills.play, onBar, Modifier.offset(108.dp, 858.dp))
-        BasicText(PlayerTime.of(position), style = PlayerStyles.time, modifier = Modifier.offset(120.dp, 896.dp))
-        BasicText(PlayerTime.left(position, duration), style = PlayerStyles.timeLeft,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 896.dp, end = 120.dp))
-        // The pills in the board's order; Right from the last one would find the skip, up at the right: it goes nowhere
-        val hasNext = playback.next != null
-        val episodes = now?.seriesId != null
-        val last = Modifier.focusProperties { right = FocusRequester.Cancel }
-        Row(Modifier.offset(120.dp, 952.dp).focusProperties { down = FocusRequester.Cancel },
-            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            OsdPill(null, if (playback.paused) Icons.play else Icons.pause, onClick = { controls.toggle() },
-                Modifier.focusRequester(pills.play).focusProperties { left = FocusRequester.Cancel })
-            OsdPill(stringResource(R.string.player_audio_subtitles), Icons.subs, onClick = { onPanel(PanelKind.TRACKS) },
-                Modifier.focusRequester(pills.audio))
-            if (episodes) {
-                OsdPill(stringResource(R.string.player_buttons_episodes), Icons.list, onClick = { onPanel(PanelKind.EPISODES) },
-                    Modifier.focusRequester(pills.episodes))
+            Box(Modifier.fillMaxWidth().padding(start = 120.dp, end = 120.dp, top = 6.dp)) {
+                BasicText(PlayerTime.of(position), style = PlayerStyles.time)
+                BasicText(PlayerTime.left(position, duration), style = PlayerStyles.timeLeft, modifier = Modifier.align(Alignment.TopEnd))
             }
-            val castShown = pills.cast != null && now?.cast?.isNotEmpty() == true
-            val missed = pills.missed
-            OsdPill(stringResource(R.string.player_buttons_info), Icons.info, onClick = { onPanel(PanelKind.INFO) },
-                Modifier.focusRequester(pills.info).then(if (hasNext || castShown || missed != null) Modifier else last))
-            if (castShown && pills.cast != null) {
-                OsdPill(stringResource(R.string.row_cast), Icons.users, onClick = { onPanel(PanelKind.CAST) },
-                    Modifier.focusRequester(pills.cast).then(if (hasNext || missed != null) Modifier else last))
-            }
-            if (missed != null) {
-                OsdPill(stringResource(R.string.player_missed), Icons.spark, onClick = { onPanel(PanelKind.MISSED) },
-                    Modifier.focusRequester(missed).then(if (hasNext) Modifier else last), iconColor = LocalLook.current.accentOnArt)
-            }
-            if (hasNext) {
-                OsdPill(stringResource(R.string.player_next_episode), Icons.skip, onClick = { playback.playNext(auto = false) }, last)
+            // The pills in the board's order; Right from the last one would find the skip, up at the right: it goes nowhere
+            val hasNext = playback.next != null
+            val episodes = now?.seriesId != null
+            val last = Modifier.focusProperties { right = FocusRequester.Cancel }
+            Row(Modifier.padding(start = 120.dp, top = 28.dp).focusProperties { down = FocusRequester.Cancel },
+                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                OsdPill(null, if (playback.paused) Icons.play else Icons.pause, onClick = { controls.toggle() },
+                    Modifier.focusRequester(pills.play).focusProperties { left = FocusRequester.Cancel })
+                OsdPill(stringResource(R.string.player_audio_subtitles), Icons.subs, onClick = { onPanel(PanelKind.TRACKS) },
+                    Modifier.focusRequester(pills.audio))
+                if (episodes) {
+                    OsdPill(stringResource(R.string.player_buttons_episodes), Icons.list, onClick = { onPanel(PanelKind.EPISODES) },
+                        Modifier.focusRequester(pills.episodes))
+                }
+                val castShown = pills.cast != null && now?.cast?.isNotEmpty() == true
+                val missed = pills.missed
+                OsdPill(stringResource(R.string.player_buttons_info), Icons.info, onClick = { onPanel(PanelKind.INFO) },
+                    Modifier.focusRequester(pills.info).then(if (hasNext || castShown || missed != null) Modifier else last))
+                if (castShown && pills.cast != null) {
+                    OsdPill(stringResource(R.string.row_cast), Icons.users, onClick = { onPanel(PanelKind.CAST) },
+                        Modifier.focusRequester(pills.cast).then(if (hasNext || missed != null) Modifier else last))
+                }
+                if (missed != null) {
+                    OsdPill(stringResource(R.string.player_missed), Icons.spark, onClick = { onPanel(PanelKind.MISSED) },
+                        Modifier.focusRequester(missed).then(if (hasNext) Modifier else last), iconColor = LocalLook.current.accentOnArt)
+                }
+                if (hasNext) {
+                    OsdPill(stringResource(R.string.player_next_episode), Icons.skip, onClick = { playback.playNext(auto = false) }, last)
+                }
             }
         }
     }
 }
+
+/** The shade under the top's lines (Reproductor's .osdt, 240 high), reaching down past what plays now it is there too. */
+private const val TOP_SHADE = 380
+/** The foot's last line, the pills, ends this far over the screen's foot (Reproductor: 952 + 52). */
+private const val FOOT_BOTTOM = 76
 
 /** Over the bar, the names of the parts it marks (docs/redesign: Reproductor's Intro and Créditos). */
 @Composable

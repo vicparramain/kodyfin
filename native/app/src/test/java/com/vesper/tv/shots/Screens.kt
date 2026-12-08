@@ -73,6 +73,15 @@ internal object Screens {
         Screen("osd", Place.HOME, "the player's controls over a painted frame, its lines and invented tracks") { PlayerShot() },
         Screen("osd-pausa", Place.HOME, "the player waiting paused: its pause screen and its paused pills") { PlayerShot(PlayerCase.PAUSED) },
         Screen("osd-serie", Place.HOME, "an episode at its credits: the next episode's card, Episodios") { PlayerShot(PlayerCase.EPISODE) },
+        Screen("osd-letrero", Place.HOME, "the player's lines with a sign at the top, as the controls come and go") {
+            PlayerShot(subs = SubsCase.SIGN)
+        },
+        Screen("osd-pgs", Place.HOME, "a PGS picture at the picture's foot, as the controls come and go") {
+            PlayerShot(subs = SubsCase.PICTURE)
+        },
+        Screen("osd-ass", Place.HOME, "libass's lines (a sign at the top, dialogue at the foot), as the controls come and go") {
+            PlayerShot(subs = SubsCase.ASS)
+        },
         Screen("fin", Place.HOME, "the end panel over a film's end: its ratings and Más como esta") { EndShot(series = false) },
         Screen("fin-serie", Place.HOME, "the end panel over a series' last episode: the rating alone") { EndShot(series = true) },
         Screen("menu", Place.HOME, "the cards' menus over Inicio (OK held): an app, an episode, a service's card, a film") { Inicio() },

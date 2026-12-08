@@ -66,7 +66,7 @@ class Suite : ShotTest() {
         "right shot:grueso down right shot:alta back shot:vuelta")
 
     /**
-     * The player at rest over its frame with two lines of dialogue, its controls (Down: the seek bar; the lines go),
+     * The player at rest over its frame with two lines of dialogue, its controls (Down: the seek bar; the lines rise over it),
      * the pills (Down lands on the first, play and pause), Audio y subtítulos (the lines left of it) down to the
      * translation's row, its Sincronización and Temporizador, Información with Versión's copies, and Reparto. OK here
      * only opens panels and pages: the stand-in plays nothing and reaches no server.
@@ -76,6 +76,22 @@ class Suite : ShotTest() {
         "right ok shot:audio-subtitulos down*8 shot:audio-subtitulos-abajo down ok shot:sincronizacion back " +
         "down ok shot:temporizador back back right ok shot:informacion down*3 ok shot:version back back " +
         "right ok shot:reparto")
+
+    /**
+     * The subtitles as the controls come and go, frame by frame: playing, Down (the controls fade in and the lines rise
+     * just over their foot), Down to a pill, OK (paused: the lines stay where they are), Back (the controls fade out and
+     * the lines come down). Two lines of dialogue with a sign at the top, which stays where it is.
+     */
+    @Test
+    fun osdLetrero() = play(Screens.named("osd-letrero"), SUBTITLES_PLAN)
+
+    /** The same with a PGS picture, which sits lower than text and rises as far as the picture's foot asks. */
+    @Test
+    fun osdPgs() = play(Screens.named("osd-pgs"), SUBTITLES_PLAN)
+
+    /** The same with libass's lines: the dialogue rises, the sign at the top stays on screen. */
+    @Test
+    fun osdAss() = play(Screens.named("osd-ass"), SUBTITLES_PLAN)
 
     /**
      * The player waiting paused: the controls, the pause screen 5 s on, then Up to the paused pills (¿Quién es este?
@@ -216,3 +232,10 @@ class Suite : ShotTest() {
     @Test
     fun buscarIa() = play(Screens.named("buscar-ia"), "shot:pidiendo")
 }
+
+/**
+ * The subtitles' walk with the controls: playing; Down, the controls fading in (180 ms) as the lines rise; Down to the
+ * play pill; OK, paused; Back, the controls fading out as the lines come down.
+ */
+private const val SUBTITLES_PLAN = "shot:reproduce down@0,60,120,180,240 shot:controles down shot:pildora ok shot:pausado " +
+    "back@0,60,120,180,240 shot:fuera"
