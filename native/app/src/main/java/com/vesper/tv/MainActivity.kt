@@ -9,23 +9,37 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import com.vesper.tv.bench.Autopilot
 import com.vesper.tv.bench.FrameRecorder
 import com.vesper.tv.bench.Plan
 import com.vesper.tv.player.PlayerArgs
 import com.vesper.tv.player.PlayerScreen
 import com.vesper.tv.player.Playback
+import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.ui.FichaScreen
 import com.vesper.tv.ui.GlassScreen
 import com.vesper.tv.ui.InicioScreen
 import com.vesper.tv.ui.VesperTheme
 import com.vesper.tv.ui.look.Board
+import com.vesper.tv.ui.look.LocalCovered
+import com.vesper.tv.ui.look.coverable
+import kotlinx.coroutines.android.awaitFrame
 import org.json.JSONObject
+import java.util.UUID
 
 /** What the activity shows, from its intent: Inicio, a glass bench or a player run. */
 sealed interface Route {
@@ -66,6 +80,13 @@ class MainActivity : ComponentActivity(), BenchHost {
     private lateinit var recorder: FrameRecorder
     private val autopilot by lazy { Autopilot(this) }
     private val focusStart = FocusRequester()
+    private val playerStart = FocusRequester()
+    /** The title pages open over Inicio, the last on top. */
+    private var pages by mutableStateOf<List<Title>>(emptyList())
+    /** What plays over Inicio and the pages, if anything. */
+    private var playing by mutableStateOf<PlayerArgs?>(null)
+    /** One more after each playback: Inicio and the pages load again (progress, Seguir viendo). */
+    private var refresh by mutableIntStateOf(0)
     private val handler = Handler(Looper.getMainLooper())
     private var playback: Playback? = null
     private var rows = 5
@@ -83,9 +104,53 @@ class MainActivity : ComponentActivity(), BenchHost {
                     Route.Inicio -> {
                         // As Android's home, Back stays on Inicio; opened from the apps list it leaves
                         BackHandler(enabled = openedAsHome) {}
-                        Board {
-                            InicioScreen(focusStart, onPlay = { id, start -> route = Route.Player(PlayerArgs.play(id, start)) },
-                                onReady = { Out.ready("inicio") })
+                        // Inicio stays composed under the pages and the player, drawn only when on top, so
+                        // Back finds it as it was left; the player draws outside the board, at the device's size
+                        Box(Modifier.fillMaxSize()) {
+                            Board {
+                                Box(Modifier.fillMaxSize()) {
+                                    val inicioCovered = pages.isNotEmpty() || playing != null
+                                    Box(Modifier.fillMaxSize().coverable(inicioCovered)) {
+                                        CompositionLocalProvider(LocalCovered provides inicioCovered) {
+                                            InicioScreen(focusStart, refresh, onPlay = ::play, onOpen = ::open,
+                                                onReady = { Out.ready("inicio") })
+                                        }
+                                    }
+                                    pages.forEachIndexed { index, page ->
+                                        key(index, page.id) {
+                                            val covered = index != pages.lastIndex || playing != null
+                                            Box(Modifier.fillMaxSize().coverable(covered)) {
+                                                CompositionLocalProvider(LocalCovered provides covered) {
+                                                    FichaScreen(page, refresh, onPlay = ::play, onOpen = ::open,
+                                                        onHome = { pages = emptyList() },
+                                                        onBack = { pages = pages.dropLast(1) })
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            playing?.let { args ->
+                                key(args) {
+                                    // The player takes the focus as it opens: left on the page under it, Back
+                                    // closed the page and the film went on playing
+                                    val layer = remember { FocusRequester() }
+                                    Box(Modifier.fillMaxSize().focusRequester(layer).focusable()) {
+                                        PlayerScreen(this@MainActivity, args, playerStart,
+                                            onPlayback = { playback = it },
+                                            onBack = {
+                                                playing = null
+                                                playback = null
+                                                refresh++
+                                            },
+                                            onReady = { Out.ready(it) })
+                                    }
+                                    LaunchedEffect(Unit) {
+                                        awaitFrame()
+                                        runCatching { layer.requestFocus() }
+                                    }
+                                }
+                            }
                         }
                     }
                     is Route.Glass -> GlassScreen(shown.variant, focusStart,
@@ -113,9 +178,22 @@ class MainActivity : ComponentActivity(), BenchHost {
         Tuning.take(intent?.getStringExtra("off"))
         route = Route.of(intent)
         if (intent?.hasExtra("screen") == true) opening++
+        // Home, or a screen named by the bench, starts from Inicio itself
+        if (openedAsHome || intent?.hasExtra("screen") == true) {
+            pages = emptyList()
+            playing = null
+        }
         intent?.getIntExtra("rows", 0)?.takeIf { it > 0 }?.let { rows = it }
         Out.i("screen: ${route.name}${if (openedAsHome) " (home)" else ""}" +
             if (Tuning.off.isEmpty()) "" else " without ${Tuning.off.sorted().joinToString(",")}")
+    }
+
+    private fun play(id: UUID, start: Int) {
+        playing = PlayerArgs.play(id, start)
+    }
+
+    private fun open(title: Title) {
+        pages = pages + title
     }
 
     override fun onResume() {

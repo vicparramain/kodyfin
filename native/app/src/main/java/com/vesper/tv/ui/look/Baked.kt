@@ -23,6 +23,8 @@ enum class CardShape(val w: Int, val h: Int, val radius: Int) {
     TILE(320, 180, 22),
     LAND(352, 198, 18),
     POSTER(240, 360, 16),
+    /** A person's photo on a title's page (docs/redesign: Pelicula's Reparto, 150 round). */
+    PERSON(150, 150, 75),
 }
 
 /** One CSS box-shadow: its offset down, blur, spread and colour, in board pixels. */
@@ -48,22 +50,50 @@ object Baked {
      * backdrop 1920x800 at the top: from the left, from the bottom into the page's ground, and a light
      * one under the clock.
      */
-    fun heroScrims(look: Look, scale: Float): ImageBitmap = cached("scrims-${look.mode}-$scale") {
-        val width = size(1920f, scale)
-        val height = size(804f, scale)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val g = look.ground
+    fun heroScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 800, 380)
+
+    /**
+     * A title's page's scrims (docs/redesign: Pelicula, its backdrop 900 high and the bottom scrim from
+     * 470; Serie, 860 and from 300, as its episodes sit lower over the picture).
+     */
+    fun pageScrims(look: Look, scale: Float, series: Boolean): ImageBitmap =
+        if (series) scrims(look, scale, 860, 300) else scrims(look, scale, 900, 470)
+
+    /** The left scrim over [backdrop] board pixels, the bottom one from [bottomFrom] to 4 px past it. */
+    private fun scrims(look: Look, scale: Float, backdrop: Int, bottomFrom: Int): ImageBitmap =
+        cached("scrims-${look.mode}-$scale-$backdrop-$bottomFrom") {
+            val width = size(1920f, scale)
+            val height = size(backdrop + 4f, scale)
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val g = look.ground
+            val paint = Paint(Paint.DITHER_FLAG)
+            fun c(alpha: Float) = g.copy(alpha = alpha).toArgb()
+            paint.shader = LinearGradient(0f, 0f, 1320f * scale, 0f, intArrayOf(c(.92f), c(.90f), c(.78f), c(0f)),
+                floatArrayOf(0f, 640f / 1320f, 900f / 1320f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, 0f, width.toFloat(), backdrop * scale, paint)
+            paint.shader = LinearGradient(0f, (backdrop + 4f) * scale, 0f, bottomFrom * scale, intArrayOf(c(1f), c(.86f), c(0f)),
+                floatArrayOf(0f, .30f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, bottomFrom * scale, width.toFloat(), height.toFloat(), paint)
+            paint.shader = LinearGradient(0f, 0f, 0f, 170f * scale, c(.55f), c(0f), Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, 0f, width.toFloat(), 170f * scale, paint)
+            bitmap
+        }
+
+    /**
+     * A page's top once its rows have the focus (docs/redesign: PeliculaFilas): the risen backdrop
+     * darkening into the ground over 520 px, from .2 at the top to .6 at 55 % and whole at the bottom.
+     * One column of pixels, stretched across.
+     */
+    fun pageTopShade(look: Look, scale: Float): ImageBitmap = cached("pagetop-${look.mode}-$scale") {
+        val height = size(520f, scale)
+        val bitmap = Bitmap.createBitmap(1, height, Bitmap.Config.ARGB_8888)
         val paint = Paint(Paint.DITHER_FLAG)
-        fun c(alpha: Float) = g.copy(alpha = alpha).toArgb()
-        paint.shader = LinearGradient(0f, 0f, 1320f * scale, 0f, intArrayOf(c(.92f), c(.90f), c(.78f), c(0f)),
-            floatArrayOf(0f, 640f / 1320f, 900f / 1320f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 0f, width.toFloat(), 800f * scale, paint)
-        paint.shader = LinearGradient(0f, 804f * scale, 0f, 380f * scale, intArrayOf(c(1f), c(.86f), c(0f)),
-            floatArrayOf(0f, .30f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 380f * scale, width.toFloat(), height.toFloat(), paint)
-        paint.shader = LinearGradient(0f, 0f, 0f, 170f * scale, c(.55f), c(0f), Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 0f, width.toFloat(), 170f * scale, paint)
+        val g = look.ground
+        paint.shader = LinearGradient(0f, 0f, 0f, height.toFloat(),
+            intArrayOf(g.copy(alpha = .2f).toArgb(), g.copy(alpha = .6f).toArgb(), g.toArgb()),
+            floatArrayOf(0f, .55f, 1f), Shader.TileMode.CLAMP)
+        Canvas(bitmap).drawRect(0f, 0f, 1f, height.toFloat(), paint)
         bitmap
     }
 

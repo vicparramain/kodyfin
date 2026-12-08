@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -52,6 +54,7 @@ import androidx.compose.ui.zIndex
 import androidx.tv.material3.Text
 import kotlin.math.roundToInt
 import com.vesper.tv.Tuning
+import androidx.compose.runtime.compositionLocalOf
 
 /** The focus's move (docs/redesign: Movimiento): 220 ms, easing out. */
 private val FOCUS = tween<Float>(220, easing = FastOutSlowInEasing)
@@ -75,6 +78,22 @@ fun DrawScope.glass(look: Look, radius: Float) {
  * and what lies on it are clipped to the card's corners; the shadow and the light are baked pictures
  * ([Baked.lift], [Baked.sheen]) faded in by the lift, read only where they are drawn.
  */
+/**
+ * True under a layer (a title's page over Inicio, the player over both): the screen stays composed, as
+ * it was, drawing nothing, its timers resting. Its controls stay focusable: the layer on top takes the
+ * focus with a move, which lets the screen's restorers note where it was ([coverable] keeps it out).
+ */
+val LocalCovered = compositionLocalOf { false }
+
+/**
+ * A layer that something may cover: while [covered], focus never enters it, neither from a key's search
+ * (a page's Up from its first button would find Inicio's hero button, which only asks whether Inicio is at
+ * its top) nor from a requester. Its controls' own canFocus need not know.
+ */
+fun Modifier.coverable(covered: Boolean): Modifier = this
+    .focusProperties { onEnter = { if (covered) cancelFocusChange() } }
+    .focusGroup()
+
 @Composable
 fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: () -> Unit = {},
              art: @Composable (Modifier) -> Unit, overlay: @Composable BoxScope.() -> Unit = {}) {
@@ -132,7 +151,7 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
  * on a small lift.
  */
 @Composable
-fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, round: Boolean = false) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val scale = LocalDensity.current.density
@@ -165,12 +184,12 @@ fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier:
             if (p < .99f) glass(look, radius)
             if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(radius))
         }
-        .padding(start = 26.dp, end = 30.dp),
+        .then(if (round) Modifier.width(64.dp) else Modifier.padding(start = 26.dp, end = 30.dp)),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = if (round) Arrangement.Center else Arrangement.spacedBy(12.dp),
     ) {
         if (icon != null) Icon(icon, content)
-        Text(label, style = styles.button.copy(color = content), maxLines = 1)
+        if (!round) Text(label, style = styles.button.copy(color = content), maxLines = 1)
     }
 }
 

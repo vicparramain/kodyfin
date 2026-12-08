@@ -206,6 +206,34 @@ thread was. The bench's switches (`--off heroinfo,rail`, `--off marks,captions,s
   own requests (address, size, scale), one at a time, the rows' first cards first: 106 pictures in
   4.2 s. A walk started before it ends still waits for some.
 
+## Title pages (phase 1, 8 December 2026)
+
+Ver ficha and every card but Seguir viendo's open a title's page (`ui/Ficha.kt`, the boards Pelicula,
+PeliculaFilas and Serie): kind, logo, facts, plot, credits, the progress and its buttons, Reparto and Más
+como esta; a series adds its seasons as tabs and the season's episodes from the next one. Down into the
+rows raises the backdrop and brings the compact header. Jellyfin answers the page in about 400 ms.
+
+The page and the player are layers over Inicio, which stays composed under them, draws nothing and
+keeps its carousel still, so Back finds it as it was. The player draws outside the board, at the
+device's size. After a playback Inicio and the page load again.
+
+- **Focus never enters a covered layer.** `coverable()` cancels any entry while something covers it: a
+  page's Up from its first button found Inicio's hero button, which only asks whether Inicio is at its
+  top. Making the covered controls unfocusable instead cleared the focus by force, and nothing noted where
+  it had been.
+- **Each row remembers its card (`RowFocus`).** Compose's `focusRestorer` told a lazy row's cards apart by
+  their place in the composition, and Back from a series' page focused Películas nuevas, the row above.
+  While a row has no focus, only its last card can take it. Each card has a requester of its own: one
+  requester shared by every card is asked of each in turn, and the focus ran along to the last card.
+- **The season tabs are entered at the season on show.** The focus picks the season, so Up from an
+  episode had passed over another season and changed it.
+- **The player takes the focus as it opens.** Left on the page under it, the focus let Back close the
+  page while the film went on playing.
+
+On the TV a film page played its film (24 Hz, E-AC3 passed through, first frame in 1.6 s). Back went
+to the page on Reproducir, and Back again to Inicio on Ver ficha. The Guard kept Jellyfin's resume point
+untouched.
+
 ## Limits worth knowing
 
 - **The autopilot.** It injects keys inside the app, skipping Android's input dispatcher.

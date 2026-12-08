@@ -34,6 +34,35 @@
         <item quantity="other">%d temporadas</item>
     </plurals>
 
+    <string name="view_page">Ver ficha</string>
+    <string name="eyebrow_movie">Película</string>
+    <string name="eyebrow_series">Serie · %1$s</string>
+    <string name="resume">Reanudar</string>
+    <string name="restart">Desde el principio</string>
+    <string name="continue_with">Seguir con %1$s</string>
+    <string name="start_with">Empezar con %1$s</string>
+    <string name="row_cast">Reparto</string>
+    <string name="row_similar">Más como esta</string>
+    <string name="directed_by">Dirección</string>
+    <string name="starring">Con</string>
+    <string name="started_today">Lo empezaste hoy</string>
+    <string name="started_yesterday">Lo empezaste ayer</string>
+    <string name="started_on">Lo empezaste el %1$s</string>
+    <string name="day_month_pattern">"d 'de' MMMM"</string>
+    <string name="resume_at">Reanudar en %1$s</string>
+    <string name="season_number">Temporada %1$d</string>
+    <string name="season_specials">Especiales</string>
+    <plurals name="episodes">
+        <item quantity="one">%d episodio</item>
+        <item quantity="many">%d episodios</item>
+        <item quantity="other">%d episodios</item>
+    </plurals>
+    <plurals name="watched">
+        <item quantity="one">%d visto</item>
+        <item quantity="many">%d vistos</item>
+        <item quantity="other">%d vistos</item>
+    </plurals>
+
     <string name="not_configured">Vesper aún no tiene servidor. En el ordenador: python native/tools/tvspike.py config --yes</string>
     <string name="loading">Cargando…</string>
     <string name="load_failed">Jellyfin no ha respondido: %1$s</string>

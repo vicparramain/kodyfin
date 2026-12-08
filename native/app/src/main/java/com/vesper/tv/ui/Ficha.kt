@@ -1,0 +1,723 @@
+package com.vesper.tv.ui
+
+import android.os.SystemClock
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.size.Scale
+import com.vesper.tv.Out
+import com.vesper.tv.R
+import com.vesper.tv.VesperApp
+import com.vesper.tv.jellyfin.Episode
+import com.vesper.tv.jellyfin.Ficha
+import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.Person
+import com.vesper.tv.jellyfin.RowShape
+import com.vesper.tv.jellyfin.Season
+import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.jellyfin.spokenMinutes
+import com.vesper.tv.ui.look.Baked
+import com.vesper.tv.ui.look.CardShape
+import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LiftCard
+import com.vesper.tv.ui.look.LocalCovered
+import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.PillButton
+import com.vesper.tv.ui.look.focusLift
+import com.vesper.tv.ui.look.glass
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.UUID
+import com.vesper.tv.jellyfin.Row as MediaRowData
+
+// A page's places, in board pixels (docs/redesign: Pelicula, PeliculaFilas, Serie)
+/** Where the rows begin under the head: Pelicula's Reparto at 704, Serie's at 836. */
+private const val FILM_HEAD = 704
+private const val SERIES_HEAD = 836
+/** Where the first row's title settles once the rows have the focus (PeliculaFilas: 130). */
+private const val ROWS_TITLE = 130
+/** How far the backdrop rises meanwhile (PeliculaFilas: its top at -460). */
+private const val BACKDROP_RISE = 460
+private const val PHOTO = 150
+/** Reparto from its title to the next row's: 52 to the photos, 150, the name and the part, the gap. */
+private const val CAST_ROW_H = 52 + PHOTO + 14 + 24 + 24 + 44
+private const val MOVE_MS = 280
+
+/**
+ * A title's page, over Inicio (docs/redesign: Pelicula, PeliculaFilas, Serie). It draws at once what
+ * the card that opened it knew (backdrop, logo, facts, plot, the first button), then the rest as
+ * Jellyfin answers: credits, Reparto, Más como esta and, for a series, its seasons and episodes.
+ * [refresh] loads it again (after the player).
+ */
+@Composable
+fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit, onHome: () -> Unit,
+                onBack: () -> Unit) {
+    val context = LocalContext.current
+    var ficha by remember(start.id) { mutableStateOf<Ficha?>(null) }
+    LaunchedEffect(start.id, refresh) {
+        val server = VesperApp.of(context).server() ?: return@LaunchedEffect
+        val started = SystemClock.uptimeMillis()
+        runCatching { withContext(Dispatchers.IO) { server.ficha(start.id) } }
+            .onSuccess {
+                ficha = it
+                Out.i("ficha: ${it.title.kind}, ${it.cast.size} people, ${it.similar.size} like it, " +
+                    "${it.seasons.size} seasons in ${SystemClock.uptimeMillis() - started} ms")
+            }
+            .onFailure { if (it !is CancellationException) Out.failure("ficha: Jellyfin failed", it) }
+    }
+    FichaContent(start, ficha, onPlay, onOpen, onHome, onBack)
+}
+
+/**
+ * Where the page's focus was, to give it back as the page shows again (the player closed, a page over it
+ * went back): its first button, the season tabs, the season's episodes or a row's card.
+ */
+@Stable
+private class PageFocus {
+    val button = FocusRequester()
+    /** In the head: 0 its buttons, 1 the season tabs, 2 the episodes. */
+    var headPart by mutableIntStateOf(0)
+    /** The tabs' and the shown season's, set as the series' head composes them. */
+    var tabs: RowFocus? = null
+    var episodes: RowFocus? = null
+    val cast = RowFocus()
+    val similar = RowFocus()
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
+                         onHome: () -> Unit, onBack: () -> Unit) {
+    val look = LocalLook.current
+    val density = LocalDensity.current
+    val scale = density.density
+    val focusManager = LocalFocusManager.current
+    val covered = LocalCovered.current
+    val title = ficha?.title ?: start
+    val series = title.kind == Kind.SERIES
+    val head = if (series) SERIES_HEAD else FILM_HEAD
+    val listState = rememberLazyListState()
+    val focus = remember { PageFocus() }
+    /** -1 while the head has the focus, else the row under it that has it. */
+    var focusedRow by remember { mutableIntStateOf(-1) }
+    var railOpen by remember { mutableStateOf(false) }
+    val rowsShown by animateFloatAsState(if (focusedRow >= 0) 1f else 0f, tween(MOVE_MS, easing = FastOutSlowInEasing),
+        label = "rows")
+    val scrims = remember(look, scale, series) { Baked.pageScrims(look, scale, series) }
+    val topShade = remember(look, scale) { Baked.pageTopShade(look, scale) }
+    val pivot = remember(density) { PivotSpec(with(density) { GUTTER.dp.toPx() }) }
+
+    val cast = ficha?.cast.orEmpty()
+    val similar = ficha?.similar.orEmpty()
+    val rowHeights = buildList {
+        if (cast.isNotEmpty()) add(CAST_ROW_H)
+        if (similar.isNotEmpty()) add(rowHeight(RowShape.POSTER))
+    }
+
+    // The page moves only here: the head at the top, or the rows with the first one's title at 130 and the
+    // focused one whole on the screen
+    LaunchedEffect(focusedRow, rowHeights.size) {
+        val target = if (focusedRow < 0) 0 else {
+            val base = head - ROWS_TITLE
+            maxOf(base, head + rowHeights.take(focusedRow + 1).sum() - 1080)
+        }
+        val heights = listOf(head) + rowHeights
+        val delta = with(density) {
+            val now = heights.take(listState.firstVisibleItemIndex).sum().dp.toPx() + listState.firstVisibleItemScrollOffset
+            target.dp.toPx() - now
+        }
+        if (delta != 0f) listState.animateScrollBy(delta, tween(MOVE_MS, easing = FastOutSlowInEasing))
+    }
+    /** The focus back where it was, the first button failing all else. */
+    fun focusBack() {
+        if (focusedRow >= 0) {
+            val rows = listOfNotNull(focus.cast.takeIf { cast.isNotEmpty() }, focus.similar.takeIf { similar.isNotEmpty() })
+            if (rows.getOrNull(focusedRow)?.restore() == true) return
+        } else {
+            val restored = when (focus.headPart) {
+                1 -> focus.tabs?.restore() == true
+                2 -> focus.episodes?.restore() == true
+                else -> false
+            }
+            if (restored) return
+        }
+        runCatching { focus.button.requestFocus() }
+    }
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        runCatching { focus.button.requestFocus() }
+    }
+    var wasCovered by remember { mutableStateOf(false) }
+    LaunchedEffect(covered) {
+        if (covered) { wasCovered = true; return@LaunchedEffect }
+        if (!wasCovered) return@LaunchedEffect
+        wasCovered = false
+        awaitFrame()
+        focusBack()
+    }
+
+    Box(Modifier
+        .fillMaxSize()
+        // Covered (by the player or another page), nothing of it draws, its ground included
+        .drawWithContent { if (!covered) drawContent() }
+        .background(look.ground)
+        .onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown || railOpen) return@onPreviewKeyEvent false
+            when (event.key) {
+                Key.Back -> {
+                    onBack()
+                    true
+                }
+                // Left with nothing further left opens the rail, from any row's first item or the first button
+                Key.DirectionLeft -> {
+                    if (!focusManager.moveFocus(FocusDirection.Left)) railOpen = true
+                    true
+                }
+                else -> false
+            }
+        }
+    ) {
+        Box(Modifier.fillMaxWidth().height(900.dp).graphicsLayer {
+            translationY = -BACKDROP_RISE.dp.toPx() * rowsShown
+            alpha = 1f - .15f * rowsShown
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }) {
+            HeroBackdrop(title.backdrop)
+            Image(scrims, contentDescription = null, contentScale = ContentScale.FillBounds,
+                modifier = Modifier.fillMaxWidth().height(((if (series) 860 else 900) + 4).dp))
+        }
+        Image(topShade, contentDescription = null, contentScale = ContentScale.FillBounds,
+            modifier = Modifier.fillMaxWidth().height(520.dp).graphicsLayer {
+                alpha = rowsShown
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            })
+
+        CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
+            LazyColumn(state = listState, userScrollEnabled = false,
+                modifier = Modifier.fillMaxSize()) {
+                item(key = "head") {
+                    Box(Modifier.onFocusChanged { if (it.hasFocus) focusedRow = -1 }) {
+                        Faded(shown = focusedRow < 0) {
+                            if (series) SeriesHead(title, ficha, focus, onPlay, pivot)
+                            else FilmHead(title, ficha, focus.button, onPlay)
+                        }
+                    }
+                }
+                var index = 0
+                if (cast.isNotEmpty()) {
+                    val row = index++
+                    item(key = "cast") {
+                        CastRow(cast, pivot, focus.cast, onFocused = { focusedRow = row })
+                    }
+                }
+                if (similar.isNotEmpty()) {
+                    val row = index++
+                    item(key = "similar") {
+                        MediaRow(MediaRowData("similar", stringResource(R.string.row_similar), RowShape.POSTER, similar),
+                            pivot, null, focus.similar, onFocused = { _, _ -> focusedRow = row }, onClick = { onOpen(it) })
+                    }
+                }
+                item(key = "end") { Spacer(Modifier.height(640.dp)) }
+            }
+        }
+
+        CompactHeader(title, ficha, Modifier.graphicsLayer {
+            alpha = rowsShown
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        })
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        Rail(Place.HOME, railOpen,
+            onPick = { place ->
+                railOpen = false
+                if (place == Place.HOME) onHome() else focusBack()
+            },
+            onLeave = {
+                railOpen = false
+                focusBack()
+            })
+    }
+}
+
+// ----- the head ---------------------------------------------------------------------------------------
+
+/** A film's head (docs/redesign: Pelicula): kind, logo, facts, plot, credits, progress, buttons, when it was begun. */
+@Composable
+private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, onPlay: (UUID, Int) -> Unit) {
+    val styles = LocalStyles.current
+    val resumable = title.progress != null && title.resumeSeconds > 0
+    Box(Modifier.fillMaxWidth().height(FILM_HEAD.dp)) {
+        Eyebrow(stringResource(R.string.eyebrow_movie), Modifier.offset(GUTTER.dp, 112.dp))
+        PageLogo(title.logo, title.name, 600, 130, Modifier.offset(GUTTER.dp, 146.dp))
+        Box(Modifier.offset(GUTTER.dp, 300.dp)) { HeroFacts(title) }
+        title.overview?.let {
+            BasicText(it, style = styles.body, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.offset(GUTTER.dp, 344.dp).width(760.dp))
+        }
+        ficha?.let { Credits(it, Modifier.offset(GUTTER.dp, 462.dp)) }
+        if (resumable) title.progress?.let { Box(Modifier.offset(GUTTER.dp, 512.dp)) { ProgressLine(it, title.remainingMinutes) } }
+        Row(Modifier.offset(GUTTER.dp, 556.dp), horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            PillButton(stringResource(if (resumable) R.string.resume else R.string.play), Icons.play,
+                onClick = { onPlay(title.id, if (resumable) title.resumeSeconds else 0) },
+                modifier = Modifier.focusRequester(firstButton))
+            if (resumable) PillButton(stringResource(R.string.restart), Icons.restart, onClick = { onPlay(title.id, 0) }, round = true)
+        }
+        if (resumable) ficha?.lastPlayed?.let { StartedLine(it, Modifier.offset(GUTTER.dp, 636.dp)) }
+    }
+}
+
+/**
+ * A series' head (docs/redesign: Serie): kind and seasons, logo, facts, plot, the button that goes on
+ * with it, the seasons as tabs and the season's episodes, the next one first.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (UUID, Int) -> Unit,
+                       pivot: BringIntoViewSpec) {
+    val styles = LocalStyles.current
+    val context = LocalContext.current
+    val seasons = ficha?.seasons.orEmpty()
+    val next = ficha?.next
+    val firstSeason = remember(ficha?.title?.id, seasons.size) { seasons.indexOfFirst { it.number == next?.season }.coerceAtLeast(0) }
+    var season by remember(ficha?.title?.id, seasons.size) { mutableIntStateOf(firstSeason) }
+    val tabsFocus = remember(ficha?.title?.id, seasons.size) { RowFocus(firstSeason) }
+    focus.tabs = tabsFocus
+    val episodeFocus = remember(title.id) { HashMap<UUID, RowFocus>() }
+    val episodes = remember(title.id) { mutableStateMapOf<UUID, List<Episode>>() }
+    /** The page each season's episodes were read for: a page read again after the player reads them again. */
+    val readFor = remember(title.id) { HashMap<UUID, Ficha>() }
+    val shownSeason = seasons.getOrNull(season)
+    LaunchedEffect(shownSeason?.id, ficha) {
+        val wanted = shownSeason ?: return@LaunchedEffect
+        val page = ficha ?: return@LaunchedEffect
+        if (episodes.containsKey(wanted.id) && readFor[wanted.id] === page) return@LaunchedEffect
+        val server = VesperApp.of(context).server() ?: return@LaunchedEffect
+        runCatching { withContext(Dispatchers.IO) { server.episodes(title.id, wanted.id) } }
+            .onSuccess {
+                episodes[wanted.id] = it
+                readFor[wanted.id] = page
+            }
+            .onFailure { if (it !is CancellationException) Out.failure("ficha: episodes failed", it) }
+    }
+    val count = title.seasons ?: seasons.size.takeIf { it > 0 }
+    Box(Modifier.fillMaxWidth().height(SERIES_HEAD.dp)) {
+        Eyebrow(if (count != null) stringResource(R.string.eyebrow_series, pluralSeasons(count))
+            else stringResource(R.string.kind_series), Modifier.offset(GUTTER.dp, 92.dp))
+        PageLogo(title.logo, title.name, 520, 96, Modifier.offset(GUTTER.dp, 126.dp))
+        Box(Modifier.offset(GUTTER.dp, 240.dp)) { HeroFacts(title) }
+        title.overview?.let {
+            BasicText(it, style = styles.body, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.offset(GUTTER.dp, 282.dp).width(820.dp))
+        }
+        val begun = seasons.any { it.watched > 0 } || next?.progress != null
+        val label = next?.let { episode ->
+            val which = if (episode.season != null && episode.episode != null)
+                stringResource(R.string.season_episode, episode.season, episode.episode) else null
+            which?.let { stringResource(if (begun) R.string.continue_with else R.string.start_with, it) }
+        } ?: stringResource(R.string.play)
+        PillButton(label, Icons.play, onClick = {
+            if (next != null) onPlay(next.id, next.resumeSeconds)
+        }, modifier = Modifier.offset(GUTTER.dp, 370.dp).focusRequester(focus.button)
+            .onFocusChanged { if (it.hasFocus) focus.headPart = 0 })
+        if (seasons.isNotEmpty()) {
+            Row(Modifier.offset(GUTTER.dp, 466.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                SeasonTabs(seasons, season, tabsFocus, onEntered = { focus.headPart = 1 }, onPick = { season = it })
+                shownSeason?.let { shown ->
+                    val text = pluralStringResource(R.plurals.episodes, shown.episodes, shown.episodes) +
+                        if (shown.watched > 0) " · " + pluralStringResource(R.plurals.watched, shown.watched, shown.watched) else ""
+                    BasicText(text, style = styles.caption)
+                }
+            }
+        }
+        val list = shownSeason?.let { episodes[it.id] }
+        if (shownSeason != null && list != null) {
+            val rowFocus = episodeFocus.getOrPut(shownSeason.id) {
+                RowFocus(list.indexOfFirst { it.id == next?.id }.coerceAtLeast(0))
+            }
+            focus.episodes = rowFocus
+            key(shownSeason.id) {
+                EpisodeRow(list, rowFocus, pivot, onEntered = { focus.headPart = 2 }, onPlay)
+            }
+        }
+    }
+}
+
+/** The season tabs (docs/redesign: Serie): pills in a glass case, the season on show marked, the focused one lit. */
+@Composable
+private fun SeasonTabs(seasons: List<Season>, shown: Int, focus: RowFocus, onEntered: () -> Unit, onPick: (Int) -> Unit) {
+    val look = LocalLook.current
+    // Entered at the season on show: the focus picks the season, and Up from an episode passed over another
+    Row(focus.row(Modifier.height(52.dp).onFocusChanged { if (it.hasFocus) onEntered() })
+            .drawBehind { glass(look, size.height / 2) }.padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        seasons.forEachIndexed { index, season ->
+            val name = when (season.number) {
+                null -> season.name
+                0 -> stringResource(R.string.season_specials)
+                else -> stringResource(R.string.season_number, season.number)
+            }
+            TabPill(name, on = index == shown, onFocused = { onPick(index) }, modifier = focus.card(index, seasons.size))
+        }
+    }
+}
+
+/** A tab: the page's fill with the focus (.pill.f), a light mark for the season on show (--on and its hairline). */
+@Composable
+private fun TabPill(label: String, on: Boolean, onFocused: () -> Unit, modifier: Modifier) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    Box(modifier
+        .height(44.dp)
+        .onFocusChanged {
+            focused = it.isFocused
+            if (it.isFocused) onFocused()
+        }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onFocused)
+        .graphicsLayer {
+            val p = lift.value
+            scaleX = 1f + .05f * p
+            scaleY = 1f + .05f * p
+        }
+        .drawBehind {
+            val p = lift.value
+            val corner = CornerRadius(size.height / 2)
+            if (on && p < .99f) {
+                drawRoundRect(look.on, cornerRadius = corner)
+                drawRoundRect(look.hair, cornerRadius = corner, style = Stroke(1.dp.toPx()))
+            }
+            if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = corner)
+        }
+        .padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
+        BasicText(label, style = styles.pill.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)
+    }
+}
+
+/** A season's episodes (docs/redesign: Serie): stills with their bars, the number and name under each. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun EpisodeRow(episodes: List<Episode>, focus: RowFocus, pivot: BringIntoViewSpec, onEntered: () -> Unit,
+                       onPlay: (UUID, Int) -> Unit) {
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = focus.current.coerceIn(0, maxOf(episodes.size - 1, 0)))
+    var focused by remember { mutableIntStateOf(-1) }
+    var rowFocused by remember { mutableStateOf(false) }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+        LazyRow(state = state,
+            modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
+                .offset(y = (536 - LIFT_ROOM_TOP).dp)
+                .onFocusChanged {
+                    rowFocused = it.hasFocus
+                    if (it.hasFocus) onEntered()
+                }
+                .then(focus.row()),
+            contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
+            horizontalArrangement = Arrangement.spacedBy(32.dp),
+        ) {
+            itemsIndexed(episodes, key = { _, episode -> episode.id }) { index, episode ->
+                Column(Modifier.liftedItem().width(CardShape.LAND.w.dp)) {
+                    EpisodeCard(episode, focus.card(index, episodes.size),
+                        onFocused = { focused = index }, onClick = {
+                        onPlay(episode.id, if (episode.progress != null) episode.resumeSeconds else 0)
+                    })
+                    Spacer(Modifier.height(18.dp))
+                    EpisodeCaption(episode, lit = rowFocused && focused == index, Modifier.zIndex(2f))
+                }
+            }
+        }
+    }
+}
+
+/** An episode's still, its bar while begun and a tick once watched (docs/redesign: .seen). */
+@Composable
+private fun EpisodeCard(episode: Episode, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+    val look = LocalLook.current
+    val progress = episode.progress
+    LiftCard(CardShape.LAND, onClick = onClick, modifier = modifier, onFocused = onFocused,
+        art = { Picture(episode.still, Server.LANDSCAPE_W, Server.LANDSCAPE_H, it) },
+        overlay = {
+            Spacer(Modifier.fillMaxSize().drawBehind {
+                if (episode.played && progress == null) seenMark(Offset(12.dp.toPx(), 12.dp.toPx()))
+                if (progress != null) {
+                    val bar = 6.dp.toPx()
+                    drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))
+                    drawRect(look.accentOnArt, topLeft = Offset(0f, size.height - bar),
+                        size = Size(size.width * progress.coerceIn(0f, 1f), bar))
+                }
+            })
+        })
+}
+
+/** A watched title's tick on dark glass (docs/redesign: .seen, 32 px). */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.seenMark(at: Offset) {
+    val side = 32.dp.toPx()
+    val center = Offset(at.x + side / 2, at.y + side / 2)
+    drawCircle(Color(0xA80A0B0E), radius = side / 2, center = center)
+    drawCircle(Color(0x33FFFFFF), radius = side / 2 - .5.dp.toPx(), center = center, style = Stroke(1.dp.toPx()))
+    val unit = side / 32f
+    val tick = Path().apply {
+        moveTo(at.x + 10f * unit, at.y + 16.5f * unit)
+        lineTo(at.x + 14f * unit, at.y + 20.5f * unit)
+        lineTo(at.x + 22f * unit, at.y + 12f * unit)
+    }
+    drawPath(tick, Color.White, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/** "4 · Por favor, no me sueltes la mano" and "47 min · quedan 21 min" (docs/redesign: Serie). */
+@Composable
+private fun EpisodeCaption(episode: Episode, lit: Boolean, modifier: Modifier) {
+    val styles = LocalStyles.current
+    Column(modifier.width(CardShape.LAND.w.dp)) {
+        val name = listOfNotNull(episode.number?.toString(), episode.name.takeIf { it.isNotEmpty() }).joinToString(" · ")
+        BasicText(name, style = if (lit) styles.episodeTitle else styles.episodeTitleQuiet, maxLines = 1,
+            overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(4.dp))
+        val left = episode.remainingMinutes?.let { stringResource(R.string.left, spokenMinutes(it)) }
+        val line = buildAnnotatedString {
+            episode.minutes?.let { append(spokenMinutes(it)) }
+            if (left != null) {
+                if (length > 0) append(" · ")
+                withStyle(SpanStyle(color = styles.captionStrong.color, fontWeight = styles.captionStrong.fontWeight,
+                    fontFamily = styles.captionStrong.fontFamily)) { append(left) }
+            }
+        }
+        if (line.isNotEmpty()) BasicText(line, style = styles.caption, maxLines = 1)
+    }
+}
+
+// ----- the head's parts -------------------------------------------------------------------------------
+
+@Composable
+private fun Eyebrow(text: String, modifier: Modifier) {
+    BasicText(text.uppercase(), style = LocalStyles.current.eyebrow, maxLines = 1, modifier = modifier)
+}
+
+/** The title's logo, kept whole within [width]x[height] from the left; its name where it has none. */
+@Composable
+private fun PageLogo(logo: String?, name: String, width: Int, height: Int, modifier: Modifier) {
+    Box(modifier.width(width.dp).height(height.dp), contentAlignment = Alignment.CenterStart) {
+        if (logo != null) {
+            val context = LocalPlatformContext.current
+            val request = remember(logo) {
+                ImageRequest.Builder(context).data(logo).size(Server.LOGO_W, Server.LOGO_H).scale(Scale.FIT).build()
+            }
+            AsyncImage(model = request, contentDescription = name, contentScale = ContentScale.Fit,
+                alignment = Alignment.CenterStart, modifier = Modifier.width(width.dp).height(height.dp))
+        } else {
+            BasicText(name, style = LocalStyles.current.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** "Dirección Denis Villeneuve · Con Timothée Chalamet, Zendaya, Rebecca Ferguson" (docs/redesign: Pelicula). */
+@Composable
+private fun Credits(ficha: Ficha, modifier: Modifier) {
+    val styles = LocalStyles.current
+    val strong = SpanStyle(color = styles.creditsStrong.color)
+    val directed = stringResource(R.string.directed_by)
+    val starring = stringResource(R.string.starring)
+    val actors = ficha.cast.filter { !it.director }.take(3).map { it.name }
+    if (ficha.directors.isEmpty() && actors.isEmpty()) return
+    val text = buildAnnotatedString {
+        if (ficha.directors.isNotEmpty()) {
+            append("$directed ")
+            withStyle(strong) { append(ficha.directors.take(2).joinToString(", ")) }
+        }
+        if (actors.isNotEmpty()) {
+            if (length > 0) append("  ·  ")
+            append("$starring ")
+            withStyle(strong) { append(actors.joinToString(", ")) }
+        }
+    }
+    BasicText(text, style = styles.credits, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = modifier.width(1500.dp))
+}
+
+/** "Lo empezaste el sábado": today, yesterday, a weekday within the week, else the date. */
+@Composable
+private fun StartedLine(date: LocalDate, modifier: Modifier) {
+    val context = LocalContext.current
+    val locale = context.resources.configuration.locales[0]
+    val today = LocalDate.now()
+    val text = when {
+        date == today -> stringResource(R.string.started_today)
+        date == today.minusDays(1) -> stringResource(R.string.started_yesterday)
+        date.isAfter(today.minusDays(7)) ->
+            stringResource(R.string.started_on, date.dayOfWeek.getDisplayName(TextStyle.FULL, locale))
+        else -> stringResource(R.string.started_on,
+            date.format(DateTimeFormatter.ofPattern(stringResource(R.string.day_month_pattern), locale)))
+    }
+    BasicText(text, style = LocalStyles.current.caption, maxLines = 1, modifier = modifier)
+}
+
+/**
+ * The page's header once its rows have the focus (docs/redesign: PeliculaFilas): the small logo and a line
+ * of facts ("2024 · 2 h 46 min · Reanudar en 1:34:10").
+ */
+@Composable
+private fun CompactHeader(title: Title, ficha: Ficha?, modifier: Modifier) {
+    val styles = LocalStyles.current
+    Row(modifier.offset(GUTTER.dp, 44.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+        val logo = ficha?.headerLogo
+        if (logo != null) {
+            val context = LocalPlatformContext.current
+            val request = remember(logo) {
+                ImageRequest.Builder(context).data(logo).size(Server.HEADER_LOGO_W, Server.HEADER_LOGO_H).scale(Scale.FIT).build()
+            }
+            AsyncImage(model = request, contentDescription = title.name, contentScale = ContentScale.Fit,
+                alignment = Alignment.CenterStart, modifier = Modifier.width(240.dp).height(52.dp))
+        } else {
+            BasicText(title.name, style = styles.rowTitle, maxLines = 1)
+        }
+        val facts = buildList {
+            title.year?.let { add(it.toString()) }
+            if (title.kind == Kind.SERIES) title.seasons?.let { add(pluralSeasons(it)) }
+            else title.minutes?.let { add(spokenMinutes(it)) }
+            if (title.kind != Kind.SERIES && title.progress != null && title.resumeSeconds > 0) {
+                add(stringResource(R.string.resume_at, clockTime(title.resumeSeconds)))
+            }
+        }
+        if (facts.isNotEmpty()) BasicText(facts.joinToString(" · "), style = styles.meta, maxLines = 1)
+    }
+}
+
+private fun clockTime(seconds: Int): String =
+    if (seconds >= 3600) "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60)
+    else "%d:%02d".format(seconds / 60, seconds % 60)
+
+// ----- the rows ---------------------------------------------------------------------------------------
+
+/** Reparto (docs/redesign: Pelicula): round photos with the name and the part, the director last. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CastRow(cast: List<Person>, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: () -> Unit) {
+    val styles = LocalStyles.current
+    val directed = stringResource(R.string.directed_by)
+    Box(Modifier.fillMaxWidth().height(CAST_ROW_H.dp)) {
+        RowTitle(stringResource(R.string.row_cast))
+        // The page's column scrolls by itself (NoScroll); the row keeps its focus at the gutter, as Inicio's
+        CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
+                .offset(y = (52 - LIFT_ROOM_TOP).dp).then(focus.row()),
+            contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
+            horizontalArrangement = Arrangement.spacedBy(40.dp),
+        ) {
+            itemsIndexed(cast, key = { _, person -> "${person.id}-${person.director}" }) { index, person ->
+                Column(Modifier.liftedItem().width(PHOTO.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    LiftCard(CardShape.PERSON, onClick = {}, onFocused = onFocused,
+                        modifier = focus.card(index, cast.size),
+                        art = { modifier ->
+                            if (person.photo != null) {
+                                Picture(person.photo, Server.PHOTO, Server.PHOTO, modifier)
+                            } else {
+                                Box(modifier, contentAlignment = Alignment.Center) {
+                                    BasicText(initials(person.name), style = styles.rowTitle.copy(color = styles.meta.color))
+                                }
+                            }
+                        })
+                    Spacer(Modifier.height(14.dp))
+                    val centred = TextAlign.Center
+                    BasicText(person.name, style = styles.castName.copy(textAlign = centred), maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.width(PHOTO.dp + 24.dp).zIndex(2f))
+                    val part = if (person.director) directed else person.role
+                    if (part != null) {
+                        BasicText(part, style = styles.castRole.copy(textAlign = centred), maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.width(PHOTO.dp + 24.dp).zIndex(2f))
+                    }
+                }
+            }
+        }
+        }
+    }
+}
+
+private fun initials(name: String): String =
+    name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }

@@ -84,6 +84,18 @@ class Styles(look: Look) {
     val badge = inter(16, 650, look.body, tracking = 0.02f)
     val notice = inter(22, 600, look.text, line = 30)
 
+    /** A page's kind over its logo (.eye: "Película", "Serie · 2 temporadas"), written in capitals. */
+    val eyebrow = inter(17, 650, look.meta, line = 22, tracking = 0.12f)
+    /** A page's credits line (Pelicula: 20 px .meta) and its names (.meta b). */
+    val credits = inter(20, 520, look.meta, line = 28)
+    val creditsStrong = inter(20, 520, look.body, line = 28)
+    /** Under a person's photo: the name and the part. */
+    val castName = inter(20, 600, look.text, line = 24)
+    val castRole = inter(18, 500, look.meta, line = 24)
+    /** Under an episode's still: its number and name, brighter with the focus. */
+    val episodeTitle = inter(21, 640, look.text, line = 26)
+    val episodeTitleQuiet = inter(21, 600, look.body, line = 26)
+
     /** On artwork with its dark shade: the same in every mode. */
     val chip = inter(15, 650, Look.Dark.text, tracking = 0.06f)
     val cardTitle = inter(26, 720, Look.Dark.text, line = 30, tracking = -0.01f)

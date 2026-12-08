@@ -18,6 +18,8 @@ import org.jellyfin.sdk.model.ClientInfo
 import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.PersonKind
+import org.jellyfin.sdk.model.api.BaseItemPerson
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.ItemSortBy
@@ -126,6 +128,91 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val episode = next.firstOrNull() ?: api.showApi.getEpisodes(seriesId = series, userId = user, limit = 1,
             enableUserData = true).content.items.firstOrNull() ?: return null
         return title(episode, landscape = true)
+    }
+
+    /**
+     * A title's page: the item with its people (GET /Items/{itemId} gives every field), the titles like
+     * it, and for a series its seasons and the episode its button plays.
+     */
+    suspend fun ficha(id: UUID): Ficha = coroutineScope {
+        val user = userId()
+        val similar = async {
+            runCatching {
+                api.libraryApi.getSimilarItems(itemId = id, userId = user, limit = 16,
+                    fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)).content.items
+            }.getOrDefault(emptyList())
+        }
+        val item = api.libraryApi.getItem(itemId = id, userId = user).content
+        val series = item.type == BaseItemKind.SERIES
+        val seasons = if (!series) null else async {
+            api.showApi.getSeasons(seriesId = id, userId = user, fields = listOf(ItemFields.CHILD_COUNT),
+                enableImages = false, enableUserData = true).content.items
+        }
+        val next = if (!series) null else async { runCatching { episodeToPlay(id) }.getOrNull() }
+        val people = item.people.orEmpty()
+        val directors = people.filter { it.type == PersonKind.DIRECTOR }
+        val actors = people.filter { it.type == PersonKind.ACTOR || it.type == PersonKind.GUEST_STAR }
+        val zone = ZoneId.systemDefault()
+        val shown = title(item).copy(badges = badges(item), logo = logo(item, PAGE_LOGO_W, PAGE_LOGO_H))
+        Ficha(
+            title = shown,
+            headerLogo = logo(item, HEADER_LOGO_W, HEADER_LOGO_H),
+            directors = directors.mapNotNull { it.name },
+            cast = (actors.take(15).map { person(it, director = false) } + directors.take(1).map { person(it, director = true) })
+                .distinctBy { it.id to it.director },
+            // Another copy of this very title (a 4K beside the HD) is the same entry: never like itself
+            similar = similar.await().filter { it.id != id }.map { title(it) }
+                .filter { it.sameTitle() != shown.sameTitle() }.distinctBy { it.sameTitle() },
+            seasons = seasons?.await().orEmpty().map { season(it) },
+            next = next?.await(),
+            lastPlayed = item.userData?.lastPlayedDate?.atZone(ZoneId.of("UTC"))?.withZoneSameInstant(zone)?.toLocalDate(),
+        )
+    }
+
+    /** A season's episodes, in order, with their stills and where the household is in each. */
+    suspend fun episodes(seriesId: UUID, seasonId: UUID): List<Episode> =
+        api.showApi.getEpisodes(seriesId = seriesId, userId = userId(), seasonId = seasonId,
+            fields = listOf(ItemFields.OVERVIEW), enableImageTypes = listOf(ImageType.PRIMARY), imageTypeLimit = 1,
+            enableUserData = true).content.items.map { episode(it) }
+
+    private fun person(person: BaseItemPerson, director: Boolean) = Person(
+        id = person.id,
+        name = person.name.orEmpty(),
+        role = person.role?.trim()?.takeIf { it.isNotEmpty() },
+        photo = person.primaryImageTag?.let { imageUrl(person.id, ImageType.PRIMARY, it, PHOTO, PHOTO) },
+        director = director,
+    )
+
+    private fun season(item: BaseItemDto): Season {
+        val episodes = item.childCount ?: 0
+        val unplayed = item.userData?.unplayedItemCount
+        return Season(
+            id = item.id,
+            number = item.indexNumber,
+            name = item.name.orEmpty(),
+            episodes = episodes,
+            watched = if (unplayed == null) 0 else (episodes - unplayed).coerceAtLeast(0),
+        )
+    }
+
+    private fun episode(item: BaseItemDto): Episode {
+        val position = item.userData?.playbackPositionTicks ?: 0L
+        val played = item.userData?.playedPercentage?.toFloat()?.div(100f)?.takeIf { it > 0f && position > 0 }
+        return Episode(
+            id = item.id,
+            season = item.parentIndexNumber,
+            number = item.indexNumber,
+            name = item.name.orEmpty(),
+            minutes = item.runTimeTicks?.let { (it / 600_000_000L).toInt() }?.takeIf { it > 0 },
+            still = item.imageTags.orEmpty()[ImageType.PRIMARY]?.let {
+                imageUrl(item.id, ImageType.PRIMARY, it, LANDSCAPE_W, LANDSCAPE_H)
+            } ?: backdrop(item, LANDSCAPE_W, LANDSCAPE_H),
+            progress = played,
+            remainingMinutes = item.runTimeTicks?.let { ((it - position) / 600_000_000L).toInt() }
+                ?.takeIf { played != null && it > 0 },
+            played = item.userData?.played == true,
+            resumeSeconds = (position / 10_000_000L).toInt(),
+        )
     }
 
     /** One item, all its fields (media sources and streams, user data), for the player. */
@@ -244,5 +331,13 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val LOGO_H = 120
         const val CARD_LOGO_W = 184
         const val CARD_LOGO_H = 54
+        // A person's round photo (docs/redesign: 150 on a film's page) with the focus's zoom
+        const val PHOTO = 164
+        /** A page's logo (docs/redesign: Pelicula, at most 600x130). */
+        const val PAGE_LOGO_W = 620
+        const val PAGE_LOGO_H = 136
+        /** The small logo of a page's header once its rows have the focus (docs/redesign: PeliculaFilas, 240x52). */
+        const val HEADER_LOGO_W = 260
+        const val HEADER_LOGO_H = 56
     }
 }

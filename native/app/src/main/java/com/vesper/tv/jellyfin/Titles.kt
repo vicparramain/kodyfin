@@ -55,6 +55,43 @@ data class Row(val key: String, val title: String, val shape: RowShape, val titl
 
 data class InicioData(val picks: List<Title>, val rows: List<Row>)
 
+/** Someone in a title's credits, with their photo at the drawn size. */
+data class Person(val id: UUID, val name: String, val role: String?, val photo: String?, val director: Boolean = false)
+
+/** A series' season as its tab says it: how many episodes, how many watched. */
+data class Season(val id: UUID, val number: Int?, val name: String, val episodes: Int, val watched: Int)
+
+/** An episode as a series' page draws it: its still, its number and name, where the household is in it. */
+data class Episode(
+    val id: UUID,
+    val season: Int?,
+    val number: Int?,
+    val name: String,
+    val minutes: Int?,
+    val still: String?,
+    val progress: Float?,
+    val remainingMinutes: Int?,
+    val played: Boolean,
+    val resumeSeconds: Int,
+)
+
+/**
+ * A title's page (docs/redesign: Pelicula, Serie): the title, who made it and who is in it, the titles
+ * like it, and for a series its seasons and the episode to go on with.
+ */
+data class Ficha(
+    val title: Title,
+    /** The logo of the page's header once its rows have the focus. */
+    val headerLogo: String?,
+    val directors: List<String>,
+    val cast: List<Person>,
+    val similar: List<Title>,
+    val seasons: List<Season>,
+    val next: Title?,
+    /** When the household last played it, in the device's zone. */
+    val lastPlayed: java.time.LocalDate?,
+)
+
 data class RowTitles(val resume: String, val newMovies: String, val newEpisodes: String)
 
 /** Ages as Spain writes them: "ES-12" and "12" are 12; the US's few become the nearest Spanish ones. */
