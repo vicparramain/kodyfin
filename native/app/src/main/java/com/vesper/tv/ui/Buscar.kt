@@ -176,7 +176,7 @@ fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BuscarContent(query: String, onQuery: (String) -> Unit, results: SearchResults?, outside: OutsideResults?,
+internal fun BuscarContent(query: String, onQuery: (String) -> Unit, results: SearchResults?, outside: OutsideResults?,
                           onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit,
                           onOutside: (OnServiceTitle) -> Unit) {
     val look = LocalLook.current

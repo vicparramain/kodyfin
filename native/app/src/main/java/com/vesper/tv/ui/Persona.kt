@@ -132,7 +132,7 @@ private fun Filter.keeps(kind: Kind) = this == Filter.ALL || (this == Filter.MOV
  * What TMDb adds to someone's page (CareerKeeper): the library's titles Jellyfin's credits leave out, those
  * on the household's services, what else they did, the services' logos and the day it was asked.
  */
-private class PersonCareer(val library: List<Credit>, val onServices: List<OnService>, val elsewhere: List<CareerCredit>,
+internal class PersonCareer(val library: List<Credit>, val onServices: List<OnService>, val elsewhere: List<CareerCredit>,
                            val logos: Map<Int, String>, val today: String)
 
 /** A poster of Para ver: a title of the library's ([credit]), or one on a service of the household's ([outside]). */
@@ -202,7 +202,7 @@ fun PersonaScreen(person: Person, from: Title?, refresh: Int, onOpen: (Title) ->
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PersonaContent(person: Person, from: Title?, page: PersonPage?, career: PersonCareer?, onOpen: (Title) -> Unit,
+internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, career: PersonCareer?, onOpen: (Title) -> Unit,
                            onPlace: (Place) -> Boolean, onHome: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

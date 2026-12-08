@@ -187,7 +187,7 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlace: 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
+internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
                            onBack: () -> Unit) {
     val look = LocalLook.current
     val styles = LocalStyles.current

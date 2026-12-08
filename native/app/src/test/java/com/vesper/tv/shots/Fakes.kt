@@ -1,0 +1,268 @@
+package com.vesper.tv.shots
+
+import android.content.Context
+import androidx.compose.ui.graphics.asImageBitmap
+import com.vesper.tv.R
+import com.vesper.tv.apps.AppTile
+import com.vesper.tv.daily.AiRows
+import com.vesper.tv.jellyfin.Coming
+import com.vesper.tv.jellyfin.Credit
+import com.vesper.tv.jellyfin.ElsewhereMark
+import com.vesper.tv.jellyfin.Episode
+import com.vesper.tv.jellyfin.Ficha
+import com.vesper.tv.jellyfin.InicioData
+import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.MyList
+import com.vesper.tv.jellyfin.Part
+import com.vesper.tv.jellyfin.Person
+import com.vesper.tv.jellyfin.PersonPage
+import com.vesper.tv.jellyfin.Row
+import com.vesper.tv.jellyfin.RowShape
+import com.vesper.tv.jellyfin.Saga
+import com.vesper.tv.jellyfin.SearchResults
+import com.vesper.tv.jellyfin.Season
+import com.vesper.tv.jellyfin.ShelfData
+import com.vesper.tv.jellyfin.ShelfTitle
+import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.jellyfin.TitleMarks
+import com.vesper.tv.jellyfin.elsewhereId
+import com.vesper.tv.services.OnService
+import com.vesper.tv.services.OnServiceTitle
+import com.vesper.tv.services.OutsideResults
+import com.vesper.tv.services.Services
+import com.vesper.tv.tmdb.CareerCredit
+import com.vesper.tv.tmdb.Found
+import com.vesper.tv.tmdb.TmdbRef
+import com.vesper.tv.ui.PersonCareer
+import java.time.LocalDate
+import java.util.UUID
+
+/**
+ * The shots' household (docs/pc-shots.md): invented titles, people and rows, never the server's. Ids are made
+ * from the names, so a title is the same title wherever it shows; pictures are painted (Pictures).
+ */
+internal object Fakes {
+    fun id(name: String): UUID = UUID.nameUUIDFromBytes("vesper-shots:$name".toByteArray())
+
+    /** 1 December 2026, in seconds: when the titles came. */
+    private const val ADDED = 1_796_083_200L
+
+    private fun film(seed: Int, name: String, year: Int, minutes: Int, rating: Float, age: String, genres: List<String>,
+                     overview: String, badges: List<String> = emptyList()) = Title(
+        id = id("film:$name"), kind = Kind.MOVIE, name = name, year = year, minutes = minutes, rating = rating,
+        ageRating = age, genres = genres, overview = overview, badges = badges,
+        backdrop = Pictures.url(Art.BACKDROP, seed), logo = Pictures.url(Art.LOGO, seed, name),
+        art = Pictures.url(Art.POSTER, seed, name), blurred = Pictures.url(Art.BLUR, seed), dateAdded = ADDED - seed * 86_400L)
+
+    private fun series(seed: Int, name: String, year: Int, seasons: Int, rating: Float, age: String, genres: List<String>,
+                       overview: String, badges: List<String> = emptyList()) =
+        film(seed, name, year, 0, rating, age, genres, overview, badges).copy(id = id("series:$name"), kind = Kind.SERIES,
+            minutes = null, seasons = seasons)
+
+    /** The seed a title's pictures were painted with. */
+    private val Title.seed: Int get() = backdrop?.substringAfter("/backdrop/")?.substringBefore('/')?.toIntOrNull() ?: 0
+
+    /** A card of a landscape row: its picture 16:9 and its small logo over it. */
+    private fun Title.landscape(): Title = copy(art = backdrop?.replace("/backdrop/", "/card/"), cardLogo = logo)
+
+    /** A series' episode as Seguir viendo shows it. */
+    private fun Title.episode(season: Int, number: Int, name: String, progress: Float? = null, left: Int? = null): Title =
+        copy(id = id("${this.name}:$season:$number"), kind = Kind.EPISODE, episodeName = name, season = season, episode = number,
+            minutes = 52, art = Pictures.url(Art.STILL, seed * 100 + season * 10 + number),
+            cardLogo = logo, progress = progress, remainingMinutes = left, nextUp = progress == null,
+            resumeSeconds = if (progress != null) (52 * 60 * progress).toInt() else 0)
+
+    private fun Title.started(progress: Float, left: Int) =
+        copy(progress = progress, remainingMinutes = left, resumeSeconds = ((minutes ?: 90) * 60 * progress).toInt())
+
+    val valdecuervo = film(11, "Niebla sobre Valdecuervo", 2024, 118, 7.4f, "16", listOf("Suspense", "Drama"),
+        "Una inspectora vuelve al valle donde creció para buscar a un guarda forestal desaparecido. Cada mañana la niebla borra las huellas del día anterior.",
+        listOf("4K", "Dolby Vision"))
+    val comillas = film(12, "El último verano en Comillas", 2022, 104, 6.9f, "12", listOf("Drama", "Romance"),
+        "Tres amigas alquilan la casa de su infancia antes de venderla y descubren que cada una guarda una carta que nunca envió.")
+    val cartografia = film(13, "Cartografía del silencio", 2021, 126, 7.8f, "12", listOf("Drama"),
+        "Un cartógrafo sordo recorre los Pirineos para terminar el mapa que su padre dejó a medias.", listOf("4K", "HDR"))
+    val mandarina = film(14, "Operación Mandarina", 2025, 97, 6.4f, "7", listOf("Comedia", "Acción"),
+        "Un repartidor de fruta se ve envuelto por error en un golpe a la Casa de la Moneda. Nadie sabe por qué lleva tres kilos de mandarinas.")
+    val cometa = film(15, "Polvo de cometa", 2023, 132, 8.2f, "12", listOf("Ciencia ficción", "Aventura"),
+        "Una astrónoma aficionada recibe una señal desde el cometa que pasará sobre Almería dentro de nueve días. Solo ella sabe leerla.",
+        listOf("4K", "Dolby Vision"))
+    val tanger = film(16, "Ocho noches en Tánger", 2020, 111, 7.1f, "16", listOf("Suspense"),
+        "Un traductor acepta un encargo nocturno en el puerto de Tánger y empieza a sospechar de las palabras que traduce.")
+    val faro = film(17, "La teoría del faro", 2024, 101, 7.6f, "TP", listOf("Drama", "Familia"),
+        "Una niña convence a su abuelo, farero jubilado, de encender una última vez la luz que guió a su padre de vuelta a casa.")
+    val cobalto = film(18, "Desierto de cobalto", 2025, 140, 7.9f, "16", listOf("Ciencia ficción"),
+        "En una mina de cobalto en Marte, la jefa de turno descubre que los informes de seguridad llevan años inventados.",
+        listOf("4K", "HDR"))
+    val albufera = film(19, "Fuego en la Albufera", 2019, 115, 6.8f, "16", listOf("Crimen", "Drama"),
+        "Un incendio en los arrozales destapa una trama de herencias, silencios y barcas que nunca debieron zarpar.")
+    val finisterre = film(20, "Un tren a Finisterre", 2021, 98, 7.3f, "7", listOf("Comedia", "Drama"),
+        "Dos desconocidos comparten compartimento en el último tren nocturno a Galicia, y una apuesta absurda que ninguno quiere perder.")
+    val jardin = film(21, "El jardín de las horas", 2023, 122, 7.0f, "12", listOf("Fantasía", "Drama"),
+        "Una relojera hereda un jardín donde cada flor marca una hora distinta de su vida.")
+    val irati = film(22, "Los guardianes de Irati", 2022, 94, 6.6f, "TP", listOf("Animación", "Aventura"),
+        "Una ardilla, un búho miope y una niña perdida defienden el bosque de Irati de una tormenta que no es natural.")
+    val brujula = film(23, "Brújula rota", 2018, 108, 6.5f, "12", listOf("Aventura"),
+        "Un velero, una brújula que siempre señala el sur y tres hermanos que no se hablan desde hace diez años.")
+    val sinfonia = film(24, "La última sinfonía de Elena", 2024, 129, 8.0f, "7", listOf("Drama", "Música"),
+        "Una directora de orquesta que pierde el oído prepara su último concierto con una orquesta de barrio.", listOf("4K"))
+    val lisboa = film(25, "Café para dos en Lisboa", 2020, 96, 6.2f, "TP", listOf("Romance", "Comedia"),
+        "Ella reseña cafés, él los odia. Una semana en Lisboa para escribir juntos la guía definitiva.")
+    val retiro = film(26, "Sombras en el Retiro", 2025, 117, 7.2f, "16", listOf("Misterio", "Suspense"),
+        "Cada jueves aparece en el Retiro una escultura nueva que nadie ha visto llegar, y cada una se parece a alguien que falta.",
+        listOf("4K", "HDR"))
+    val olivos = film(27, "El robot que soñaba con olivos", 2023, 89, 7.7f, "TP", listOf("Animación", "Ciencia ficción"),
+        "Un robot agrícola de Jaén empieza a soñar, y en sus sueños los olivos le hablan.")
+    val marea = film(28, "Marea de plata", 2022, 113, 6.9f, "12", listOf("Drama"),
+        "Una cofradía de pescadores de Cádiz se juega su futuro en una sola temporada de atún.")
+
+    val altamar1 = film(31, "Crónicas de Altamar", 2019, 134, 7.5f, "12", listOf("Aventura", "Fantasía"),
+        "Una cartógrafa y un contrabandista buscan la isla que aparece en todos los mapas antiguos y en ningún mar.")
+    val altamar2 = film(32, "Crónicas de Altamar: El estrecho", 2022, 141, 7.8f, "12", listOf("Aventura", "Fantasía"),
+        "La tripulación del Alcotán cruza el estrecho donde los barcos desaparecen, con un mapa robado y una tormenta detrás.",
+        listOf("4K", "Dolby Vision"))
+    val altamar3 = film(33, "Crónicas de Altamar: La última costa", 2025, 152, 8.1f, "12", listOf("Aventura", "Fantasía"),
+        "El final del viaje: la isla existe, y alguien la ha estado esperando.", listOf("4K", "Dolby Vision"))
+
+    val bruma = series(41, "Distrito Bruma", 2023, 3, 8.1f, "16", listOf("Crimen", "Drama"),
+        "En un puerto del norte donde la niebla no se levanta nunca, una inspectora recién llegada hereda un caso que todos quieren olvidar.",
+        listOf("4K", "HDR"))
+    val aurora = series(42, "Hotel Aurora", 2024, 2, 7.5f, "12", listOf("Comedia", "Drama"),
+        "Una familia intenta salvar el hotel de montaña que lleva tres generaciones a punto de cerrar.")
+    val cronistas = series(43, "Cronistas del Norte", 2021, 4, 7.9f, "16", listOf("Historia", "Drama"),
+        "Los cronistas de una corte medieval inventan victorias para un rey que nunca sale de su castillo.")
+    val ciudad = series(44, "Ciudad Cobalto", 2025, 1, 8.4f, "16", listOf("Ciencia ficción", "Suspense"),
+        "En una ciudad que se apaga cada noche a las doce, alguien sigue encendiendo luces.", listOf("4K", "Dolby Vision"))
+    val pasaporte = series(45, "Pasaporte al ayer", 2022, 2, 7.0f, "7", listOf("Aventura", "Familia"),
+        "Dos hermanos encuentran en el desván un pasaporte con sellos de países que ya no existen.")
+    val mendieta = series(46, "Los Mendieta", 2019, 5, 7.3f, "12", listOf("Comedia"),
+        "Tres generaciones de una familia de Valladolid conviven en un piso de setenta metros.")
+    val hoshikaze = series(47, "Brigada Estelar Hoshikaze", 2024, 2, 8.3f, "12", listOf("Animación", "Acción"),
+        "Cinco cadetes pilotan un tren espacial que nadie más sabe conducir.")
+    val academia = series(48, "La academia de los sueños", 2020, 3, 6.8f, "7", listOf("Drama", "Música"),
+        "Una escuela de artes escénicas en Sevilla y sus alumnos, a un curso de cumplir su sueño o de dejarlo.")
+
+    val films = listOf(valdecuervo, comillas, cartografia, mandarina, cometa, tanger, faro, cobalto, albufera, finisterre, jardin,
+        irati, brujula, sinfonia, lisboa, retiro, olivos, marea, altamar1, altamar2, altamar3)
+    val allSeries = listOf(bruma, aurora, cronistas, ciudad, pasaporte, mendieta, hoshikaze, academia)
+
+    private fun person(seed: Int, name: String, role: String?, director: Boolean = false) = Person(id("person:$name"), name, role,
+        Pictures.url(Art.PERSON, seed), director, photoLarge = Pictures.url(Art.PERSON, seed))
+
+    val lucia = person(51, "Lucía Ferrán", "Inspectora Garay")
+    val cast = listOf(lucia, person(52, "Óscar Velasco", "Iñaki Ruiz"), person(53, "Marta Ibarguren", "Nerea"),
+        person(54, "Julián Soto Arce", "El farero"), person(55, "Inés Valdivia", "Comisaria Llorente"),
+        person(56, "Diego Montalvo", "Tomás"), person(57, "Carmen Aróstegui", "Abuela Pilar"),
+        person(58, "Rubén Celaya", "Marcos"), person(59, "Sara Quintana", "Lola"))
+
+    /** The service whose titles the shots show (a card of Seguir viendo, Buscar, a career). */
+    private val service = Services.ALL.first { it.key == "filmin" }
+    private val serviceLogo = Pictures.path(Art.SERVICE, 63, service.name)
+
+    fun inicio(context: Context): InicioData {
+        val outside = Title(id = elsewhereId(TmdbRef(Kind.SERIES, 990_001)), kind = Kind.SERIES, name = "Los años de Ébano",
+            backdrop = Pictures.url(Art.BACKDROP, 61), logo = Pictures.url(Art.LOGO, 61, "Los años de Ébano"),
+            art = Pictures.url(Art.CARD, 61), cardLogo = Pictures.url(Art.LOGO, 61, "Los años de Ébano"), progress = 0.4f,
+            elsewhere = ElsewhereMark(TmdbRef(Kind.SERIES, 990_001), service.key, service.name, serviceLogo))
+        val resume = listOf(bruma.episode(2, 4, "El puente de los cuervos", 0.35f, 31), cobalto.started(0.62f, 53).landscape(),
+            aurora.episode(1, 7, "La suite nupcial"), cronistas.episode(3, 2, "La batalla que no fue", 0.12f, 44),
+            outside, finisterre.started(0.8f, 19).landscape(), mendieta.episode(5, 1, "Mudanza"))
+        val upcoming = listOf(ciudad.copy(coming = Coming(2, 1, LocalDate.of(2027, 2, 12).toEpochDay())),
+            hoshikaze.copy(coming = Coming(2, 9, LocalDate.of(2026, 12, 14).toEpochDay())),
+            mendieta.copy(coming = Coming(6, 1, null)), aurora.copy(coming = Coming(2, 5, LocalDate.of(2026, 12, 10).toEpochDay())))
+        // The day's AI pass (DailyKeeper.ai, with a Gemini key): the picks' reasons, Elegidas para ti and a themed
+        // row, each in its place among the others as Server.inicio puts them, none of Top 10's or Porque viste's
+        val gemini = context.getString(R.string.row_ai_note)
+        val chosen = listOf(cartografia to "Drama de 2021 con un 7,8 en TMDb",
+            jardin to "Si te gustó «La teoría del faro», más fantasía", olivos to "Un 7,7 en TMDb para ver en familia",
+            comillas to "Si te gustó «Hotel Aurora», más drama", irati to "Animación de 2022 para una tarde de aventura",
+            mandarina to "Si te gustó «Los Mendieta», más comedia", academia to "Si te gustó «La última sinfonía de Elena», más música")
+            .map { (title, reason) -> title.copy(reason = reason) }
+        return InicioData(
+            picks = listOf(cometa.copy(reason = "Un 8,2 en TMDb para una noche de ciencia ficción"), bruma,
+                retiro.copy(reason = "Si te gustó «Niebla sobre Valdecuervo», más suspense"), ciudad,
+                sinfonia.copy(reason = "Drama de 2024 con un 8,0 en TMDb")),
+            rows = listOf(
+                Row("continue", context.getString(R.string.row_continue), RowShape.LANDSCAPE, resume),
+                Row("top10", context.getString(R.string.row_top10), RowShape.POSTER,
+                    listOf(cometa, bruma, retiro, ciudad, cobalto, sinfonia, hoshikaze, faro, valdecuervo, cronistas),
+                    note = context.getString(R.string.row_top10_note), ranked = true),
+                Row(AiRows.CHOSEN_KEY, context.getString(R.string.row_chosen), RowShape.POSTER, chosen, note = gemini, spark = true),
+                Row("because", context.getString(R.string.row_because, bruma.name), RowShape.POSTER,
+                    listOf(valdecuervo, tanger, retiro, albufera, ciudad, cronistas, marea)),
+                Row(AiRows.themedKey(0), "Viajes que lo cambian todo", RowShape.POSTER,
+                    listOf(brujula, altamar1, lisboa, pasaporte, altamar3), note = gemini, spark = true),
+                Row("movies", context.getString(R.string.row_new_movies), RowShape.POSTER,
+                    listOf(altamar3, retiro, mandarina, cobalto, faro, sinfonia, valdecuervo, olivos, jardin, comillas)),
+                Row("series", context.getString(R.string.row_new_episodes), RowShape.POSTER,
+                    listOf(ciudad, hoshikaze, aurora, bruma, cronistas, academia, pasaporte)),
+                Row("upcoming", context.getString(R.string.row_upcoming), RowShape.POSTER, upcoming,
+                    note = context.getString(R.string.row_upcoming_note), caption = context.getString(R.string.upcoming_caption)),
+                Row("saga", context.getString(R.string.row_finish_saga), RowShape.POSTER, listOf(altamar3, brujula, irati)),
+            ))
+    }
+
+    fun apps(context: Context): List<AppTile> = listOf("Lumen", "Ondas", "Kiosco", "Arcade", "Radio Faro", "Ajustes del TV")
+        .mapIndexed { index, label ->
+            AppTile("com.shots.app$index", label, Pictures.banner(context, label, 70 + index).asImageBitmap())
+        }
+
+    /** A film's page: its people, the titles like it and its saga; in Mi lista, rated Me encanta (a like and the favourite). */
+    val filmPage = Ficha(altamar2, headerLogo = altamar2.logo, directors = listOf("Elvira Monteagudo"), cast = cast,
+        similar = listOf(brujula, cometa, irati, cobalto, faro, jardin, marea), seasons = emptyList(), next = null,
+        lastPlayed = LocalDate.of(2026, 11, 22), saga = Saga("Crónicas de Altamar", listOf(altamar1, altamar2, altamar3), altamar2.id),
+        marks = TitleMarks(favourite = true, likes = true))
+
+    private val brumaSeasons = listOf(Season(id("bruma:s1"), 1, "Temporada 1", 8, 8), Season(id("bruma:s2"), 2, "Temporada 2", 8, 3),
+        Season(id("bruma:s3"), 3, "Temporada 3", 6, 0))
+
+    private val episodeNames = listOf("El faro apagado", "Cuarenta llaves", "La noche del ferry", "El puente de los cuervos",
+        "Agua salada", "Los archivos del puerto", "Marea muerta", "Lo que trajo la niebla")
+
+    /** A series' page: its seasons, the episode to go on with, its people and the titles like it. */
+    val seriesPage = Ficha(bruma, headerLogo = bruma.logo, directors = listOf("Elvira Monteagudo"), cast = cast,
+        similar = listOf(cronistas, ciudad, valdecuervo, tanger, academia, retiro), seasons = brumaSeasons,
+        next = bruma.episode(2, 4, "El puente de los cuervos", 0.35f, 31), lastPlayed = LocalDate.of(2026, 12, 6))
+
+    /** Each season's episodes, as the page would read them. */
+    val seriesEpisodes: Map<UUID, List<Episode>> = brumaSeasons.associate { season ->
+        season.id to (1..season.episodes).map { n ->
+            val number = season.number ?: 1
+            val played = n <= season.watched
+            val going = number == 2 && n == 4
+            Episode(id("Distrito Bruma:$number:$n"), number, n, episodeNames[(n - 1 + number) % episodeNames.size], 48 + (n * 3) % 9,
+                Pictures.url(Art.STILL, bruma.seed * 100 + number * 10 + n), progress = if (going) 0.35f else null,
+                remainingMinutes = if (going) 31 else null, played = played, resumeSeconds = if (going) 1020 else 0)
+        }
+    }
+
+    val myList = MyList(movies = listOf(cometa, faro, sinfonia, altamar1, retiro, olivos, cartografia),
+        series = listOf(bruma, ciudad, hoshikaze, aurora, cronistas))
+
+    fun search(): SearchResults = SearchResults("faro", movies = listOf(faro, tanger, marea), series = listOf(bruma),
+        people = listOf(cast[3]), ambient = faro.blurred)
+
+    fun outside(): OutsideResults = OutsideResults("faro", listOf(OnServiceTitle(
+        Found(TmdbRef(Kind.MOVIE, 990_002), "El guardián de la luz", 2017, Pictures.path(Art.POSTER, 62, "El guardián de la luz"), 12.5),
+        service)), logos = mapOf(service.providers.first() to serviceLogo))
+
+    /** Lucía Ferrán's page: what of hers Vesper has, what a service has, and the rest of her career. */
+    val personPage = PersonPage(lucia.id, lucia.name, lucia.photoLarge, Part.ACTING, born = 1984, died = null,
+        place = "Bilbao, Vizcaya, España",
+        overview = "Actriz de teatro antes que de cine, saltó a la pantalla con un papel secundario que acabó siendo el protagonista. " +
+            "Ha rodado en cuatro idiomas y dice que su mejor papel sigue siendo el de la inspectora Garay.",
+        credits = listOf(Credit(bruma, "Inspectora Garay"), Credit(valdecuervo, "Elena"), Credit(faro, "Madre de Irene"),
+            Credit(altamar2, "Capitana Oria"), Credit(comillas, "Begoña")))
+
+    val career = PersonCareer(library = personPage.credits, onServices = listOf(OnService(
+        CareerCredit(TmdbRef(Kind.MOVIE, 990_003), "La isla de los relojes", "2016-05-13", Pictures.path(Art.POSTER, 64, "La isla de los relojes"),
+            "Alba", 9.1, "Una isla donde todos los relojes se paran a la misma hora."), service)),
+        elsewhere = listOf(CareerCredit(TmdbRef(Kind.MOVIE, 990_004), "Verano en Zarautz", "2012-07-20",
+            Pictures.path(Art.POSTER, 65, "Verano en Zarautz"), "Ane", 4.2, "Una cuadrilla, un verano, una ola que nadie coge.")),
+        logos = mapOf(service.providers.first() to serviceLogo), today = "2026-12-08")
+
+    fun shelf(): ShelfData = ShelfData(films.mapIndexed { index, title ->
+        ShelfTitle(title, order = title.name.lowercase(), letter = title.name.first().uppercaseChar(), played = index % 4 == 1,
+            is4k = "4K" in title.badges, genres = title.genres, added = title.dateAdded ?: 0L)
+    }, ambient = cometa.blurred, done = true)
+}
