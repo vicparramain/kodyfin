@@ -477,31 +477,33 @@ internal fun AnimatedVisibilityScope.InfoPanel(controls: Controls, playback: Pla
                 BasicText(plot, style = PlayerStyles.infoPlot, maxLines = 7, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 22.dp, top = 18.dp))
             }
-            PanelHead(stringResource(R.string.player_playback), top = 28)
-            InfoRow(Icons.check, stringResource(R.string.player_direct), now.video, accent = true,
-                modifier = Modifier.focusRequester(first).focusProperties { up = FocusRequester.Cancel })
-            val audioValue = audio?.let { choice ->
-                val name = TrackRules.audioName(choice.info, locale, words).name
-                if (playback.passthrough) "$name · ${stringResource(R.string.player_passthrough)}" else name
+            // How it plays, as a group of its own under its heading (PanelGroup), as Audio y subtítulos' groups
+            PanelGroup(stringResource(R.string.player_playback)) {
+                InfoRow(Icons.check, stringResource(R.string.player_direct), now.video, accent = true,
+                    modifier = Modifier.focusRequester(first).focusProperties { up = FocusRequester.Cancel })
+                val audioValue = audio?.let { choice ->
+                    val name = TrackRules.audioName(choice.info, locale, words).name
+                    if (playback.passthrough) "$name · ${stringResource(R.string.player_passthrough)}" else name
+                }
+                InfoRow(Icons.audio, stringResource(R.string.player_audio), audioValue, onClick = onTracks)
+                val subtitle = texts.firstOrNull { it.selected }.takeIf { subtitlesOn }?.let { choice ->
+                    TrackRules.subtitleName(choice.info, texts.map { it.info }, locale, words).name
+                } ?: stringResource(R.string.player_subtitles_off)
+                InfoRow(Icons.subs, stringResource(R.string.player_subtitles), subtitle, onClick = onTracks)
+                // Versión (ReproductorInfo): the copy playing and what else there is, «4K HDR · hay otra en HD»
+                val copies = playback.copies
+                val playing = copies.firstOrNull { it.id == title.id }
+                if (copies.size > 1 && playing != null) {
+                    val others = copies.filter { it.id != playing.id }
+                    val more = if (others.size == 1) stringResource(R.string.player_version_other, Copies.plain(others[0]))
+                    else stringResource(R.string.player_version_others, others.size)
+                    InfoRow(Icons.layers, stringResource(R.string.player_version), "${Copies.label(playing)} · $more",
+                        modifier = Modifier.focusRequester(versionRow), onClick = { versions = true })
+                }
+                EndsRow(controls, Modifier.focusProperties { down = FocusRequester.Cancel })
             }
-            InfoRow(Icons.audio, stringResource(R.string.player_audio), audioValue, onClick = onTracks)
-            val subtitle = texts.firstOrNull { it.selected }.takeIf { subtitlesOn }?.let { choice ->
-                TrackRules.subtitleName(choice.info, texts.map { it.info }, locale, words).name
-            } ?: stringResource(R.string.player_subtitles_off)
-            InfoRow(Icons.subs, stringResource(R.string.player_subtitles), subtitle, onClick = onTracks)
-            // Versión (ReproductorInfo): the copy playing and what else there is, «4K HDR · hay otra en HD»
-            val copies = playback.copies
-            val playing = copies.firstOrNull { it.id == title.id }
-            if (copies.size > 1 && playing != null) {
-                val others = copies.filter { it.id != playing.id }
-                val more = if (others.size == 1) stringResource(R.string.player_version_other, Copies.plain(others[0]))
-                else stringResource(R.string.player_version_others, others.size)
-                InfoRow(Icons.layers, stringResource(R.string.player_version), "${Copies.label(playing)} · $more",
-                    modifier = Modifier.focusRequester(versionRow), onClick = { versions = true })
-            }
-            EndsRow(controls, Modifier.focusProperties { down = FocusRequester.Cancel })
             if (now.directors.isNotEmpty()) {
-                PanelHead(stringResource(R.string.part_directing), top = 22)
+                PanelHead(stringResource(R.string.part_directing), top = 30)
                 BasicText(now.directors.joinToString(", "), style = PlayerStyles.director, modifier = Modifier.padding(start = 22.dp))
             }
         }
@@ -530,11 +532,13 @@ private fun VersionChoices(playback: Playback, onPick: (java.util.UUID) -> Unit)
             modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
         BasicText(stringResource(R.string.player_version_note), style = PlayerStyles.panelNote,
             modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp))
-        copies.forEachIndexed { index, copy ->
-            PanelRow(names[index], null, copy.id == now.title.id, onClick = { onPick(copy.id) },
-                modifier = (if (index == at) Modifier.focusRequester(first) else Modifier)
-                    .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier)
-                    .then(if (index == copies.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
+        PanelGroup(null) {
+            copies.forEachIndexed { index, copy ->
+                PanelRow(names[index], null, copy.id == now.title.id, onClick = { onPick(copy.id) },
+                    modifier = (if (index == at) Modifier.focusRequester(first) else Modifier)
+                        .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier)
+                        .then(if (index == copies.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
+            }
         }
     }
     LaunchedEffect(Unit) {

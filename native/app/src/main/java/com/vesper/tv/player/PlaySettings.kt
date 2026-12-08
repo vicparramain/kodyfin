@@ -22,6 +22,51 @@ enum class RecapMode { RECENT, ASK, ALONE, QUIET }
 /** Siguiente episodio: the card's countdown in seconds of playback; 0 is none, and nothing starts by itself. */
 enum class NextCountdown(val seconds: Int) { FIVE(5), TEN(10), FIFTEEN(15), NONE(0) }
 
+/** Aspecto de los subtítulos' Tamaño: the lines' size on a 1080p screen (Normal is Kodyfin's 44 px). */
+enum class SubtitleSize(val px: Int) { SMALL(36), NORMAL(44), LARGE(52), HUGE(60) }
+
+/** Aspecto de los subtítulos' Color. */
+enum class SubtitleColor { WHITE, YELLOW }
+
+/**
+ * Aspecto de los subtítulos' Estilo: Kodyfin's thin outline over a light shadow (Contorno y sombra), a darker shadow
+ * alone (Sombra), a translucent band behind the text (Fondo), or a thick outline (Contorno grueso).
+ */
+enum class SubtitleEdge { OUTLINE, SHADOW, BAND, THICK }
+
+/** Aspecto de los subtítulos' Posición: the lines' foot over the picture's, Media3's 8 % of its height, or twice that. */
+enum class SubtitlePlace(val bottom: Float) { NORMAL(.08f), HIGHER(.16f) }
+
+/**
+ * How the subtitles look (Ajustes › Reproducción › Aspecto de los subtítulos): by default as Kodyfin's, white Inter at
+ * 44 px for 1080p with a thin outline and a light shadow, where Media3 puts them. The player's text lines and the
+ * translation's take all of it; pictures (PGS, VobSub) only the height; libass's lines, which carry their own fonts,
+ * colours and places (an anime's signs), only the size. Pure: the tests run it.
+ */
+data class SubtitleLook(
+    val size: SubtitleSize = SubtitleSize.NORMAL,
+    val color: SubtitleColor = SubtitleColor.WHITE,
+    val edge: SubtitleEdge = SubtitleEdge.OUTLINE,
+    val place: SubtitlePlace = SubtitlePlace.NORMAL,
+) {
+    /** The lines' size in pixels on a screen [height] pixels tall. */
+    fun px(height: Int): Float = size.px * height / 1080f
+
+    /** libass's font scale: the file's own sizes, grown or shrunk as Normal's 44 px would be. */
+    val assScale: Float get() = size.px / SubtitleSize.NORMAL.px.toFloat()
+
+    /**
+     * A picture's top ([line], a fraction of the picture's height; [height], its own) where Más alta puts it: raised as
+     * far as the text's foot rises, for a picture whose foot is in the lower half (dialogue: a sign at the top stays),
+     * never above the picture's top.
+     */
+    fun raised(line: Float, height: Float): Float {
+        val by = place.bottom - SubtitlePlace.NORMAL.bottom
+        if (by <= 0f || line + height <= .5f) return line
+        return (line - by).coerceAtLeast(0f)
+    }
+}
+
 /**
  * Ajustes › Reproducción (docs/redesign: AjustesDetalle), kept on the device with Kodyfin's defaults: the
  * file's audio, the rule's subtitles, choices remembered per series, the translation where Spanish is
@@ -66,6 +111,12 @@ class PlaySettings(context: Context) {
     var filmEnd: Boolean
         get() = prefs.getBoolean(FILM_END, true)
         set(value) = prefs.edit().putBoolean(FILM_END, value).apply()
+    /** Aspecto de los subtítulos: Kodyfin's look until chosen. The player reads it as each title starts. */
+    var subtitleLook: SubtitleLook
+        get() = SubtitleLook(read(SUB_SIZE, SubtitleSize.NORMAL), read(SUB_COLOR, SubtitleColor.WHITE), read(SUB_EDGE, SubtitleEdge.OUTLINE),
+            read(SUB_PLACE, SubtitlePlace.NORMAL))
+        set(value) = prefs.edit().putString(SUB_SIZE, value.size.name).putString(SUB_COLOR, value.color.name)
+            .putString(SUB_EDGE, value.edge.name).putString(SUB_PLACE, value.place.name).apply()
 
     private inline fun <reified E : Enum<E>> read(key: String, default: E): E =
         prefs.getString(key, null)?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
@@ -84,6 +135,10 @@ class PlaySettings(context: Context) {
         const val STILL_THERE = "still_there"
         const val FILM_END = "film_end"
         const val FILLER = "filler_skip"
+        const val SUB_SIZE = "subtitle_size"
+        const val SUB_COLOR = "subtitle_color"
+        const val SUB_EDGE = "subtitle_edge"
+        const val SUB_PLACE = "subtitle_place"
     }
 }
 

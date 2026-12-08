@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -140,6 +141,11 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     /** Reproducción's choice dialog, while it is open: it takes the keys. */
     var asking by remember { mutableStateOf<Asking?>(null) }
     val panelFirst = remember { FocusRequester() }
+    /** Aspecto de los subtítulos, opened from Reproducción's row over the whole page. */
+    var subtitleLook by remember { mutableStateOf(false) }
+    // Each closing reads the look again for its row, and the focus goes back to that row
+    var lookVersion by remember { mutableIntStateOf(0) }
+    val lookRow = remember { FocusRequester() }
     var railOpen by remember { mutableStateOf(false) }
     /** A row of Inicio or an app of Aplicaciones being moved: the panel takes every key until OK or Back. */
     var panelMoving by remember { mutableStateOf(false) }
@@ -155,6 +161,11 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     // Mis servicios' apps and logos read as Ajustes opens, so the section shows them at once
     val context = LocalContext.current
     LaunchedEffect(Unit) { prefetchServices(context) }
+    LaunchedEffect(subtitleLook) {
+        if (subtitleLook || lookVersion == 0) return@LaunchedEffect
+        awaitFrame()
+        runCatching { lookRow.requestFocus() }
+    }
     var wasCovered by remember { mutableStateOf(false) }
     LaunchedEffect(covered) {
         if (covered) {
@@ -172,7 +183,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || railOpen || asking != null || panelMoving) {
+            if (event.type != KeyEventType.KeyDown || railOpen || subtitleLook || asking != null || panelMoving) {
                 return@onPreviewKeyEvent false
             }
             when (event.key) {
@@ -206,6 +217,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 SettingsRow(stringResource(section.label), section.icon, on = section == shown, trailing = null,
                     // Up and Down stay in the column, which the sections' rows lie beside
                     modifier = Modifier.focusRequester(rows.getValue(section)).focusProperties {
+                        canFocus = !subtitleLook
                         if (section == Section.entries.first()) up = FocusRequester.Cancel
                         if (section == Section.entries.last()) down = FocusRequester.Cancel
                     },
@@ -234,7 +246,8 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         if (note != null) BasicText(note, style = styles.bio, modifier = Modifier.offset(640.dp, 152.dp).width(1000.dp))
 
         if (shown == Section.PLAYBACK) {
-            PlaybackPanel(panelFirst, rows.getValue(Section.PLAYBACK), onFocusIn = { inPanel = it }, onAsk = { asking = it })
+            PlaybackPanel(panelFirst, rows.getValue(Section.PLAYBACK), onFocusIn = { inPanel = it }, onAsk = { asking = it },
+                lookRow = lookRow, lookVersion = lookVersion, onLook = { subtitleLook = true })
         }
         if (shown == Section.HOME) {
             HomePanel(panelFirst, rows.getValue(Section.HOME), onFocusIn = { inPanel = it }, onMoving = { panelMoving = it },
@@ -247,6 +260,10 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         }
         if (shown == Section.ANDROID) AndroidPanel(panelFirst, rows.getValue(Section.ANDROID)) { inPanel = it }
         if (shown == Section.LOOK) AspectPanel(onLook, panelFirst, rows.getValue(Section.LOOK)) { inPanel = it }
+        if (subtitleLook) SubtitleLookPage(onClose = {
+            subtitleLook = false
+            lookVersion++
+        })
 
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
         Rail(Place.SETTINGS, railOpen,
