@@ -4,6 +4,8 @@
     <!-- Jellyfin (GET requests only: jellyfin/Guard.kt refuses anything else) and the apps' banners -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Cast's keeper at every boot (apps/CastKeeper.kt); its adb connection to 127.0.0.1 needs INTERNET alone -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -70,6 +72,16 @@
             android:name=".dev.DevProvider"
             android:authorities="com.vesper.tv.dev"
             android:exported="true" />
+
+        <!-- Cast's credentials after every boot while Vesper is the home without Google TV (apps/CastKeeper.kt).
+             BOOT_COMPLETED is the system's alone to send; the receiver acts on nothing else. -->
+        <receiver
+            android:name=".apps.CastBoot"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- The screensaver (docs/redesign: Salvapantallas). Android shows it only once the TV's settings
              pick it (Settings.Secure screensaver_components), which waits for the household's OK. -->

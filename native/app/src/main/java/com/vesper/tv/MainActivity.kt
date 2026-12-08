@@ -145,6 +145,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                 launch { DailyKeeper.run(applicationContext) }
                 // En directo's channels and guide, by the same rules
                 launch { LiveKeeper.run(applicationContext) }
+                // Cast's credentials while Vesper is the home without Google TV: the boot's run, then a look every few minutes
+                launch { com.vesper.tv.apps.CastKeeper.watch(applicationContext) }
             }
         }
         // The background work waits while something plays
