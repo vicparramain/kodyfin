@@ -63,7 +63,13 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
             val server = server() ?: throw IOException("no server configured")
             server.report(report)
             if (report.kind == ReportKind.STOPPED && !report.failed) afterPlay(server, report.itemId)
-        }, clock = SystemClock::elapsedRealtime)
+        }, clock = SystemClock::elapsedRealtime, heard = { playLog.heard(it) })
+    }
+
+    /** Tu resumen's play log: each play of a Jellyfin title the reports told, kept on the device (resumen/PlayLog.kt). */
+    val playLog: com.vesper.tv.resumen.PlayLog by lazy {
+        com.vesper.tv.resumen.PlayLog(this, CoroutineScope(SupervisorJob() + Dispatchers.IO), SystemClock::elapsedRealtime,
+            System::currentTimeMillis)
     }
 
     /** Counts what a play's end changed besides the play itself (another copy marked watched): the pages read again. */
