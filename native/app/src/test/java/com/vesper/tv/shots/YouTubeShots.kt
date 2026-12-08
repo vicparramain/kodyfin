@@ -2,16 +2,25 @@ package com.vesper.tv.shots
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import com.vesper.tv.music.Artist
@@ -37,7 +46,7 @@ import com.vesper.tv.ui.MusicCache
 import com.vesper.tv.ui.MusicView
 import com.vesper.tv.ui.MusicaScreen
 import com.vesper.tv.ui.look.Look
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.android.awaitFrame
 
 /** A trailer's screen over a painted frame: as it loads (its backdrop, logo and line), then its controls 1.5 s on. */
 @Composable
@@ -45,13 +54,20 @@ internal fun TrailerShot() {
     val context = LocalContext.current
     val title = Fakes.altamar2
     val ask = remember { TrailerAsk(title.name, title.logo, title.backdrop, titleId = title.id) }
+    // The cover while it loads, the controls once OK says it plays (a wait in the shot's clock would pass as it settles)
     var loaded by remember { mutableStateOf(false) }
+    val keys = remember { FocusRequester() }
     LaunchedEffect(Unit) {
-        delay(1500)
-        loaded = true
+        awaitFrame()
+        runCatching { keys.requestFocus() }
     }
     val frame = remember { Pictures.paint(context, Pictures.url(Art.BACKDROP, 77), 1920, 1080).asImageBitmap() }
-    Box(Modifier.fillMaxSize().background(Look.Player.night)) {
+    Box(Modifier.fillMaxSize().background(Look.Player.night).focusRequester(keys).focusable().onPreviewKeyEvent { event ->
+        if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionCenter) {
+            loaded = true
+            true
+        } else false
+    }) {
         Image(frame, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         if (!loaded) TrailerCover(ask, null, Modifier.fillMaxSize())
         else TrailerControls(ask, TrailerRef.YouTube("altamarDos1", "es", "Tráiler oficial", From.TMDB), paused = false,
@@ -115,5 +131,7 @@ internal object MusicFakes {
 @Composable
 internal fun MusicShot(view: MusicView? = null) {
     remember { MusicFakes.preset() }
+    // The next screens' shots play nothing (Inicio's mark): the queue goes with this one
+    DisposableEffect(Unit) { onDispose { MusicHub.preset(emptyList(), -1) } }
     MusicaScreen(nowPlaying = false, onPlace = { false }, onBack = {}, opening = view)
 }

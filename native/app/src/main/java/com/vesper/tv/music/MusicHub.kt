@@ -205,7 +205,7 @@ object MusicHub {
     internal fun preset(songs: List<Song>, at: Int) {
         queue = songs
         index = at
-        playing = true
+        playing = songs.isNotEmpty()
     }
 
     /** Everything stops and the queue goes (Sonando ahora's Detener). */

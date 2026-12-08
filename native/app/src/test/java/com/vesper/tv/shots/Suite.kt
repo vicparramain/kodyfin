@@ -173,7 +173,7 @@ class Suite : ShotTest() {
 
     /** A trailer as it loads (its backdrop, logo, line and the loading mark, which comes after 400 ms), then its controls. */
     @Test
-    fun trailer() = play(Screens.named("trailer"), "wait:800ms shot:cargando wait:1500ms shot:controles")
+    fun trailer() = play(Screens.named("trailer"), "shot:cargando ok shot:controles")
 
     /**
      * Música: Para ti as it opens (the tabs focused), down its rows (the hero tells the card), along a row, Back to the

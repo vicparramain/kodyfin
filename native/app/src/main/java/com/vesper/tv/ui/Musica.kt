@@ -202,6 +202,12 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
     fun pop() {
         if (stack.size <= 1) onBack() else stack = stack.dropLast(1)
     }
+    /** The rail from a page over the tabs: Música goes back to its tabs, another place opens. */
+    fun railPick(place: Place): Boolean {
+        if (place != Place.MUSIC) return onPlace(place)
+        stack = listOf(MusicView.Tabs)
+        return true
+    }
     val top = stack.last()
     key(top) {
         when (top) {
@@ -214,9 +220,9 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
                 },
                 onPlaying = { push(MusicView.Playing) }, onPlace = onPlace, onBack = onBack)
             is MusicView.Page -> CollectionView(top.collection, onPlaying = { push(MusicView.Playing) },
-                onArtist = { push(MusicView.ArtistOpen(it)) }, onBack = ::pop)
+                onArtist = { push(MusicView.ArtistOpen(it)) }, onPlace = ::railPick, onBack = ::pop)
             is MusicView.ArtistOpen -> ArtistView(top.artist, onOpen = { item -> openItem(context, item, ::push) },
-                onPlaying = { push(MusicView.Playing) }, onBack = ::pop)
+                onPlaying = { push(MusicView.Playing) }, onPlace = ::railPick, onBack = ::pop)
             MusicView.Playing -> SonandoScreen(onBack = ::pop)
             MusicView.SignIn -> MusicSignIn { done ->
                 if (done) {
@@ -781,13 +787,17 @@ private fun MusicKey(width: Int, modifier: Modifier = Modifier, text: String? = 
  * right (more as the list nears its end). OK on a song plays the list from it and opens Sonando ahora.
  */
 @Composable
-private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArtist: (Artist) -> Unit, onBack: () -> Unit) {
+private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArtist: (Artist) -> Unit, onPlace: (Place) -> Boolean,
+                           onBack: () -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
     val styles = LocalStyles.current
     val scope = rememberCoroutineScope()
     val covered = LocalCovered.current
     val play = remember { FocusRequester() }
+    // The rail, opened by Left on Reproducir (the page's left edge)
+    var railOpen by remember { mutableStateOf(false) }
+    var atEdge by remember { mutableStateOf(true) }
     val list = rememberLazyListState()
     var songs by remember { mutableStateOf<List<Song>>(emptyList()) }
     var more by remember { mutableStateOf<String?>(null) }
@@ -832,13 +842,22 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type == KeyEventType.KeyDown && event.key == Key.Back) {
-                onBack()
-                true
-            } else false
+            if (event.type != KeyEventType.KeyDown || railOpen) return@onPreviewKeyEvent false
+            when {
+                event.key == Key.Back -> {
+                    onBack()
+                    true
+                }
+                event.key == Key.DirectionLeft && atEdge -> {
+                    railOpen = true
+                    true
+                }
+                else -> false
+            }
         }) {
-        Ambient(shown?.cover ?: collection.cover, Modifier.fillMaxWidth().height(MUSIC_AMBIENT.dp))
-        // A flat veil of the page's ground over the light (a gradient over the whole screen costs the Streamer's GPU)
+        // The cover's light to the screen's foot, under a flat veil of the page's ground (a gradient over the whole screen
+        // costs the Streamer's GPU; a light cut short drew a line across the page)
+        Ambient(shown?.cover ?: collection.cover, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(look.ground.copy(alpha = .78f)))
         Column(Modifier.offset(GUTTER.dp, 110.dp).width(440.dp)) {
             MusicCover(shown?.cover ?: collection.cover, 544, Modifier.size(400.dp).clip(RoundedCornerShape(20.dp)))
@@ -852,14 +871,16 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
                 style = styles.meta, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(26.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                PillButton(stringResource(R.string.play), Icons.play, onClick = { start(0) }, modifier = Modifier.focusRequester(play))
-                PillButton(stringResource(R.string.music_shuffle), MusicIcons.shuffle, onClick = { start(0, shuffle = true) }, round = true)
+                PillButton(stringResource(R.string.play), Icons.play, onClick = { start(0) },
+                    modifier = Modifier.focusRequester(play).onFocusChanged { if (it.isFocused) atEdge = true })
+                PillButton(stringResource(R.string.music_shuffle), MusicIcons.shuffle, onClick = { start(0, shuffle = true) }, round = true,
+                    modifier = Modifier.onFocusChanged { if (it.isFocused) atEdge = false })
                 val author = shown?.by
                 val authorId = author?.id?.takeIf { it.startsWith("UC") }
                 if (author != null && authorId != null) {
                     PillButton(stringResource(R.string.music_artist), Icons.user, onClick = {
                         onArtist(Artist(authorId, author.name, "", null))
-                    }, round = true)
+                    }, round = true, modifier = Modifier.onFocusChanged { if (it.isFocused) atEdge = false })
                 }
             }
         }
@@ -869,7 +890,10 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
             else -> Unit
         }
         LoadingMark(page is MusicLoad.Loading, Modifier.offset(660.dp, 100.dp).size(1100.dp, 600.dp))
-        LazyColumn(state = list, modifier = Modifier.offset(660.dp, 100.dp).width(1100.dp).height(940.dp),
+        // Down at the last song stays there (it went to the buttons, below at the left)
+        LazyColumn(state = list, modifier = Modifier.offset(660.dp, 100.dp).width(1100.dp).height(940.dp)
+            .onFocusChanged { if (it.hasFocus) atEdge = false }
+            .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } },
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             itemsIndexed(songs, key = { index, song -> "${song.id}#$index" }) { index, song ->
                 SongLine(song, if (collection.kind == com.vesper.tv.music.CollectionKind.ALBUM ||
@@ -878,6 +902,17 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
                         collection.kind != com.vesper.tv.music.CollectionKind.SINGLE, onClick = { start(index) })
             }
         }
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        Rail(Place.MUSIC, railOpen,
+            onPick = { picked ->
+                railOpen = false
+                if (onPlace(picked)) return@Rail
+                runCatching { play.requestFocus() }
+            },
+            onLeave = {
+                railOpen = false
+                runCatching { play.requestFocus() }
+            })
     }
 }
 
@@ -885,7 +920,8 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
 
 /** An artist: their banner as the page's light, their name, Aleatorio and Mix, then their rows. */
 @Composable
-private fun ArtistView(artist: Artist, onOpen: (MusicItem) -> Unit, onPlaying: () -> Unit, onBack: () -> Unit) {
+private fun ArtistView(artist: Artist, onOpen: (MusicItem) -> Unit, onPlaying: () -> Unit, onPlace: (Place) -> Boolean,
+                       onBack: () -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
     val styles = LocalStyles.current
@@ -894,6 +930,9 @@ private fun ArtistView(artist: Artist, onOpen: (MusicItem) -> Unit, onPlaying: (
     val first = remember { FocusRequester() }
     val rows = remember { HashMap<Int, RowFocus>() }
     var focusedRow by remember { mutableIntStateOf(-1) }
+    // The rail, opened by Left on Aleatorio or a row's first card
+    var railOpen by remember { mutableStateOf(false) }
+    var atEdge by remember { mutableStateOf(true) }
     val page by produceState<MusicLoad<ArtistPage>>(
         synchronized(MusicCache) { MusicCache.artists[artist.id] }?.let { MusicLoad.Ready(it) } ?: MusicLoad.Loading, artist.id) {
         if (value is MusicLoad.Ready) return@produceState
@@ -925,7 +964,12 @@ private fun ArtistView(artist: Artist, onOpen: (MusicItem) -> Unit, onPlaying: (
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || event.key != Key.Back) return@onPreviewKeyEvent false
+            if (event.type != KeyEventType.KeyDown || railOpen) return@onPreviewKeyEvent false
+            if (event.key == Key.DirectionLeft && atEdge) {
+                railOpen = true
+                return@onPreviewKeyEvent true
+            }
+            if (event.key != Key.Back) return@onPreviewKeyEvent false
             if (focusedRow >= 0) {
                 focusedRow = -1
                 runCatching { first.requestFocus() }
@@ -951,9 +995,13 @@ private fun ArtistView(artist: Artist, onOpen: (MusicItem) -> Unit, onPlaying: (
             Spacer(Modifier.height(28.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 PillButton(stringResource(R.string.music_shuffle), MusicIcons.shuffle, onClick = { start(shown?.shuffle) },
-                    modifier = Modifier.focusRequester(first).onFocusChanged { if (it.hasFocus) focusedRow = -1 })
+                    modifier = Modifier.focusRequester(first).onFocusChanged {
+                        if (it.hasFocus) focusedRow = -1
+                        if (it.isFocused) atEdge = true
+                    })
                 if (shown?.radio != null) {
-                    PillButton(stringResource(R.string.music_radio), MusicIcons.radio, onClick = { start(shown.radio) })
+                    PillButton(stringResource(R.string.music_radio), MusicIcons.radio, onClick = { start(shown.radio) },
+                        modifier = Modifier.onFocusChanged { if (it.isFocused) atEdge = false })
                 }
             }
         }
@@ -961,7 +1009,10 @@ private fun ArtistView(artist: Artist, onOpen: (MusicItem) -> Unit, onPlaying: (
             shown?.shelves.orEmpty().forEachIndexed { index, shelf ->
                 Faded(shown = focusedRow <= index) {
                     MusicRowView(shelf, pivot, rows.getOrPut(index) { RowFocus() },
-                        onFocused = { _, _ -> focusedRow = index }, onClick = { _, item -> onOpen(item) })
+                        onFocused = { card, _ ->
+                            focusedRow = index
+                            atEdge = card == 0
+                        }, onClick = { _, item -> onOpen(item) })
                 }
             }
         }
@@ -970,5 +1021,15 @@ private fun ArtistView(artist: Artist, onOpen: (MusicItem) -> Unit, onPlaying: (
         }
         LoadingMark(page is MusicLoad.Loading, Modifier.offset(GUTTER.dp, (MUSIC_TOP + 120).dp).size(ROW_SPAN.dp, MUSIC_ROW_H.dp))
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        Rail(Place.MUSIC, railOpen,
+            onPick = { picked ->
+                railOpen = false
+                if (onPlace(picked)) return@Rail
+                if (focusedRow < 0 || rows[focusedRow]?.restore() != true) runCatching { first.requestFocus() }
+            },
+            onLeave = {
+                railOpen = false
+                if (focusedRow < 0 || rows[focusedRow]?.restore() != true) runCatching { first.requestFocus() }
+            })
     }
 }

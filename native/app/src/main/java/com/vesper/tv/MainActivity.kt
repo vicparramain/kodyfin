@@ -337,7 +337,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                             // A card's menu over whatever it was opened on, the player and a person's page over it too
                             Board { CardMenuHost(menus) }
                             // A reminder's notice (Avísame cuando empiece) over all of it, in a window of its own
-                            ReminderHost(onVideo = playing != null || gaming != null, watching = { playback?.channel?.key },
+                            ReminderHost(onVideo = playing != null || gaming != null || trailer != null, watching = { playback?.channel?.key },
                                 onWatch = { answer(ReminderTargets.of(it)) })
                         }
                         }
@@ -433,14 +433,17 @@ class MainActivity : ComponentActivity(), BenchHost {
     private fun play(id: UUID, start: Int) {
         // Its watched mark is Jellyfin's again once it plays, not one a card's menu set before
         Marked.forgetPlayed(id)
-        // Music gives way to a video (its audio focus would stop it; this stops it before the video's first frame)
+        // Music gives way to a video (its audio focus would stop it; this stops it before the video's first frame), and
+        // a trailer (a reminder's Ver ahora over it)
         MusicHub.pause()
+        trailer = null
         playing = PlayerArgs.play(id, start)
     }
 
     /** A channel of En directo put on (one of a broadcaster's app opens in it before this: ui/LiveParts.kt's openApp). */
     private fun watchLive(channel: Channel) {
         MusicHub.pause()
+        trailer = null
         playing = PlayerArgs.live(channel.key)
     }
 
