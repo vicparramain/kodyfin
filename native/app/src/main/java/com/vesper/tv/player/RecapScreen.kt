@@ -30,7 +30,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -39,10 +38,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.request.ImageRequest
-import coil3.size.Scale
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
 import com.vesper.tv.ai.CatchUpView
@@ -50,7 +45,6 @@ import com.vesper.tv.ai.Last
 import com.vesper.tv.ai.NoText
 import com.vesper.tv.ai.Recap
 import com.vesper.tv.ai.RecapState
-import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
@@ -115,7 +109,7 @@ internal fun RecapScreen(
                 BasicText(eyebrow.uppercase(locale), style = PlayerStyles.recapEyebrow, maxLines = 1)
             }
             Spacer(Modifier.height(22.dp))
-            TitleLogo(title, 420, 78)
+            PlayerLogo(title.logo, title.name, 420, 78, nameWidth = RECAP_WIDTH)
             Spacer(Modifier.height(20.dp))
             BasicText(line.orEmpty(), style = PlayerStyles.recapLine, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.height(28.dp))
@@ -168,25 +162,6 @@ internal fun RecapScreen(
 
 private const val FADE_IN_MS = 220
 private const val FADE_OUT_MS = 160
-
-/** A title's logo at the board's size, else its name; never tinted (the screen is dark in every mode). */
-@Composable
-private fun TitleLogo(title: Title, width: Int, height: Int) {
-    val logo = title.logo
-    if (logo == null) {
-        Box(Modifier.height(height.dp), contentAlignment = Alignment.CenterStart) {
-            BasicText(title.name, style = PlayerStyles.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width(RECAP_WIDTH.dp))
-        }
-        return
-    }
-    val context = LocalPlatformContext.current
-    val request = remember(logo) {
-        ImageRequest.Builder(context).data(logo).size(Server.LOGO_W, Server.LOGO_H).scale(Scale.FIT).build()
-    }
-    AsyncImage(model = request, contentDescription = title.name, contentScale = ContentScale.Fit,
-        alignment = Alignment.CenterStart, modifier = Modifier.width(width.dp).height(height.dp))
-}
 
 /** Why a recap has no text, in words. [minutes]: ¿Qué me he perdido?'s window. */
 @Composable

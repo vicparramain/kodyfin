@@ -92,7 +92,6 @@ import androidx.media3.common.C
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
-import coil3.size.Scale
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
@@ -483,6 +482,11 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     }
     // A new episode in the same player starts clean
     LaunchedEffect(playback.nowPlaying) { controls.newEpisode() }
+    // Its logo is read as it starts, so the controls show it, or the name for a dark one, at once (PlayerLogo)
+    val context = LocalContext.current
+    LaunchedEffect(playback.nowPlaying) {
+        playback.nowPlaying?.title?.logo?.let { readLogoTone(context, it) }
+    }
     // ¿Qué me he perdido? reads the dialogue: with a Gemini key and a text track, read ahead 45 s into it
     // (Kodyfin's PREFETCH), so the question is asked at once; the server's first reading of a file is slow
     val app = VesperApp.of(LocalContext.current)
@@ -931,24 +935,10 @@ internal fun episodeLine(now: NowPlaying): String? {
     return listOfNotNull(numbers, title.episodeName).joinToString(" · ").ifEmpty { null }
 }
 
-/** The title's logo kept whole from the left within [width]x[height]; its name where it has none. */
+/** The title's logo kept whole from the left within [width]x[height]; its name where it has none, or a dark one. */
 @Composable
-internal fun PlayingLogo(now: NowPlaying, width: Int, height: Int, modifier: Modifier) {
-    val logo = now.title.logo
-    if (logo == null) {
-        Box(modifier.height(height.dp), contentAlignment = Alignment.CenterStart) {
-            BasicText(now.title.name, style = PlayerStyles.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width(1100.dp))
-        }
-        return
-    }
-    val context = LocalPlatformContext.current
-    val request = remember(logo) {
-        ImageRequest.Builder(context).data(logo).size(Server.LOGO_W, Server.LOGO_H).scale(Scale.FIT).build()
-    }
-    AsyncImage(model = request, contentDescription = now.title.name, contentScale = ContentScale.Fit,
-        alignment = Alignment.CenterStart, modifier = modifier.width(width.dp).height(height.dp))
-}
+internal fun PlayingLogo(now: NowPlaying, width: Int, height: Int, modifier: Modifier) =
+    PlayerLogo(now.title.logo, now.title.name, width, height, modifier)
 
 /**
  * The seek bar (docs/redesign: .seek): the track, the parts the chapters name (.seg) under what has played
