@@ -32,6 +32,7 @@ import com.vesper.tv.player.Playback
 import com.vesper.tv.jellyfin.Person
 import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.ui.AjustesScreen
 import com.vesper.tv.ui.BuscarScreen
 import com.vesper.tv.ui.FichaScreen
 import com.vesper.tv.ui.PersonaScreen
@@ -42,7 +43,12 @@ import com.vesper.tv.ui.GlassScreen
 import com.vesper.tv.ui.InicioScreen
 import com.vesper.tv.ui.VesperTheme
 import com.vesper.tv.ui.look.Board
+import com.vesper.tv.ui.look.Accent
 import com.vesper.tv.ui.look.LocalCovered
+import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.Looks
+import com.vesper.tv.ui.look.Mode
 import com.vesper.tv.ui.look.coverable
 import kotlinx.coroutines.android.awaitFrame
 import org.json.JSONObject
@@ -94,6 +100,7 @@ class MainActivity : ComponentActivity(), BenchHost {
     private var playing by mutableStateOf<PlayerArgs?>(null)
     /** One more after each playback: Inicio and the pages load again (progress, Seguir viendo). */
     private var refresh by mutableIntStateOf(0)
+    private var look by mutableStateOf(Look(Mode.OSCURO, Accent.MENTA))
     private val handler = Handler(Looper.getMainLooper())
     private var playback: Playback? = null
     private var rows = 5
@@ -104,8 +111,11 @@ class MainActivity : ComponentActivity(), BenchHost {
         super.onCreate(savedInstanceState)
         recorder = FrameRecorder(window)
         take(intent)
+        look = Looks.load(this)
         setContent {
             VesperTheme {
+                // The household's mode and accent: Ajustes changes them, and every screen follows at once
+                CompositionLocalProvider(LocalLook provides look) {
                 key(opening) {
                 when (val shown = route) {
                     Route.Inicio -> {
@@ -141,6 +151,13 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                             onHome = { pages = emptyList() },
                                                             onBack = { pages = pages.dropLast(1) })
                                                         is Layer.Grid -> RejillaScreen(page.shelf, refresh, onOpen = ::open,
+                                                            onPlace = ::goTo,
+                                                            onBack = { pages = pages.dropLast(1) })
+                                                        Layer.Settings -> AjustesScreen(
+                                                            onLook = { chosen ->
+                                                                look = chosen
+                                                                Looks.save(this@MainActivity, chosen)
+                                                            },
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
                                                         Layer.Search -> BuscarScreen(onOpen = ::open,
@@ -183,6 +200,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                         onPlayback = { playback = it },
                         onBack = { route = Route.Inicio },
                         onReady = { Out.ready(it) })
+                }
                 }
                 }
             }
@@ -229,8 +247,8 @@ class MainActivity : ComponentActivity(), BenchHost {
             pages = emptyList()
             return true
         }
-        if (place == Place.SEARCH) {
-            pages = listOf(Layer.Search)
+        if (place == Place.SEARCH || place == Place.SETTINGS) {
+            pages = listOf(if (place == Place.SEARCH) Layer.Search else Layer.Settings)
             return true
         }
         val shelf = place.shelf() ?: return false
@@ -241,6 +259,7 @@ class MainActivity : ComponentActivity(), BenchHost {
     /** What opens over Inicio: Buscar, one of the rail's grids, a title's page, or someone's. */
     private sealed interface Layer {
         data object Search : Layer
+        data object Settings : Layer
         data class Grid(val shelf: Shelf) : Layer
         data class Page(val title: Title) : Layer
         data class People(val person: Person, val from: Title?) : Layer

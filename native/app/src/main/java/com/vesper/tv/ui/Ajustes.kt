@@ -1,0 +1,462 @@
+package com.vesper.tv.ui
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.vesper.tv.BuildConfig
+import com.vesper.tv.Out
+import com.vesper.tv.R
+import com.vesper.tv.ui.look.Accent
+import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LocalCovered
+import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.Mode
+import com.vesper.tv.ui.look.focusLift
+import com.vesper.tv.ui.look.glass
+import kotlinx.coroutines.android.awaitFrame
+
+private enum class Section(val icon: ImageVector, val label: Int) {
+    LOOK(Icons.palette, R.string.section_look),
+    ANDROID(Icons.gear, R.string.section_android),
+    ABOUT(Icons.info, R.string.section_about),
+}
+
+private fun Mode.label() = when (this) {
+    Mode.OSCURO -> R.string.mode_oscuro
+    Mode.NEGRO -> R.string.mode_negro
+    Mode.CLARO -> R.string.mode_claro
+}
+
+private fun Accent.label() = when (this) {
+    Accent.MENTA -> R.string.accent_menta
+    Accent.AZUL -> R.string.accent_azul
+    Accent.LAVANDA -> R.string.accent_lavanda
+    Accent.AMBAR -> R.string.accent_ambar
+    Accent.CORAL -> R.string.accent_coral
+    Accent.ROSA -> R.string.accent_rosa
+    Accent.LIMA -> R.string.accent_lima
+    Accent.NEUTRO -> R.string.accent_neutro
+}
+
+/** An accent as it shows in a mode: the dark modes' colour, or Claro's darker one. */
+private fun Accent.color(mode: Mode) = Color(if (mode == Mode.CLARO) light else dark)
+
+/**
+ * Ajustes (docs/redesign: Ajustes): its sections down the left, the focused one told on the right. Built so
+ * far: Pantalla y aspecto (the board Acentos: the mode and the accent, which every screen follows at once
+ * and the device keeps), Android's own settings, and what Vesper is. The others come with what they set.
+ */
+@Composable
+fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val covered = LocalCovered.current
+    var shown by remember { mutableStateOf(Section.LOOK) }
+    var aspect by remember { mutableStateOf(false) }
+    var railOpen by remember { mutableStateOf(false) }
+    val rows = remember { Section.entries.associateWith { FocusRequester() } }
+    fun focusBack() {
+        runCatching { rows.getValue(shown).requestFocus() }
+    }
+    // At first, and back from Pantalla y aspecto: the section's row, a frame on, once the rows can take the focus
+    LaunchedEffect(aspect) {
+        if (aspect) return@LaunchedEffect
+        awaitFrame()
+        focusBack()
+    }
+    var wasCovered by remember { mutableStateOf(false) }
+    LaunchedEffect(covered) {
+        if (covered) {
+            wasCovered = true
+            return@LaunchedEffect
+        }
+        if (!wasCovered) return@LaunchedEffect
+        wasCovered = false
+        awaitFrame()
+        focusBack()
+    }
+
+    Box(Modifier
+        .fillMaxSize()
+        .drawWithContent { if (!covered) drawContent() }
+        .background(look.ground)
+        .onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown || railOpen || aspect) return@onPreviewKeyEvent false
+            when (event.key) {
+                Key.Back -> {
+                    onBack()
+                    true
+                }
+                Key.DirectionLeft -> {
+                    if (!focusManager.moveFocus(FocusDirection.Left)) railOpen = true
+                    true
+                }
+                // Only the sections take the focus here
+                Key.DirectionRight -> true
+                else -> false
+            }
+        }
+        .focusable()
+    ) {
+        BasicText(stringResource(R.string.place_settings), style = styles.title, modifier = Modifier.offset(GUTTER.dp, 76.dp))
+        Column(Modifier.offset(GUTTER.dp, 170.dp).width(400.dp).focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (section in Section.entries) {
+                SettingsRow(stringResource(section.label), section.icon, on = section == shown,
+                    trailing = if (section == Section.ANDROID) Icons.chevron else null,
+                    // Under Pantalla y aspecto the rows are out of reach: Up from a mode card found them
+                    modifier = Modifier.focusRequester(rows.getValue(section)).focusProperties { canFocus = !aspect },
+                    onFocused = { shown = section }) {
+                    when (section) {
+                        Section.LOOK -> aspect = true
+                        Section.ANDROID -> runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                            .onFailure { Out.i("ajustes: no settings activity (${it.javaClass.simpleName})") }
+                        Section.ABOUT -> Unit
+                    }
+                }
+            }
+        }
+        val heading = styles.title.copy(fontSize = styles.title.fontSize * 40f / 60f, lineHeight = styles.title.lineHeight * 48f / 66f)
+        BasicText(stringResource(shown.label), style = heading, modifier = Modifier.offset(640.dp, 96.dp))
+        val note = when (shown) {
+            Section.LOOK -> stringResource(R.string.section_look_note, stringResource(look.mode.label()),
+                stringResource(look.accentName.label()))
+            Section.ANDROID -> stringResource(R.string.section_android_note)
+            Section.ABOUT -> stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME)
+        }
+        BasicText(note, style = styles.bio, modifier = Modifier.offset(640.dp, 152.dp).width(1000.dp))
+
+        if (aspect) AspectPage(onLook, onClose = { aspect = false })
+
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        Rail(Place.SETTINGS, railOpen,
+            onPick = { picked ->
+                railOpen = false
+                if (picked != Place.SETTINGS && onPlace(picked)) return@Rail
+                focusBack()
+            },
+            onLeave = {
+                railOpen = false
+                focusBack()
+            })
+    }
+}
+
+/** A row of a settings list (docs/redesign: .srow): its icon and name; the section on show marked. */
+@Composable
+private fun SettingsRow(label: String, icon: ImageVector, on: Boolean, trailing: ImageVector?, modifier: Modifier,
+                        onFocused: () -> Unit, onClick: () -> Unit) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    Row(modifier
+        .fillMaxWidth()
+        .height(64.dp)
+        .onFocusChanged {
+            focused = it.isFocused
+            if (it.isFocused) onFocused()
+        }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .graphicsLayer {
+            val p = lift.value
+            scaleX = 1f + .03f * p
+            scaleY = 1f + .03f * p
+        }
+        .drawBehind {
+            val radius = CornerRadius(20.dp.toPx())
+            if (on && lift.value < .99f) drawRoundRect(look.on, cornerRadius = radius)
+            if (lift.value > .01f) drawRoundRect(look.fill.copy(alpha = lift.value), cornerRadius = radius)
+        }
+        .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        val color = lerp(look.text, look.ink, lift.value)
+        Image(rememberVectorPainter(icon), contentDescription = null, colorFilter = ColorFilter.tint(color),
+            modifier = Modifier.size(24.dp).graphicsLayer { alpha = .85f })
+        Spacer(Modifier.width(18.dp))
+        BasicText(label, style = styles.pill.copy(color = color, fontSize = styles.pill.fontSize * 23f / 20f), maxLines = 1,
+            modifier = Modifier.weight(1f))
+        trailing?.let {
+            Image(rememberVectorPainter(it), contentDescription = null, colorFilter = ColorFilter.tint(color),
+                modifier = Modifier.size(20.dp).graphicsLayer { alpha = .6f })
+        }
+    }
+}
+
+/**
+ * Pantalla y aspecto (docs/redesign: Acentos): the three modes, each drawn small in its own colours, and the
+ * eight accents; OK chooses, and the whole of Vesper turns at once. What the focused accent marks shows
+ * under them. Back goes back to the sections.
+ */
+@Composable
+private fun AspectPage(onLook: (Look) -> Unit, onClose: () -> Unit) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    val chosenMode = remember(look) { FocusRequester() }
+    var previewed by remember { mutableStateOf<Accent?>(null) }
+    var opened by remember { mutableStateOf(false) }
+    val alpha by animateFloatAsState(if (opened) 1f else 0f, tween(240, easing = FastOutSlowInEasing), label = "aspect")
+    LaunchedEffect(Unit) {
+        opened = true
+        awaitFrame()
+        runCatching { chosenMode.requestFocus() }
+    }
+    Box(Modifier
+        .fillMaxSize()
+        .graphicsLayer {
+            this.alpha = alpha
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
+        .background(look.ground)
+        .onPreviewKeyEvent { event ->
+            when {
+                event.key == Key.Back && event.type == KeyEventType.KeyDown -> {
+                    onClose()
+                    true
+                }
+                else -> false
+            }
+        }
+        .focusGroup()
+    ) {
+        BasicText(stringResource(R.string.section_look), style = styles.title, modifier = Modifier.offset(GUTTER.dp, 76.dp))
+
+        BasicText(stringResource(R.string.mode_label).uppercase(), style = styles.eyebrow, modifier = Modifier.offset(188.dp, 178.dp))
+        Row(Modifier.offset(GUTTER.dp, 210.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            for (mode in Mode.entries) {
+                ModeCard(mode, look.accentName, chosen = mode == look.mode,
+                    modifier = if (mode == look.mode) Modifier.focusRequester(chosenMode) else Modifier) {
+                    onLook(Look(mode, look.accentName))
+                }
+            }
+        }
+
+        BasicText(stringResource(R.string.accent_label).uppercase(), style = styles.eyebrow, modifier = Modifier.offset(188.dp, 470.dp))
+        Row(Modifier.offset(GUTTER.dp, 504.dp).onFocusChanged { if (!it.hasFocus) previewed = null },
+            horizontalArrangement = Arrangement.spacedBy(30.dp)) {
+            for (accent in Accent.entries) {
+                Swatch(accent, look.mode, chosen = accent == look.accentName, onFocused = { previewed = accent }) {
+                    onLook(Look(look.mode, accent))
+                }
+            }
+        }
+
+        AccentPreview(previewed ?: look.accentName, Modifier.offset(GUTTER.dp, 672.dp))
+    }
+}
+
+/** A mode, drawn small in its own colours (docs/redesign: Acentos), its name under it, ticked when chosen. */
+@Composable
+private fun ModeCard(mode: Mode, accent: Accent, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    Column(modifier
+        .width(300.dp)
+        .onFocusChanged { focused = it.isFocused }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .graphicsLayer {
+            val p = lift.value
+            scaleX = 1f + .05f * p
+            scaleY = 1f + .05f * p
+            translationY = -6.dp.toPx() * p
+        }
+        .drawBehind {
+            glass(look, 26.dp.toPx())
+            if (lift.value > .01f) drawRoundRect(look.text.copy(alpha = lift.value), cornerRadius = CornerRadius(26.dp.toPx()),
+                style = Stroke(3.dp.toPx()))
+        }
+        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 18.dp)) {
+        Spacer(Modifier
+            .fillMaxWidth()
+            .height(160.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .drawBehind { miniScreen(mode, accent) })
+        Row(Modifier.padding(start = 4.dp, top = 14.dp).height(22.dp), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(stringResource(mode.label()), style = styles.pill.copy(fontSize = styles.pill.fontSize * 22f / 20f,
+                fontWeight = styles.rowTitle.fontWeight), maxLines = 1)
+            if (chosen) {
+                Spacer(Modifier.width(10.dp))
+                Image(rememberVectorPainter(Icons.check), contentDescription = null, colorFilter = ColorFilter.tint(look.accent),
+                    modifier = Modifier.size(20.dp))
+            }
+        }
+    }
+}
+
+/** A screen of [mode] in small: a poster, a title and its line, a button and a bar in the accent. */
+private fun DrawScope.miniScreen(mode: Mode, accent: Accent) {
+    val px = { v: Int -> v.dp.toPx() }
+    drawRect(Color(mode.ground))
+    if (mode == Mode.NEGRO) drawRoundRect(Color(mode.line), cornerRadius = CornerRadius(px(16)), style = Stroke(px(1)))
+    val tone = accent.color(mode)
+    drawRoundRect(Brush.verticalGradient(listOf(tone.copy(alpha = .85f), Color(mode.surface)), startY = px(14), endY = px(92)),
+        topLeft = Offset(px(14).toFloat(), px(14).toFloat()), size = Size(px(52).toFloat(), px(78).toFloat()),
+        cornerRadius = CornerRadius(px(7).toFloat()))
+    drawRoundRect(Color(mode.text), topLeft = Offset(px(78).toFloat(), px(18).toFloat()), size = Size(px(120).toFloat(), px(12).toFloat()),
+        cornerRadius = CornerRadius(px(6).toFloat()))
+    drawRoundRect(Color(mode.meta), topLeft = Offset(px(78).toFloat(), px(40).toFloat()), size = Size(px(160).toFloat(), px(8).toFloat()),
+        cornerRadius = CornerRadius(px(4).toFloat()))
+    drawRoundRect(Color(if (mode == Mode.CLARO) mode.panel else mode.surface), topLeft = Offset(px(14).toFloat(), px(110).toFloat()),
+        size = Size(px(130).toFloat(), px(30).toFloat()), cornerRadius = CornerRadius(px(15).toFloat()))
+    if (mode == Mode.CLARO) drawRoundRect(Color(mode.hair), topLeft = Offset(px(14).toFloat(), px(110).toFloat()),
+        size = Size(px(130).toFloat(), px(30).toFloat()), cornerRadius = CornerRadius(px(15).toFloat()), style = Stroke(px(1).toFloat()))
+    drawRoundRect(tone, topLeft = Offset(px(14).toFloat(), px(148).toFloat()), size = Size(px(170).toFloat(), px(4).toFloat()),
+        cornerRadius = CornerRadius(px(2).toFloat()))
+}
+
+/** An accent's swatch (docs/redesign: Acentos): its colour round, its name under it, ringed and ticked when chosen. */
+@Composable
+private fun Swatch(accent: Accent, mode: Mode, chosen: Boolean, onFocused: () -> Unit, onClick: () -> Unit) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    val tone = accent.color(mode)
+    Column(Modifier
+        .width(96.dp)
+        .onFocusChanged {
+            focused = it.isFocused
+            if (it.isFocused) onFocused()
+        }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier
+            .size(76.dp)
+            .graphicsLayer {
+                val p = lift.value
+                scaleX = 1f + .14f * p
+                scaleY = 1f + .14f * p
+                translationY = -6.dp.toPx() * p
+            }
+            .drawBehind {
+                if (chosen) drawCircle(tone.copy(alpha = .25f), radius = size.minDimension / 2 + 4.dp.toPx())
+                drawCircle(tone)
+            }, contentAlignment = Alignment.Center) {
+            if (chosen) {
+                Image(rememberVectorPainter(Icons.check), contentDescription = null,
+                    // A mode's ink is what reads on its accent: near black on the dark modes' light ones, white on Claro's
+                    colorFilter = ColorFilter.tint(Color(mode.ink)),
+                    modifier = Modifier.size(30.dp))
+            }
+        }
+        Spacer(Modifier.height(if (focused) 16.dp else 12.dp))
+        val weight = when {
+            focused -> 680
+            chosen -> 600
+            else -> 520
+        }
+        BasicText(stringResource(accent.label()), style = styles.pill.copy(
+            fontSize = styles.pill.fontSize * 19f / 20f,
+            fontWeight = androidx.compose.ui.text.font.FontWeight(weight),
+            color = if (focused || chosen) look.text else look.body, textAlign = TextAlign.Center), maxLines = 1)
+    }
+}
+
+/** What an accent marks (docs/redesign: Acentos): a switch on, what is new and the progress, in its colour. */
+@Composable
+private fun AccentPreview(accent: Accent, modifier: Modifier) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    val tone = accent.color(look.mode)
+    Box(modifier
+        .size(1100.dp, 330.dp)
+        .drawBehind { glass(look, 30.dp.toPx()) }
+        .padding(horizontal = 30.dp, vertical = 26.dp)) {
+        BasicText(stringResource(R.string.accent_preview, stringResource(accent.label())).uppercase(), style = styles.eyebrow,
+            maxLines = 1)
+        val label = styles.pill.copy(fontSize = styles.pill.fontSize * 21f / 20f, fontWeight = styles.meta.fontWeight)
+        Column(Modifier.offset(y = 64.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.size(52.dp, 30.dp).drawBehind {
+                    drawRoundRect(tone, cornerRadius = CornerRadius(15.dp.toPx()))
+                    drawCircle(Color(Mode.OSCURO.text), radius = 11.dp.toPx(), center = Offset(size.width - 15.dp.toPx(), size.height / 2))
+                })
+                Spacer(Modifier.width(16.dp))
+                BasicText(stringResource(R.string.accent_switch), style = label, maxLines = 1)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.height(28.dp).clip(RoundedCornerShape(8.dp)).background(tone).padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center) {
+                    BasicText(stringResource(R.string.chip_new_episode).uppercase(),
+                        style = styles.chip.copy(color = look.ink), maxLines = 1)
+                }
+                Spacer(Modifier.width(16.dp))
+                BasicText(stringResource(R.string.accent_new), style = label, maxLines = 1)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.size(180.dp, 6.dp).clip(CircleShape).drawBehind {
+                    drawRect(look.line)
+                    drawRect(tone, size = Size(size.width * .48f, size.height))
+                })
+                Spacer(Modifier.width(16.dp))
+                BasicText(stringResource(R.string.accent_progress), style = label, maxLines = 1)
+            }
+        }
+    }
+}

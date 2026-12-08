@@ -1,5 +1,6 @@
 package com.vesper.tv.ui.look
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -80,6 +81,23 @@ class Look(val mode: Mode, val accentName: Accent) {
 }
 
 val LocalLook = staticCompositionLocalOf { Look(Mode.OSCURO, Accent.MENTA) }
+
+/** The household's look, kept on the device (Ajustes › Pantalla y aspecto): Oscuro with Menta until chosen. */
+object Looks {
+    private const val FILE = "look"
+
+    fun load(context: Context): Look {
+        val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val mode = prefs.getString("mode", null)?.let { name -> Mode.entries.firstOrNull { it.name == name } } ?: Mode.OSCURO
+        val accent = prefs.getString("accent", null)?.let { name -> Accent.entries.firstOrNull { it.name == name } } ?: Accent.MENTA
+        return Look(mode, accent)
+    }
+
+    fun save(context: Context, look: Look) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+            .putString("mode", look.mode.name).putString("accent", look.accentName.name).apply()
+    }
+}
 
 /**
  * A screen drawn in the boards' pixels: docs/redesign draws every screen at 1920x1080, and inside a

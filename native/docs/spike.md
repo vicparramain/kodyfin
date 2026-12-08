@@ -279,6 +279,15 @@ still to be checked against the boards.
   - **Suggestions.** Under the keys: the titles and the person found, each to take whole.
   - **OK** on a title opens its page; on someone, their page.
   - **Not built yet:** the titles of the user's services, Buscar con IA and the phone's typing.
+- **Ajustes** (`ui/Ajustes.kt`, the boards Ajustes and Acentos). It opens from the rail.
+  - **The sections** run down the left, and the focused one is told on the right. Three so far:
+    Pantalla y aspecto, Ajustes de Android (OK opens the system's settings) and Acerca de.
+  - **Pantalla y aspecto.** The three modes are each drawn small in their own colours, with the eight
+    accents under them. OK applies one at once to every screen, and the device keeps it
+    (SharedPreferences `look`). The panel under them shows what the focused accent marks: a switch, a
+    new episode, progress.
+  - **Not built yet:** the other sections of the board (Jellyfin, Reproducción, Mis servicios...), each
+    with what it sets.
 
 ## Limits worth knowing
 
