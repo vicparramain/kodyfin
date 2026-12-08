@@ -29,11 +29,11 @@ data class OutsideCard(val ref: TmdbRef, val name: String, val year: Int?, val p
 /**
  * The day's titles of the household's services for Inicio's rows: Top 10's, Porque viste's for each of the
  * day's sources (by the source's Jellyfin id) and Termina la saga's, with the services and rentals they
- * were made for.
+ * were made for; and [themes], what the rows' sources left, the themed rows' candidates (AiRows).
  */
 data class OutsideRows(val day: Long, val services: Set<String>, val rentals: Boolean,
                        val top10: List<OutsideCard>, val because: Map<UUID, List<OutsideCard>>,
-                       val saga: List<OutsideCard> = emptyList())
+                       val saga: List<OutsideCard> = emptyList(), val themes: List<OutsideCard> = emptyList())
 
 /** A title as TMDb last answered for it on [day]: where it is in Spain and its details. */
 data class OutsideLook(val day: Long, val offers: List<Pair<String, Int>>, val details: TitleDetails)
@@ -65,6 +65,8 @@ object Outside {
     /** Titles asked for one row at most, so one row never spends the day's; fewer for Top 10, often in cinemas. */
     const val TRIES = 12
     const val TOP_TRIES = 6
+    /** The themed rows' candidates of the household's services, from what the rows' sources left (Kodyfin's THEMES). */
+    const val THEMES = 12
     /** A suggestion of something the library lacks should be a good one: this rating by this many votes, a ranking aside. */
     const val MIN_RATING = 6f
     const val MIN_VOTES = 50
@@ -154,6 +156,7 @@ object Outside {
         .put("top10", JSONArray(rows.top10.map(::writeCard)))
         .put("because", JSONObject().apply { rows.because.forEach { (source, cards) -> put(source.toString(), JSONArray(cards.map(::writeCard))) } })
         .put("saga", JSONArray(rows.saga.map(::writeCard)))
+        .put("themes", JSONArray(rows.themes.map(::writeCard)))
         .toString()
 
     fun readRows(text: String): OutsideRows? = try {
@@ -164,7 +167,7 @@ object Outside {
                 cards(data.optJSONArray("top10")),
                 because?.keys()?.asSequence()?.mapNotNull { key ->
                     runCatching { UUID.fromString(key) }.getOrNull()?.let { it to cards(because.optJSONArray(key)) }
-                }?.toMap().orEmpty(), cards(data.optJSONArray("saga")))
+                }?.toMap().orEmpty(), cards(data.optJSONArray("saga")), cards(data.optJSONArray("themes")))
         }
     } catch (_: JSONException) {
         null
@@ -204,13 +207,13 @@ object Outside {
         emptyMap()
     }
 
-    private fun writeCard(card: OutsideCard): JSONObject = ref(JSONObject(), card.ref)
+    internal fun writeCard(card: OutsideCard): JSONObject = ref(JSONObject(), card.ref)
         .put("name", card.name).put("year", card.year ?: 0).put("poster", card.poster).put("backdrop", card.backdrop.orEmpty())
         .put("overview", card.overview).put("genres", JSONArray(card.genres)).put("minutes", card.minutes ?: 0)
         .put("seasons", card.seasons ?: 0).put("rating", (card.rating ?: 0f).toDouble()).put("service", card.service)
         .put("rental", card.rental)
 
-    private fun cards(list: JSONArray?): List<OutsideCard> = (0 until (list?.length() ?: 0)).mapNotNull { position ->
+    internal fun cards(list: JSONArray?): List<OutsideCard> = (0 until (list?.length() ?: 0)).mapNotNull { position ->
         val item = list!!.optJSONObject(position) ?: return@mapNotNull null
         val ref = refOf(item) ?: return@mapNotNull null
         val poster = item.optString("poster").takeIf { it.startsWith("/") } ?: return@mapNotNull null

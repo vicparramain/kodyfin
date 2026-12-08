@@ -182,6 +182,15 @@ class Recaps(private val app: VesperApp) {
         }
     }
 
+    /**
+     * The daily AI rows' request (DailyKeeper, [DailyAi]) in its turn among these: [block] asks with the
+     * household's key, [timeoutMs] a request; null without a key.
+     */
+    suspend fun <T> daily(timeoutMs: Long, block: suspend (Gemini) -> T): T? {
+        val key = key() ?: return null
+        return inTurn { block(gemini(key, timeoutMs)) }
+    }
+
     /** One question to Gemini at a time, [TURN_GAP_MS] after the last: the free tier counts a minute's. */
     private suspend fun <T> inTurn(block: suspend () -> T): T = turn.withLock {
         val wait = lastAsk + TURN_GAP_MS - SystemClock.elapsedRealtime()
