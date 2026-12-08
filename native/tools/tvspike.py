@@ -635,8 +635,10 @@ def cmd_fluidity(spike, args):
     results = {"off": args.off or ""}
     if args.action == "remote":
         spike.call("mark", "start", write=True)
-        spike.say("Ahora tú: recorre Inicio con el mando 20 s (abajo, derecha deprisa, arriba). Grabo los fotogramas.")
-        time.sleep(20)
+        window = args.seconds or 20
+        spike.say("Ahora tú: recorre Inicio con el mando (abajo, derecha deprisa, arriba). Grabo los fotogramas {} s;"
+                  " solo cuentan los que se dibujan, así que puedes empezar cuando quieras.".format(window))
+        time.sleep(window)
         since = spike.mark()
         spike.call("mark", "stop", write=True)
         result = spike.wait_result(since, "bench", 20) if ctx.writes else None
@@ -644,7 +646,11 @@ def cmd_fluidity(spike, args):
         results["remote"] = result
     else:
         spike.say("Inicio, recorridos automáticos (fotogramas de la app y gfxinfo de Android):")
-        plans = [plan for plan in FLUIDITY_PLANS if not args.plan or args.plan in plan]
+        # A whole plan (walk:rows:600:tap, rests long enough for the hero to change) runs as given
+        if args.plan and args.plan.startswith("walk:"):
+            plans = [args.plan]
+        else:
+            plans = [plan for plan in FLUIDITY_PLANS if not args.plan or args.plan in plan]
         for index, plan in enumerate(plans):
             result, gfx = bench(spike, plan, plan, trace=args.trace and index == 0)
             spike.say(bench_line(plan.replace("walk:", ""), result, gfx))
@@ -1001,7 +1007,7 @@ def cmd_home(spike, args):
     if action == "restore":
         return tvnight.run_restore(spike.ctx, STEP_HOME)
     if action == "keys":
-        return home_keys(spike)
+        return home_keys(spike, args.seconds or 40)
     if action == "apply":
         return home_apply(spike, args)
     if action == "cast":
@@ -1032,7 +1038,7 @@ def accessibility_undo(before, enabled):
              "settings put secure accessibility_enabled " + shlex.quote(enabled)}]
 
 
-def home_keys(spike):
+def home_keys(spike, seconds=40):
     ctx = spike.ctx
     ctx.dry_note()
     before = spike.shell("settings get secure enabled_accessibility_services").out.strip() or "null"
@@ -1053,8 +1059,8 @@ def home_keys(spike):
         done(spike, ident, first.ok and second.ok)
     since = spike.mark()
     spike.say("Ahora tú, con el mando: el botón de YouTube, Inicio; el de Netflix, Inicio; el ☆; y mantén subir volumen"
-              " 5 s (cuenta los pasos: sin el servicio, la barra sube sin pararse). 40 s.")
-    time.sleep(40)
+              " 5 s (cuenta los pasos: sin el servicio, la barra sube sin pararse). {} s.".format(seconds))
+    time.sleep(seconds)
     for line in spike.log_since(since).splitlines():
         if "keys:" in line:
             spike.say("  " + line.split("keys:", 1)[1].strip())
@@ -1200,7 +1206,8 @@ def build_parser():
     fluidity.add_argument("action", nargs="?", default="walk", choices=("walk", "remote"))
     fluidity.add_argument("--trace", action="store_true", help="a perfetto trace of the first walk")
     fluidity.add_argument("--off", help="parts of Inicio left out, comma-separated: glow, border, scrims, hero, pictures")
-    fluidity.add_argument("--plan", help="only the walks whose plan contains this (rows:120, hold, column)")
+    fluidity.add_argument("--seconds", type=int, help="remote: how long to record (frames count only while something moves)")
+    fluidity.add_argument("--plan", help="only the walks whose plan contains this (rows:120, hold, column), or a whole plan (walk:rows:600:tap)")
     sub.add_parser("glass", parents=[common])
     player = sub.add_parser("player", parents=[common])
     player.add_argument("action", choices=("hdr", "ass", "dts", "film24", "all"))
@@ -1215,6 +1222,7 @@ def build_parser():
     home = sub.add_parser("home", parents=[common])
     home.add_argument("action", nargs="?", default="check", choices=("check", "plan", "keys", "apply", "cast", "restore"))
     home.add_argument("--replace-google-tv", action="store_true", help="apply: yes, really replace Google TV's home")
+    home.add_argument("--seconds", type=int, help="keys: how long to listen for the remote's buttons")
     sub.add_parser("restore", parents=[common])
     return parser
 

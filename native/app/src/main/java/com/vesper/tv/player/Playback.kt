@@ -90,7 +90,9 @@ data class PlayerArgs(
             subs = intent.getStringExtra("subs") ?: "auto",
             muted = intent.getBooleanExtra("muted", false),
             channel = intent.getStringExtra("channel"),
-            ass = intent.getStringExtra("ass") ?: "gl",
+            // libass on a canvas: its lines show in the TV's screencaps (8 December 2026), where the GL overlay's
+            // never did; "gl" stays for a comparison
+            ass = intent.getStringExtra("ass") ?: "canvas",
         )
 
         /** OK on one of Inicio's cards: the file as it is, the display switched first, no auto-stop. */
@@ -435,20 +437,33 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         }
     }
 
-    /** The first ASS/SSA track, chosen over whatever the file marks as default. */
+    /**
+     * The full ASS/SSA track, chosen over whatever the file marks as default. Media3 hands an embedded
+     * one over already parsed (application/x-media3-cues, its codecs text/x-ssa), and an anime's default
+     * track is often the forced one, only the signs on screen ("Castellano [Forzado]"): picked, it
+     * showed nothing for a minute of dialogue (the TV, 8 December 2026). Kodyfin's rule: a forced track
+     * is never the subtitles.
+     */
     private fun selectAss(tracks: Tracks) {
         val player = exo ?: return
-        val group = tracks.groups.firstOrNull { group ->
-            group.type == C.TRACK_TYPE_TEXT && (0 until group.length).any { group.getTrackFormat(it).sampleMimeType == MimeTypes.TEXT_SSA }
-        } ?: return
-        val index = (0 until group.length).first { group.getTrackFormat(it).sampleMimeType == MimeTypes.TEXT_SSA }
+        val candidates = tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }.flatMap { group ->
+            (0 until group.length).map { group to it }
+        }.filter { (group, index) -> isSsa(group.getTrackFormat(index)) }
+        val (group, index) = candidates.firstOrNull { (group, index) -> !isForced(group.getTrackFormat(index)) }
+            ?: candidates.firstOrNull() ?: return
         textSelected = true
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
             .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
             .build()
-        mark("ass track selected", group.getTrackFormat(index).language ?: "")
+        val format = group.getTrackFormat(index)
+        mark("ass track selected", "${format.language ?: ""} ${format.label ?: ""}".trim())
     }
+
+    private fun isSsa(format: Format) = format.sampleMimeType == MimeTypes.TEXT_SSA || format.codecs == MimeTypes.TEXT_SSA
+
+    private fun isForced(format: Format) =
+        format.selectionFlags and C.SELECTION_FLAG_FORCED != 0 || FORCED_WORDS.containsMatchIn(format.label ?: "")
 
     private fun setSurfaceRate(rate: Float) {
         val surface: Surface = (view.videoSurfaceView as? SurfaceView)?.holder?.surface ?: return
@@ -576,6 +591,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     companion object {
         const val USER_AGENT = "Vesper/0.0.1 (spike)"
+        /** A track of only the signs on screen, named so (Kodyfin's kodyfin.tracks reads the same words). */
+        private val FORCED_WORDS = Regex("forzad|forced|signs|carteles|letreros", RegexOption.IGNORE_CASE)
         private val PCM = setOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_24BIT, C.ENCODING_PCM_32BIT,
             C.ENCODING_PCM_8BIT)
     }
