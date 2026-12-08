@@ -243,7 +243,8 @@ internal fun ArtShow(count: Int, onReady: () -> Unit, load: (Int) -> ShownPainti
                 }
             }
         }
-        VideoWords(caption = null, eyebrow = null)
+        val now = minute()
+        GuardedClock(Alignment.BottomEnd, Modifier.padding(end = 120.dp, bottom = 64.dp)) { SmallClock(now) }
     }
 }
 

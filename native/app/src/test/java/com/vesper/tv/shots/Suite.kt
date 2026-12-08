@@ -57,7 +57,7 @@ class Suite : ShotTest() {
 
     /** Ajustes › Salvapantallas: its section, entered (Cielo Vesper focused), down to Cómo and to Ver ahora. */
     @Test
-    fun ajustesSalvapantallas() = play(Screens.named("ajustes"), "down*5 shot:seccion right shot:escenas down*10 shot:como " +
+    fun ajustesSalvapantallas() = play(Screens.named("ajustes-salvapantallas"), "down*5 shot:seccion right shot:escenas down*10 shot:como " +
         "down*5 shot:ver-ahora")
 
     /** Cielo Vesper at dusk, at night, at midday and at dawn, each a few seconds on (clouds drift, stars twinkle). */
@@ -75,31 +75,31 @@ class Suite : ShotTest() {
 
     /** The other scenes, each once its pictures are made (the photos' and the paintings' after their first fade). */
     @Test
-    fun dreamBiblioteca() = play(Screens.named("salvapantallas-biblioteca"), "wait:3s shot:escena")
+    fun salvapantallasBiblioteca() = play(Screens.named("salvapantallas-biblioteca"), "wait:3s shot:escena")
 
     @Test
-    fun dreamChimenea() = play(Screens.named("salvapantallas-chimenea"), "wait:2s shot:escena")
+    fun salvapantallasChimenea() = play(Screens.named("salvapantallas-chimenea"), "wait:2s shot:escena")
 
     @Test
-    fun dreamAereas() = play(Screens.named("salvapantallas-aereas"), "wait:2s shot:escena")
+    fun salvapantallasAereas() = play(Screens.named("salvapantallas-aereas"), "wait:2s shot:escena")
 
     @Test
-    fun dreamNaturaleza() = play(Screens.named("salvapantallas-naturaleza"), "wait:2s shot:escena")
+    fun salvapantallasNaturaleza() = play(Screens.named("salvapantallas-naturaleza"), "wait:2s shot:escena")
 
     @Test
-    fun dreamFotos() = play(Screens.named("salvapantallas-fotos"), "wait:4s shot:escena wait:13s shot:siguiente")
+    fun salvapantallasFotos() = play(Screens.named("salvapantallas-fotos"), "wait:4s shot:escena wait:13s shot:siguiente")
 
     @Test
-    fun dreamMosaico() = play(Screens.named("salvapantallas-mosaico"), "wait:3s shot:escena wait:9s shot:cambios")
+    fun salvapantallasMosaico() = play(Screens.named("salvapantallas-mosaico"), "wait:3s shot:escena wait:9s shot:cambios")
 
     @Test
-    fun dreamCuadros() = play(Screens.named("salvapantallas-cuadros"), "wait:3s shot:escena")
+    fun salvapantallasCuadros() = play(Screens.named("salvapantallas-cuadros"), "wait:3s shot:escena")
 
     @Test
-    fun dreamAgenda() = play(Screens.named("salvapantallas-agenda"), "wait:2s shot:escena")
+    fun salvapantallasAgenda() = play(Screens.named("salvapantallas-agenda"), "wait:2s shot:escena")
 
     @Test
-    fun dreamSonando() = play(Screens.named("salvapantallas-sonando"), "wait:2s shot:escena")
+    fun salvapantallasSonando() = play(Screens.named("salvapantallas-sonando"), "wait:2s shot:escena")
 
     /**
      * Reproducción's rows down to Aspecto de los subtítulos, and its page: Kodyfin's look, then each row's other choices

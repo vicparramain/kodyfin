@@ -130,10 +130,11 @@ fun DreamPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boole
     }
     val roomOptions = DreamSettings.CAPS.map { it to stringResource(R.string.dream_room_value, it / 1024) }
 
+    // Under the section's note (two lines), to the screen's foot less 40 px; scrolling under the focus beyond it
     Column(Modifier
-        .offset(640.dp, 160.dp)
+        .offset(640.dp, 226.dp)
         .width(1160.dp)
-        .height(880.dp)
+        .height(814.dp)
         .graphicsLayer { alpha = appear.value }
         .onFocusChanged { onFocusIn(it.hasFocus) }
         .focusGroup()

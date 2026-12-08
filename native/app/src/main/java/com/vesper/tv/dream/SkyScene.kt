@@ -9,13 +9,11 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -78,7 +76,9 @@ class SkyScene(private val context: Context) : DreamScene {
 
 /** How often the sky's model is worked out again, and the gradient's crossfade into the new one. */
 private const val SKY_EVERY_MS = 20_000L
-/** The frame rate of the slow moves (clouds, twinkles); a shooting star or birds take every frame. */
+/** The gradient's crossfade into the next, a little shorter than the time between two. */
+private const val BLEND_MS = SKY_EVERY_MS - 500
+/** The frame rate of the slow moves (clouds, twinkles, the gradient); a shooting star or birds take every frame. */
 private const val SLOW_FRAME_MS = 50L
 
 /** A shooting star: when it starts (frame time), where, at what angle and how long its trail is. */
@@ -97,7 +97,8 @@ internal fun SkyContent(place: Spot, weather: SkyKind?, onReady: () -> Unit) {
     // The gradient: the one on show, and the next fading in over it
     var base by remember { mutableStateOf<ImageBitmap?>(null) }
     var next by remember { mutableStateOf<ImageBitmap?>(null) }
-    val blend = remember { Animatable(0f) }
+    // When the next gradient began to fade in, in the frames' time: worked out as each frame draws, at the slow pace
+    var blendFrom by remember { mutableLongStateOf(0L) }
     var moon by remember { mutableStateOf<Pair<Pair<Int, Boolean>, ImageBitmap>?>(null) }
     var frame by remember { mutableLongStateOf(0L) }
     var meteor by remember { mutableStateOf<Meteor?>(null) }
@@ -114,12 +115,11 @@ internal fun SkyContent(place: Spot, weather: SkyKind?, onReady: () -> Unit) {
             if (base == null) {
                 base = baked
             } else {
+                blendFrom = frame
                 next = baked
-                blend.snapTo(0f)
-                blend.animateTo(1f, tween(SKY_EVERY_MS.toInt() - 500, easing = LinearEasing))
+                delay(BLEND_MS)
                 base = baked
                 next = null
-                blend.snapTo(0f)
                 continue
             }
             delay(SKY_EVERY_MS)
@@ -166,7 +166,7 @@ internal fun SkyContent(place: Spot, weather: SkyKind?, onReady: () -> Unit) {
             val k = size.width / SkyFrame.WIDTH
             val t = frame
             base?.let { image(it, 0f, 0f, SkyFrame.WIDTH, SkyFrame.HEIGHT, k) }
-            next?.let { image(it, 0f, 0f, SkyFrame.WIDTH, SkyFrame.HEIGHT, k, alpha = blend.value) }
+            next?.let { image(it, 0f, 0f, SkyFrame.WIDTH, SkyFrame.HEIGHT, k, alpha = ((t - blendFrom).toFloat() / BLEND_MS).coerceIn(0f, 1f)) }
             val pictures = art ?: return@Canvas
             val m = model
             stars(pictures, m, t, k)
@@ -207,7 +207,8 @@ internal fun SkyContent(place: Spot, weather: SkyKind?, onReady: () -> Unit) {
         GuardedClock(Alignment.BottomStart, Modifier.padding(start = 120.dp, bottom = 104.dp)) {
             Column {
                 BasicText(clockText(time), style = DreamStyles.serifClock, maxLines = 1)
-                BasicText(dateLine(time), style = DreamStyles.date, maxLines = 1, modifier = Modifier.padding(start = 6.dp, top = 6.dp))
+                BasicText(dateLine(time), style = DreamStyles.date, maxLines = 1,
+                    modifier = Modifier.padding(start = 6.dp).offset(y = (-24).dp))
             }
         }
         Mark()
@@ -333,7 +334,7 @@ internal class SkyArt private constructor(scale: Float) {
     val cloudField: List<FieldCloud> = Random(4242).let { random ->
         List(7) { index ->
             val w = 420f + random.nextFloat() * 380f
-            FieldCloud(index % 3, random.nextFloat() * SkyFrame.WIDTH, 90f + random.nextFloat() * 420f, w, w * 0.32f,
+            FieldCloud(index % 3, random.nextFloat() * SkyFrame.WIDTH, 70f + random.nextFloat() * 420f, w, w * CLOUD_H / CLOUD_W,
                 3f + random.nextFloat() * 4f, 0.5f + random.nextFloat() * 0.35f)
         }
     }
@@ -412,10 +413,14 @@ internal class SkyArt private constructor(scale: Float) {
             c.drawCircle(r, r, r, paint)
         }
 
-        /** A soft cloud of overlapping puffs, blurred once as it is drawn. */
+        /** A cloud's picture, in board pixels: room all round its puffs for their blur. */
+        const val CLOUD_W = 640f
+        const val CLOUD_H = 300f
+
+        /** A soft cloud of overlapping puffs, blurred once as it is drawn, nothing of it near the picture's edges. */
         private fun cloud(shape: Int, scale: Float): ImageBitmap {
-            val w = px(640f, scale)
-            val h = px(210f, scale)
+            val w = px(CLOUD_W, scale)
+            val h = px(CLOUD_H, scale)
             val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = Canvas(bitmap)
             val random = Random(91 + shape * 17)
@@ -425,14 +430,14 @@ internal class SkyArt private constructor(scale: Float) {
             }
             val puffs = 7 + shape
             for (i in 0 until puffs) {
-                val x = (0.16f + 0.68f * i / (puffs - 1)) * w + (random.nextFloat() - .5f) * 40f * scale
+                val x = (0.24f + 0.52f * i / (puffs - 1)) * w + (random.nextFloat() - .5f) * 30f * scale
                 val lift = sin(PI * i / (puffs - 1)).toFloat()
-                val r = (34f + 46f * lift + random.nextFloat() * 18f) * scale
-                val y = h * 0.66f - lift * 38f * scale - random.nextFloat() * 10f * scale
+                val r = (30f + 42f * lift + random.nextFloat() * 14f) * scale
+                val y = h * 0.62f - lift * 36f * scale - random.nextFloat() * 10f * scale
                 c.drawCircle(x, y, r, paint)
             }
             // A flat, thinner base
-            c.drawRoundRect(w * .1f, h * .55f, w * .9f, h * .78f, 40f * scale, 40f * scale, paint.apply { alpha = 200 })
+            c.drawRoundRect(w * .2f, h * .55f, w * .8f, h * .72f, 36f * scale, 36f * scale, paint.apply { alpha = 200 })
             return bitmap.prepared()
         }
 

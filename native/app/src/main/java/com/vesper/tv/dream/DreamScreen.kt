@@ -139,47 +139,59 @@ private fun Stage(context: Context, video: DreamVideo) {
         prefs.edit().putInt("scene_start", start + 1).apply()
         var last: Scene? = null
         var position: Scene? = null
+        var onShow: Turn? = null
         var made = 0
+        var passed = 0
         while (true) {
             val shown = withContext(Dispatchers.IO) { scenes.shown() }
             val pick = if (last == null) SceneRotation.first(shown, start) else SceneRotation.next(shown, last, position)
             // With nothing switched on that can show, Cielo Vesper: it needs nothing
-            val kind = pick?.scene ?: Scene.SKY.takeIf { scenes[it] != null }
-            position = pick?.position ?: position
-            val scene = kind?.let { scenes[it] }
+            val scene = (pick?.scene ?: Scene.SKY).let { scenes[it] }
             if (scene == null) {
                 delay(DreamCross.EMPTY_WAIT_MS)
                 continue
             }
-            val previous = turns.lastOrNull { it.scene.kind == last }
-            if (previous == null || previous.scene.kind != scene.kind) {
-                // The scenes' sound when Ajustes lets it: never at night, nor over the household's music
-                val sound = DreamSettings.sound(context) && !NightHours.night(localNow(now), DreamSettings.nightFrom(context)) &&
-                    !NowPlaying.playing
-                val turn = Turn(scene, made++, video, sound)
-                // A video scene lies under the others: the scene before it fades out over its video
-                if (scene.kind.video) turns.add(0, turn) else turns.add(turn)
-                withTimeoutOrNull(DreamCross.READY_WAIT_MS) { turn.ready.await() }
-                if (previous == null) {
-                    turn.alpha.snapTo(1f)
-                    launch { cover.animateTo(0f, tween(DreamTiming.OPEN_MS, easing = LinearEasing)) }
-                } else {
-                    val fade = tween<Float>(DreamCross.MS, easing = LinearEasing)
-                    if (scene.kind.video) {
-                        launch { previous.alpha.animateTo(0f, fade) }
-                        turn.alpha.animateTo(1f, fade)
-                    } else {
-                        turn.alpha.animateTo(1f, fade)
-                    }
-                    turns.remove(previous)
-                    if (previous.scene.kind.video && !scene.kind.video) video.stop()
-                }
-                Out.i("dream: scene ${scene.kind.key}")
-            }
+            position = pick?.position ?: position
             last = scene.kind
-            val current = turns.last { it.scene.kind == scene.kind }
             val pace = DreamPace.sceneMs(DreamSettings.everyMinutes(context))
-            withTimeoutOrNull(pace) { current.done.await() }
+            val showing = onShow
+            if (showing != null && showing.scene.kind == scene.kind && !showing.done.isCompleted) {
+                // The same scene again, the only one that can show: it stays
+                withTimeoutOrNull(pace) { showing.done.await() }
+                continue
+            }
+            // The scenes' sound when Ajustes lets it: never at night, nor over the household's music
+            val sound = DreamSettings.sound(context) && !NightHours.night(localNow(now), DreamSettings.nightFrom(context)) &&
+                !NowPlaying.playing
+            val turn = Turn(scene, made++, video, sound)
+            // A video scene lies under the others: the scene before it fades out over its video
+            if (scene.kind.video) turns.add(0, turn) else turns.add(turn)
+            withTimeoutOrNull(DreamCross.READY_WAIT_MS) {
+                while (!turn.ready.isCompleted && !turn.done.isCompleted) delay(50)
+            }
+            if (turn.done.isCompleted && !turn.ready.isCompleted) {
+                // Nothing to show after all (its clips failed, the music stopped): passed over, unseen
+                turns.remove(turn)
+                if (++passed >= SceneRotation.CYCLE.size) {
+                    passed = 0
+                    delay(DreamCross.EMPTY_WAIT_MS)
+                }
+                continue
+            }
+            passed = 0
+            if (showing == null) {
+                turn.alpha.snapTo(1f)
+                launch { cover.animateTo(0f, tween(DreamTiming.OPEN_MS, easing = LinearEasing)) }
+            } else {
+                val fade = tween<Float>(DreamCross.MS, easing = LinearEasing)
+                if (scene.kind.video) launch { showing.alpha.animateTo(0f, fade) }
+                turn.alpha.animateTo(1f, fade)
+                turns.remove(showing)
+                if (showing.scene.kind.video && !scene.kind.video) video.stop()
+            }
+            onShow = turn
+            Out.i("dream: scene ${scene.kind.key}")
+            withTimeoutOrNull(pace) { turn.done.await() }
         }
     }
     // The night version: the veil follows the hour (looked at each minute), fading in 3 s

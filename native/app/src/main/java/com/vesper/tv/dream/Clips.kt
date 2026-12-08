@@ -164,12 +164,22 @@ object ClipStore {
     fun broken(context: Context): Set<String> =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(BROKEN, emptySet()).orEmpty()
 
-    /** A clip that failed to play: kept apart and its file let go, so it is neither offered nor asked for again. */
+    /**
+     * A clip that failed to play: after its [FAILS]th failure (one alone may be a decoder busy elsewhere) it is kept apart
+     * and its file let go, so it is neither offered nor asked for again.
+     */
     fun failed(context: Context, file: File) {
         val clip = manifest(context).firstOrNull { it.fileName == file.name } ?: return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val fails = prefs.getInt("fails_" + clip.id, 0) + 1
+        prefs.edit().putInt("fails_" + clip.id, fails).apply()
+        if (fails < FAILS) return
         markBroken(context, clip.id)
         file.delete()
     }
+
+    /** Failures to play before a clip is set apart. */
+    private const val FAILS = 3
 
     fun markBroken(context: Context, id: String) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

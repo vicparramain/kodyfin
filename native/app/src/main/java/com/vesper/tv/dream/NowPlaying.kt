@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -231,12 +232,15 @@ internal fun NowPlayingContent(playing: Playing?) {
         lyric = playing?.lyric
         words.animateTo(1f, tween(260))
     }
-    Box(Modifier.fillMaxSize().dreamGround()) {
+    // The cover's colours, washed: the cover made 16 px wide and stretched over the screen, faint under a veil
+    val wash = remember(playing?.artwork) {
         playing?.artwork?.let { cover ->
-            // The cover's colours, washed: the picture stretched over the screen, faint under a veil
-            Image(cover, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.45f })
+            runCatching { android.graphics.Bitmap.createScaledBitmap(cover.asAndroidBitmap(), 16, 16, true).asImageBitmap() }.getOrNull()
         }
+    }
+    Box(Modifier.fillMaxSize().dreamGround()) {
+        wash?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.5f }) }
         Box(Modifier.fillMaxSize().drawBehind {
             drawRect(Brush.horizontalGradient(0f to DreamColors.shade.copy(alpha = .62f), 1f to DreamColors.shade.copy(alpha = .86f)))
         })
