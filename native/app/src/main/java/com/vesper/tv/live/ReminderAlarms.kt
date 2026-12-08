@@ -326,10 +326,15 @@ object ReminderTexts {
         is EpisodeReminder -> context.getString(R.string.reminder_arrived, reminder.name)
     }
 
-    /** "En La 2 · 22:00 – 23:30", "T2 · E4". */
+    /** "En La 2 · 22:00 – 23:30", "T2 · E4 · Nuevo episodio" (Próximamente's words: Estreno, Nueva temporada). */
     fun line(context: Context, reminder: Reminder): String = when (reminder) {
         is ProgrammeReminder -> context.getString(R.string.reminder_on, reminder.channelName, times(reminder.start, reminder.stop))
-        is EpisodeReminder -> context.getString(R.string.season_episode, reminder.season, reminder.episode)
+        is EpisodeReminder -> context.getString(R.string.season_episode, reminder.season, reminder.episode) + " · " +
+            context.getString(when {
+                reminder.episode == 1 && reminder.season == 1 -> R.string.upcoming_premiere
+                reminder.episode == 1 -> R.string.upcoming_season
+                else -> R.string.upcoming_episode
+            })
     }
 
     fun times(start: Long, stop: Long): String {

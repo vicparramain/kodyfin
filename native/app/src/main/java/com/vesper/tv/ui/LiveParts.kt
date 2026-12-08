@@ -125,6 +125,13 @@ internal fun rememberLiveNow(): Long {
     return now
 }
 
+/**
+ * A channel's name where the room is short (the guide's column): a library channel's without the brand its mark already
+ * shows ("Vesper Documentales" is "Documentales"), any other's as it is.
+ */
+internal fun shortName(channel: Channel): String =
+    if (channel.origin == Origin.LIBRARY) channel.name.substringAfter(' ').ifEmpty { channel.name } else channel.name
+
 /** "21:30": a moment on the TV's clock. */
 internal fun clockOf(epoch: Long): String {
     val time = Instant.ofEpochSecond(epoch).atZone(ZoneId.systemDefault())
@@ -203,8 +210,9 @@ internal fun ChannelMark(channel: Channel, apps: LiveApps, side: Int, radius: In
             channel.origin == Origin.LIBRARY -> {
                 val tone = remember(channel.tone, side, radius, scale) { Baked.liveMark(channel.tone, side, radius, scale) }
                 Image(tone, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
-                LibraryWord(if (side < LIBRARY_WORD_FROM) "V" else channel.short, max = (letters * 1.35f).roundToInt(),
-                    modifier = Modifier.padding(horizontal = (side / 10).dp))
+                // Vesper's V as large as the library's own mark draws it (VMark: 27 on 34), set a little low as its serif asks
+                if (side < LIBRARY_WORD_FROM) LibraryWord("V", max = (side * .8f).roundToInt(), modifier = Modifier.padding(top = 3.dp))
+                else LibraryWord(channel.short, max = (letters * 1.35f).roundToInt(), modifier = Modifier.padding(horizontal = (side / 10).dp))
             }
             channel.logo != null && Tuning.on("pictures") -> {
                 Spacer(Modifier.fillMaxSize().drawBehind { drawRect(Look.Live.logoGround) })

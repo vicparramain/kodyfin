@@ -594,7 +594,7 @@ private fun GuideRow(channel: Channel, programmes: List<Programme>, window: Long
             ChannelMark(channel, apps, side = 56, radius = 14, letters = 19)
             Spacer(Modifier.width(14.dp))
             Column {
-                BasicText(channel.name, style = styles.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(shortName(channel), style = styles.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 BasicText(sourceOf(channel, apps), style = styles.note, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
