@@ -1247,7 +1247,8 @@ private fun latestLine(names: List<String>, width: Int): String? {
 
 /**
  * A channel of Ahora en directo in the hero, as Directo tells it: the live chip and the channel, what is on (its episode
- * too), when, how much is left with its bar and its plot; for a channel with no guide, its name and where it opens.
+ * too), when, how much is left with its bar and its plot; for a channel with no guide, its name and where it opens (or
+ * what to install, an app's channel whose app is not on the TV: inAppLine).
  */
 @Composable
 private fun ChannelHero(mark: LiveMark, live: LiveNow?, now: Long) {
@@ -1280,7 +1281,7 @@ private fun ChannelHero(mark: LiveMark, live: LiveNow?, now: Long) {
                 Text(stringResource(R.string.left, spokenMinutes(Schedule.minutesLeft(on, now))), style = styles.meta, maxLines = 1)
             }
         } else if (channel != null && channel.origin == Origin.APP) {
-            Text(stringResource(R.string.live_in_app, sourceOf(channel, apps)), style = styles.meta, maxLines = 1)
+            Text(inAppLine(channel, apps), style = styles.meta, maxLines = 1)
         }
     }
 }
