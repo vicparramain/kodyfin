@@ -110,6 +110,8 @@ import java.time.LocalDate
 import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.daily.Upcoming
+import com.vesper.tv.live.Reminders
+import com.vesper.tv.live.episodeId
 import com.vesper.tv.daily.ComingDay
 import androidx.compose.ui.res.stringArrayResource
 import com.vesper.tv.Tuning
@@ -1153,7 +1155,9 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?, live: LiveNow? =
         }
         val mark = title.elsewhere.takeIf { !atTop }
         if (!atTop && place != null) RankLine(place, Modifier.padding(start = GUTTER.dp, top = 100.dp))
-        if (!atTop) title.coming?.let { ComingLine(it, Modifier.padding(start = GUTTER.dp, top = 104.dp)) }
+        if (!atTop) title.coming?.let {
+            ComingLine(it, Reminders.has(episodeId(title.id.toString(), it.season, it.episode)), Modifier.padding(start = GUTTER.dp, top = 104.dp))
+        }
         mark?.let { ServiceLine(it, Modifier.padding(start = GUTTER.dp, top = 100.dp)) }
         // Why it is suggested (the carousel's picks, Elegidas para ti), where no other line stands
         title.reason?.takeIf { atTop || (mark == null && place == null && title.coming == null) }?.let {
@@ -1692,11 +1696,13 @@ private fun comingChip(coming: Coming): String {
  * "Nueva temporada · llega el 16 de enero", "Nuevo episodio · llega mañana", "Estreno · aún sin fecha".
  */
 @Composable
-private fun ComingLine(coming: Coming, modifier: Modifier = Modifier) {
+private fun ComingLine(coming: Coming, reminded: Boolean, modifier: Modifier = Modifier) {
     val look = LocalLook.current
     Row(modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        com.vesper.tv.ui.look.Icon(Icons.calendar, look.text, size = 22.dp)
-        Text(comingLine(coming), style = LocalStyles.current.notice, maxLines = 1)
+        // Avísame asked for in its menu (live/Reminders.kt): the bell, and that Vesper will say it
+        com.vesper.tv.ui.look.Icon(if (reminded) Icons.bell else Icons.calendar, if (reminded) look.accent else look.text, size = 22.dp)
+        Text(comingLine(coming) + if (reminded) " · " + stringResource(R.string.reminder_episode_line) else "",
+            style = LocalStyles.current.notice, maxLines = 1)
     }
 }
 

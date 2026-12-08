@@ -34,6 +34,8 @@ import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.spokenMinutes
+import com.vesper.tv.live.Reminders
+import com.vesper.tv.live.episodeId
 import com.vesper.tv.services.Elsewhere
 import com.vesper.tv.services.MyListDates
 import com.vesper.tv.services.PutAside
@@ -62,6 +64,8 @@ private const val NOTE_HOLD_MS = 3200L
 internal enum class Choice {
     RESUME, PLAY, RESTART, PAGE, SERIES, WATCH_ON, CONTINUE_ON, ADD_TO_LIST, REMOVE_FROM_LIST, MARK_WATCHED,
     MARK_UNWATCHED, HIDE_FROM_CONTINUE, HIDE_SERVICE_CARD, NOT_INTERESTED, OPEN_APP, MOVE_APP, REMOVE_APP, SORT_APPS,
+    /** Próximamente's: Avísame when what comes of the series reaches Vesper (live/Reminders.kt), or Quitar aviso. */
+    REMIND, UNREMIND,
 }
 
 /** Where a card's menu opens, for what it offers there. */
@@ -87,10 +91,12 @@ internal enum class MenuAt {
  * - a title of the household's services: Ver en <servicio> (as OK), Mi lista (kept on the device) and No me interesa
  *   (not in Mi lista, where nothing is a suggestion); never Ya la he visto, which went to Trakt in Kodyfin;
  * - a service's card in Seguir viendo: Seguir en <servicio> (as OK) and Ocultar de Seguir viendo;
- * - an app of Inicio's row: Abrir, Mover, Quitar de Inicio (never the Play Store) and Ordenar en Ajustes.
+ * - an app of Inicio's row: Abrir, Mover, Quitar de Inicio (never the Play Store) and Ordenar en Ajustes;
+ * - a series of Próximamente ([reminded] not null): Avísame, or Quitar aviso, after Ver ficha.
  */
 internal object CardChoices {
-    fun of(title: Title, at: MenuAt, favourite: Boolean, played: Boolean, saved: Boolean, resumable: Boolean): List<Choice> {
+    fun of(title: Title, at: MenuAt, favourite: Boolean, played: Boolean, saved: Boolean, resumable: Boolean,
+           reminded: Boolean? = null): List<Choice> {
         if (title.elsewhere != null) {
             return if (at == MenuAt.CONTINUE) listOf(Choice.CONTINUE_ON, Choice.HIDE_SERVICE_CARD)
                 else listOfNotNull(Choice.WATCH_ON, if (saved) Choice.REMOVE_FROM_LIST else Choice.ADD_TO_LIST,
@@ -101,7 +107,7 @@ internal object CardChoices {
         val mark = if (played) Choice.MARK_UNWATCHED else Choice.MARK_WATCHED
         val hide = Choice.HIDE_FROM_CONTINUE.takeIf { at == MenuAt.CONTINUE }
         return when (title.kind) {
-            Kind.SERIES -> listOf(Choice.PAGE, list, mark)
+            Kind.SERIES -> listOfNotNull(Choice.PAGE, reminded?.let { if (it) Choice.UNREMIND else Choice.REMIND }, list, mark)
             Kind.EPISODE -> playing + listOfNotNull(Choice.SERIES.takeIf { at != MenuAt.SERIES_PAGE && title.seriesId != null },
                 mark, hide)
             else -> playing + listOfNotNull(Choice.PAGE, list, mark, hide)
@@ -168,7 +174,10 @@ internal fun CardMenus.title(context: Context, title: Title, at: MenuAt, actions
     // A mark set here cleared the resume point in Jellyfin
     val resumable = marked == null && title.progress != null && title.resumeSeconds > 0
     val saved = mark != null && (Marked.saved(mark.ref) ?: SavedTitles.has(context, mark.ref))
-    val choices = CardChoices.of(title, at, favourite, played, saved, resumable)
+    // What comes of a followed series (Próximamente's card): Avísame
+    if (title.coming != null) Reminders.load(context.applicationContext)
+    val reminded = title.coming?.takeIf { mark == null }?.let { Reminders.has(episodeId(title.id.toString(), it.season, it.episode)) }
+    val choices = CardChoices.of(title, at, favourite, played, saved, resumable, reminded)
     val items = choices.map { choice ->
         MenuItem(choice, label(context, choice, title), hint(context, choice)) {
             when (choice) {
@@ -184,6 +193,9 @@ internal fun CardMenus.title(context: Context, title: Title, at: MenuAt, actions
                 Choice.MARK_WATCHED, Choice.MARK_UNWATCHED -> markPlayed(context, this, title, choice == Choice.MARK_WATCHED)
                 Choice.HIDE_FROM_CONTINUE, Choice.HIDE_SERVICE_CARD -> ContinueHidden.hide(context, title)
                 Choice.NOT_INTERESTED -> mark?.let { PutAside.add(context, it.ref) }
+                Choice.REMIND, Choice.UNREMIND -> if (Reminders.toggleEpisode(context, title)) {
+                    say(context.getString(R.string.reminder_episode_set))
+                }
                 else -> Unit
             }
         }
@@ -244,6 +256,8 @@ private fun label(context: Context, choice: Choice, title: Title?): String {
         Choice.MOVE_APP -> context.getString(R.string.apps_move)
         Choice.REMOVE_APP -> context.getString(R.string.apps_remove)
         Choice.SORT_APPS -> context.getString(R.string.apps_sort)
+        Choice.REMIND -> context.getString(R.string.live_remind)
+        Choice.UNREMIND -> context.getString(R.string.live_unremind)
     }
 }
 
@@ -252,6 +266,7 @@ private fun hint(context: Context, choice: Choice): String? = when (choice) {
     Choice.HIDE_FROM_CONTINUE, Choice.HIDE_SERVICE_CARD -> context.getString(R.string.menu_comes_back)
     Choice.MOVE_APP -> context.getString(R.string.apps_move_hint)
     Choice.REMOVE_APP -> context.getString(R.string.apps_remove_hint)
+    Choice.REMIND -> context.getString(R.string.reminder_episode_hint)
     else -> null
 }
 

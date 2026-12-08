@@ -472,8 +472,11 @@ private fun LiveHero(subject: Channel?, guide: Guide, now: Long, apps: LiveApps)
 private fun LiveRow(group: Group, channels: List<Channel>, guide: Guide, now: Long, apps: LiveApps, pivot: BringIntoViewSpec,
                     focus: RowFocus, state: LazyListState, onFocused: (Int, Channel) -> Unit, onClick: (Channel) -> Unit) {
     Box(Modifier.fillMaxWidth().height(LIVE_ROW.dp)) {
-        RowTitle(stringResource(group.label),
-            note = if (group == Group.FAVOURITES) stringResource(R.string.live_favourites_note) else null)
+        RowTitle(stringResource(group.label), note = when (group) {
+            Group.FAVOURITES -> stringResource(R.string.live_favourites_note)
+            Group.LIBRARY -> stringResource(R.string.live_library_note)
+            else -> null
+        })
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = state,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
@@ -533,7 +536,8 @@ internal fun ChannelCard(channel: Channel, on: Programme?, now: Long, apps: Live
 
 /**
  * The card's corner mark (docs/redesign: .slogo, 34 px): the broadcaster's app for a channel that opens in it, the
- * channel's own logo for Pluto TV's and Samsung TV Plus's; none for a broadcaster's, whose name says it.
+ * channel's own logo for Pluto TV's and Samsung TV Plus's, Vesper's V on its tone for a channel of the library's; none
+ * for a broadcaster's, whose name says it.
  */
 @Composable
 private fun CornerMark(channel: Channel, apps: LiveApps, modifier: Modifier) {
@@ -541,6 +545,7 @@ private fun CornerMark(channel: Channel, apps: LiveApps, modifier: Modifier) {
         Origin.BROADCASTER -> false
         Origin.APP -> channel.app?.let { apps.icons[it] } != null
         Origin.PLUTO, Origin.SAMSUNG -> channel.logo != null
+        Origin.LIBRARY -> true
     }
     if (!shown) return
     ChannelMark(channel, apps, side = 34, radius = 9, letters = 12, modifier = modifier.drawWithContent {
