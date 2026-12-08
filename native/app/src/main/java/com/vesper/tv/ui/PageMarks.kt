@@ -29,16 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -557,30 +552,16 @@ fun BoxScope.MarkNote(marks: PageMarks) {
 
 /** The ratings' icons (docs/redesign: Iconos' i-thumb, i-thumbdown, i-love) and names: the page's Valorar and the end panel's. */
 internal object RatingIcons {
-    private val up = stroke("M7 10v11M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z")
-    private val down = stroke("M17 14V3M9 18.1 10 14H4.2a2 2 0 0 1-1.9-2.6l2.3-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.8a2 2 0 0 0-1.8 1.1L12 22a3.1 3.1 0 0 1-3-3.9Z")
-    private val love = stroke("M5 11.5v9M10.6 7.3 10 10h3.6a1.6 1.6 0 0 1 1.5 2l-1.7 6a1.6 1.6 0 0 1-1.5 1.2H3.5A1.5 1.5 0 0 1 2 17.7V13a1.5 1.5 0 0 1 1.5-1.5h1.6a1.5 1.5 0 0 0 1.3-.8L9 5.5a2.2 2.2 0 0 1 1.6 1.8Z",
-        "M15.6 4.3 15 7h3.6a1.6 1.6 0 0 1 1.5 2l-1.5 5.3")
-
     /** The icon of [rating]; Valorar's own (the thumb) when there is none. */
     fun of(rating: String): ImageVector = when (rating) {
-        Ratings.DOWN -> down
-        Ratings.LOVE -> love
-        else -> up
+        Ratings.DOWN -> Icons.thumbDown
+        Ratings.LOVE -> Icons.love
+        else -> Icons.thumb
     }
 
     fun label(rating: String): Int = when (rating) {
         Ratings.DOWN -> R.string.rate_down
         Ratings.LOVE -> R.string.rate_love
         else -> R.string.rate_up
-    }
-
-    private fun stroke(vararg paths: String): ImageVector {
-        val builder = ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
-        for (data in paths) {
-            builder.addPath(PathParser().parsePathString(data).toNodes(), stroke = SolidColor(Color.White), strokeLineWidth = 2f,
-                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
-        }
-        return builder.build()
     }
 }

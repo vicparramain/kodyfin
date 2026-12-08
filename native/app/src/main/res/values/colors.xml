@@ -2,6 +2,6 @@
 <resources>
     <!-- Oscuro, as kodyfin.palette has it: the window's ground before Compose draws -->
     <color name="ground">#FF0A0B0E</color>
-    <color name="banner_top">#FF15171C</color>
-    <color name="banner_mark">#FF5EE6B8</color>
+    <!-- The brand's Noche (docs/redesign: Marca; ui/look/Look.kt's Look.Brand): Android's splash screen behind the V -->
+    <color name="brand_night">#FF0C1028</color>
 </resources>

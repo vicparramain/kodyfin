@@ -97,6 +97,9 @@ dependencies {
     implementation("io.github.peerless2012:ass-media:0.5.1")
     // ass-media's own types (AssRender, AssTrack) at compile time, not only at run time
     implementation("io.github.peerless2012:ass-kt:0.5.1")
+    // Juegos: libretro's cores played inside Vesper (native/docs/retroarch.md's recommendation), with Lemuroid's front end.
+    // GPL-3.0, as the cores it loads: Vesper is the household's own sideloaded build, never published
+    implementation("com.github.Swordfish90:LibretroDroid:0.14.0")
     // Vesper's own adb connection to the TV it runs on (apps/SelfAdb.kt): Cast's credentials back after a reboot
     // without Google TV (docs/launcher.md). mobile.dev's dadb 2.0.0 (June 2026), Apache-2.0, pure JVM: okio and the
     // Kotlin stdlib, no adb binary, no adb server; it logs nothing unless DADB_LOGGING=true is in the environment
