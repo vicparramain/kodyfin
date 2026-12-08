@@ -197,8 +197,8 @@ private fun emptyText(why: NoText?, minutes: Int = 10): String = when (why) {
     NoText.QUIET -> pluralStringResource(R.plurals.missed_quiet, minutes, minutes)
     NoText.QUOTA -> stringResource(R.string.recap_quota)
     NoText.KEY -> stringResource(R.string.recap_key)
-    // NOBODY is ¿Quién es este?'s alone
-    NoText.FAILED, NoText.NOBODY, null -> stringResource(R.string.recap_failed)
+    // ¿Quién es este?'s and Buscar una escena's alone
+    NoText.FAILED, NoText.NOBODY, NoText.NOT_FOUND, NoText.NOT_HEARD, NoText.NO_VOICE, null -> stringResource(R.string.recap_failed)
 }
 
 /** "Hasta T1 · E2, minuto 35 · lo dejaste hace 12 días" (PonmeAlDia). */

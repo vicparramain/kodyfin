@@ -1,5 +1,10 @@
 package com.vesper.tv.player
 
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.tween
@@ -37,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +63,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -65,14 +72,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.C
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
-import androidx.compose.ui.platform.LocalContext
+import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
+import com.vesper.tv.ai.Moment
 import com.vesper.tv.ai.NoText
+import com.vesper.tv.ai.SceneState
+import com.vesper.tv.ai.Scenes
 import com.vesper.tv.ai.XrayState
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Kind
@@ -92,11 +105,19 @@ import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.seenMark
-import kotlinx.coroutines.android.awaitFrame
+import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.launch
 
 /** Which side panel is open over the video: Info leaves it playing, the others pause it (What pauses plays again). */
-internal enum class PanelKind(val pauses: Boolean) { TRACKS(true), EPISODES(true), INFO(false), CAST(false), MISSED(true), XRAY(true) }
+internal enum class PanelKind(val pauses: Boolean) {
+    TRACKS(true), EPISODES(true), INFO(false), CAST(false), MISSED(true), XRAY(true), SCENES(true)
+}
+
+/** The paused video's pills (QuienEsEste): which of ¿Quién es este? and Buscar una escena it offers. */
+internal class PausedPills(val xray: Boolean, val scenes: Boolean)
 
 private val EPISODE_LIFT = listOf(Shadow(16f, 30f, -12f, Look.Player.focusShadow))
 private val INFO_LIFT = listOf(Shadow(14f, 28f, -12f, Look.Player.focusShadow))
@@ -632,7 +653,8 @@ private fun PanelPerson(person: Person, onClick: () -> Unit, modifier: Modifier,
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
-internal fun AnimatedVisibilityScope.XrayPanel(controls: Controls, playback: Playback, covered: Boolean, onPerson: (Person) -> Unit) {
+internal fun AnimatedVisibilityScope.XrayPanel(controls: Controls, playback: Playback, covered: Boolean, pills: PausedPills,
+                                               onPerson: (Person) -> Unit) {
     val now = playback.nowPlaying ?: return
     val app = VesperApp.of(LocalContext.current)
     // Where the video waits: what the panel reads ends there
@@ -642,7 +664,7 @@ internal fun AnimatedVisibilityScope.XrayPanel(controls: Controls, playback: Pla
     val named = (state as? XrayState.Ready)?.around?.named.orEmpty()
     val rows = remember(named) { named.map { FocusRequester() } }
     var last by remember { mutableStateOf(0) }
-    SidePanel(playback, paused = false, head = { XrayHead(now) }) {
+    SidePanel(playback, paused = false, head = { PausedHead(now, PanelKind.XRAY, pills) }) {
         Column(Modifier.fillMaxSize()) {
             BasicText(stringResource(R.string.xray_title), style = PlayerStyles.panelTitle,
                 modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
@@ -697,17 +719,26 @@ internal fun AnimatedVisibilityScope.XrayPanel(controls: Controls, playback: Pla
     }
 }
 
-/** ¿Quién es este?'s top left (QuienEsEste): what waits paused, and the row of pills with its own marked. */
+/**
+ * The top left of a panel opened from the paused video's pills (QuienEsEste): what waits paused, and the row
+ * of pills with the open one's marked.
+ */
 @Composable
-private fun XrayHead(now: NowPlaying) {
+private fun PausedHead(now: NowPlaying, open: PanelKind, pills: PausedPills) {
     Row(Modifier.offset(120.dp, 64.dp).height(30.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(Icons.pause, Look.Dark.text, size = 22.dp)
         BasicText(playingLine(now), style = PlayerStyles.playing, maxLines = 1)
     }
     Row(Modifier.offset(120.dp, 112.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OsdPill(stringResource(R.string.xray_title), Icons.spark, onClick = {}, Modifier.focusProperties { canFocus = false },
-            iconColor = LocalLook.current.accentOnArt, active = true)
+        if (pills.xray) {
+            OsdPill(stringResource(R.string.xray_title), Icons.spark, onClick = {}, Modifier.focusProperties { canFocus = false },
+                iconColor = LocalLook.current.accentOnArt, active = open == PanelKind.XRAY)
+        }
+        if (pills.scenes) {
+            OsdPill(stringResource(R.string.scenes_title), Icons.search, onClick = {}, Modifier.focusProperties { canFocus = false },
+                active = open == PanelKind.SCENES)
+        }
     }
 }
 
@@ -722,5 +753,164 @@ private fun agoText(seconds: Double): String {
         ago < 10 -> stringResource(R.string.xray_ago_now)
         ago < 60 -> stringResource(R.string.xray_ago_seconds, (ago / 10).toInt() * 10)
         else -> stringResource(R.string.xray_ago_minutes, ((ago + 30) / 60).toInt())
+    }
+}
+
+/**
+ * Buscar una escena (Kodyfin's), from the paused video's top row: the TV's recogniser hears what is looked for
+ * (a line, or the scene in the viewer's words) as the panel opens, and the panel offers up to five moments,
+ * each with its time and its own subtitle line (and «más adelante» past the moment it waits at). OK plays from
+ * just before it; Buscar otra listens again.
+ */
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+internal fun AnimatedVisibilityScope.ScenesPanel(controls: Controls, playback: Playback, pills: PausedPills, onJump: (Moment) -> Unit) {
+    val now = playback.nowPlaying ?: return
+    val app = VesperApp.of(LocalContext.current)
+    val scope = rememberCoroutineScope()
+    val at = remember { controls.position / 1000.0 }
+    var state by remember { mutableStateOf<SceneState>(SceneState.Listening) }
+    var search by remember { mutableStateOf<Job?>(null) }
+    val again = remember { FocusRequester() }
+    // The recogniser may cover the app whole: the paused frame is drawn again as it goes
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val stopped = remember { booleanArrayOf(false) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) stopped[0] = true }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    fun find(request: String) {
+        search?.cancel()
+        search = scope.launch { app.recaps.findScene(now, request, at) { state = it } }
+    }
+    val listen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (stopped[0]) {
+            stopped[0] = false
+            playback.player?.let { it.seekTo(it.currentPosition) }
+        }
+        val heard = if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
+        } else null
+        if (!heard.isNullOrEmpty()) find(heard)
+        else if (state is SceneState.Listening) state = SceneState.Empty(null, NoText.NOT_HEARD)
+    }
+    val prompt = stringResource(R.string.scenes_prompt)
+    fun speak() {
+        state = SceneState.Listening
+        runCatching {
+            listen.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt))
+        }.onFailure {
+            Out.i("escena: no voice recogniser (${it.javaClass.simpleName})")
+            state = SceneState.Empty(null, NoText.NO_VOICE)
+        }
+    }
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        speak()
+    }
+    val moments = (state as? SceneState.Ready)?.moments.orEmpty()
+    val rows = remember(moments) { moments.map { FocusRequester() } }
+    SidePanel(playback, paused = false, head = { PausedHead(now, PanelKind.SCENES, pills) }) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            BasicText(stringResource(R.string.scenes_title), style = PlayerStyles.panelTitle,
+                modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+            val request = when (val shown = state) {
+                is SceneState.Working -> shown.request
+                is SceneState.Ready -> shown.request
+                is SceneState.Empty -> shown.request
+                SceneState.Listening -> null
+            }
+            BasicText(if (request == null) stringResource(R.string.scenes_listen) else stringResource(R.string.scenes_request, request),
+                style = PlayerStyles.xraySub, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 22.dp))
+            when (val shown = state) {
+                is SceneState.Ready -> shown.moments.forEachIndexed { index, moment ->
+                    MomentRow(moment, onClick = { onJump(moment) }, modifier = Modifier.focusRequester(rows[index])
+                        .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier))
+                }
+                is SceneState.Working -> BasicText(stringResource(when {
+                    shown.reading -> R.string.recap_reading
+                    shown.asking -> R.string.scenes_asking
+                    else -> R.string.scenes_working
+                }), style = PlayerStyles.panelNote, modifier = Modifier.padding(start = 22.dp, end = 22.dp))
+                is SceneState.Empty -> BasicText(stringResource(when (shown.why) {
+                    NoText.NOT_FOUND -> R.string.scenes_not_found
+                    NoText.NOT_HEARD -> R.string.scenes_not_heard
+                    NoText.NO_VOICE -> R.string.scenes_no_voice
+                    NoText.NO_SUBTITLES -> R.string.recap_no_subtitles
+                    NoText.QUOTA -> R.string.recap_quota
+                    NoText.KEY -> R.string.recap_key
+                    else -> R.string.recap_failed
+                }), style = PlayerStyles.panelNote, modifier = Modifier.padding(start = 22.dp, end = 22.dp))
+                SceneState.Listening -> {}
+            }
+            // Buscar otra: the recogniser again (none on the TV: nothing to offer)
+            val noVoice = (state as? SceneState.Empty)?.why == NoText.NO_VOICE
+            if (state !is SceneState.Working && !noVoice) {
+                PlayerButton(stringResource(if (state is SceneState.Listening) R.string.scenes_speak else R.string.scenes_again),
+                    Icons.mic, onClick = { speak() },
+                    modifier = Modifier.padding(start = 14.dp, top = 24.dp).focusRequester(again)
+                        .focusProperties {
+                            if (moments.isEmpty()) up = FocusRequester.Cancel
+                            down = FocusRequester.Cancel
+                        }, small = true)
+            }
+            if (moments.isNotEmpty()) {
+                BasicText(stringResource(R.string.scenes_note), style = PlayerStyles.panelNote,
+                    modifier = Modifier.padding(start = 22.dp, top = 26.dp, end = 22.dp))
+            }
+        }
+    }
+    // The first moment takes the focus as the moments come; else Buscar otra, once there is nothing at work
+    val settled = state !is SceneState.Working && state !is SceneState.Listening
+    LaunchedEffect(rows, settled) {
+        if (!settled) return@LaunchedEffect
+        awaitFrame()
+        runCatching { (rows.firstOrNull() ?: again).requestFocus() }
+    }
+}
+
+/** A moment found (.erow): its time, «más adelante» past the point, and its own subtitle line in quotes. */
+@Composable
+private fun MomentRow(moment: Moment, onClick: () -> Unit, modifier: Modifier) {
+    val scale = LocalDensity.current.density
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    var measured by remember { mutableStateOf(IntSize.Zero) }
+    val shadow = remember(measured, scale) {
+        if (measured == IntSize.Zero) null
+        else Baked.shadow((measured.width / scale).roundToInt(), (measured.height / scale).roundToInt(), 18, EPISODE_LIFT, scale)
+    }
+    val p = lift.value
+    Column(modifier
+        .fillMaxWidth()
+        .padding(vertical = 4.dp)
+        .onSizeChanged { measured = it }
+        .onFocusChanged { focused = it.isFocused }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .graphicsLayer {
+            val grown = 1f + .02f * lift.value
+            scaleX = grown
+            scaleY = grown
+        }
+        .drawBehind {
+            val shown = lift.value
+            if (shown > .01f && shadow != null) {
+                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
+                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = shown)
+            }
+            if (shown > .01f) drawRoundRect(Look.Dark.text.copy(alpha = shown), cornerRadius = CornerRadius(18.dp.toPx()))
+        }
+        .padding(horizontal = 22.dp, vertical = 16.dp),
+    ) {
+        val time = PlayerTime.of((moment.start * 1000).toLong() + (Scenes.LEAD * 1000).toLong())
+        val note = if (moment.ahead) "$time · ${stringResource(R.string.scenes_ahead)}" else time
+        BasicText(note, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1)
+        BasicText(stringResource(R.string.scenes_line, moment.line), style = PlayerStyles.episodeRow.copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)),
+            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }

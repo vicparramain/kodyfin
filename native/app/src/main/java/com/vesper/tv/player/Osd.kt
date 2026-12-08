@@ -225,6 +225,15 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
         skip = null
     }
 
+    /** Straight to [ms] (a scene found): the steps that were adding up go. */
+    fun jump(ms: Long) {
+        settle?.cancel()
+        settle = null
+        target = null
+        playback.player?.seekTo(ms)
+        position = ms
+    }
+
     /** A new episode in the same player: nothing put away yet. */
     fun newEpisode() {
         putAway.clear()
@@ -273,6 +282,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     val castPill = remember { FocusRequester() }
     val missedPill = remember { FocusRequester() }
     val xrayPill = remember { FocusRequester() }
+    val scenesPill = remember { FocusRequester() }
     val skipInOsd = remember { FocusRequester() }
     val skipAloneButton = remember { FocusRequester() }
     val cardFirst = remember { FocusRequester() }
@@ -330,6 +340,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             PanelKind.MISSED -> missedPill
             // Its pill shows only while the video waits paused
             PanelKind.XRAY -> if (playback.paused) xrayPill else bar
+            PanelKind.SCENES -> if (playback.paused) scenesPill else bar
             else -> audioPill
         })
     }
@@ -340,6 +351,15 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         if (controls.pausedByPanel && playback.paused) controls.play()
         controls.pausedByPanel = false
         hide()
+    }
+
+    // A moment picked in Buscar una escena: playback goes there and plays, the bar focused (Kodyfin's)
+    fun jumpTo(moment: com.vesper.tv.ai.Moment) {
+        controls.panel = null
+        controls.pausedByPanel = false
+        controls.jump((moment.start * 1000).toLong())
+        controls.play()
+        show(bar)
     }
 
     // An episode picked in Episodios plays in this player; the one playing just goes on
@@ -376,6 +396,10 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             now.sourceId != null && SubtitleText.ranked(now.texts).isNotEmpty() &&
                 (now.seriesId != null || Xray.cast(now.characters).isNotEmpty())
         } == true
+    }
+    // Buscar una escena looks in the same dialogue, with a text track: by phrase alone without a Gemini key
+    val canFindScenes = remember(playback.nowPlaying) {
+        playback.nowPlaying?.let { now -> now.sourceId != null && SubtitleText.ranked(now.texts).isNotEmpty() } == true
     }
     LaunchedEffect(playback.nowPlaying, canAskMissed) {
         val now = playback.nowPlaying ?: return@LaunchedEffect
@@ -540,7 +564,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         Box(Modifier.size(1.dp).focusRequester(rest).onFocusChanged { onRest = it.isFocused }.focusable())
         AnimatedVisibility(controls.shown && playback.started, enter = fadeIn(tween(OSD_MS)), exit = fadeOut(tween(OSD_MS))) {
             Osd(controls, playback, bar, OsdPills(audioPill, episodesPill, infoPill, castPill.takeIf { onPerson != null },
-                missedPill.takeIf { canAskMissed }, xrayPill.takeIf { canXray }),
+                missedPill.takeIf { canAskMissed }, xrayPill.takeIf { canXray }, scenesPill.takeIf { canFindScenes }),
                 skipInOsd, lastSkip, rise,
                 onBar = { onBar = it }, onPanel = { openPanel(it) },
                 onSkip = { segment ->
@@ -591,7 +615,11 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         }
         AnimatedVisibility(controls.panel == PanelKind.XRAY, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
             exit = fadeOut(tween(FADE_MS))) {
-            XrayPanel(controls, playback, covered, onPerson = { openPerson(it) })
+            XrayPanel(controls, playback, covered, PausedPills(canXray, canFindScenes), onPerson = { openPerson(it) })
+        }
+        AnimatedVisibility(controls.panel == PanelKind.SCENES, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
+            exit = fadeOut(tween(FADE_MS))) {
+            ScenesPanel(controls, playback, PausedPills(canXray, canFindScenes), onJump = { jumpTo(it) })
         }
     }
 }
@@ -601,7 +629,8 @@ private const val PREFETCH_MS = 45_000L
 
 /** The pills a closing panel gives the focus back to. */
 internal class OsdPills(val audio: FocusRequester, val episodes: FocusRequester, val info: FocusRequester,
-                        val cast: FocusRequester?, val missed: FocusRequester?, val xray: FocusRequester?)
+                        val cast: FocusRequester?, val missed: FocusRequester?, val xray: FocusRequester?,
+                        val scenes: FocusRequester?)
 
 /**
  * The controls (docs/redesign: Reproductor): how it plays and when it ends, what plays, an opening's skip,
@@ -615,8 +644,10 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
     val position = controls.target ?: controls.position
     val duration = controls.duration
     val skip = controls.skip
-    // ¿Quién es este? waits under how it plays while the video waits paused (QuienEsEste): Up from the bar
-    val xrayShown = pills.xray != null && playback.paused
+    // ¿Quién es este? and Buscar una escena wait under how it plays while the video waits paused (QuienEsEste):
+    // Up from the bar
+    val pausedFirst = if (playback.paused) pills.xray ?: pills.scenes else null
+    val xrayShown = pausedFirst != null
     var xrayFocused by remember { mutableStateOf(false) }
     LaunchedEffect(xrayShown) {
         if (!xrayShown && xrayFocused) runCatching { bar.requestFocus() }
@@ -632,17 +663,24 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
                 style = PlayerStyles.status, maxLines = 1)
         }
         AnimatedVisibility(xrayShown, Modifier.offset(120.dp, 112.dp), enter = fadeIn(tween(FADE_MS)), exit = fadeOut(tween(FADE_MS))) {
-            pills.xray?.let { xray ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.onFocusChanged { xrayFocused = it.hasFocus }.focusProperties {
+                up = FocusRequester.Cancel
+                down = bar
+            }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pills.xray?.let { xray ->
                     OsdPill(stringResource(R.string.xray_title), Icons.spark, onClick = { onPanel(PanelKind.XRAY) },
-                        Modifier.focusRequester(xray).onFocusChanged { xrayFocused = it.isFocused }
-                            .focusProperties {
-                                up = FocusRequester.Cancel
-                                left = FocusRequester.Cancel
-                                right = FocusRequester.Cancel
-                                down = bar
-                            },
+                        Modifier.focusRequester(xray).focusProperties {
+                            left = FocusRequester.Cancel
+                            if (pills.scenes == null) right = FocusRequester.Cancel
+                        },
                         iconColor = LocalLook.current.accentOnArt)
+                }
+                pills.scenes?.let { scenes ->
+                    OsdPill(stringResource(R.string.scenes_title), Icons.search, onClick = { onPanel(PanelKind.SCENES) },
+                        Modifier.focusRequester(scenes).focusProperties {
+                            if (pills.xray == null) left = FocusRequester.Cancel
+                            right = FocusRequester.Cancel
+                        })
                 }
             }
         }
@@ -669,7 +707,7 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
         }
         if (duration > 0) SegmentLabels(now?.segments.orEmpty(), duration, Modifier.offset(120.dp, 842.dp))
         SeekBar(position, duration, now?.chapters.orEmpty(), now?.segments.orEmpty(), bar,
-            if (skip != null) skipButton else if (xrayShown) pills.xray else null, onBar, Modifier.offset(108.dp, 858.dp))
+            if (skip != null) skipButton else pausedFirst, onBar, Modifier.offset(108.dp, 858.dp))
         BasicText(PlayerTime.of(position), style = PlayerStyles.time, modifier = Modifier.offset(120.dp, 896.dp))
         BasicText(PlayerTime.left(position, duration), style = PlayerStyles.timeLeft,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 896.dp, end = 120.dp))

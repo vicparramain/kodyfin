@@ -302,6 +302,21 @@
     <string name="xray_ago_minutes">hace %d min</string>
     <string name="xray_note">Según los subtítulos de lo que acabas de ver, nunca de lo que viene. OK abre la página del actor; el vídeo sigue en pausa.</string>
     <string name="xray_working">Buscando nombres en los subtítulos…</string>
+    <!-- Buscar una escena -->
+    <string name="scenes_title">Buscar una escena</string>
+    <string name="scenes_prompt">¿Qué escena buscas?</string>
+    <string name="scenes_listen">Di una frase o cuenta la escena con tus palabras</string>
+    <string name="scenes_request">«%1$s»</string>
+    <string name="scenes_line">«%1$s»</string>
+    <string name="scenes_working">Buscando en los subtítulos…</string>
+    <string name="scenes_asking">Preguntando a Gemini dónde está…</string>
+    <string name="scenes_not_found">No lo encuentro en los subtítulos.</string>
+    <string name="scenes_not_heard">No se ha oído nada. Prueba otra vez.</string>
+    <string name="scenes_no_voice">Este televisor no tiene reconocimiento de voz.</string>
+    <string name="scenes_ahead">más adelante</string>
+    <string name="scenes_again">Buscar otra</string>
+    <string name="scenes_speak">Hablar</string>
+    <string name="scenes_note">OK lo pone desde justo antes de ese momento.</string>
     <plurals name="xray_nobody">
         <item quantity="one">En el último minuto no se nombra a ningún personaje.</item>
         <item quantity="other">En los últimos %d minutos no se nombra a ningún personaje.</item>

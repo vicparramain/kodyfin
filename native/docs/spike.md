@@ -569,9 +569,17 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   small), with an episode's series' regulars added. Nothing said after the moment counts, and nothing
   goes to Gemini: the board shows no text of the model's. OK opens the actor's page; the video stays
   paused, and Back comes back to the same row. It reads the dialogue the recaps read (ahead, with a key).
-- **Still to come:** Buscar una escena (its pill beside ¿Quién es este?), the delays, the soundbar's
-  switches, the timer, the quick panel, Versión, and the film's end panel (its ratings write to
-  Jellyfin: they wait for the user's OK).
+- **Buscar una escena** (Kodyfin's), the pill beside ¿Quién es este? (shown with a text track). As its
+  panel opens, the TV's recogniser listens (`RecognizerIntent`, as Buscar's Voz): a line, or the scene in
+  the viewer's words. A quote (between quotes, or after «dice», «dicen»…), else the whole request, is
+  first looked for as a phrase in the dialogue, a line read with the next (a line split in two); found,
+  nothing is asked. Only what no line holds goes to Gemini, with a key: the request and the whole
+  dialogue numbered by line, and back come line numbers alone, kept to those sent. Up to five moments,
+  each with its time and its own subtitle line in quotes («más adelante» past where the video waits),
+  never a word of the model's. OK plays from 2 s before the line, the bar focused; Buscar otra listens
+  again. A recogniser that covered the app whole has the paused frame drawn again as it goes.
+- **Still to come:** the delays, the soundbar's switches, the timer, the quick panel, Versión, and the
+  film's end panel (its ratings write to Jellyfin: they wait for the user's OK).
 
 ## Ponme al día (phase 1, 8 December 2026: built, not yet seen on the TV)
 

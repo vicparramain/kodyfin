@@ -23,8 +23,11 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 
-/** Why a recap shows no text (and ¿Quién es este? no one: [NOBODY]). */
-enum class NoText { NO_KEY, NOTHING_SEEN, NO_SUBTITLES, QUIET, QUOTA, KEY, FAILED, NOBODY }
+/**
+ * Why a recap shows no text; ¿Quién es este? no one ([NOBODY]); Buscar una escena no moment ([NOT_FOUND]),
+ * nothing heard ([NOT_HEARD]) or no recogniser on the TV ([NO_VOICE]).
+ */
+enum class NoText { NO_KEY, NOTHING_SEEN, NO_SUBTITLES, QUIET, QUOTA, KEY, FAILED, NOBODY, NOT_FOUND, NOT_HEARD, NO_VOICE }
 
 /** What a recap's view shows: Gemini at work, its paragraphs, or why there are none. */
 sealed interface RecapState {
@@ -40,6 +43,15 @@ sealed interface XrayState {
     data class Ready(val around: Around) : XrayState
     /** [window]: the seconds it looked back over, for [NoText.NOBODY]. */
     data class Empty(val why: NoText, val window: Double = 0.0) : XrayState
+}
+
+/** What Buscar una escena shows: the recogniser listening, the search at work, the moments, or why there are none. */
+sealed interface SceneState {
+    data object Listening : SceneState
+    /** [reading]: the server reads the subtitles for the first time; [asking]: Gemini looks for it. */
+    data class Working(val request: String, val reading: Boolean = false, val asking: Boolean = false) : SceneState
+    data class Ready(val request: String, val moments: List<Moment>) : SceneState
+    data class Empty(val request: String?, val why: NoText) : SceneState
 }
 
 /** Ponme al día's view: where its text stops and when the title was last played, as soon as they are known. */
@@ -259,6 +271,41 @@ class Recaps(private val app: VesperApp) {
         } catch (e: Exception) {
             Out.failure("recaps: quién es este failed", e)
             show(XrayState.Empty(NoText.FAILED))
+        }
+    }
+
+    /**
+     * Buscar una escena: [request] (what the TV's recogniser heard) looked for in the dialogue of what plays,
+     * as a phrase first, and only when no line holds it asked of Gemini with the whole dialogue (the request
+     * and the subtitles' text, nothing else). [position]: where the video waits, so a moment past it is said
+     * to come later. Logs name counts, tokens and times only, never the request.
+     */
+    suspend fun findScene(now: NowPlaying, request: String, position: Double, show: (SceneState) -> Unit) {
+        val server = app.server() ?: return show(SceneState.Empty(request, NoText.FAILED))
+        try {
+            val sourceId = now.sourceId ?: return show(SceneState.Empty(request, NoText.NO_SUBTITLES))
+            show(SceneState.Working(request))
+            val cues = dialogue(server, now.title.id, sourceId, now.texts, now.runtimeSeconds / 60.0,
+                onReading = { show(SceneState.Working(request, reading = true)) })
+                ?: return show(SceneState.Empty(request, NoText.NO_SUBTITLES))
+            val said = withContext(Dispatchers.Default) { Scenes.local(cues, request) }
+            if (said.isNotEmpty()) {
+                Out.i("recaps: escena, ${said.size} found in the subtitles")
+                return show(SceneState.Ready(request, Scenes.moments(cues, said, position)))
+            }
+            val key = key() ?: return show(SceneState.Empty(request, NoText.NOT_FOUND))
+            val data = withContext(Dispatchers.Default) { Scenes.described(cues, request) }
+            if (data.numbers.isEmpty()) return show(SceneState.Empty(request, NoText.NO_SUBTITLES))
+            show(SceneState.Working(request, asking = true))
+            val (found, answer) = inTurn { Scenes.ask(gemini(key, ASK_TIMEOUT_MS), data) }
+            Out.i("recaps: escena, ${found.size} found by Gemini, ${answer.usage.prompt}+${answer.usage.output} tokens, " +
+                "${"%.1f".format(answer.seconds)} s")
+            show(if (found.isEmpty()) SceneState.Empty(request, NoText.NOT_FOUND)
+                else SceneState.Ready(request, Scenes.moments(cues, found, position)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            show(SceneState.Empty(request, why(e)))
         }
     }
 
