@@ -473,7 +473,7 @@
     <!-- Próximamente -->
     <string name="row_upcoming">Próximamente</string>
     <string name="row_upcoming_note">De lo que sigues</string>
-    <string name="upcoming_caption">Te avisamos en Inicio el día que llegue</string>
+    <string name="upcoming_caption">Te avisamos en Inicio el día que llegue · Mantén pulsado OK: Avísame</string>
     <string name="upcoming_season">Nueva temporada</string>
     <string name="upcoming_episode">Nuevo episodio</string>
     <string name="upcoming_premiere">Estreno</string>
@@ -667,6 +667,36 @@
     <string name="live_preparing">Preparando los canales…</string>
     <string name="live_none">Aún no hay canales. Prueba de nuevo en un momento.</string>
     <string name="live_no_guide">En directo</string>
+    <string name="live_group_library">Tu biblioteca</string>
+    <string name="live_library_note">Hechos con lo que ya has visto</string>
+    <string name="library_comedy">Vesper Comedia</string>
+    <string name="library_comedy_mark">Comedia</string>
+    <string name="library_animation">Vesper Animación</string>
+    <string name="library_animation_mark">Animación</string>
+    <string name="library_anime">Vesper Anime</string>
+    <string name="library_anime_mark">Anime</string>
+    <string name="library_documentary">Vesper Documentales</string>
+    <string name="library_documentary_mark">Docs</string>
+    <string name="library_films">Vesper Cine</string>
+    <string name="library_films_mark">Cine</string>
+    <string name="live_remind">Avísame</string>
+    <string name="live_unremind">Quitar aviso</string>
+    <string name="live_reminder_set">Te avisamos a las %1$s</string>
+    <string name="live_reminder_off">Aviso quitado</string>
+    <string name="live_reminded">Te avisamos</string>
+    <string name="live_guide_hint_remind">OK te avisa cuando empiece · Arriba y Abajo cambian de canal · Izquierda y Derecha, de hora</string>
+    <string name="live_guide_hint_unremind">OK quita el aviso · Arriba y Abajo cambian de canal · Izquierda y Derecha, de hora</string>
+    <string name="reminders_channel">Avisos</string>
+    <string name="reminders_channel_about">Cuando empieza un programa que pediste o llega a Vesper un episodio que sigues</string>
+    <string name="reminder_starts">«%1$s» empieza ahora</string>
+    <string name="reminder_arrived">«%1$s» ya está en Vesper</string>
+    <string name="reminder_on">En %1$s · %2$s</string>
+    <string name="reminder_now">Empieza ahora</string>
+    <string name="reminder_in_vesper">Ya está en Vesper</string>
+    <string name="reminder_later">Ahora no</string>
+    <string name="reminder_episode_set">Te avisamos cuando llegue a Vesper</string>
+    <string name="reminder_episode_hint">cuando llegue</string>
+    <string name="reminder_episode_line">te avisamos</string>
     <!-- A card's menu, OK held on it (ui/CardMenu.kt) -->
     <string name="menu_series">Ir a la serie</string>
     <string name="menu_watch_on">Ver en %1$s</string>
