@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
+import com.vesper.tv.jellyfin.Hidden
+import com.vesper.tv.jellyfin.LibraryMembers
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.services.Ratings
 import kotlinx.coroutines.CancellationException
@@ -152,7 +154,9 @@ object LibraryKeeper {
         if (pool?.day == today) return
         val server = VesperApp.of(context).server() ?: return
         val started = System.nanoTime()
-        val read = read(server, quiet)
+        // Nothing of a library switched off in Ajustes › Inicio (jellyfin/Libraries.kt), from this pool on
+        val off = withContext(Dispatchers.IO) { LibraryMembers.hidden(context) }
+        val read = read(server, off, quiet)
         val made = LibraryPools.build(epoch(), today, read.series, read.episodes, read.films, read.pilots)
         withContext(Dispatchers.IO) {
             write(context, POOL_FILE, LibraryFiles.writePool(made))
@@ -172,9 +176,9 @@ object LibraryKeeper {
      * What the channels are made of, read from Jellyfin through the documented routes (native/tools/check_routes.py), a
      * request at a time: the libraries named Anime and their titles, the series with their genres, backdrops and ratings,
      * the episodes and the films the household played, and the series' first episodes (season 1, episode 1, present and
-     * not played). Reads alone.
+     * not played), those of a library switched off ([off]: an episode by its series) left out. Reads alone.
      */
-    private suspend fun read(server: Server, quiet: suspend () -> Unit): Read = withContext(Dispatchers.IO) {
+    private suspend fun read(server: Server, off: Hidden, quiet: suspend () -> Unit): Read = withContext(Dispatchers.IO) {
         var requests = 0
         suspend fun <T> ask(block: suspend () -> T): T {
             quiet()
@@ -210,16 +214,18 @@ object LibraryKeeper {
                 if (page.size < PAGE) return found
             }
         }
-        val series = all(BaseItemKind.SERIES, null, listOf(ItemFields.GENRES), art = true, data = false).map { item ->
+        val series = all(BaseItemKind.SERIES, null, listOf(ItemFields.GENRES), art = true, data = false).filter { !off.hides(it.id) }.map { item ->
             LibrarySeries(item.id.toString(), item.name.orEmpty(), item.genres.orEmpty(), item.id.toString() in anime, art(server, item),
                 item.communityRating)
         }
-        val episodes = all(BaseItemKind.EPISODE, true, listOf(ItemFields.OVERVIEW), art = false, data = false).mapNotNull { item ->
+        val episodes = all(BaseItemKind.EPISODE, true, listOf(ItemFields.OVERVIEW), art = false, data = false)
+            .filter { !off.hides(it.id, it.seriesId) }.mapNotNull { item ->
             val seriesId = item.seriesId?.toString() ?: return@mapNotNull null
             PlayedEpisode(item.id.toString(), seriesId, item.parentIndexNumber, item.indexNumber, item.name,
                 item.overview?.let(Xmltv::plot), (item.runTimeTicks ?: 0L) / 10_000_000L)
         }
-        val films = all(BaseItemKind.MOVIE, true, listOf(ItemFields.GENRES, ItemFields.OVERVIEW), art = true, data = true).map { item ->
+        val films = all(BaseItemKind.MOVIE, true, listOf(ItemFields.GENRES, ItemFields.OVERVIEW), art = true, data = true)
+            .filter { !off.hides(it.id) }.map { item ->
             val data = item.userData
             val liked = if (data?.isFavorite == true) true else Ratings.likesOf(data?.likes, data?.rating)
             PlayedFilm(item.id.toString(), item.name.orEmpty(), item.genres.orEmpty(), item.id.toString() in anime,
@@ -228,7 +234,7 @@ object LibraryKeeper {
         }
         // The series' first episodes, for those never started (LibraryPools keeps the best rated)
         val pilots = all(BaseItemKind.EPISODE, false, listOf(ItemFields.OVERVIEW), art = false, data = false, first = true)
-            .mapNotNull { item ->
+            .filter { !off.hides(it.id, it.seriesId) }.mapNotNull { item ->
                 val seriesId = item.seriesId?.toString() ?: return@mapNotNull null
                 PlayedEpisode(item.id.toString(), seriesId, item.parentIndexNumber, item.indexNumber, item.name,
                     item.overview?.let(Xmltv::plot), (item.runTimeTicks ?: 0L) / 10_000_000L)

@@ -916,6 +916,8 @@ ajustes para activar y desactivar bibliotecas de Jellyfin». Then the order they
   An episode goes by its series; a film in two libraries keeps its copy in a library on (a daily list takes that copy,
   `Hidden.visible`). Its tile and row go, and it comes back when switched on. Mi lista keeps the dates of a favourite
   hidden so, for when it comes back. A library added to the server since the daily pass shows its new titles until the next.
+  Tu biblioteca's channels (`live/LibraryKeeper.kt`) leave a library switched off out of the pool they make once a day:
+  as a day of theirs once made stays as it is (today's and tomorrow's), its titles leave them within two days.
 - **Inicio según la hora** (Ajustes › Inicio, on by default; `ui/HourOrder.kt`, tested in `HourOrderTest`). The same rows,
   never one hidden, reordered by the time and the week: from 19:00 Elegidas para ti, Recomendado and Top 10 rise after
   Seguir viendo; on Saturday and Sunday from 7 to 14 the rows of the anime and children's libraries; from midnight to 6
