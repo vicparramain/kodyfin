@@ -472,7 +472,68 @@ still to be checked against the boards.
     search, as someone's page does. With no service of theirs, or under three letters, nothing is asked;
     a search is kept 10 minutes, where a title is 6 hours. The library's cards now carry the board's V and
     the watched tick, so the two kinds read apart. The suggestions take the services' titles too.
-  - **Not built yet:** Buscar con IA and the phone's typing.
+  - **Buscar con IA** (`ai/Ask.kt`, `ai/AskWish.kt`, `ai/AskPool.kt`, `ai/BuscarAsk.kt`, the board BuscarIA;
+    Kodyfin's `kodyfin.aisearch` and `ai.ask`; tested in `AskTest`, Gemini a fake there; built, not yet seen
+    on the TV). Words that read as a request ("una serie como … pero más adulta", "algo de miedo cortito")
+    ask Gemini too, with Ponme al día's key. Without a key nothing of it shows, its note neither.
+    - **When a query goes.** Two words or more with a request's cue (a word a request opens with, a genre
+      or mood, an era, a plot's verb, or from three words a word that relates it to something), its last
+      word not left hanging ("algo de", "una serie como"); and no title: not the start of a title or a name
+      Jellyfin found for the same words (what follows a colon counts), nor of one TMDb knows well (the
+      whole name with 20 votes, its start with 100, its original name too, from the `search/multi` the
+      services' titles read: one request for both). With no answer from TMDb, only words that open as a
+      request go. A query goes once no key at all came for a second (arrows and OK count: on the remote a
+      word takes a press every third to half a second; Kodyfin waited 1.5 s), words said with Voz after
+      0.2 s, and only while the focus is off the results, so nothing moves under it as the row comes. A
+      newer query cancels the request under way, its HTTP call too; requests go 3 s apart at least; an
+      answer is kept 30 minutes by its words (the newest 40), so typing back shows it at once; the day's
+      quota spent or a key refused stop them.
+    - **What goes to Google**: the request (200 characters at most), the household's 30 titles finished or
+      rated most lately (none rated No me gusta, and no rating said), the 10 series under way, then up to 150
+      of the library's films and series never played, begun nor rated (the AI rows' read: rated 6 or more), as
+      numbers, each with its name, year, kind and three genres alone, and up to 12 of the household's
+      services' with TMDb's premise too. No rating, length or id. The titles sent are chosen here by the
+      request's words (`Wishes`, Kodyfin's `read_wish`): films or series, the genres it names (a series by
+      what TMDb files it under, Terror as Misterio or Ciencia ficción, which the prompt tells Gemini), "como
+      …" with that title's kind and genres, a decade, "clásica" or "reciente", children (their libraries
+      come in only then, or when nothing else fits), a length ("de menos de una hora", "hora y media como
+      mucho": Jellyfin's runtime of a film or an episode; "cortito": films of 100 minutes, episodes of 30;
+      none of the services' then), the likeliest first. They come from `search-pool.json`, which the daily
+      pass writes with the AI rows' reads, every day even when the rows are kept, never as Buscar opens; the
+      services' titles are the day's rows' (Top 10, Porque viste, Termina la saga, the themes' candidates).
+      The log tells counts, tokens and times, never a query or a title.
+    - **The row** (Para lo que pides: the spark, the name and "N en Vesper", or "N en Vesper · M en tus
+      servicios"): first in the results, over Películas and Series, which never wait for it; while Gemini
+      answers, its five places as plain cards. Gemini picks the dozen that fit best by number, at
+      temperature 0.4, each with a reason of four to eight words (a hook of its tone, theme or world, or a
+      title watched that shares a genre). Each reason is checked against what was sent (`Reasons.Check`
+      with the request: no person, place, length, rating, award or praise; a title the request names may
+      be named too; one with no other hook must say more than genres or the request's own words; none may
+      copy the prompt's examples), and one that fails is dropped, its card kept. Posters of 200 by 300 with
+      the reason under them, lit with the focus: the library's with the V first, then the services' with
+      their logo, a third of the row at most and never more than half as many as the library's (never a
+      row of theirs alone). A title begun or rated since the pool was made goes. OK opens its page, or a
+      service's app on the title's search. At the foot, while the row shows: «Solo el título, el año, los
+      géneros y el tipo de tus títulos van a Gemini; lo que escribes como título no sale de la tele.» A
+      request outgrowing the field takes two smaller lines, the field 28 taller and the keys gliding down
+      as much; said with Voz, the mic before it. Its cards, as Películas', Series' and Personas', fade
+      as they slide out at the results' left edge (`leavingFade`).
+    - **Más ideas** (the row's last card, glass with the spark; «Otras doce, sin repetir», «Unas pocas más,
+      sin repetir» when fewer are left): the same request again without the titles on show, twice at most.
+      Its titles join the row, the library's after the library's and the services' after theirs, and the
+      focus goes to the first of them. It goes when nothing more fits, or when an answer brings nothing.
+    - **Errors.** No answer, a busy model, the quota, no pool yet: the row is not there, and nothing says
+      why.
+    - **Checked**: the routes (`check_routes.py`: `search/multi`'s `vote_count`, `original_title` and
+      `original_name`, read live too, and `/Items` for the row's cards). Two live requests from the PC on
+      invented titles and invented requests (8 December 2026), each answered at the first try: «una serie
+      como Hielo fino pero más adulta» (11 titles of the library and 3 of the services sent, 7 of history,
+      1 under way; 1405 + 259 tokens, 5.3 s) and «algo de miedo cortito» (6 titles, 4 films of Terror and
+      2 series by their stand-ins; 1109 + 117 tokens, 6.5 s). Every reason passed the checks, but one of
+      the second was the prompt's own example but for a word ("Un faro, una tormenta y un secreto
+      familiar", for a house on a cliff), so a reason that copies one now goes too (`Ask.copied`). The row
+      drawn on the PC with invented titles (`shots.py`, Oscuro and Claro). Not yet seen on the TV.
+  - **Not built yet:** the phone's typing.
 - **Ajustes** (`ui/Ajustes.kt`, the boards Ajustes and Acentos). It opens from the rail.
   - **The sections** run down the left, and the focused one is told on the right. The first were
     Pantalla y aspecto, Ajustes de Android and Acerca de; the others follow below.
@@ -1138,7 +1199,7 @@ Kodyfin's two Gemini recaps, ported (`ai/`, the board PonmeAlDia, tested in `Rec
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's
   zoom and shadow can spill left of the gutter (168). The card before it rests at the gutter less the
   gap (136 to 148), and showed its last 16 to 28 px between the rail (120) and the focused card. It
-  now fades as it slides out (`leavingFade` in `ui/Inicio.kt`, every row but Buscar's), going by the
+  now fades as it slides out (`leavingFade` in `ui/Inicio.kt`, every row, Buscar's too), going by the
   row's own layout, so the cards before a row's end, where the focus walks on with no scroll, stay
   whole (cut by the rail, as Kodyfin's lists cut them at their edge).
 
