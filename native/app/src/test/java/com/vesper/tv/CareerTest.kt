@@ -3,6 +3,8 @@ package com.vesper.tv
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Part
 import com.vesper.tv.services.CareerPick
+import com.vesper.tv.services.SavedTitle
+import com.vesper.tv.services.SavedTitles
 import com.vesper.tv.services.Services
 import com.vesper.tv.tmdb.CareerCredit
 import com.vesper.tv.tmdb.TmdbRead
@@ -137,6 +139,18 @@ class CareerTest {
         assertEquals(42, details.minutes)
         assertEquals("Una historia.", details.overview)
         assertEquals("es1", details.trailer)
+    }
+
+    @Test
+    fun aTitleOfNoOnesIsKeptInMiListaAsText() {
+        val titles = listOf(SavedTitle(TmdbRef(Kind.MOVIE, 1401), "Película X", "/x.jpg", "2027-01-01", 1765170000000),
+            SavedTitle(TmdbRef(Kind.SERIES, 1402), "Serie Y", null, "", 1765170000001))
+        assertEquals(titles, SavedTitles.decode(SavedTitles.encode(titles)))
+        assertEquals(emptyList<SavedTitle>(), SavedTitles.decode("{}"))
+        // One of another kind or with no id is dropped; one twice is one
+        val read = SavedTitles.decode("""[{"kind":"person","id":1},{"kind":"movie","id":0},{"kind":"tv","id":5,"name":"a"},
+            {"kind":"tv","id":5,"name":"b"}]""")
+        assertEquals(listOf("a"), read.map { it.name })
     }
 
     @Test

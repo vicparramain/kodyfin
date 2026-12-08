@@ -108,6 +108,17 @@
     <string name="also_career_note">Para saber qué más ha hecho · de lo más nuevo a lo más antiguo</string>
     <string name="chip_upcoming">Próximamente</string>
     <string name="short_date_pattern">"d MMM yyyy"</string>
+    <string name="career_plays">%1$s es %2$s</string>
+    <string name="career_directed">Dirigida por %1$s</string>
+    <string name="career_written">Guion de %1$s</string>
+    <string name="career_music">Música de %1$s</string>
+    <string name="career_produced">Producida por %1$s</string>
+    <string name="add_to_my_list">Añadir a Mi lista</string>
+    <string name="remove_from_my_list">Quitar de Mi lista</string>
+    <string name="watch_trailer">Ver tráiler</string>
+    <string name="saved_elsewhere_note">Se queda en Mi lista sin verse. Cuando llegue a Vesper o a uno de tus servicios, aparecerá allí y te lo diremos en Inicio.</string>
+    <string name="saved_elsewhere_kept">En Mi lista, sin verse hasta que llegue a Vesper o a uno de tus servicios: te lo diremos en Inicio.</string>
+    <string name="tmdb_source">Datos de TMDb</string>
     <string name="sort_label">Ordenar: %1$s</string>
     <string name="sort_added">Recién añadidas</string>
     <string name="sort_title">Título</string>

@@ -281,7 +281,19 @@ still to be checked against the boards.
   - **OK on a service's title** opens its app (Kodyfin's elsewhere): Netflix, Prime Video and Disney+ on
     a search for the title (`nflx://www.netflix.com/search?q=`, `https://app.primevideo.com/search?phrase=`,
     `https://www.disneyplus.com/search?q=`), the others at their home; nothing without its app on the TV
-    (logged). OK on a title of También en su carrera does nothing yet: PersonaFicha is still to come.
+    (logged).
+  - **A title of no one's** (`ui/PersonaFicha.kt`, the board PersonaFicha). OK on a title of También en
+    su carrera dims the page and opens its sheet over it (rising and fading in 220 ms, going in 160):
+    - its poster, its year (its date, still to come), two genres and the part they play ("Timothée
+      Chalamet es **Elio**"; "Dirigida por..." for someone who directs);
+    - its plot (TMDb's details, kept for the app's life);
+    - Añadir a Mi lista: kept on the device only (`services/SavedTitles.kt`), never written to Jellyfin
+      nor sent anywhere; Quitar de Mi lista once saved;
+    - Ver tráiler when TMDb has one on YouTube (Spanish first, then English), in YouTube's TV app;
+    - the note on what Mi lista does with it, and "Datos de TMDb".
+
+    Back closes it and the focus goes back to its poster. **Not built yet:** Mi lista showing such a title
+    once Vesper or a service of theirs has it, and Inicio saying so (Mi lista para todo).
 - **The grids** (`ui/Rejilla.kt`, `jellyfin/Shelves.kt`; the boards Rejilla, RejillaSeries,
   RejillaAnime, RejillaDocumentales). Películas, Series, Anime and Documentales open from the rail
   wherever it is. Each grid replaces whatever was open over Inicio, and Back goes back to Inicio.

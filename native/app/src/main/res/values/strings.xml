@@ -106,6 +106,17 @@
     <string name="also_career_note">What else they have done · newest first</string>
     <string name="chip_upcoming">Coming soon</string>
     <string name="short_date_pattern">"d MMM yyyy"</string>
+    <string name="career_plays">%1$s as %2$s</string>
+    <string name="career_directed">Directed by %1$s</string>
+    <string name="career_written">Written by %1$s</string>
+    <string name="career_music">Music by %1$s</string>
+    <string name="career_produced">Produced by %1$s</string>
+    <string name="add_to_my_list">Add to My list</string>
+    <string name="remove_from_my_list">Remove from My list</string>
+    <string name="watch_trailer">Watch trailer</string>
+    <string name="saved_elsewhere_note">It stays in My list unseen. When it comes to Vesper or to one of your services, it will show there and Home will tell you.</string>
+    <string name="saved_elsewhere_kept">In My list, unseen until it comes to Vesper or to one of your services: Home will tell you.</string>
+    <string name="tmdb_source">Data from TMDB</string>
     <string name="sort_label">Sort: %1$s</string>
     <string name="sort_added">Recently added</string>
     <string name="sort_title">Title</string>

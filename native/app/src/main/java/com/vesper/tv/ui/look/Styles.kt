@@ -67,6 +67,12 @@ class Styles(look: Look) {
     val rowNote = inter(20, 500, look.quiet, line = 36)
     /** A row of less weight on its page (docs/redesign: Persona's También en su carrera, 26 px). */
     val rowTitleSmall = inter(26, 640, look.text, line = 36, tracking = -0.012f)
+    /** A sheet's title (docs/redesign: PersonaFicha, 44/52). */
+    val sheetTitle = inter(44, 720, look.text, line = 52, tracking = -0.02f)
+    /** What a sheet's button does, under it (PersonaFicha: 19/27). */
+    val sheetNote = inter(19, 500, look.meta, line = 27)
+    /** Whose data a sheet shows ("Datos de TMDb", 18/24). */
+    val source = inter(18, 500, look.quiet, line = 24)
     /** The hero's plot (.body). */
     val body = inter(24, 420, look.body, line = 34)
     /** The hero's line of facts (.meta) and its strong parts (.meta b, .star). */

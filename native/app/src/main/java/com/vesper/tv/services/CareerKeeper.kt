@@ -5,6 +5,7 @@ import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.daily.ServerIndex
 import com.vesper.tv.jellyfin.Part
 import com.vesper.tv.tmdb.CareerCredit
+import com.vesper.tv.tmdb.TitleDetails
 import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.tmdb.TmdbRef
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +74,14 @@ object CareerKeeper {
         found.forEach { (service, ids) -> ids.orEmpty().forEach { onService.putIfAbsent(it, service) } }
         Asked(System.currentTimeMillis(), credits, onService,
             where.mapNotNull { (ref, offers) -> offers?.let { ref to CareerPick.serviceOf(it, chosen, rentals) } }.toMap())
+    }
+
+    private val details = HashMap<TmdbRef, TitleDetails>()
+
+    /** A title's details and trailer for its sheet, kept for the app's life; null when TMDb did not answer. */
+    suspend fun details(tmdb: Tmdb, ref: TmdbRef): TitleDetails? {
+        synchronized(details) { details[ref] }?.let { return it }
+        return tmdb.details(ref)?.also { found -> synchronized(details) { details[ref] = found } }
     }
 
     /** Someone's films on one service, up to [PAGES] pages of discover's; null when a page went unanswered. */

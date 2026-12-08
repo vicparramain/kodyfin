@@ -232,6 +232,7 @@ private fun PersonaContent(person: Person, from: Title?, page: PersonPage?, care
     var inCareer by remember { mutableStateOf(false) }
     var postersFocused by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf<ToWatch?>(null) }
+    var sheet by remember { mutableStateOf<CareerCredit?>(null) }
 
     /** The focus back where it was: the filters or a row of titles, the page itself while they load. */
     fun focusBack() {
@@ -284,7 +285,8 @@ private fun PersonaContent(person: Person, from: Title?, page: PersonPage?, care
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || railOpen) return@onPreviewKeyEvent false
+            // The sheet over the page takes its own keys
+            if (event.type != KeyEventType.KeyDown || railOpen || sheet != null) return@onPreviewKeyEvent false
             when (event.key) {
                 Key.Back -> {
                     onBack()
@@ -377,7 +379,7 @@ private fun PersonaContent(person: Person, from: Title?, page: PersonPage?, care
             key(filter) {
                 CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
                     CareerRow(shownCareer, career?.today.orEmpty(), top = if (shown.isEmpty()) 406 else CAREER_TOP, focus = careerFocus,
-                        modifier = Modifier.onFocusChanged { inCareer = it.hasFocus })
+                        modifier = Modifier.onFocusChanged { inCareer = it.hasFocus }, onOpen = { sheet = it })
                 }
             }
         }
@@ -392,6 +394,18 @@ private fun PersonaContent(person: Person, from: Title?, page: PersonPage?, care
                 railOpen = false
                 focusBack()
             })
+        sheet?.let { open ->
+            key(open.ref) {
+                CareerSheet(open, page?.name?.takeIf { it.isNotEmpty() } ?: person.name, page?.part, career?.today.orEmpty(),
+                    onClose = {
+                        sheet = null
+                        scope.launch {
+                            awaitFrame()
+                            if (!careerFocus.restore()) focusBack()
+                        }
+                    })
+            }
+        }
     }
 }
 
@@ -579,10 +593,11 @@ private fun ServicePoster(on: OnService, logos: Map<Int, String>, modifier: Modi
 /**
  * También en su carrera (docs/redesign: Persona): what else they did that neither the library nor the
  * household's services have, the newest first, small posters with their year under them; one still to
- * come with Próximamente on it and its date.
+ * come with Próximamente on it and its date. OK opens its sheet (PersonaFicha).
  */
 @Composable
-private fun CareerRow(titles: List<CareerCredit>, today: String, top: Int, focus: RowFocus, modifier: Modifier) {
+private fun CareerRow(titles: List<CareerCredit>, today: String, top: Int, focus: RowFocus, modifier: Modifier,
+                      onOpen: (CareerCredit) -> Unit) {
     val styles = LocalStyles.current
     val locale = LocalContext.current.resources.configuration.locales[0]
     val pattern = stringResource(R.string.short_date_pattern)
@@ -601,7 +616,7 @@ private fun CareerRow(titles: List<CareerCredit>, today: String, top: Int, focus
         itemsIndexed(titles, key = { _, credit -> "${credit.ref.kind}:${credit.ref.id}" }) { index, credit ->
             val upcoming = credit.date > today
             Column(Modifier.width(CardShape.CAREER_POSTER.w.dp)) {
-                LiftCard(CardShape.CAREER_POSTER, onClick = {}, modifier = focus.card(index, titles.size),
+                LiftCard(CardShape.CAREER_POSTER, onClick = { onOpen(credit) }, modifier = focus.card(index, titles.size),
                     art = { Picture(credit.poster?.let { Tmdb.picture(it, 185) }, 185, 278, it) },
                     overlay = {
                         if (upcoming) {

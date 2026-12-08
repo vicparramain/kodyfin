@@ -23,6 +23,11 @@ import androidx.compose.ui.unit.dp
 object Icons {
     val search = stroke("M3.5,11a7.5,7.5 0 1,0 15,0a7.5,7.5 0 1,0 -15,0", "M20.5,20.5l-4.2,-4.2")
     val heart = stroke("M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z")
+    /** The heart of a title kept in Mi lista. */
+    val heartFull = solid("M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z")
+    /** Ver tráiler (docs/redesign: PersonaFicha's clapperboard). */
+    val clap = stroke("M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z",
+        "m6.2 5.3 3.1 3.9M12.4 3.4l3.1 4M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z")
     val home = stroke("M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15V15H9v6.5H4.5A1.5 1.5 0 0 1 3 20Z")
     val live = stroke("M10,12a2,2 0 1,0 4,0a2,2 0 1,0 -4,0",
         "M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2")

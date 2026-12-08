@@ -31,6 +31,7 @@ object AppCatalog {
     const val BANNER_W = 346
     const val BANNER_H = 194
     private const val OPENED = "apps-opened"
+    private const val YOUTUBE = "com.google.android.youtube.tv"
     /** The TV's own settings, last: an app to watch is what the row is for. */
     private val SYSTEM = setOf("com.android.tv.settings", "com.google.android.tv.settings")
 
@@ -96,6 +97,14 @@ object AppCatalog {
             }
         }
         return launch(context, packageName)
+    }
+
+    /** A video on YouTube's TV app (a trailer), else on whatever opens YouTube's links. */
+    fun openYouTube(context: Context, video: String): Boolean {
+        val uri = android.net.Uri.parse("https://www.youtube.com/watch?v=" + android.net.Uri.encode(video))
+        val view = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(Intent(view).setPackage(YOUTUBE)) }.isSuccess ||
+            runCatching { context.startActivity(view) }.isSuccess
     }
 
     private fun sharpest(pm: PackageManager, activity: ActivityInfo, res: Int): Drawable? =
