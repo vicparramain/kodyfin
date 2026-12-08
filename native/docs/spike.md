@@ -245,7 +245,9 @@ Playing from a page takes the defaults.
 - `--audio pcm`: everything is decoded in the device. It is the sync's comparison arm and loses Atmos.
 - Subtitles have their own layer (SubtitleLayer), drawn over the video and over the controls' and panels'
   dims.
-  - It rises 340 px above the controls while they show.
+  - It fades out while the controls show, paused or playing (180 ms), and comes back as they go. Until
+    8 December 2026 it rose 340 px above them, to the middle of the picture: «en pausa, los subtítulos se ven en el
+    centro».
   - It keeps left of a side panel, libass's lines too.
   - It fades out under the pause screen and ¿Qué me he perdido?.
   - Kodyfin's look: white Inter Medium at 44 px for 1080p, a thin black outline, a light shadow, no band.
@@ -332,7 +334,7 @@ python native/tools/tvspike.py player ass --yes --session 2026-12-07_2325 --ass 
 - **The first run:** the anime's dialogue lines in their own ASS style, from libass's canvas.
 - **The second run plays as from a page:** the rules' subtitles and the real controls. With Japanese
   audio, full Spanish should come on by itself; with Spanish audio, only forced Spanish (the rule).
-  - Press Up: the controls show, and the lines rise above them.
+  - Press Up: the controls show, and the lines fade out; they come back as the controls go.
   - Open the Audio y subtítulos pill: the lines stay left of the panel, not darkened.
   - Pause and wait 5 s: the pause screen comes and hides the lines.
 - **The third run:** the same dialogue as plain lines in Kodyfin's look.
@@ -868,6 +870,10 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   language is its code, else its title's words, as many files have none. The user had seen no
   subtitles on the TV: Media3 picks only a track the file marks as default.
 - **The player closes itself** when the film ends or cannot play, back to the page it came from.
+- **The subtitles keep away from the controls.** While the controls show, paused or playing, the lines (Media3's,
+  libass's and the translation's) fade out in 180 ms and come back as the controls go; until 8 December 2026 they rose
+  340 px over the bar, to the middle of the picture. Beside a side panel they stay at their height, left of it, so a
+  choice made there can be judged; the pause screen, ¿Qué me he perdido? and the end panel hide them as before.
 - **The picture's shape on Android 14** (the user, 8 December 2026: «los vídeos tienen una relación de aspecto extraña
   hasta que pauso y reanudo»). PlayerView fits its SurfaceView to the video's aspect once Media3 tells the video's size.
   Android 14, the Streamer's, moves a resized SurfaceView's picture only with the app's next frame, and inside Compose

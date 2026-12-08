@@ -797,11 +797,14 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             exit = fadeOut(tween(FADE_MS))) {
             ScenesPanel(controls, playback, PausedPills(canXray, canFindScenes), onJump = { jumpTo(it) })
         }
-        // The subtitles over the dims and the panels: above the controls while they show, left of a side panel, away
-        // while a screen covers the picture (the pause screen, ¿Qué me he perdido?) and under the end panel
-        Subtitles(playback, lift = controls.shown && playback.started,
-            panel = controls.panel != null && controls.panel != PanelKind.MISSED,
-            hidden = controls.pauseScreen || controls.panel == PanelKind.MISSED || endShown)
+        // The subtitles over the dims and the panels, at their own height: away while the controls show (until
+        // 8 December 2026 they rose 340 px over the bar, to the middle of the picture: the user saw them "en el centro"
+        // on a pause), while a screen covers the picture (the pause screen, ¿Qué me he perdido?) and under the end
+        // panel; beside a side panel they stay, left of it, so a choice made there can be judged
+        val sidePanel = controls.panel != null && controls.panel != PanelKind.MISSED
+        Subtitles(playback, panel = sidePanel,
+            hidden = subtitlesAway(controlsShown = controls.shown && playback.started, panelOpen = sidePanel,
+                covered = controls.pauseScreen || controls.panel == PanelKind.MISSED || endShown))
         // The Temporizador's last minute (Kodyfin's toast): over whatever shows, until a key or the end; at the top's
         // middle, level with the controls' status, where nothing of theirs is
         AnimatedVisibility(playback.sleepWarning, Modifier.align(Alignment.TopCenter).padding(top = 53.dp),

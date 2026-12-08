@@ -63,15 +63,14 @@ object SubtitleFrame {
 /**
  * The subtitles' own layer (Kodyfin's look: white Inter Medium, a thin dark outline and a light shadow,
  * no band; 44 px at 1080p), over the video and over the controls' dims, so neither a dim nor a side panel
- * hides them, and under the controls, which they rise above while those show ([setLift]) and keep left of
- * a side panel ([setPanel]). It holds Media3's lines (text and pictures: SRT, VTT, ASS read as text, PGS,
- * DVB, VobSub, which PlayerView's own subtitle view drew under the dims until 8 December 2026), libass's
- * view for ASS ([setAss]), and the translation's lines (Subtítulos traducidos con IA).
+ * hides them, and left of a side panel ([setPanel]); the player fades it out while its controls show. It
+ * holds Media3's lines (text and pictures: SRT, VTT, ASS read as text, PGS, DVB, VobSub, which PlayerView's
+ * own subtitle view drew under the dims until 8 December 2026), libass's view for ASS ([setAss]), and the
+ * translation's lines (Subtítulos traducidos con IA).
  */
 @OptIn(UnstableApi::class)
 class SubtitleLayer(context: Context) : ViewGroup(context) {
     private var aspect = 16f / 9f
-    private var lift = 0f
     private var panel = 0
     // A shadow under each set of lines: Media3 draws one edge per view, and Kodyfin's look has two
     private val shadow = SubtitleView(context)
@@ -117,10 +116,7 @@ class SubtitleLayer(context: Context) : ViewGroup(context) {
     fun setAss(view: View?) {
         ass?.let(::removeView)
         ass = view
-        view?.let {
-            it.translationY = -lift
-            addView(it, 0)
-        }
+        view?.let { addView(it, 0) }
     }
 
     /** The picture's width over its height, once the video says. */
@@ -128,13 +124,6 @@ class SubtitleLayer(context: Context) : ViewGroup(context) {
         if (ratio <= 0f || abs(ratio - aspect) < .001f) return
         aspect = ratio
         requestLayout()
-    }
-
-    /** How far the lines (and libass's) rise, in pixels: above the controls while they show. */
-    fun setLift(px: Float) {
-        if (px == lift) return
-        lift = px
-        for (index in 0 until childCount) getChildAt(index).translationY = -px
     }
 
     /** A side panel's width at the screen's right, in pixels: the lines keep left of it. */
@@ -173,32 +162,34 @@ class SubtitleLayer(context: Context) : ViewGroup(context) {
 }
 
 /**
- * The subtitles where the player draws them: over the video and the dims; risen above the controls while
- * [lift] (the lines' foot at rest, 1080 less Media3's 8 % margin, goes above the title's logo at 676) and
- * left of a side panel while [panel]; faded out while [hidden] (a screen over the picture). Moves follow the
- * controls' and the panels' (Movimiento).
+ * The subtitles where the player draws them: over the video and the dims, always at their own height; left of
+ * a side panel while [panel], so a choice made there can be judged; faded out while [hidden]: the controls
+ * show (the logo, the bar and the pills hold the picture's foot), or a screen covers the picture. Moves follow
+ * the controls' and the panels' (Movimiento).
  */
 @Composable
-internal fun Subtitles(playback: Playback, lift: Boolean = false, panel: Boolean = false, hidden: Boolean = false) {
-    val rise by animateFloatAsState(if (lift) SUBTITLE_LIFT else 0f, tween(LIFT_MS, easing = SOFT), label = "lift")
+internal fun Subtitles(playback: Playback, panel: Boolean = false, hidden: Boolean = false) {
     val aside by animateFloatAsState(if (panel) PANEL_WIDTH else 0f, tween(PANEL_MS, easing = SOFT), label = "panel")
-    val shown by animateFloatAsState(if (hidden) 0f else 1f, tween(PANEL_MS), label = "subtitles")
+    val shown by animateFloatAsState(if (hidden) 0f else 1f, tween(SUBTITLE_FADE_MS), label = "subtitles")
     val density = LocalDensity.current
     // One layer a player: a host that left kept it as its child, so it leaves that host first
     AndroidView(factory = { playback.subtitles.also { layer -> (layer.parent as? ViewGroup)?.removeView(layer) } },
         modifier = Modifier.fillMaxSize(), update = { layer ->
-        with(density) {
-            layer.setLift(rise.dp.toPx())
-            layer.setPanel(aside.dp.roundToPx())
-        }
+        with(density) { layer.setPanel(aside.dp.roundToPx()) }
         layer.alpha = shown
         layer.visibility = if (shown > 0f) View.VISIBLE else View.INVISIBLE
     })
 }
 
-/** How far the lines rise over the controls, in the board's pixels. */
-private const val SUBTITLE_LIFT = 340f
+/**
+ * Whether the subtitles keep away: while the controls show (no side panel is open then: a panel closes them as it
+ * opens), under a screen over the picture (the pause screen, ¿Qué me he perdido?) and under the end panel. Beside a
+ * side panel they stay. Pure: the tests run it.
+ */
+internal fun subtitlesAway(controlsShown: Boolean, panelOpen: Boolean, covered: Boolean): Boolean =
+    covered || (controlsShown && !panelOpen)
+
 /** A side panel's width (SidePanel's). */
 private const val PANEL_WIDTH = 780f
-/** The rise goes with the controls' fade in (180 ms), a little longer, as the skip's rise does. */
-private const val LIFT_MS = 220
+/** The lines go and come back with the controls' own fade (180 ms; Movimiento: 160 to 300). */
+private const val SUBTITLE_FADE_MS = 180
