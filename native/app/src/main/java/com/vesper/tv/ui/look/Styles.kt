@@ -36,7 +36,7 @@ object Inter {
         }
     }
 
-    /** The library's mark, a V in Instrument Serif (docs/redesign: .vm). */
+    /** Instrument Serif: Vesper's name alone (docs/redesign: Marca's rule), and the library's V (.vm). */
     val serif = FontFamily(Font(R.font.instrument_serif))
 
     @Volatile
@@ -85,6 +85,8 @@ class Styles(look: Look) {
     val reason = inter(22, 600, look.text, line = 30)
     /** The title when it has no logo (.h-l). */
     val title = inter(60, 720, look.text, line = 66, tracking = -0.025f)
+    /** A section's heading (.h-m: Tipografia's Sección, 40/48), Ajustes' panel names. */
+    val section = inter(40, 680, look.text, line = 48, tracking = -0.015f)
     /** The clock at 36, Kodyfin's size: the boards' 28 read too small across the room (the user, 8 December 2026). */
     val clock = inter(36, 600, look.text, line = 48, tabular = true)
     val button = inter(24, 620, look.text)
@@ -126,7 +128,6 @@ class Styles(look: Look) {
     /** A chip on a small poster (Persona's Próximamente, 12 px). */
     val chipSmall = inter(12, 650, Look.Dark.text, tracking = 0.06f)
     val cardTitle = inter(26, 720, Look.Dark.text, line = 30, tracking = -0.01f)
-    val markV = TextStyle(fontFamily = Inter.serif, fontSize = 27.sp, color = Look.Dark.text)
 }
 
 /**
@@ -145,7 +146,6 @@ object PlayerStyles {
     val time = inter(22, 600, Look.Dark.text, line = 28, tabular = true)
     val timeLeft = inter(22, 600, Look.Dark.body, line = 28, tabular = true)
     val pill = inter(21, 600, Look.Dark.text)
-    val markV = TextStyle(fontFamily = Inter.serif, fontSize = 23.sp, color = Look.Dark.text)
     // The pause screen
     val eyebrow = inter(17, 650, Look.Dark.body, line = 22, tracking = 0.12f)
     val meta = inter(21, 520, Look.Dark.meta, line = 28, tabular = true)

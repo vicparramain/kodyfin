@@ -294,7 +294,7 @@
     <string name="home_launcher_back">"Google TV is on again. On the computer: tvspike.py home check"</string>
     <string name="home_setup_back">"Careful: part of Google TV came back. On the computer: tvspike.py home restore --yes"</string>
     <string name="section_about">About</string>
-    <string name="section_about_note">Vesper %1$s, made to watch Jellyfin on the TV. Weather data by Open-Meteo.com (CC BY 4.0). Filler and recaps: MyAnimeList, through Jikan. Top 10 and the sagas with data from TMDB: this product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="section_about_note">Version %1$s, made to watch Jellyfin on the TV. Weather data by Open-Meteo.com (CC BY 4.0). Filler and recaps: MyAnimeList, through Jikan. Top 10 and the sagas with data from TMDB: this product uses the TMDB API but is not endorsed or certified by TMDB. Icons by Lucide (ISC licence). Typefaces: Inter and Instrument Serif (SIL Open Font License).</string>
     <string name="section_playback">Playback</string>
     <string name="play_languages">Languages</string>
     <string name="play_skips">Skips</string>

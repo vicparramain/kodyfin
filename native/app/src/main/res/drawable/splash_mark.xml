@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vesper's splash mark (native/tools/brand.py, from docs/redesign/Marca.dc.html's icon): the V in Instrument
+     Serif, outlined, white to .72 white, and the evening star with its glow, on the splash's Noche. The icon's
+     450 px adaptive layer on 288 dp: the splash shows its middle 192 dp, the icon's square. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="450"
+    android:viewportHeight="450">
+    <path android:pathData="M225.12 309.6Q224.17 309.6 222.99 308.89Q221.81 308.18 221.34 305.82L184.05 156.2Q182.4 149.59 180.4 147Q178.39 144.4 173.67 143.46L170.13 142.75Q166.83 142.04 166.83 139.68Q166.83 137.32 170.37 137.32H210.72Q214.03 137.32 214.03 139.92Q214.03 142.51 210.01 142.75L205.53 143.22Q201.52 143.46 200.46 145.7Q199.39 147.94 200.57 153.13L227.95 266.65Q228.42 268.06 229.48 268.06Q230.55 268.06 230.78 266.65L257.92 158.09Q261.23 144.64 250.84 143.22L247.3 142.75Q243.29 142.04 243.29 139.92Q243.29 137.32 246.59 137.32H279.63Q283.17 137.32 283.17 139.68Q283.17 142.04 279.87 142.75L276.33 143.46Q271.85 144.4 269.37 148.06Q266.89 151.72 265.24 158.32L228.66 305.82Q228.19 308.18 227.12 308.89Q226.06 309.6 225.12 309.6Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="132.60"
+                android:endX="0"
+                android:endY="321.40"
+                android:startColor="#FFFFFFFF"
+                android:endColor="#B8FFFFFF"
+                android:tileMode="clamp" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M255.0,150.0a33,33 0 1,0 66,0a33,33 0 1,0 -66,0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="288.0"
+                android:centerY="150.0"
+                android:gradientRadius="33">
+                    <item android:offset="0.000" android:color="#9DFFD696" />
+                    <item android:offset="0.083" android:color="#98FFD696" />
+                    <item android:offset="0.167" android:color="#89FFD696" />
+                    <item android:offset="0.250" android:color="#72FFD696" />
+                    <item android:offset="0.333" android:color="#57FFD696" />
+                    <item android:offset="0.417" android:color="#3CFFD696" />
+                    <item android:offset="0.500" android:color="#26FFD696" />
+                    <item android:offset="0.583" android:color="#15FFD696" />
+                    <item android:offset="0.667" android:color="#0AFFD696" />
+                    <item android:offset="0.750" android:color="#04FFD696" />
+                    <item android:offset="0.833" android:color="#02FFD696" />
+                    <item android:offset="0.917" android:color="#01FFD696" />
+                    <item android:offset="1.000" android:color="#00FFD696" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FFFFE3B0"
+        android:pathData="M279.0,150.0a9,9 0 1,0 18,0a9,9 0 1,0 -18,0Z" />
+</vector>

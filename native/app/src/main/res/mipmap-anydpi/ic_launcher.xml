@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vesper's icon (docs/redesign: Marca), drawn by native/tools/brand.py: the board's square on the layers' 72 dp
+     viewport; behind, Noche to Horizonte with the horizon's glow and the sheen; in front, the V and the evening star -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+</adaptive-icon>
