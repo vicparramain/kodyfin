@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.vesper.tv.dream.DreamScreen
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Ficha
@@ -87,7 +88,9 @@ internal object Screens {
             TuResumenContent(summary, titles, onOpen = {}, onBack = {})
         },
         Screen("salvapantallas", Place.HOME, "the screensaver with no title kept: the clock, the date and Vesper's name") {
-            DreamScreen()
+            // It makes its own board from the device's density, as Android's dream hosts it, not from Stage's board
+            val device = LocalContext.current.resources.displayMetrics.density
+            CompositionLocalProvider(LocalDensity provides Density(device, 1f)) { DreamScreen() }
         },
     )
 
