@@ -747,6 +747,11 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             exit = fadeOut(tween(FADE_MS))) {
             ScenesPanel(controls, playback, PausedPills(canXray, canFindScenes), onJump = { jumpTo(it) })
         }
+        // The subtitles over the dims and the panels: above the controls while they show, left of a side panel, away
+        // while a screen covers the picture (the pause screen, ¿Qué me he perdido?)
+        Subtitles(playback, lift = controls.shown && playback.started,
+            panel = controls.panel != null && controls.panel != PanelKind.MISSED,
+            hidden = controls.pauseScreen || controls.panel == PanelKind.MISSED)
         // The Temporizador's last minute (Kodyfin's toast): over whatever shows, until a key or the end; at the top's
         // middle, level with the controls' status, where nothing of theirs is
         AnimatedVisibility(playback.sleepWarning, Modifier.align(Alignment.TopCenter).padding(top = 53.dp),

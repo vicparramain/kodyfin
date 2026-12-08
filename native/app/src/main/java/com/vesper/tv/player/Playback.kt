@@ -2,14 +2,12 @@ package com.vesper.tv.player
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.graphics.Color as AndroidColor
 import android.graphics.Typeface
 import android.os.SystemClock
-import android.util.TypedValue
 import android.view.Surface
 import android.view.SurfaceView
+import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
 import androidx.compose.runtime.getValue
@@ -23,9 +21,11 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.text.Cue as ScreenCue
+import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -38,10 +38,7 @@ import androidx.media3.exoplayer.hls.HlsManifest
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.extractor.DefaultExtractorsFactory
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
-import androidx.media3.ui.SubtitleView
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
@@ -51,9 +48,9 @@ import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Season
 import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.kt.withAssMkvSupport
-import io.github.peerless2012.ass.media.kt.withAssSupport
 import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory
 import io.github.peerless2012.ass.media.type.AssRenderType
+import io.github.peerless2012.ass.media.widget.AssSubtitleView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -221,8 +218,14 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     /** Subtítulos traducidos con IA: offered in the panel, started by the rule where Spanish is missing. */
     val aiSubs = AiSubtitles(app, scope, position = { exo?.currentPosition?.div(1000.0) }, turnOn = { aiSubtitlesOn(picked = false) })
-    /** Where the translation's lines show: a subtitle view of its own over the player's, in the picture's frame. */
-    private var aiView: SubtitleView? = null
+    /**
+     * The subtitles' own layer (SubtitleLayer), which the player's screen draws over the controls' dims: the
+     * file's lines, libass's and the translation's, in Kodyfin's look (white Inter Medium, 44 px at 1080p).
+     */
+    val subtitles: SubtitleLayer = SubtitleLayer(activity).apply {
+        val face = runCatching { Typeface.create(activity.resources.getFont(R.font.inter_variable), 500, false) }.getOrNull()
+        style(face, SUBTITLE_PX * activity.resources.displayMetrics.heightPixels / 1080f)
+    }
     private var aiShowing: Job? = null
     /** The file's tracks were chosen as they became known (once a file). */
     private var tracksChosen = false
@@ -339,13 +342,28 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 .put("position_ticks", item.userData?.playbackPositionTicks ?: 0L)
                 .put("played", item.userData?.played ?: false)
                 .put("play_count", item.userData?.playCount ?: 0)))
-        // An external ASS file comes from the documented subtitle route, the token in the header only
-        val external = texts.firstOrNull { it.isExternal && (it.codec ?: "").lowercase() in setOf("ass", "ssa") }
-        val subtitles = if (args.subs == "ass" && external != null && texts.none { !it.isExternal && isAss(it) }) {
-            listOf(MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(
-                "${server.config.server}/Videos/${item.id}/${source.id}/Subtitles/${external.index}/Stream.ass"))
-                .setMimeType(MimeTypes.TEXT_SSA).setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build())
-        } else emptyList()
+        // The subtitle files beside the video (.srt, .vtt, .ass) come from the documented subtitle route in their
+        // own format, the token in the header only, and the rules pick among them as among the file's own tracks;
+        // picture subtitles beside a file are rare and left out. The ASS bench still takes an external ASS first
+        val subtitles = if (args.subs == "none") emptyList() else texts.filter { it.isExternal }.mapNotNull { stream ->
+            val (format, mime) = when ((stream.codec ?: "").lowercase()) {
+                "ass", "ssa" -> "ass" to MimeTypes.TEXT_SSA
+                "srt", "subrip" -> "srt" to MimeTypes.APPLICATION_SUBRIP
+                "vtt", "webvtt" -> "vtt" to MimeTypes.TEXT_VTT
+                else -> return@mapNotNull null
+            }
+            val first = args.subs == "ass" && isAss(stream) && texts.none { !it.isExternal && isAss(it) }
+            MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(
+                "${server.config.server}/Videos/${item.id}/${source.id}/Subtitles/${stream.index}/Stream.$format"))
+                .setMimeType(mime)
+                .setId("jellyfin:${stream.index}")
+                .setLanguage(stream.language)
+                .setLabel(stream.title)
+                .setSelectionFlags((if (stream.isForced == true) C.SELECTION_FLAG_FORCED else 0) or
+                    (if (first) C.SELECTION_FLAG_DEFAULT else 0))
+                .build()
+        }
+        if (subtitles.isNotEmpty()) mark("external subtitles", subtitles.size)
         return Source(server.streamUrl(item, source), null, mapOf("Authorization" to server.authorization),
             (video?.realFrameRate ?: video?.averageFrameRate ?: 0f), subtitles)
     }
@@ -428,14 +446,10 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             .build()
-        assHandler?.let { view.subtitleView?.withAssSupport(it) }
-        view.subtitleView?.let(::styleSubtitles)
-        aiView = SubtitleView(activity).also { lines ->
-            styleSubtitles(lines)
-            // Placed as the player's own lines are, in the picture's frame, over them
-            val frame: ViewGroup = view.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame) ?: view
-            frame.addView(lines, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        }
+        // The lines draw in their own layer over the controls' dims (SubtitleLayer), libass's too: PlayerView's own,
+        // under the whole Compose screen, went dark under a dim and hidden under a side panel
+        view.subtitleView?.visibility = View.GONE
+        subtitles.setAss(assHandler?.let { AssSubtitleView(activity, it) })
         assHandler?.init(player)
         ass = assHandler
         exo = player
@@ -500,6 +514,17 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 .put("buffer_bytes", audioTrackConfig.bufferSize)
             report.put("audio_track", json)
             mark("audio track", json)
+        }
+
+        // The file's lines (text and pictures) go to the subtitles' layer, in the picture's frame
+        override fun onCues(eventTime: AnalyticsListener.EventTime, cueGroup: CueGroup) {
+            subtitles.setCues(cueGroup.cues)
+        }
+
+        override fun onVideoSizeChanged(eventTime: AnalyticsListener.EventTime, videoSize: VideoSize) {
+            if (videoSize.width > 0 && videoSize.height > 0) {
+                subtitles.setAspect(videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height)
+            }
         }
 
         override fun onRenderedFirstFrame(eventTime: AnalyticsListener.EventTime, output: Any, renderTimeMs: Long) {
@@ -854,7 +879,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 val text = AiSubs.textAt(cues, aiSubs.shown, at)
                 if (text != last) {
                     last = text
-                    aiView?.setCues(text?.let { listOf(ScreenCue.Builder().setText(it).build()) } ?: emptyList())
+                    subtitles.setAiCues(text?.let { listOf(ScreenCue.Builder().setText(it).build()) } ?: emptyList())
                 }
                 val next = if (player.isPlaying) AiSubs.nextChange(cues, at)?.let { (it * 1000).toLong() } else null
                 delay((next ?: AI_LOOK_MS).coerceIn(AI_MIN_MS, AI_LOOK_MS))
@@ -865,15 +890,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     private fun hideAi() {
         aiShowing?.cancel()
         aiShowing = null
-        aiView?.setCues(emptyList())
-    }
-
-    /** The household's subtitles (Kodyfin's): white Inter with a thin outline and no band, 44 px at 1080p. */
-    private fun styleSubtitles(lines: SubtitleView) {
-        val face = runCatching { Typeface.create(activity.resources.getFont(R.font.inter_variable), 500, false) }.getOrNull()
-        lines.setStyle(CaptionStyleCompat(AndroidColor.WHITE, AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT,
-            CaptionStyleCompat.EDGE_TYPE_OUTLINE, AndroidColor.BLACK, face))
-        lines.setFixedTextSize(TypedValue.COMPLEX_UNIT_PX, SUBTITLE_PX * activity.resources.displayMetrics.heightPixels / 1080f)
+        subtitles.setAiCues(emptyList())
     }
 
     /** Whether any subtitles show. */

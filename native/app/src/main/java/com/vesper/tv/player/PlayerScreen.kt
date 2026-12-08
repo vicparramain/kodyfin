@@ -39,8 +39,9 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 
 /**
- * The player: Media3's PlayerView (a SurfaceView, so HDR and the video's own plane), libass's overlay
- * above it, and over both the controls ([PlayerControls], drawn in the boards' pixels) when the app plays
+ * The player: Media3's PlayerView (a SurfaceView, so HDR and the video's own plane), the subtitles' layer
+ * above it (SubtitleLayer, over the controls' dims when they show), and the controls ([PlayerControls],
+ * drawn in the boards' pixels) when the app plays
  * something; for the glass-over-video bench a translucent tinted panel with focusable buttons instead
  * (no live blur: a SurfaceView's pixels never reach the app's window). With the controls, the player
  * closes itself when the film ends or cannot play.
@@ -70,6 +71,8 @@ fun PlayerScreen(
     BackHandler(enabled = !covered) { onBack() }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(factory = { playback.view }, modifier = Modifier.fillMaxSize())
+        // The subtitles' layer: with the controls, theirs places it over their dims
+        if (args.overlay != "osd") Subtitles(playback)
         if (args.overlay == "tint") OsdPanel(focusStart, Modifier.align(Alignment.BottomCenter))
         if (args.overlay == "osd") Board {
             PlayerControls(playback, focusStart, covered,
