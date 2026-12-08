@@ -147,7 +147,6 @@
     <string name="sync_subtitles">Subtitle delay</string>
     <string name="sync_reset">OK goes back to 0</string>
     <string name="sync_none">No delay</string>
-    <string name="sync_ass">These subtitles (ASS) cannot be moved</string>
     <string name="player_playing">Playing</string>
     <string name="player_watched">Watched</string>
     <string name="player_playback">Playback</string>
@@ -487,4 +486,18 @@
     <string name="home_move">Move</string>
     <string name="home_move_caption">%1$s · %2$d of %3$d · OK to move it</string>
     <string name="home_moving">%1$d of %2$d · ▲ ▼ moves it · OK leaves it here · Back, as it was</string>
+    <!-- The page's marks (ui/PageMarks.kt): Mi lista, Valorar, Marcar como vista -->
+    <string name="mark_my_list">My list</string>
+    <string name="mark_rate">Rate</string>
+    <string name="mark_watched">Mark as watched</string>
+    <string name="rate_down">Not for me</string>
+    <string name="rate_up">I like this</string>
+    <string name="rate_love">Love this!</string>
+    <string name="mark_series_watched">Mark the series as watched</string>
+    <string name="mark_series_unwatched">Mark the series as unwatched</string>
+    <string name="mark_season_watched">Mark season %1$d as watched</string>
+    <string name="mark_season_unwatched">Mark season %1$d as unwatched</string>
+    <string name="mark_specials_watched">Mark the specials as watched</string>
+    <string name="mark_specials_unwatched">Mark the specials as unwatched</string>
+    <string name="mark_not_saved">Couldn\'t save it to Jellyfin</string>
 </resources>

@@ -56,10 +56,17 @@ object Segments {
      * last 20 %, else 30 s before the end.
      */
     fun cardAt(segments: List<Segment>, durationMs: Long): Long {
-        segments.firstOrNull { it.kind == SegmentKind.OUTRO && it.startMs >= durationMs * 6 / 10 }?.let { return it.startMs }
+        creditsAt(segments, durationMs)?.let { return it }
         segments.firstOrNull { it.kind == SegmentKind.PREVIEW && it.startMs >= durationMs * 8 / 10 }?.let { return it.startMs }
         return (durationMs - CARD_BEFORE_END_MS).coerceAtLeast(0L)
     }
+
+    /**
+     * Where the credits begin: a credits chapter starting in the file's last 40 %; null when the file names none. Past
+     * it a title is watched (Kodyfin's sure credits mark): the playback reports say its end (ReportRules.stoppedTicks).
+     */
+    fun creditsAt(segments: List<Segment>, durationMs: Long): Long? =
+        segments.firstOrNull { it.kind == SegmentKind.OUTRO && it.startMs >= durationMs * 6 / 10 }?.startMs
 
     /** The part to skip where playback is: an opening or a recap. */
     fun skippable(segments: List<Segment>, positionMs: Long): Segment? =

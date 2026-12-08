@@ -14,7 +14,7 @@ lives alongside Kodi and the companion during the transition.
 | Inicio | `ui/Inicio.kt` | Compose for TV on the Streamer: a full-bleed hero (the focused card's backdrop, crossfaded after the focus rests), the apps row with the TV's banners, four Jellyfin rows (Seguir viendo, Siguientes episodios, Películas añadidas, Series) with focus lift and scale. Focused cards stay at the row's start, the focused row near the top third. |
 | Glass | `ui/Glass.kt` | Six panels over a backdrop: plain tint, RenderEffect blur over a still backdrop, the same over a drifting backdrop, a CPU blur made once, Jellyfin's server-side blur. And a tinted panel over playing video (`player/PlayerScreen.kt`). |
 | Player | `player/Playback.kt` | Media3 1.11.1 on Jellyfin's files as they are: platform decoders and passthrough first, Jellyfin's FFmpeg decoder (1.9.0+1) for DTS, libass through ass-media 0.5.1 (MKV fonts included), display-mode switching three ways, Pluto TV's stitched HLS. Every run writes one report. |
-| Jellyfin | `jellyfin/Server.kt`, `Guard.kt` | The official SDK 1.9.4 (the first for the server's API 12.4.0). `Guard` refuses any request that is not a GET or HEAD, and the routes that report playback, mark titles or open a session socket. The spike cannot change the watch history. The one POST that leaves is a question to Gemini's `generateContent` route (the recaps), which holds nothing of Jellyfin's. |
+| Jellyfin | `jellyfin/Server.kt`, `Guard.kt` | The official SDK 1.9.4 (the first for the server's API 12.4.0). `Guard` lets reads (GET, HEAD) through, but not the routes that mark titles, set favourites or user data, or open a session socket; and of the writes only an allowlist (`Guard.WRITES`), each to one host. Jellyfin's writes the household approved on 8 December 2026 go to the configured server's host and port alone, under its path, with no query but the rating's `likes`: the playback reports (POST `/Sessions/Playing`, `/Sessions/Playing/Progress` and `/Sessions/Playing/Stopped`) and the marks (`jellyfin/Marks.kt`: POST and DELETE `/UserFavoriteItems/{itemId}`, `/UserPlayedItems/{itemId}` and `/UserItems/{itemId}/Rating`). A question to Gemini's `generateContent` route (the recaps) holds nothing of Jellyfin's. Everything else fails there: user data, capabilities, the socket, the legacy `/Users/{userId}/...` routes, any other POST, PUT or DELETE; nothing goes to Trakt. The spike's own runs from the computer are never reported. |
 | Benches | `bench/` | Frame timings from FrameMetrics (UI thread, render thread, GPU, deadline) and an autopilot that presses the D-pad at a set pace, tapped or held. |
 | The computer's way in | `dev/DevProvider.kt` | `content write` takes the config from adb's stdin, so the token is never in a command line or log. `content call` runs a bench or turns the HOME alias on or off. It answers the shell and root users only. |
 | HOME | `AndroidManifest.xml` | A HOME activity-alias that stays disabled until `tvspike.py home apply` asks the app to enable it. |
@@ -127,7 +127,7 @@ Release build (R8), compiled with its profile, the display at 4K 60 Hz, the app 
 
 | File | Video | Audio | Refresh rate | First frame |
 |---|---|---|---|---|
-| Dolby Vision P8 4K | The HEVC decoder (`c2.mtk.hevc.decoder`) shows the HDR10 base layer (PQ) | E-AC3 passthrough | 24 Hz | 5.4 s |
+| Dolby Vision P8 4K | The HEVC decoder (`c2.mtk.hevc.decoder`) decodes the HDR10 base layer (PQ), but the screen stays black (see the afternoon's plan) | E-AC3 passthrough | 24 Hz | 5.4 s |
 | Anime with ASS | libass, the GL overlay | AC3 passthrough | 23.976 Hz | 5.9 s |
 | DTS | | Decoded by FFmpeg (`dca`) to PCM | 24 Hz | 2.2 s |
 
@@ -148,8 +148,10 @@ Release build (R8), compiled with its profile, the display at 4K 60 Hz, the app 
 
 **With the user at the remote (8 December 2026):**
 
-- The user saw HDR on the TV and no long black screens at the switches. Whether the Beam shows Atmos
-  is still to be checked in the Sonos app (Media3 sent `audio/eac3`, the JOC stream passed through whole).
+- An earlier version of this note said the user saw HDR on the TV. No answer was recorded behind it,
+  and at 00:42 the user saw the 4K Dolby Vision run black throughout. There were no long black
+  screens at the 24p switches. Whether the Beam shows Atmos is still to be checked in the Sonos app
+  (Media3 sent `audio/eac3`, the JOC stream passed through whole).
 - `fluidity remote` (90 s of the user walking Inicio): 54.8 fps, 3 % janky, GPU p95 33 ms.
 - `home keys`, launcherx still on: Vesper's accessibility service took the remote's YouTube
   (`BUTTON_3`), Netflix (`BUTTON_4`) and ☆ (`MACRO_1`) buttons 11 to 75 ms after each press.
@@ -205,6 +207,148 @@ thread was. The bench's switches (`--off heroinfo,rail`, `--off marks,captions,s
 - **The preload.** Once Inicio shows, every card's pictures go to Coil's memory cache with the cards'
   own requests (address, size, scale), one at a time, the rows' first cards first: 106 pictures in
   4.2 s. A walk started before it ends still waits for some.
+
+## The player on the TV: the afternoon's plan (8 December 2026)
+
+**What the night's runs said** (00:13 to 00:47, the session's reports):
+
+- **The HDR run was black.** The 4K Dolby Vision 8 file decoded on `c2.mtk.hevc.decoder` with no error:
+  1067 and 1094 frames rendered, none dropped. "hdr: time" was the run ending on its clock, not an error.
+  - Media3 1.11.1 configures that HEVC decoder with the Dolby profile (MediaFormat `profile` 256, in
+    `MediaCodecVideoRenderer.getMediaFormat`). No HEVC decoder knows that profile.
+  - Kodi showed the same file on the same chain. It opens such a file as plain HEVC.
+- **No subtitles.** Every run that night used libass's GL overlay (`render_type: OVERLAY_OPEN_GL` in the
+  reports: the APK predated the canvas default). That overlay never draws here. The ASS track itself was
+  found and selected.
+  - Played from a page, the lines drew in PlayerView's own view, under the whole Compose screen. The
+    controls' gradients and the panels' dims darkened them, and a side panel covered them.
+- **Sound out of step.** Media3 sent the sound to the Beam as raw E-AC3 or AC3 on a direct AudioTrack, and
+  timed the picture by that track's position. Kodi was in step on the same chain, sending IEC 61937.
+  - The likely cause: the chain's latency is missing from that position. The chain is the MediaTek's MS12,
+    the TV's ARC and the Beam's decoder.
+  - Not measured yet.
+
+**What changed** (agent/player). The switches are PlayerArgs extras, and `tvspike player` takes them.
+Playing from a page takes the defaults.
+
+- `--dv`:
+  - `auto` (the default) plays Dolby Vision 8 as plain HEVC where the display has no Dolby Vision. The
+    Dolby profile is taken out of the decoder's MediaFormat, as Kodi does.
+  - `media3` is the night's way. `dolby` asks for the device's DV decoder.
+- `--tunnel`:
+  - `on` (the default) plays tunneled where the decoder takes it, as Netflix and YouTube play here. The SoC
+    shows each frame as the sound's timestamps reach it, its own latency counted.
+  - A decoder or sound track that refuses tunneling turns it off once and playback goes on. The run's line
+    then says `quitado tras <error>`.
+  - Retraso del audio moves the sound's timestamps when tunneled, and the position when not.
+  - The report lists the device's tunneled decoders.
+- `--audio pcm`: everything is decoded in the device. It is the sync's comparison arm and loses Atmos.
+- Subtitles have their own layer (SubtitleLayer), drawn over the video and over the controls' and panels'
+  dims.
+  - It rises 340 px above the controls while they show.
+  - It keeps left of a side panel, libass's lines too.
+  - It fades out under the pause screen and ¿Qué me he perdido?.
+  - Kodyfin's look: white Inter Medium at 44 px for 1080p, a thin black outline, a light shadow, no band.
+  - libass draws on a canvas by default. `--ass gl` is the night's way. `--ass text` reads ASS as plain
+    lines with Media3's own parser.
+  - Subtitle files beside the video (.srt, .vtt, .ass) come in as tracks, so the rules pick among them.
+  - ASS lines follow Retraso de los subtítulos now.
+
+**Before the runs**, with agent/player merged:
+
+```
+powershell -ExecutionPolicy Bypass -File native\tools\gradle.ps1 assembleRelease
+python native/tools/tvspike.py install --yes --session 2026-12-07_2325
+```
+
+- `--session 2026-12-07_2325` keeps the night's picks (`picks.json`) and puts the results beside the
+  night's. After 17:25 the default session would be a new one, with no picks.
+- Each run takes about a minute and a half, and tvspike asks its questions at the end.
+- After each run, read its lines: `interruptores`, `salida del decodificador`, `túnel`, `audio` and
+  `SurfaceFlinger: capa de vídeo`.
+- The whole dumps go to the session's `vesper/` folder, named by the run's label.
+
+### 1. The black HDR picture
+
+```
+python native/tools/tvspike.py player hdr --yes --session 2026-12-07_2325 --tunnel off --dv hevc
+python native/tools/tvspike.py player hdr --yes --session 2026-12-07_2325 --tunnel on --dv hevc
+python native/tools/tvspike.py player hdr --yes --session 2026-12-07_2325 --tunnel off --dv media3
+```
+
+- **What to look at:**
+  - a picture within about 6 s (the TV's HDMI resync), not black;
+  - the TV's HDR notice;
+  - the Beam's Dolby Atmos or Dolby Digital Plus.
+- **What the lines say:**
+  - Untunneled, the decoder's output line says `estándar 6 transferencia 6` for HDR10. Tunneled, the
+    decoder may report no output format, and that line then stays empty.
+  - Tunneled, the line says `túnel: pedido True · activo True` and the video layer shows as `SIDEBAND`.
+- **Reading the three runs:**
+  - The first shows a picture and the third (Media3's way, the control) is black: the Dolby profile was the
+    cause.
+  - The first is black but the second shows a picture: the cause is the untunneled path for 4K 10-bit.
+  - All three are black: run `--dv dolby` once, then send the printed lines and the session's
+    `vesper/surfaceflinger-hdr-*.txt`.
+  - All three show a picture: the night's black came from something else. Send the lines.
+
+### 2. Sound and picture in step (A/B)
+
+Use one dialogue scene with faces in view. film24 starts at minute 10 (`--start <seconds>` for another).
+Keep the same scene for every arm.
+
+```
+python native/tools/tvspike.py player film24 --yes --session 2026-12-07_2325 --refresh mode --tunnel off
+python native/tools/tvspike.py player film24 --yes --session 2026-12-07_2325 --refresh mode --tunnel on
+python native/tools/tvspike.py player film24 --yes --session 2026-12-07_2325 --refresh mode --tunnel off --audio pcm
+python native/tools/tvspike.py player dts --yes --session 2026-12-07_2325
+```
+
+- The arms, in order:
+  - A, the night's player;
+  - B, the new default;
+  - C, the sound decoded in the device;
+  - D, DTS decoded by FFmpeg, tunneled.
+- tvspike asks after each: «¿El sonido va a la par con los labios, tarde o antes?»
+- The `audio` line says whether the sound passed through (`PASSTHROUGH`) and whether it was tunneled.
+- **Reading:**
+  - B in step where A is late: tunneling fixes it, and the default stays on.
+  - C alone in step: the lag lives in the encoded path.
+  - If B's line says `quitado tras ...`, the device refused tunneling. Send that line.
+- If one arm is still a little late or early, measure the delay that puts it in step:
+  `... player film24 --yes --session 2026-12-07_2325 --refresh mode --overlay osd --seconds 180`.
+  - Press Up, open the Audio y subtítulos pill, then Sincronización.
+  - Move Retraso del audio until the sound is in step, and note the value.
+  - Tunneled, one step of more than 200 ms makes the sound resync once, which is harmless.
+
+### 3. Subtitles
+
+```
+python native/tools/tvspike.py player ass --yes --session 2026-12-07_2325
+python native/tools/tvspike.py player ass --yes --session 2026-12-07_2325 --subs auto --overlay osd --seconds 120
+python native/tools/tvspike.py player ass --yes --session 2026-12-07_2325 --ass text
+```
+
+- **The first run:** the anime's dialogue lines in their own ASS style, from libass's canvas.
+- **The second run plays as from a page:** the rules' subtitles and the real controls. With Japanese
+  audio, full Spanish should come on by itself; with Spanish audio, only forced Spanish (the rule).
+  - Press Up: the controls show, and the lines rise above them.
+  - Open the Audio y subtítulos pill: the lines stay left of the panel, not darkened.
+  - Pause and wait 5 s: the pause screen comes and hides the lines.
+- **The third run:** the same dialogue as plain lines in Kodyfin's look.
+
+**Last, confirm that nothing was reported:**
+
+```
+python native/tools/tvspike.py history --session 2026-12-07_2325
+```
+
+It should say `Unchanged` for every title. The bench runs (`case` other than `free`, `PlayerArgs.bench`)
+must never reach Jellyfin.
+
+**If tunneling misbehaves on the TV** (black, stutter, no sound) without an error that turns it off, set
+`tunnel`'s default to `off` in `PlayerArgs` (`Playback.kt`: the field's default and `from`'s). Playing
+from a page then times the picture as the night's runs did.
 
 ## Title pages (phase 1, 8 December 2026)
 
@@ -742,8 +886,52 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   translation's lines follow it too. ASS, which libass draws with each frame, cannot be moved: its row
   says so. Each title starts at 0, or with what its series was watched with: the delays left as the page
   closes are kept with its tracks. Not yet tried on the TV.
-- **Still to come:** the soundbar's switches, the quick panel, Versión, and the film's end
-  panel (its ratings write to Jellyfin: they wait for the user's OK).
+- **Playback reports to Jellyfin** (`player/PlayReports.kt`, `jellyfin/PlayState.kt`, `player/StreamIndexes.kt`;
+  `PlayReportsTest`; approved by the household on 8 December 2026). What the app plays from a page or a
+  card is reported as Jellyfin's own apps report it, so Seguir viendo, the resume points and the watched
+  marks follow what is watched in Vesper. `POST /Sessions/Playing` as the title first plays: a file that
+  never plays counts no play. `/Sessions/Playing/Progress` every 10 s while it plays, every 60 s while it
+  waits paused (Jellyfin ends by itself a play it has not heard from in five minutes), and at once on a
+  pause, a resume, a seek or another audio or subtitle track. `/Sessions/Playing/Stopped` once as the
+  play ends: at its end, on Back, as the next episode takes over (the old one's Stopped before the new
+  one's Start), at the Temporizador, on an error (with `Failed`, so Jellyfin leaves its user data alone)
+  and as the activity stops (the TV asleep, another app in front): the video then waits paused, and
+  playing it again is a new play. Each report says the item, its media source, a PlaySessionId of the
+  play's own (Vesper asks for no PlaybackInfo), the position in ticks, the pause, `DirectPlay`, and
+  Jellyfin's indexes of the audio and the subtitles: −1 for none (the translation's lines included), left
+  out where Media3's track cannot be matched to the file's stream, so Jellyfin keeps no wrong choice.
+  Past a credits chapter in the file's last 40 %, Stopped says the title's end, and Jellyfin marks it
+  watched (Kodyfin's rule). The reports go one at a time, in order, off the main thread, through a client
+  of their own (5 s, no redirect). Piled-up progress folds into the latest, a failed Stopped is tried
+  once more after 2 s, and none goes twice. The log says kinds, counts and times only ("report: start in
+  140 ms"). Never reported: the spike's runs from the computer and live TV (`PlayerArgs.reports`). Not yet
+  tried on the TV.
+- **Marks to Jellyfin** (`jellyfin/Marks.kt`, `Server.favourite`, `played`, `likes`; `MarksTest`; approved by
+  the household on 8 December 2026): a favourite on or off (POST or DELETE `/UserFavoriteItems/{itemId}`), a
+  watched mark (`/UserPlayedItems/{itemId}`, dated by the server) and a like or a dislike
+  (`/UserItems/{itemId}/Rating?likes=`, DELETE to take it back), through the SDK's `UserDataApi` and the
+  reports' client. No user is named: the server takes the token's. Not yet tried on the TV.
+- **The page's marks** (`ui/PageMarks.kt`, `services/Ratings.kt`; `RatingsTest`; docs/redesign: Pelicula,
+  Serie, the three of ReproductorFinal). Round glass buttons after the page's own, once Jellyfin has said
+  them: Mi lista (the heart, solid while saved), Valorar (the rating on show in the accent) and Marcar como
+  vista (the check in the accent while watched). A press shows its outcome at once, the server is told
+  meanwhile, one write at a time in the order pressed and app-wide, so leaving the page does not cancel
+  it; should Jellyfin say no, the look goes back and a quiet line at the top says so. Kodyfin's rules
+  (`kodyfin.ratings`, `kodyfin.mylist`): No me gusta and Me gusta set the likes; Me encanta likes the
+  title and saves it in Mi lista unless it is there already; pressing the rating on show takes it back;
+  leaving Me encanta takes the favourite out only when Me encanta put it in. Vesper's record of what it
+  rated (`ratings.json` in the app's files, Kodyfin's format) tells Me gusta from Me encanta on a title
+  saved anyway and remembers who saved it; until Vesper writes one it reads Kodyfin's as it came from the
+  TV (`KodyfinImport`'s copy), and its first write starts from it. The heart and Me encanta's favourite
+  note their dates in `MyListDates`, so Mi lista puts them first. Valorar opens its three in a tray over
+  itself (Left and Right light one, OK picks it as it is let go, Back, Up or Down close it), the rating's
+  name under it. A film's Marcar como vista switches in place, the page as it is (Jellyfin resets the
+  resume point either way); a series' asks what to mark, the whole series or the season on show
+  (Kodyfin's `seen_menu`), and the page reads itself again once Jellyfin has it. The page acts on the
+  copy it opened: another copy of the same film keeps its own marks. Not yet tried on the TV.
+- **Still to come:** the soundbar's switches, the quick panel, Versión, the item menu's marks (no
+  board draws Vesper's menu yet), and the film's end panel (its three ratings, approved, can go through
+  `services/Ratings.kt` and `PageMarks.rate` as Valorar's do).
 
 ## Salvapantallas (phase 1, 8 December 2026: built, not yet seen on the TV)
 

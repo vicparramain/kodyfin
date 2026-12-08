@@ -747,6 +747,11 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             exit = fadeOut(tween(FADE_MS))) {
             ScenesPanel(controls, playback, PausedPills(canXray, canFindScenes), onJump = { jumpTo(it) })
         }
+        // The subtitles over the dims and the panels: above the controls while they show, left of a side panel, away
+        // while a screen covers the picture (the pause screen, ¿Qué me he perdido?)
+        Subtitles(playback, lift = controls.shown && playback.started,
+            panel = controls.panel != null && controls.panel != PanelKind.MISSED,
+            hidden = controls.pauseScreen || controls.panel == PanelKind.MISSED)
         // The Temporizador's last minute (Kodyfin's toast): over whatever shows, until a key or the end; at the top's
         // middle, level with the controls' status, where nothing of theirs is
         AnimatedVisibility(playback.sleepWarning, Modifier.align(Alignment.TopCenter).padding(top = 53.dp),
@@ -1498,15 +1503,14 @@ private fun SleepChoices(playback: Playback, onPicked: () -> Unit) {
 /**
  * Sincronización (Kodyfin's): Retraso del audio and Retraso de los subtítulos, Left and Right moving each in
  * Kodi's steps while the video plays, OK putting it back to 0; under each, "OK vuelve a 0" or "Sin retraso".
- * ASS subtitles, which libass draws with each frame, cannot be moved: their row says so. As it closes, the
- * delays are kept for the series.
+ * ASS moves too (libass's renderer takes the same delay, VesperRenderers). As it closes, the delays are kept
+ * for the series.
  */
 @Composable
 private fun SyncChoices(playback: Playback) {
     val locale = LocalConfiguration.current.locales[0]
     val decimal = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparator }
     val first = remember { FocusRequester() }
-    val ass = remember(playback.trackChanges) { playback.assOnScreen() }
     Column(Modifier.fillMaxSize()) {
         BasicText(stringResource(R.string.player_sync), style = PlayerStyles.panelTitle,
             modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
@@ -1514,8 +1518,7 @@ private fun SyncChoices(playback: Playback) {
             modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp))
         DelayRow(stringResource(R.string.sync_audio), playback.audioDelayMs, Delays.AUDIO_STEP_MS, decimal, null,
             Modifier.focusRequester(first).focusProperties { up = FocusRequester.Cancel }) { playback.setAudioDelay(it) }
-        DelayRow(stringResource(R.string.sync_subtitles), playback.subtitleDelayMs, Delays.SUBTITLE_STEP_MS, decimal,
-            if (ass) stringResource(R.string.sync_ass) else null,
+        DelayRow(stringResource(R.string.sync_subtitles), playback.subtitleDelayMs, Delays.SUBTITLE_STEP_MS, decimal, null,
             Modifier.focusProperties { down = FocusRequester.Cancel }) { playback.setSubtitleDelay(it) }
     }
     LaunchedEffect(Unit) {
