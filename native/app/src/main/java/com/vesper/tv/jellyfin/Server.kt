@@ -23,6 +23,7 @@ import com.vesper.tv.player.Chapter
 import com.vesper.tv.player.Segments
 import com.vesper.tv.player.TrackInfo
 import com.vesper.tv.player.TrackRules
+import com.vesper.tv.services.MyListDates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -536,25 +537,30 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
 
     /**
      * Mi lista (docs/redesign: MiLista): the household's favourite films and series, Jellyfin's
-     * IsFavorite, which every Jellyfin app shares, asked at once. Jellyfin keeps no date for a favourite,
-     * so the newest on the server come first (a series by its last episode): "the last saved first" waits
-     * for Vesper's own heart, which will note its dates, as Kodyfin's Mi lista did.
+     * IsFavorite, which every Jellyfin app shares, asked at once. Jellyfin keeps no date for a favourite:
+     * [dates] (MyListDates, Kodyfin's mylist.json) put the last saved first, then the rest come in the
+     * server's order, the newest on the server first (a series by its last episode); one card per title,
+     * where its first copy stands (Kodyfin's mylist.ordered, then its copies merged).
      */
-    suspend fun myList(): MyList = coroutineScope {
+    suspend fun myList(dates: Map<String, Long> = emptyMap()): MyList = coroutineScope {
         val user = userId()
         suspend fun favourites(kind: BaseItemKind): List<Title> {
             val newest = if (kind == BaseItemKind.SERIES) ItemSortBy.DATE_LAST_CONTENT_ADDED else ItemSortBy.DATE_CREATED
             return api.libraryApi.getItems(
                 userId = user, includeItemTypes = listOf(kind), recursive = true, isFavorite = true,
                 sortBy = listOf(newest, ItemSortBy.SORT_NAME), sortOrder = listOf(SortOrder.DESCENDING, SortOrder.ASCENDING),
-                limit = LIST_LIMIT, fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT),
+                limit = LIST_FETCH, fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT),
                 enableImageTypes = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.LOGO), imageTypeLimit = 1,
                 enableUserData = true, enableTotalRecordCount = false,
-            ).content.items.map { title(it) }.distinctBy { it.sameTitle() }
+            ).content.items.map { title(it) }
         }
         val movies = async { favourites(BaseItemKind.MOVIE) }
         val series = async { favourites(BaseItemKind.SERIES) }
-        MyList(movies.await(), series.await())
+        val (films, shows) = movies.await() to series.await()
+        fun row(titles: List<Title>) =
+            MyListDates.ordered(titles, dates) { it.id.toString() }.distinctBy { it.sameTitle() }.take(LIST_LIMIT)
+        MyList(row(films), row(shows), ids = (films + shows).map { MyListDates.key(it.id.toString()) },
+            whole = films.size < LIST_FETCH && shows.size < LIST_FETCH)
     }
 
     /**
@@ -914,6 +920,11 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val SHELF_PAGE = 1000
         /** Titles a row of Mi lista holds, so a long list still opens at once (Kodyfin's mylist.LIMIT). */
         const val LIST_LIMIT = 100
+        /**
+         * Favourites of each kind a listing asks for (Kodyfin's mylist.FETCH): the last saved may be old on the
+         * server, and fewer than this means the listing saw them all.
+         */
+        const val LIST_FETCH = 400
         /** The series NextUp is asked for when looking for what is new: every series the household watches. */
         const val NEXT_LIMIT = 300
     }

@@ -364,8 +364,14 @@ still to be checked against the boards.
     100 titles a row; on 8 December 2026 that was 14 films and 11 series.
   - **The hero.** It tells the focused title once the focus rests, as Inicio's does. Down to Series
     brings that row up to Películas' place, and Películas fades away.
-  - **The order.** Jellyfin keeps no date for a favourite. So the list comes in the server's order,
-    newest first (a series by its last episode), and the row titles give only the count.
+  - **The order.** Jellyfin keeps no date for a favourite, so Vesper keeps one
+    (`services/MyListDates.kt`: `mylist-dates.json`, in the format of Kodyfin's `mylist.json`). The
+    last saved come first, then the rest in the server's order, newest first (a series by its last
+    episode), as Kodyfin's `mylist.ordered` did. The dates are Kodyfin's, brought before Kodi goes
+    ([launcher.md](launcher.md#before-kodi-goes-kodyfins-mi-lista)), and then the heart's
+    (`MyListDates.saved` and `dropped`). A listing that saw every favourite keeps the dates of those
+    still there and forgets the rest; one that came back empty forgets nothing. The row titles give
+    only the count.
   - **Read only.** The heart that adds and removes titles writes to Jellyfin, so it waits for the
     user's OK. With it come the dates the board shows ("En tu lista desde el martes", "lo último que
     guardaste, primero"), kept by Vesper as Kodyfin's `mylist.json` did.
