@@ -68,8 +68,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Jellyfin through the official SDK (1.9.4, the server's API 12.4.0): documented routes only, each
- * checked by native/tools/check_routes.py; reads, and the playback reports ([report]): every request goes
- * through [Guard], which lets no other write reach the server.
+ * checked by native/tools/check_routes.py; reads, the playback reports ([report]) and the marks ([favourite],
+ * [played], [likes]): every request goes through [Guard], which lets no other write reach the server.
  */
 class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     private val context: Context = appContext.applicationContext
@@ -96,16 +96,25 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     val api: ApiClient = jellyfin.createApi(baseUrl = config.server, accessToken = config.token)
 
     /**
-     * The playback reports' own client (player/PlayReports.kt): a short timeout, so a report never waits long, and no
-     * redirect, so a report goes to the configured server alone (the Guard sees only the first request).
+     * The writes' own client (the playback reports, the marks): a short timeout, so a write never waits long, and no
+     * redirect, so a write goes to the configured server alone (the Guard sees only the first request).
      */
-    private val reportsApi: ApiClient by lazy {
+    private val writesApi: ApiClient by lazy {
         jellyfin.createApi(baseUrl = config.server, accessToken = config.token, httpClientOptions = HttpClientOptions(
             followRedirects = false, requestTimeout = REPORT_TIMEOUT, connectTimeout = REPORT_CONNECT, socketTimeout = REPORT_TIMEOUT))
     }
 
     /** One playback report (player/PlayReports.kt, jellyfin/PlayState.kt). Throws when the server does not take it. */
-    suspend fun report(report: PlayReport) = PlayState.send(reportsApi, report)
+    suspend fun report(report: PlayReport) = PlayState.send(writesApi, report)
+
+    /** Mi lista's heart, Me encanta's favourite ([Marks.favourite]). Throws when the server does not take it. */
+    suspend fun favourite(id: UUID, on: Boolean) = Marks.favourite(writesApi, id, on)
+
+    /** Marcar como vista, or taken back ([Marks.played]). Throws when the server does not take it. */
+    suspend fun played(id: UUID, on: Boolean) = Marks.played(writesApi, id, on)
+
+    /** Valorar's like (true), dislike (false) or none (null) ([Marks.likes]). Throws when the server does not take it. */
+    suspend fun likes(id: UUID, likes: Boolean?) = Marks.likes(writesApi, id, likes)
 
     /** The header Media3 sends with a stream (the token stays out of every address). */
     val authorization: String
@@ -887,7 +896,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     }
 
     companion object {
-        /** A playback report's whole call, and its connection: the server answers one in a fraction of a second. */
+        /** A write's whole call (a report, a mark), and its connection: the server answers one in a fraction of a second. */
         val REPORT_TIMEOUT = 5.seconds
         val REPORT_CONNECT = 4.seconds
 

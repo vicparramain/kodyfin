@@ -6,8 +6,8 @@ Reads JELLYFIN_URL from that file and downloads /api-docs/openapi.json (one GET,
 route names and verdicts, never the address. Keep ROUTES in step with the app's jellyfin/Server.kt,
 player/Playback.kt and ui/Glass.kt (through the SDK 1.9.4) and with native/tools/tvspike.py (items,
 history). ROUTES are reads. WRITES are the writes jellyfin/Guard.kt lets through to the configured server
-alone (the playback reports), each checked in the document only, its body's schema and fields too:
-nothing is ever sent to them from here.
+alone (the playback reports, the favourites, the watched marks and the rating), each checked in the
+document only, its body's schema and fields too: nothing is ever sent to them from here.
 
 Then TMDb's routes (tmdb/Tmdb.kt) against TMDb's public API document, and with TMDB_API_KEY one live page
 of each: counts only, never the key (it goes in the address).
@@ -72,6 +72,12 @@ WRITES = [
      "app: every 10 s while it plays, a pause, a resume, a seek, another track"),
     ("post", "/Sessions/Playing/Stopped", [], "PlaybackStopInfo", STOP_FIELDS,
      "app: a play ends (its end, Back, the next episode, the sleep timer, an error, the activity stopping)"),
+    ("post", "/UserFavoriteItems/{itemId}", [], None, [], "app: Mi lista's heart, Me encanta's favourite (jellyfin/Marks.kt)"),
+    ("delete", "/UserFavoriteItems/{itemId}", [], None, [], "app: out of Mi lista"),
+    ("post", "/UserPlayedItems/{itemId}", [], None, [], "app: Marcar como vista"),
+    ("delete", "/UserPlayedItems/{itemId}", [], None, [], "app: a watched mark taken back"),
+    ("post", "/UserItems/{itemId}/Rating", ["likes"], None, [], "app: Valorar's No me gusta and Me gusta (likes)"),
+    ("delete", "/UserItems/{itemId}/Rating", [], None, [], "app: a rating taken back"),
 ]
 # The values the reports' enums take: Vesper plays the file as it is, repeats nothing and plays in order
 ENUM_VALUES = {"PlayMethod": "DirectPlay", "RepeatMode": "RepeatNone", "PlaybackOrder": "Default"}
@@ -158,8 +164,10 @@ def check_writes(spec):
             failures += 1
             continue
         notes = ["deprecated"] if operation.get("deprecated") else []
-        declared = {p.get("name") for p in operation.get("parameters", []) if p.get("in") == "query"}
-        notes += ["no query " + p for p in params if p not in declared]
+        query = [p for p in operation.get("parameters", []) if p.get("in") == "query"]
+        notes += ["no query " + p for p in params if p not in {q.get("name") for q in query}]
+        # What the app leaves out (the user, as the token says it) must be optional
+        notes += ["needs " + q.get("name") for q in query if q.get("required") and q.get("name") not in params]
         if body:
             content = operation.get("requestBody", {}).get("content", {}).get("application/json", {})
             if body not in set(_refs(content.get("schema", {}))):
