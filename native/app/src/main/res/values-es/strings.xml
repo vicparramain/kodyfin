@@ -296,7 +296,7 @@
     <string name="home_launcher_back">Google TV ha vuelto a activarse. En el ordenador: tvspike.py home check</string>
     <string name="home_setup_back">Ojo: parte de Google TV ha vuelto. En el ordenador: tvspike.py home restore --yes</string>
     <string name="section_about">Acerca de</string>
-    <string name="section_about_note">Vesper %1$s, hecho para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.</string>
+    <string name="section_about_note">Vesper %1$s, hecho para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Salvapantallas: vídeos de la NASA y de Pexels, sonidos de Freesound y Wikimedia Commons, cuadros del Art Institute of Chicago y del Metropolitan Museum of Art, y lugares de GeoNames (CC BY 4.0).</string>
     <string name="section_playback">Reproducción</string>
     <string name="play_languages">Idiomas</string>
     <string name="play_skips">Saltos</string>
@@ -575,6 +575,46 @@
     <string name="dream_agenda_live">%1$s · %2$s</string>
     <string name="dream_art_source">%1$s · dominio público</string>
     <string name="dream_playing_on">En Vesper</string>
+    <string name="section_screensaver">Salvapantallas</string>
+    <string name="section_screensaver_note">Lo que Vesper muestra mientras la tele descansa, una escena tras otra. La tele se apaga cuando lo dicen sus ajustes de energía.</string>
+    <string name="dream_scenes">Escenas</string>
+    <string name="dream_how">Cómo</string>
+    <string name="dream_every">Cambiar de escena</string>
+    <string name="dream_every_sub">Cada cuánto pasa a la siguiente escena</string>
+    <string name="dream_every_value">Cada %1$d minutos</string>
+    <string name="dream_sound">Sonido de la chimenea y la naturaleza</string>
+    <string name="dream_night">Más oscuro de noche</string>
+    <string name="dream_night_sub">Desde qué hora se oscurece, hasta las 7 de la mañana. De noche no suena nada.</string>
+    <string name="dream_night_value">Desde las %1$s</string>
+    <string name="dream_night_never">Nunca</string>
+    <string name="dream_room">Espacio para vídeos</string>
+    <string name="dream_room_sub">Los vídeos de Chimenea, Vistas aéreas y Naturaleza tranquila se descargan con wifi mientras nadie usa la tele</string>
+    <string name="dream_room_note">Si eliges menos, se borran los últimos que llegaron</string>
+    <string name="dream_room_value">%1$d GB</string>
+    <string name="dream_sleep">Apagar la tele</string>
+    <string name="dream_sleep_value">Según su ahorro de energía</string>
+    <string name="dream_try">Ver ahora</string>
+    <string name="dream_note_sky">Sigue el día real</string>
+    <string name="dream_note_library">Seguir viendo, Mi lista y lo nuevo</string>
+    <string name="dream_note_clips">%1$d de %2$d vídeos</string>
+    <plurals name="dream_note_clips_ready">
+        <item quantity="one">%d vídeo</item>
+        <item quantity="other">%d vídeos</item>
+    </plurals>
+    <string name="dream_note_photos_access">Falta el acceso a los archivos</string>
+    <string name="dream_note_photos_none">Aún no hay fotos en Fotos</string>
+    <plurals name="dream_note_photos">
+        <item quantity="one">%d foto</item>
+        <item quantity="other">%d fotos</item>
+    </plurals>
+    <string name="dream_note_mosaic">Carteles y tus fotos</string>
+    <string name="dream_note_art_none">Preparando los cuadros</string>
+    <plurals name="dream_note_art">
+        <item quantity="one">%d cuadro</item>
+        <item quantity="other">%d cuadros</item>
+    </plurals>
+    <string name="dream_note_agenda">Lo de hoy</string>
+    <string name="dream_note_playing">Cuando suena música</string>
     <!-- Ajustes › Inicio -->
     <string name="section_home">Inicio</string>
     <string name="section_home_note">Las filas de Inicio, en este orden. OK la muestra u oculta; Mover la cambia de sitio.</string>

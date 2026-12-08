@@ -72,6 +72,11 @@ class DreamScenes(private val context: Context, val all: Map<Scene, DreamScene>)
             FireScene(context),
             AerialScene(context),
             NatureScene(context),
+            PhotoScene(context),
+            MosaicScene(context),
+            ArtScene(context),
+            AgendaScene(context),
+            NowPlayingScene(),
         ).associateBy { it.kind })
     }
 }
@@ -101,14 +106,18 @@ private class Turn(val scene: DreamScene, val id: Int, video: DreamVideo, sound:
  */
 @Composable
 fun DreamScreen(video: DreamVideo? = null) {
+    Board(look = remember { Look(Mode.OSCURO, Accent.MENTA) }) { DreamStage(video) }
+}
+
+/** The screensaver inside a board already set (Ajustes' Ver ahora shows it over itself). */
+@Composable
+fun DreamStage(video: DreamVideo? = null) {
     val context = LocalContext.current
     val player = remember { video ?: ExoDreamVideo(context) }
     DisposableEffect(player) { onDispose { if (video == null) player.release() } }
-    Board(look = remember { Look(Mode.OSCURO, Accent.MENTA) }) {
-        Box(Modifier.fillMaxSize().background(DreamColors.ground)) {
-            player.Layers()
-            Stage(context, player)
-        }
+    Box(Modifier.fillMaxSize().background(DreamColors.ground)) {
+        player.Layers()
+        Stage(context, player)
     }
 }
 
@@ -121,8 +130,10 @@ private fun Stage(context: Context, video: DreamVideo) {
     val veil = remember { Animatable(0f) }
     val now = LocalDreamNow.current
 
+    DisposableEffect(Unit) { onDispose { NowPlaying.stop() } }
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { WeatherKeeper.load(context) }
+        NowPlaying.start(context, this)
         val prefs = context.getSharedPreferences("dream", Context.MODE_PRIVATE)
         val start = prefs.getInt("scene_start", 0)
         prefs.edit().putInt("scene_start", start + 1).apply()
@@ -142,7 +153,9 @@ private fun Stage(context: Context, video: DreamVideo) {
             }
             val previous = turns.lastOrNull { it.scene.kind == last }
             if (previous == null || previous.scene.kind != scene.kind) {
-                val sound = DreamSettings.sound(context) && !NightHours.night(localNow(now), DreamSettings.nightFrom(context))
+                // The scenes' sound when Ajustes lets it: never at night, nor over the household's music
+                val sound = DreamSettings.sound(context) && !NightHours.night(localNow(now), DreamSettings.nightFrom(context)) &&
+                    !NowPlaying.playing
                 val turn = Turn(scene, made++, video, sound)
                 // A video scene lies under the others: the scene before it fades out over its video
                 if (scene.kind.video) turns.add(0, turn) else turns.add(turn)

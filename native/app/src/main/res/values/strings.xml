@@ -294,7 +294,7 @@
     <string name="home_launcher_back">"Google TV is on again. On the computer: tvspike.py home check"</string>
     <string name="home_setup_back">"Careful: part of Google TV came back. On the computer: tvspike.py home restore --yes"</string>
     <string name="section_about">About</string>
-    <string name="section_about_note">Vesper %1$s, made to watch Jellyfin on the TV. Weather data by Open-Meteo.com (CC BY 4.0). Filler and recaps: MyAnimeList, through Jikan. Top 10 and the sagas with data from TMDB: this product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="section_about_note">Vesper %1$s, made to watch Jellyfin on the TV. Weather data by Open-Meteo.com (CC BY 4.0). Filler and recaps: MyAnimeList, through Jikan. Top 10 and the sagas with data from TMDB: this product uses the TMDB API but is not endorsed or certified by TMDB. Screensaver: videos by NASA and Pexels, sounds from Freesound and Wikimedia Commons, paintings from the Art Institute of Chicago and the Metropolitan Museum of Art, and places by GeoNames (CC BY 4.0).</string>
     <string name="section_playback">Playback</string>
     <string name="play_languages">Languages</string>
     <string name="play_skips">Skips</string>
@@ -567,6 +567,46 @@
     <string name="dream_agenda_live">%1$s · %2$s</string>
     <string name="dream_art_source">%1$s · public domain</string>
     <string name="dream_playing_on">On Vesper</string>
+    <string name="section_screensaver">Screensaver</string>
+    <string name="section_screensaver_note">What Vesper shows while the TV rests, one scene after another. The TV sleeps when its energy settings say.</string>
+    <string name="dream_scenes">Scenes</string>
+    <string name="dream_how">How</string>
+    <string name="dream_every">Change scene</string>
+    <string name="dream_every_sub">How often it moves on to the next scene</string>
+    <string name="dream_every_value">Every %1$d minutes</string>
+    <string name="dream_sound">Fireplace and nature sound</string>
+    <string name="dream_night">Darker at night</string>
+    <string name="dream_night_sub">From what hour it dims, until 7 in the morning. Nothing sounds at night.</string>
+    <string name="dream_night_value">From %1$s</string>
+    <string name="dream_night_never">Never</string>
+    <string name="dream_room">Room for videos</string>
+    <string name="dream_room_sub">Fireplace, Aerial views and Calm nature videos download on Wi-Fi while nobody uses the TV</string>
+    <string name="dream_room_note">Choosing less deletes the last ones that came</string>
+    <string name="dream_room_value">%1$d GB</string>
+    <string name="dream_sleep">Turning the TV off</string>
+    <string name="dream_sleep_value">By its energy settings</string>
+    <string name="dream_try">See it now</string>
+    <string name="dream_note_sky">Follows the real day</string>
+    <string name="dream_note_library">Continue watching, My list and what is new</string>
+    <string name="dream_note_clips">%1$d of %2$d videos</string>
+    <plurals name="dream_note_clips_ready">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <string name="dream_note_photos_access">Needs file access</string>
+    <string name="dream_note_photos_none">No photos in Fotos yet</string>
+    <plurals name="dream_note_photos">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <string name="dream_note_mosaic">Posters and your photos</string>
+    <string name="dream_note_art_none">Getting the paintings</string>
+    <plurals name="dream_note_art">
+        <item quantity="one">%d painting</item>
+        <item quantity="other">%d paintings</item>
+    </plurals>
+    <string name="dream_note_agenda">For today</string>
+    <string name="dream_note_playing">When music plays</string>
     <!-- Ajustes › Inicio -->
     <string name="section_home">Home</string>
     <string name="section_home_note">"Inicio's rows, in this order. OK shows or hides one; Move changes its place."</string>

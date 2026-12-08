@@ -97,6 +97,8 @@ dependencies {
     implementation("io.github.peerless2012:ass-media:0.5.1")
     // ass-media's own types (AssRender, AssTrack) at compile time, not only at run time
     implementation("io.github.peerless2012:ass-kt:0.5.1")
+    // The screensaver's Sonando ahora reads Vesper's own music session as any controller would (dream/NowPlaying.kt)
+    implementation("androidx.media3:media3-session:$media3")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814")

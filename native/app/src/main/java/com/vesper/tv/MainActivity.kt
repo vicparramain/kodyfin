@@ -145,6 +145,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                 launch { DailyKeeper.run(applicationContext) }
                 // En directo's channels and guide, by the same rules
                 launch { LiveKeeper.run(applicationContext) }
+                // The screensaver's clips, paintings and photos, by the same rules
+                launch { com.vesper.tv.dream.DreamKeeper.run(applicationContext) }
             }
         }
         // The background work waits while something plays

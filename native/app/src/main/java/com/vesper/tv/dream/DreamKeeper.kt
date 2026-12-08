@@ -57,6 +57,12 @@ object DreamKeeper {
     }
 
     private suspend fun pass(context: Context) {
+        // Tus fotos: Send Files to TV's photos from Download into Fotos (local, no network)
+        PhotoStore.intake()
+        if (!unmetered(context)) return
+        // Cuadros de museos: a few more paintings once a day
+        Quiet.await()
+        ArtStore.refresh(context, VesperApp.of(context).http)
         clips(context)
     }
 
