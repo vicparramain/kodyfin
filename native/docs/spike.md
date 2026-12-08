@@ -302,6 +302,20 @@ still to be checked against the boards.
     user's OK. With it come the dates the board shows ("En tu lista desde el martes", "lo último que
     guardaste, primero"), kept by Vesper as Kodyfin's `mylist.json` did.
   - **Not built yet:** the services' titles (Mi lista para todo).
+- **The weather beside the clock** (`weather/`, the boards' `.clock .wx`). It follows Kodyfin's
+  kodyfin.weather, with the names its `tools/check_server.py` checks against Open-Meteo's document.
+  - **What it shows.** The sky's icon (a moon at night, by today's sunrise and sunset) and the
+    temperature, before the time on every screen with a clock. A forecast older than 90 minutes is
+    not shown.
+  - **Where.** The network's place (GeoJS), asked once a day at most, or within the hour while there
+    is none. Without one, the capital of the device's time zone. The coordinates are kept to 0.01
+    degrees in the app's own preferences. They never reach a log, and the log names only the service
+    asked and how it went.
+  - **When.** Open-Meteo, every half hour, only while Vesper is started: never while the TV sleeps or
+    another app is in front. One request at a time, with a pause before each, and none in Inicio's
+    first 8 seconds.
+  - **Credit.** Open-Meteo's data is CC BY 4.0, credited in Ajustes' Acerca de.
+  - **Not built yet:** a city typed in Ajustes, and the hours ahead (Kodyfin's control centre).
 - **Nuevo episodio and Nueva temporada** (the boards MiLista, RejillaSeries, InicioTop10). The chips sit
   on series posters in Inicio's rows, the Series and Anime grids and Mi lista.
   - **The rule** is Kodyfin's (`following.label`), read from Jellyfin alone (`FreshRule`, tested). A

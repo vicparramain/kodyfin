@@ -130,7 +130,7 @@
     <string name="section_android">Android settings</string>
     <string name="section_android_note">"The system's network, remotes, display and sound. OK opens them."</string>
     <string name="section_about">About</string>
-    <string name="section_about_note">Vesper %1$s, made to watch Jellyfin on the TV.</string>
+    <string name="section_about_note">Vesper %1$s, made to watch Jellyfin on the TV. Weather data by Open-Meteo.com (CC BY 4.0).</string>
     <string name="mode_label">Mode</string>
     <string name="mode_oscuro">Dark</string>
     <string name="mode_negro">Black</string>

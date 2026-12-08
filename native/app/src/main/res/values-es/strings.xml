@@ -132,7 +132,7 @@
     <string name="section_android">Ajustes de Android</string>
     <string name="section_android_note">La red, los mandos, la pantalla y el sonido del sistema. OK los abre.</string>
     <string name="section_about">Acerca de</string>
-    <string name="section_about_note">Vesper %1$s, hecho para ver Jellyfin en la tele.</string>
+    <string name="section_about_note">Vesper %1$s, hecho para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0).</string>
     <string name="mode_label">Modo</string>
     <string name="mode_oscuro">Oscuro</string>
     <string name="mode_negro">Negro</string>

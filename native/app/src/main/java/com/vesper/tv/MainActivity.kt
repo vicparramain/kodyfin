@@ -54,6 +54,11 @@ import com.vesper.tv.ui.look.Looks
 import com.vesper.tv.ui.look.Mode
 import com.vesper.tv.ui.look.coverable
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.launch
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.vesper.tv.weather.WeatherKeeper
 import org.json.JSONObject
 import java.util.UUID
 
@@ -115,6 +120,11 @@ class MainActivity : ComponentActivity(), BenchHost {
         recorder = FrameRecorder(window)
         take(intent)
         look = Looks.load(this)
+        // The weather beside the clock: what was kept shows at once; asked for only while Vesper is started
+        WeatherKeeper.load(applicationContext)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { WeatherKeeper.run(applicationContext) }
+        }
         setContent {
             VesperTheme {
                 // The household's mode and accent: Ajustes changes them, and every screen follows at once

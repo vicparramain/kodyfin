@@ -53,6 +53,21 @@ object Icons {
     val user = stroke("M7.5,8a4.5,4.5 0 1,0 9,0a4.5,4.5 0 1,0 -9,0", "M4 21a8 8 0 0 1 16 0")
     val play = solid("M7.5 4.6v14.8a.9.9 0 0 0 1.4.8l11.6-7.4a.9.9 0 0 0 0-1.6L8.9 3.8a.9.9 0 0 0-1.4.8Z")
 
+    // The sky beside the clock (docs/redesign: .clock .wx, the cloud above), one per kind of sky
+    private const val RAIN_CLOUD = "M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"
+    val sun = stroke("M8,12a4,4 0 1,0 8,0a4,4 0 1,0 -8,0",
+        "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4")
+    val moon = stroke("M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z")
+    val cloudSun = stroke("M12 2v2M4.9 4.9l1.4 1.4M20 12h2M19.1 4.9l-1.4 1.4", "M15.9 12.7a4 4 0 0 0-5.9-4.1",
+        "M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z")
+    val cloudMoon = stroke("M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z", "M10.1 9A6 6 0 0 1 16 4a4.2 4.2 0 0 0 6 6 6 6 0 0 1-3 5.2")
+    val fog = stroke(RAIN_CLOUD, "M16 17H7M17 21H9")
+    val drizzle = stroke(RAIN_CLOUD, "M8 14v1M8 19v1M12 16v1M12 21v1M16 14v1M16 19v1")
+    val rain = stroke(RAIN_CLOUD, "M16 14v6M8 14v6M12 16v6")
+    val heavyRain = stroke(RAIN_CLOUD, "m9.2 22 3-7M9 13l-3 7M17 13l-3 7")
+    val snow = stroke(RAIN_CLOUD, "M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01")
+    val storm = stroke("M6 16.3A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 .5 9", "m13 12-3 5h4l-3 5")
+
     private fun stroke(vararg paths: String) = vector(paths, filled = false)
     private fun solid(vararg paths: String) = vector(paths, filled = true)
 

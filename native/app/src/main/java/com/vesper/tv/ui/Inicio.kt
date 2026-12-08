@@ -101,6 +101,12 @@ import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.weather.Sky
+import com.vesper.tv.weather.SkyKind
+import com.vesper.tv.weather.Weather
+import com.vesper.tv.weather.WeatherKeeper
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -842,7 +848,10 @@ internal fun Picture(url: String?, width: Int, height: Int, modifier: Modifier) 
 
 // ----- the clock and notices --------------------------------------------------------------------------
 
-/** The time at the top right, 24-hour, moving once a minute (docs/redesign: .clock). */
+/**
+ * The time at the top right, 24-hour, moving once a minute, and before it the sky and the temperature
+ * while a recent forecast is kept (docs/redesign: .clock and .wx; WeatherKeeper asks for it).
+ */
 @Composable
 internal fun Clock(modifier: Modifier) {
     var now by remember { mutableStateOf(LocalTime.now()) }
@@ -852,7 +861,32 @@ internal fun Clock(modifier: Modifier) {
             now = LocalTime.now()
         }
     }
-    Text("%02d:%02d".format(now.hour, now.minute), style = LocalStyles.current.clock, modifier = modifier)
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    // Read as the minute changes: a forecast too old goes, and the moon comes at sunset
+    val epoch = System.currentTimeMillis() / 1000
+    val sky = Weather.shown(WeatherKeeper.sky, WeatherKeeper.spot, epoch)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (sky != null) {
+            com.vesper.tv.ui.look.Icon(skyIcon(sky, epoch), look.body, size = 22.dp)
+            Spacer(Modifier.width(8.dp))
+            Text(Weather.degrees(sky.temperature), style = styles.clock.copy(fontWeight = FontWeight(520), color = look.body))
+            Spacer(Modifier.width(18.dp))
+        }
+        Text("%02d:%02d".format(now.hour, now.minute), style = styles.clock)
+    }
+}
+
+private fun skyIcon(sky: Sky, now: Long): ImageVector = when (Weather.kindOf(sky.code)) {
+    SkyKind.CLEAR -> if (sky.day(now)) Icons.sun else Icons.moon
+    SkyKind.PARTLY_CLOUDY -> if (sky.day(now)) Icons.cloudSun else Icons.cloudMoon
+    SkyKind.CLOUDY -> Icons.cloud
+    SkyKind.FOG -> Icons.fog
+    SkyKind.DRIZZLE -> Icons.drizzle
+    SkyKind.RAIN -> Icons.rain
+    SkyKind.HEAVY_RAIN -> Icons.heavyRain
+    SkyKind.SNOW -> Icons.snow
+    SkyKind.THUNDERSTORM -> Icons.storm
 }
 
 /** A line at the top that goes by itself after a moment. */
