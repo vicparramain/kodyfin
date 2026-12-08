@@ -21,6 +21,12 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import com.vesper.tv.live.Channel
+import com.vesper.tv.live.LibraryKeeper
+import com.vesper.tv.live.LibraryPool
+import com.vesper.tv.live.LibraryPools
+import com.vesper.tv.live.LibrarySeries
+import com.vesper.tv.live.PlayedEpisode
+import com.vesper.tv.live.PlayedFilm
 import com.vesper.tv.live.Favourites
 import com.vesper.tv.live.Genre
 import com.vesper.tv.live.Group
@@ -38,6 +44,7 @@ import com.vesper.tv.player.Playback
 import com.vesper.tv.ui.DirectoContent
 import com.vesper.tv.ui.GuiaContent
 import com.vesper.tv.ui.LiveApps
+import java.time.LocalDate
 
 /**
  * En directo's household for the shots: the broadcasters Vesper plays (the catalog's own, their streams invented
@@ -183,26 +190,88 @@ internal object LiveFakes {
         return out
     }
 
-    /** The channels offered, as Directo lists them, the apps' among them. */
-    fun channels(apps: LiveApps): List<Channel> = LiveChannels.offered(lineup, apps.labels)
+    /** The channels offered, as Directo lists them: the lineup's, the library's (Tu biblioteca) and the apps'. */
+    fun channels(context: Context, apps: LiveApps): List<Channel> =
+        LiveChannels.offered(Lineup(now, lineup.channels + library(context).first), apps.labels)
 
-    /** The guide of every offered channel but 3Cat Anime, which none of the guides lists (its row says so). */
-    fun guide(apps: LiveApps): Guide = Guide(now, channels(apps).withIndex()
-        .filter { it.value.key != "tdt:3catanime" }
-        .associate { (index, channel) -> channel.key to day(channel, index) })
+    /**
+     * The guide of every offered channel but 3Cat Anime, which none of the guides lists (its row says so); the library's
+     * channels as their own timeline made them.
+     */
+    fun guide(context: Context, apps: LiveApps): Guide {
+        val made = library(context).second
+        return Guide(now, channels(context, apps).withIndex()
+            .filter { it.value.key != "tdt:3catanime" }
+            .associate { (index, channel) -> channel.key to (made.channels[channel.key] ?: day(channel, index)) })
+    }
 
     /** The keeper, the apps and the favourites as the player's list reads them (they live in objects there). */
     fun standIn(context: Context) {
         val apps = apps(context)
-        keeper("lineup").value = lineup
-        keeper("guide").value = guide(apps)
+        library(context)
+        LiveKeeper.standIn(lineup, guide(context, apps))
         LiveApps::class.java.getDeclaredField("last").apply { isAccessible = true }.set(null, apps)
         LiveFavourites.standIn(favourites)
     }
 
-    @Suppress("UNCHECKED_CAST")
-    private fun keeper(name: String): MutableState<Any?> =
-        LiveKeeper::class.java.getDeclaredField("$name\$delegate").apply { isAccessible = true }.get(null) as MutableState<Any?>
+    private var made: Pair<List<Channel>, Guide>? = null
+
+    /** Vesper's own channels as the keeper makes them from the shots' library (LibraryShots), set in it once. */
+    fun library(context: Context): Pair<List<Channel>, Guide> = made ?: run {
+        LibraryKeeper.standIn(context, LibraryShots.pool(now), now)
+        (LibraryKeeper.channels to LibraryKeeper.guide).also { made = it }
+    }
+}
+
+/**
+ * The shots' library for Vesper's own channels (live/Library.kt), invented: the comedies, anime and documentaries the
+ * household saw episodes of, a few series never started (their first episodes), and Fakes' films, most liked. Made into
+ * channels by the app's own rules (LibraryPools.build), so the shots show what those rules make.
+ */
+internal object LibraryShots {
+    private val NAMES = listOf("La boda", "El ascensor", "Vacaciones", "La herencia", "Noche de reyes", "El huésped", "La mudanza",
+        "El concurso", "Una cena tranquila", "El apagón", "La reforma", "Cumpleaños")
+
+    private fun series(id: String, name: String, genres: List<String>, seed: Int, rating: Float = 7.5f, anime: Boolean = false) =
+        LibrarySeries(id, name, genres, anime, Pictures.url(Art.BACKDROP, seed), rating)
+
+    private fun seen(series: String, count: Int, minutes: Long, seasons: Int = 1) = (1..count).map { n ->
+        val season = 1 + (n - 1) * seasons / count
+        PlayedEpisode("shots-$series-$n", series, season, n, NAMES[n % NAMES.size],
+            "Lo que pasa cuando nadie en casa se pone de acuerdo, otra vez.", minutes * 60)
+    }
+
+    private fun first(series: String, minutes: Long) =
+        PlayedEpisode("shots-$series-1", series, 1, 1, "Piloto", "Todo empieza aquí.", minutes * 60)
+
+    fun pool(now: Long): LibraryPool {
+        val series = listOf(
+            series("mendieta", Fakes.mendieta.name, listOf("Comedia"), 146),
+            series("aurora", Fakes.aurora.name, listOf("Comedy", "Drama"), 142),
+            series("portal", "Portal 7", listOf("Comedia"), 150),
+            series("taller", "El taller de Remedios", listOf("Comedia"), 151),
+            series("vecinos", "Vecinos de arriba", listOf("Comedia"), 152, rating = 7.9f),
+            series("hoshikaze", Fakes.hoshikaze.name, listOf("Animación", "Acción"), 147, anime = true),
+            series("kaito", "Kaito y el dragón de papel", listOf("Anime"), 153),
+            series("linterna", "La linterna roja", listOf("Animation"), 154, anime = true),
+            series("sora", "Sora no michi", listOf("Animación"), 155, rating = 8.1f, anime = true),
+            series("planeta", "Planeta azul", listOf("Documental"), 156),
+            series("volcanes", "Volcanes", listOf("Documentary"), 157),
+            series("hielo", "La vida en el hielo", listOf("Documental"), 158),
+            series("mercados", "Mercados de siempre", listOf("Documental"), 159),
+            series("bosques", "Bosques del norte", listOf("Documental"), 160, rating = 7.7f),
+        )
+        val played = seen("mendieta", 60, 24, seasons = 4) + seen("aurora", 20, 50, seasons = 2) + seen("portal", 30, 22) +
+            seen("taller", 40, 25, seasons = 2) + seen("hoshikaze", 26, 24, seasons = 2) + seen("kaito", 26, 24) +
+            seen("linterna", 26, 24) + seen("planeta", 10, 50) + seen("volcanes", 10, 50) + seen("hielo", 12, 50) +
+            seen("mercados", 8, 45)
+        val firsts = listOf(first("vecinos", 23), first("sora", 24), first("bosques", 52))
+        val films = Fakes.films.mapIndexed { index, film ->
+            PlayedFilm(film.id.toString(), film.name, film.genres, plot = film.overview, seconds = (film.minutes ?: 100) * 60L,
+                art = film.backdrop, liked = if (index % 3 == 2) null else true, rating = film.rating)
+        }
+        return LibraryPools.build(now, LocalDate.now().toEpochDay(), series, played, films, firsts)
+    }
 }
 
 /** Directo as DirectoScreen draws it once the keeper's lineup and the apps are read; the heart marks here, unsaved. */
@@ -210,8 +279,8 @@ internal object LiveFakes {
 internal fun DirectoShot() {
     val context = LocalContext.current
     val apps = remember { LiveFakes.apps(context) }
-    val channels = remember(apps) { LiveFakes.channels(apps) }
-    val guide = remember(apps) { LiveFakes.guide(apps) }
+    val channels = remember(apps) { LiveFakes.channels(context, apps) }
+    val guide = remember(apps) { LiveFakes.guide(context, apps) }
     var favourites by remember { mutableStateOf(LiveFakes.favourites) }
     DirectoContent(channels, guide, favourites, LiveFakes.now, settled = true, preparing = false, apps = apps, notice = null,
         onNoticeGone = {}, onWatch = {}, onGuide = {}, onFavourite = { favourites = favourites.toggled(it.key) },
@@ -223,8 +292,8 @@ internal fun DirectoShot() {
 internal fun GuiaShot() {
     val context = LocalContext.current
     val apps = remember { LiveFakes.apps(context) }
-    val channels = remember(apps) { LiveChannels.favouritesFirst(LiveFakes.channels(apps), LiveFakes.favourites) }
-    val guide = remember(apps) { LiveFakes.guide(apps) }
+    val channels = remember(apps) { LiveChannels.favouritesFirst(LiveFakes.channels(context, apps), LiveFakes.favourites) }
+    val guide = remember(apps) { LiveFakes.guide(context, apps) }
     var favourites by remember { mutableStateOf(LiveFakes.favourites) }
     GuiaContent(channels, guide, favourites, LiveFakes.now, start = null, apps = apps, notice = null, onNoticeGone = {},
         onWatch = {}, onFavourite = { favourites = favourites.toggled(it.key) }, onPlace = { false }, onBack = {})

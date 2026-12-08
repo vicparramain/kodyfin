@@ -117,12 +117,14 @@ class Suite : ShotTest() {
     fun menuFicha() = play(Screens.named("menu-ficha"), "down*2 hold shot:saga back down hold shot:similar back")
 
     /**
-     * Directo on Favoritos' first channel (the hero tells it), along the row, down the groups' rows, up to the pills and
-     * the buttons, the heart marking the hero's channel (in the shot only), and the rail.
+     * Directo on Favoritos' first channel (the hero tells it), along the row, down to Tu biblioteca (Vesper's own channels)
+     * and along it, down the groups' rows, up to the pills and the buttons, the heart marking the hero's channel (in the
+     * shot only), and the rail.
      */
     @Test
-    fun directo() = play(Screens.named("directo"), "shot:favoritos right*2 shot:favoritos-derecha down shot:generalistas " +
-        "down*4 shot:abajo up*6 shot:grupos up shot:botones right*2 ok shot:corazon left*2 left shot:rail")
+    fun directo() = play(Screens.named("directo"), "shot:favoritos right*2 shot:favoritos-derecha down shot:biblioteca " +
+        "right*2 shot:biblioteca-derecha down shot:generalistas down*4 shot:abajo up*7 shot:grupos up shot:botones right*2 ok " +
+        "shot:corazon left*2 left shot:rail")
 
     /** Guía on the first favourite's programme on now, along its row, down the channels and a page further, the buttons. */
     @Test

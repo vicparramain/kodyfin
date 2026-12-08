@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,9 +47,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
@@ -60,12 +65,14 @@ import com.vesper.tv.R
 import com.vesper.tv.Tuning
 import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.live.Channel
+import com.vesper.tv.live.LibraryArt
 import com.vesper.tv.live.LiveCatalog
 import com.vesper.tv.live.Origin
 import com.vesper.tv.live.PlutoGuide
 import com.vesper.tv.live.Programme
 import com.vesper.tv.live.Samsung
 import com.vesper.tv.ui.look.Baked
+import com.vesper.tv.ui.look.Inter
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.LocalStyles
@@ -137,11 +144,15 @@ internal fun sourceOf(channel: Channel, apps: LiveApps): String = when (channel.
     Origin.PLUTO -> PlutoGuide.NAME
     Origin.SAMSUNG -> Samsung.NAME
     Origin.APP -> channel.app?.let { apps.labels[it] } ?: stringResource(channel.group.label)
-    Origin.BROADCASTER -> stringResource(channel.group.label)
+    Origin.BROADCASTER, Origin.LIBRARY -> stringResource(channel.group.label)
 }
 
-/** A programme's picture asked for at the size it is drawn (Pluto's image service makes it so; Samsung's come as they are). */
-internal fun artAt(url: String, width: Int, height: Int): String = PlutoGuide.sized(url, width, height)
+/**
+ * A programme's picture asked for at the size it is drawn: Pluto's image service makes it so, and Jellyfin's for a
+ * library channel's (its fill size in the address); Samsung's come as they are.
+ */
+internal fun artAt(url: String, width: Int, height: Int): String =
+    if (url.contains("fillWidth=")) LibraryArt.sized(url, width, height) else PlutoGuide.sized(url, width, height)
 
 /** The live chip (docs/redesign: .live): the red dot glowing, then "En directo", on dark glass. */
 @Composable
@@ -178,7 +189,8 @@ private val CHIP = inter(14, 700, Look.Dark.text, tracking = 0.08f)
 
 /**
  * A channel's mark (docs/redesign: Guia's and DirectoReproductor's .lg): its app's icon, else its own logo on the
- * dark, else its letters on its tone.
+ * dark, else its letters on its tone; Vesper's own channels (Tu biblioteca), their word in Vesper's type on their tone,
+ * a V where the mark is too small for a word.
  */
 @Composable
 internal fun ChannelMark(channel: Channel, apps: LiveApps, side: Int, radius: Int, letters: Int, modifier: Modifier = Modifier) {
@@ -188,6 +200,12 @@ internal fun ChannelMark(channel: Channel, apps: LiveApps, side: Int, radius: In
     Box(modifier.size(side.dp).clip(shape), contentAlignment = Alignment.Center) {
         when {
             icon != null -> Image(icon, contentDescription = channel.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            channel.origin == Origin.LIBRARY -> {
+                val tone = remember(channel.tone, side, radius, scale) { Baked.liveMark(channel.tone, side, radius, scale) }
+                Image(tone, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+                LibraryWord(if (side < LIBRARY_WORD_FROM) "V" else channel.short, max = (letters * 1.35f).roundToInt(),
+                    modifier = Modifier.padding(horizontal = (side / 10).dp))
+            }
             channel.logo != null && Tuning.on("pictures") -> {
                 Spacer(Modifier.fillMaxSize().drawBehind { drawRect(Look.Live.logoGround) })
                 val context = LocalPlatformContext.current
@@ -222,13 +240,28 @@ internal fun ChannelArt(channel: Channel, programme: Programme?, width: Int, hei
         } else {
             val tone = remember(channel.tone, width, height, scale) { Baked.liveTone(channel.tone, width, height, scale) }
             Image(tone, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
-            BasicText(channel.short, style = LETTERS, maxLines = 1, softWrap = false,
+            // Vesper's own channels write their word in Vesper's type, as large; the others their letters
+            BasicText(channel.short, style = if (channel.origin == Origin.LIBRARY) LIBRARY_LETTERS else LETTERS, maxLines = 1,
+                softWrap = false,
                 modifier = Modifier.align(Alignment.TopEnd).wrapContentSize(unbounded = true).offset(x = 6.dp, y = (-30).dp))
         }
     }
 }
 
 private val LETTERS = inter(170, 800, Look.Live.letters, line = 170, tracking = -0.06f)
+private val LIBRARY_LETTERS = TextStyle(fontFamily = Inter.serif, fontSize = 170.sp, lineHeight = 170.sp, color = Look.Live.letters,
+    letterSpacing = (-0.02f).em)
+
+/** A mark this wide or wider shows a library channel's word; smaller, Vesper's V. */
+private const val LIBRARY_WORD_FROM = 44
+
+/** A library channel's word in Instrument Serif (Vesper's V's type), as large as its mark lets it be, up to [max] px. */
+@Composable
+private fun LibraryWord(word: String, max: Int, modifier: Modifier = Modifier) {
+    val style = remember { TextStyle(fontFamily = Inter.serif, color = Look.Dark.text, textAlign = TextAlign.Center) }
+    BasicText(word, style = style, maxLines = 1, softWrap = false, modifier = modifier,
+        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = max.sp, stepSize = .5.sp))
+}
 
 /** A card's small line and the channel's name over its shade (docs/redesign: .chn, .chn small). */
 internal val CARD_NOTE = inter(14, 650, Look.Live.cardNote, line = 14, tracking = 0.1f)

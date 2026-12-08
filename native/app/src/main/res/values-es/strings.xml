@@ -641,6 +641,18 @@
     <string name="live_preparing">Preparando los canales…</string>
     <string name="live_none">Aún no hay canales. Prueba de nuevo en un momento.</string>
     <string name="live_no_guide">En directo</string>
+    <string name="live_group_library">Tu biblioteca</string>
+    <string name="live_library_note">Hechos con lo que ya has visto</string>
+    <string name="library_comedy">Vesper Comedia</string>
+    <string name="library_comedy_mark">Comedia</string>
+    <string name="library_animation">Vesper Animación</string>
+    <string name="library_animation_mark">Animación</string>
+    <string name="library_anime">Vesper Anime</string>
+    <string name="library_anime_mark">Anime</string>
+    <string name="library_documentary">Vesper Documentales</string>
+    <string name="library_documentary_mark">Docs</string>
+    <string name="library_films">Vesper Cine</string>
+    <string name="library_films_mark">Cine</string>
     <!-- A card's menu, OK held on it (ui/CardMenu.kt) -->
     <string name="menu_series">Ir a la serie</string>
     <string name="menu_watch_on">Ver en %1$s</string>
