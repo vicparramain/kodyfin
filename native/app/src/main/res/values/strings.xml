@@ -298,6 +298,7 @@
     <string name="service_app_new">App on the TV · new</string>
     <string name="service_no_app">No app on the TV</string>
     <string name="service_turn_on">%1$s · OK turns it on</string>
+    <string name="service_channels_only">%1$s · only its live channels</string>
     <string name="services_rentals">Show rentals and purchases</string>
     <string name="services_rentals_note">Also what you can rent or buy on your services</string>
     <string name="services_source">Where each title is comes from JustWatch, through TMDb</string>
