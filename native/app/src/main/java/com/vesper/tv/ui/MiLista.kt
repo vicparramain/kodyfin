@@ -115,7 +115,7 @@ private object MyListCache {
     var last: MyList? = null
 }
 
-private sealed interface ListLoad {
+internal sealed interface ListLoad {
     data object Loading : ListLoad
     data object NotConfigured : ListLoad
     data class Failed(val why: String) : ListLoad
@@ -215,7 +215,7 @@ private fun elsewhereTitle(saved: SavedTitle, at: Whereabouts, service: Service,
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val look = LocalLook.current

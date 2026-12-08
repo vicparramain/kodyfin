@@ -185,9 +185,9 @@ private class PageFocus {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
+internal fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
                          onPerson: (Person, Title) -> Unit, onPlace: (Place) -> Boolean, onHome: () -> Unit,
-                         onBack: () -> Unit) {
+                         onBack: () -> Unit, episodes: Map<UUID, List<Episode>> = emptyMap()) {
     val look = LocalLook.current
     val density = LocalDensity.current
     val scale = density.density
@@ -337,7 +337,7 @@ private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Uni
                 item(key = "head") {
                     Box(Modifier.onFocusChanged { if (it.hasFocus) focusedRow = -1 }) {
                         Faded(shown = focusedRow < 0) {
-                            if (series) SeriesHead(title, ficha, focus, onPlay, pivot, onCatchUp, catchUpButton)
+                            if (series) SeriesHead(title, ficha, focus, onPlay, pivot, onCatchUp, catchUpButton, episodes)
                             else FilmHead(title, ficha, focus.button, onPlay, onCatchUp, catchUpButton)
                         }
                     }
@@ -437,7 +437,8 @@ private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, o
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (UUID, Int) -> Unit,
-                       pivot: BringIntoViewSpec, onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester) {
+                       pivot: BringIntoViewSpec, onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester,
+                       known: Map<UUID, List<Episode>> = emptyMap()) {
     val styles = LocalStyles.current
     val context = LocalContext.current
     val seasons = ficha?.seasons.orEmpty()
@@ -447,7 +448,7 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
     val tabsFocus = remember(ficha?.title?.id, seasons.size) { RowFocus(firstSeason) }
     focus.tabs = tabsFocus
     val episodeFocus = remember(title.id) { HashMap<UUID, RowFocus>() }
-    val episodes = remember(title.id) { mutableStateMapOf<UUID, List<Episode>>() }
+    val episodes = remember(title.id) { mutableStateMapOf<UUID, List<Episode>>().apply { putAll(known) } }
     /** The page each season's episodes were read for: a page read again after the player reads them again. */
     val readFor = remember(title.id) { HashMap<UUID, Ficha>() }
     val shownSeason = seasons.getOrNull(season)

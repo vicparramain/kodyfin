@@ -317,7 +317,7 @@ fun Message(text: String) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBitmap, focusStart: FocusRequester,
+internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBitmap, focusStart: FocusRequester,
                           onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
                           onReady: () -> Unit) {
     val look = LocalLook.current
