@@ -120,7 +120,7 @@ object LiveCatalog {
         // passing specials (Al cielo con ella, RTVE 70 años) change their names and are left out
         Broadcast("tdt:cuentame", "Cuéntame", RTVE_ZTNR, "RTVE_Cuentame.TV", Group.SERIES, "Cuén", 3, listed = "Cuéntame (RTVE)"),
         Broadcast("tdt:lapromesa", "La Promesa", RTVE_ZTNR, "RTVE_Promesa.TV", Group.SERIES, "LP", 6, listed = "La Promesa (RTVE)"),
-        Broadcast("tdt:somoscine", "Somos Cine", RTVE_ZTNR, "RTVE_SomosCine.TV", Group.FILM, "Cine", 0,
+        Broadcast("tdt:somoscine", "Somos Cine", RTVE_ZTNR, "RTVE_SomosCine.TV", Group.FILM, "SC", 0,
             listed = "Somos Cine (RTVE)"),
         Broadcast("tdt:rtvecocina", "RTVE Cocina", RTVE_ZTNR, "RTVE_Cocina.TV", Group.ENTERTAINMENT, "Coc", 2,
             listed = "Cocina (RTVE)"),

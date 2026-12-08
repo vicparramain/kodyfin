@@ -74,6 +74,12 @@ internal object Screens {
         Screen("rejilla", Place.MOVIES, "Películas' grid") {
             RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {})
         },
+        Screen("rejilla-gratis", Place.MOVIES, "Películas' grid with Gratis en tus servicios after Jellyfin's titles") {
+            RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {}, free = Fakes.freeShelf())
+        },
+        Screen("directo-gratis", Place.LIVE, "Directo's channels of the free services: Rakuten TV's, RTVE Play's, Mediaset's, Plex's") {
+            DirectoShot()
+        },
         Screen("ajustes", Place.SETTINGS, "Ajustes, with invented apps and Android's pages") { Ajustes() },
         Screen("ajustes-subtitulos", Place.SETTINGS, "Ajustes › Reproducción › Aspecto de los subtítulos: its sample and choices") {
             Ajustes()

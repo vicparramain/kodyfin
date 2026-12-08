@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import com.vesper.tv.R
 import com.vesper.tv.apps.AppTile
 import com.vesper.tv.daily.AiRows
+import com.vesper.tv.daily.ServerIndex
 import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.Credit
 import com.vesper.tv.jellyfin.ElsewhereMark
@@ -33,6 +34,8 @@ import com.vesper.tv.jellyfin.TitleMarks
 import com.vesper.tv.jellyfin.elsewhereId
 import com.vesper.tv.resumen.LoggedPlay
 import com.vesper.tv.resumen.Resumen
+import com.vesper.tv.services.FreeTitle
+import com.vesper.tv.services.FreeTitles
 import com.vesper.tv.services.OnService
 import com.vesper.tv.services.OnServiceTitle
 import com.vesper.tv.services.OutsideResults
@@ -369,6 +372,35 @@ internal object Fakes {
         elsewhere = listOf(CareerCredit(TmdbRef(Kind.MOVIE, 990_004), "Verano en Zarautz", "2012-07-20",
             Pictures.path(Art.POSTER, 65, "Verano en Zarautz"), "Ane", 4.2, "Una cuadrilla, un verano, una ola que nadie coge.")),
         logos = mapOf(service.providers.first() to serviceLogo), today = "2026-12-08")
+
+    /**
+     * Gratis en tus servicios after the grid's own films: invented titles of RTVE Play, Plex, Pluto TV, Runtime and Rakuten
+     * TV with their painted posters and logos, made into cards by the app's own rules (FreeTitles.block).
+     */
+    fun freeShelf(): List<ShelfTitle> {
+        val today = LocalDate.of(2026, 12, 8).toEpochDay()
+        fun free(id: Int, name: String, year: Int, genres: List<Int>, service: String, seed: Int, popularity: Double, daysAgo: Long = 3) =
+            FreeTitle(TmdbRef(Kind.MOVIE, 991_000 + id), name, year, Pictures.path(Art.POSTER, seed, name), genres, "es", 6.9f,
+                popularity, service, today - daysAgo)
+        val titles = listOf(
+            free(1, "El último tranvía", 1987, listOf(18), "rtve", 171, 40.0, daysAgo = 0),
+            free(2, "Niebla en Cuenca", 2003, listOf(80, 53), "plex", 172, 38.0, daysAgo = 0),
+            free(3, "La sastrería del puerto", 1979, listOf(35), "rtve", 173, 30.0),
+            free(4, "Operación Cormorán", 1994, listOf(28, 12), "runtime", 174, 28.0),
+            free(5, "Los veranos de Teresa", 2011, listOf(18, 10749), "pluto", 175, 26.0),
+            free(6, "Tormenta sobre Gredos", 1972, listOf(37), "plex", 176, 24.0),
+            free(7, "El cartero de Almagro", 1999, listOf(35, 18), "rakuten", 177, 22.0),
+            free(8, "Doce campanadas", 2015, listOf(27), "runtime", 178, 20.0),
+            free(9, "La ruta del azafrán", 2008, listOf(99), "rtve", 179, 18.0),
+            free(10, "Hielo en el Ebro", 2019, listOf(53), "plex", 180, 16.0),
+            free(11, "Pequeños astronautas", 2006, listOf(16, 10751), "pluto", 181, 14.0),
+            free(12, "El faro de los ingleses", 1983, listOf(9648), "rtve", 182, 12.0),
+        )
+        val services = Services.ALL.filter { it.free.isNotEmpty() }
+        val logos = services.withIndex().associate { (index, service) -> service.providers.first() to Pictures.path(Art.SERVICE, 70 + index, service.name) }
+        return FreeTitles.block(titles, Shelf.MOVIES, shelf().titles, services, logos, inLibrary = { false },
+            tmdbOf = { ServerIndex.tmdbKey(null, it) })
+    }
 
     fun shelf(): ShelfData = ShelfData(films.mapIndexed { index, title ->
         ShelfTitle(title, order = title.name.lowercase(), letter = title.name.first().uppercaseChar(), played = index % 4 == 1,

@@ -504,8 +504,9 @@ private fun Count(shelf: Shelf, view: ShelfView, shown: Int, total: Int, free: I
         shelf == Shelf.SERIES || (shelf is Shelf.Library && shelf.series) -> stringResource(R.string.shelf_series, count)
         else -> count
     }
+    // The free block's count beside Jellyfin's, the view's notes after them
+    val freeCount = if (free > 0) stringResource(R.string.shelf_free_count, number(free)) else null
     val notes = buildList {
-        if (free > 0) add(stringResource(R.string.shelf_free_count, number(free)))
         if (view.onlyVesper) add(stringResource(R.string.only_vesper_note))
         if (shelf.mixed) when (view.show) {
             Show.ALL -> if (!view.copy(onlyVesper = false).filtered) add(stringResource(R.string.shelf_mixed))
@@ -524,6 +525,10 @@ private fun Count(shelf: Shelf, view: ShelfView, shown: Int, total: Int, free: I
             withStyle(SpanStyle(color = styles.metaBody.color)) { append(count) }
             append(head.substring(bold + count.length))
         } else append(head)
+        freeCount?.let {
+            append(" · ")
+            append(it)
+        }
         append(" · ")
         append(notes.joinToString(", "))
     }

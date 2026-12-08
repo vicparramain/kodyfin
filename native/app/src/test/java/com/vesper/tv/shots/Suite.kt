@@ -67,6 +67,22 @@ class Suite : ShotTest() {
     @Test
     fun rejilla() = play(Screens.named("rejilla"), "shot:rejilla right*2 down shot:segunda-fila")
 
+    /**
+     * Películas with the free titles of the household's services after Jellyfin's: the count at the top, down to the
+     * block's heading and its first row (each card its service's logo), further down, and up to the pills (Solo en Vesper).
+     */
+    @Test
+    fun rejillaGratis() = play(Screens.named("rejilla-gratis"), "shot:cuenta down*4 shot:gratis down shot:gratis-abajo " +
+        "up*6 right*4 shot:solo-vesper ok shot:solo-vesper-on")
+
+    /**
+     * Directo's new channels: down to Cine (RTVE Play's Somos Cine, Rakuten TV's), along it, and down to Entretenimiento
+     * (Mediaset Infinity's own channels, Plex's door), along it.
+     */
+    @Test
+    fun directoGratis() = play(Screens.named("directo-gratis"), "down*5 shot:cine right*4 shot:cine-derecha down*7 " +
+        "shot:entretenimiento right*8 shot:entretenimiento-derecha right*6 shot:entretenimiento-final")
+
     /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device), and Acerca de. */
     @Test
     fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios " +
