@@ -546,4 +546,19 @@
     <string name="mark_specials_watched">Mark the specials as watched</string>
     <string name="mark_specials_unwatched">Mark the specials as unwatched</string>
     <string name="mark_not_saved">Couldn\'t save it to Jellyfin</string>
+    <!-- A card's menu, OK held on it (ui/CardMenu.kt) -->
+    <string name="menu_series">Go to the series</string>
+    <string name="menu_watch_on">Watch on %1$s</string>
+    <string name="menu_continue_on">Continue on %1$s</string>
+    <string name="menu_mark_unwatched">Mark as unwatched</string>
+    <string name="menu_mark_episode_watched">Mark as watched</string>
+    <string name="menu_mark_episode_unwatched">Mark as unwatched</string>
+    <string name="menu_hide_continue">Remove from Continue watching</string>
+    <string name="menu_hide_service">Hide from Continue watching</string>
+    <string name="menu_comes_back">back if you go on</string>
+    <string name="menu_not_interested">Not interested</string>
+    <string name="apps_open">Open</string>
+    <string name="apps_sort">Arrange in Settings</string>
+    <string name="apps_move_hint">◀ ▶ along the row</string>
+    <string name="apps_remove_hint">stays installed</string>
 </resources>

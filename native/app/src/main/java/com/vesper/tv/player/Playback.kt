@@ -49,6 +49,7 @@ import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Season
+import com.vesper.tv.ui.Marked
 import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.kt.withAssMkvSupport
 import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory
@@ -1110,6 +1111,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         swapping = true
         cameOverRun = nextSkips != null && episode.id == next?.id
         chain = if (auto) chain + 1 else 0
+        // Its watched mark is Jellyfin's again as it plays, not one a card's menu set before
+        Marked.forgetPlayed(episode.id)
         // A next episode begun before goes on where it was left (Netflix's)
         val startMs = if (!episode.played) episode.resumeSeconds * 1000L else 0L
         scope.launch {

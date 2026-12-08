@@ -1254,6 +1254,58 @@ Kodyfin's two Gemini recaps, ported (`ai/`, the board PonmeAlDia, tested in `Rec
   60 days), and each recap per title and point (60), so asking again costs nothing.
 
 
+## A card's menu (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+Kodyfin's item menu (spec: Item menu; `ui/CardMenu.kt`, tested in `CardMenuTest` and `PutAsideTest`),
+opened by OK held on a card:
+
+- **OK held, OK pressed.** A card takes OK held past Android's long-press time (400 ms) as its menu, and
+  OK pressed as before (`LiftCard`'s `onLongClick`, Compose's `combinedClickable`): a press clicks as the
+  key is let go, a hold clicks nothing. The rest of the hold (Android's repeats, the release) reaches the
+  menu, which takes OK only from a press that starts while it shows (`GlassDialog`), so the hold never
+  picks its first line. The cards keep their look: the same lift and ring, no press shade.
+- **The look** is Ajustes' dialog, now `GlassDialog` for both (Ajustes' choices unchanged): the page dimmed,
+  the pane of glass, a line in capitals but for a length over the heading ("PELÍCULA · 2023 · 2 h 12 min";
+  an episode's "BRUMA · T2 · E4 · 52 min" over the episode's own name; "SERIE · EN FILMIN"), the first line
+  focused, a quiet word at a line's right where it says more ("vuelve si la sigues", "◀ ▶ en la fila",
+  "sigue instalada"). It fades and grows in 240 ms and fades out in 160; Back closes it, and the focus goes
+  back to its card. It is drawn once for the app, over every screen and the player (MainActivity's last
+  layer).
+- **What each card offers.** A film of Jellyfin's: Reproducir, or Reanudar and Desde el principio; Ver
+  ficha; Añadir a, or Quitar de, Mi lista; Marcar como vista, or no vista. A series: Ver ficha, Mi lista,
+  Marcar la serie como vista. An episode: its playing, Ir a la serie (not on its series' own page) and
+  Marcar como visto. In Seguir viendo, Quitar de Seguir viendo as well. A title of the household's
+  services: Ver en «servicio» (as OK), Mi lista and No me interesa (not in Mi lista, which is no
+  suggestion); a service's card in Seguir viendo: Seguir en «servicio» and Ocultar de Seguir viendo. An app
+  of Inicio's row: Abrir, Mover (the arrows carry it, OK leaves it, Back puts it back, as in Ajustes),
+  Quitar de Inicio (it stays installed; the Play Store never leaves) and Ordenar en Ajustes (Ajustes opens
+  on Aplicaciones).
+- **Where.** Inicio's rows and apps; a page's episodes, La saga (not the page's own film, whose buttons
+  are above it) and Más como esta; Mi lista; someone's Para ver; the rail's grids. Not Buscar yet: its
+  cards would pass `onLongClick` to their `LiftCard` and call `LocalCardMenus.current.title(...)` as the
+  others do, and its services' results would leave out `PutAside.refs` and change with `PutAside.version`.
+- **What it writes to Jellyfin**: only Mi lista (the favourite) and the watched marks, as a page's buttons
+  write them, through `jellyfin/Marks.kt` (the Guard's allowlist), one at a time in the pages' turn
+  (`MarkWrites`); a film in several libraries by its page's copy rules (`Copies.favouriteTargets` and
+  `playedTargets`, read as the mark goes). A mark shows at once wherever the title is drawn (`Marked`: a
+  card's bar and tick, a page opened since, Mi lista's rows), and an open page reads itself again once
+  Jellyfin has it; a refusal puts the look back and says so at the top, as a page's buttons do. Playing a
+  title forgets its mark here, as Jellyfin's own then counts (watched to the end, begun again). A service's title
+  goes in or out of Mi lista on the device only, as a person's sheet keeps one (SavedTitles, Elsewhere).
+- **What stays on the device.** No me interesa: `dismissed.json` in Kodyfin's format (`{"titles":
+  {"Movie:603": {"why": "no", "at": …}}}`, the newest 5000), never sent anywhere, Kodyfin's copy counting
+  too (its Ya la he visto with it). A title put aside leaves the rows of suggestions and a person's Para
+  ver at once, and the daily pass leaves it out. Quitar and Ocultar de Seguir viendo: `continue-hidden.json`
+  (the newest 200), by the title (an episode by its series) and where the household was in it, so the card
+  comes back as soon as there is something new: more watched, the next episode, a service's card moved on.
+- **The rows change in place.** Inicio's rows are what its listing gave less what the menus took since
+  (`shownRows`): a card taken off, a title marked watched in Seguir viendo or in a row of suggestions (an
+  episode's series too), a title put aside. A row left empty goes, and the focus lands on the card that
+  took the place of the one gone. The apps' row moves an app, or loses one, in place. No screen loads
+  again for a pick.
+- **Not built.** Ver tráiler; Elegir versión (to come, from Copies' Versión); Kodyfin's Ya la he visto,
+  which wrote to Trakt's history; a menu on También en su carrera's posters (OK opens their sheet).
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's

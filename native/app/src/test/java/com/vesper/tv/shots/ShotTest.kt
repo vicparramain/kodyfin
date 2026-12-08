@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -208,6 +209,30 @@ abstract class ShotTest {
         return taken
     }
 
+    /**
+     * OK held as the remote holds it (a card's menu): pressed, repeated every [REPEAT_EVERY_MS] from Android's
+     * long-press time (the first repeat flagged long, as Android flags it) and let go after [HOLD_MS], the clock
+     * running meanwhile; false when nothing took the press.
+     */
+    fun hold(code: Int = KeyEvent.KEYCODE_DPAD_CENTER): Boolean {
+        val down = SystemClock.uptimeMillis()
+        val taken = compose.activity.dispatchKeyEvent(KeyEvent(down, down, KeyEvent.ACTION_DOWN, code, 0))
+        var held = 0L
+        var repeats = 0
+        while (held < HOLD_MS) {
+            pass(FRAME_MS)
+            held += FRAME_MS
+            if (held >= REPEAT_AFTER_MS + repeats * REPEAT_EVERY_MS) {
+                repeats++
+                val flags = if (repeats == 1) KeyEvent.FLAG_LONG_PRESS else 0
+                compose.activity.dispatchKeyEvent(KeyEvent(down, SystemClock.uptimeMillis(), KeyEvent.ACTION_DOWN, code, repeats,
+                    0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags))
+            }
+        }
+        compose.activity.dispatchKeyEvent(KeyEvent(down, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, code, 0))
+        return taken
+    }
+
     /** What Android's window does with an arrow the app left (ViewRootImpl's performFocusNavigation). */
     private fun navigate(code: Int): Boolean {
         val direction = when (code) {
@@ -249,6 +274,15 @@ abstract class ShotTest {
                 "wait" -> pass(duration(argument))
                 "settle" -> settle = duration(argument)
                 "frames" -> frames(argument.ifEmpty { "%02d-frames".format(presses) }, offsets)
+                "hold" -> {
+                    val taken = hold()
+                    presses++
+                    last = word
+                    val label = "%02d-hold".format(presses)
+                    pass(settle)
+                    if (every) settled(label)
+                    println("focus $screen-$label-$mode: ${focus()}${if (taken) "" else " (the key went nowhere)"} (${real()})")
+                }
                 in KEYS -> {
                     val times = token.substringAfter('*', "1").substringBefore('@').toInt()
                     repeat(times) { time ->
@@ -266,7 +300,7 @@ abstract class ShotTest {
                         println("focus $screen-$label-$mode: ${focus()}${if (taken) "" else " (the key went nowhere)"} (${real()})")
                     }
                 }
-                else -> error("Unknown step \"$token\": keys ${KEYS.keys.joinToString()}, shot, wait, frames, settle")
+                else -> error("Unknown step \"$token\": keys ${KEYS.keys.joinToString()}, hold, shot, wait, frames, settle")
             }
         }
 
@@ -301,6 +335,10 @@ abstract class ShotTest {
         const val FRAME_MS = 16L
         /** What a screen gets to compose, paint its pictures and take its focus before the plan starts. */
         const val OPEN_MS = 1500L
+        /** OK held: let go after this, past Android's long-press time (400 ms), its repeats every 50 ms from there. */
+        const val HOLD_MS = 700L
+        const val REPEAT_AFTER_MS = 400L
+        const val REPEAT_EVERY_MS = 50L
         /** What background work's results get before a shot: their fades and moves (Mis servicios' rows: 200 ms). */
         const val AFTER_WORK_MS = 600L
         val KEYS = mapOf("up" to KeyEvent.KEYCODE_DPAD_UP, "down" to KeyEvent.KEYCODE_DPAD_DOWN,

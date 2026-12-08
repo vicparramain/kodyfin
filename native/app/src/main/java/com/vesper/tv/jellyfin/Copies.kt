@@ -95,6 +95,17 @@ object Copies {
         }
     }
 
+    /**
+     * Mi lista's heart on [id] (a page's or a card's menu): in as that copy, out from every copy in it, as any of them
+     * keeps the title there ([id] itself where none says so).
+     */
+    fun favouriteTargets(copies: List<Copy>, id: UUID, on: Boolean): List<UUID> =
+        if (on) listOf(id) else copies.filter { it.favourite }.map { it.id }.ifEmpty { listOf(id) }
+
+    /** Marcar como vista on [id], or taken back: [id] and every other copy not marked so yet, as any of them counts. */
+    fun playedTargets(copies: List<Copy>, id: UUID, on: Boolean): List<UUID> =
+        listOf(id) + copies.filter { it.id != id && it.played != on }.map { it.id }
+
     /** After [watched] was played: the other copies to mark watched, those not marked yet; none unless it is watched. */
     fun toMark(copies: List<Copy>, watched: UUID): List<UUID> =
         if (copies.none { it.id == watched && it.played }) emptyList()

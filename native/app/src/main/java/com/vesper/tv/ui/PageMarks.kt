@@ -85,9 +85,9 @@ private const val TRAY_OUT_MS = 160
 
 /**
  * The marks' writes, app-wide, one at a time in the order they were pressed: a page left meanwhile does not cancel
- * its own, and a press that undoes another follows it to the server.
+ * its own, and a press that undoes another follows it to the server. A page's buttons and a card's menu share it.
  */
-private object MarkWrites {
+internal object MarkWrites {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex()
 
@@ -152,11 +152,14 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
     /** A film in several libraries: every copy as its own marks stand, so a mark goes to each that needs it (Copies). */
     private var copies: List<Copies.Copy> = emptyList()
 
-    /** Jellyfin's marks as the page read them, and a film's copies with theirs. */
+    /**
+     * Jellyfin's marks as the page read them, and a film's copies with theirs; one set on this device since (a card's
+     * menu: [Marked]) stands.
+     */
     fun take(marks: TitleMarks, copies: List<Copies.Copy> = emptyList()) {
         if (pending > 0) return
-        favourite = marks.favourite
-        played = marks.played
+        favourite = Marked.favourite(id, marks.favourite)
+        played = Marked.played(id, marks.played)
         likes = marks.likes
         this.copies = copies
         known = true
@@ -177,15 +180,18 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
         val before = favourite
         val after = !before
         favourite = after
-        val targets = if (after) listOf(id) else copies.filter { it.favourite }.map { it.id }.ifEmpty { listOf(id) }
+        val targets = Copies.favouriteTargets(copies, id, after)
         val copiesBefore = copies
         copies = copies.map { if (it.id in targets) it.copy(favourite = after) else it }
+        val shown = Marked.favourite(id)
+        Marked.setFavourite(id, after)
         Out.i("marks: favourite " + if (after) "on" else "off")
         write("favourite", undo = {
             if (favourite == after) {
                 favourite = before
                 copies = copiesBefore
             }
+            Marked.restoreFavourite(id, after, shown)
         }) { server ->
             for (target in targets) server.favourite(target, after)
             noteList(after)
@@ -200,15 +206,18 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
         val before = played
         val after = !before
         played = after
-        val targets = listOf(id) + copies.filter { it.id != id && it.played != after }.map { it.id }
+        val targets = Copies.playedTargets(copies, id, after)
         val copiesBefore = copies
         copies = copies.map { it.copy(played = after) }
+        val shown = Marked.played(id)
+        Marked.setPlayed(id, after)
         Out.i("marks: watched " + if (after) "on" else "off")
         write("watched", undo = {
             if (played == after) {
                 played = before
                 copies = copiesBefore
             }
+            Marked.restorePlayed(id, after, shown)
         }) { server -> for (target in targets) server.played(target, after) }
     }
 
@@ -293,6 +302,9 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
         likes = likesAfter
         favourite = favouriteAfter
         entry = if (after == Ratings.NONE) null else Ratings.Entry(after, now, loveAdded)
+        // Me encanta's favourite, for the cards' menus
+        val listed = Marked.favourite(id)
+        if (favouriteAfter != favouriteBefore) Marked.setFavourite(id, favouriteAfter)
         Out.i("marks: rated ${shown.ifEmpty { "none" }} -> ${after.ifEmpty { "none" }}, ${todo.size} steps" +
             if (cleared.isEmpty()) "" else ", ${cleared.size} other copies' taken back")
         write("rating", undo = {
@@ -302,6 +314,7 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
                 entry = entryBefore
                 copies = copiesBefore
             }
+            if (favouriteAfter != favouriteBefore) Marked.restoreFavourite(id, favouriteAfter, listed)
         }) { server ->
             val done = mutableListOf<Ratings.Step>()
             try {
@@ -340,8 +353,13 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
     private fun markSeries(on: Boolean) {
         val before = played
         played = on
+        val shown = Marked.played(id)
+        Marked.setPlayed(id, on)
         Out.i("marks: series watched " + if (on) "on" else "off")
-        write("series watched", undo = { if (played == on) played = before }, reread = true) { server -> server.played(id, on) }
+        write("series watched", undo = {
+            if (played == on) played = before
+            Marked.restorePlayed(id, on, shown)
+        }, reread = true) { server -> server.played(id, on) }
     }
 
     private fun markSeason(season: UUID, on: Boolean) {

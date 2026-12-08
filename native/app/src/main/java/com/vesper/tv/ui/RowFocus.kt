@@ -47,6 +47,14 @@ class RowFocus(start: Int = 0) {
             .onFocusChanged { if (it.isFocused) current = index }
     }
 
+    /**
+     * The card at [index] now holds the one the row was left on: Inicio's apps, a tile moved along the row
+     * with the focus on show elsewhere (Mover), give it back to the tile where it went.
+     */
+    fun moved(index: Int) {
+        current = index
+    }
+
     /** The focus back on the card the row was left on; false when that card is not there. */
     fun restore(): Boolean = runCatching {
         requesters[current.coerceIn(0, maxOf(count - 1, 0))]?.requestFocus() == true

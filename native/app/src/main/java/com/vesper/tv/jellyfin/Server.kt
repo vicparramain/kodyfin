@@ -1178,6 +1178,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             cardLogo = if (landscape) logo(item, CARD_LOGO_W, CARD_LOGO_H) else null,
             progress = played,
             played = item.userData?.played == true,
+            favourite = item.userData?.isFavorite == true,
+            seriesId = item.seriesId.takeIf { kind == Kind.EPISODE },
             remainingMinutes = remaining,
             nextUp = kind == Kind.EPISODE && played == null,
             resumeSeconds = (position / 10_000_000L).toInt(),

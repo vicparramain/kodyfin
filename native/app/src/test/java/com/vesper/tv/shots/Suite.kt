@@ -75,4 +75,21 @@ class Suite : ShotTest() {
     /** The end panel over a series' last episode: the series' rating alone, Me encanta focused. */
     @Test
     fun finSerie() = play(Screens.named("fin-serie"), "shot:ultimo-capitulo")
+
+    /**
+     * The cards' menus over Inicio (OK held on a card): an app's, Mover carrying it a place on (OK leaves it there, on
+     * the device), Seguir viendo's episode, a service's card there and a film of Top 10, each closed by Back and the
+     * focus back on its card. Nothing picked writes to Jellyfin.
+     */
+    @Test
+    fun menu() = play(Screens.named("menu"), "hold shot:app down ok shot:moviendo right shot:movida ok " +
+        "down hold shot:episodio back right*4 hold shot:servicio back down hold shot:pelicula back shot:vuelta")
+
+    /** An episode's menu on its series' own page: its playing and its mark, no Ir a la serie. */
+    @Test
+    fun menuSerie() = play(Screens.named("menu-serie"), "down*2 hold shot:episodio back shot:vuelta")
+
+    /** A film's page: the menus of another film of its saga and of one of Más como esta. */
+    @Test
+    fun menuFicha() = play(Screens.named("menu-ficha"), "down*2 hold shot:saga back down hold shot:similar back")
 }

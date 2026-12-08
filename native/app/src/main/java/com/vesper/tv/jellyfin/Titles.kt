@@ -54,6 +54,10 @@ data class Title(
     val blurred: String? = null,
     /** Watched to the end (a series: every episode). */
     val played: Boolean = false,
+    /** In Mi lista: one of Jellyfin's favourites (a card's menu says Añadir or Quitar by it). */
+    val favourite: Boolean = false,
+    /** An episode's series, for its card's Ir a la serie and Seguir viendo's card of the series. */
+    val seriesId: UUID? = null,
     /** Mi lista's title from elsewhere, on a service of the household's: no Jellyfin item (its id is made up). */
     val elsewhere: ElsewhereMark? = null,
     /** A followed series' next episode or season (Próximamente's cards and their hero). */
