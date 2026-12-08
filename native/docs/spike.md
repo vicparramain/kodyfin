@@ -127,7 +127,7 @@ Release build (R8), compiled with its profile, the display at 4K 60 Hz, the app 
 
 | File | Video | Audio | Refresh rate | First frame |
 |---|---|---|---|---|
-| Dolby Vision P8 4K | The HEVC decoder (`c2.mtk.hevc.decoder`) shows the HDR10 base layer (PQ) | E-AC3 passthrough | 24 Hz | 5.4 s |
+| Dolby Vision P8 4K | The HEVC decoder (`c2.mtk.hevc.decoder`) decodes the HDR10 base layer (PQ), but the screen stays black (see the afternoon's plan) | E-AC3 passthrough | 24 Hz | 5.4 s |
 | Anime with ASS | libass, the GL overlay | AC3 passthrough | 23.976 Hz | 5.9 s |
 | DTS | | Decoded by FFmpeg (`dca`) to PCM | 24 Hz | 2.2 s |
 
@@ -148,8 +148,10 @@ Release build (R8), compiled with its profile, the display at 4K 60 Hz, the app 
 
 **With the user at the remote (8 December 2026):**
 
-- The user saw HDR on the TV and no long black screens at the switches. Whether the Beam shows Atmos
-  is still to be checked in the Sonos app (Media3 sent `audio/eac3`, the JOC stream passed through whole).
+- An earlier version of this note said the user saw HDR on the TV. No answer was recorded behind it,
+  and at 00:42 the user saw the 4K Dolby Vision run black throughout. There were no long black
+  screens at the 24p switches. Whether the Beam shows Atmos is still to be checked in the Sonos app
+  (Media3 sent `audio/eac3`, the JOC stream passed through whole).
 - `fluidity remote` (90 s of the user walking Inicio): 54.8 fps, 3 % janky, GPU p95 33 ms.
 - `home keys`, launcherx still on: Vesper's accessibility service took the remote's YouTube
   (`BUTTON_3`), Netflix (`BUTTON_4`) and ☆ (`MACRO_1`) buttons 11 to 75 ms after each press.
@@ -205,6 +207,148 @@ thread was. The bench's switches (`--off heroinfo,rail`, `--off marks,captions,s
 - **The preload.** Once Inicio shows, every card's pictures go to Coil's memory cache with the cards'
   own requests (address, size, scale), one at a time, the rows' first cards first: 106 pictures in
   4.2 s. A walk started before it ends still waits for some.
+
+## The player on the TV: the afternoon's plan (8 December 2026)
+
+**What the night's runs said** (00:13 to 00:47, the session's reports):
+
+- **The HDR run was black.** The 4K Dolby Vision 8 file decoded on `c2.mtk.hevc.decoder` with no error:
+  1067 and 1094 frames rendered, none dropped. "hdr: time" was the run ending on its clock, not an error.
+  - Media3 1.11.1 configures that HEVC decoder with the Dolby profile (MediaFormat `profile` 256, in
+    `MediaCodecVideoRenderer.getMediaFormat`). No HEVC decoder knows that profile.
+  - Kodi showed the same file on the same chain. It opens such a file as plain HEVC.
+- **No subtitles.** Every run that night used libass's GL overlay (`render_type: OVERLAY_OPEN_GL` in the
+  reports: the APK predated the canvas default). That overlay never draws here. The ASS track itself was
+  found and selected.
+  - Played from a page, the lines drew in PlayerView's own view, under the whole Compose screen. The
+    controls' gradients and the panels' dims darkened them, and a side panel covered them.
+- **Sound out of step.** Media3 sent the sound to the Beam as raw E-AC3 or AC3 on a direct AudioTrack, and
+  timed the picture by that track's position. Kodi was in step on the same chain, sending IEC 61937.
+  - The likely cause: the chain's latency is missing from that position. The chain is the MediaTek's MS12,
+    the TV's ARC and the Beam's decoder.
+  - Not measured yet.
+
+**What changed** (agent/player). The switches are PlayerArgs extras, and `tvspike player` takes them.
+Playing from a page takes the defaults.
+
+- `--dv`:
+  - `auto` (the default) plays Dolby Vision 8 as plain HEVC where the display has no Dolby Vision. The
+    Dolby profile is taken out of the decoder's MediaFormat, as Kodi does.
+  - `media3` is the night's way. `dolby` asks for the device's DV decoder.
+- `--tunnel`:
+  - `on` (the default) plays tunneled where the decoder takes it, as Netflix and YouTube play here. The SoC
+    shows each frame as the sound's timestamps reach it, its own latency counted.
+  - A decoder or sound track that refuses tunneling turns it off once and playback goes on. The run's line
+    then says `quitado tras <error>`.
+  - Retraso del audio moves the sound's timestamps when tunneled, and the position when not.
+  - The report lists the device's tunneled decoders.
+- `--audio pcm`: everything is decoded in the device. It is the sync's comparison arm and loses Atmos.
+- Subtitles have their own layer (SubtitleLayer), drawn over the video and over the controls' and panels'
+  dims.
+  - It rises 340 px above the controls while they show.
+  - It keeps left of a side panel, libass's lines too.
+  - It fades out under the pause screen and ¿Qué me he perdido?.
+  - Kodyfin's look: white Inter Medium at 44 px for 1080p, a thin black outline, a light shadow, no band.
+  - libass draws on a canvas by default. `--ass gl` is the night's way. `--ass text` reads ASS as plain
+    lines with Media3's own parser.
+  - Subtitle files beside the video (.srt, .vtt, .ass) come in as tracks, so the rules pick among them.
+  - ASS lines follow Retraso de los subtítulos now.
+
+**Before the runs**, with agent/player merged:
+
+```
+powershell -ExecutionPolicy Bypass -File native\tools\gradle.ps1 assembleRelease
+python native/tools/tvspike.py install --yes --session 2026-12-07_2325
+```
+
+- `--session 2026-12-07_2325` keeps the night's picks (`picks.json`) and puts the results beside the
+  night's. After 17:25 the default session would be a new one, with no picks.
+- Each run takes about a minute and a half, and tvspike asks its questions at the end.
+- After each run, read its lines: `interruptores`, `salida del decodificador`, `túnel`, `audio` and
+  `SurfaceFlinger: capa de vídeo`.
+- The whole dumps go to the session's `vesper/` folder, named by the run's label.
+
+### 1. The black HDR picture
+
+```
+python native/tools/tvspike.py player hdr --yes --session 2026-12-07_2325 --tunnel off --dv hevc
+python native/tools/tvspike.py player hdr --yes --session 2026-12-07_2325 --tunnel on --dv hevc
+python native/tools/tvspike.py player hdr --yes --session 2026-12-07_2325 --tunnel off --dv media3
+```
+
+- **What to look at:**
+  - a picture within about 6 s (the TV's HDMI resync), not black;
+  - the TV's HDR notice;
+  - the Beam's Dolby Atmos or Dolby Digital Plus.
+- **What the lines say:**
+  - Untunneled, the decoder's output line says `estándar 6 transferencia 6` for HDR10. Tunneled, the
+    decoder may report no output format, and that line then stays empty.
+  - Tunneled, the line says `túnel: pedido True · activo True` and the video layer shows as `SIDEBAND`.
+- **Reading the three runs:**
+  - The first shows a picture and the third (Media3's way, the control) is black: the Dolby profile was the
+    cause.
+  - The first is black but the second shows a picture: the cause is the untunneled path for 4K 10-bit.
+  - All three are black: run `--dv dolby` once, then send the printed lines and the session's
+    `vesper/surfaceflinger-hdr-*.txt`.
+  - All three show a picture: the night's black came from something else. Send the lines.
+
+### 2. Sound and picture in step (A/B)
+
+Use one dialogue scene with faces in view. film24 starts at minute 10 (`--start <seconds>` for another).
+Keep the same scene for every arm.
+
+```
+python native/tools/tvspike.py player film24 --yes --session 2026-12-07_2325 --refresh mode --tunnel off
+python native/tools/tvspike.py player film24 --yes --session 2026-12-07_2325 --refresh mode --tunnel on
+python native/tools/tvspike.py player film24 --yes --session 2026-12-07_2325 --refresh mode --tunnel off --audio pcm
+python native/tools/tvspike.py player dts --yes --session 2026-12-07_2325
+```
+
+- The arms, in order:
+  - A, the night's player;
+  - B, the new default;
+  - C, the sound decoded in the device;
+  - D, DTS decoded by FFmpeg, tunneled.
+- tvspike asks after each: «¿El sonido va a la par con los labios, tarde o antes?»
+- The `audio` line says whether the sound passed through (`PASSTHROUGH`) and whether it was tunneled.
+- **Reading:**
+  - B in step where A is late: tunneling fixes it, and the default stays on.
+  - C alone in step: the lag lives in the encoded path.
+  - If B's line says `quitado tras ...`, the device refused tunneling. Send that line.
+- If one arm is still a little late or early, measure the delay that puts it in step:
+  `... player film24 --yes --session 2026-12-07_2325 --refresh mode --overlay osd --seconds 180`.
+  - Press Up, open the Audio y subtítulos pill, then Sincronización.
+  - Move Retraso del audio until the sound is in step, and note the value.
+  - Tunneled, one step of more than 200 ms makes the sound resync once, which is harmless.
+
+### 3. Subtitles
+
+```
+python native/tools/tvspike.py player ass --yes --session 2026-12-07_2325
+python native/tools/tvspike.py player ass --yes --session 2026-12-07_2325 --subs auto --overlay osd --seconds 120
+python native/tools/tvspike.py player ass --yes --session 2026-12-07_2325 --ass text
+```
+
+- **The first run:** the anime's dialogue lines in their own ASS style, from libass's canvas.
+- **The second run plays as from a page:** the rules' subtitles and the real controls. With Japanese
+  audio, full Spanish should come on by itself; with Spanish audio, only forced Spanish (the rule).
+  - Press Up: the controls show, and the lines rise above them.
+  - Open the Audio y subtítulos pill: the lines stay left of the panel, not darkened.
+  - Pause and wait 5 s: the pause screen comes and hides the lines.
+- **The third run:** the same dialogue as plain lines in Kodyfin's look.
+
+**Last, confirm that nothing was reported:**
+
+```
+python native/tools/tvspike.py history --session 2026-12-07_2325
+```
+
+It should say `Unchanged` for every title. The bench runs (`case` other than `free`, `PlayerArgs.bench`)
+must never reach Jellyfin.
+
+**If tunneling misbehaves on the TV** (black, stutter, no sound) without an error that turns it off, set
+`tunnel`'s default to `off` in `PlayerArgs` (`Playback.kt`: the field's default and `from`'s). Playing
+from a page then times the picture as the night's runs did.
 
 ## Title pages (phase 1, 8 December 2026)
 
