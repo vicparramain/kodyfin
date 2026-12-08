@@ -733,4 +733,14 @@
     <string name="resumen_see_you">Nos vemos en %1$s</string>
     <string name="resumen_minutes">%1$d min</string>
     <string name="resumen_next_closing">Derecha, para cerrar</string>
+    <!-- Tráileres (trailer/) -->
+    <string name="trailer_eyebrow">Tráiler</string>
+    <string name="trailer_spanish">En español</string>
+    <string name="trailer_english">En inglés</string>
+    <string name="trailer_in_vesper">En Vesper</string>
+    <string name="trailer_loading">Preparando el tráiler…</string>
+    <string name="trailer_none">No hay tráiler de «%1$s»</string>
+    <string name="trailer_failed">No se ha podido abrir el tráiler</string>
+    <string name="trailer_paused">En pausa</string>
+    <string name="trailer_hint">OK pausa · ◀ ▶ 10 s · Atrás vuelve</string>
 </resources>

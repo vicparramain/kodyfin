@@ -143,6 +143,8 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.MetaLine
 import com.vesper.tv.ui.look.PillButton
+import com.vesper.tv.trailer.TrailerAsk
+import com.vesper.tv.trailer.TrailerButton
 import com.vesper.tv.ui.look.Rating
 import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.Lifecycle
@@ -349,6 +351,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     val density = LocalDensity.current
     val listState = rememberLazyListState()
     val heroButton = remember { FocusRequester() }
+    /** The carousel's Ver tráiler, and whether the focus goes back to it as the trailer over Inicio closes. */
+    val heroTrailer = remember { FocusRequester() }
+    var trailerBack by remember { mutableStateOf(false) }
     /** Each row's focus by its key, kept across reloads (the player's refresh), so a focused card stays focusable. */
     val rowFocus = remember { HashMap<String, RowFocus>() }
     val appsFocus = remember { RowFocus() }
@@ -386,6 +391,10 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
 
     /** The focus on [item]: the hero's button, the apps or a row's card; false when that is not there. */
     fun focusBack(item: Int = focusedItem): Boolean = when {
+        item == 0 && trailerBack -> {
+            trailerBack = false
+            runCatching { heroTrailer.requestFocus() }.getOrDefault(false) || runCatching { heroButton.requestFocus() }.getOrDefault(false)
+        }
         item == 0 -> runCatching { heroButton.requestFocus() }.getOrDefault(false)
         item < firstRowItem -> appsFocus.restore()
         else -> rows.getOrNull(item - firstRowItem)?.let { rowFocus[it.key]?.restore() } == true
@@ -655,6 +664,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
 
         // Over the column, never in it: the button keeps its place and can always take the focus at the top
         HeroControls(data.picks.size, pick, top, heroButton,
+            // Ver tráiler beside Ver ficha: nothing is asked of the pick's trailers until its button is focused or pressed
+            trailer = data.picks.getOrNull(pick)?.let { TrailerAsk.of(it) }, trailerButton = heroTrailer,
+            onTrailer = { trailerBack = true },
             pager = Pager(autoAdvance, { fill.value }, leftPick, leftFill),
             onFocused = { focusedItem = 0; atEdge = false },
             onDown = { focusBack(1) },
@@ -1004,15 +1016,18 @@ private class Pager(val filling: Boolean, val fill: () -> Float, val left: Int, 
  */
 @Composable
 private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRequester, pager: Pager,
-                         onFocused: () -> Unit, onDown: () -> Boolean, onPlay: () -> Unit, onStep: (Int) -> Unit) {
+                         onFocused: () -> Unit, onDown: () -> Boolean, onPlay: () -> Unit, onStep: (Int) -> Unit,
+                         trailer: TrailerAsk? = null, trailerButton: FocusRequester = remember { FocusRequester() },
+                         onTrailer: () -> Unit = {}) {
     val look = LocalLook.current
     val shown by animateFloatAsState(if (top) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "controls")
     Box(Modifier.fillMaxWidth().height(HERO_H.dp).graphicsLayer {
         alpha = shown
         compositingStrategy = CompositingStrategy.ModulateAlpha
     }) {
+        // Ver ficha, and Ver tráiler after it, 18 apart as a page's buttons
+        Row(Modifier.offset(x = GUTTER.dp, y = 426.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         PillButton(stringResource(R.string.view_page), Icons.info, onPlay, Modifier
-            .offset(x = GUTTER.dp, y = 426.dp)
             .focusProperties { canFocus = top }
             .focusRequester(requester)
             .onFocusChanged { if (it.isFocused) onFocused() }
@@ -1020,11 +1035,34 @@ private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRe
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
                     Key.DirectionLeft -> { onStep(-1); true }
-                    Key.DirectionRight -> { onStep(1); true }
+                    // Right goes to Ver tráiler beside it, then on to the next pick from there
+                    Key.DirectionRight -> {
+                        if (trailer == null || !runCatching { trailerButton.requestFocus() }.getOrDefault(false)) onStep(1)
+                        true
+                    }
                     Key.DirectionDown -> onDown()
                     else -> false
                 }
             })
+        if (trailer != null) {
+            TrailerButton(trailer, Modifier
+                .focusProperties { canFocus = top }
+                .focusRequester(trailerButton)
+                .onFocusChanged { if (it.isFocused) onFocused() }
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (event.key) {
+                        Key.DirectionLeft -> {
+                            runCatching { requester.requestFocus() }
+                            true
+                        }
+                        Key.DirectionRight -> { onStep(1); true }
+                        Key.DirectionDown -> onDown()
+                        else -> false
+                    }
+                }, onOpen = onTrailer)
+        }
+        }
         if (count > 1) {
             GlassPill(Modifier.align(Alignment.TopEnd).offset(x = (-96).dp, y = 441.dp), height = 34) {
                 PagerDots(count, pick, pager)

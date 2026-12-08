@@ -57,8 +57,8 @@ class CardMenuTest {
         elsewhere = ElsewhereMark(outsideRef, "filmin", "Filmin", null))
 
     private fun choices(title: Title, at: MenuAt = MenuAt.ROW, favourite: Boolean = false, played: Boolean = false,
-                        saved: Boolean = false, resumable: Boolean = false) =
-        CardChoices.of(title, at, favourite, played, saved, resumable)
+                        saved: Boolean = false, resumable: Boolean = false, trailer: Boolean = false) =
+        CardChoices.of(title, at, favourite, played, saved, resumable, trailer)
 
     @Before
     @After
@@ -111,7 +111,7 @@ class CardMenuTest {
     fun everyChoiceIsOfferedSomewhere() {
         val offered = MenuAt.entries.flatMap { at ->
             listOf(film, series, episode, outside).flatMap { title ->
-                listOf(true, false).flatMap { on -> choices(title, at, on, on, on, on) }
+                listOf(true, false).flatMap { on -> choices(title, at, on, on, on, on, trailer = on) }
             }
         } + CardChoices.app(true)
         assertEquals(Choice.entries.toSet(), offered.toSet())

@@ -17,6 +17,23 @@
 -keep class org.jellyfin.sdk.model.** { *; }
 -keep class org.jellyfin.sdk.api.** { *; }
 
+# NewPipe Extractor (youtube/), as NewPipe's own app keeps it: Rhino runs YouTube's player code by reflection, the
+# extractor's date patterns load by name, protobuf-lite reads its messages' fields by name
+-keep class org.schabi.newpipe.extractor.timeago.patterns.** { *; }
+-keep class org.mozilla.javascript.** { *; }
+-keep class org.mozilla.javascript.engine.** { *; }
+-keep class org.mozilla.classfile.ClassFileWriter
+-keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite {
+    <fields>;
+}
+-dontwarn org.mozilla.javascript.JavaToJSONConverters
+-dontwarn org.mozilla.javascript.tools.**
+-dontwarn javax.script.**
+-dontwarn jdk.dynalink.**
+-dontwarn java.beans.**
+-dontwarn javax.annotation.**
+-dontwarn com.google.re2j.**
+
 -dontwarn org.slf4j.**
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**

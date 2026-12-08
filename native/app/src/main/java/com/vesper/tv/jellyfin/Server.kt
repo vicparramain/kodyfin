@@ -651,7 +651,31 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             },
             copies = copies,
             resumedFrom = resumed?.id?.takeIf { it != id },
+            trailers = trailerInfo(item),
         )
+    }
+
+    /** What an item says of its trailers: its local ones, its YouTube links (TMDb's, through Jellyfin) and its TMDb id. */
+    private fun trailerInfo(item: BaseItemDto) = com.vesper.tv.trailer.TrailerInfo(
+        local = item.localTrailerCount ?: 0,
+        remote = item.remoteTrailers.orEmpty().mapNotNull { trailer ->
+            trailer.url?.takeIf { it.isNotBlank() }?.let { com.vesper.tv.trailer.RemoteTrailer(it, trailer.name) }
+        },
+        tmdb = ServerIndex.tmdbOf(item.providerIds?.get("Tmdb"))?.toIntOrNull(),
+    )
+
+    /** A title's trailers as its item says them (GET /Items/{itemId}, every field): a card's menu, Inicio's carousel. */
+    suspend fun trailers(id: UUID): com.vesper.tv.trailer.TrailerInfo = trailerInfo(item(id))
+
+    /**
+     * A title's first local trailer as the player takes it: its file as it is and the header Media3 sends
+     * (GET /Items/{itemId}/LocalTrailers, then the trailer's own item for its media source). Null when it has none.
+     */
+    suspend fun localTrailer(id: UUID): Pair<String, Map<String, String>>? {
+        val trailer = api.libraryApi.getLocalTrailers(itemId = id, userId = userId()).content.firstOrNull() ?: return null
+        val full = item(trailer.id)
+        val source = full.mediaSources?.firstOrNull() ?: return null
+        return streamUrl(full, source) to mapOf("Authorization" to authorization)
     }
 
     /**

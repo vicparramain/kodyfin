@@ -450,7 +450,7 @@ still to be checked against the boards.
     - its plot (TMDb's details, kept for the app's life);
     - Añadir a Mi lista: kept on the device only (`services/SavedTitles.kt`), never written to Jellyfin
       nor sent anywhere; Quitar de Mi lista once saved;
-    - Ver tráiler when TMDb has one on YouTube (Spanish first, then English), in YouTube's TV app;
+    - Ver tráiler when TMDb has one on YouTube (Spanish first, then English), played in Vesper (Trailers, below);
     - the note on what Mi lista does with it, and "Datos de TMDb".
 
     Back closes it and the focus goes back to its poster. Mi lista shows such a title once Vesper or a
@@ -1384,7 +1384,8 @@ opened by OK held on a card:
   episode's series too), a title put aside. A row left empty goes, and the focus lands on the card that
   took the place of the one gone. The apps' row moves an app, or loses one, in place. No screen loads
   again for a pick.
-- **Not built.** Ver tráiler; Elegir versión (to come, from Copies' Versión); Kodyfin's Ya la he visto,
+- **Ver tráiler** (a film or a series, Jellyfin's or a service's): see Trailers, below.
+- **Not built.** Elegir versión (to come, from Copies' Versión); Kodyfin's Ya la he visto,
   which wrote to Trakt's history; a menu on También en su carrera's posters (OK opens their sheet).
 
 ## En directo (phase 1, 8 December 2026: built, not yet seen on the TV)
@@ -1451,6 +1452,68 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
 - **Not built.** The list's pill as a dropdown (OK cycles it now); the deep links into each app's channel;
   a reminder for a programme to come; a channel number to type; pictures for the broadcasters' programmes
   (TDTChannels' guide has none Vesper draws).
+
+## Trailers (8 December 2026: built, not yet seen on the TV)
+
+The household took trailers for granted ("lo de los tráilers realmente contaba con ello"): they play inside Vesper, in
+Media3, never in YouTube's app (`trailer/`, `youtube/`; tested in `TrailersTest`).
+
+- **Where.** Ver tráiler on a title's page, at the end of its row of buttons (after the marks, so nothing before it moves
+  as it comes), once the page knows the title has one. Beside Ver ficha on Inicio's carousel: Right from Ver ficha reaches
+  it, Right from it goes on to the next pick, Left back. In a card's menu after Ver ficha (a film or a series of Jellyfin's)
+  or after Ver en «servicio» (a title of the household's services); never on an episode, nor on Seguir viendo's card of a
+  service. On a person's sheet (PersonaFicha), where it opened YouTube's app until now. Back from the trailer goes back to
+  where it was opened, the focus on its button (on the card, from a menu).
+- **Which trailer** (`Trailers.order`): a local trailer the library has (`/Items/{itemId}/LocalTrailers`, played from
+  Jellyfin as the file it is; the server had none in November 2026); then TMDb's trailers in Spanish, Spain's first (a
+  Latin American dub after it), the studio's own, the sharpest, the newest; then Jellyfin's own YouTube links
+  (`RemoteTrailers`, TMDb's in the library's language; one named in Spanish goes with the Spanish ones); then TMDb's
+  trailers in English; then the teasers, Spanish first. One entry a video; only YouTube's (TMDb lists a few on Vimeo).
+  Up to three are tried before the screen says none could be opened; one that fails in the player gives way to the next.
+- **When it is asked, never on Inicio's load.** A page reads its title's trailers from the item it already has (its
+  `LocalTrailerCount`, `RemoteTrailers` and `ProviderIds`) and, 0.6 s after it showed, TMDb's videos
+  (`/3/movie/{id}/videos` or `/3/tv/{id}/videos`, Spanish, English and no language: one request), kept for the app's
+  life (the newest 300 titles). The carousel and a card's menu ask only when Ver tráiler is pressed: Jellyfin's item
+  (`GET /Items/{itemId}`), then TMDb's. A trailer's streams are resolved when it is asked for, or ahead once the focus
+  has rested 0.45 s on its button, and kept 30 minutes.
+- **YouTube's streams: NewPipe Extractor** (`youtube/YouTube.kt`), the library NewPipe itself is made of, chosen as the
+  best maintained: v0.27.1 of 10 November 2026 (JitPack), GPL-3.0 (Vesper is sideloaded on one TV, never distributed;
+  were it ever shared, its source would go with it), Java 17 like Vesper, Android-ready with the desugared library (its
+  README asks for `desugar_jdk_libs_nio` below minSdk 33: added). It asks YouTube as its visionOS app does, which needs
+  no poToken, and runs YouTube's own player code in Rhino for the `n` parameter. Its requests go through the app's OkHttp
+  client, so the Guard sees each. Tried from the PC on 8 December 2026 on a public video: streams in 3.6 s (the first:
+  YouTube's player code read once a process), 1080p H.264 and Opus chosen, and googlevideo answered the first bytes of
+  both. yt-dlp (Python, plus a JavaScript runtime since 2025) and the Piped or Invidious servers (someone else's,
+  often down) were the alternatives.
+- **What plays** (`StreamPick`, tested): the picture up to 1080 lines and 60 frames a second, VP9 first where the device
+  decodes it in hardware (the Streamer's MediaTek does; YouTube's VP9 has more detail than its H.264 at one size), else
+  H.264, never AV1; the sound in Spanish where YouTube has a Spanish dub of the video, else the original, never the one
+  that describes the picture, Opus before AAC. Picture and sound are separate streams merged in Media3
+  (`MergingMediaSource`), their bytes asked as YouTube's apps ask googlevideo (`GoogleVideoSource`: a POST "x\0" with the
+  request's number and the range as parameters, the visionOS app's agent, 4 MB a request).
+- **The screen** (`TrailerScreen`, dark in every mode): while it loads, the title's backdrop dimmed, its logo and
+  «Preparando el tráiler…»; then the video, and for 4 s after a key «TRÁILER · EN ESPAÑOL» (or EN INGLÉS, EN VESPER),
+  the clock, the logo, the bar and its times, «OK pausa · ◀ ▶ 10 s · Atrás vuelve». OK pauses and plays, Left and Right
+  step 10 s, Back goes back, and it closes by itself at its end. «No hay tráiler de «X»» or «No se ha podido abrir el
+  tráiler» for 2.6 s where there is none or none could be had.
+- **What it never does.** No display mode switched for a trailer (Media3's seamless-only: a 24p trailer plays at the
+  screen's rate, with no HDMI resync before two minutes of picture); no report to Jellyfin or anyone (a trailer is no
+  play of the title); no muted preview behind the carousel (not wanted now). Music that played stops for it (its audio
+  focus). The background work waits while one plays (`Quiet.playing`).
+- **The Guard.** YouTube's reads by POST go through, on YouTube's and YouTube Music's hosts alone: `/youtubei/v1/`
+  `player`, `next`, `browse`, `search`, `visitor_id`, `guide` and `music/get_search_suggestions`; and googlevideo's
+  `POST /videoplayback`. Nothing that writes to an account (a like, a playlist, a subscription, feedback, a setting).
+- **Checked:** `check_routes.py` (the local trailers' route, `BaseItemDto`'s `LocalTrailerCount`, `RemoteTrailers` and
+  `ProviderIds`, TMDb's videos' fields), all present on the server's API 12.4.0 and in TMDb's document, and TMDb's live
+  answer holding Spanish and English videos.
+- **To see on the TV, in order.** A film whose page shows Ver tráiler at once (a Jellyfin link) and one where it comes a
+  moment later (TMDb's); OK: how long to the first frame, the picture's sharpness (VP9 1080p), the sound through the
+  soundbar, no HDMI resync; Left, Right, OK and Back; Back's focus on the button. The carousel's Ver tráiler, Right and
+  Left around it. A card's menu's Ver tráiler, Back to the card. A title with no trailer anywhere: its line. A film whose
+  only trailer is gone from YouTube: the next one plays. The log's lines (`youtube: streams in … ms`, `trailer: …`).
+- **If YouTube changes things.** NewPipe Extractor's maintainers follow YouTube within days: a new version in
+  `build.gradle.kts` is the fix. Until then the screen says the trailer could not be opened; nothing else in Vesper
+  depends on it.
 
 ## Limits worth knowing
 

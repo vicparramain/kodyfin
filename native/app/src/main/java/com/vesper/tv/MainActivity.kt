@@ -58,6 +58,9 @@ import com.vesper.tv.ui.LocalCardMenus
 import com.vesper.tv.ui.CardMenus
 import com.vesper.tv.ui.CardMenuHost
 import com.vesper.tv.ui.Marked
+import com.vesper.tv.trailer.LocalTrailers
+import com.vesper.tv.trailer.TrailerAsk
+import com.vesper.tv.trailer.TrailerScreen
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import androidx.lifecycle.Lifecycle
@@ -120,6 +123,8 @@ class MainActivity : ComponentActivity(), BenchHost {
     private var playing by mutableStateOf<PlayerArgs?>(null)
     /** Someone's page over the player, opened from its Reparto: the video waits under it, paused. */
     private var playerPerson by mutableStateOf<Layer.People?>(null)
+    /** A trailer over everything but the cards' menus (trailer/TrailerScreen.kt); what it covers waits as it was. */
+    private var trailer by mutableStateOf<TrailerAsk?>(null)
     /** One more after each playback: Inicio and the pages load again (progress, Seguir viendo). */
     private var refresh by mutableIntStateOf(0)
     /** The cards' menus (OK held on a card), over every screen. */
@@ -148,7 +153,9 @@ class MainActivity : ComponentActivity(), BenchHost {
             }
         }
         // The background work waits while something plays
-        lifecycleScope.launch { snapshotFlow { playing != null }.collect { Quiet.playing = it } }
+        lifecycleScope.launch { snapshotFlow { playing != null || trailer != null }.collect { Quiet.playing = it } }
+        // A card's menu offers its title's trailer
+        menus.trailer = { title -> openTrailer(TrailerAsk.of(title)) }
         // Another copy of a film marked watched once its play ended (jellyfin/Copies.kt): the pages read again
         lifecycleScope.launch {
             val changed = VesperApp.of(this@MainActivity).changed
@@ -171,11 +178,11 @@ class MainActivity : ComponentActivity(), BenchHost {
                         BackHandler(enabled = openedAsHome) {}
                         // Inicio stays composed under the pages and the player, drawn only when on top, so
                         // Back finds it as it was left; the player draws outside the board, at the device's size
-                        CompositionLocalProvider(LocalCardMenus provides menus) {
+                        CompositionLocalProvider(LocalCardMenus provides menus, LocalTrailers provides ::openTrailer) {
                         Box(Modifier.fillMaxSize()) {
                             Board {
                                 Box(Modifier.fillMaxSize()) {
-                                    val inicioCovered = pages.isNotEmpty() || playing != null
+                                    val inicioCovered = pages.isNotEmpty() || playing != null || trailer != null
                                     Box(Modifier.fillMaxSize().coverable(inicioCovered)) {
                                         CompositionLocalProvider(LocalCovered provides inicioCovered) {
                                             InicioScreen(focusStart, refresh, onPlay = ::play, onOpen = ::open,
@@ -184,7 +191,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     }
                                     pages.forEachIndexed { index, page ->
                                         key(index, page) {
-                                            val covered = index != pages.lastIndex || playing != null
+                                            val covered = index != pages.lastIndex || playing != null || trailer != null
                                             Box(Modifier.fillMaxSize().coverable(covered)) {
                                                 CompositionLocalProvider(LocalCovered provides covered, LocalPlace provides placeOf(pages.first())) {
                                                     when (page) {
@@ -241,7 +248,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     // The player takes the focus as it opens, on its controls' resting place
                                     // (PlayerScreen asks for it): left on the page under it, Back closed the
                                     // page and the film went on playing
-                                    val personShown = playerPerson != null
+                                    val personShown = playerPerson != null || trailer != null
                                     Box(Modifier.fillMaxSize().coverable(personShown)) {
                                         PlayerScreen(this@MainActivity, args, playerStart,
                                             onPlayback = { playback = it },
@@ -261,8 +268,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                             // itself; a title or a place picked there leaves the player for it
                             playerPerson?.let { layer ->
                                 key(layer) {
-                                    Board {
-                                        CompositionLocalProvider(LocalCovered provides false,
+                                    Board { Box(Modifier.fillMaxSize().coverable(trailer != null)) {
+                                        CompositionLocalProvider(LocalCovered provides (trailer != null),
                                             LocalPlace provides (pages.firstOrNull()?.let { placeOf(it) } ?: Place.HOME)) {
                                             PersonaScreen(layer.person, layer.from, refresh,
                                                 onOpen = { title ->
@@ -282,9 +289,11 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                 },
                                                 onBack = { playerPerson = null })
                                         }
-                                    }
+                                    } }
                                 }
                             }
+                            // A trailer over all of it: Back closes it, and the screen under it gives its focus back
+                            trailer?.let { ask -> key(ask) { Board { TrailerScreen(ask, onClose = { trailer = null }) } } }
                             // A card's menu over whatever it was opened on, the player and a person's page over it too
                             Board { CardMenuHost(menus) }
                         }
@@ -327,10 +336,16 @@ class MainActivity : ComponentActivity(), BenchHost {
             pages = emptyList()
             playing = null
             playerPerson = null
+            trailer = null
         }
         intent?.getIntExtra("rows", 0)?.takeIf { it > 0 }?.let { rows = it }
         Out.i("screen: ${route.name}${if (openedAsHome) " (home)" else ""}" +
             if (Tuning.off.isEmpty()) "" else " without ${Tuning.off.sorted().joinToString(",")}")
+    }
+
+    /** A trailer over whatever shows; music that plays gives way to it (its own audio focus). */
+    private fun openTrailer(ask: TrailerAsk) {
+        trailer = ask
     }
 
     private fun play(id: UUID, start: Int) {

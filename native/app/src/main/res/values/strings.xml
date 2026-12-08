@@ -719,4 +719,14 @@
     <string name="resumen_see_you">See you in %1$s</string>
     <string name="resumen_minutes">%1$d min</string>
     <string name="resumen_next_closing">Right, to close</string>
+    <!-- Trailers (trailer/) -->
+    <string name="trailer_eyebrow">Trailer</string>
+    <string name="trailer_spanish">In Spanish</string>
+    <string name="trailer_english">In English</string>
+    <string name="trailer_in_vesper">In Vesper</string>
+    <string name="trailer_loading">Getting the trailer ready…</string>
+    <string name="trailer_none">There is no trailer of «%1$s»</string>
+    <string name="trailer_failed">The trailer could not be opened</string>
+    <string name="trailer_paused">Paused</string>
+    <string name="trailer_hint">OK pauses · ◀ ▶ 10 s · Back goes back</string>
 </resources>

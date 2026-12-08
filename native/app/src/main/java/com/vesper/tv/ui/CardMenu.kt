@@ -60,7 +60,7 @@ private const val NOTE_HOLD_MS = 3200L
 
 /** A line of a card's menu (Kodyfin's item menu; spec: Item menu), in the order a menu lists them. */
 internal enum class Choice {
-    RESUME, PLAY, RESTART, PAGE, SERIES, WATCH_ON, CONTINUE_ON, ADD_TO_LIST, REMOVE_FROM_LIST, MARK_WATCHED,
+    RESUME, PLAY, RESTART, PAGE, SERIES, WATCH_ON, CONTINUE_ON, TRAILER, ADD_TO_LIST, REMOVE_FROM_LIST, MARK_WATCHED,
     MARK_UNWATCHED, HIDE_FROM_CONTINUE, HIDE_SERVICE_CARD, NOT_INTERESTED, OPEN_APP, MOVE_APP, REMOVE_APP, SORT_APPS,
 }
 
@@ -88,12 +88,17 @@ internal enum class MenuAt {
  *   (not in Mi lista, where nothing is a suggestion); never Ya la he visto, which went to Trakt in Kodyfin;
  * - a service's card in Seguir viendo: Seguir en <servicio> (as OK) and Ocultar de Seguir viendo;
  * - an app of Inicio's row: Abrir, Mover, Quitar de Inicio (never the Play Store) and Ordenar en Ajustes.
+ *
+ * Ver tráiler ([trailer]: where Vesper can open one) follows Ver ficha on a film or a series, and Ver en <servicio> on a
+ * service's title; never on an episode, nor on Seguir viendo's card of a service.
  */
 internal object CardChoices {
-    fun of(title: Title, at: MenuAt, favourite: Boolean, played: Boolean, saved: Boolean, resumable: Boolean): List<Choice> {
+    fun of(title: Title, at: MenuAt, favourite: Boolean, played: Boolean, saved: Boolean, resumable: Boolean,
+           trailer: Boolean = false): List<Choice> {
+        val trailers = Choice.TRAILER.takeIf { trailer && (title.kind == Kind.MOVIE || title.kind == Kind.SERIES) }
         if (title.elsewhere != null) {
             return if (at == MenuAt.CONTINUE) listOf(Choice.CONTINUE_ON, Choice.HIDE_SERVICE_CARD)
-                else listOfNotNull(Choice.WATCH_ON, if (saved) Choice.REMOVE_FROM_LIST else Choice.ADD_TO_LIST,
+                else listOfNotNull(Choice.WATCH_ON, trailers, if (saved) Choice.REMOVE_FROM_LIST else Choice.ADD_TO_LIST,
                     Choice.NOT_INTERESTED.takeIf { at != MenuAt.MY_LIST })
         }
         val playing = if (resumable) listOf(Choice.RESUME, Choice.RESTART) else listOf(Choice.PLAY)
@@ -101,10 +106,10 @@ internal object CardChoices {
         val mark = if (played) Choice.MARK_UNWATCHED else Choice.MARK_WATCHED
         val hide = Choice.HIDE_FROM_CONTINUE.takeIf { at == MenuAt.CONTINUE }
         return when (title.kind) {
-            Kind.SERIES -> listOf(Choice.PAGE, list, mark)
+            Kind.SERIES -> listOfNotNull(Choice.PAGE, trailers, list, mark)
             Kind.EPISODE -> playing + listOfNotNull(Choice.SERIES.takeIf { at != MenuAt.SERIES_PAGE && title.seriesId != null },
                 mark, hide)
-            else -> playing + listOfNotNull(Choice.PAGE, list, mark, hide)
+            else -> playing + listOfNotNull(Choice.PAGE, trailers, list, mark, hide)
         }
     }
 
@@ -134,6 +139,8 @@ internal class CardMenus {
     /** One more for each line said, so the same words again stay their whole time. */
     var notes by mutableIntStateOf(0)
         private set
+    /** What opens a title's trailer (MainActivity's): a menu offers Ver tráiler only where there is one. */
+    var trailer: ((Title) -> Unit)? = null
 
     fun show(menu: CardMenu) {
         shown = menu
@@ -168,7 +175,8 @@ internal fun CardMenus.title(context: Context, title: Title, at: MenuAt, actions
     // A mark set here cleared the resume point in Jellyfin
     val resumable = marked == null && title.progress != null && title.resumeSeconds > 0
     val saved = mark != null && (Marked.saved(mark.ref) ?: SavedTitles.has(context, mark.ref))
-    val choices = CardChoices.of(title, at, favourite, played, saved, resumable)
+    val trailer = this.trailer
+    val choices = CardChoices.of(title, at, favourite, played, saved, resumable, trailer = trailer != null)
     val items = choices.map { choice ->
         MenuItem(choice, label(context, choice, title), hint(context, choice)) {
             when (choice) {
@@ -184,6 +192,7 @@ internal fun CardMenus.title(context: Context, title: Title, at: MenuAt, actions
                 Choice.MARK_WATCHED, Choice.MARK_UNWATCHED -> markPlayed(context, this, title, choice == Choice.MARK_WATCHED)
                 Choice.HIDE_FROM_CONTINUE, Choice.HIDE_SERVICE_CARD -> ContinueHidden.hide(context, title)
                 Choice.NOT_INTERESTED -> mark?.let { PutAside.add(context, it.ref) }
+                Choice.TRAILER -> trailer?.invoke(title)
                 else -> Unit
             }
         }
@@ -225,6 +234,7 @@ private fun label(context: Context, choice: Choice, title: Title?): String {
         Choice.SERIES -> context.getString(R.string.menu_series)
         Choice.WATCH_ON -> context.getString(R.string.menu_watch_on, service)
         Choice.CONTINUE_ON -> context.getString(R.string.menu_continue_on, service)
+        Choice.TRAILER -> context.getString(R.string.watch_trailer)
         Choice.ADD_TO_LIST -> context.getString(R.string.add_to_my_list)
         Choice.REMOVE_FROM_LIST -> context.getString(R.string.remove_from_my_list)
         Choice.MARK_WATCHED -> context.getString(when (kind) {
