@@ -236,7 +236,8 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
     val titles = RowTitles(stringResource(R.string.row_continue), stringResource(R.string.row_new_movies),
         stringResource(R.string.row_new_episodes), stringResource(R.string.row_because), stringResource(R.string.row_top10),
         stringResource(R.string.row_top10_note), stringResource(R.string.row_finish_saga), stringResource(R.string.row_upcoming),
-        stringResource(R.string.row_upcoming_note), stringResource(R.string.upcoming_caption))
+        stringResource(R.string.row_upcoming_note), stringResource(R.string.upcoming_caption), stringResource(R.string.row_chosen),
+        stringResource(R.string.row_ai_note))
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // A refresh (after the player) keeps the rows on show until the new ones come, so nothing moves meanwhile.
     // A failure tries again, more slowly each time, while Vesper is in front: as Android's home Vesper starts
@@ -263,12 +264,14 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
                         val scrims = async(Dispatchers.Default) { Baked.heroScrims(look, scale) }
                         // The day's titles of the household's services for Top 10 and Porque viste (DailyKeeper)
                         val outside = async { runCatching { DailyKeeper.outside(context) }.getOrNull() }
+                        // Elegidas para ti, the carousel's reasons and the themed rows: the day's AI pass, with a Gemini key
+                        val ai = async { runCatching { DailyKeeper.ai(context) }.getOrNull() }
                         val apps = AppCatalog.tvApps(context)
                         // A row hidden in Ajustes asks for nothing
                         val hidden = InicioPrefs.hidden(context)
                         val made = server.inicio(titles, if ("top10" in hidden) emptyList() else DailyKeeper.top10(context),
                             DailyKeeper.sagas(context).takeIf { "saga" !in hidden },
-                            DailyKeeper.upcoming(context).takeIf { "upcoming" !in hidden }, outside.await(), hidden)
+                            DailyKeeper.upcoming(context).takeIf { "upcoming" !in hidden }, outside.await(), hidden, ai.await())
                         // In the household's order (Ajustes › Inicio's Mover)
                         val data = made.copy(rows = RowOrder.sort(made.rows, InicioPrefs.order(context)) { it.key })
                         DreamStore.keepInicio(context, data)
@@ -678,6 +681,10 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?) {
         if (!atTop && place != null) RankLine(place, Modifier.padding(start = GUTTER.dp, top = 100.dp))
         if (!atTop) title.coming?.let { ComingLine(it, Modifier.padding(start = GUTTER.dp, top = 104.dp)) }
         mark?.let { ServiceLine(it, Modifier.padding(start = GUTTER.dp, top = 100.dp)) }
+        // Why it is suggested (the carousel's picks, Elegidas para ti), where no other line stands
+        title.reason?.takeIf { atTop || (mark == null && place == null && title.coming == null) }?.let {
+            ReasonLine(it, Modifier.padding(start = GUTTER.dp, top = (if (atTop) 110 else 104).dp))
+        }
         Column(Modifier.padding(start = GUTTER.dp, top = (if (atTop) 152 else 148).dp).width(1000.dp)) {
             HeroLogo(title, if (atTop) 560 else 520, if (atTop) 120 else 104)
             Spacer(Modifier.height(20.dp))
@@ -697,6 +704,19 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?) {
                 ProgressLine(progress, title.remainingMinutes)
             }
         }
+    }
+}
+
+/**
+ * Why a title is suggested, over its logo (docs/redesign: Main, "Porque te gustó…"): the AI's spark in the
+ * accent and the reason Gemini wrote, checked against what it was sent (ai/Reasons).
+ */
+@Composable
+private fun ReasonLine(text: String, modifier: Modifier = Modifier) {
+    Row(modifier.height(30.dp).widthIn(max = 1000.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.vesper.tv.ui.look.Icon(Icons.spark, LocalLook.current.accent, size = 22.dp)
+        Text(text, style = LocalStyles.current.reason, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -896,17 +916,24 @@ private fun PagerDots(count: Int, pick: Int, pager: Pager) {
 // ----- rows -------------------------------------------------------------------------------------------
 
 @Composable
-internal fun RowTitle(text: String, modifier: Modifier = Modifier, note: String? = null) {
+internal fun RowTitle(text: String, modifier: Modifier = Modifier, note: String? = null, spark: Boolean = false) {
     val styles = LocalStyles.current
-    if (note == null) {
+    if (note == null && !spark) {
         Text(text, style = styles.rowTitle, maxLines = 1, modifier = modifier.padding(start = GUTTER.dp))
         return
     }
-    // The name and its quiet note on one baseline (docs/redesign: .rt small, 14 px after it)
+    // The name and its quiet note on one baseline (docs/redesign: .rt small, 14 px after it); an AI row's spark
+    // before them in the accent (BuscarIA: 28 px, 12 px before the name)
     Row(modifier.padding(start = GUTTER.dp)) {
+        if (spark) {
+            com.vesper.tv.ui.look.Icon(Icons.spark, LocalLook.current.accent, modifier = Modifier.align(Alignment.CenterVertically))
+            Spacer(Modifier.width(12.dp))
+        }
         BasicText(text, style = styles.rowTitle, maxLines = 1, modifier = Modifier.alignByBaseline())
-        Spacer(Modifier.width(14.dp))
-        BasicText(note, style = styles.rowNote, maxLines = 1, modifier = Modifier.alignByBaseline())
+        if (note != null) {
+            Spacer(Modifier.width(14.dp))
+            BasicText(note, style = styles.rowNote, maxLines = 1, modifier = Modifier.alignByBaseline())
+        }
     }
 }
 
@@ -958,7 +985,7 @@ private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusR
 internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusRequester?, focus: RowFocus,
                      onFocused: (Int, Title) -> Unit, onClick: (Title) -> Unit) {
     Box(Modifier.fillMaxWidth().height(rowHeight(row).dp)) {
-        RowTitle(row.title, note = row.note)
+        RowTitle(row.title, note = row.note, spark = row.spark)
         val shape = if (row.shape == RowShape.LANDSCAPE) CardShape.LAND else CardShape.POSTER
         // Top 10's focused card settles with its figure at the gutter, the poster 124 px after it
         val density = LocalDensity.current

@@ -22,7 +22,8 @@ import urllib.request
 ROUTES = [
     ("get", "/Users/Me", [], "app, tvspike"),
     ("get", "/UserItems/Resume", ["userId", "limit", "mediaTypes", "fields", "enableImageTypes", "imageTypeLimit",
-                                  "enableUserData"], "app: Seguir viendo; the series followed (Próximamente)"),
+                                  "enableUserData", "enableImages"],
+     "app: Seguir viendo; the series followed (Próximamente); what is begun (the AI rows' daily pass)"),
     ("get", "/Shows/NextUp", ["userId", "limit", "fields", "enableImageTypes", "imageTypeLimit", "enableUserData",
                               "seriesId", "enableImages", "enableTotalRecordCount", "enableResumable"],
      "app: Seguir viendo, what a series' Reproducir plays, the series with something new"),
@@ -38,17 +39,19 @@ ROUTES = [
     ("get", "/Items", ["userId", "includeItemTypes", "recursive", "sortBy", "sortOrder", "limit", "fields",
                        "enableImageTypes", "imageTypeLimit", "enableTotalRecordCount", "parentId", "is4K",
                        "startIndex", "enableImages", "enableUserData", "isPlayed", "minCommunityRating", "ids",
-                       "personIds", "genres", "searchTerm", "isFavorite", "minDateLastSaved"],
+                       "personIds", "genres", "searchTerm", "isFavorite", "minDateLastSaved", "filters"],
      "app: Series, the carousel's candidates and their streams, the daily index by TMDb id and what of Top 10 "
      "is finished, someone's titles, the rail's grids and what is "
      "4K in them, Buscar's titles, Mi lista's favourites, the episode a series was last watched at, "
      "what was watched lately (Porque viste), the films finished and the next of their sagas (Termina la saga), "
-     "the series followed and Próximamente's cards; "
+     "the series followed and Próximamente's cards; the AI rows' daily pass (what was played, liked and saved, "
+     "the titles never played, a children's library's ids); "
      "tvspike: items"),
     ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
      "app: Buscar's people"),
     ("get", "/Items/{itemId}", ["userId"], "app: the player, a title's page, a person's; tvspike: items, history"),
-    ("get", "/UserViews", ["userId"], "app: the libraries of Anime and Documentales; tvspike: items"),
+    ("get", "/UserViews", ["userId"],
+     "app: the libraries of Anime and Documentales, the children's ones the AI rows leave out; tvspike: items"),
     ("get", "/Videos/{itemId}/stream", ["container", "static", "mediaSourceId"], "app: the file as it is"),
     ("get", "/Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/Stream.{routeFormat}", [],
      "app: an external ASS file; the recaps' dialogue (Ponme al día, ¿Qué me he perdido?)"),
@@ -56,7 +59,7 @@ ROUTES = [
                                                    "maxHeight"], "app: cards, backdrops, logos, the server's blur"),
 ]
 FIELDS = ["Overview", "MediaSources", "MediaStreams", "Genres", "ChildCount", "People", "DateCreated",
-          "DateLastMediaAdded", "ProviderIds"]
+          "DateLastMediaAdded", "ProviderIds", "RecursiveItemCount"]
 LEGACY = "/Users/{userId}/"
 
 # The writes Vesper sends, which jellyfin/Guard.kt's WRITES lets through to the configured server alone: (method, path,

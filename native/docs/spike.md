@@ -562,7 +562,7 @@ still to be checked against the boards.
   - **The server, 8 December 2026:** NextUp listed 11 series. One had a next episode from the last two
     weeks, but it came before the episode watched last, so no chip shows today.
 - **Porque viste «…»** (the board InicioTop10; Kodyfin's `discovery.because`). Inicio's row after
-  Top 10, as the spec orders them (Elegidas para ti will come between them).
+  Top 10, as the spec orders them (Elegidas para ti comes between them, below).
   - **The source.** The last 100 films and episodes played (`/Items`, `isPlayed`, sorted by
     `DatePlayed`) give the last 8 titles watched, an episode counting as its series. Each day another
     of them leads, by the date (`Because.sources`, tested).
@@ -698,6 +698,66 @@ still to be checked against the boards.
   - **Left for later**: Mi lista's titles from the household's services (Kodyfin added their next
     episodes and films' releases in Spain), Trakt's calendar, the series page and Mi lista's hero
     saying when, Ajustes' switch for the row, and the board's Recomendado en YouTube row.
+- **Elegidas para ti, the carousel's reasons and the themed rows** (the board Main's line over the logo,
+  BuscarIA's spark; Kodyfin's daily AI pass, `kodyfin.ai` and `kodyfin.themes`; `ai/Taste.kt`,
+  `ai/DailyAi.kt`, `ai/Reasons.kt`, `ai/Themes.kt`, `daily/AiRows.kt`, tested in `TasteTest`,
+  `ReasonsTest`, `ThemesTest`, `DailyAiTest` and `AiRowsTest`, Gemini a fake there).
+  - **One request to Gemini a day**, with Ponme al día's key, in its turn among the recaps'
+    (`Recaps.daily`), at temperature 0.4. `DailyKeeper` makes it after its TMDb part (which may now fail
+    without stopping it), never as Inicio loads; each request to Jellyfin before it waits for `Quiet` and
+    its pause. 3 tries a day at most, none more once Google refuses the key, the region, the model or the
+    request, or the day's quota is spent. Kept in `ai-rows.json`: a set shows 3 days, so a day with no
+    answer shows the last. Without a key, or before the first answer, none of it shows.
+  - **What Gemini is sent**: a title's name, year, kind, three genres and TMDb rating, and for a title of
+    the household's services its premise (TMDb's first sentences, 120 characters at most). The titles go
+    as numbers, never an id. With them, the 50 titles finished or rated most lately (the 20 rated sure to
+    go) with what the household said of them (Me encanta, Me gusta, No me gusta), and the names the themed
+    rows had in the last days (9). The log counts titles, requests and tokens, and names none.
+  - **The history** (`Taste.history`, Kodyfin's discovery): the films and episodes played (300 and 500,
+    the latest first), what is begun (`/UserItems/Resume`), what was liked (`/Items` with the `Likes`
+    filter) or saved in Mi lista, and Kodyfin's ratings that came over (`ratings.json`, No me gusta
+    included, which Jellyfin cannot list; the server says what each is now). Each genre weighs by what was
+    finished, watched in part, dropped early and rated, the recent more (half after 120 days).
+  - **The candidates** (`Taste.scored`): the library's films and series rated 6 or more and never played
+    (`/Items`, the best rated first, 2000 at most) that match the taste; never one begun, finished or rated
+    (a rating says it was seen), a children's library's (named Infantil, Niños, Kids...), Top 10's, a
+    saga's or a carousel pick. 60 go for Elegidas para ti (8 at most led by one genre, 30 % series),
+    140 more for the themes, and 12 of the household's services': what Porque viste's sources left at
+    TMDb (kept with the day's rows in `outside-rows.json`), in no other row, none Kodyfin put aside
+    (`dismissed.json`), checked again on Inicio.
+  - **Elegidas para ti** (row key `picks`), after Top 10 and before Porque viste, which then offers none
+    of them: Gemini picks about 15 by number, each with a line on why. Each line is checked against what
+    was sent (`Reasons`): a hook of the data (a title watched that shares a genre, or the rating as sent),
+    in the singular, naming no person, place, length, episodes, award, praise, year or rating not sent,
+    nor a title rated No me gusta; "te encantó" and "te gustó" only as the ratings say, else "viste"; no
+    form in more than a third of the row, no title watched in more than two lines. A line that fails gives
+    way to one made of the data ("Más suspense, como en «X»", "Suspense con un 7,8 en TMDb"), and a title
+    with none left goes. On Inicio the titles begun or rated since go, and the row needs 4.
+  - **The carousel's reasons**: a line for each of the day's picks, checked the same way, over the logo as
+    Main draws it (the spark 22 px in the accent, 10 px, the line in `reason`). A focused card of Elegidas
+    para ti says its own there, where no other line (Top 10's place, a service, Próximamente's) stands.
+  - **The themed rows** (row keys `themed:0` to `themed:2`, by place whatever the day's names; one switch,
+    `themed`): with 20 candidates or more, Gemini proposes 2 or 3, each a name and 12 to 15 numbers. A
+    name goes when it is too short or long, praises, names someone, somewhere or a title watched, says
+    only a genre or a kind, says how long or how many episodes (nothing sent tells), or was said in the
+    last days. What a name claims (series, films, anime, a genre, a decade, classic, recent) keeps only the
+    titles the data says so of; a theme needs 10, none of Elegidas para ti's nor another theme's. On
+    Inicio they come after Porque viste, after the new series and after Próximamente, the library's titles
+    first and the services' a third at most (`Outside.mix`), and each needs 6 once the rows above took
+    theirs: Top 10, Porque viste and the AI rows show a title once among them.
+  - **The look**: the spark (28 px, the accent) 12 px before the row's name, and the note "con Gemini".
+    Ajustes › Inicio has a switch for Elegidas para ti and one for the themed rows; switched off, they ask
+    for nothing.
+  - **Checked**: the routes against the server's document (`check_routes.py`: the `Likes` filter,
+    `enableImages` on Resume, `RecursiveItemCount`). One live request from the PC on invented titles
+    (8 December 2026; two tries before it got 503, a busy model): Flash-Lite answered in 4 s (2319 + 813
+    tokens for 27 titles, 10 of history, 2 picks). Its 15 lines for Elegidas para ti and 2 for the
+    carousel all passed the checks, one "te gustó" became "viste" (that title had no rating), and 4 gave
+    way to lines made of the data so that no form fills more than a third of the row. Its one theme,
+    "Series de …", went: Elegidas para ti had taken 15 of the 25 titles, and 8 of the 12 it named were
+    films. The day's real pool holds 200. Not yet seen on the TV.
+  - **Not like Kodyfin yet**: the lines show in the hero, not under each card; the switches show even
+    without a key; what Kodyfin put aside leaves only the services' titles of the themed rows.
 
 ## The player's controls (phase 1, 8 December 2026: built, not yet seen on the TV)
 

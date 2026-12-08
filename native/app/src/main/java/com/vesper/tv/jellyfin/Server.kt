@@ -15,8 +15,15 @@ import com.vesper.tv.tmdb.TmdbRef
 import kotlinx.coroutines.withTimeoutOrNull
 import com.vesper.tv.daily.Top10
 import com.vesper.tv.dev.Config
+import com.vesper.tv.ai.DailyAi
+import com.vesper.tv.ai.Genres
+import com.vesper.tv.ai.LibraryTitle
 import com.vesper.tv.ai.RecapEpisode
 import com.vesper.tv.ai.RecapItem
+import com.vesper.tv.ai.Taste
+import com.vesper.tv.ai.Themes
+import com.vesper.tv.daily.AiRows
+import com.vesper.tv.daily.AiShown
 import com.vesper.tv.ai.SubtitleText
 import com.vesper.tv.ai.TextTrack
 import com.vesper.tv.player.Chapter
@@ -56,6 +63,7 @@ import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.api.BaseItemPerson
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemFields
+import org.jellyfin.sdk.model.api.ItemFilter
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.MediaStreamType
@@ -132,11 +140,13 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      * Inicio: the carousel's picks of the day and the rows, asked at once. Seguir viendo puts what is
      * in progress first, by when it was last played, then the next episodes of series not already in it.
      * Top 10, Porque viste and Termina la saga take the day's titles of the household's services ([outside])
-     * after their own (Outside.mix). The rows [hidden] in Ajustes › Inicio (their keys) ask for nothing.
+     * after their own (Outside.mix). Elegidas para ti and the themed rows are the day's AI pass's ([ai]), as the
+     * carousel's reasons: their titles as they are now, those begun or rated since left out. The rows
+     * [hidden] in Ajustes › Inicio (their keys) ask for nothing.
      */
     suspend fun inicio(titles: RowTitles, top10: List<UUID> = emptyList(), sagas: SagaPicks? = null,
                        upcoming: UpcomingList? = null, outside: OutsideTitles? = null,
-                       hidden: Set<String> = emptySet()): InicioData = coroutineScope {
+                       hidden: Set<String> = emptySet(), ai: AiShown? = null): InicioData = coroutineScope {
         val user = userId()
         val images = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO)
         val fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)
@@ -167,18 +177,26 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 enableTotalRecordCount = false,
             ).content.items
         }
-        val candidates = async {
-            api.libraryApi.getItems(
-                userId = user, includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES), recursive = true,
-                isPlayed = false, minCommunityRating = 6.5, sortBy = listOf(ItemSortBy.DATE_CREATED),
-                sortOrder = listOf(SortOrder.DESCENDING), limit = 80, fields = fields + ItemFields.CHILD_COUNT,
-                enableImageTypes = images, imageTypeLimit = 1, enableTotalRecordCount = false,
-            ).content.items
-        }
+        val candidates = async { pickCandidates(user) }
         val day = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
-        // A saga's films come in order: Porque viste offers none of them, Termina la saga the next
+        // Elegidas para ti and the themed rows (DailyKeeper's AI pass): their titles as they are now, in one request
+        val chosenIds = if (ai == null || AiRows.CHOSEN_KEY in hidden) emptyList() else ai.chosen.map { it.first }
+        val themes = if (ai == null || AiRows.THEMED_KEY in hidden) emptyList() else ai.themes
+        val aiIds = (chosenIds + themes.flatMap { it.ids }).distinct()
+        val suggested = if (aiIds.isEmpty()) null else async {
+            runCatching {
+                aiIds.chunked(AiRows.IDS_A_REQUEST).flatMap { chunk ->
+                    api.libraryApi.getItems(userId = user, ids = chunk, fields = fields + ItemFields.CHILD_COUNT,
+                        enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
+                    ).content.items
+                }.associateBy { it.id }
+            }.getOrNull()
+        }
+        // A saga's films come in order: Porque viste offers none of them, Termina la saga the next; nor Elegidas para ti's
         val sagaFilms = sagas?.let { it.next.toSet() + it.rest }.orEmpty()
-        val because = if ("because" in hidden) null else async { runCatching { because(user, day, skip = sagaFilms) }.getOrNull() }
+        val because = if ("because" in hidden) null else async {
+            runCatching { because(user, day, skip = sagaFilms + chosenIds) }.getOrNull()
+        }
         // Termina la saga: the day's next films (DailyKeeper) as they are now, those begun or finished since left out
         val finishing = if (sagas == null || sagas.next.isEmpty() || "saga" in hidden) null else async {
             runCatching {
@@ -214,6 +232,19 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 enableImages = false, enableTotalRecordCount = false).content.items.associateBy { it.id }
         }.getOrDefault(emptyMap())
         val picks = chosen.map { pick -> streams[pick.id]?.let { pick.copy(badges = badges(it)) } ?: pick }
+            .map { pick -> ai?.reasons?.get(pick.id)?.let { pick.copy(reason = it) } ?: pick }
+        // The AI rows' titles neither begun nor rated since, none of today's picks
+        val found = suggested?.await()
+        val pickNames = picks.map { it.sameTitle() }.toSet()
+        fun stillSuggested(ids: List<UUID>) = ids.mapNotNull { found?.get(it) }
+            .filter { !begun(it) && it.userData?.likes == null }.map { title(it) }
+            .filter { it.sameTitle() !in pickNames }.distinctBy { it.sameTitle() }
+        val reasons = ai?.chosen?.toMap().orEmpty()
+        val elegidas = stillSuggested(chosenIds).map { it.copy(reason = reasons[it.id]) }.take(DailyAi.CHOSEN)
+        val themed = themes.mapIndexed { n, theme ->
+            Row(AiRows.themedKey(n), theme.name, RowShape.POSTER,
+                Outside.mix(stillSuggested(theme.ids), theme.outside, Themes.MOST, ranked = false), note = titles.aiNote, spark = true)
+        }
 
         val started = resume.await().sortedByDescending { it.userData?.lastPlayedDate }
         val startedSeries = started.mapNotNull { it.seriesId }.toSet()
@@ -224,17 +255,22 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 Row("top10", titles.top10, RowShape.POSTER, Outside.mix(it, outside?.top10.orEmpty(), Top10.SHOWN, ranked = true),
                     note = titles.top10Note, ranked = true)
             },
-            because?.await()?.let { (source, suggested) ->
+            Row(AiRows.CHOSEN_KEY, titles.chosen, RowShape.POSTER, elegidas, note = titles.aiNote, spark = true),
+            because?.await()?.let { (source, like) ->
                 Row("because", titles.because.format(source.name), RowShape.POSTER,
-                    Outside.mix(suggested, outside?.because?.get(source.id).orEmpty(), Because.LIMIT, ranked = false))
+                    Outside.mix(like, outside?.because?.get(source.id).orEmpty(), Because.LIMIT, ranked = false))
             },
+            themed.getOrNull(0),
             movies?.let { latest -> Row("movies", titles.newMovies, RowShape.POSTER, latest.await().map { title(it) }.distinctBy { it.sameTitle() }) },
             series?.let { latest -> Row("series", titles.newEpisodes, RowShape.POSTER, latest.await().map { title(it) }.distinctBy { it.sameTitle() }) },
+            themed.getOrNull(1),
             coming?.await()?.let { Row("upcoming", titles.upcoming, RowShape.POSTER, it, note = titles.upcomingNote,
                 caption = titles.upcomingCaption) },
+            themed.getOrNull(2),
             finishing?.await()?.let { Row("saga", titles.finishSaga, RowShape.POSTER, it) },
         ).filterNotNull().filter { it.titles.isNotEmpty() }
-        InicioData(picks, rows)
+        // One place for each suggestion: the AI rows leave out what Top 10 and Porque viste show
+        InicioData(picks, AiRows.withoutShown(rows))
     }
 
     /**
@@ -346,6 +382,112 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     private fun begun(item: BaseItemDto): Boolean {
         val data = item.userData ?: return false
         return data.played || data.playbackPositionTicks > 0 || (data.playedPercentage ?: 0.0) > 0.0
+    }
+
+    /** The carousel's candidates: the newest films and series not played, well rated, with their pictures. */
+    private suspend fun pickCandidates(user: UUID): List<BaseItemDto> =
+        api.libraryApi.getItems(
+            userId = user, includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES), recursive = true,
+            isPlayed = false, minCommunityRating = 6.5, sortBy = listOf(ItemSortBy.DATE_CREATED),
+            sortOrder = listOf(SortOrder.DESCENDING), limit = 80,
+            fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT),
+            enableImageTypes = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO), imageTypeLimit = 1,
+            enableTotalRecordCount = false,
+        ).content.items
+
+    // ----- the AI rows' daily pass (DailyKeeper, ai/DailyAi): reads, no pictures --------------------------
+
+    /**
+     * What the household played of a [kind] (films, or episodes for their series), the latest first, [limit]
+     * at most: the AI rows' history.
+     */
+    suspend fun aiPlayed(kind: Kind, limit: Int): List<LibraryTitle> =
+        api.libraryApi.getItems(
+            userId = userId(), includeItemTypes = listOf(if (kind == Kind.EPISODE) BaseItemKind.EPISODE else itemKind(kind)),
+            recursive = true, isPlayed = true, sortBy = listOf(ItemSortBy.DATE_PLAYED), sortOrder = listOf(SortOrder.DESCENDING),
+            limit = limit, fields = listOf(ItemFields.GENRES), enableImages = false, enableUserData = true,
+            enableTotalRecordCount = false,
+        ).content.items.map(::libraryTitle)
+
+    /** The films and episodes begun, as Seguir viendo has them: the AI rows' history. */
+    suspend fun aiInProgress(): List<LibraryTitle> =
+        api.libraryApi.getResumeItems(userId = userId(), limit = AI_RESUME_LIMIT, mediaTypes = listOf(MediaType.VIDEO),
+            fields = listOf(ItemFields.GENRES), enableImages = false, enableUserData = true,
+        ).content.items.map(::libraryTitle)
+
+    /**
+     * The films and series the household liked (Me gusta, Me encanta: Jellyfin's Likes) or, with [favourites],
+     * saved in Mi lista, the latest played first, [limit] at most. Jellyfin cannot list what was disliked (its
+     * Dislikes filter returns every title not liked): a dislike comes with a title's own data.
+     */
+    suspend fun aiRated(favourites: Boolean, limit: Int): List<LibraryTitle> =
+        api.libraryApi.getItems(
+            userId = userId(), includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES), recursive = true,
+            filters = if (favourites) emptyList() else listOf(ItemFilter.LIKES), isFavorite = if (favourites) true else null,
+            sortBy = listOf(ItemSortBy.DATE_PLAYED, ItemSortBy.SORT_NAME), sortOrder = listOf(SortOrder.DESCENDING, SortOrder.ASCENDING),
+            limit = limit, fields = listOf(ItemFields.GENRES), enableImages = false, enableUserData = true,
+            enableTotalRecordCount = false,
+        ).content.items.map(::libraryTitle)
+
+    /** Films and series by their ids (the episodes' series, the titles Kodyfin rated), with how much of a series is played. */
+    suspend fun aiTitles(ids: List<UUID>): List<LibraryTitle> {
+        if (ids.isEmpty()) return emptyList()
+        return api.libraryApi.getItems(userId = userId(), ids = ids,
+            fields = listOf(ItemFields.GENRES, ItemFields.RECURSIVE_ITEM_COUNT), enableImages = false, enableUserData = true,
+            enableTotalRecordCount = false).content.items.map(::libraryTitle)
+    }
+
+    /**
+     * A page of the library's films and series never played, rated [Taste.MIN_RATING] or more, the best rated
+     * first: the AI rows' candidates.
+     */
+    suspend fun aiUnplayed(start: Int, limit: Int): List<LibraryTitle> =
+        api.libraryApi.getItems(
+            userId = userId(), includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES), recursive = true,
+            isPlayed = false, minCommunityRating = Taste.MIN_RATING.toDouble(),
+            sortBy = listOf(ItemSortBy.COMMUNITY_RATING, ItemSortBy.SORT_NAME),
+            sortOrder = listOf(SortOrder.DESCENDING, SortOrder.ASCENDING), startIndex = start, limit = limit,
+            fields = listOf(ItemFields.GENRES), enableImages = false, enableUserData = true, enableTotalRecordCount = false,
+        ).content.items.map(::libraryTitle)
+
+    /** The children's libraries (their names say so: Infantil, Niños, Kids), whose titles are no one's AI picks. */
+    suspend fun kidsLibraries(): List<UUID> =
+        api.userViewApi.getUserViews(userId = userId()).content.items.filter { AiRows.kids(it.name) }.map { it.id }
+
+    /** A page of the ids of a library's films and series. */
+    suspend fun libraryIds(library: UUID, start: Int, limit: Int): List<UUID> =
+        api.libraryApi.getItems(
+            userId = userId(), parentId = library, includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
+            recursive = true, sortBy = listOf(ItemSortBy.SORT_NAME), startIndex = start, limit = limit, enableImages = false,
+            enableUserData = false, enableTotalRecordCount = false,
+        ).content.items.map { it.id }
+
+    /** Today's carousel picks as Inicio makes them, for the reasons the daily pass writes for them. */
+    suspend fun carouselPicks(day: Long): List<Title> = dailyPicks(pickCandidates(userId()).map { title(it) }, day)
+
+    private fun libraryTitle(item: BaseItemDto): LibraryTitle {
+        val data = item.userData
+        return LibraryTitle(
+            id = item.id,
+            kind = when (item.type) {
+                BaseItemKind.MOVIE -> Kind.MOVIE
+                BaseItemKind.SERIES -> Kind.SERIES
+                BaseItemKind.EPISODE -> Kind.EPISODE
+                else -> Kind.OTHER
+            },
+            name = item.name.orEmpty(),
+            year = item.productionYear,
+            rating = item.communityRating?.takeIf { it > 0f },
+            genres = Genres.distinct(item.genres),
+            played = data?.played == true,
+            percent = data?.playedPercentage ?: 0.0,
+            resumed = (data?.playbackPositionTicks ?: 0L) > 0L,
+            lastPlayed = data?.lastPlayedDate?.toEpochSecond(ZoneOffset.UTC),
+            // Jellyfin keeps a like as a rating of 10 and a dislike as 1: its Likes is a rating of 6.5 or more
+            likes = data?.likes ?: data?.rating?.let { it >= LIKE_FROM },
+            favourite = data?.isFavorite == true,
+            seriesId = item.seriesId,
+        )
     }
 
     /** What OK on a series plays: its next episode, else its first. */
@@ -961,5 +1103,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val LIST_FETCH = 400
         /** The series NextUp is asked for when looking for what is new: every series the household watches. */
         const val NEXT_LIMIT = 300
+        /** The films and episodes begun the AI rows' history reads. */
+        const val AI_RESUME_LIMIT = 50
+        /** Jellyfin's MinLikeValue: a user's rating of 6.5 or more is a like. */
+        const val LIKE_FROM = 6.5
     }
 }
