@@ -1457,14 +1457,17 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   "Este canal no se puede ver ahora".
 - **What opens an app.** Atresmedia's channels (Antena 3, laSexta, Neox, Nova, Atreseries, Mega) in
   atresplayer, Mediaset's (Telecinco, Cuatro, FDF, Boing, Divinity, Energy, Be Mad) in Mediaset Infinity,
-  Telemadrid and Aragón TV in theirs: each only while its app is on the TV, with the app's own icon as its mark
-  (`ui/LiveParts.kt`'s `LiveApps`). A channel's deep link goes in its `LiveCatalog.APPS` entry (`link`): none is
-  known yet, so they open their app's TV entry until the TV's APKs tell theirs (`tvspike.py apks`, live-tv.md). An
-  app that does not open says so at the top ("atresplayer no se ha abierto").
+  Telemadrid and Aragón TV in theirs, with the app's own icon as its mark (`ui/LiveParts.kt`'s `LiveApps`). A
+  channel's deep link goes in its `LiveCatalog.APPS` entry (`link`): atresplayer's `/directos/` and Mediaset
+  Infinity's `/directo/` pages; Telemadrid and Aragón TV open their app's TV entry until the TV's APKs tell theirs
+  (`tvspike.py apks`, live-tv.md). A channel whose app is not on the TV still shows: its line says "Instala … para
+  verlo" and OK opens the app's Play Store page. An app that does not open says so at the top ("atresplayer no se ha
+  abierto").
 - **La Séptima, from YouTube live in Vesper** (8 December 2026, the household's "se abre en YouTube y no en En
   directo"): it airs only as a YouTube live, so it is a channel of its own kind (`Origin.YOUTUBE`,
-  `LiveCatalog.ON_YOUTUBE`, key `yt:laseptima`), offered always, no app needed, and played in the channel player
-  like any other, its strip, its list and its guide (TDTChannels' `LaSeptima.TV`) as theirs. As it is put on, Vesper
+  `LiveCatalog.ON_YOUTUBE`, key `yt:laseptima`), offered always among the general channels right after laSexta, no
+  app needed, and played in the channel player like any other, its strip, its list and its guide (TDTChannels'
+  `LaSeptima.TV`) as theirs. As it is put on, Vesper
   reads its channel's live page (`/channel/<id>/live`, about 1.4 MB, with NewPipe's consent cookie) for the video it
   plays now (the page's canonical address), then NewPipe Extractor's HLS for that video (YouTube's Apple app's,
   picture and sound apart; `youtube/YouTube.kt`'s `live`), kept 20 minutes; an error playing it finds it once more

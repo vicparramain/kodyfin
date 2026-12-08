@@ -64,14 +64,11 @@ object LiveKeeper {
     private var sourced by mutableStateOf<Lineup?>(null)
     private var fetched by mutableStateOf(Guide.EMPTY)
 
-    /**
-     * The channels Vesper plays itself: the sources' lineup, the broadcasters on YouTube live (LiveCatalog.ON_YOUTUBE, which
-     * need no source), then the channels made of the library (LibraryKeeper).
-     */
+    /** The channels Vesper plays itself: the sources' lineup, then the channels made of the library (LibraryKeeper). */
     val lineup: Lineup? by derivedStateOf {
         val library = LibraryKeeper.channels
-        sourced?.let { Lineup(it.made, it.channels + LiveCatalog.onYouTube() + library) }
-            ?: library.takeIf { it.isNotEmpty() }?.let { Lineup(0, LiveCatalog.onYouTube() + it) }
+        sourced?.let { if (library.isEmpty()) it else Lineup(it.made, it.channels + library) }
+            ?: library.takeIf { it.isNotEmpty() }?.let { Lineup(0, it) }
     }
 
     /** What is on every channel: the sources' guide, and the library channels' days. */
@@ -284,7 +281,8 @@ object LiveKeeper {
     }
 
     /** A channel of the lineup or of the apps' by its key (the player's). */
-    fun find(key: String): Channel? = lineup?.find(key)
+    /** A channel the player can put on: the lineup's, or a broadcaster's on YouTube live (La Séptima), which needs none. */
+    fun find(key: String): Channel? = lineup?.find(key) ?: LiveCatalog.onYouTube().firstOrNull { it.key == key }
 
     /** The guide's XMLTV from [url], gzipped or not, read as a stream at a low priority: the wanted channels alone. */
     private suspend fun readGuide(http: OkHttpClient, url: String, wanted: Map<String, String>, stopEarly: Boolean,

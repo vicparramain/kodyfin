@@ -73,14 +73,26 @@ class LiveCatalogTest {
             pluto = listOf(Channel("pluto:p1", "Cine de acción", Group.FILM, Origin.PLUTO)))
         val offered = LiveChannels.offered(lineup, mapOf("com.antena3.atresplayer.tv" to "atresplayer"))
         val keys = offered.map { it.key }
-        // La 1 before Antena 3 in Generalistas; 24h's group before Cine's; Samsung's after the broadcasters' in their group
-        assertEquals(listOf("tdt:la1", "app:antena3", "app:lasexta", "tdt:24h", "samsung:X1"), keys.take(5))
-        assertTrue("app:neox" in keys && "app:telecinco" !in keys)
+        // La 1 before Antena 3 in Generalistas, La Séptima right after laSexta; 24h's group before Cine's; Samsung's after
+        // the broadcasters' in their group. An app's channel shows without its app too (Telecinco), its Play Store page then
+        assertEquals(listOf("tdt:la1", "app:antena3", "app:cuatro", "app:telecinco", "app:lasexta", "yt:laseptima", "tdt:24h",
+            "samsung:X1"), keys.take(8))
+        assertTrue("app:neox" in keys)
+        val telecinco = offered.first { it.key == "app:telecinco" }
+        assertNull(telecinco.app)
+        assertEquals("Mediaset Infinity", telecinco.storeName)
+        assertEquals("market://details?id=tv.accedo.mitele_xdk", telecinco.storeLink)
+        // La Séptima plays in Vesper from its YouTube live: no app to install for it
+        val septima = offered.first { it.key == "yt:laseptima" }
+        assertEquals(Group.GENERAL, septima.group)
+        assertNull(septima.storeLink)
         assertTrue(keys.indexOf("pluto:p1") > keys.indexOf("samsung:X1"))
         val atres = offered.first { it.key == "app:antena3" }
         assertEquals(Origin.APP, atres.origin)
         assertEquals("com.antena3.atresplayer.tv", atres.app)
-        assertNull(atres.link)
+        // Atresplayer opens on the channel's live page (its /directos/ links)
+        assertEquals("https://www.atresplayer.com/directos/antena3/", atres.link)
+        assertNull(atres.storeLink)
         // The broadcasters go to 50 Hz before their first frame
         assertEquals(50f, offered.first { it.key == "tdt:la1" }.fps)
         assertEquals(0f, offered.first { it.key == "samsung:X1" }.fps)
@@ -92,15 +104,15 @@ class LiveCatalogTest {
      */
     @Test
     fun laSeptimaPlaysInVesperFromYouTubeLive() {
-        val lineup = Lineup.of(1000, mapOf("tdt:tv3" to "https://directes-tv-int-dev.3catdirectes.cat/a.m3u8"), emptyList(), emptyList())
-        val offered = LiveChannels.offered(Lineup(lineup.made, lineup.channels + LiveCatalog.onYouTube()), installed = emptyMap())
+        val lineup = Lineup.of(1000, mapOf("tdt:la1" to "https://rtvelivestream.rtve.es/b.m3u8"), emptyList(), emptyList())
+        val offered = LiveChannels.offered(lineup, installed = emptyMap())
         val septima = offered.first { it.key == "yt:laseptima" }
         assertEquals(Origin.YOUTUBE, septima.origin)
-        assertEquals(Group.REGIONAL, septima.group)
+        assertEquals(Group.GENERAL, septima.group)
         assertEquals(LiveCatalog.YOUTUBE, septima.app)
         assertEquals("https://www.youtube.com/channel/UCOCGPFW1UqPP9zdol7vEK1A/live", septima.link)
-        // After the regional broadcasters TDTChannels lists, as Directo orders them
-        assertTrue(offered.indexOf(septima) > offered.indexOfFirst { it.key == "tdt:tv3" })
+        // Among the general channels, right after laSexta (the user, 8 December 2026)
+        assertEquals(offered.indexOfFirst { it.key == "app:lasexta" } + 1, offered.indexOf(septima))
         assertTrue(LiveCatalog.APPS.none { LiveCatalog.YOUTUBE in it.packages })
         // Its live page names the video it plays now in its canonical address; a channel not live names itself
         assertEquals("liveInvent1", YouTube.liveVideoIn("<head><title>La Séptima</title>" +

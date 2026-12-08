@@ -441,7 +441,7 @@ private fun LiveHero(subject: Channel?, guide: Guide, now: Long, apps: LiveApps)
         val on = Schedule.now(programmes, now)
         val next = Schedule.after(programmes, now)
         val source = sourceOf(channel, apps)
-        val inApp = if (channel.origin == Origin.APP) stringResource(R.string.live_in_app, source) else null
+        val inApp = if (channel.origin == Origin.APP) inAppLine(channel, apps) else null
         Box(Modifier.fillMaxWidth().height(LIVE_TOP.dp)) {
             Row(Modifier.offset(GUTTER.dp, 96.dp), verticalAlignment = Alignment.CenterVertically) {
                 LiveChip(stringResource(R.string.place_live))
@@ -580,7 +580,7 @@ private fun ChannelCaption(channel: Channel, on: Programme?, now: Long, apps: Li
                 BasicText(" · " + stringResource(R.string.left, spokenMinutes(Schedule.minutesLeft(on, now))),
                     style = styles.caption, maxLines = 1)
             }
-            channel.origin == Origin.APP -> BasicText(stringResource(R.string.live_in_app, sourceOf(channel, apps)),
+            channel.origin == Origin.APP -> BasicText(inAppLine(channel, apps),
                 style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

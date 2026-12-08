@@ -489,7 +489,7 @@ private fun GuideTop(channel: Channel, programme: Programme?, now: Long, apps: L
                         }
                     }
                     if (shownChannel.origin == Origin.APP) add {
-                        BasicText(stringResource(R.string.live_in_app, sourceOf(shownChannel, apps)), style = page.meta, maxLines = 1)
+                        BasicText(inAppLine(shownChannel, apps), style = page.meta, maxLines = 1)
                     }
                 }
                 Box(Modifier.height(28.dp)) { if (parts.isNotEmpty()) MetaLine(parts) }
@@ -601,7 +601,7 @@ private fun GuideRow(channel: Channel, programmes: List<Programme>, window: Long
         // What may show as the ruler slides: from a ruler's width before it to two after
         val near = remember(programmes, window) { Schedule.window(programmes, window - GuideGrid.SPAN, window + 2 * GuideGrid.SPAN) }
         val none = near.isEmpty()
-        val label = if (channel.origin == Origin.APP) stringResource(R.string.live_in_app, sourceOf(channel, apps))
+        val label = if (channel.origin == Origin.APP) inAppLine(channel, apps)
         else stringResource(R.string.live_no_guide)
         val blocks = if (none) listOf(Programme(window - GuideGrid.SPAN, window + 3 * GuideGrid.SPAN, label)) else near
         val lit = when {

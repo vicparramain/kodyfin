@@ -374,6 +374,18 @@ internal fun LiveProgress(progress: Float, width: Int, height: Int, track: Color
  * app on the channel where its link is known (LiveCatalog's link), else at its TV entry. False when it did not open.
  */
 internal fun openApp(context: Context, channel: Channel): Boolean {
-    val app = channel.app ?: return false
+    val app = channel.app ?: return channel.storeLink?.let { openStore(context, it) } ?: false
     return AppCatalog.open(context, app, channel.link)
 }
+
+/** The Play Store on an app's page, for a channel whose app is not on the TV. */
+private fun openStore(context: Context, link: String): Boolean = runCatching {
+    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link))
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    true
+}.getOrDefault(false)
+
+/** An app channel's line: where it opens, or what to install while its app is not on the TV. */
+@Composable
+internal fun inAppLine(channel: Channel, apps: LiveApps): String = channel.storeName?.takeIf { channel.app == null }
+    ?.let { stringResource(R.string.live_install_app, it) } ?: stringResource(R.string.live_in_app, sourceOf(channel, apps))

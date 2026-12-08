@@ -1,5 +1,8 @@
 package com.vesper.tv.jellyfin
 
+import com.vesper.tv.dev.DryRun
+import okhttp3.Protocol
+import okhttp3.ResponseBody.Companion.toResponseBody
 import com.vesper.tv.Out
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
@@ -38,6 +41,12 @@ class Guard(
         verdict(request.method, url.encodedPath, url.host, url.port, url.encodedQuery, home)?.let { why ->
             Out.w("guard refused ${request.method} ${masked(url.encodedPath)}: $why")
             throw IOException("Vesper never sends this: $why")
+        }
+        // The PC's emulator (DryRun): a write to Jellyfin is logged and answered here, never sent
+        if (DryRun.on && home != null && url.host == home.host && url.port == home.port) {
+            Out.i("dry run: not sent ${request.method} ${masked(url.encodedPath)}")
+            return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(204).message("dry run")
+                .body(ByteArray(0).toResponseBody(null)).build()
         }
         return chain.proceed(request)
     }
