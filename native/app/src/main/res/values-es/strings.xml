@@ -313,6 +313,21 @@
     <string name="play_recap_note">Se salta solo si viste el episodio anterior hace menos de 12 horas.</string>
     <string name="play_next_sub">Cuando empiezan los créditos de un episodio</string>
     <string name="play_next_note">Sin cuenta atrás no empieza nada solo: el siguiente espera a que lo elijas.</string>
+    <string name="play_film_end">Al acabar una película</string>
+    <string name="play_film_end_sub">Cuando empiezan los créditos de una película</string>
+    <string name="play_film_end_note">Tu valoración y Más como esta, sobre los créditos. Al acabar el último capítulo de una serie, solo la valoración.</string>
+    <string name="film_end_show">Mostrar</string>
+    <string name="film_end_hide">No mostrar</string>
+    <!-- The end panel over the credits (player/EndPanel.kt; docs/redesign: ReproductorFinal) -->
+    <string name="end_finished">Has terminado</string>
+    <string name="end_question">¿Qué te ha parecido?</string>
+    <string name="end_question_series">Has terminado la serie. ¿Qué te ha parecido?</string>
+    <string name="end_question_current">Estás al día. ¿Qué te está pareciendo?</string>
+    <string name="end_note">Se guarda en Jellyfin; Me encanta la añade a tus favoritas</string>
+    <string name="end_yours">Es tu valoración · OK la quita</string>
+    <string name="end_hint">Atrás oculta el panel y deja correr los créditos</string>
+    <string name="end_last_episode">Último capítulo</string>
+    <string name="end_last_available">Último disponible</string>
     <string name="mode_label">Modo</string>
     <string name="mode_oscuro">Oscuro</string>
     <string name="mode_negro">Negro</string>

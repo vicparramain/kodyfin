@@ -186,6 +186,10 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     var next by mutableStateOf<Episode?>(null)
         private set
 
+    /** The server answered that look-up: with none after it, the episode is its series' last there (the end panel). */
+    var nextKnown by mutableStateOf(false)
+        private set
+
     /** An episode with one after it came to its end: the controls play the next or leave. */
     var ended by mutableStateOf(false)
         private set
@@ -354,9 +358,14 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             setSubtitleDelay(kept?.subtitleDelayMs ?: 0)
         }
         next = null
+        nextKnown = false
         if (item.type == BaseItemKind.EPISODE) scope.launch {
-            next = runCatching { withContext(Dispatchers.IO) { server.nextEpisode(item) } }
-                .onFailure { if (it !is CancellationException) Out.failure("player: next episode", it) }.getOrNull()
+            runCatching { withContext(Dispatchers.IO) { server.nextEpisode(item) } }
+                .onSuccess { found ->
+                    next = found
+                    nextKnown = true
+                }
+                .onFailure { if (it !is CancellationException) Out.failure("player: next episode", it) }
         }
         report.put("item", JSONObject()
             .put("type", item.type.toString()).put("container", source.container ?: "")

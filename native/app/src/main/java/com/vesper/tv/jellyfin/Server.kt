@@ -943,6 +943,28 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         return list.drop(1).firstOrNull { it.id != item.id }?.let { episode(it) }
     }
 
+    /**
+     * The end panel's rating, read ahead of the credits: a title's marks as Jellyfin has them (GET /Items/{itemId}),
+     * and for a series whether it has ended (its status: Has terminado, else Estás al día).
+     */
+    suspend fun endMarks(id: UUID): Pair<TitleMarks, Boolean> {
+        val item = item(id)
+        val data = item.userData
+        val marks = TitleMarks(favourite = data?.isFavorite == true, played = data?.played == true,
+            likes = Ratings.likesOf(data?.likes, data?.rating))
+        return marks to item.status.equals("Ended", ignoreCase = true)
+    }
+
+    /**
+     * Más como esta over a film's credits (the end panel): Jellyfin's titles like it, as the page asks for them
+     * (GET /Items/{itemId}/Similar), as landscape cards with whether each was watched; none rated No me gusta.
+     */
+    suspend fun similarCards(id: UUID): List<Title> =
+        api.libraryApi.getSimilarItems(itemId = id, userId = userId(), limit = 16,
+            fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)).content.items
+            .filter { Ratings.likesOf(it.userData?.likes, it.userData?.rating) != false }
+            .map { title(it, landscape = true) }
+
     /** The file as it is (static: no remux, no transcoding; the reports say DirectPlay). */
     fun streamUrl(item: BaseItemDto, source: MediaSourceInfo): String =
         api.videoApi.getVideoStreamUrl(

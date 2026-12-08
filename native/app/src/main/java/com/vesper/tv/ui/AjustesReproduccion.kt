@@ -87,10 +87,10 @@ class Asking(val title: String, val sub: String, val note: String?, val options:
 /**
  * Ajustes › Reproducción (docs/redesign: AjustesDetalle): Idiomas (Audio, Subtítulos, Recordar audio y
  * subtítulos por serie, and Traducir con IA si faltan with a Gemini key) and Saltos (Intro, Resumen,
- * Siguiente episodio, ¿Sigues ahí?), as Kodyfin's. A value opens the choice dialog ([onAsk]); OK flips a
- * switch; the device keeps them ([PlaySettings]) and the player reads them as each title starts. [first]
- * takes the focus as the section is entered; Left from a row, and Back, go to [section]. Al acabar una
- * película and Saltar episodios de relleno come with the end panel and the filler marks.
+ * Siguiente episodio, Al acabar una película, ¿Sigues ahí?), as Kodyfin's. A value opens the choice dialog
+ * ([onAsk]); OK flips a switch; the device keeps them ([PlaySettings]) and the player reads them as each title
+ * starts. [first] takes the focus as the section is entered; Left from a row, and Back, go to [section].
+ * Saltar episodios de relleno comes with the filler marks.
  */
 @Composable
 fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit, onAsk: (Asking) -> Unit) {
@@ -105,6 +105,7 @@ fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
     var intro by remember { mutableStateOf(settings.intro) }
     var recap by remember { mutableStateOf(settings.recap) }
     var countdown by remember { mutableStateOf(settings.countdown) }
+    var filmEnd by remember { mutableStateOf(settings.filmEnd) }
     var stillThere by remember { mutableStateOf(settings.stillThere) }
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
@@ -124,6 +125,7 @@ fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
     val countdownOptions = NextCountdown.entries.map { value ->
         value to if (value.seconds > 0) stringResource(R.string.next_in_seconds, value.seconds) else stringResource(R.string.next_none)
     }
+    val filmEndOptions = listOf(true to stringResource(R.string.film_end_show), false to stringResource(R.string.film_end_hide))
 
     // Left from any row goes to the section; Up from the first and Down from the last stay
     fun edge(top: Boolean = false, bottom: Boolean = false) = Modifier.focusProperties {
@@ -177,6 +179,11 @@ fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
             stringResource(R.string.play_next_note), countdownOptions, countdown, edge(), onAsk) {
             countdown = it
             settings.countdown = it
+        }
+        ChoiceRow(stringResource(R.string.play_film_end), stringResource(R.string.play_film_end_sub),
+            stringResource(R.string.play_film_end_note), filmEndOptions, filmEnd, edge(), onAsk) {
+            filmEnd = it
+            settings.filmEnd = it
         }
         SwitchRow(stringResource(R.string.player_still_there), stillThere, edge(bottom = true)) {
             stillThere = !stillThere
