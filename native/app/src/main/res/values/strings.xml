@@ -14,6 +14,9 @@
     <string name="row_top10">Top 10 this week</string>
     <string name="row_top10_note">Movies and series</string>
     <string name="row_finish_saga">Finish the saga</string>
+    <string name="row_chosen">Picked for you</string>
+    <string name="row_ai_note">with Gemini</string>
+    <string name="row_themed">Themed rows</string>
     <string name="top10_rank">No. %1$d this week</string>
 
     <string name="place_search">Search</string>

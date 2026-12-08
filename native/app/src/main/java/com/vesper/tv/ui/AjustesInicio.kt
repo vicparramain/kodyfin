@@ -38,7 +38,7 @@ import com.vesper.tv.ui.look.LocalStyles
  */
 object InicioPrefs {
     /** The rows a switch can hide, in Inicio's order: Seguir viendo always shows. */
-    val ROWS = listOf("top10", "because", "movies", "series", "upcoming", "saga")
+    val ROWS = listOf("top10", "picks", "because", "themed", "movies", "series", "upcoming", "saga")
 
     private const val FILE = "inicio"
     private const val HIDDEN = "hidden"
@@ -105,7 +105,9 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
     val labels = mapOf(
         "top10" to stringResource(R.string.row_top10),
+        "picks" to stringResource(R.string.row_chosen),
         "because" to stringResource(R.string.row_because, "…"),
+        "themed" to stringResource(R.string.row_themed),
         "movies" to stringResource(R.string.row_new_movies),
         "series" to stringResource(R.string.row_new_episodes),
         "upcoming" to stringResource(R.string.row_upcoming),
