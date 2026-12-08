@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -124,6 +125,9 @@ private const val POSTERS_TOP = 462
 /** También en su carrera's title, under Para ver (its posters 50 lower), or in its place without one. */
 private const val CAREER_TOP = 796
 private const val CAREER_TO_POSTERS = 54
+/** The gaps between Para ver's posters and También en su carrera's. */
+private const val POSTERS_GAP = 24
+private const val CAREER_GAP = 20
 
 private enum class Filter { ALL, MOVIES, SERIES }
 
@@ -347,17 +351,18 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
                 FocusedChip(focused, shown = postersFocused)
             }
             key(filter) {
+                val postersState = rememberLazyListState()
                 CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-                    LazyRow(
+                    LazyRow(state = postersState,
                         modifier = postersFocus.row(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
                             .offset(y = (POSTERS_TOP - LIFT_ROOM_TOP).dp)
                             .onFocusChanged { postersFocused = it.hasFocus }),
                         contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp,
                             bottom = LIFT_ROOM_BOTTOM.dp),
-                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(POSTERS_GAP.dp),
                     ) {
                         itemsIndexed(shown, key = { _, item -> item.key }) { index, item ->
-                            val modifier = postersFocus.card(index, shown.size)
+                            val modifier = postersFocus.card(index, shown.size).leavingFade(postersState, index, POSTERS_GAP.dp)
                             val credit = item.credit
                             val outside = item.outside
                             if (credit != null) {
@@ -605,15 +610,16 @@ private fun CareerRow(titles: List<CareerCredit>, today: String, top: Int, focus
         Spacer(Modifier.width(14.dp))
         BasicText(stringResource(R.string.also_career_note), style = styles.rowNote, maxLines = 1)
     }
-    LazyRow(
+    val state = rememberLazyListState()
+    LazyRow(state = state,
         modifier = focus.row(modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
             .offset(y = (top + CAREER_TO_POSTERS - LIFT_ROOM_TOP).dp)),
         contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        horizontalArrangement = Arrangement.spacedBy(CAREER_GAP.dp),
     ) {
         itemsIndexed(titles, key = { _, credit -> "${credit.ref.kind}:${credit.ref.id}" }) { index, credit ->
             val upcoming = credit.date > today
-            Column(Modifier.width(CardShape.CAREER_POSTER.w.dp)) {
+            Column(Modifier.leavingFade(state, index, CAREER_GAP.dp).width(CardShape.CAREER_POSTER.w.dp)) {
                 LiftCard(CardShape.CAREER_POSTER, onClick = { onOpen(credit) }, modifier = focus.card(index, titles.size),
                     art = { Picture(credit.poster?.let { Tmdb.picture(it, 185) }, 185, 278, it) },
                     overlay = {

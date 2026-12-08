@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -75,7 +76,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastFirstOrNull
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -604,6 +607,24 @@ internal fun Modifier.liftedItem(): Modifier {
 }
 
 /**
+ * A row's item fades as it slides out past the gutter, gone where it rests before the focused card. The
+ * row starts at the screen's edge, so that the lifted card's zoom and shadow may spill left of the gutter,
+ * and the card before it showed its last 16 to 28 px between the rail and the focused one (the TV,
+ * 8 December 2026; Kodyfin's lists cut it at their own edge). Read from the row's layout as it places its
+ * items: right from a row's first frame, on every frame of a glide, and only for what leaves, as at a row's
+ * end, where the focus walks on with no scroll, the cards before it keep their places and stay whole.
+ */
+internal fun Modifier.leavingFade(state: LazyListState, index: Int, gap: Dp): Modifier = graphicsLayer {
+    val item = state.layoutInfo.visibleItemsInfo.fastFirstOrNull { it.index == index } ?: return@graphicsLayer
+    // The item's right edge from the gutter, its gap added: 0 where it rests before the focused card
+    alpha = ((item.offset + item.size + gap.toPx()) / LEAVING_FADE.dp.toPx()).coerceIn(0f, 1f)
+    compositingStrategy = CompositingStrategy.ModulateAlpha
+}
+
+/** How far before its rest a leaving card starts to fade ([leavingFade]). */
+private const val LEAVING_FADE = 64
+
+/**
  * Every card's pictures into Coil's memory cache once Inicio shows, one at a time, the rows' first cards
  * first: a row's first walk otherwise waited for each picture as its card came, and a held key along a
  * row dropped frames twice as often as on a walk with the pictures loaded (the TV, 8 December 2026).
@@ -951,18 +972,20 @@ private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusR
                     onFocused: (Int) -> Unit) {
     val context = LocalContext.current
     val styles = LocalStyles.current
+    val rowState = rememberLazyListState()
+    val gap = 28.dp
     Box(Modifier.fillMaxWidth().height(APPS_H.dp)) {
         RowTitle(stringResource(R.string.row_apps))
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-            LazyRow(
+            LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
                     .offset(y = (APPS_TO_TILES - LIFT_ROOM_TOP).dp)
                     .then(focus.row()),
                 contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
                 itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
-                    Box(Modifier.liftedItem()) {
+                    Box(Modifier.liftedItem().leavingFade(rowState, index, gap)) {
                         LiftCard(CardShape.TILE, onClick = { AppCatalog.launch(context, app.packageName) },
                             modifier = focus.card(index, apps.size)
                                 .then(if (index == 0) Modifier.focusRequester(first) else Modifier),
@@ -996,24 +1019,27 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
         val spec = if (!row.ranked || pivot !is PivotSpec) pivot else remember(pivot, density) {
             PivotSpec(pivot.leadingPx + with(density) { RANK_CARD_X.dp.toPx() })
         }
+        val rowState = rememberLazyListState()
+        val gap = if (shape == CardShape.LAND) 32.dp else 24.dp
         CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
-            LazyRow(
+            LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
                     .offset(y = (titleToCards(row.shape) - LIFT_ROOM_TOP).dp).then(focus.row()),
                 contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
-                horizontalArrangement = Arrangement.spacedBy(if (shape == CardShape.LAND) 32.dp else 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
                 itemsIndexed(row.titles, key = { _, title -> title.id }) { index, title ->
                     val modifier = focus.card(index, row.titles.size)
                         .then(if (index == 0 && first != null) Modifier.focusRequester(first) else Modifier)
+                    val leaving = Modifier.leavingFade(rowState, index, gap)
                     when {
-                        shape == CardShape.LAND -> Column(Modifier.liftedItem()) {
+                        shape == CardShape.LAND -> Column(Modifier.liftedItem().then(leaving)) {
                             LandCard(title, modifier, { onFocused(index, title) }, { onClick(title) })
                             Spacer(Modifier.height(14.dp))
                             if (Tuning.on("captions")) Caption(title, Modifier.zIndex(2f))
                         }
-                        row.ranked -> RankedCard(index + 1, title, modifier, { onFocused(index, title) }, { onClick(title) })
-                        else -> LiftCard(CardShape.POSTER, onClick = { onClick(title) }, modifier = modifier,
+                        row.ranked -> RankedCard(index + 1, title, modifier, { onFocused(index, title) }, { onClick(title) }, leaving)
+                        else -> LiftCard(CardShape.POSTER, onClick = { onClick(title) }, modifier = modifier.then(leaving),
                             onFocused = { onFocused(index, title) },
                             art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
                             overlay = {
@@ -1127,8 +1153,9 @@ private val RankStyle = TextStyle(
 )
 
 @Composable
-private fun RankedCard(rank: Int, title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
-    Box(Modifier.liftedItem().width(RANK_W.dp).height(CardShape.POSTER.h.dp)) {
+private fun RankedCard(rank: Int, title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
+                       leaving: Modifier = Modifier) {
+    Box(Modifier.liftedItem().then(leaving).width(RANK_W.dp).height(CardShape.POSTER.h.dp)) {
         RankFigure(rank)
         Box(Modifier.padding(start = RANK_CARD_X.dp)) {
             LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused,

@@ -1006,7 +1006,9 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   name under it. A film's Marcar como vista switches in place, the page as it is (Jellyfin resets the
   resume point either way); a series' asks what to mark, the whole series or the season on show
   (Kodyfin's `seen_menu`), and the page reads itself again once Jellyfin has it. The page acts on the
-  copy it opened: another copy of the same film keeps its own marks. Not yet tried on the TV.
+  copy it opened: another copy of the same film keeps its own marks. Not yet tried on the TV. While a
+  tray shows, the row's other buttons fade away (`underTray`): the series' tray, two choices in words,
+  covered half the play button and left "▶ Seg" showing (the PC's shots).
 - **Still to come:** the soundbar's switches, the quick panel, Versión, the item menu's marks (no
   board draws Vesper's menu yet), and the film's end panel (its three ratings, approved, can go through
   `services/Ratings.kt` and `PageMarks.rate` as Valorar's do).
@@ -1081,6 +1083,13 @@ Kodyfin's two Gemini recaps, ported (`ai/`, the board PonmeAlDia, tested in `Rec
 
 
 ## Limits worth knowing
+
+- **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's
+  zoom and shadow can spill left of the gutter (168). The card before it rests at the gutter less the
+  gap (136 to 148), and showed its last 16 to 28 px between the rail (120) and the focused card. It
+  now fades as it slides out (`leavingFade` in `ui/Inicio.kt`, every row but Buscar's), going by the
+  row's own layout, so the cards before a row's end, where the focus walks on with no scroll, stay
+  whole (cut by the rail, as Kodyfin's lists cut them at their edge).
 
 - **The autopilot.** It injects keys inside the app, skipping Android's input dispatcher.
   `fluidity remote` covers the whole path.

@@ -140,6 +140,10 @@ private const val CAST_ROW_H = 52 + PHOTO + 14 + 24 + 24 + 44
 /** La saga from its title to the next row's (PeliculaFilas: 400, cards at 450, captions at 660, the next at 712). */
 private const val SAGA_TO_CARDS = 50
 private const val SAGA_ROW_H = SAGA_TO_CARDS + 198 + 12 + 24 + 28
+/** The gaps between a row's cards: episodes, La saga's films, Reparto's photos. */
+private const val EPISODE_GAP = 32
+private const val SAGA_GAP = 32
+private const val CAST_GAP = 40
 private const val MOVE_MS = 280
 
 /**
@@ -424,11 +428,14 @@ private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, o
             verticalAlignment = Alignment.CenterVertically) {
             PillButton(stringResource(if (resumable) R.string.resume else R.string.play), Icons.play,
                 onClick = { onPlay(title.id, if (resumable) title.resumeSeconds else 0) },
-                modifier = Modifier.focusRequester(firstButton))
-            if (resumable) PillButton(stringResource(R.string.restart), Icons.restart, onClick = { onPlay(title.id, 0) }, round = true)
+                modifier = Modifier.focusRequester(firstButton).underTray(marks))
+            if (resumable) {
+                PillButton(stringResource(R.string.restart), Icons.restart, onClick = { onPlay(title.id, 0) }, round = true,
+                    modifier = Modifier.underTray(marks))
+            }
             if (onCatchUp != null) {
                 PillButton(stringResource(R.string.catch_up), Icons.spark, onClick = onCatchUp,
-                    modifier = Modifier.focusRequester(catchUpButton), iconColor = LocalLook.current.accent)
+                    modifier = Modifier.focusRequester(catchUpButton).underTray(marks), iconColor = LocalLook.current.accent)
             }
             MarkButtons(marks, season = null)
         }
@@ -493,10 +500,12 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
             verticalAlignment = Alignment.CenterVertically) {
             PillButton(label, Icons.play, onClick = {
                 if (next != null) onPlay(next.id, next.resumeSeconds)
-            }, modifier = Modifier.focusRequester(focus.button).onFocusChanged { if (it.hasFocus) focus.headPart = 0 })
+            }, modifier = Modifier.focusRequester(focus.button).onFocusChanged { if (it.hasFocus) focus.headPart = 0 }
+                .underTray(marks))
             if (onCatchUp != null) {
                 PillButton(stringResource(R.string.catch_up), Icons.spark, onClick = onCatchUp,
-                    modifier = Modifier.focusRequester(catchUpButton).onFocusChanged { if (it.hasFocus) focus.headPart = 0 },
+                    modifier = Modifier.focusRequester(catchUpButton).onFocusChanged { if (it.hasFocus) focus.headPart = 0 }
+                        .underTray(marks),
                     iconColor = LocalLook.current.accent)
             }
             MarkButtons(marks, season = shownSeason, onFocused = { focus.headPart = 0 })
@@ -595,10 +604,10 @@ private fun EpisodeRow(episodes: List<Episode>, focus: RowFocus, pivot: BringInt
                 }
                 .then(focus.row()),
             contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
-            horizontalArrangement = Arrangement.spacedBy(32.dp),
+            horizontalArrangement = Arrangement.spacedBy(EPISODE_GAP.dp),
         ) {
             itemsIndexed(episodes, key = { _, episode -> episode.id }) { index, episode ->
-                Column(Modifier.liftedItem().width(CardShape.LAND.w.dp)) {
+                Column(Modifier.liftedItem().leavingFade(state, index, EPISODE_GAP.dp).width(CardShape.LAND.w.dp)) {
                     EpisodeCard(episode, focus.card(index, episodes.size),
                         onFocused = { focused = index }, onClick = {
                         onPlay(episode.id, if (episode.progress != null) episode.resumeSeconds else 0)
@@ -625,16 +634,17 @@ private fun SagaRow(saga: Saga, pivot: BringIntoViewSpec, focus: RowFocus, onFoc
     Box(Modifier.fillMaxWidth().height(SAGA_ROW_H.dp)) {
         RowTitle(stringResource(R.string.row_saga, saga.name),
             note = context.resources.getQuantityString(R.plurals.saga_films, saga.titles.size, saga.titles.size))
+        val rowState = rememberLazyListState()
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-            LazyRow(
+            LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
                     .offset(y = (SAGA_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row()),
                 contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
-                horizontalArrangement = Arrangement.spacedBy(32.dp),
+                horizontalArrangement = Arrangement.spacedBy(SAGA_GAP.dp),
             ) {
                 itemsIndexed(saga.titles, key = { _, title -> title.id }) { index, title ->
                     val own = title.id == saga.here
-                    Column(Modifier.liftedItem().width(CardShape.LAND.w.dp)) {
+                    Column(Modifier.liftedItem().leavingFade(rowState, index, SAGA_GAP.dp).width(CardShape.LAND.w.dp)) {
                         LandCard(title, focus.card(index, saga.titles.size), onFocused, { if (own) onHere() else onOpen(title) },
                             mark = false, seen = title.played, chip = if (own) here else null)
                         Spacer(Modifier.height(12.dp))
@@ -840,15 +850,17 @@ private fun CastRow(cast: List<Person>, pivot: BringIntoViewSpec, focus: RowFocu
     Box(Modifier.fillMaxWidth().height(CAST_ROW_H.dp)) {
         RowTitle(stringResource(R.string.row_cast))
         // The page's column scrolls by itself (NoScroll); the row keeps its focus at the gutter, as Inicio's
+        val rowState = rememberLazyListState()
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-        LazyRow(
+        LazyRow(state = rowState,
             modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
                 .offset(y = (52 - LIFT_ROOM_TOP).dp).then(focus.row()),
             contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
-            horizontalArrangement = Arrangement.spacedBy(40.dp),
+            horizontalArrangement = Arrangement.spacedBy(CAST_GAP.dp),
         ) {
             itemsIndexed(cast, key = { _, person -> "${person.id}-${person.director}" }) { index, person ->
-                Column(Modifier.liftedItem().width(PHOTO.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.liftedItem().leavingFade(rowState, index, CAST_GAP.dp).width(PHOTO.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
                     LiftCard(CardShape.PERSON, onClick = { onClick(person) }, onFocused = onFocused,
                         modifier = focus.card(index, cast.size),
                         art = { modifier ->
