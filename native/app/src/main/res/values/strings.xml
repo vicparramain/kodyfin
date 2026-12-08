@@ -11,6 +11,9 @@
     <string name="row_new_movies">New movies</string>
     <string name="row_new_episodes">Series with new episodes</string>
     <string name="row_because">Because you watched “%1$s”</string>
+    <string name="row_top10">Top 10 this week</string>
+    <string name="row_top10_note">Movies and series</string>
+    <string name="top10_rank">No. %1$d this week</string>
 
     <string name="place_search">Search</string>
     <string name="place_my_list">My list</string>
@@ -131,7 +134,7 @@
     <string name="section_android">Android settings</string>
     <string name="section_android_note">"The system's network, remotes, display and sound. OK opens them."</string>
     <string name="section_about">About</string>
-    <string name="section_about_note">Vesper %1$s, made to watch Jellyfin on the TV. Weather data by Open-Meteo.com (CC BY 4.0).</string>
+    <string name="section_about_note">Vesper %1$s, made to watch Jellyfin on the TV. Weather data by Open-Meteo.com (CC BY 4.0). Top 10 with data from TMDB: this product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="mode_label">Mode</string>
     <string name="mode_oscuro">Dark</string>
     <string name="mode_negro">Black</string>

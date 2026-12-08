@@ -1,6 +1,8 @@
 package com.vesper.tv.jellyfin
 
 import android.content.Context
+import com.vesper.tv.daily.ServerIndex
+import com.vesper.tv.daily.Top10
 import com.vesper.tv.dev.Config
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,7 +72,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      * Inicio: the carousel's picks of the day and the rows, asked at once. Seguir viendo puts what is
      * in progress first, by when it was last played, then the next episodes of series not already in it.
      */
-    suspend fun inicio(titles: RowTitles): InicioData = coroutineScope {
+    suspend fun inicio(titles: RowTitles, top10: List<UUID> = emptyList()): InicioData = coroutineScope {
         val user = userId()
         val images = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO)
         val fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)
@@ -110,6 +112,15 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         }
         val day = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
         val because = async { runCatching { because(user, day) }.getOrNull() }
+        // Top 10 de la semana: the day's ranking (DailyKeeper), its titles as they are now, those finished since left out
+        val ranked = if (top10.isEmpty()) null else async {
+            runCatching {
+                val found = api.libraryApi.getItems(userId = user, ids = top10, fields = fields + ItemFields.CHILD_COUNT,
+                    enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
+                ).content.items.associateBy { it.id }
+                top10.mapNotNull { found[it] }.filter { it.userData?.played != true }.take(Top10.SHOWN).map { title(it) }
+            }.getOrNull()?.takeIf { it.size >= Top10.FEWEST }
+        }
         val chosen = dailyPicks(candidates.await().map { title(it) }, day)
         // The picks' video streams, for their 4K and HDR badges: asked for the eight alone
         val streams = runCatching {
@@ -123,6 +134,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val next = nextUp.await().filter { it.seriesId !in startedSeries }
         val rows = listOf(
             Row("continue", titles.resume, RowShape.LANDSCAPE, (started + next).take(20).map { title(it, landscape = true) }),
+            ranked?.await()?.let { Row("top10", titles.top10, RowShape.POSTER, it, note = titles.top10Note, ranked = true) },
             because.await()?.let { (source, suggested) ->
                 Row("because", titles.because.format(source.name), RowShape.POSTER, suggested)
             },
@@ -155,6 +167,31 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             if (shown.size >= Because.FEWEST) return source to shown
         }
         return null
+    }
+
+    /**
+     * A page of the library's films or series for the daily index (DailyKeeper), each item with its TMDb id
+     * when Jellyfin knows one; with [since], only those the server saved after it. Fewer than [limit]: the last.
+     */
+    suspend fun indexPage(kind: Kind, start: Int, limit: Int, since: LocalDateTime? = null): List<Pair<UUID, String?>> =
+        api.libraryApi.getItems(
+            userId = userId(), includeItemTypes = listOf(itemKind(kind)), recursive = true, minDateLastSaved = since,
+            sortBy = listOf(ItemSortBy.SORT_NAME), fields = listOf(ItemFields.PROVIDER_IDS), enableImages = false,
+            enableUserData = false, startIndex = start, limit = limit, enableTotalRecordCount = false,
+        ).content.items.map { it.id to ServerIndex.tmdbOf(it.providerIds?.get("Tmdb")) }
+
+    /** How many films or series the library holds, as the index compares its own count with it. */
+    suspend fun countOf(kind: Kind): Int =
+        api.libraryApi.getItems(userId = userId(), includeItemTypes = listOf(itemKind(kind)), recursive = true, limit = 0,
+            enableImages = false, enableUserData = false, enableTotalRecordCount = true).content.totalRecordCount
+
+    private fun itemKind(kind: Kind) = if (kind == Kind.SERIES) BaseItemKind.SERIES else BaseItemKind.MOVIE
+
+    /** Which of [ids] the household has finished (a series: every episode played). */
+    suspend fun finishedAmong(ids: List<UUID>): Set<UUID> {
+        if (ids.isEmpty()) return emptySet()
+        return api.libraryApi.getItems(userId = userId(), ids = ids, enableImages = false, enableUserData = true,
+            enableTotalRecordCount = false).content.items.filter { it.userData?.played == true }.map { it.id }.toSet()
     }
 
     /** Watched, or started: a film or episode part played, a series with an episode played. */

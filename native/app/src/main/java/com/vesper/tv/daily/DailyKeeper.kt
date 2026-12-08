@@ -1,0 +1,176 @@
+package com.vesper.tv.daily
+
+import android.content.Context
+import android.os.SystemClock
+import com.vesper.tv.Out
+import com.vesper.tv.Quiet
+import com.vesper.tv.VesperApp
+import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.tmdb.Tmdb
+import com.vesper.tv.tmdb.TmdbRef
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.time.ZoneId
+import java.util.UUID
+
+/**
+ * The work done once a day while Vesper is in front (Kodyfin's dailyrows): the library's index by TMDb
+ * id, then Top 10 de la semana from TMDb's trending titles. One request at a time, each after a pause and
+ * only while nobody presses a key and nothing plays ([Quiet]); what it makes stays in the app's files, so
+ * Inicio only reads it. MainActivity runs [run] while it is started: nothing while the TV sleeps.
+ */
+object DailyKeeper {
+    /** After Inicio's own requests and the weather's. */
+    private const val START_AFTER_MS = 45_000L
+    /** Whether a day has passed is looked at once an hour (and after each start). */
+    private const val LOOK_EVERY_MS = 3_600_000L
+    private const val PAUSE_MS = 1_500L
+    /** The index asks for this many titles a request (about half a megabyte from the server). */
+    private const val PAGE = 1000
+    private const val INDEX_FILE = "server-index.txt"
+    private const val TOP10_FILE = "top10.txt"
+    private val KINDS = listOf(Kind.MOVIE, Kind.SERIES)
+
+    suspend fun run(context: Context) {
+        delay(START_AFTER_MS)
+        while (true) {
+            try {
+                step(context)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                Out.failure("daily: failed", failed)
+            }
+            delay(LOOK_EVERY_MS)
+        }
+    }
+
+    /** Today's Top 10 for Inicio, best first: the list kept, while it is recent; none before the first. */
+    fun top10(context: Context): List<UUID> = Top10.current(read(context, TOP10_FILE)?.let(Top10::read), today())
+
+    private suspend fun step(context: Context) {
+        val app = VesperApp.of(context)
+        val server = app.server() ?: return
+        val index = keepIndex(context, server, System.currentTimeMillis() / 1000)
+        val key = server.config.tmdbKey ?: return
+        val today = today()
+        if (read(context, TOP10_FILE)?.let(Top10::read)?.first == today) return
+        makeTop10(context, server, Tmdb(app.http, key), index, today)
+    }
+
+    /** The index as kept while it is good, brought up to date once a day, read whole when it must be. */
+    private suspend fun keepIndex(context: Context, server: Server, now: Long): ServerIndex {
+        val kept = read(context, INDEX_FILE)?.let(ServerIndex::read)
+        if (kept != null && now - kept.builtAt in 0 until ServerIndex.REBUILD_S) {
+            if (now - kept.syncedAt in 0 until ServerIndex.SYNC_EVERY_S) return kept
+            update(context, server, kept, now)?.let { return it }
+        }
+        return build(context, server, now)
+    }
+
+    /** Every film and series of the library, a page at a time. */
+    private suspend fun build(context: Context, server: Server, now: Long): ServerIndex {
+        val started = SystemClock.uptimeMillis()
+        val entries = LinkedHashMap<UUID, IndexEntry>()
+        var requests = 0
+        for (kind in KINDS) requests += pages(server, kind, since = null) { id, tmdb -> entries.putIfAbsent(id, IndexEntry(kind, tmdb)) }
+        val index = ServerIndex(now, now, entries)
+        write(context, INDEX_FILE, ServerIndex.write(index))
+        Out.i("daily: the library's index read whole, ${entries.size} titles (${entries.values.count { it.tmdb != null }} " +
+            "with a TMDb id), $requests requests in ${(SystemClock.uptimeMillis() - started) / 1000} s")
+        return index
+    }
+
+    /**
+     * What the server saved since the last sync (and a day before it), then the server's counts: a count
+     * that no longer matches the index's means something left the library, and null asks for a whole read.
+     */
+    private suspend fun update(context: Context, server: Server, kept: ServerIndex, now: Long): ServerIndex? {
+        val since = LocalDateTime.ofEpochSecond(kept.syncedAt - ServerIndex.OVERLAP_S, 0, ZoneOffset.UTC)
+        val saved = LinkedHashMap<UUID, IndexEntry>()
+        var requests = 0
+        for (kind in KINDS) requests += pages(server, kind, since) { id, tmdb -> saved[id] = IndexEntry(kind, tmdb) }
+        val index = kept.updated(saved, now)
+        for (kind in KINDS) {
+            pause()
+            val total = withContext(Dispatchers.IO) { server.countOf(kind) }
+            requests++
+            if (total != index.count(kind)) {
+                Out.i("daily: the library's count of ${kind.name.lowercase()} changed, read whole again")
+                return null
+            }
+        }
+        write(context, INDEX_FILE, ServerIndex.write(index))
+        Out.i("daily: the library's index updated, ${saved.size} titles saved since, $requests requests")
+        return index
+    }
+
+    /** A kind's pages (since a moment, or all), each item to [take]. The number of requests made. */
+    private suspend fun pages(server: Server, kind: Kind, since: LocalDateTime?, take: (UUID, String?) -> Unit): Int {
+        var start = 0
+        var requests = 0
+        while (true) {
+            pause()
+            val page = withContext(Dispatchers.IO) { server.indexPage(kind, start, PAGE, since) }
+            requests++
+            page.forEach { (id, tmdb) -> take(id, tmdb) }
+            if (page.size < PAGE) return requests
+            start += PAGE
+        }
+    }
+
+    /**
+     * TMDb's trending titles a page at a time, until the library's not finished make the ten and their
+     * stand-ins: whether a title is finished is asked of Jellyfin for those the index found.
+     */
+    private suspend fun makeTop10(context: Context, server: Server, tmdb: Tmdb, index: ServerIndex, today: Long) {
+        val trending = ArrayList<TmdbRef>()
+        val asked = HashSet<UUID>()
+        val finished = HashSet<UUID>()
+        var ranked = emptyList<UUID>()
+        for (page in 1..Top10.PAGES) {
+            pause()
+            val answer = tmdb.trending(page) ?: return  // TMDb did not answer: within the hour again
+            trending += answer.refs
+            val found = trending.mapNotNull { index.find(it) }.distinct().filter { it !in asked }
+            if (found.isNotEmpty()) {
+                pause()
+                finished += withContext(Dispatchers.IO) { server.finishedAmong(found) }
+                asked += found
+            }
+            ranked = Top10.rank(trending, index, finished)
+            if (ranked.size >= Top10.SHOWN + Top10.SPARE || page >= answer.pages) break
+        }
+        write(context, TOP10_FILE, Top10.write(today, ranked))
+        Out.i("daily: Top 10, ${ranked.size} of the library's titles among ${trending.size} trending (${finished.size} finished)")
+    }
+
+    private suspend fun pause() {
+        Quiet.await()
+        delay(PAUSE_MS)
+        Quiet.await()
+    }
+
+    private fun today(): Long = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
+
+    private fun read(context: Context, name: String): String? =
+        File(context.filesDir, name).takeIf { it.isFile }?.let { runCatching { it.readText() }.getOrNull() }
+
+    /** Whole or not at all: a new file takes the old one's place only once written. */
+    private fun write(context: Context, name: String, text: String) {
+        val target = File(context.filesDir, name)
+        val incoming = File(context.filesDir, "$name.new")
+        incoming.writeText(text)
+        if (!incoming.renameTo(target)) {
+            target.delete()
+            incoming.renameTo(target)
+        }
+    }
+}

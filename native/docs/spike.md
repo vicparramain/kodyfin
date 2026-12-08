@@ -329,7 +329,7 @@ still to be checked against the boards.
   - **The server, 8 December 2026:** NextUp listed 11 series. One had a next episode from the last two
     weeks, but it came before the episode watched last, so no chip shows today.
 - **Porque viste «…»** (the board InicioTop10; Kodyfin's `discovery.because`). Inicio's row after
-  Seguir viendo, as the spec orders them (Top 10 and Elegidas para ti will come before it).
+  Top 10, as the spec orders them (Elegidas para ti will come between them).
   - **The source.** The last 100 films and episodes played (`/Items`, `isPlayed`, sorted by
     `DatePlayed`) give the last 8 titles watched, an episode counting as its series. Each day another
     of them leads, by the date (`Because.sources`, tested).
@@ -341,6 +341,34 @@ still to be checked against the boards.
     filled the row with 20 titles.
   - **Not like Kodyfin yet:** it reads no ratings (No me gusta never led the row there), and the
     children's libraries are not left out.
+- **Top 10 de la semana** (the board InicioTop10; Kodyfin's `discovery.top_ten`). Inicio's row after
+  Seguir viendo: TMDb's trending films and series this week that the library has and the household has
+  not finished, in TMDb's order.
+  - **Made once a day, never as Inicio loads** (`daily/DailyKeeper.kt`, as Kodyfin's daily rows). It
+    starts 45 s after Vesper does, while Vesper is in front. Each request waits until nobody has pressed
+    a key for 10 s and nothing plays (`Quiet`), with a pause of 1.5 s before it. The weather now waits
+    the same way.
+  - **The library's index** (`ServerIndex`, Kodyfin's `serverindex`). Every film and series with its
+    TMDb id (`/Items`, `ProviderIds`, pages of 1000, about 0.5 MB each), kept in the app's files. It is
+    read whole at first and every 7 days. Each day in between, only what the server saved since the
+    last sync, a day early (`minDateLastSaved`). It is read whole again when the server's count of
+    films or series no longer matches the index's: an update cannot see what left.
+  - **The ranking** (`Top10`, tested). TMDb's trending pages (`/3/trending/all/week`, Spanish, up to
+    5), matched by kind and TMDb id. Jellyfin says which are finished (`/Items` by `ids`). It keeps the
+    ten and 4 to stand in, written with the day. Inicio asks for those titles as they are now, leaves
+    out what was finished since, and shows ten (none under 3). A list up to 3 days old still shows.
+  - **The look.** Each card has its place in large hollow figures (Inter 820 at 300 px, a white
+    fading from .42 to .04 inside a 2 px outline at .55; Claro's near black). The poster sits 124 px
+    in, over the figures. The focused card settles with its figure at the gutter. The hero says
+    "N.º 2 de la semana" in a glass pill over the logo. The row's name has its quiet note,
+    "Películas y series". Ajustes' Acerca de credits TMDB as its terms ask.
+  - **The key** is the household's (`.env`'s `TMDB_API_KEY`). `tvspike.py config` writes it to the
+    app's private files with the token. It is never logged: TMDb's failures name the route and the
+    error's kind alone.
+  - **The server and TMDb, 8 December 2026** (read only, counts only): of the 40 titles on TMDb's
+    first two pages, the server has 24 (13 films, 11 series), and 9 are finished, so two pages fill
+    the ten. `check_routes.py` now checks TMDb's route against TMDb's document, then one live page.
+  - **Not like Kodyfin yet:** no titles of the household's services where the server's run out.
 - **Inicio tries again.** As Android's home, Vesper may start before the network: a failure now
   retries after 2 s, doubling to 30 s, while Vesper is in front, and a reload that fails keeps the
   rows on show.

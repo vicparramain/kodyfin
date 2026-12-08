@@ -1,0 +1,78 @@
+package com.vesper.tv.tmdb
+
+import com.vesper.tv.Out
+import com.vesper.tv.jellyfin.Kind
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONException
+import org.json.JSONObject
+
+/** A film or a series on TMDb, by its TMDb id. */
+data class TmdbRef(val kind: Kind, val id: Int)
+
+/** This week's trending titles in TMDb's order, and how many pages TMDb has of them. */
+data class Trending(val refs: List<TmdbRef>, val pages: Int)
+
+/** TMDb's answers as Vesper reads them (the fields native/tools/check_routes.py checks). Pure. */
+object TmdbRead {
+    /** A page of trending/all: its films and series (people left out) and the number of pages. */
+    fun trending(body: String): Trending? = try {
+        val data = JSONObject(body)
+        val results = data.getJSONArray("results")
+        val refs = (0 until results.length()).mapNotNull { position ->
+            val result = results.optJSONObject(position) ?: return@mapNotNull null
+            val id = result.optInt("id", 0).takeIf { it > 0 } ?: return@mapNotNull null
+            when (result.optString("media_type")) {
+                "movie" -> TmdbRef(Kind.MOVIE, id)
+                "tv" -> TmdbRef(Kind.SERIES, id)
+                else -> null
+            }
+        }
+        Trending(refs, data.optInt("total_pages", 1).coerceAtLeast(1))
+    } catch (_: JSONException) {
+        null
+    }
+}
+
+/**
+ * TMDb with the household's own key (Kodyfin's kodyfin.tmdb): a v3 API key goes as api_key, a v4 read
+ * token as a bearer header. Reads only, in Spanish. The key is in the address, so nothing here logs one:
+ * a failure is logged by the route and the error's kind alone.
+ */
+class Tmdb(private val http: OkHttpClient, private val key: String) {
+
+    /** This week's trending films and series, a page of 20. Null when TMDb did not answer. */
+    suspend fun trending(page: Int): Trending? = get("trending/all/week", "page=$page")?.let(TmdbRead::trending)
+
+    private suspend fun get(route: String, query: String): String? = withContext(Dispatchers.IO) {
+        val token = isToken(key)
+        val url = BASE + route + "?language=" + LANGUAGE + "&" + query + if (token) "" else "&api_key=$key"
+        val request = Request.Builder().url(url).header("User-Agent", AGENT)
+            .apply { if (token) header("Authorization", "Bearer $key") }.build()
+        try {
+            http.newCall(request).execute().use { response ->
+                if (response.isSuccessful) response.body?.string() else {
+                    Out.i("tmdb: $route answered ${response.code}")
+                    null
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            Out.i("tmdb: $route failed (${failed.javaClass.simpleName})")
+            null
+        }
+    }
+
+    companion object {
+        const val BASE = "https://api.themoviedb.org/3/"
+        const val LANGUAGE = "es-ES"
+        const val AGENT = "vesper (Android TV)"
+
+        /** A v4 read access token (a JWT: three dotted parts) rather than a v3 API key. */
+        fun isToken(key: String): Boolean = key.count { it == '.' } == 2 && key.length > 60
+    }
+}

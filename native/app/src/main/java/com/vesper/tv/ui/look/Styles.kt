@@ -83,6 +83,9 @@ class Styles(look: Look) {
     val rail = inter(24, 600, look.text)
     val badge = inter(16, 650, look.body, tracking = 0.02f)
     val notice = inter(22, 600, look.text, line = 30)
+    /** Top 10's place over the hero's logo (.rankline) and its figure in a disc (.rankline b). */
+    val rankLine = inter(18, 650, look.text, tracking = 0.04f)
+    val rankFigure = inter(14, 800, look.ink)
 
     /** A page's kind over its logo (.eye: "Película", "Serie · 2 temporadas"), written in capitals. */
     val eyebrow = inter(17, 650, look.meta, line = 22, tracking = 0.12f)

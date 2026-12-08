@@ -53,7 +53,9 @@ data class Title(
 /** Two versions of one film (4K and 1080p, two cuts) are one entry (Kodyfin's rule): its name and year. */
 fun Title.sameTitle(): String = name.lowercase().trim() + "|" + (year ?: 0)
 
-data class Row(val key: String, val title: String, val shape: RowShape, val titles: List<Title>)
+/** A row of Inicio or a page: [note] a quiet word after its name, [ranked] its cards numbered (Top 10). */
+data class Row(val key: String, val title: String, val shape: RowShape, val titles: List<Title>, val note: String? = null,
+               val ranked: Boolean = false)
 
 data class InicioData(val picks: List<Title>, val rows: List<Row>)
 
@@ -134,7 +136,8 @@ data class Ficha(
 )
 
 /** Inicio's row names; [because] holds the title watched as %1$s ("Porque viste «%1$s»"). */
-data class RowTitles(val resume: String, val newMovies: String, val newEpisodes: String, val because: String)
+data class RowTitles(val resume: String, val newMovies: String, val newEpisodes: String, val because: String,
+                     val top10: String = "", val top10Note: String = "")
 
 /** Ages as Spain writes them: "ES-12" and "12" are 12; the US's few become the nearest Spanish ones. */
 fun spanishAge(official: String?): String? {

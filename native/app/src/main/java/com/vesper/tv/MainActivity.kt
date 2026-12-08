@@ -59,6 +59,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.vesper.tv.weather.WeatherKeeper
+import com.vesper.tv.daily.DailyKeeper
+import androidx.compose.runtime.snapshotFlow
+import android.view.KeyEvent
 import org.json.JSONObject
 import java.util.UUID
 
@@ -123,8 +126,14 @@ class MainActivity : ComponentActivity(), BenchHost {
         // The weather beside the clock: what was kept shows at once; asked for only while Vesper is started
         WeatherKeeper.load(applicationContext)
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) { WeatherKeeper.run(applicationContext) }
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { WeatherKeeper.run(applicationContext) }
+                // The library's index and Top 10, once a day, while nobody presses a key and nothing plays
+                launch { DailyKeeper.run(applicationContext) }
+            }
         }
+        // The background work waits while something plays
+        lifecycleScope.launch { snapshotFlow { playing != null }.collect { Quiet.playing = it } }
         setContent {
             VesperTheme {
                 // The household's mode and accent: Ajustes changes them, and every screen follows at once
@@ -221,6 +230,12 @@ class MainActivity : ComponentActivity(), BenchHost {
                 }
             }
         }
+    }
+
+    /** Every key, the remote's and the bench's: the background work waits for a moment without any. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        Quiet.touch()
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onNewIntent(intent: Intent) {

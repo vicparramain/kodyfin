@@ -10,6 +10,9 @@
     <string name="row_new_movies">Películas nuevas</string>
     <string name="row_new_episodes">Series con capítulos nuevos</string>
     <string name="row_because">Porque viste «%1$s»</string>
+    <string name="row_top10">Top 10 de la semana</string>
+    <string name="row_top10_note">Películas y series</string>
+    <string name="top10_rank">N.º %1$d de la semana</string>
 
     <string name="place_search">Buscar</string>
     <string name="place_my_list">Mi lista</string>
@@ -133,7 +136,7 @@
     <string name="section_android">Ajustes de Android</string>
     <string name="section_android_note">La red, los mandos, la pantalla y el sonido del sistema. OK los abre.</string>
     <string name="section_about">Acerca de</string>
-    <string name="section_about_note">Vesper %1$s, hecho para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0).</string>
+    <string name="section_about_note">Vesper %1$s, hecho para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). El Top 10, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.</string>
     <string name="mode_label">Modo</string>
     <string name="mode_oscuro">Oscuro</string>
     <string name="mode_negro">Negro</string>

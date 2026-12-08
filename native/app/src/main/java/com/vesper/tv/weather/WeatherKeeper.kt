@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vesper.tv.Out
+import com.vesper.tv.Quiet
 import com.vesper.tv.VesperApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +19,8 @@ import java.util.TimeZone
 /**
  * Asks for the weather while Vesper is in use and keeps it for the clock. MainActivity runs [run] while
  * it is started, so nothing is asked while the TV sleeps or another app is in front; one request at a
- * time, a pause before each, and none in Inicio's first seconds. The place and the last sky stay in the
+ * time, a pause before each, none in Inicio's first seconds nor while a key was just pressed or a video
+ * plays ([Quiet]). The place and the last sky stay in the
  * app's own preferences, so a recent sky shows as Vesper starts. Neither reaches a log: the log names the
  * service asked and how it went, never the place or the temperature.
  */
@@ -67,6 +69,7 @@ object WeatherKeeper {
         val placedAt = prefs.getLong(PLACED_AT, 0)
         val locateWait = Weather.LOCATE_RETRY_S - (now - prefs.getLong(LOCATE_TRIED, 0))
         if (locateWait <= 0 && (network == null || now - placedAt >= Weather.LOCATE_EVERY_S)) {
+            Quiet.await()
             delay(PAUSE_MS)
             now = now()
             prefs.edit().putLong(LOCATE_TRIED, now).apply()
@@ -89,6 +92,7 @@ object WeatherKeeper {
         if (forecastWait <= 0) {
             forecastWait = Weather.RETRY_S - (now - prefs.getLong(FORECAST_TRIED, 0))
             if (forecastWait <= 0) {
+                Quiet.await()
                 delay(PAUSE_MS)
                 now = now()
                 prefs.edit().putLong(FORECAST_TRIED, now).apply()

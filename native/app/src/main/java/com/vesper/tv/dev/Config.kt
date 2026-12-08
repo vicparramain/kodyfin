@@ -9,7 +9,7 @@ import java.io.File
  * Where Vesper reaches Jellyfin, as the computer wrote it (tools/tvspike.py config, through
  * DevProvider): the server's address, the dev token and the identity that token was made with, so
  * the server sees the same device as Kodyfin's dev tools (tools/devenv.py: client, device, version)
- * and renames nothing. Kept in the app's private files only; never logged.
+ * and renames nothing; and the household's TMDb key. Kept in the app's private files only; never logged.
  */
 data class Config(
     val server: String,
@@ -18,6 +18,8 @@ data class Config(
     val client: String,
     val device: String,
     val version: String,
+    /** The household's TMDb key (.env's TMDB_API_KEY), for Top 10 de la semana; null without one. */
+    val tmdbKey: String? = null,
 ) {
     /** The server's host, for logs that must not carry the address: "j…n.example" -> length only. */
     val masked: String get() = "server(${server.length} chars)"
@@ -40,6 +42,7 @@ data class Config(
                 client = json.optString("client").ifBlank { "kodyfin-dev" },
                 device = json.optString("device").ifBlank { "kodyfin dev computer" },
                 version = json.optString("version").ifBlank { "0.1.0" },
+                tmdbKey = json.optString("tmdb").trim().takeIf { it.isNotEmpty() },
             )
         } catch (e: JSONException) {
             null

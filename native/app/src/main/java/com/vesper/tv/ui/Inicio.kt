@@ -73,6 +73,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import com.vesper.tv.daily.DailyKeeper
+import com.vesper.tv.ui.look.glass
 import androidx.compose.ui.zIndex
 import androidx.tv.material3.Text
 import coil3.SingletonImageLoader
@@ -190,7 +201,8 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val titles = RowTitles(stringResource(R.string.row_continue), stringResource(R.string.row_new_movies),
-        stringResource(R.string.row_new_episodes), stringResource(R.string.row_because))
+        stringResource(R.string.row_new_episodes), stringResource(R.string.row_because), stringResource(R.string.row_top10),
+        stringResource(R.string.row_top10_note))
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // A refresh (after the player) keeps the rows on show until the new ones come, so nothing moves meanwhile.
     // A failure tries again, more slowly each time, while Vesper is in front: as Android's home Vesper starts
@@ -212,7 +224,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
                     try {
                         val scrims = async(Dispatchers.Default) { Baked.heroScrims(look, scale) }
                         val apps = AppCatalog.tvApps(context)
-                        val data = server.inicio(titles)
+                        val data = server.inicio(titles, DailyKeeper.top10(context))
                         Out.i("inicio: ${data.picks.size} picks, ${data.rows.size} rows, ${data.rows.sumOf { it.titles.size }} cards, " +
                             "${apps.size} apps in ${(System.nanoTime() - started) / 1_000_000} ms")
                         Load.Ready(data, apps, scrims.await())
@@ -277,6 +289,9 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
     var focusedItem by remember { mutableIntStateOf(if (apps.isEmpty()) 0 else 1) }
     var focusedTitle by remember { mutableStateOf<Title?>(null) }
     var restedTitle by remember { mutableStateOf<Title?>(null) }
+    /** The focused card's place in Top 10 (the hero's "N.º 2 de la semana"), and the rested one's. */
+    var focusedRank by remember { mutableStateOf<Int?>(null) }
+    var restedRank by remember { mutableStateOf<Int?>(null) }
     var atEdge by remember { mutableStateOf(true) }
     var railOpen by remember { mutableStateOf(false) }
     var lastKey by remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
@@ -296,13 +311,15 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
     // The hero tells the first card at once as the focus comes down from the top, then a card only once
     // the focus rests on it: until 8 December 2026 it followed every press until the first rest, and a
     // walk along a row rebuilt it at each card (jank 21 % on the TV)
-    LaunchedEffect(focusedTitle, top) {
+    LaunchedEffect(focusedTitle, focusedRank, top) {
         if (top) {
             restedTitle = null
+            restedRank = null
             return@LaunchedEffect
         }
         if (restedTitle != null) delay(HERO_REST_MS)
         restedTitle = focusedTitle
+        restedRank = focusedRank
     }
     // Under a page or the player Inicio waits as it was: not drawn, its carousel still, and its focus back
     // where it was as it shows again
@@ -325,6 +342,7 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
     }
     // The focused title stands in only for the frame before the effect above takes it as rested
     val subject: Title? = if (top) data.picks.getOrNull(pick) else restedTitle ?: focusedTitle
+    val subjectRank: Int? = if (top) null else if (restedTitle != null) restedRank else focusedRank
 
     // The column moves only here: the focused row's title to its place under the hero, the top for the top
     val heights = remember(data, apps) {
@@ -390,7 +408,7 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
             Image(scrims, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height(804.dp))
         }
-        if (Tuning.on("heroinfo")) HeroInfo(subject, top)
+        if (Tuning.on("heroinfo")) HeroInfo(subject, top, subjectRank)
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
             LazyColumn(state = listState, userScrollEnabled = false,
@@ -413,6 +431,7 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
                                 onFocused = { index, title ->
                                     focusedItem = itemIndex
                                     focusedTitle = title
+                                    focusedRank = if (row.ranked) index + 1 else null
                                     atEdge = index == 0
                                 },
                                 // Seguir viendo plays at once, as Netflix's; every other card opens its page
@@ -551,8 +570,9 @@ internal fun Faded(shown: Boolean, content: @Composable () -> Unit) {
  * change fading over the last (ModulateAlpha, as the backdrop).
  */
 @Composable
-private fun HeroInfo(subject: Title?, top: Boolean) {
-    FadeSwap(subject?.let { it to top }) { (title, atTop) ->
+private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?) {
+    FadeSwap(subject?.let { Triple(it, top, rank) }) { (title, atTop, place) ->
+        if (!atTop && place != null) RankLine(place, Modifier.padding(start = GUTTER.dp, top = 100.dp))
         Column(Modifier.padding(start = GUTTER.dp, top = (if (atTop) 152 else 148).dp).width(1000.dp)) {
             HeroLogo(title, if (atTop) 560 else 520, if (atTop) 120 else 104)
             Spacer(Modifier.height(20.dp))
@@ -567,6 +587,20 @@ private fun HeroInfo(subject: Title?, top: Boolean) {
                 ProgressLine(progress, title.remainingMinutes)
             }
         }
+    }
+}
+
+/** A Top 10 title's place over its logo (docs/redesign: InicioTop10, .rankline): "N.º 2 de la semana". */
+@Composable
+private fun RankLine(rank: Int, modifier: Modifier = Modifier) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    Row(modifier.height(34.dp).drawBehind { glass(look, size.height / 2) }.padding(start = 10.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.widthIn(min = 24.dp).height(24.dp).background(look.fill, CircleShape), contentAlignment = Alignment.Center) {
+            Text(rank.toString(), style = styles.rankFigure, maxLines = 1)
+        }
+        Text(stringResource(R.string.top10_rank, rank), style = styles.rankLine, maxLines = 1)
     }
 }
 
@@ -688,8 +722,18 @@ private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRe
 // ----- rows -------------------------------------------------------------------------------------------
 
 @Composable
-internal fun RowTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = LocalStyles.current.rowTitle, maxLines = 1, modifier = modifier.padding(start = GUTTER.dp))
+internal fun RowTitle(text: String, modifier: Modifier = Modifier, note: String? = null) {
+    val styles = LocalStyles.current
+    if (note == null) {
+        Text(text, style = styles.rowTitle, maxLines = 1, modifier = modifier.padding(start = GUTTER.dp))
+        return
+    }
+    // The name and its quiet note on one baseline (docs/redesign: .rt small, 14 px after it)
+    Row(modifier.padding(start = GUTTER.dp)) {
+        BasicText(text, style = styles.rowTitle, maxLines = 1, modifier = Modifier.alignByBaseline())
+        Spacer(Modifier.width(14.dp))
+        BasicText(note, style = styles.rowNote, maxLines = 1, modifier = Modifier.alignByBaseline())
+    }
 }
 
 /** The TV's apps, their banners at 320x180 (docs/redesign: Tus apps), the focused one's name under it. */
@@ -756,9 +800,14 @@ private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusR
 internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusRequester?, focus: RowFocus,
                      onFocused: (Int, Title) -> Unit, onClick: (Title) -> Unit) {
     Box(Modifier.fillMaxWidth().height(rowHeight(row.shape).dp)) {
-        RowTitle(row.title)
+        RowTitle(row.title, note = row.note)
         val shape = if (row.shape == RowShape.LANDSCAPE) CardShape.LAND else CardShape.POSTER
-        CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+        // Top 10's focused card settles with its figure at the gutter, the poster 124 px after it
+        val density = LocalDensity.current
+        val spec = if (!row.ranked || pivot !is PivotSpec) pivot else remember(pivot, density) {
+            PivotSpec(pivot.leadingPx + with(density) { RANK_CARD_X.dp.toPx() })
+        }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
             LazyRow(
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
                     .offset(y = (titleToCards(row.shape) - LIFT_ROOM_TOP).dp).then(focus.row()),
@@ -768,27 +817,79 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                 itemsIndexed(row.titles, key = { _, title -> title.id }) { index, title ->
                     val modifier = focus.card(index, row.titles.size)
                         .then(if (index == 0 && first != null) Modifier.focusRequester(first) else Modifier)
-                    if (shape == CardShape.LAND) {
-                        Column(Modifier.liftedItem()) {
+                    when {
+                        shape == CardShape.LAND -> Column(Modifier.liftedItem()) {
                             LandCard(title, modifier, { onFocused(index, title) }, { onClick(title) })
                             Spacer(Modifier.height(14.dp))
                             if (Tuning.on("captions")) Caption(title, Modifier.zIndex(2f))
                         }
-                    } else {
-                        LiftCard(CardShape.POSTER, onClick = { onClick(title) }, modifier = modifier,
+                        row.ranked -> RankedCard(index + 1, title, modifier, { onFocused(index, title) }, { onClick(title) })
+                        else -> LiftCard(CardShape.POSTER, onClick = { onClick(title) }, modifier = modifier,
                             onFocused = { onFocused(index, title) },
                             art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
-                            overlay = {
-                                Freshness.series[title.id]?.let {
-                                    FreshChip(it, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 10.dp))
-                                }
-                            })
+                            overlay = { PosterChip(title) })
                     }
                 }
             }
         }
     }
 }
+
+/** A series' Nuevo episodio or Nueva temporada, low on its poster. */
+@Composable
+private fun BoxScope.PosterChip(title: Title) {
+    Freshness.series[title.id]?.let {
+        FreshChip(it, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 10.dp))
+    }
+}
+
+/** Top 10's item (docs/redesign: .rank, 364 wide): the place in large figures, the poster over their right side. */
+private const val RANK_W = 364
+private const val RANK_CARD_X = 124
+/** The figures' line box ends this far under the poster's foot (.rank .num: bottom -24px). */
+private const val RANK_BELOW = 24
+
+/** Inter at 820 and 300 px, the figures pressed together (.rank .num: letter-spacing -.08em). */
+private val RankStyle = TextStyle(
+    fontFamily = Inter.family(820, 300f), fontWeight = FontWeight(820), fontSize = 300.sp, lineHeight = 300.sp,
+    letterSpacing = (-0.08).em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
+@Composable
+private fun RankedCard(rank: Int, title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+    Box(Modifier.liftedItem().width(RANK_W.dp).height(CardShape.POSTER.h.dp)) {
+        RankFigure(rank)
+        Box(Modifier.padding(start = RANK_CARD_X.dp)) {
+            LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused,
+                art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
+                overlay = { PosterChip(title) })
+        }
+    }
+}
+
+/**
+ * A place in Top 10 as the board draws it: hollow figures, a white fading down from .42 to .04 inside a
+ * 2 px outline at .55 (in Claro the page's near black at .30 to .03 and .45). Laid out once per place.
+ */
+@Composable
+private fun RankFigure(rank: Int) {
+    val look = LocalLook.current
+    val measurer = rememberTextMeasurer(cacheSize = 1)
+    val layout = remember(rank, measurer) { measurer.measure(rank.toString(), RankStyle) }
+    val ink = if (look.light) RANK_INK_LIGHT else Color.White
+    val fill = remember(look.light) {
+        Brush.verticalGradient(listOf(ink.copy(alpha = if (look.light) .30f else .42f), ink.copy(alpha = if (look.light) .03f else .04f)))
+    }
+    val edge = ink.copy(alpha = if (look.light) .45f else .55f)
+    Spacer(Modifier.fillMaxSize().drawBehind {
+        val top = size.height + RANK_BELOW.dp.toPx() - layout.size.height
+        drawText(layout, brush = fill, topLeft = Offset(0f, top))
+        drawText(layout, color = edge, topLeft = Offset(0f, top), drawStyle = Stroke(2.dp.toPx()))
+    })
+}
+
+/** Claro's figures: the page's text, rgb(17,19,24) (.claro .rank .num). */
+private val RANK_INK_LIGHT = Color(0xFF111318)
 
 /**
  * A landscape card (docs/redesign: .land): the picture, then its shade, the title's logo, the mark and the
