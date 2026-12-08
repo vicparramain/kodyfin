@@ -130,6 +130,9 @@ private const val SERIES_HEAD = 836
 private const val ROWS_TITLE = 130
 /** How far the backdrop rises meanwhile (PeliculaFilas: its top at -460). */
 private const val BACKDROP_RISE = 460
+/** The backdrop's height, which its scrims match (Baked.pageScrims: Pelicula 900, Serie 860). */
+private const val FILM_BACKDROP = 900
+private const val SERIES_BACKDROP = 860
 private const val PHOTO = 150
 /** Reparto from its title to the next row's: 52 to the photos, 150, the name and the part, the gap. */
 private const val CAST_ROW_H = 52 + PHOTO + 14 + 24 + 24 + 44
@@ -305,14 +308,22 @@ private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Uni
             }
         }
     ) {
-        Box(Modifier.fillMaxWidth().height(900.dp).graphicsLayer {
+        // The picture as tall as its scrims say (Serie 860, Pelicula 900) and the scrims 4 px past it, so its bottom
+        // edge always lies under their ground: until 8 December 2026 a series' picture went on to 900, past its
+        // scrims' end at 864, a band of bare picture between the episodes and Reparto (the user: "un glitch enorme").
+        // As the rows rise, only the picture dims: faded together, the scrims let its edges through.
+        val backdropHeight = if (series) SERIES_BACKDROP else FILM_BACKDROP
+        Box(Modifier.fillMaxWidth().height((backdropHeight + 4).dp).graphicsLayer {
             translationY = -BACKDROP_RISE.dp.toPx() * rowsShown
-            alpha = 1f - .15f * rowsShown
-            compositingStrategy = CompositingStrategy.ModulateAlpha
         }) {
-            HeroBackdrop(title.backdrop)
+            Box(Modifier.fillMaxWidth().height(backdropHeight.dp).graphicsLayer {
+                alpha = 1f - .15f * rowsShown
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }) {
+                HeroBackdrop(title.backdrop)
+            }
             Image(scrims, contentDescription = null, contentScale = ContentScale.FillBounds,
-                modifier = Modifier.fillMaxWidth().height(((if (series) 860 else 900) + 4).dp))
+                modifier = Modifier.fillMaxWidth().height((backdropHeight + 4).dp))
         }
         Image(topShade, contentDescription = null, contentScale = ContentScale.FillBounds,
             modifier = Modifier.fillMaxWidth().height(520.dp).graphicsLayer {
