@@ -197,11 +197,11 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
 
 /**
  * A pill button (docs/redesign: .btn): glass at rest; focused, the page's fill with its ink, 6 % larger
- * on a small lift.
+ * on a small lift. [height] under 64 draws its label at 22 px (docs/redesign: Guia's buttons, 56 high).
  */
 @Composable
 fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, round: Boolean = false,
-               iconColor: Color? = null) {
+               iconColor: Color? = null, height: Int = 64) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val scale = LocalDensity.current.density
@@ -215,7 +215,7 @@ fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier:
     }
     val content = lerp(look.text, look.ink, lift.value)
     Row(modifier
-        .height(64.dp)
+        .height(height.dp)
         .onSizeChanged { measured = it }
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
@@ -234,13 +234,16 @@ fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier:
             if (p < .99f) glass(look, radius)
             if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(radius))
         }
-        .then(if (round) Modifier.width(64.dp) else Modifier.padding(start = 26.dp, end = 30.dp)),
+        .then(if (round) Modifier.width(height.dp) else Modifier.padding(start = 26.dp, end = 30.dp)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (round) Arrangement.Center else Arrangement.spacedBy(12.dp),
     ) {
         // The spark keeps the accent, at rest and focused (docs/redesign: .spark)
         if (icon != null) Icon(icon, iconColor ?: content)
-        if (!round) Text(label, style = styles.button.copy(color = content), maxLines = 1)
+        if (!round) {
+            val style = if (height < 64) styles.button.copy(fontSize = styles.button.fontSize * 22f / 24f) else styles.button
+            Text(label, style = style.copy(color = content), maxLines = 1)
+        }
     }
 }
 

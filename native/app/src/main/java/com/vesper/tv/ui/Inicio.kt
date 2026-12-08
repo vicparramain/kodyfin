@@ -1508,7 +1508,7 @@ private fun skyIcon(sky: Sky, now: Long): ImageVector = when (Weather.kindOf(sky
     SkyKind.THUNDERSTORM -> Icons.storm
 }
 
-private const val NOTICE_HOLD_MS = 2600L
+internal const val NOTICE_HOLD_MS = 2600L
 /** An arrival names a title: time to read it. */
 private const val ARRIVAL_HOLD_MS = 6000L
 /** After Inicio's first frames and its rows. */
@@ -1589,7 +1589,7 @@ private fun BoxScope.MovingLine(text: String?) {
 
 /** A line at the top that goes by itself after a moment. */
 @Composable
-private fun BoxScope.Notice(text: String?, onGone: () -> Unit, holdMs: Long = NOTICE_HOLD_MS) {
+internal fun BoxScope.Notice(text: String?, onGone: () -> Unit, holdMs: Long = NOTICE_HOLD_MS) {
     var shown by remember { mutableStateOf<String?>(null) }
     val alpha by animateFloatAsState(if (text != null) 1f else 0f, tween(240), label = "notice")
     LaunchedEffect(text) {

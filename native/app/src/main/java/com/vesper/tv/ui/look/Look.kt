@@ -128,6 +128,48 @@ class Look(val mode: Mode, val accentName: Accent) {
         /** The end panel's scrim over the credits (ReproductorFinal), from its top: clear, .92 at 38 %, .96 at the foot. */
         val endScrim = listOf(Color(0x000E0F14), Color(0xEB0E0F14), Color(0xF50E0F14))
     }
+
+    /**
+     * En directo's marks, the same in every mode as they lie on art or on the video (docs/redesign: Directo, Guia,
+     * DirectoReproductor): the live chip and its red dot, a card's small line and big letters, the player's list.
+     */
+    object Live {
+        /** The chip (.live): dark glass (.62) inside a light rim (.14), the dot (#FF5A5F) glowing. */
+        val chip = Color(0x9E0A0B0E)
+        val chipEdge = Color(0x24FFFFFF)
+        val dot = Color(0xFFFF5A5F)
+        /** Over a card's name (.chn small, white .78), and the big letters of a channel with no picture (.neutral b, .10). */
+        val cardNote = Color(0xC7FFFFFF)
+        val letters = Color(0x1AFFFFFF)
+        /** The dark under a channel's logo where it has one (ServiceMark's ground). */
+        val logoGround = Color(0xFF16181D)
+        /** The rim of a card's corner mark (.slogo: white .22). */
+        val markRing = Color(0x38FFFFFF)
+        /** The player's list: its dim from the left (.90, .88 at 700, nothing at 820), its hairline, the playing row. */
+        val listDim = listOf(Color(0xE6101116), Color(0xE0101116), Color(0x00101116))
+        val listLine = Color(0x1AFFFFFF)
+        val playingRow = Color(0x14FFFFFF)
+        /** The strip's divider (border-top .10) and its progress track (.24). */
+        val divider = Color(0x1AFFFFFF)
+        val track = Color(0x3DFFFFFF)
+        /**
+         * The channels' tones where no picture is drawn (.neutral's radial gradients, .lg's linear ones): the light, the
+         * middle and the dark stop. La 1's blue, 24h's red, the world's cyan, the weather's amber, nature's green,
+         * animation's violet, cooking's coral and a pink.
+         */
+        val tones: List<List<Color>> = listOf(
+            listOf(Color(0xFF3D6BFF), Color(0xFF16307E), Color(0xFF070C22)),
+            listOf(Color(0xFFFF5A4E), Color(0xFF8A1E24), Color(0xFF1A0809)),
+            listOf(Color(0xFF38C6F4), Color(0xFF0F5C85), Color(0xFF06141F)),
+            listOf(Color(0xFFFFC15C), Color(0xFF9A5A12), Color(0xFF1E1206)),
+            listOf(Color(0xFF4FB06B), Color(0xFF16452A), Color(0xFF07160D)),
+            listOf(Color(0xFFB49CFF), Color(0xFF3B2A86), Color(0xFF0E0A22)),
+            listOf(Color(0xFFFF8A70), Color(0xFF8A2E1A), Color(0xFF1C0A06)),
+            listOf(Color(0xFFFF8AC8), Color(0xFF7E2A5A), Color(0xFF1A0712)),
+        )
+
+        fun tone(index: Int): List<Color> = tones[Math.floorMod(index, tones.size)]
+    }
 }
 
 val LocalLook = staticCompositionLocalOf { Look(Mode.OSCURO, Accent.MENTA) }

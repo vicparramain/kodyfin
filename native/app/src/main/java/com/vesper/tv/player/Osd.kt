@@ -1316,7 +1316,7 @@ internal fun DrawScope.tint(radius: Float) {
 }
 
 /** The dense tint of a card over the video (docs/redesign: .tint): its gradient, rim and light top edge. */
-private fun DrawScope.card(radius: Float) {
+internal fun DrawScope.card(radius: Float) {
     val corner = CornerRadius(radius)
     val line = 1.dp.toPx()
     drawRoundRect(Brush.verticalGradient(listOf(Look.Player.cardTop, Look.Player.cardBottom)), cornerRadius = corner)
