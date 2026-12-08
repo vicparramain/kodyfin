@@ -122,7 +122,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         }
         val movies = async {
             api.libraryApi.getLatestMedia(
-                userId = user, includeItemTypes = listOf(BaseItemKind.MOVIE), limit = 30, fields = fields,
+                userId = user, includeItemTypes = listOf(BaseItemKind.MOVIE), limit = 30, fields = fields + ItemFields.DATE_CREATED,
                 enableImageTypes = images, imageTypeLimit = 1,
             ).content
         }
@@ -130,7 +130,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             api.libraryApi.getItems(
                 userId = user, includeItemTypes = listOf(BaseItemKind.SERIES), recursive = true,
                 sortBy = listOf(ItemSortBy.DATE_LAST_CONTENT_ADDED), sortOrder = listOf(SortOrder.DESCENDING),
-                limit = 30, fields = fields, enableImageTypes = images, imageTypeLimit = 1,
+                limit = 30, fields = fields + ItemFields.DATE_CREATED + ItemFields.DATE_LAST_MEDIA_ADDED, enableImageTypes = images,
+                imageTypeLimit = 1,
                 enableTotalRecordCount = false,
             ).content.items
         }
@@ -831,6 +832,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             remainingMinutes = remaining,
             nextUp = kind == Kind.EPISODE && played == null,
             resumeSeconds = (position / 10_000_000L).toInt(),
+            dateAdded = ((if (kind == Kind.SERIES) item.dateLastMediaAdded else null) ?: item.dateCreated)?.toEpochSecond(ZoneOffset.UTC),
         )
     }
 

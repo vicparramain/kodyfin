@@ -47,7 +47,7 @@ object Inter {
         serifFace ?: context.resources.getFont(R.font.instrument_serif).also { serifFace = it }
 }
 
-private fun inter(size: Int, weight: Int, color: Color, line: Int? = null, tracking: Float = 0f,
+internal fun inter(size: Int, weight: Int, color: Color, line: Int? = null, tracking: Float = 0f,
                   tabular: Boolean = false) = TextStyle(
     fontFamily = Inter.family(weight, size.toFloat()),
     fontWeight = FontWeight(weight),

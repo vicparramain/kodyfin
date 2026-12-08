@@ -66,6 +66,7 @@ import com.vesper.tv.R
 import com.vesper.tv.VesperApp
 import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.daily.DailyKeeper
+import com.vesper.tv.dream.DreamStore
 import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.MyList
@@ -139,7 +140,10 @@ fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlace: (Place) -> Boo
             return@produceState
         }
         val started = System.nanoTime()
-        val heard = withContext(Dispatchers.IO) { runCatching { withElsewhere(context, server, server.myList()) } }
+        // Jellyfin's titles are kept for the screensaver too, which so asks for none of its own
+        val heard = withContext(Dispatchers.IO) {
+            runCatching { withElsewhere(context, server, server.myList().also { DreamStore.keepMyList(context, it) }) }
+        }
         heard.onSuccess { list ->
             val elsewhere = (list.movies + list.series).count { it.elsewhere != null }
             Out.i("milista: ${list.movies.size} films, ${list.series.size} series ($elsewhere on services) in " +

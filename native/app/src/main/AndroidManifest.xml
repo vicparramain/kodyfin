@@ -71,6 +71,19 @@
             android:authorities="com.vesper.tv.dev"
             android:exported="true" />
 
+        <!-- The screensaver (docs/redesign: Salvapantallas). Android shows it only once the TV's settings
+             pick it (Settings.Secure screensaver_components), which waits for the household's OK. -->
+        <service
+            android:name=".dream.VesperDream"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+
         <!-- The remote's YouTube, Netflix and star buttons once Google TV's launcher is off. Enabled
              only by tools/tvspike.py's home step, never by itself. -->
         <service

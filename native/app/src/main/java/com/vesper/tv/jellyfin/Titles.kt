@@ -48,6 +48,7 @@ data class Title(
     val nextUp: Boolean = false,
     /** Where playback starts again, in seconds. */
     val resumeSeconds: Int = 0,
+    /** When it came to Jellyfin (a series: its last episode), in seconds, where the request asked for it. */
     val dateAdded: Long? = null,
     /** The backdrop small and blurred by Jellyfin, for the light behind a page opened from this one. */
     val blurred: String? = null,

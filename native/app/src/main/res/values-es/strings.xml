@@ -462,4 +462,11 @@
         <item quantity="one">En el último minuto no se nombra a ningún personaje.</item>
         <item quantity="other">En los últimos %d minutos no se nombra a ningún personaje.</item>
     </plurals>
+    <!-- The screensaver (Salvapantallas) -->
+    <string name="dream_date">EEEE, d \'de\' MMMM</string>
+    <string name="dream_episode">T%1$d E%2$d</string>
+    <string name="dream_episode_only">E%1$d</string>
+    <string name="dream_in_list">En tu lista</string>
+    <string name="dream_new_film">Nueva esta semana</string>
+    <string name="dream_new_episodes">Nuevos episodios esta semana</string>
 </resources>

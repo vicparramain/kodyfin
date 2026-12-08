@@ -454,4 +454,11 @@
         <item quantity="one">No character is named in the last minute.</item>
         <item quantity="other">No character is named in the last %d minutes.</item>
     </plurals>
+    <!-- The screensaver (Salvapantallas) -->
+    <string name="dream_date">EEEE d MMMM</string>
+    <string name="dream_episode">S%1$d E%2$d</string>
+    <string name="dream_episode_only">E%1$d</string>
+    <string name="dream_in_list">In your list</string>
+    <string name="dream_new_film">New this week</string>
+    <string name="dream_new_episodes">New episodes this week</string>
 </resources>

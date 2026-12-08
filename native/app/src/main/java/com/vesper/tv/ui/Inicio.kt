@@ -83,6 +83,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.vesper.tv.daily.DailyKeeper
+import com.vesper.tv.dream.DreamStore
 import com.vesper.tv.ui.look.glass
 import androidx.compose.ui.zIndex
 import androidx.tv.material3.Text
@@ -243,6 +244,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
                         val apps = AppCatalog.tvApps(context)
                         val data = server.inicio(titles, DailyKeeper.top10(context), DailyKeeper.sagas(context),
                             DailyKeeper.upcoming(context))
+                        DreamStore.keepInicio(context, data)
                         Out.i("inicio: ${data.picks.size} picks, ${data.rows.size} rows, ${data.rows.sumOf { it.titles.size }} cards, " +
                             "${apps.size} apps in ${(System.nanoTime() - started) / 1_000_000} ms")
                         Load.Ready(data, apps, scrims.await())

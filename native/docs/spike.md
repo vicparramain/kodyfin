@@ -675,6 +675,42 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
 - **Still to come:** the soundbar's switches, the quick panel, Versión, and the film's end
   panel (its ratings write to Jellyfin: they wait for the user's OK).
 
+## Salvapantallas (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The board Salvapantallas with Kodyfin's screensaver's behaviour (`dream/`, tested in `DreamTest`):
+
+- **Android's own screensaver.** `VesperDream` is a `DreamService` drawing `DreamScreen` (Compose in the
+  dream's window, with a lifecycle of its own). Android starts it after the TV's idle time, never while a
+  video plays (the player keeps the screen on, paused too), and ends it on the first key, which goes
+  nowhere else (not interactive). The TV's energy settings put it to sleep later, as they do with Google
+  TV's ambient mode: Kodyfin's "give way after an hour" is Android's own here. It shows only once the TV's
+  settings pick it (`settings put secure screensaver_components com.vesper.tv/.dream.VesperDream`, Google
+  TV having no picker for it): a change to the TV's settings, which waits for the household's OK.
+- **What it shows.** The titles of Seguir viendo, Mi lista, the Top 10 and the new films and series (the
+  two alternately), one from each in turn, each title once (a series once, whatever episode) with the
+  line of the first source that has it: "SEGUIR VIENDO · T2 E5 · QUEDAN 17 MIN" (the next episode without
+  the time), "EN TU LISTA" (with " · NUEVA TEMPORADA" or " · NUEVO EPISODIO" while Vesper knows the series
+  has one), "N.º 2 DE LA SEMANA", "NUEVA ESTA SEMANA" or "NUEVOS EPISODIOS ESTA SEMANA" (Inicio's requests
+  now ask when each came), else the row's name. Titles without a backdrop stay out; each start begins at
+  another title. Over the backdrop, the board's scrims and a soft shade from the top right corner behind
+  the clock (Kodyfin's, so a bright sky reads as shade); bottom left the line, the logo (480x96, or the
+  name at 84, 60 or 44 px when there is none or it is too dark for the scrim, Kodyfin's luma rule), the
+  facts ("2022 · Drama · Misterio · 3 temporadas") and two lines of plot; top right the time in Inter
+  Light at 150 px and "lunes, 7 de diciembre · 13°" (the temperature only while a recent forecast is
+  kept); bottom right the mark, Vesper with its evening star.
+- **Few requests.** Inicio keeps its rows for it as it lists them, and Mi lista its titles (Jellyfin's
+  alone) as its page lists them, trimmed to what a slide needs (`DreamStore`, the app's own files); with
+  no copy of a day, the screensaver asks Mi lista itself, once, 5 s at most. Otherwise only pictures:
+  each backdrop starts loading 17 s before it shows, kept out of Coil's memory cache, two at most held.
+- **Only fades move** (Kodyfin's motion, the user's choice of 29 November 2026: no drift). The window
+  fades in over a second and the first backdrop after it; each stays still 20 s and crossfades into the
+  next in 1.5 s, the new one over the old; the text fades out in 0.6 s as a crossfade starts and the next
+  title's in, in the same place, as it ends (two places take turns, so a logo loads unseen). The burn-in
+  guard: every two minutes, under a crossfade, the time, the date and the mark take the next of nine spots
+  2 px apart as two copies trade places (the new one fades in whole over the old, then the old out, 0.75 s
+  each), so the glyphs never dim.
+- **Nothing kept**, the clock alone stays. Logs count titles and sources, never names.
+
 ## Ponme al día (phase 1, 8 December 2026: built, not yet seen on the TV)
 
 Kodyfin's two Gemini recaps, ported (`ai/`, the board PonmeAlDia, tested in `RecapTest`):
