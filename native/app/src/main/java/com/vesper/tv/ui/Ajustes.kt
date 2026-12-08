@@ -234,8 +234,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 }
             }
         }
-        val heading = styles.title.copy(fontSize = styles.title.fontSize * 40f / 60f, lineHeight = styles.title.lineHeight * 48f / 66f)
-        BasicText(stringResource(shown.label), style = heading, modifier = Modifier.offset(640.dp, 96.dp))
+        BasicText(stringResource(shown.label), style = styles.section, modifier = Modifier.offset(640.dp, 96.dp))
         val note = when (shown) {
             // Its rows begin where a note would be (AjustesDetalle)
             Section.PLAYBACK -> null

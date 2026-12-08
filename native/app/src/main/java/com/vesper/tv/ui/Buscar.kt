@@ -411,10 +411,10 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         results?.ambient?.let { Ambient(it) }
 
         // The words: one line, or two smaller ones once they outgrow it (a request: the board BuscarIA), the field
-        // 28 taller and the keys under it gliding down as much; said with Voz, the mic before them
-        val field = styles.title.copy(fontSize = styles.title.fontSize * 32f / 60f, lineHeight = styles.title.lineHeight * 36f / 66f,
-            letterSpacing = styles.pill.letterSpacing)
-        val longField = field.copy(fontSize = styles.title.fontSize * 28f / 60f, lineHeight = styles.title.lineHeight * 34f / 66f)
+        // 28 taller and the keys under it gliding down as much; said with Voz, the mic before them. Weight 620 (.qfield), not the
+        // page title's 720
+        val field = inter(32, 620, styles.title.color, line = 36)
+        val longField = inter(28, 620, styles.title.color, line = 34)
         val measurer = rememberTextMeasurer()
         val long = remember(query, field, density) {
             query.isNotEmpty() &&

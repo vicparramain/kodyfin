@@ -85,6 +85,8 @@ class Styles(look: Look) {
     val reason = inter(22, 600, look.text, line = 30)
     /** The title when it has no logo (.h-l). */
     val title = inter(60, 720, look.text, line = 66, tracking = -0.025f)
+    /** A section's heading (.h-m: Tipografia's Sección, 40/48), Ajustes' panel names. */
+    val section = inter(40, 680, look.text, line = 48, tracking = -0.015f)
     /** The clock at 36, Kodyfin's size: the boards' 28 read too small across the room (the user, 8 December 2026). */
     val clock = inter(36, 600, look.text, line = 48, tabular = true)
     val button = inter(24, 620, look.text)
