@@ -1,0 +1,149 @@
+# Seeing Vesper on the PC
+
+While the TV is busy (the household watches it), Vesper's screens can be drawn on the computer: the app's
+own composables at the TV's 1920x1080, with Vesper's scale (1 dp is 1 px), in Oscuro, Negro and Claro,
+with invented titles and painted pictures. Look at them after every visual change, before the TV.
+
+```bash
+python native/tools/shots.py                         # the suite: every screen, three modes
+python native/tools/shots.py inicio serie            # some screens of the suite
+python native/tools/shots.py serie --keys "down down right*3"   # your keys on one screen
+python native/tools/shots.py --list                  # the screens
+```
+
+The PNGs go to `native/captures/shots/` (git ignores `captures/`), named `<screen>-<shot>-<mode>.png`, and
+`captures/shots/index.html` shows each shot's three modes side by side. Options: `--modes oscuro,claro`,
+`--accent azul`, `--settle 600` (what each key lets pass, in ms), `--clean` (empty the folder first).
+
+Without the script: `cd native && ./gradlew.bat testDebugUnitTest -Pshots` (the suite),
+`-Pshots.only=inicio,buscarFaro` (some of its tests), `-Pshots.screen=serie "-Pshots.keys=down down"`
+(keys), and `-Pshots.modes`, `.accent`, `.settle`. Without `-Pshots` the tests leave the shots out, so
+`testDebugUnitTest` takes no longer than before.
+
+### How long it takes
+
+On this PC (8 December 2026, other agents building at the same time), a run is Gradle's start and checks
+(20 to 70 s), the Kotlin that changed (about 30 s for a change in the app, a few seconds in the tests),
+Robolectric's start and its first screen (15 to 30 s), then the screens: 0.2 to 1 s a key and 0.3 to 1 s
+a shot (Persona's and Rejilla's keys up to 3 s, their frames costing more). The whole suite, 165
+shots in three modes, took 5 min (304 s, 171 s of it in the tests); one or two screens in one mode, with
+Gradle warm and nothing to compile, about a minute (59 and 77 s). The same runs take two or three times as
+long while other agents' builds hold the memory (three screens in three modes: 318 s). Inicio's plan is
+the longest (66 s for its three modes: 25 s of its clock each, the carousel's wait included); `--modes
+oscuro` for a first look takes a third of the screens' part.
+
+## How it works
+
+`app/src/test/java/com/vesper/tv/shots/`:
+
+| File | What it holds |
+|---|---|
+| `ShotTest.kt` | Robolectric with its native graphics (Skia, as Android draws) at `w960dp-h540dp-xhdpi` in Spanish, Compose's test rule with the clock held, the keys through the activity as Android delivers them, and Roborazzi's capture of the whole screen (dialogs included). |
+| `Screens.kt` | Each screen through the content function the app calls once its data has come (`InicioContent`, `FichaContent`, `MiListaContent`...), layered as `MainActivity` layers it: `VesperTheme`, the look, `Board`, the place. |
+| `Fakes.kt` | The household of the shots: films, series, episodes, people, rows, Mi lista, a search, a career, a grid. All invented: never a title, id, name or picture of the server's. |
+| `Pictures.kt` | Coil's loader for the shots: every web address is painted (a landscape for backdrops, cards and stills, a poster with its title, a logo cut to its words, a silhouette for people, a banner for apps) at the size the screen asks for. Nothing is downloaded. |
+| `PlayerShot.kt` | The player's controls (`PlayerControls`) over a painted frame: a `Playback` never started, its film set by hand, and a stand-in for ExoPlayer that tells a place and a length. |
+| `Suite.kt` | The suite: each screen at rest and after the keys that show its other parts. |
+| `Keys.kt` | One screen and the keys from the command line. |
+
+The app's code only had to open its content functions to the tests (`private` to `internal`) and let a
+series' page take its episodes (`FichaContent(..., episodes = ...)`, empty by default).
+
+### Plans
+
+A shot is taken after a plan of words, played in each mode from a fresh screen:
+
+| Word | Does |
+|---|---|
+| `up` `down` `left` `right` `ok` `back` `menu` | the key, then 900 ms (`--settle`): the longest move, fade and the hero's rest |
+| `right*3` | three times |
+| `right@0,60,120,200` | the key, and shots 0, 60, 120 and 200 ms after it, with a strip of them (`...-strip-<mode>.png`) |
+| `shot`, `shot:name` | a shot now |
+| `wait:15s` | the clock runs on, no key (`wait:600`, `wait:600ms`) |
+| `frames:name@0,150,300` | shots 0, 150 and 300 ms from now, and their strip |
+| `settle:400` | what each key lets pass from here on |
+
+`--keys` takes a shot at the start and after every key (`serie-03-down-oscuro.png`). The clock moves
+only as the plan says, one 16 ms frame at a time (Compose's clock and Android's looper together), so a
+shot 120 ms after a key shows the animation at 120 ms, every time. Two things run on the PC's time
+instead, and the harness waits for them so a shot shows the screen as the TV would:
+
+- Kotlin's background threads (`Dispatchers.IO` and `Default`: Ajustes reading the device, a page's
+  files). Before a `shot` (not before a key's frames, whose times stay exact) the run lets frames pass
+  while one of them works, at most 5 s of the PC's, and says so when it waited over a second:
+  `waited 3012 ms for background work: <what it was doing>`.
+- What changes outside a composition (a state the plan or an effect sets). Each frame tells Compose of
+  it, as Android's main thread does on the TV; without that, a test after Inicio's drew nothing for its
+  first seconds, as Compose's own notice was left waiting by the test before.
+
+The keys go to the activity as the remote's do, with the window out of touch mode as a TV's always is, and
+an arrow the app leaves goes through Android's own focus search (ViewRootImpl's), so a key does here what
+it does on the TV. The run says where the focus is as each screen opens and after each key (the words
+inside the focused element, else "(no words)", and its box on the 1920x1080 screen), when nothing took
+the key, and the PC's seconds since the test began:
+
+```
+  open serie-oscuro: Seguir con T2 · E4 at 168,370 303x64 (0,2 s)
+  focus serie-01-down-oscuro: Temporada 2 at 340,470 168x44 (0,3 s)
+  focus serie-02-down-oscuro: (no words) at 168,536 352x198 (0,5 s)
+  shot serie-episodios-oscuro.png (0,6 s)
+  focus persona-02-down-oscuro: (no words) at 168,850 128x192 (the key went nowhere) (5,9 s)
+```
+
+A key that went nowhere did nothing in the app either: Compose's own focus search found nothing that way.
+Read the focus lines before the pictures: a plan whose first key is lost shows every later shot one step
+off.
+
+To add a screen: its entry in `Screens.kt` (name, place, a line saying what it is, its content), its data
+in `Fakes.kt`, and its plan in `Suite.kt`.
+
+## What it shows and what it cannot
+
+It draws the app's own composables, fonts (Inter, Instrument Serif), colours, scrims (`Baked`), focus
+rings, lifts and fades, with the focus moved by the same keys as on the TV. It cannot show:
+
+- Video. The player's controls draw over a painted frame; no picture, no subtitles (libass), no sound,
+  no refresh-rate switch. What depends on playback events (paused, a track change, the end panel) stays
+  as the stand-in left it, and Audio y subtítulos lists no tracks: the stand-in has none.
+- The real pictures. Every picture is painted: backdrops, posters and logos have the right sizes and
+  places, not their real contents, brightness or transparency. A logo is its title in white.
+- Going from one screen to another. Each screen is composed alone, its callbacks doing nothing: OK on a
+  card or a place of the rail opens nothing, so a page's opening over Inicio, Back's return and the
+  focus given back are not drawn (`MainActivity` does those).
+- The server's answers, timing and failures. A screen gets its data at once; loading states and
+  Jellyfin's errors are not drawn unless a screen is given them. Nothing reaches the server: there is no
+  config, and every web address is painted.
+- The device: Inicio's apps are invented banners; Ajustes reads Robolectric's device (no display modes,
+  no passthrough, no installed apps), so Mis servicios and Aplicaciones show their headings over nothing.
+- Speed. The clock is virtual: an animation lands where its curve says, however long the PC takes, so
+  dropped frames and jank never show. The TV's numbers stay with `tools/tvspike.py fluidity`.
+- The TV's own look: its 4K upscale and sharpening, its panel's colours, its HDR. Skia draws on the CPU
+  here and on the GPU there: antialiasing may differ by a pixel, and blur (`RenderEffect`) is the
+  software one.
+
+## The Android Emulator
+
+The closest thing to the TV would be Google's Android TV emulator: it runs without admin rights (WHPX
+answers `emulator -accel-check` as usable on this PC), and the Android 14 TV image (`system-images;
+android-34;android-tv;x86`) translates ARM code (`ro.product.cpu.abilist=x86,armeabi-v7a,armeabi`, with
+`libndk_translation`), so the armeabi-v7a APK would install as it is.
+
+It does not fit on this PC: the image unpacks to 8.1 GB and the emulator to 1 GB, which left C: with
+1.3 GB, and the emulator refused to start ("Your device does not have enough disk space"). The other
+drives are the company's network shares, no place for a VM's disks. Nor is there memory for it: 15.5 GB
+shared by up to five agents, 0.5 GB free while a shot run's test worked, and Gradle's daemons already
+stopped between runs "to reclaim system physical memory"; the TV image asks for 2 GB more. It was
+uninstalled again (8 December 2026). On a machine with about 15 GB of disk and 4 GB of memory free, with
+the portable SDK of `tools/gradle.ps1`:
+
+```bash
+SDK="$LOCALAPPDATA/kodyfin-launcher-tools/android-sdk"
+"$SDK/cmdline-tools/latest/bin/sdkmanager.bat" --sdk_root="$SDK" --install emulator "system-images;android-34;android-tv;x86"
+"$SDK/cmdline-tools/latest/bin/avdmanager.bat" create avd -n vesper_tv -k "system-images;android-34;android-tv;x86" -d tv_1080p
+"$SDK/emulator/emulator.exe" -avd vesper_tv -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -port 5584
+```
+
+Then `adb -s emulator-5584` installs the debug APK, `input keyevent` presses keys and `exec-out screencap
+-p` captures, always naming the emulator: the TV answers adb too. With the household's server configured
+there (`tools/tvspike.py config`), never press OK on Seguir viendo or a play button: playback reports
+would change the household's watch history.
