@@ -313,7 +313,7 @@ private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Uni
             compositingStrategy = CompositingStrategy.ModulateAlpha
         })
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
-        Rail(Place.HOME, railOpen,
+        Rail(LocalPlace.current, railOpen,
             onPick = { place ->
                 railOpen = false
                 if (place == Place.HOME) onHome() else if (!onPlace(place)) focusBack()

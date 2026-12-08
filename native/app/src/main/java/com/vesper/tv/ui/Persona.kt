@@ -277,7 +277,7 @@ private fun PersonaContent(person: Person, from: Title?, page: PersonPage?, onOp
         }
 
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
-        Rail(Place.HOME, railOpen,
+        Rail(LocalPlace.current, railOpen,
             onPick = { place ->
                 railOpen = false
                 if (place == Place.HOME) onHome() else if (!onPlace(place)) focusBack()

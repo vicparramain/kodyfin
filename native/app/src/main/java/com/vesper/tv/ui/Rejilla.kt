@@ -131,7 +131,7 @@ private object ShelfCache {
     val shelves = HashMap<Shelf, ShelfData>()
 }
 
-private fun Shelf.place(): Place = when (this) {
+internal fun Shelf.place(): Place = when (this) {
     Shelf.MOVIES -> Place.MOVIES
     Shelf.SERIES -> Place.SERIES
     Shelf.ANIME -> Place.ANIME

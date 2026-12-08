@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,6 +61,12 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import kotlinx.coroutines.android.awaitFrame
 import kotlin.math.roundToInt
+
+/**
+ * The place a page was opened from, which the rail marks over it: a title's page opened from Películas'
+ * grid marks Películas, as Kodyfin's rail kept its place in every window.
+ */
+val LocalPlace = compositionLocalOf { Place.HOME }
 
 /** Vesper's places, in the rail's order: two at the top, the library in the middle, Ajustes at the bottom. */
 enum class Place(val icon: ImageVector, @StringRes val label: Int, val group: Int) {

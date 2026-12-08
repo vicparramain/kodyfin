@@ -40,6 +40,8 @@ import com.vesper.tv.ui.PersonaScreen
 import com.vesper.tv.ui.Place
 import com.vesper.tv.ui.RejillaScreen
 import com.vesper.tv.ui.shelf
+import com.vesper.tv.ui.place
+import com.vesper.tv.ui.LocalPlace
 import com.vesper.tv.ui.GlassScreen
 import com.vesper.tv.ui.InicioScreen
 import com.vesper.tv.ui.VesperTheme
@@ -138,7 +140,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                         key(index, page) {
                                             val covered = index != pages.lastIndex || playing != null
                                             Box(Modifier.fillMaxSize().coverable(covered)) {
-                                                CompositionLocalProvider(LocalCovered provides covered) {
+                                                CompositionLocalProvider(LocalCovered provides covered, LocalPlace provides placeOf(pages.first())) {
                                                     when (page) {
                                                         is Layer.Page -> FichaScreen(page.title, refresh, onPlay = ::play,
                                                             onOpen = ::open,
@@ -236,6 +238,15 @@ class MainActivity : ComponentActivity(), BenchHost {
 
     private fun play(id: UUID, start: Int) {
         playing = PlayerArgs.play(id, start)
+    }
+
+    /** The rail's place over the pages: the bottom layer's, Inicio's under a page opened from Inicio. */
+    private fun placeOf(layer: Layer): Place = when (layer) {
+        Layer.Search -> Place.SEARCH
+        Layer.MyList -> Place.MY_LIST
+        Layer.Settings -> Place.SETTINGS
+        is Layer.Grid -> layer.shelf.place()
+        is Layer.Page, is Layer.People -> Place.HOME
     }
 
     private fun open(title: Title) {
