@@ -27,7 +27,7 @@ ROUTES = [
     ("get", "/Users/Me", [], "app, tvspike"),
     ("get", "/UserItems/Resume", ["userId", "limit", "mediaTypes", "fields", "enableImageTypes", "imageTypeLimit",
                                   "enableUserData", "enableImages"],
-     "app: Seguir viendo; the series followed (Próximamente); what is begun (the AI rows' daily pass)"),
+     "app: Seguir viendo; the series followed (Próximamente); what is begun (the AI rows' daily pass, Tu resumen's)"),
     ("get", "/Shows/NextUp", ["userId", "limit", "fields", "enableImageTypes", "imageTypeLimit", "enableUserData",
                               "seriesId", "enableImages", "enableTotalRecordCount", "enableResumable", "nextUpDateCutoff"],
      "app: Seguir viendo, what a series' Reproducir plays, the series with something new, the series followed "
@@ -46,7 +46,8 @@ ROUTES = [
     ("get", "/Items", ["userId", "includeItemTypes", "recursive", "sortBy", "sortOrder", "limit", "fields",
                        "enableImageTypes", "imageTypeLimit", "enableTotalRecordCount", "parentId", "is4K",
                        "startIndex", "enableImages", "enableUserData", "isPlayed", "minCommunityRating", "ids",
-                       "personIds", "genres", "searchTerm", "isFavorite", "minDateLastSaved", "filters"],
+                       "personIds", "genres", "searchTerm", "isFavorite", "minDateLastSaved", "filters",
+                       "minDateLastSavedForUser"],
      "app: Series, the carousel's candidates and their streams, the daily index by TMDb id and what of Top 10 "
      "is finished, someone's titles, the rail's grids and what is "
      "4K in them, Buscar's titles, Mi lista's favourites, the episode a series was last watched at, "
@@ -56,13 +57,16 @@ ROUTES = [
      "they were begun or rated since the daily pass (ai/BuscarAsk.kt); a film's copies in other libraries, "
      "their media sources and marks (jellyfin/Copies.kt: its page, the copy the player plays, the others marked "
      "watched after a play); the series followed in Mi lista and their TVDb and TMDb ids (the filler marks); "
+     "Tu resumen's daily pass (the films and episodes played since the period began, the play log's titles and "
+     "their series by ids: resumen/ResumenKeeper.kt); "
      "tvspike: items"),
     ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
      "app: Buscar's people"),
     ("get", "/Items/{itemId}", ["userId"],
      "app: the player, a title's page, a person's, the end panel's rating; tvspike: items, history"),
     ("get", "/UserViews", ["userId"],
-     "app: the libraries of Anime and Documentales, the children's ones the AI rows leave out; tvspike: items"),
+     "app: the libraries of Anime and Documentales, the children's ones the AI rows leave out, Tu resumen's anime; "
+     "tvspike: items"),
     ("get", "/Videos/{itemId}/stream", ["container", "static", "mediaSourceId"], "app: the file as it is"),
     ("get", "/Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/Stream.{routeFormat}", [],
      "app: an external ASS file; the recaps' dialogue (Ponme al día, ¿Qué me he perdido?, where the end panel's "

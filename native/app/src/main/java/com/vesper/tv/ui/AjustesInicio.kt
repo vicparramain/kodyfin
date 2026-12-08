@@ -43,10 +43,12 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
+import com.vesper.tv.resumen.ResumenKeeper
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -184,7 +186,8 @@ private const val LIFT_ROOM = 8
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit, onMoving: (Boolean) -> Unit) {
+fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit, onMoving: (Boolean) -> Unit,
+              onResumen: (String) -> Unit = {}) {
     val context = LocalContext.current
     val look = LocalLook.current
     val styles = LocalStyles.current
@@ -195,6 +198,9 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     var before by remember { mutableStateOf(emptyList<String>()) }
     /** The row whose Mover has the focus, for the line under the rows. */
     var handleOf by remember { mutableStateOf<String?>(null) }
+    /** Tu resumen's summaries offered today, first in the panel (Kodyfin's TU RESUMEN group): OK opens one. */
+    val summaries = remember { ResumenKeeper.ready(context) }
+    val firstRow = summaries.isEmpty()
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
     // Gone while a row moves (the screen left): the screen takes its keys back
@@ -253,6 +259,19 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
         .focusGroup()
         .padding(bottom = LIFT_ROOM.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (summaries.isNotEmpty()) {
+            BasicText(stringResource(R.string.resumen_group).uppercase(), style = styles.eyebrow,
+                modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 2.dp))
+            summaries.forEachIndexed { index, summary ->
+                val value = stringResource(R.string.resumen_row_value, summary.hours,
+                    pluralStringResource(R.plurals.resumen_films_count, summary.films, summary.films),
+                    pluralStringResource(R.plurals.resumen_episodes_count, summary.episodes, summary.episodes))
+                ValueRow(ResumenKeeper.title(context, summary), value,
+                    (if (index == 0) Modifier.focusRequester(first) else Modifier).then(edge(top = index == 0))) {
+                    if (moving == null) onResumen(summary.key)
+                }
+            }
+        }
         BasicText(stringResource(R.string.home_rows).uppercase(), style = styles.eyebrow,
             modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 2.dp))
         order.forEachIndexed { index, row ->
@@ -264,8 +283,8 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
                 Row(Modifier.fillMaxWidth().bringIntoViewRequester(into), verticalAlignment = Alignment.CenterVertically) {
                     val place = Modifier
                         .weight(1f)
-                        .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
-                        .then(edge(top = index == 0))
+                        .then(if (index == 0 && firstRow) Modifier.focusRequester(first) else Modifier)
+                        .then(edge(top = index == 0 && firstRow))
                         .drawWithContent {
                             drawContent()
                             if (lifted) innerRing(look.accent, 20.dp.toPx(), 3.dp.toPx())
@@ -291,7 +310,7 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
                             }
                         },
                         modifier = Modifier
-                            .focusProperties { if (index == 0) up = FocusRequester.Cancel }
+                            .focusProperties { if (index == 0 && firstRow) up = FocusRequester.Cancel }
                             .onFocusChanged { if (it.isFocused) handleOf = row else if (handleOf == row) handleOf = null })
                 }
             }

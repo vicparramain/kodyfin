@@ -30,6 +30,7 @@ import com.vesper.tv.ui.MiListaContent
 import com.vesper.tv.ui.PersonaContent
 import com.vesper.tv.ui.Place
 import com.vesper.tv.ui.RejillaContent
+import com.vesper.tv.ui.TuResumenContent
 import com.vesper.tv.ui.VesperTheme
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Board
@@ -74,6 +75,10 @@ internal object Screens {
         Screen("guia", Place.LIVE, "Guía: the channels' programmes on a time ruler, the focused one told above") { GuiaShot() },
         Screen("directo-reproductor", Place.LIVE, "a channel playing: its strip, and the channel list Up or Down opens") {
             LivePlayerShot()
+        },
+        Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre, card by card (Ajustes > Inicio opens it)") {
+            val (summary, titles) = remember { Fakes.resumen() }
+            TuResumenContent(summary, titles, onOpen = {}, onBack = {})
         },
     )
 

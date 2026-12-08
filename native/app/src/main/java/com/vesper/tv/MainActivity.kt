@@ -44,6 +44,7 @@ import com.vesper.tv.ui.place
 import com.vesper.tv.ui.LocalPlace
 import com.vesper.tv.ui.GlassScreen
 import com.vesper.tv.ui.InicioScreen
+import com.vesper.tv.ui.TuResumenScreen
 import com.vesper.tv.ui.VesperTheme
 import com.vesper.tv.ui.look.Board
 import com.vesper.tv.ui.look.Accent
@@ -209,6 +210,9 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                                 Looks.save(this@MainActivity, chosen)
                                                             },
                                                             onPlace = ::goTo,
+                                                            onResumen = { key -> pages = pages + Layer.Resumen(key) },
+                                                            onBack = { pages = pages.dropLast(1) })
+                                                        is Layer.Resumen -> TuResumenScreen(page.key, onOpen = ::open,
                                                             onBack = { pages = pages.dropLast(1) })
                                                         Layer.MyList -> MiListaScreen(refresh, onOpen = ::open,
                                                             onPlay = ::play,
@@ -356,6 +360,7 @@ class MainActivity : ComponentActivity(), BenchHost {
         is Layer.Grid -> layer.shelf.place()
         Layer.Live, is Layer.Guide -> Place.LIVE
         is Layer.Page, is Layer.People -> Place.HOME
+        is Layer.Resumen -> Place.SETTINGS
     }
 
     private fun open(title: Title) {
@@ -393,6 +398,8 @@ class MainActivity : ComponentActivity(), BenchHost {
         /** En directo, and its guide over it, opened on a channel ([start]: its key). */
         data object Live : Layer
         data class Guide(val start: String?) : Layer
+        /** Tu resumen of a month or a year (its key, "2026-11"), opened from Ajustes › Inicio. */
+        data class Resumen(val key: String) : Layer
     }
 
     override fun onStart() {

@@ -3,6 +3,8 @@ package com.vesper.tv.services
 import android.content.Context
 import com.vesper.tv.Out
 import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.resumen.PlayLogFile
+import com.vesper.tv.resumen.ResumenKeeper
 import com.vesper.tv.tmdb.TmdbRef
 import org.json.JSONException
 import org.json.JSONObject
@@ -24,6 +26,9 @@ import java.io.IOException
  *   the apps row's record (apps/AppRow.kt) takes it over when that file is newer than what it took last, so it is
  *   never converted here, and the same file taken again keeps its time.
  *
+ * - playlog.jsonl, service.kodyfin's log of each play (from December 2026), joins Tu resumen's play log (resumen/PlayLog.kt)
+ *   from its first day on: a play already there is not added twice.
+ *
  * Each file is taken only whole and in Kodyfin's format, then kept as it came: the same file taken again changes
  * nothing, not even bringing back a title taken out of Mi lista since. The log counts; it never names a title.
  */
@@ -33,8 +38,10 @@ object KodyfinImport {
     const val RATINGS = "ratings.json"
     const val DISMISSED = "dismissed.json"
     const val APP_ROW = "approw.json"
+    /** service.kodyfin's play log (its own profile's playlog.jsonl): Tu resumen's plays of December. */
+    const val PLAY_LOG = "playlog.jsonl"
     /** The files taken, by the names Kodyfin gave them in its plugin's profile (addon_data/plugin.video.kodyfin). */
-    val NAMES = listOf(MY_LIST, ELSEWHERE, RATINGS, DISMISSED, APP_ROW)
+    val NAMES = listOf(MY_LIST, ELSEWHERE, RATINGS, DISMISSED, APP_ROW, PLAY_LOG)
 
     const val TAKEN = "taken"
     const val UNCHANGED = "unchanged"
@@ -101,6 +108,7 @@ object KodyfinImport {
         val added = when (name) {
             MY_LIST -> MyListDates.imported(context, myListDates(text).orEmpty())
             ELSEWHERE -> SavedTitles.imported(context, elsewhere(text).orEmpty())
+            PLAY_LOG -> ResumenKeeper.imported(context, text)
             else -> 0
         }
         // Kept only once merged: a file that failed half way is taken whole the next time
@@ -114,7 +122,7 @@ object KodyfinImport {
     /**
      * What Vesper holds of Kodyfin's, for the computer to compare (DevProvider's "imports"), counts only: the dates
      * (those with one, and all), Mi lista's titles from elsewhere (all, and Kodyfin's among them), the ratings and
-     * the titles put aside kept, the apps row's apps in order and taken off, and each file's last outcome ("none"
+     * the titles put aside kept, the apps row's apps in order and taken off, Tu resumen's plays, and each file's last outcome ("none"
      * before any) and when it came.
      */
     fun counts(context: Context): Map<String, Any> {
@@ -131,6 +139,7 @@ object KodyfinImport {
             "dismissed" to (keptText(DISMISSED)?.let(::dismissed) ?: 0),
             "apps" to (apps?.order ?: 0),
             "apps_removed" to (apps?.removed ?: 0),
+            "plays" to com.vesper.tv.resumen.PlayLog.read(context).size,
         )
         val notes = notes(context)
         for (name in NAMES) {
@@ -174,6 +183,7 @@ object KodyfinImport {
         RATINGS -> ratings(text)
         DISMISSED -> dismissed(text)
         APP_ROW -> appRow(text)?.order
+        PLAY_LOG -> PlayLogFile.count(text)
         else -> null
     }
 

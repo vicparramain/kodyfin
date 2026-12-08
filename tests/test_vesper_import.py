@@ -13,7 +13,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import tvnight  # noqa: E402
 import vesper_import  # noqa: E402
-from kodyfin import apps, dismissed, elsewhere, mylist, ratings  # noqa: E402
+from kodyfin import apps, dismissed, elsewhere, mylist, playlog, ratings  # noqa: E402
 
 # Invented Jellyfin ids, titles and apps
 A, B, C = ("{:032x}".format(0x1a00 + n) for n in (1, 2, 3))
@@ -21,8 +21,14 @@ TITLES = ("El último verano", "Costa Fría")
 CINE, MUSICA, NOTICIAS = "com.example.cine", "com.example.musica", "com.example.noticias"
 
 
+def play_at(day, hour):
+    """Epoch seconds of a day of 2026 at an hour, in the computer's time (the TV's)."""
+    return int(datetime.datetime(2026, day[0], day[1], hour).timestamp())
+
+
 def kodyfin_profile(folder, without=()):
-    """Kodyfin's five records, each written by Kodyfin's own code."""
+    """Kodyfin's six records, each written by Kodyfin's own code (the play log is the service's, in the TV's other
+    profile: the fake TV keeps them all in one folder)."""
     folder.mkdir(parents=True, exist_ok=True)
     mylist.save(str(folder / mylist.FILENAME), {A: 1764600000.5, B: 0.0, C: 1764600100.0})
     titles = elsewhere.added([], elsewhere.made("Movie", 900201, TITLES[0], 2024, "/p.jpg", now=1764600100))
@@ -35,6 +41,11 @@ def kodyfin_profile(folder, without=()):
     row = apps.empty()
     row.update(order=[CINE, MUSICA, apps.PLAY_STORE], removed=[NOTICIAS], known=[CINE, MUSICA], last=CINE)
     apps.save(str(folder / apps.FILENAME), row)
+    # A play of November, before Vesper takes Kodyfin's, and two of December
+    for item, day, hour, minutes in ((A, (11, 28), 21, 95.0), (B, (12, 3), 22, 44.5), (C, (12, 5), 18, 80.0)):
+        playlog.append(str(folder / playlog.FILENAME), {"id": item, "start": play_at(day, hour),
+                                                        "stop": play_at(day, hour) + int(minutes * 60) + 300,
+                                                        "minutes": minutes})
     for name in without:
         (folder / name).unlink()
     return folder
@@ -61,10 +72,13 @@ def test_kodyfins_files_are_counted_by_its_own_readers(tmp_path):
         "ratings.json": {"ratings": 3, "down": 1, "up": 1, "love": 1},
         "dismissed.json": {"titles": 2, "no": 1, "seen": 1},
         "approw.json": {"apps": 3, "removed": 1},
+        "playlog.jsonl": {"plays": 3, "taken": 2, "hours": 2},
     }
     lines = vesper_import.count_lines(found)
     assert lines[0] == "Mi lista (mylist.json): 3 favoritos anotados, 2 con la fecha en que se guardaron."
     assert lines[4] == "Aplicaciones de Inicio (approw.json): 3 apps en su orden, 1 quitadas de Inicio."
+    assert lines[5] == ("Reproducciones (playlog.jsonl): 3 anotadas, 2 desde el 1 de diciembre (2 h), las que toma "
+                        "Tu resumen.")
     assert not any(title in line for line in lines for title in TITLES)
     missing = vesper_import.count_lines({}, {"ratings.json": "Permission denied"})
     assert missing[0] == "mylist.json: no está en la tele (Kodyfin no llegó a escribirlo)."
@@ -83,6 +97,12 @@ def test_only_kodyfins_shapes_are_sent():
     assert vesper_import.valid(apps.FILENAME, b'{"version": 1, "order": []}')
     for other in (b'{"version": 2, "order": []}', b'{"version": "1"}', b'{"version": true}', b'{"order": []}', b"[1]"):
         assert not vesper_import.valid(apps.FILENAME, other), other
+    # The play log a line a play, as Kodyfin's reader takes them: a line cut short passes, a file of none does not
+    play = '{"id": "%s", "start": 1764979200, "stop": 1764982000, "minutes": 44.5}' % A
+    assert vesper_import.valid(playlog.FILENAME, (play + "\n" + play[:20] + "\n").encode())
+    assert vesper_import.valid(playlog.FILENAME, b"")
+    for other in (b"{}\n", b'{"titles": []}', b"[1]\n", b'{"id": "", "start": 1, "stop": 2, "minutes": 1}'):
+        assert not vesper_import.valid(playlog.FILENAME, other), other
 
 
 def test_vespers_answer_is_read_and_told_in_counts():
@@ -106,6 +126,12 @@ def test_vespers_answer_is_read_and_told_in_counts():
     lines, ok = vesper_import.outcome_lines([apps.FILENAME], before, after)
     assert lines[0] == "  approw.json: guardado tal cual, 3 apps en su orden: la fila de Aplicaciones de Vesper lo adopta."
     assert ok and lines[1].endswith("Aplicaciones de Kodyfin: 3 apps en su orden, 1 quitadas.")
+    # Kodyfin's plays join Tu resumen's
+    after.update(vesper_import.parse_bundle(
+        "Result: Bundle[{playlog_result=taken, playlog_entries=3, playlog_added=2, playlog_at=1765200003, plays=5}]"))
+    lines, ok = vesper_import.outcome_lines([playlog.FILENAME], before, after)
+    assert lines[0] == "  playlog.jsonl: tomado, 3 reproducciones, 2 nuevas en Tu resumen."
+    assert ok and "; 5 reproducciones en Tu resumen; " in lines[1]
 
 
 # ----- against a fake TV ------------------------------------------------------------------------------
@@ -129,8 +155,11 @@ class FakeTV(object):
         args = argv[3:]
         self.calls.append(args)
         if args[0] == "pull":
-            source = self.profile / args[1].rsplit("/", 1)[1]
-            assert args[1].startswith(vesper_import.PROFILE + "/")
+            name = args[1].rsplit("/", 1)[1]
+            source = self.profile / name
+            # Each file from its own add-on's profile: the play log from the service's
+            assert args[1] == "{}/{}".format(
+                vesper_import.SERVICE_PROFILE if name == playlog.FILENAME else vesper_import.PROFILE, name)
             if not source.exists():
                 return 1, b"", "adb: error: failed to stat remote object '{}': No such file or directory".format(
                     args[1]).encode()
@@ -154,7 +183,7 @@ class FakeTV(object):
         """`adb shell content write`, the file on stdin."""
         assert argv[:8] == ["fake-adb", "-s", "fake:5555", "shell", "content", "write", "--uri",
                             argv[7]] and len(argv) == 8, argv
-        name = re.match(r"^content://com\.vesper\.tv\.dev/import/(\w+\.json)$", argv[7]).group(1)
+        name = re.match(r"^content://com\.vesper\.tv\.dev/import/(\w+\.jsonl?)$", argv[7]).group(1)
         self.written.append((name, payload))
         self.clock += 1
         self.notes[name] = ("unchanged" if self.kept.get(name) == payload else "taken", self.clock)
@@ -212,7 +241,8 @@ def test_a_file_kodyfin_never_wrote_is_not_sent(root, tmp_path):
     tv = FakeTV(kodyfin_profile(tmp_path / "tv", without=[dismissed.FILENAME]))
     code, said = run(["--yes"], tv)
     assert code == 0
-    assert [name for name, _ in tv.written] == [mylist.FILENAME, elsewhere.FILENAME, ratings.FILENAME, apps.FILENAME]
+    assert [name for name, _ in tv.written] == [mylist.FILENAME, elsewhere.FILENAME, ratings.FILENAME, apps.FILENAME,
+                                                playlog.FILENAME]
     assert "dismissed.json: no está en la tele" in said
 
 

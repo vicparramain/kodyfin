@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -693,7 +694,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     // it, once a start, Google TV turned on again by an update (docs/launcher.md)
     LaunchedEffect(covered) {
         if (covered) return@LaunchedEffect
-        val told = withContext(Dispatchers.IO) { homeBack(context) ?: arrivals(context) ?: todays(context, data) }
+        val told = withContext(Dispatchers.IO) {
+            homeBack(context) ?: arrivals(context) ?: todays(context, data) ?: com.vesper.tv.resumen.ResumenKeeper.notice(context)
+        }
             ?: return@LaunchedEffect
         delay(ARRIVAL_AFTER_MS)
         arrival = told
@@ -1345,7 +1348,9 @@ private fun RankFigure(rank: Int) {
     val edge = ink.copy(alpha = if (look.light) .45f else .55f)
     Spacer(Modifier.fillMaxSize().drawBehind {
         val top = size.height + RANK_BELOW.dp.toPx() - layout.size.height
-        drawText(layout, brush = fill, topLeft = Offset(0f, top))
+        // The layout's paint keeps the last draw's style: without Fill named, every frame after the first drew the
+        // body as a stroke too, and a figure lost its glass once its card had taken the focus (the TV, 8 December 2026)
+        drawText(layout, brush = fill, topLeft = Offset(0f, top), drawStyle = Fill)
         drawText(layout, color = edge, topLeft = Offset(0f, top), drawStyle = Stroke(2.dp.toPx()))
     })
 }

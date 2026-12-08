@@ -114,4 +114,9 @@ class Suite : ShotTest() {
     @Test
     fun directoReproductor() = play(Screens.named("directo-reproductor"), "shot:tira down@0,60,120,220 shot:lista " +
         "down*3 shot:lista-abajo right shot:corazon left up*9 shot:filtro ok shot:favoritos ok shot:grupo back shot:cerrada")
+
+    /** Tu resumen de noviembre card by card, Down along Tu top 5's titles and Tus favoritos', to the close. */
+    @Test
+    fun resumen() = play(Screens.named("resumen"), "shot:tiempo right shot:top down*2 shot:top-tercero right " +
+        "shot:favoritos down shot:favoritos-pelicula right shot:generos right shot:dias right shot:anime right shot:cierre")
 }

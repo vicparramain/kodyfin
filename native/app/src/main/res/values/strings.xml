@@ -629,4 +629,75 @@
     <string name="apps_sort">Arrange in Settings</string>
     <string name="apps_move_hint">◀ ▶ along the row</string>
     <string name="apps_remove_hint">stays installed</string>
+    <!-- Tu resumen (ui/TuResumen.kt, resumen/) -->
+    <string name="resumen_group">Your recap</string>
+    <string name="resumen_month_title">Your %1$s recap</string>
+    <string name="resumen_year_title">Your %1$d recap</string>
+    <string name="resumen_notice_month">Your %1$s recap is ready · Settings › Home</string>
+    <string name="resumen_notice_year">Your %1$d recap is ready · Settings › Home</string>
+    <string name="resumen_eyebrow">%1$s · %2$d of %3$d</string>
+    <string name="resumen_time">Your time</string>
+    <string name="resumen_hours">%1$d h</string>
+    <string name="resumen_hours_minutes">%1$d h %2$d min</string>
+    <string name="resumen_days_of">on %1$d of the %2$d days</string>
+    <plurals name="resumen_films_label">
+        <item quantity="one">film</item>
+        <item quantity="other">films</item>
+    </plurals>
+    <plurals name="resumen_episodes_label">
+        <item quantity="one">episode</item>
+        <item quantity="other">episodes</item>
+    </plurals>
+    <plurals name="resumen_streak_label">
+        <item quantity="one">day in a row</item>
+        <item quantity="other">days in a row</item>
+    </plurals>
+    <plurals name="resumen_films_count">
+        <item quantity="one">%d film</item>
+        <item quantity="other">%d films</item>
+    </plurals>
+    <plurals name="resumen_episodes_count">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <string name="resumen_row_value">%1$d h · %2$s · %3$s</string>
+    <string name="resumen_series_month">Your series of the month</string>
+    <string name="resumen_series_year">Your series of the year</string>
+    <string name="resumen_film_month">Your film of the month</string>
+    <string name="resumen_film_year">Your film of the year</string>
+    <string name="resumen_open">OK opens its page</string>
+    <string name="resumen_next">Right, %1$s</string>
+    <string name="resumen_leave">Back to leave</string>
+    <string name="resumen_top">Your top 5</string>
+    <string name="resumen_top_sub">What took the most hours</string>
+    <string name="resumen_favourites">Your favourites</string>
+    <string name="resumen_film_again">You watched it %1$d times</string>
+    <string name="resumen_film_loved">You loved it</string>
+    <string name="resumen_film_liked">You liked it</string>
+    <string name="resumen_genres">Your genres</string>
+    <string name="resumen_share">%1$d %%</string>
+    <string name="resumen_days">Your days</string>
+    <string name="resumen_day_is">is your TV day</string>
+    <string name="resumen_share_hours">%1$d %% of your hours</string>
+    <plurals name="resumen_streak_line">
+        <item quantity="one">%1$d day in a row, your longest streak</item>
+        <item quantity="other">%1$d days in a row, your longest streak</item>
+    </plurals>
+    <string-array name="resumen_weekday_letters">
+        <item>M</item>
+        <item>T</item>
+        <item>W</item>
+        <item>T</item>
+        <item>F</item>
+        <item>S</item>
+        <item>S</item>
+    </string-array>
+    <string name="resumen_anime">Anime</string>
+    <string name="resumen_anime_share">of your hours were anime</string>
+    <string name="resumen_anime_rest">%1$d %% everything else</string>
+    <string name="resumen_closing">And that\'s it</string>
+    <string name="resumen_closing_line">That was your %1$s</string>
+    <string name="resumen_see_you">See you in %1$s</string>
+    <string name="resumen_minutes">%1$d min</string>
+    <string name="resumen_next_closing">Right, to close</string>
 </resources>
