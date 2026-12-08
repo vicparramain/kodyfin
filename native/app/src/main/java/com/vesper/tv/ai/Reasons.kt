@@ -104,6 +104,26 @@ object Reasons {
         "aventuras misterio misterios suspense thriller thrillers crimen criminal policiaco policiaca romance romantica " +
         "romantico fantasia fantastica fantastico ciencia ficcion documental documentales animacion animada animado anime " +
         "familiar familia historia historica historico belica belico guerra musical musica western oeste").split(' ').toSet()
+    /** Words that are never a hook: what any reason may say (Kodyfin's reasons.STOPWORDS, plain). */
+    private val STOPWORDS = ("a al algo algun alguna alguno ante antes aqui asi aun bajo bien buen buena bueno buenas buenos cada " +
+        "casi como con contra cual cuando de del desde donde dos durante e el ella ellos en entre era es esa ese eso esta " +
+        "este esto estos estas fue gran grande grandes ha hace hacia han hasta hay la las le les lo los mas me mi mismo misma " +
+        "mucha mucho muchas muchos muy nada ni no nos o os otra otro otras otros para pero poco por porque pues que quien se " +
+        "sea ser si sin sobre solo su sus tal tambien tan tanto te tiene tienen todo toda todos todas tras tu tus un una uno " +
+        "unos unas va vais van vez y ya vuestro vuestra vuestros vuestras vosotros vosotras juntos juntas pareja tuyo tuya " +
+        "tuyos tuyas ti ver veis visteis vereis mirar disfrutar disfrutad pasar pasareis dejar dejara deja hara haran haceros " +
+        "tener ves viste vistes veras disfruta pasaras hacerte engancharte tienes encanta encantan encantar encantara " +
+        "encantaran gusta gustan gustar gustara gustaran enganchar enganchara engancharos sorprender sorprendera sorprenderan " +
+        "atrapar atrapara mantener mantendra mantendran ofrecer ofrecera peli pelis pelicula peliculas serie series miniserie " +
+        "film filme cine historia historias plan planazo opcion propuesta dosis toque toques mezcla ritmo tono estilo genero " +
+        "generos perfecta perfecto ideal ideales genial geniales buenisima buenisimo increible increibles brutal tremenda " +
+        "tremendo potente intensa intenso intensas intensos directa directo pura puro puras puros oscura oscuro ligera ligero " +
+        "entretenida entretenido divertida divertido divertidas emocionante emocionantes trepidante inquietante perturbadora " +
+        "perturbador original diferente distinta distinto curiosa curioso nueva nuevo nuevas nuevos clasica clasico moderna " +
+        "moderno reciente recientes noche noches tarde tardes hoy manana finde semana fin rato momento sofa manta palomitas " +
+        "casa tension suspense sustos susto miedo terror risas risa humor drama accion aventura aventuras misterio romance " +
+        "amor fantasia magia ciencia ficcion crimen thriller documental animacion anime familia guerra emocion emociones " +
+        "adrenalina giros giro sorpresas sorpresa final principio vida mundo").split(' ').toSet()
     /** What a reason may write in capitals beyond the titles watched: holidays, the rating's site, the buttons' words. */
     internal val CAPITALS = ("tmdb me encanta gusta navidad halloween nochevieja nochebuena reyes carnaval san valentin " +
         "semana santa serie series pelicula peliculas peli pelis miniserie").split(' ').toSet() + GENRE_WORDS
@@ -165,10 +185,14 @@ object Reasons {
      * or "" when it says what the data does not ([why]). On the way it turns to the singular, a watched
      * title loses the year the model added and goes in «», and a "te encantó" or "te gustó" the ratings do
      * not back says "viste". [kinds]: its hooks, a watched title or the rating; a reason with none goes.
+     * With Buscar's [request] (Kodyfin's Check with a request): a title or a name the request says may be
+     * named too, and a reason with no hook stays when it says more than genres or the request's own words.
      */
-    class Check(raw: String?, private val entry: AiEntry, history: List<AiEntry>) {
+    class Check(raw: String?, private val entry: AiEntry, history: List<AiEntry>, private val request: String? = null) {
         private val history = history.filter { it.name.isNotBlank() }
         private val text = clean(raw)
+        private val asked: String = Plain.of(request)
+        private val askedWords: Set<String> = asked.split(' ').filter { it.isNotEmpty() }.toSet()
         val kinds = HashSet<String>()
         var why = ""
             private set
@@ -193,6 +217,7 @@ object Reasons {
             for (mention in mentions) {
                 val seen = mention.seen
                 if (seen == null) {
+                    if (request != null && Plain.of(mention.words).let { it.isNotEmpty() && Plain.hasWords(asked, it) }) continue
                     why = "a title not watched: ${mention.words}"
                     return ""
                 }
@@ -210,8 +235,16 @@ object Reasons {
             val after = Plain.of(QUOTED.replace(said, " "))
             if (!counts(said) || !places(after) || !praise(after) || !sequels(after, named) || !alike(named)) return ""
             if (kinds.isEmpty()) {
-                why = "no hook"
-                return ""
+                if (request == null) {
+                    why = "no hook"
+                    return ""
+                }
+                // A title sent without its card: the reason must say more than its genres or the request
+                val words = Plain.of(QUOTED.replace(said, " ")).split(' ')
+                if (words.none { it.length >= 4 && it.any(Char::isLetter) && it !in STOPWORDS && it !in GENRE_WORDS && it !in askedWords }) {
+                    why = "says no more than genres or the request"
+                    return ""
+                }
             }
             return said
         }
@@ -261,6 +294,10 @@ object Reasons {
         private fun namesKnown(said: String, mentions: List<Mention>): Boolean {
             val known = HashSet(CAPITALS)
             history.forEach { known += Plain.of(it.name).split(' ') }
+            if (request != null) {
+                known += askedWords
+                entry.premise?.let { known += Plain.of(it).split(' ') }
+            }
             for (match in WORD.findAll(said)) {
                 val word = match.value
                 val start = match.range.first
@@ -398,8 +435,9 @@ object Reasons {
     private val WORD = Regex("""[\p{L}][\p{L}\p{N}_'’-]*""")
     private const val OPENERS = ".!?¿¡:;—–(\""
 
-    /** The reason as it may show, or "" ([Check]). */
-    fun check(reason: String?, entry: AiEntry, history: List<AiEntry>): String = Check(reason, entry, history).ok()
+    /** The reason as it may show, or "" ([Check]); with Buscar's [request], as Buscar checks it. */
+    fun check(reason: String?, entry: AiEntry, history: List<AiEntry>, request: String? = null): String =
+        Check(reason, entry, history, request).ok()
 
     // ----- the forms, and safe reasons -----
 
