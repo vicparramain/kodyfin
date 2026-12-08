@@ -79,6 +79,7 @@ import com.vesper.tv.ui.LiveProgress
 import com.vesper.tv.ui.Notice
 import com.vesper.tv.ui.clockOf
 import com.vesper.tv.ui.fullTitle
+import com.vesper.tv.ui.inAppLine
 import com.vesper.tv.ui.openApp
 import com.vesper.tv.ui.rememberLiveNow
 import com.vesper.tv.ui.sourceOf
@@ -404,7 +405,7 @@ private fun ChannelRow(channel: Channel, guide: Guide, now: Long, apps: LiveApps
         playing -> stringResource(R.string.live_watching, on?.let { fullTitle(it) } ?: sourceOf(channel, apps))
         on != null -> listOfNotNull(fullTitle(on), stringResource(R.string.left, spokenMinutes(Schedule.minutesLeft(on, now))),
             if (focused) stringResource(R.string.live_ok_changes) else null).joinToString(" · ")
-        channel.origin == Origin.APP -> stringResource(R.string.live_in_app, sourceOf(channel, apps))
+        channel.origin == Origin.APP -> inAppLine(channel, apps)
         else -> listOfNotNull(sourceOf(channel, apps), if (focused) stringResource(R.string.live_ok_changes) else null)
             .joinToString(" · ")
     }

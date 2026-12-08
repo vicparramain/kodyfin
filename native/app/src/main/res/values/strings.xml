@@ -629,6 +629,7 @@
     <string name="live_list_help">Up and Down go through the list without changing anything. OK puts the channel on; Back closes it.</string>
     <string name="live_cannot_play">This channel can\'t be watched right now</string>
     <string name="live_in_app">Opens in %1$s</string>
+    <string name="live_install_app">Install %1$s to watch it</string>
     <string name="live_app_missing">%1$s didn\'t open</string>
     <string name="live_preparing">Getting the channels ready…</string>
     <string name="live_none">No channels yet. Try again in a moment.</string>
