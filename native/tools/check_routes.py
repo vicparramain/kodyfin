@@ -26,7 +26,7 @@ ROUTES = [
      "app: Seguir viendo, what a series' Reproducir plays, the series with something new"),
     ("get", "/Shows/{seriesId}/Episodes", ["userId", "limit", "enableUserData", "seasonId", "fields", "enableImageTypes",
                                           "imageTypeLimit", "startItemId"],
-     "app: a series' first episode, a season's episodes, the episode after the one playing"),
+     "app: a series' first episode, a season's episodes, the episode after the one playing; Ponme al día's whole series"),
     ("get", "/MediaSegments/{itemId}", ["includeSegmentTypes"], "app: the player's skips and the next episode's card"),
     ("get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableImages", "enableUserData"],
      "app: a series' page, its season tabs; the player's Episodios"),
@@ -48,7 +48,7 @@ ROUTES = [
     ("get", "/UserViews", ["userId"], "app: the libraries of Anime and Documentales; tvspike: items"),
     ("get", "/Videos/{itemId}/stream", ["container", "static", "mediaSourceId"], "app: the file as it is"),
     ("get", "/Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/Stream.{routeFormat}", [],
-     "app: an external ASS file"),
+     "app: an external ASS file; the recaps' dialogue (Ponme al día, ¿Qué me he perdido?)"),
     ("get", "/Items/{itemId}/Images/{imageType}", ["tag", "fillWidth", "fillHeight", "quality", "blur", "maxWidth",
                                                    "maxHeight"], "app: cards, backdrops, logos, the server's blur"),
 ]

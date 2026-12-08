@@ -81,6 +81,8 @@ class Look(val mode: Mode, val accentName: Accent) {
         /** A focused control's ink on its light fill (.ppill.f, .rowx.f) and its small line (.rowx.f small). */
         val ink = Color(0xFF0A0B0E)
         val inkNote = Color(0xFF4A4F59)
+        /** Ponme al día's paragraphs (PonmeAlDia: #E6E8EC). */
+        val recap = Color(0xFFE6E8EC)
     }
 
     /**
@@ -116,6 +118,8 @@ class Look(val mode: Mode, val accentName: Accent) {
         val sideLine = Color(0x1AFFFFFF)
         /** The age rating's rim over the video (ReproductorInfo's .badge). */
         val badgeRing = Color(0xFF5A5F69)
+        /** Ponme al día's dim over the paused frame or the title's backdrop, from the left: .94, .90, .72. */
+        val recapDim = listOf(Color(0xF0050608), Color(0xE6050608), Color(0xB8050608))
     }
 }
 

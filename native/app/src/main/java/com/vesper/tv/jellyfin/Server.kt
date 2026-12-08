@@ -12,8 +12,18 @@ import com.vesper.tv.tmdb.TmdbRef
 import kotlinx.coroutines.withTimeoutOrNull
 import com.vesper.tv.daily.Top10
 import com.vesper.tv.dev.Config
+import com.vesper.tv.ai.RecapEpisode
+import com.vesper.tv.ai.RecapItem
+import com.vesper.tv.ai.SubtitleText
+import com.vesper.tv.ai.TextTrack
 import com.vesper.tv.player.Chapter
 import com.vesper.tv.player.Segments
+import com.vesper.tv.player.TrackInfo
+import com.vesper.tv.player.TrackRules
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -58,6 +68,12 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     private val context: Context = appContext.applicationContext
     /** TMDb with the household's key, for the sagas; null without one. */
     private val tmdb: Tmdb? = config.tmdbKey?.let { Tmdb(http, it) }
+    /**
+     * For a subtitle file the recaps read: its first request has the server extract every text track of
+     * the file, two minutes for a film (Kodyfin's FETCH_TIMEOUT).
+     */
+    private val patient: OkHttpClient = http.newBuilder().readTimeout(300, TimeUnit.SECONDS)
+        .callTimeout(310, TimeUnit.SECONDS).build()
 
     private val jellyfin = createJellyfin {
         // Inside the builder a bare `context` is its own property: name the app's apart, or it stays null
@@ -606,7 +622,53 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             directors = item.people.orEmpty().filter { it.type == PersonKind.DIRECTOR }.mapNotNull { it.name }.distinct(),
             cast = item.people.orEmpty().filter { it.type == PersonKind.ACTOR || it.type == PersonKind.GUEST_STAR }
                 .map { person(it, director = false) }.distinctBy { it.id }.take(15),
-            seasonId = item.seasonId.takeIf { item.type == BaseItemKind.EPISODE })
+            seasonId = item.seasonId.takeIf { item.type == BaseItemKind.EPISODE },
+            sourceId = textTracks(item).first, texts = textTracks(item).second,
+            runtimeSeconds = (item.runTimeTicks ?: 0L) / 10_000_000.0)
+    }
+
+    /** The media source that plays (the first) and its text subtitle tracks, as the recaps read them. */
+    fun textTracks(item: BaseItemDto): Pair<String?, List<TextTrack>> {
+        val source = item.mediaSources?.firstOrNull()
+        val streams = source?.mediaStreams ?: item.mediaStreams.orEmpty()
+        val tracks = streams.filter { it.type == MediaStreamType.SUBTITLE && SubtitleText.isText(it.codec, it.isTextSubtitleStream) }
+            .map { stream ->
+                val info = TrackInfo(stream.language, stream.title, forcedFlag = stream.isForced == true)
+                TextTrack(index = stream.index, language = TrackRules.language(info), codec = stream.codec.orEmpty().lowercase(),
+                    title = stream.title.orEmpty(), forced = TrackRules.forced(info),
+                    impaired = SubtitleText.impaired(stream.isHearingImpaired, stream.title), default = stream.isDefault == true)
+            }
+        return (source?.id ?: item.id.toString()) to tracks
+    }
+
+    /** A film or an episode as the recaps read it: where it was left, its length, its text tracks. */
+    suspend fun recapItem(id: UUID): RecapItem {
+        val item = item(id)
+        val (source, tracks) = textTracks(item)
+        return RecapItem(item.id, source, tracks, (item.userData?.playbackPositionTicks ?: 0L) / 10_000_000.0,
+            (item.runTimeTicks ?: 0L) / 10_000_000.0, item.userData?.played == true,
+            item.userData?.lastPlayedDate?.toString().orEmpty())
+    }
+
+    /** A series' episodes with what was seen of them and their summaries, for Ponme al día. */
+    suspend fun recapEpisodes(seriesId: UUID): List<RecapEpisode> =
+        api.showApi.getEpisodes(seriesId = seriesId, userId = userId(), fields = listOf(ItemFields.OVERVIEW),
+            enableUserData = true).content.items.map { item ->
+            RecapEpisode(id = item.id.toString(), season = item.parentIndexNumber, number = item.indexNumber,
+                name = item.name.orEmpty(), overview = item.overview.orEmpty(), played = item.userData?.played == true,
+                position = (item.userData?.playbackPositionTicks ?: 0L) / 10_000_000.0,
+                runtime = (item.runTimeTicks ?: 0L) / 10_000_000.0,
+                lastPlayed = item.userData?.lastPlayedDate?.toString().orEmpty())
+        }
+
+    /**
+     * A subtitle track's file as the server gives it (a read: the documented subtitle route, the token in
+     * the header only); null when the server refuses it. Throws IOException when the server does not answer.
+     */
+    suspend fun subtitleFile(itemId: UUID, sourceId: String, index: Int, format: String): ByteArray? = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url("${config.server}/Videos/$itemId/$sourceId/Subtitles/$index/Stream.$format")
+            .header("Authorization", authorization).build()
+        patient.newCall(request).execute().use { response -> if (response.isSuccessful) response.body?.bytes() else null }
     }
 
     /** The episode after [item] in its series' order, as the series' page lists them; null after the last. */

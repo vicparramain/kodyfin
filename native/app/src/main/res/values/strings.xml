@@ -242,4 +242,45 @@
     <string name="mylist_empty">Your list is empty</string>
     <string name="mylist_empty_note">Titles marked as favourites in Jellyfin show here.</string>
     <string name="chip_new_season">New season</string>
+    <string name="catch_up">Catch me up</string>
+    <string name="catch_up_hint">Catch me up tells you up to minute %1$d, no spoilers</string>
+    <string name="player_missed">What did I miss?</string>
+    <string name="recap_until_minute">Up to minute %1$d</string>
+    <string name="recap_until_episode_minute">Up to %1$s, minute %2$d</string>
+    <string name="recap_until_end">Up to the end of %1$s</string>
+    <string name="recap_left_today">you left it today</string>
+    <string name="recap_left_yesterday">you left it yesterday</string>
+    <plurals name="recap_left_days">
+        <item quantity="one">you left it %d day ago</item>
+        <item quantity="other">you left it %d days ago</item>
+    </plurals>
+    <plurals name="recap_left_weeks">
+        <item quantity="one">you left it %d week ago</item>
+        <item quantity="other">you left it %d weeks ago</item>
+    </plurals>
+    <plurals name="recap_left_months">
+        <item quantity="one">you left it %d month ago</item>
+        <item quantity="other">you left it %d months ago</item>
+    </plurals>
+    <plurals name="missed_last_minutes">
+        <item quantity="one">The last minute</item>
+        <item quantity="other">The last %d minutes</item>
+    </plurals>
+    <string name="recap_working">Going over what you\'ve watched…</string>
+    <string name="missed_working">Going over the last minutes…</string>
+    <string name="recap_reading">Reading the subtitles for the first time: it can take a couple of minutes</string>
+    <string name="recap_nothing_seen">There\'s nothing to tell yet: you haven\'t watched any of it.</string>
+    <string name="recap_no_subtitles">Without subtitles there\'s nothing to go on.</string>
+    <plurals name="missed_quiet">
+        <item quantity="one">Hardly a word is said in the last minute.</item>
+        <item quantity="other">Hardly a word is said in the last %d minutes.</item>
+    </plurals>
+    <string name="recap_quota">Gemini\'s quota for today is used up. Try again tomorrow.</string>
+    <string name="recap_key">Google doesn\'t accept the Gemini key.</string>
+    <string name="recap_no_key">There\'s no Gemini key.</string>
+    <string name="recap_failed">It didn\'t work out. Try again in a moment.</string>
+    <string name="recap_note_series">Made with Gemini from the subtitles up to where you left it and the summaries of what you\'d already watched. Nothing of what comes after.</string>
+    <string name="recap_note_film">Made with Gemini from the subtitles up to where you left it. Nothing of what comes after.</string>
+    <string name="missed_note">Made with Gemini from the subtitles of the last minutes. Nothing of what comes after.</string>
+    <string name="recap_close">Close</string>
 </resources>

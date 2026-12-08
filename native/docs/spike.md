@@ -14,7 +14,7 @@ lives alongside Kodi and the companion during the transition.
 | Inicio | `ui/Inicio.kt` | Compose for TV on the Streamer: a full-bleed hero (the focused card's backdrop, crossfaded after the focus rests), the apps row with the TV's banners, four Jellyfin rows (Seguir viendo, Siguientes episodios, Películas añadidas, Series) with focus lift and scale. Focused cards stay at the row's start, the focused row near the top third. |
 | Glass | `ui/Glass.kt` | Six panels over a backdrop: plain tint, RenderEffect blur over a still backdrop, the same over a drifting backdrop, a CPU blur made once, Jellyfin's server-side blur. And a tinted panel over playing video (`player/PlayerScreen.kt`). |
 | Player | `player/Playback.kt` | Media3 1.11.1 on Jellyfin's files as they are: platform decoders and passthrough first, Jellyfin's FFmpeg decoder (1.9.0+1) for DTS, libass through ass-media 0.5.1 (MKV fonts included), display-mode switching three ways, Pluto TV's stitched HLS. Every run writes one report. |
-| Jellyfin | `jellyfin/Server.kt`, `Guard.kt` | The official SDK 1.9.4 (the first for the server's API 12.4.0). `Guard` refuses any request that is not a GET or HEAD, and the routes that report playback, mark titles or open a session socket. The spike cannot change the watch history. |
+| Jellyfin | `jellyfin/Server.kt`, `Guard.kt` | The official SDK 1.9.4 (the first for the server's API 12.4.0). `Guard` refuses any request that is not a GET or HEAD, and the routes that report playback, mark titles or open a session socket. The spike cannot change the watch history. The one POST that leaves is a question to Gemini's `generateContent` route (the recaps), which holds nothing of Jellyfin's. |
 | Benches | `bench/` | Frame timings from FrameMetrics (UI thread, render thread, GPU, deadline) and an autopilot that presses the D-pad at a set pace, tapped or held. |
 | The computer's way in | `dev/DevProvider.kt` | `content write` takes the config from adb's stdin, so the token is never in a command line or log. `content call` runs a bench or turns the HOME alias on or off. It answers the shell and root users only. |
 | HOME | `AndroidManifest.xml` | A HOME activity-alias that stays disabled until `tvspike.py home apply` asks the app to enable it. |
@@ -553,8 +553,48 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   Back goes back to the panel on the same row and the video plays again by itself (only when the page
   paused it). A title or a place of the rail picked on that page leaves the player for it, the person's
   page kept under the title's, so Back walks back through both.
-- **Still to come:** ¿Qué me he perdido?, the delays, the soundbar's switches, the timer, the quick
-  panel, Versión, and the film's end panel (its ratings write to Jellyfin: they wait for the user's OK).
+- **¿Qué me he perdido?** (Kodyfin's, in the board PonmeAlDia's look), a pill after Reparto when the
+  config holds a Gemini key and the title has a text track. It pauses the video and lays a dark screen
+  over it: the spark and the question, the logo, "Los últimos 10 minutos", then what was said, in up to
+  13 lines, and Seguir viendo, which plays again and hides the controls; Back goes back to them. It
+  sends Gemini the subtitles of the last 10 minutes, with 10 minutes before them as context, and
+  nothing after the point; a stretch with under 80 characters of dialogue is said quiet without asking.
+  The subtitles are read ahead 45 s into a title, as Kodyfin did.
+- **Still to come:** the delays, the soundbar's switches, the timer, the quick panel, Versión, and the
+  film's end panel (its ratings write to Jellyfin: they wait for the user's OK).
+
+## Ponme al día (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+Kodyfin's two Gemini recaps, ported (`ai/`, the board PonmeAlDia, tested in `RecapTest`):
+
+- **Ponme al día** is a button on a title's page: after Desde el principio on a film begun, beside
+  Seguir con on a series with a watched episode or one begun. A film's line under the buttons adds
+  "Ponme al día te cuenta hasta el minuto 94, sin destripes". OK fades the page under a dark screen
+  over its backdrop: the spark and PONME AL DÍA, the logo, "Hasta T1 · E4, minuto 12 · lo dejaste
+  ayer", the recap (up to 13 lines, never past the screen), Seguir viendo (plays from where it was
+  left) and Cerrar; Back closes it, back on its button. Nothing plays while it shows, so no display
+  mode switches. The note at the bottom says what it was made from.
+- **What goes to Google.** Only text from before the point, as in Kodyfin: the point's subtitles up to
+  it, with a time mark every 5 minutes, and the summaries of the episodes before it, never the overview
+  of the film or of an episode not finished. An episode left without subtitles ends the recap at the
+  end of the one before. The prompts are Kodyfin's, which forbid adding, guessing and deducing.
+- **What comes back is checked** (Kodyfin's rules): no paragraph that talks about the recap itself, no
+  capitalised name the text sent never had (near spellings pass), the viewer in the singular (tú),
+  480 characters a paragraph, and the recap cut to whole sentences to fit the screen.
+- **Gemini.** `gemini-3.5-flash-lite` over REST with the `x-goog-api-key` header, JSON out by schema,
+  temperature 0.4, `store` false. A busy server is tried again after 1, 3 and 8 s within the recap's
+  budget (25 s; 12 s for ¿Qué me he perdido?), a minute's quota once after its wait; the day's quota, a
+  wrong key, a region or a missing model end at once, each with its own words on screen. One question
+  at a time, 4 s apart. The key is `.env`'s `GEMINI_API_KEY`, which `tvspike.py config` writes with the
+  token; it is never logged. Kodyfin's `tools/check_gemini.py` checked the model and the request's shape
+  (no quota spent).
+- **Subtitles from Jellyfin** (`GET /Videos/{id}/{source}/Subtitles/{index}/Stream.srt`, or `.ass`).
+  The server's first request for a file's embedded track reads the whole file (16 s for an episode,
+  two minutes for a film), so it is asked once, in the background, with a 5-minute timeout, while the
+  screen says "Leyendo los subtítulos por primera vez". The track: Spanish, then English, never a forced
+  one, and one with too few lines (under 1.5 a minute) counts as signs only. The files are kept (60, for
+  60 days), and each recap per title and point (60), so asking again costs nothing.
+
 
 ## Limits worth knowing
 

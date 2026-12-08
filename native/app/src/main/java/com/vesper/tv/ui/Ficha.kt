@@ -1,7 +1,10 @@
 package com.vesper.tv.ui
 
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -85,6 +88,9 @@ import coil3.size.Scale
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
+import com.vesper.tv.player.CatchUpScreen
+import com.vesper.tv.player.PANEL_MS
+import com.vesper.tv.player.SOFT
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Ficha
 import com.vesper.tv.jellyfin.Kind
@@ -195,6 +201,29 @@ private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Uni
     val rowsShown by animateFloatAsState(if (focusedRow >= 0) 1f else 0f, tween(MOVE_MS, easing = FastOutSlowInEasing),
         label = "rows")
     val scrims = remember(look, scale, series) { Baked.pageScrims(look, scale, series) }
+    // Ponme al día over the page (PonmeAlDia), with a Gemini key: the page fades under it, its button keeps
+    // the focus to come back to
+    val context = LocalContext.current
+    val recapsOn = remember { VesperApp.of(context).recaps.key() != null }
+    var catchingUp by remember(start.id) { mutableStateOf(false) }
+    val catchUpButton = remember { FocusRequester() }
+    val catchUpFirst = remember { FocusRequester() }
+    val recapShown by animateFloatAsState(if (catchingUp) 1f else 0f, tween(PANEL_MS, easing = SOFT), label = "recap")
+    var catchUpBack by remember { mutableStateOf(false) }
+    LaunchedEffect(catchUpBack) {
+        if (!catchUpBack) return@LaunchedEffect
+        awaitFrame()
+        runCatching { catchUpButton.requestFocus() }
+        catchUpBack = false
+    }
+    fun closeCatchUp() {
+        catchingUp = false
+        catchUpBack = true
+    }
+    val resumable = title.progress != null && title.resumeSeconds > 0
+    val onCatchUp: (() -> Unit)? = if (!recapsOn) null else if (series) {
+        if (ficha?.seasons.orEmpty().any { it.watched > 0 } || ficha?.next?.progress != null) ({ catchingUp = true }) else null
+    } else if (resumable) ({ catchingUp = true }) else null
     val topShade = remember(look, scale) { Baked.pageTopShade(look, scale) }
     val pivot = remember(density) { PivotSpec(with(density) { GUTTER.dp.toPx() }) }
 
@@ -257,6 +286,11 @@ private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Uni
         .background(look.ground)
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown || railOpen) return@onPreviewKeyEvent false
+            // Ponme al día takes the keys while it shows: Back closes it, back on its button
+            if (catchingUp) {
+                if (event.key == Key.Back) closeCatchUp()
+                return@onPreviewKeyEvent event.key == Key.Back
+            }
             when (event.key) {
                 Key.Back -> {
                     onBack()
@@ -288,12 +322,12 @@ private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Uni
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
             LazyColumn(state = listState, userScrollEnabled = false,
-                modifier = Modifier.fillMaxSize()) {
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 1f - recapShown }) {
                 item(key = "head") {
                     Box(Modifier.onFocusChanged { if (it.hasFocus) focusedRow = -1 }) {
                         Faded(shown = focusedRow < 0) {
-                            if (series) SeriesHead(title, ficha, focus, onPlay, pivot)
-                            else FilmHead(title, ficha, focus.button, onPlay)
+                            if (series) SeriesHead(title, ficha, focus, onPlay, pivot, onCatchUp, catchUpButton)
+                            else FilmHead(title, ficha, focus.button, onPlay, onCatchUp, catchUpButton)
                         }
                     }
                 }
@@ -328,7 +362,16 @@ private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Uni
             alpha = rowsShown
             compositingStrategy = CompositingStrategy.ModulateAlpha
         })
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp).graphicsLayer { alpha = 1f - recapShown })
+        AnimatedVisibility(catchingUp, enter = fadeIn(tween(PANEL_MS, easing = SOFT)), exit = fadeOut(tween(220))) {
+            CatchUpScreen(title, film = !series, first = catchUpFirst,
+                onResume = {
+                    catchingUp = false
+                    if (series) ficha?.next?.let { onPlay(it.id, it.resumeSeconds) }
+                    else onPlay(title.id, title.resumeSeconds)
+                },
+                onClose = { closeCatchUp() })
+        }
         Rail(LocalPlace.current, railOpen,
             onPick = { place ->
                 railOpen = false
@@ -345,7 +388,8 @@ private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Uni
 
 /** A film's head (docs/redesign: Pelicula): kind, logo, facts, plot, credits, progress, buttons, when it was begun. */
 @Composable
-private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, onPlay: (UUID, Int) -> Unit) {
+private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, onPlay: (UUID, Int) -> Unit,
+                     onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester) {
     val styles = LocalStyles.current
     val resumable = title.progress != null && title.resumeSeconds > 0
     Box(Modifier.fillMaxWidth().height(FILM_HEAD.dp)) {
@@ -364,8 +408,14 @@ private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, o
                 onClick = { onPlay(title.id, if (resumable) title.resumeSeconds else 0) },
                 modifier = Modifier.focusRequester(firstButton))
             if (resumable) PillButton(stringResource(R.string.restart), Icons.restart, onClick = { onPlay(title.id, 0) }, round = true)
+            if (onCatchUp != null) {
+                PillButton(stringResource(R.string.catch_up), Icons.spark, onClick = onCatchUp,
+                    modifier = Modifier.focusRequester(catchUpButton), iconColor = LocalLook.current.accent)
+            }
         }
-        if (resumable) ficha?.lastPlayed?.let { StartedLine(it, Modifier.offset(GUTTER.dp, 636.dp)) }
+        // "Lo empezaste el sábado · Ponme al día te cuenta hasta el minuto 94, sin destripes" (Pelicula)
+        val hint = if (onCatchUp != null) stringResource(R.string.catch_up_hint, title.resumeSeconds / 60) else null
+        if (resumable) ficha?.lastPlayed?.let { StartedLine(it, hint, Modifier.offset(GUTTER.dp, 636.dp)) }
     }
 }
 
@@ -376,7 +426,7 @@ private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, o
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (UUID, Int) -> Unit,
-                       pivot: BringIntoViewSpec) {
+                       pivot: BringIntoViewSpec, onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester) {
     val styles = LocalStyles.current
     val context = LocalContext.current
     val seasons = ficha?.seasons.orEmpty()
@@ -418,10 +468,17 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
                 stringResource(R.string.season_episode, episode.season, episode.episode) else null
             which?.let { stringResource(if (begun) R.string.continue_with else R.string.start_with, it) }
         } ?: stringResource(R.string.play)
-        PillButton(label, Icons.play, onClick = {
-            if (next != null) onPlay(next.id, next.resumeSeconds)
-        }, modifier = Modifier.offset(GUTTER.dp, 370.dp).focusRequester(focus.button)
-            .onFocusChanged { if (it.hasFocus) focus.headPart = 0 })
+        Row(Modifier.offset(GUTTER.dp, 370.dp), horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            PillButton(label, Icons.play, onClick = {
+                if (next != null) onPlay(next.id, next.resumeSeconds)
+            }, modifier = Modifier.focusRequester(focus.button).onFocusChanged { if (it.hasFocus) focus.headPart = 0 })
+            if (onCatchUp != null) {
+                PillButton(stringResource(R.string.catch_up), Icons.spark, onClick = onCatchUp,
+                    modifier = Modifier.focusRequester(catchUpButton).onFocusChanged { if (it.hasFocus) focus.headPart = 0 },
+                    iconColor = LocalLook.current.accent)
+            }
+        }
         if (seasons.isNotEmpty()) {
             Row(Modifier.offset(GUTTER.dp, 466.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -698,7 +755,7 @@ private fun Credits(ficha: Ficha, modifier: Modifier) {
 
 /** "Lo empezaste el sábado": today, yesterday, a weekday within the week, else the date. */
 @Composable
-private fun StartedLine(date: LocalDate, modifier: Modifier) {
+private fun StartedLine(date: LocalDate, hint: String?, modifier: Modifier) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0]
     val today = LocalDate.now()
@@ -710,7 +767,7 @@ private fun StartedLine(date: LocalDate, modifier: Modifier) {
         else -> stringResource(R.string.started_on,
             date.format(DateTimeFormatter.ofPattern(stringResource(R.string.day_month_pattern), locale)))
     }
-    BasicText(text, style = LocalStyles.current.caption, maxLines = 1, modifier = modifier)
+    BasicText(if (hint == null) text else "$text · $hint", style = LocalStyles.current.caption, maxLines = 1, modifier = modifier)
 }
 
 /**

@@ -45,6 +45,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.vesper.tv.VesperApp
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -265,6 +269,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     val episodesPill = remember { FocusRequester() }
     val infoPill = remember { FocusRequester() }
     val castPill = remember { FocusRequester() }
+    val missedPill = remember { FocusRequester() }
     val skipInOsd = remember { FocusRequester() }
     val skipAloneButton = remember { FocusRequester() }
     val cardFirst = remember { FocusRequester() }
@@ -319,8 +324,17 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             PanelKind.EPISODES -> episodesPill
             PanelKind.INFO -> infoPill
             PanelKind.CAST -> castPill
+            PanelKind.MISSED -> missedPill
             else -> audioPill
         })
+    }
+
+    // ¿Qué me he perdido?'s Seguir viendo: straight back to the video, which plays again (the screen paused it)
+    fun resumeFromMissed() {
+        controls.panel = null
+        if (controls.pausedByPanel && playback.paused) controls.play()
+        controls.pausedByPanel = false
+        hide()
     }
 
     // An episode picked in Episodios plays in this player; the one playing just goes on
@@ -344,6 +358,18 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     }
     // A new episode in the same player starts clean
     LaunchedEffect(playback.nowPlaying) { controls.newEpisode() }
+    // ¿Qué me he perdido? reads the dialogue: with a Gemini key and a text track, read ahead 45 s into it
+    // (Kodyfin's PREFETCH), so the question is asked at once; the server's first reading of a file is slow
+    val app = VesperApp.of(LocalContext.current)
+    val canAskMissed = remember(playback.nowPlaying) {
+        playback.nowPlaying?.let { now -> app.recaps.key() != null && now.texts.any { !it.forced } } == true
+    }
+    LaunchedEffect(playback.nowPlaying, canAskMissed) {
+        val now = playback.nowPlaying ?: return@LaunchedEffect
+        if (!canAskMissed) return@LaunchedEffect
+        snapshotFlow { controls.position }.first { it >= PREFETCH_MS }
+        app.recaps.prefetch(now.title.id, now.sourceId, now.texts, now.runtimeSeconds / 60.0)
+    }
     // Someone's page over the video paused it (What pauses plays again): it plays again as the page closes
     val pausedForPerson = remember { booleanArrayOf(false) }
     fun openPerson(person: com.vesper.tv.jellyfin.Person) {
@@ -500,7 +526,8 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         // Where the focus rests while nothing shows; the controls' edges cancel the moves that would reach it
         Box(Modifier.size(1.dp).focusRequester(rest).onFocusChanged { onRest = it.isFocused }.focusable())
         AnimatedVisibility(controls.shown && playback.started, enter = fadeIn(tween(OSD_MS)), exit = fadeOut(tween(OSD_MS))) {
-            Osd(controls, playback, bar, OsdPills(audioPill, episodesPill, infoPill, castPill.takeIf { onPerson != null }),
+            Osd(controls, playback, bar, OsdPills(audioPill, episodesPill, infoPill, castPill.takeIf { onPerson != null },
+                missedPill.takeIf { canAskMissed }),
                 skipInOsd, lastSkip, rise,
                 onBar = { onBar = it }, onPanel = { openPanel(it) },
                 onSkip = { segment ->
@@ -543,12 +570,21 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             exit = fadeOut(tween(FADE_MS))) {
             CastPanel(playback, covered, onPerson = { openPerson(it) })
         }
+        AnimatedVisibility(controls.panel == PanelKind.MISSED, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
+            exit = fadeOut(tween(FADE_MS))) {
+            // Where the video was paused as it opened: what it tells ends there
+            val at = remember { controls.position }
+            MissedScreen(playback, at, onResume = { resumeFromMissed() })
+        }
     }
 }
 
+/** How far into a title the dialogue is read ahead for ¿Qué me he perdido? (Kodyfin's recaps.PREFETCH). */
+private const val PREFETCH_MS = 45_000L
+
 /** The pills a closing panel gives the focus back to. */
 internal class OsdPills(val audio: FocusRequester, val episodes: FocusRequester, val info: FocusRequester,
-                        val cast: FocusRequester?)
+                        val cast: FocusRequester?, val missed: FocusRequester?)
 
 /**
  * The controls (docs/redesign: Reproductor): how it plays and when it ends, what plays, an opening's skip,
@@ -614,11 +650,16 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
                     Modifier.focusRequester(pills.episodes))
             }
             val castShown = pills.cast != null && now?.cast?.isNotEmpty() == true
+            val missed = pills.missed
             OsdPill(stringResource(R.string.player_buttons_info), Icons.info, onClick = { onPanel(PanelKind.INFO) },
-                Modifier.focusRequester(pills.info).then(if (hasNext || castShown) Modifier else last))
+                Modifier.focusRequester(pills.info).then(if (hasNext || castShown || missed != null) Modifier else last))
             if (castShown && pills.cast != null) {
                 OsdPill(stringResource(R.string.row_cast), Icons.users, onClick = { onPanel(PanelKind.CAST) },
-                    Modifier.focusRequester(pills.cast).then(if (hasNext) Modifier else last))
+                    Modifier.focusRequester(pills.cast).then(if (hasNext || missed != null) Modifier else last))
+            }
+            if (missed != null) {
+                OsdPill(stringResource(R.string.player_missed), Icons.spark, onClick = { onPanel(PanelKind.MISSED) },
+                    Modifier.focusRequester(missed).then(if (hasNext) Modifier else last), iconColor = LocalLook.current.accentOnArt)
             }
             if (hasNext) {
                 OsdPill(stringResource(R.string.player_next_episode), Icons.skip, onClick = { playback.playNext(auto = false) }, last)
@@ -860,7 +901,7 @@ private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playb
  * dark label, 6 % larger, with its shadow. [small] is the card's (56 tall, 22 px).
  */
 @Composable
-private fun PlayerButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier,
+internal fun PlayerButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier,
                          small: Boolean = false, iconAfter: Boolean = false) {
     val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
@@ -905,7 +946,8 @@ private fun PlayerButton(label: String, icon: ImageVector?, onClick: () -> Unit,
 
 /** The player's pill (docs/redesign: .ppill on .tint-s): a dark tint at rest; focused, light, 5 % larger. */
 @Composable
-internal fun OsdPill(label: String?, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, iconAfter: Boolean = false) {
+internal fun OsdPill(label: String?, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, iconAfter: Boolean = false,
+                     iconColor: Color? = null) {
     val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
@@ -940,9 +982,10 @@ internal fun OsdPill(label: String?, icon: ImageVector, onClick: () -> Unit, mod
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (label == null) Arrangement.Center else Arrangement.spacedBy(10.dp),
     ) {
-        if (!iconAfter) Icon(icon, content, size = if (label == null) 28.dp else 22.dp)
+        // The spark keeps the accent, at rest and focused (docs/redesign: .spark)
+        if (!iconAfter) Icon(icon, iconColor ?: content, size = if (label == null) 28.dp else 22.dp)
         if (label != null) BasicText(label, style = PlayerStyles.pill.copy(color = content), maxLines = 1)
-        if (iconAfter) Icon(icon, content, size = 22.dp)
+        if (iconAfter) Icon(icon, iconColor ?: content, size = 22.dp)
     }
 }
 

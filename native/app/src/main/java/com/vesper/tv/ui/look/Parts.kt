@@ -151,7 +151,8 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
  * on a small lift.
  */
 @Composable
-fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, round: Boolean = false) {
+fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, round: Boolean = false,
+               iconColor: Color? = null) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val scale = LocalDensity.current.density
@@ -188,7 +189,8 @@ fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier:
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (round) Arrangement.Center else Arrangement.spacedBy(12.dp),
     ) {
-        if (icon != null) Icon(icon, content)
+        // The spark keeps the accent, at rest and focused (docs/redesign: .spark)
+        if (icon != null) Icon(icon, iconColor ?: content)
         if (!round) Text(label, style = styles.button.copy(color = content), maxLines = 1)
     }
 }

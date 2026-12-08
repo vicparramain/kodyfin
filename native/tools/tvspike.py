@@ -453,10 +453,12 @@ def config_payload():
     if missing:
         raise SystemExit("Faltan en .env: " + ", ".join(missing))
     # The identity the dev token was made with (tools/devenv.py), so the server renames no device
-    # The household's TMDb key, for Top 10 de la semana: in the app's private files with the token
+    # The household's TMDb key, for Top 10 de la semana, and Gemini's, for Ponme al día and ¿Qué me he
+    # perdido?: in the app's private files with the token
     return json.dumps({"server": env["JELLYFIN_URL"].rstrip("/"), "token": env["JELLYFIN_TOKEN"],
                        "deviceId": env["JELLYFIN_DEVICE_ID"], "client": devenv.CLIENT, "device": devenv.DEVICE,
-                       "version": devenv.VERSION, "tmdb": env.get("TMDB_API_KEY", "").strip()}).encode("utf-8")
+                       "version": devenv.VERSION, "tmdb": env.get("TMDB_API_KEY", "").strip(),
+                       "gemini": env.get("GEMINI_API_KEY", "").strip()}).encode("utf-8")
 
 
 def content_write(spike, payload):

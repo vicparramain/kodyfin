@@ -245,4 +245,50 @@
     <string name="mylist_empty">Tu lista está vacía</string>
     <string name="mylist_empty_note">Los títulos que marques como favoritos en Jellyfin aparecen aquí.</string>
     <string name="chip_new_season">Nueva temporada</string>
+    <string name="catch_up">Ponme al día</string>
+    <string name="catch_up_hint">Ponme al día te cuenta hasta el minuto %1$d, sin destripes</string>
+    <string name="player_missed">¿Qué me he perdido?</string>
+    <string name="recap_until_minute">Hasta el minuto %1$d</string>
+    <string name="recap_until_episode_minute">Hasta %1$s, minuto %2$d</string>
+    <string name="recap_until_end">Hasta el final de %1$s</string>
+    <string name="recap_left_today">lo dejaste hoy</string>
+    <string name="recap_left_yesterday">lo dejaste ayer</string>
+    <plurals name="recap_left_days">
+        <item quantity="one">lo dejaste hace %d día</item>
+        <item quantity="many">lo dejaste hace %d días</item>
+        <item quantity="other">lo dejaste hace %d días</item>
+    </plurals>
+    <plurals name="recap_left_weeks">
+        <item quantity="one">lo dejaste hace %d semana</item>
+        <item quantity="many">lo dejaste hace %d semanas</item>
+        <item quantity="other">lo dejaste hace %d semanas</item>
+    </plurals>
+    <plurals name="recap_left_months">
+        <item quantity="one">lo dejaste hace %d mes</item>
+        <item quantity="many">lo dejaste hace %d meses</item>
+        <item quantity="other">lo dejaste hace %d meses</item>
+    </plurals>
+    <plurals name="missed_last_minutes">
+        <item quantity="one">El último minuto</item>
+        <item quantity="many">Los últimos %d minutos</item>
+        <item quantity="other">Los últimos %d minutos</item>
+    </plurals>
+    <string name="recap_working">Repasando lo que has visto…</string>
+    <string name="missed_working">Repasando los últimos minutos…</string>
+    <string name="recap_reading">Leyendo los subtítulos por primera vez: puede tardar un par de minutos</string>
+    <string name="recap_nothing_seen">Aún no hay nada que contar: no has visto nada.</string>
+    <string name="recap_no_subtitles">Sin subtítulos no hay de dónde sacarlo.</string>
+    <plurals name="missed_quiet">
+        <item quantity="one">En el último minuto apenas se habla.</item>
+        <item quantity="many">En los últimos %d minutos apenas se habla.</item>
+        <item quantity="other">En los últimos %d minutos apenas se habla.</item>
+    </plurals>
+    <string name="recap_quota">Se ha agotado la cuota de Gemini de hoy. Prueba mañana.</string>
+    <string name="recap_key">Google no acepta la clave de Gemini.</string>
+    <string name="recap_no_key">Falta la clave de Gemini.</string>
+    <string name="recap_failed">No ha salido bien. Prueba otra vez en un momento.</string>
+    <string name="recap_note_series">Hecho con Gemini a partir de los subtítulos hasta donde lo dejaste y los resúmenes de lo que ya viste. Nada de lo que viene después.</string>
+    <string name="recap_note_film">Hecho con Gemini a partir de los subtítulos hasta donde la dejaste. Nada de lo que viene después.</string>
+    <string name="missed_note">Hecho con Gemini a partir de los subtítulos de los últimos minutos. Nada de lo que viene después.</string>
+    <string name="recap_close">Cerrar</string>
 </resources>

@@ -42,6 +42,9 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
 
     val bench = BenchBus()
 
+    /** Ponme al día and ¿Qué me he perdido?: the dialogue and the recaps kept, one question to Gemini at a time. */
+    val recaps: com.vesper.tv.ai.Recaps by lazy { com.vesper.tv.ai.Recaps(this) }
+
     @Volatile
     private var server: Pair<Long, Server?>? = null
 

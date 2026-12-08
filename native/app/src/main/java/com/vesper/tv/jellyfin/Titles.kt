@@ -74,6 +74,11 @@ data class NowPlaying(
     val directors: List<String> = emptyList(),
     /** Who is in it, for Reparto, as a title's page lists them. */
     val cast: List<Person> = emptyList(),
+    /** The media source that plays and its text subtitle tracks: ¿Qué me he perdido? reads their dialogue. */
+    val sourceId: String? = null,
+    val texts: List<com.vesper.tv.ai.TextTrack> = emptyList(),
+    /** Its length in seconds (0 unknown), for whether a track is its dialogue or only its signs. */
+    val runtimeSeconds: Double = 0.0,
 )
 
 /**

@@ -91,7 +91,7 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlin.math.roundToInt
 
 /** Which side panel is open over the video: Info leaves it playing, the others pause it (What pauses plays again). */
-internal enum class PanelKind(val pauses: Boolean) { TRACKS(true), EPISODES(true), INFO(false), CAST(false) }
+internal enum class PanelKind(val pauses: Boolean) { TRACKS(true), EPISODES(true), INFO(false), CAST(false), MISSED(true) }
 
 private val EPISODE_LIFT = listOf(Shadow(16f, 30f, -12f, Look.Player.focusShadow))
 private val INFO_LIFT = listOf(Shadow(14f, 28f, -12f, Look.Player.focusShadow))
