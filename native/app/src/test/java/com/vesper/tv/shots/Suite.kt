@@ -63,4 +63,16 @@ class Suite : ShotTest() {
     @Test
     fun osd() = play(Screens.named("osd"), "shot:reposo down shot:controles down shot:pildoras " +
         "right ok shot:audio-subtitulos back right ok shot:informacion")
+
+    /**
+     * The end panel over a film's end, focused on its rating (Me gusta), then Me encanta, Más como esta's first
+     * card and its third, and Left back to the ratings. OK is pressed on nothing: a rating would go to Jellyfin.
+     */
+    @Test
+    fun fin() = play(Screens.named("fin"), "shot:valorada right shot:me-encanta right shot:mas-como-esta " +
+        "right*2 shot:tercera left*3 shot:vuelta")
+
+    /** The end panel over a series' last episode: the series' rating alone, Me encanta focused. */
+    @Test
+    fun finSerie() = play(Screens.named("fin-serie"), "shot:ultimo-capitulo")
 }

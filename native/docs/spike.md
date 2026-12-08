@@ -1059,7 +1059,8 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
     credits by the same rules, the episode's last minute without a chapter or lines. Other episodes keep
     the next episode's card.
   - *Al acabar una película* (Ajustes › Reproducción): No mostrar turns it off, for films and series
-    alike. Not yet tried on the TV.
+    alike. Drawn on the PC (the shots `fin` and `fin-serie`, `EndShot`: the board's places, dark in Claro
+    too, Left and Right along the ratings and the cards); not yet tried on the TV.
 - **Still to come:** the soundbar's switches, the quick panel, Versión, the item menu's marks (no
   board draws Vesper's menu yet), and TMDb's recommendations in the end panel's Más como esta.
 
