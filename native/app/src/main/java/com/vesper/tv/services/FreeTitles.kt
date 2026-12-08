@@ -108,9 +108,12 @@ object FreeTitles {
         return FreePart(service.key, kind, today, titles)
     }
 
-    /** The catalogue with [part] in place of the one it replaces. */
-    fun merged(catalog: FreeCatalog, part: FreePart): FreeCatalog =
-        catalog.copy(parts = catalog.parts.filterNot { it.service == part.service && it.kind == part.kind } + part)
+    /** The catalogue with [part] in place of the one it replaces; the looks at titles no part holds any more forgotten. */
+    fun merged(catalog: FreeCatalog, part: FreePart): FreeCatalog {
+        val parts = catalog.parts.filterNot { it.service == part.service && it.kind == part.kind } + part
+        val held = parts.flatMapTo(HashSet()) { each -> each.titles.map { it.ref } }
+        return catalog.copy(parts = parts, checks = catalog.checks.filterKeys { it in held })
+    }
 
     /**
      * The titles whose offers are to be looked at, the most popular first: those of a part discover cannot tell

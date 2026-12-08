@@ -128,6 +128,9 @@ class FreeTitlesTest {
         assertEquals(listOf(21), FreeTitles.toCheck(catalog, listOf(rakuten), today).map { it.id })
         // A look is good for a month
         assertEquals(listOf(20, 22, 21), FreeTitles.toCheck(catalog, listOf(rakuten), today + FreeTitles.CHECK_DAYS).map { it.id })
+        // Read again without a title, its look is forgotten
+        val again = FreeTitles.part(rakuten, Kind.MOVIE, listOf(found(22, "Media", popularity = 40.0)), catalog, today + 7)
+        assertEquals(setOf(TmdbRef(Kind.MOVIE, 22)), FreeTitles.merged(catalog, again).checks.keys)
     }
 
     @Test
