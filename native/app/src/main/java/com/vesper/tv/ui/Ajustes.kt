@@ -85,6 +85,7 @@ private enum class Section(val icon: ImageVector, val label: Int, val panel: Boo
     SERVICES(Icons.layers, R.string.section_services, panel = true),
     APPS(Icons.grid, R.string.section_apps, panel = true),
     LOOK(Icons.palette, R.string.section_look, panel = true),
+    GAMES(Icons.game, R.string.section_games, panel = true),
     ANDROID(Icons.gear, R.string.section_android, panel = true),
     ABOUT(Icons.info, R.string.section_about),
 }
@@ -227,7 +228,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     },
                     onFocused = { shown = section }) {
                     when (section) {
-                        Section.PLAYBACK, Section.HOME, Section.SERVICES, Section.APPS, Section.LOOK, Section.ANDROID ->
+                        Section.PLAYBACK, Section.HOME, Section.SERVICES, Section.APPS, Section.LOOK, Section.GAMES, Section.ANDROID ->
                             runCatching { panelFirst.requestFocus() }
                         Section.ABOUT -> Unit
                     }
@@ -243,6 +244,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             Section.APPS -> stringResource(R.string.section_apps_note)
             Section.LOOK -> stringResource(R.string.section_look_note, stringResource(look.mode.label()),
                 stringResource(look.accentName.label()))
+            Section.GAMES -> stringResource(R.string.section_games_note)
             Section.ANDROID -> stringResource(R.string.section_android_note)
             Section.ABOUT -> stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME)
         }
@@ -269,6 +271,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 onAsk = { asking = it })
         }
         if (shown == Section.ANDROID) AndroidPanel(panelFirst, rows.getValue(Section.ANDROID)) { inPanel = it }
+        if (shown == Section.GAMES) GamesPanel(panelFirst, rows.getValue(Section.GAMES)) { inPanel = it }
         if (shown == Section.LOOK) AspectPanel(onLook, panelFirst, rows.getValue(Section.LOOK)) { inPanel = it }
         if (subtitleLook) SubtitleLookPage(onClose = {
             subtitleLook = false

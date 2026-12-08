@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
@@ -108,6 +109,7 @@ import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LiftCard
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -118,6 +120,7 @@ import com.vesper.tv.ui.look.glass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -147,6 +150,10 @@ private const val EPISODE_GAP = 32
 private const val SAGA_GAP = 32
 private const val CAST_GAP = 40
 private const val MOVE_MS = 280
+/** Where a series' episodes' stills start (EpisodeRow). */
+private const val EPISODES_TOP = 536
+/** A row's cards run from the gutter to 96 short of the right edge: the loading mark centres in that width. */
+internal const val ROW_SPAN = 1920 - GUTTER - 96
 
 /**
  * A title's page, over Inicio (docs/redesign: Pelicula, PeliculaFilas, Serie). It draws at once what
@@ -159,6 +166,8 @@ fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen:
                 onPerson: (Person, Title) -> Unit, onPlace: (Place) -> Boolean, onHome: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var ficha by remember(start.id) { mutableStateOf<Ficha?>(null) }
+    // Jellyfin is asked for the page: until its first answer the loading mark shows where the rest will come
+    var asking by remember(start.id) { mutableStateOf(false) }
     val marks = rememberPageMarks(start.id, start.kind == Kind.SERIES, ficha, elsewhere = start.elsewhere != null)
     // Read again after the player, after a series' or a season's watched mark (PageMarks.changed), and once a card's
     // menu marked one of its titles (an episode, a film of its saga: Marked.landed)
@@ -166,6 +175,7 @@ fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen:
     LaunchedEffect(start.id, refresh, marks.changed, landed) {
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         val started = SystemClock.uptimeMillis()
+        asking = true
         runCatching { withContext(Dispatchers.IO) { server.ficha(start.id) } }
             .onSuccess {
                 ficha = it
@@ -173,8 +183,10 @@ fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen:
                     "${it.saga?.titles?.size ?: 0} in its saga, ${it.seasons.size} seasons in ${SystemClock.uptimeMillis() - started} ms")
             }
             .onFailure { if (it !is CancellationException) Out.failure("ficha: Jellyfin failed", it) }
+        // A newer read took over when this one was cancelled: it says when it is done
+        if (isActive) asking = false
     }
-    FichaContent(start, ficha, marks, onPlay, onOpen, onPerson, onPlace, onHome, onBack)
+    FichaContent(start, ficha, marks, onPlay, onOpen, onPerson, onPlace, onHome, onBack, loading = asking && ficha == null)
 }
 
 /**
@@ -194,11 +206,12 @@ private class PageFocus {
     val similar = RowFocus()
 }
 
+/** The page; [loading] while Jellyfin's first answer for it has not come (the loading mark where the rest will). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
                          onPerson: (Person, Title) -> Unit, onPlace: (Place) -> Boolean, onHome: () -> Unit,
-                         onBack: () -> Unit, episodes: Map<UUID, List<Episode>> = emptyMap()) {
+                         onBack: () -> Unit, episodes: Map<UUID, List<Episode>> = emptyMap(), loading: Boolean = false) {
     val look = LocalLook.current
     val density = LocalDensity.current
     val scale = density.density
@@ -349,6 +362,11 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                 alpha = rowsShown
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             })
+        // A film's rows come under its head: the loading mark there until they do, under them as they come (a series'
+        // waits in its episodes' place)
+        if (!series) {
+            LoadingMark(loading && !catchingUp, Modifier.offset(GUTTER.dp, FILM_HEAD.dp).size(ROW_SPAN.dp, (1080 - FILM_HEAD).dp))
+        }
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
             LazyColumn(state = listState, userScrollEnabled = false,
@@ -357,6 +375,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                     Box(Modifier.onFocusChanged { if (it.hasFocus) focusedRow = -1 }) {
                         Faded(shown = focusedRow < 0) {
                             if (series) SeriesHead(title, ficha, focus, onPlay, pivot, onCatchUp, catchUpButton, marks, episodes,
+                                loading = loading,
                                 onEpisodeMenu = { episode ->
                                     menus.title(context, episodeTitle(title, episode), MenuAt.SERIES_PAGE, actions,
                                         focusBack = { focusBack() })
@@ -471,7 +490,8 @@ private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, o
 @Composable
 private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (UUID, Int) -> Unit,
                        pivot: BringIntoViewSpec, onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester, marks: PageMarks,
-                       known: Map<UUID, List<Episode>> = emptyMap(), onEpisodeMenu: (Episode) -> Unit = {}) {
+                       known: Map<UUID, List<Episode>> = emptyMap(), loading: Boolean = false,
+                       onEpisodeMenu: (Episode) -> Unit = {}) {
     val styles = LocalStyles.current
     val context = LocalContext.current
     val seasons = ficha?.seasons.orEmpty()
@@ -485,17 +505,21 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
     /** The page each season's episodes were read for: a page read again after the player reads them again. */
     val readFor = remember(title.id) { HashMap<UUID, Ficha>() }
     val shownSeason = seasons.getOrNull(season)
+    // A season's episodes asked for: the loading mark in their place until they come
+    var askingEpisodes by remember(title.id) { mutableStateOf(false) }
     LaunchedEffect(shownSeason?.id, ficha) {
         val wanted = shownSeason ?: return@LaunchedEffect
         val page = ficha ?: return@LaunchedEffect
         if (episodes.containsKey(wanted.id) && readFor[wanted.id] === page) return@LaunchedEffect
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
+        askingEpisodes = true
         runCatching { withContext(Dispatchers.IO) { server.episodes(title.id, wanted.id) } }
             .onSuccess {
                 episodes[wanted.id] = it
                 readFor[wanted.id] = page
             }
             .onFailure { if (it !is CancellationException) Out.failure("ficha: episodes failed", it) }
+        if (isActive) askingEpisodes = false
     }
     val count = title.seasons ?: seasons.size.takeIf { it > 0 }
     Box(Modifier.fillMaxWidth().height(SERIES_HEAD.dp)) {
@@ -540,6 +564,9 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
             }
         }
         val list = shownSeason?.let { episodes[it.id] }
+        // While the page or the season's episodes come: the loading mark in the episodes' place, under them as they come
+        LoadingMark(loading || (askingEpisodes && shownSeason != null && list == null),
+            Modifier.offset(GUTTER.dp, EPISODES_TOP.dp).size(ROW_SPAN.dp, CardShape.LAND.h.dp))
         if (shownSeason != null && list != null) {
             val rowFocus = episodeFocus.getOrPut(shownSeason.id) {
                 RowFocus(list.indexOfFirst { it.id == next?.id }.coerceAtLeast(0))

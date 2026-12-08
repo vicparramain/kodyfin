@@ -90,6 +90,10 @@ object Icons {
         "M16 2.5v4M8 2.5v4M3 10h18")
     /** Te avisamos (docs/redesign: InicioProximamente, i-bell). */
     val bell = stroke("M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0")
+    /** Partidas and Guardar partida (docs/redesign: Juegos, i-save). */
+    val save = stroke("M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z", "M17 21v-8H7v8M7 3v5h8")
+    /** Salir del juego: a door left (Lucide's log-out). */
+    val exit = stroke("M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "m16 17 5-5-5-5M21 12H9")
 
     // The rest of the board (Iconos), each named by what it means there
     /** Me gusta, No me gusta and Me encanta (ReproductorFinal's ratings, a page's Valorar). */
@@ -123,8 +127,7 @@ object Icons {
     val sort = stroke("M3 6h18M6 12h12M10 18h4")
     val keyboard = stroke("M4.5,5H19.5A2.5,2.5 0 0 1 22,7.5V16.5A2.5,2.5 0 0 1 19.5,19H4.5A2.5,2.5 0 0 1 2,16.5V7.5A2.5,2.5 0 0 1 4.5,5Z",
         "M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M8 16h8")
-    /** Partidas (a game's saves), Racha (Tu resumen's days in a row), Apagar. */
-    val save = stroke("M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z", "M17 21v-8H7v8M7 3v5h8")
+    /** Racha (Tu resumen's days in a row) and Apagar; Partidas is Juegos' save, above. */
     val flame = stroke("M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.2 1.6 1.2 2.8 2.5 2.8Z")
     val power = stroke("M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0")
     /** Privado, Privacidad, Lugar, Compartir. */

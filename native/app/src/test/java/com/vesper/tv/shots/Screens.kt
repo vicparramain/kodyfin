@@ -83,6 +83,11 @@ internal object Screens {
         Screen("directo-reproductor", Place.LIVE, "a channel playing: its strip, and the channel list Up or Down opens") {
             LivePlayerShot()
         },
+        Screen("juegos", Place.GAMES, "Juegos: the hero of the game in focus, Seguir jugando, a row per console") { JuegosShot() },
+        Screen("juegos-permiso", Place.GAMES, "Juegos without All files access: what to do") {
+            JuegosShot(com.vesper.tv.games.Access.MISSING)
+        },
+        Screen("juegos-pausa", Place.GAMES, "a game's pause over its frozen frame, and Cargar partida") { JuegosPauseShot() },
         Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre, card by card (Ajustes > Inicio opens it)") {
             val (summary, titles) = remember { Fakes.resumen() }
             TuResumenContent(summary, titles, onOpen = {}, onBack = {})
@@ -91,6 +96,35 @@ internal object Screens {
             // It makes its own board from the device's density, as Android's dream hosts it, not from Stage's board
             val device = LocalContext.current.resources.displayMetrics.density
             CompositionLocalProvider(LocalDensity provides Density(device, 1f)) { DreamScreen() }
+        },
+        // The loading mark (LoadingShots)
+        Screen("marca", Place.HOME, "the loading mark alone, its three sizes on the page and over a picture; OK starts and ends a wait") {
+            MarkShot()
+        },
+        Screen("espera", Place.HOME, "the player before the next episode's first frame: its dimmed backdrop, logo and the mark") {
+            WaitShot(opening = true)
+        },
+        Screen("espera-carga", Place.HOME, "the player waiting for data mid-play (a seek, a slow network): the mark over the picture") {
+            WaitShot(opening = false)
+        },
+        Screen("ficha-carga", Place.HOME, "a film's page while Jellyfin answers: its head, the mark where its rows come") {
+            LoadingPage(Fakes.filmPage.title)
+        },
+        Screen("serie-carga", Place.HOME, "a series' page while Jellyfin answers: the mark where its episodes come") {
+            LoadingPage(Fakes.seriesPage.title)
+        },
+        Screen("persona-carga", Place.HOME, "someone's page while Jellyfin answers: the mark where Para ver comes") {
+            PersonaContent(Fakes.lucia, Fakes.bruma, page = null, career = null, onOpen = {}, onPlace = { false }, onHome = {},
+                onBack = {}, loading = true)
+        },
+        Screen("milista-carga", Place.MY_LIST, "Mi lista before its first answer: the mark in the page's middle") {
+            MiListaContent(ListLoad.Loading, onOpen = {}, onPlace = { false }, onBack = {})
+        },
+        Screen("rejilla-carga", Place.MOVIES, "Películas' grid before its first titles: the mark where they come") {
+            RejillaContent(Shelf.MOVIES, null, onOpen = {}, onPlace = { false }, onBack = {}, loading = true)
+        },
+        Screen("buscar-ia", Place.SEARCH, "Buscar while Gemini answers a request: Para lo que pides' places and the mark") {
+            AskingShot()
         },
     )
 

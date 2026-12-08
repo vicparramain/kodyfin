@@ -101,6 +101,7 @@ import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.drawLibraryMark
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.LiftCard
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.Inter
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
@@ -111,6 +112,7 @@ import com.vesper.tv.ui.look.glass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -170,15 +172,21 @@ fun PersonaScreen(person: Person, from: Title?, refresh: Int, onOpen: (Title) ->
                   onPlace: (Place) -> Boolean, onHome: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var page by remember(person.id) { mutableStateOf<PersonPage?>(null) }
+    // Jellyfin, then TMDb, asked: the loading mark shows where what they bring will come, until they answer
+    var asking by remember(person.id) { mutableStateOf(false) }
+    var askingCareer by remember(person.id) { mutableStateOf(false) }
     LaunchedEffect(person.id, refresh) {
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         val started = SystemClock.uptimeMillis()
+        asking = true
         runCatching { withContext(Dispatchers.IO) { server.persona(person.id) } }
             .onSuccess {
                 page = it
                 Out.i("persona: ${it.credits.size} titles in ${SystemClock.uptimeMillis() - started} ms")
             }
             .onFailure { if (it !is CancellationException) Out.failure("persona: Jellyfin failed", it) }
+        // A newer read took over when this one was cancelled: it says when it is done
+        if (isActive) asking = false
     }
     var career by remember(person.id) { mutableStateOf<PersonCareer?>(null) }
     LaunchedEffect(page?.tmdb, refresh) {
@@ -188,6 +196,7 @@ fun PersonaScreen(person: Person, from: Title?, refresh: Int, onOpen: (Title) ->
         val server = app.server() ?: return@LaunchedEffect
         val key = server.config.tmdbKey ?: return@LaunchedEffect
         val started = SystemClock.uptimeMillis()
+        askingCareer = true
         runCatching {
             withContext(Dispatchers.IO) {
                 val index = DailyKeeper.index(context) ?: return@withContext null
@@ -206,15 +215,21 @@ fun PersonaScreen(person: Person, from: Title?, refresh: Int, onOpen: (Title) ->
                     "${found.elsewhere.size} elsewhere in ${SystemClock.uptimeMillis() - started} ms")
             }
         }.onFailure { if (it !is CancellationException) Out.failure("persona: TMDb failed", it) }
+        if (isActive) askingCareer = false
     }
-    PersonaContent(person, from, page, career, onOpen, onPlace, onHome, onBack, onPlay)
+    PersonaContent(person, from, page, career, onOpen, onPlace, onHome, onBack, onPlay,
+        loading = asking && page == null, careerLoading = askingCareer && career == null)
 }
 
+/**
+ * Someone's page; [loading] while Jellyfin's first answer for it has not come, [careerLoading] while TMDb's part of
+ * their career has not (the loading mark where each will come).
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, career: PersonCareer?, onOpen: (Title) -> Unit,
                            onPlace: (Place) -> Boolean, onHome: () -> Unit, onBack: () -> Unit,
-                           onPlay: (UUID, Int) -> Unit = { _, _ -> }) {
+                           onPlay: (UUID, Int) -> Unit = { _, _ -> }, loading: Boolean = false, careerLoading: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val look = LocalLook.current
@@ -352,6 +367,13 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
                 }
             }
         }
+
+        // Until Jellyfin answers (or TMDb, when the library has none of theirs): the loading mark where Para ver comes; with
+        // Para ver on show, where the rest of their career comes, until TMDb answers. Under the titles as they come
+        LoadingMark(loading || (careerLoading && shown.isEmpty() && shownCareer.isEmpty()),
+            Modifier.offset(GUTTER.dp, POSTERS_TOP.dp).size(ROW_SPAN.dp, CardShape.SMALL_POSTER.h.dp))
+        LoadingMark(careerLoading && shown.isNotEmpty() && shownCareer.isEmpty(),
+            Modifier.offset(GUTTER.dp, (CAREER_TOP + CAREER_TO_POSTERS).dp).size(ROW_SPAN.dp, CardShape.CAREER_POSTER.h.dp))
 
         if (shown.isNotEmpty()) {
             val mine = shown.count { it.credit != null }

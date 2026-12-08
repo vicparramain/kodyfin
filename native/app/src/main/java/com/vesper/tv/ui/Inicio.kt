@@ -323,6 +323,8 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
         Freshness.refresh(server, force = refresh > 0)
     }
     Box(Modifier.fillMaxSize().background(look.ground)) {
+        // The first load (often seconds as the TV wakes): the loading mark in the screen's middle, under Inicio as it comes
+        com.vesper.tv.ui.look.LoadingMark(load == Load.Loading, Modifier.fillMaxSize())
         when (val state = load) {
             Load.Loading -> Unit
             Load.NotConfigured -> Message(stringResource(R.string.not_configured))

@@ -39,6 +39,8 @@ enum class CardShape(val w: Int, val h: Int, val radius: Int) {
     AI_POSTER(200, 300, 16),
     /** An app in Ajustes › Aplicaciones, at 55 % of Inicio's tile (Kodyfin's 176x99). */
     APP_SMALL(176, 99, 14),
+    /** A game of Juegos (docs/redesign: Juegos, 220 square). */
+    GAME(220, 220, 20),
 }
 
 /** One CSS box-shadow: its offset down, blur, spread and colour, in board pixels. */
@@ -78,6 +80,9 @@ object Baked {
 
     /** En directo's scrims (docs/redesign: Directo, its backdrop 720 high and the bottom scrim from 200). */
     fun liveScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 720, 200)
+
+    /** Juegos' scrims (docs/redesign: Juegos, its picture 760 high and the bottom scrim from 300). */
+    fun gamesScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 760, 300)
 
     /**
      * A channel's tone where no picture of what is on is drawn (docs/redesign: Directo's .neutral): CSS's
