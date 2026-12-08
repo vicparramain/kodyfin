@@ -549,6 +549,32 @@
     <string name="dream_in_list">En tu lista</string>
     <string name="dream_new_film">Nueva esta semana</string>
     <string name="dream_new_episodes">Nuevos episodios esta semana</string>
+    <!-- The screensaver's scenes (dream/; Ajustes › Salvapantallas) -->
+    <string name="dream_scene_library">Tu biblioteca</string>
+    <string name="dream_scene_sky">Cielo Vesper</string>
+    <string name="dream_scene_fire">Chimenea</string>
+    <string name="dream_scene_aerial">Vistas aéreas</string>
+    <string name="dream_scene_nature">Naturaleza tranquila</string>
+    <string name="dream_scene_photos">Tus fotos</string>
+    <string name="dream_scene_mosaic">Mosaico</string>
+    <string name="dream_scene_art">Cuadros de museos</string>
+    <string name="dream_scene_agenda">Reloj y agenda</string>
+    <string name="dream_scene_playing">Sonando ahora</string>
+    <string name="dream_year_ago">Hace un año</string>
+    <plurals name="dream_years_ago">
+        <item quantity="one">Hace un año</item>
+        <item quantity="other">Hace %d años</item>
+    </plurals>
+    <string name="dream_month_year">MMMM \'de\' yyyy</string>
+    <string name="dream_agenda_today">Hoy</string>
+    <string name="dream_agenda_soon">Próximamente</string>
+    <string name="dream_agenda_channels">Esta noche en tus canales</string>
+    <string name="dream_agenda_none">Nada pendiente para hoy</string>
+    <string name="dream_agenda_episode">%1$s · T%2$d E%3$d</string>
+    <string name="dream_agenda_season">%1$s · temporada %2$d</string>
+    <string name="dream_agenda_live">%1$s · %2$s</string>
+    <string name="dream_art_source">%1$s · dominio público</string>
+    <string name="dream_playing_on">En Vesper</string>
     <!-- Ajustes › Inicio -->
     <string name="section_home">Inicio</string>
     <string name="section_home_note">Las filas de Inicio, en este orden. OK la muestra u oculta; Mover la cambia de sitio.</string>
