@@ -97,6 +97,11 @@ import com.vesper.tv.services.Elsewhere
 import com.vesper.tv.services.SavedTitles
 import com.vesper.tv.services.Services
 import com.vesper.tv.R
+import java.time.LocalDate
+import com.vesper.tv.jellyfin.Coming
+import com.vesper.tv.daily.Upcoming
+import com.vesper.tv.daily.ComingDay
+import androidx.compose.ui.res.stringArrayResource
 import com.vesper.tv.Tuning
 import com.vesper.tv.VesperApp
 import com.vesper.tv.apps.AppCatalog
@@ -191,6 +196,14 @@ internal fun rowHeight(shape: RowShape) = when (shape) {
     RowShape.POSTER -> titleToCards(shape) + CardShape.POSTER.h + 42
 }
 
+/** A row with a caption under its cards (Próximamente's) takes a little more (InicioProximamente: 52 to the next title). */
+internal fun rowHeight(row: MediaRowData) = rowHeight(row.shape) + if (row.caption != null) CAPTION_ROOM else 0
+private const val CAPTION_ROOM = 10
+/** The caption's line under the cards (docs/redesign: .cap, 14 px under them). */
+private const val CAPTION_BELOW = 14
+/** Próximamente's row key: its cards carry their day, and its hero says when. */
+private const val UPCOMING = "upcoming"
+
 /**
  * Inicio (docs/redesign: Main, InicioSeguir, InicioTop10). At the top, the carousel's pick of the day
  * over its backdrop with Reproducir and the pager, and the apps under it; further down, the hero tells
@@ -205,7 +218,8 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
     val scale = LocalDensity.current.density
     val titles = RowTitles(stringResource(R.string.row_continue), stringResource(R.string.row_new_movies),
         stringResource(R.string.row_new_episodes), stringResource(R.string.row_because), stringResource(R.string.row_top10),
-        stringResource(R.string.row_top10_note), stringResource(R.string.row_finish_saga))
+        stringResource(R.string.row_top10_note), stringResource(R.string.row_finish_saga), stringResource(R.string.row_upcoming),
+        stringResource(R.string.row_upcoming_note), stringResource(R.string.upcoming_caption))
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // A refresh (after the player) keeps the rows on show until the new ones come, so nothing moves meanwhile.
     // A failure tries again, more slowly each time, while Vesper is in front: as Android's home Vesper starts
@@ -227,7 +241,8 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
                     try {
                         val scrims = async(Dispatchers.Default) { Baked.heroScrims(look, scale) }
                         val apps = AppCatalog.tvApps(context)
-                        val data = server.inicio(titles, DailyKeeper.top10(context), DailyKeeper.sagas(context))
+                        val data = server.inicio(titles, DailyKeeper.top10(context), DailyKeeper.sagas(context),
+                            DailyKeeper.upcoming(context))
                         Out.i("inicio: ${data.picks.size} picks, ${data.rows.size} rows, ${data.rows.sumOf { it.titles.size }} cards, " +
                             "${apps.size} apps in ${(System.nanoTime() - started) / 1_000_000} ms")
                         Load.Ready(data, apps, scrims.await())
@@ -354,7 +369,7 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
         buildList {
             add(HERO_H)
             if (apps.isNotEmpty()) add(APPS_H)
-            data.rows.forEach { add(rowHeight(it.shape)) }
+            data.rows.forEach { add(rowHeight(it)) }
         }
     }
     LaunchedEffect(focusedItem) {
@@ -483,7 +498,7 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
     // What came from Mi lista's titles from elsewhere (the daily look), told once as Inicio shows
     LaunchedEffect(covered) {
         if (covered) return@LaunchedEffect
-        val told = withContext(Dispatchers.IO) { arrivals(context) } ?: return@LaunchedEffect
+        val told = withContext(Dispatchers.IO) { arrivals(context) ?: todays(context, data) } ?: return@LaunchedEffect
         delay(ARRIVAL_AFTER_MS)
         arrival = told
         notice = told
@@ -587,6 +602,7 @@ internal fun Faded(shown: Boolean, content: @Composable () -> Unit) {
 private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?) {
     FadeSwap(subject?.let { Triple(it, top, rank) }) { (title, atTop, place) ->
         if (!atTop && place != null) RankLine(place, Modifier.padding(start = GUTTER.dp, top = 100.dp))
+        if (!atTop) title.coming?.let { ComingLine(it, Modifier.padding(start = GUTTER.dp, top = 104.dp)) }
         Column(Modifier.padding(start = GUTTER.dp, top = (if (atTop) 152 else 148).dp).width(1000.dp)) {
             HeroLogo(title, if (atTop) 560 else 520, if (atTop) 120 else 104)
             Spacer(Modifier.height(20.dp))
@@ -813,7 +829,7 @@ private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusR
 @Composable
 internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusRequester?, focus: RowFocus,
                      onFocused: (Int, Title) -> Unit, onClick: (Title) -> Unit) {
-    Box(Modifier.fillMaxWidth().height(rowHeight(row.shape).dp)) {
+    Box(Modifier.fillMaxWidth().height(rowHeight(row).dp)) {
         RowTitle(row.title, note = row.note)
         val shape = if (row.shape == RowShape.LANDSCAPE) CardShape.LAND else CardShape.POSTER
         // Top 10's focused card settles with its figure at the gutter, the poster 124 px after it
@@ -841,12 +857,87 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                         else -> LiftCard(CardShape.POSTER, onClick = { onClick(title) }, modifier = modifier,
                             onFocused = { onFocused(index, title) },
                             art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
-                            overlay = { PosterChip(title) })
+                            overlay = {
+                                val coming = title.coming
+                                if (row.key == UPCOMING && coming != null) ComingChip(coming) else PosterChip(title)
+                            })
                     }
                 }
             }
         }
+        row.caption?.let { caption ->
+            val cardsH = if (shape == CardShape.LAND) CardShape.LAND.h else CardShape.POSTER.h
+            RowCaption(caption, Modifier.padding(start = GUTTER.dp).offset(y = (titleToCards(row.shape) + cardsH + CAPTION_BELOW).dp))
+        }
     }
+}
+
+/** A line under a row's cards (docs/redesign: InicioProximamente's .cap with the bell): "Te avisamos en Inicio…". */
+@Composable
+private fun RowCaption(text: String, modifier: Modifier = Modifier) {
+    val look = LocalLook.current
+    Row(modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.vesper.tv.ui.look.Icon(Icons.bell, look.meta, size = 22.dp)
+        Text(text, style = LocalStyles.current.caption, maxLines = 1)
+    }
+}
+
+/** When a followed series' next episode comes, low on its poster (InicioProximamente's .chip): "T2 · 16 ENE". */
+@Composable
+private fun BoxScope.ComingChip(coming: Coming) {
+    ArtChip(comingChip(coming), Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 10.dp))
+}
+
+/** The chip's words: the season ("T3") or the episode ("T2 · E7"), then the day: hoy, mañana, 16 ene, 2027. */
+@Composable
+private fun comingChip(coming: Coming): String {
+    val numbers = if (coming.opensSeason) stringResource(R.string.upcoming_chip_season, coming.season)
+        else stringResource(R.string.season_episode, coming.season, coming.episode)
+    val months = stringArrayResource(R.array.months_short)
+    val day = when (val spoken = Upcoming.spoken(coming.day, LocalDate.now().toEpochDay())) {
+        ComingDay.Today -> stringResource(R.string.upcoming_today)
+        ComingDay.Tomorrow -> stringResource(R.string.upcoming_tomorrow)
+        is ComingDay.Weekday -> stringResource(R.string.upcoming_chip_date, spoken.date.dayOfMonth, months[spoken.date.monthValue - 1])
+        is ComingDay.Date -> stringResource(R.string.upcoming_chip_date, spoken.date.dayOfMonth, months[spoken.date.monthValue - 1])
+        is ComingDay.Year -> spoken.year.toString()
+        ComingDay.Unknown -> null
+    }
+    return listOfNotNull(numbers, day).joinToString(" · ")
+}
+
+/**
+ * What comes of a followed series as its hero says it, over its logo (docs/redesign: InicioProximamente):
+ * "Nueva temporada · llega el 16 de enero", "Nuevo episodio · llega mañana", "Estreno · aún sin fecha".
+ */
+@Composable
+private fun ComingLine(coming: Coming, modifier: Modifier = Modifier) {
+    val look = LocalLook.current
+    Row(modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        com.vesper.tv.ui.look.Icon(Icons.calendar, look.text, size = 22.dp)
+        Text(comingLine(coming), style = LocalStyles.current.notice, maxLines = 1)
+    }
+}
+
+@Composable
+private fun comingLine(coming: Coming): String {
+    val kind = stringResource(when {
+        coming.season == 1 && coming.opensSeason -> R.string.upcoming_premiere
+        coming.opensSeason -> R.string.upcoming_season
+        else -> R.string.upcoming_episode
+    })
+    val months = stringArrayResource(R.array.months)
+    val weekdays = stringArrayResource(R.array.weekdays)
+    val day = when (val spoken = Upcoming.spoken(coming.day, LocalDate.now().toEpochDay())) {
+        ComingDay.Today -> stringResource(R.string.upcoming_today)
+        ComingDay.Tomorrow -> stringResource(R.string.upcoming_tomorrow)
+        is ComingDay.Weekday -> stringResource(R.string.upcoming_weekday, weekdays[spoken.date.dayOfWeek.value - 1], spoken.date.dayOfMonth)
+        is ComingDay.Date -> if (spoken.withYear) {
+            stringResource(R.string.upcoming_date_year, spoken.date.dayOfMonth, months[spoken.date.monthValue - 1], spoken.date.year)
+        } else stringResource(R.string.upcoming_date, spoken.date.dayOfMonth, months[spoken.date.monthValue - 1])
+        is ComingDay.Year -> stringResource(R.string.upcoming_year, spoken.year)
+        ComingDay.Unknown -> return stringResource(R.string.upcoming_line_undated, kind)
+    }
+    return stringResource(R.string.upcoming_line, kind, day)
 }
 
 /** A series' Nuevo episodio or Nueva temporada, low on its poster. */
@@ -1062,6 +1153,29 @@ private fun arrivals(context: android.content.Context): String? {
         news.size > 1 -> context.resources.getQuantityString(R.plurals.arrived_many, news.size - 1, first.name, news.size - 1)
         place == Elsewhere.VESPER -> context.getString(R.string.arrived_vesper, first.name)
         else -> context.getString(R.string.arrived_service, first.name, Services.of(place)?.name ?: place)
+    }
+}
+
+/**
+ * What of Próximamente comes today, said once a day (Kodyfin's): "Hoy: nuevo episodio de «X»", "Hoy:
+ * nueva temporada de «X»", "Hoy se estrena «X»", "Hoy: novedades de «X» y «Y»". Null when nothing new comes.
+ */
+private fun todays(context: android.content.Context, data: InicioData): String? {
+    val today = LocalDate.now().toEpochDay()
+    val due = data.rows.firstOrNull { it.key == UPCOMING }?.titles.orEmpty().filter { it.coming?.day == today }
+    if (due.isEmpty()) return null
+    val untold = DailyKeeper.untold(context, due.map { it.id }).toSet()
+    val named = due.filter { it.id in untold }
+    val first = named.firstOrNull() ?: return null
+    val coming = first.coming ?: return null
+    DailyKeeper.told(context, named.map { it.id })
+    Out.i("inicio: ${named.size} followed series come today")
+    return when {
+        named.size > 2 -> context.resources.getQuantityString(R.plurals.upcoming_today_many, named.size - 1, first.name, named.size - 1)
+        named.size == 2 -> context.getString(R.string.upcoming_today_two, first.name, named[1].name)
+        coming.season == 1 && coming.opensSeason -> context.getString(R.string.upcoming_today_premiere, first.name)
+        coming.opensSeason -> context.getString(R.string.upcoming_today_season, first.name)
+        else -> context.getString(R.string.upcoming_today_episode, first.name)
     }
 }
 

@@ -487,6 +487,26 @@ still to be checked against the boards.
     name their collection on the server. TMDb was asked about 100 more, as on the first day. That gave
     67 sagas begun: 22 have their next film in the library, 41 are finished, and in 4 the next film
     is missing. 28 later films wait their turn.
+- **Próximamente** (the board InicioProximamente; Kodyfin's `kodyfin.upcoming`). A poster row after the
+  new series: «Próximamente · De lo que sigues».
+  - **Followed** means in Mi lista, or played or begun in the last 60 days (three requests at once).
+  - **Made once a day** (`Upcoming`, tested; `DailyKeeper`, after Termina la saga, never as Inicio loads).
+    Each followed series' TMDb id comes from the index. TMDb's `tv/{id}` says what comes next: its next
+    episode, with its day or none yet; else, for a series that goes on, the first season TMDb lists
+    after the last aired. A day passed says nothing, as in Kodyfin. At most 60 series a day, the latest
+    followed first; a series in two copies is asked once.
+  - **The row** goes by the soonest day, then those with none. 20 cards show, the days passed since
+    the list was made left out. Each poster's chip says the season, or the episode, and the day:
+    «T3 · 30 ENE», «T2 · E7 · HOY», «T4 · 2027» (further than 120 days, where TMDb's dates are often
+    placeholders, only the year), «T3» with none.
+  - **Its hero**, over the logo as the board draws it: «Nueva temporada · llega el 16 de enero»,
+    «Nuevo episodio · llega el viernes 4», «Estreno · aún sin fecha».
+  - **Under the row**: «Te avisamos en Inicio el día que llegue». On the day, Inicio says it once at the
+    top, after Mi lista's arrivals: «Hoy: nuevo episodio de «X»», «Hoy: nueva temporada de «X»», «Hoy
+    se estrena «X»», «Hoy: novedades de «X» y «Y»».
+  - **Left for later**: Mi lista's titles from the household's services (Kodyfin added their next
+    episodes and films' releases in Spain), Trakt's calendar, the series page and Mi lista's hero
+    saying when, Ajustes' switch for the row, and the board's Recomendado en YouTube row.
 
 ## The player's controls (phase 1, 8 December 2026: built, not yet seen on the TV)
 

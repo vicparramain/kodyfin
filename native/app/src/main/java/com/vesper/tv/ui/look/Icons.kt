@@ -73,6 +73,11 @@ object Icons {
     val chevronDown = stroke("m6 9 6 6 6-6")
     val audio = stroke("M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3")
     val clock = stroke("M2.5,12a9.5,9.5 0 1,0 19,0a9.5,9.5 0 1,0 -19,0", "M12 7v5l3.5 2")
+    /** Próximamente's day (docs/redesign: InicioProximamente, i-cal). */
+    val calendar = stroke("M5.5,4.5H18.5A2.5,2.5 0 0 1 21,7V19A2.5,2.5 0 0 1 18.5,21.5H5.5A2.5,2.5 0 0 1 3,19V7A2.5,2.5 0 0 1 5.5,4.5Z",
+        "M16 2.5v4M8 2.5v4M3 10h18")
+    /** Te avisamos (docs/redesign: InicioProximamente, i-bell). */
+    val bell = stroke("M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0")
 
     // The sky beside the clock (docs/redesign: .clock .wx, the cloud above), one per kind of sky
     private const val RAIN_CLOUD = "M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"

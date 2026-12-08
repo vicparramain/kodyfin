@@ -55,7 +55,18 @@ data class Title(
     val played: Boolean = false,
     /** Mi lista's title from elsewhere, on a service of the household's: no Jellyfin item (its id is made up). */
     val elsewhere: ElsewhereMark? = null,
+    /** A followed series' next episode or season (Próximamente's cards and their hero). */
+    val coming: Coming? = null,
 )
+
+/**
+ * What comes next of a series the household follows (Próximamente, from TMDb): [season] and [episode],
+ * and its [day] (days since 1970) while TMDb has one.
+ */
+data class Coming(val season: Int, val episode: Int, val day: Long?) {
+    /** A season's first episode, the first season's included. */
+    val opensSeason get() = episode == 1
+}
 
 /**
  * What the player's screens say of what plays (docs/redesign: Reproductor, ReproductorPausa): the title
@@ -92,9 +103,12 @@ data class ElsewhereMark(val ref: TmdbRef, val service: String, val serviceName:
 /** Two versions of one film (4K and 1080p, two cuts) are one entry (Kodyfin's rule): its name and year. */
 fun Title.sameTitle(): String = name.lowercase().trim() + "|" + (year ?: 0)
 
-/** A row of Inicio or a page: [note] a quiet word after its name, [ranked] its cards numbered (Top 10). */
+/**
+ * A row of Inicio or a page: [note] a quiet word after its name, [ranked] its cards numbered (Top 10),
+ * [caption] a line under its cards (Próximamente's).
+ */
 data class Row(val key: String, val title: String, val shape: RowShape, val titles: List<Title>, val note: String? = null,
-               val ranked: Boolean = false)
+               val ranked: Boolean = false, val caption: String? = null)
 
 data class InicioData(val picks: List<Title>, val rows: List<Row>)
 
@@ -183,7 +197,8 @@ data class Saga(val name: String, val titles: List<Title>, val here: UUID)
 
 /** Inicio's row names; [because] holds the title watched as %1$s ("Porque viste «%1$s»"). */
 data class RowTitles(val resume: String, val newMovies: String, val newEpisodes: String, val because: String,
-                     val top10: String = "", val top10Note: String = "", val finishSaga: String = "")
+                     val top10: String = "", val top10Note: String = "", val finishSaga: String = "",
+                     val upcoming: String = "", val upcomingNote: String = "", val upcomingCaption: String = "")
 
 /** Ages as Spain writes them: "ES-12" and "12" are 12; the US's few become the nearest Spanish ones. */
 fun spanishAge(official: String?): String? {

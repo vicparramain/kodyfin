@@ -5,6 +5,7 @@ import com.vesper.tv.daily.DailyKeeper
 import com.vesper.tv.daily.FinishSagas
 import com.vesper.tv.daily.FinishedFilm
 import com.vesper.tv.daily.SagaPicks
+import com.vesper.tv.daily.UpcomingList
 import com.vesper.tv.daily.ServerIndex
 import com.vesper.tv.tmdb.Sagas
 import com.vesper.tv.tmdb.Tmdb
@@ -102,7 +103,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      * Inicio: the carousel's picks of the day and the rows, asked at once. Seguir viendo puts what is
      * in progress first, by when it was last played, then the next episodes of series not already in it.
      */
-    suspend fun inicio(titles: RowTitles, top10: List<UUID> = emptyList(), sagas: SagaPicks? = null): InicioData = coroutineScope {
+    suspend fun inicio(titles: RowTitles, top10: List<UUID> = emptyList(), sagas: SagaPicks? = null,
+                       upcoming: UpcomingList? = null): InicioData = coroutineScope {
         val user = userId()
         val images = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO)
         val fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)
@@ -153,6 +155,15 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 sagas.next.mapNotNull { found[it] }.filter { !begun(it) }.take(FinishSagas.SHOWN).map { title(it) }
             }.getOrNull()
         }
+        // Próximamente: the day's followed series (DailyKeeper) as they are now, each with what comes
+        val coming = if (upcoming == null || upcoming.series.isEmpty()) null else async {
+            runCatching {
+                val found = api.libraryApi.getItems(userId = user, ids = upcoming.series.map { it.first }, fields = fields + ItemFields.CHILD_COUNT,
+                    enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
+                ).content.items.associateBy { it.id }
+                upcoming.series.mapNotNull { (id, next) -> found[id]?.let { title(it).copy(coming = next) } }
+            }.getOrNull()
+        }
         // Top 10 de la semana: the day's ranking (DailyKeeper), its titles as they are now, those finished since left out
         val ranked = if (top10.isEmpty()) null else async {
             runCatching {
@@ -181,6 +192,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             },
             Row("movies", titles.newMovies, RowShape.POSTER, movies.await().map { title(it) }.distinctBy { it.sameTitle() }),
             Row("series", titles.newEpisodes, RowShape.POSTER, series.await().map { title(it) }.distinctBy { it.sameTitle() }),
+            coming?.await()?.let { Row("upcoming", titles.upcoming, RowShape.POSTER, it, note = titles.upcomingNote,
+                caption = titles.upcomingCaption) },
             finishing?.await()?.let { Row("saga", titles.finishSaga, RowShape.POSTER, it) },
         ).filterNotNull().filter { it.titles.isNotEmpty() }
         InicioData(picks, rows)
@@ -209,6 +222,37 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             if (shown.size >= Because.FEWEST) return source to shown
         }
         return null
+    }
+
+    /**
+     * The series the household follows (Próximamente; Kodyfin's): those of the episodes played or begun in
+     * the last [days] days, the latest first, then Mi lista's. Three requests at once.
+     */
+    suspend fun followedSeries(days: Long): List<UUID> = coroutineScope {
+        val user = userId()
+        val since = LocalDateTime.now(ZoneOffset.UTC).minusDays(days)
+        val played = async {
+            api.libraryApi.getItems(
+                userId = user, includeItemTypes = listOf(BaseItemKind.EPISODE), recursive = true, isPlayed = true,
+                sortBy = listOf(ItemSortBy.DATE_PLAYED), sortOrder = listOf(SortOrder.DESCENDING), limit = FOLLOW_PLAYED_LIMIT,
+                enableImages = false, enableUserData = true, enableTotalRecordCount = false,
+            ).content.items
+        }
+        val begun = async {
+            api.libraryApi.getResumeItems(userId = user, limit = 20, mediaTypes = listOf(MediaType.VIDEO), enableUserData = true)
+                .content.items
+        }
+        val listed = async {
+            api.libraryApi.getItems(
+                userId = user, includeItemTypes = listOf(BaseItemKind.SERIES), recursive = true, isFavorite = true,
+                enableImages = false, enableUserData = false, enableTotalRecordCount = false,
+            ).content.items
+        }
+        val lately = (begun.await() + played.await())
+            .filter { it.type == BaseItemKind.EPISODE && it.userData?.lastPlayedDate?.isAfter(since) == true }
+            .sortedByDescending { it.userData?.lastPlayedDate }
+            .mapNotNull { it.seriesId }
+        (lately + listed.await().map { it.id }).distinct()
     }
 
     /**
@@ -801,6 +845,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val SAGA_EXTRA_MS = 400L
         /** Porque viste: the films and episodes played lately it reads, and the suggestions it asks of each source. */
         const val PLAYED_LIMIT = 100
+        /** The episodes played that Próximamente reads for the series followed, the latest first. */
+        const val FOLLOW_PLAYED_LIMIT = 400
         const val SIMILAR_LIMIT = 40
         // Drawn sizes at 1080p with the focus's zoom (docs/redesign: .land 352x198, .poster 240x360, 1.08)
         const val LANDSCAPE_W = 380

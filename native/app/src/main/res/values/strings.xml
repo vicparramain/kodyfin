@@ -295,6 +295,68 @@
     <string name="xray_ago_minutes">%d min ago</string>
     <string name="xray_note">From the subtitles of what you have just seen, never of what comes. OK opens the actor\'s page; the video stays paused.</string>
     <string name="xray_working">Looking for names in the subtitles…</string>
+    <!-- Próximamente -->
+    <string name="row_upcoming">Coming up</string>
+    <string name="row_upcoming_note">From what you follow</string>
+    <string name="upcoming_caption">We\'ll tell you on Home the day it arrives</string>
+    <string name="upcoming_season">New season</string>
+    <string name="upcoming_episode">New episode</string>
+    <string name="upcoming_premiere">Premiere</string>
+    <string name="upcoming_line">%1$s · arrives %2$s</string>
+    <string name="upcoming_line_undated">%1$s · no date yet</string>
+    <string name="upcoming_today">today</string>
+    <string name="upcoming_tomorrow">tomorrow</string>
+    <string name="upcoming_weekday">on %1$s %2$d</string>
+    <string name="upcoming_date">on %2$s %1$d</string>
+    <string name="upcoming_date_year">on %2$s %1$d, %3$d</string>
+    <string name="upcoming_year">in %1$d</string>
+    <string name="upcoming_chip_season">S%1$d</string>
+    <string name="upcoming_chip_date">%2$s %1$d</string>
+    <string name="upcoming_today_episode">Today: a new episode of «%1$s»</string>
+    <string name="upcoming_today_season">Today: a new season of «%1$s»</string>
+    <string name="upcoming_today_premiere">«%1$s» premieres today</string>
+    <string name="upcoming_today_two">Today: new from «%1$s» and «%2$s»</string>
+    <plurals name="upcoming_today_many">
+        <item quantity="one">Today: new from «%1$s» and %2$d more</item>
+        <item quantity="other">Today: new from «%1$s» and %2$d more</item>
+    </plurals>
+    <string-array name="months">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <string-array name="months_short">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+    <string-array name="weekdays">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
     <!-- Temporizador -->
     <string name="player_more">More</string>
     <string name="sleep_title">Sleep timer</string>

@@ -5,6 +5,7 @@ import android.os.SystemClock
 import com.vesper.tv.Out
 import com.vesper.tv.Quiet
 import com.vesper.tv.VesperApp
+import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.services.CareerKeeper
@@ -28,7 +29,8 @@ import java.util.UUID
 /**
  * The work done once a day while Vesper is in front (Kodyfin's dailyrows): the library's index by TMDb
  * id, then Top 10 de la semana from TMDb's trending titles, Termina la saga from the films finished and
- * their TMDb collections, and where Mi lista's titles from elsewhere are. One request at a time, each after a pause and
+ * their TMDb collections, Próximamente from the followed series' next episodes, and where Mi lista's
+ * titles from elsewhere are. One request at a time, each after a pause and
  * only while nobody presses a key and nothing plays ([Quiet]); what it makes stays in the app's files, so
  * Inicio only reads it. MainActivity runs [run] while it is started: nothing while the TV sleeps.
  */
@@ -43,6 +45,9 @@ object DailyKeeper {
     private const val INDEX_FILE = "server-index.txt"
     private const val TOP10_FILE = "top10.txt"
     private const val SAGAS_FILE = "finish-sagas.txt"
+    private const val UPCOMING_FILE = "upcoming.txt"
+    /** The series Inicio named under the clock today, as their day came. */
+    private const val TOLD_FILE = "upcoming-told.txt"
     private val KINDS = listOf(Kind.MOVIE, Kind.SERIES)
 
     suspend fun run(context: Context) {
@@ -81,6 +86,21 @@ object DailyKeeper {
     /** Today's Termina la saga for Inicio: the picks kept, while they are recent; none before the first. */
     fun sagas(context: Context): SagaPicks? = FinishSagas.current(read(context, SAGAS_FILE)?.let(FinishSagas::read), today())
 
+    /** Today's Próximamente for Inicio: the list kept, while it is recent, without the days passed; none before the first. */
+    fun upcoming(context: Context): UpcomingList? = Upcoming.current(read(context, UPCOMING_FILE)?.let(Upcoming::read), today())
+
+    /** The series whose day is today that Inicio has not named yet, and a note that it named them. */
+    fun untold(context: Context, today: Collection<UUID>): List<UUID> {
+        val day = today()
+        val told = Upcoming.readTold(read(context, TOLD_FILE), day)
+        return today.filter { it !in told }
+    }
+
+    fun told(context: Context, ids: Collection<UUID>) {
+        val day = today()
+        write(context, TOLD_FILE, Upcoming.writeTold(day, Upcoming.readTold(read(context, TOLD_FILE), day) + ids))
+    }
+
     private suspend fun step(context: Context) {
         val app = VesperApp.of(context)
         val server = app.server() ?: return
@@ -90,6 +110,7 @@ object DailyKeeper {
         val today = today()
         if (read(context, TOP10_FILE)?.let(Top10::read)?.first != today) makeTop10(context, server, tmdb, index, today)
         if (read(context, SAGAS_FILE)?.let(FinishSagas::read)?.day != today) makeSagas(context, server, tmdb, index, today)
+        if (read(context, UPCOMING_FILE)?.let(Upcoming::read)?.day != today) makeUpcoming(context, server, tmdb, index, today)
         lookElsewhere(context, tmdb, index, today)
     }
 
@@ -250,6 +271,32 @@ object DailyKeeper {
         write(context, SAGAS_FILE, FinishSagas.write(picks))
         Out.i("daily: Termina la saga, ${picks.next.size} next films of ${parts.size} sagas begun among ${finished.size} films " +
             "finished ($asked asked of TMDb, ${picks.rest.size} films left for later)")
+    }
+
+    /**
+     * Próximamente: the series followed (three requests), then each one's next episode from TMDb by its id
+     * in the index, the latest followed first, [Upcoming.ASKED] at most. TMDb not answering leaves the day's
+     * list for within the hour.
+     */
+    private suspend fun makeUpcoming(context: Context, server: Server, tmdb: Tmdb, index: ServerIndex, today: Long) {
+        pause()
+        val followed = withContext(Dispatchers.IO) { server.followedSeries(Upcoming.PLAYED_DAYS) }
+        val found = ArrayList<Pair<UUID, Coming>>()
+        val asked = HashSet<Int>()
+        for (series in followed) {
+            val tmdbId = index.entries[series]?.tmdb?.toIntOrNull() ?: continue
+            // A series in two copies is asked once, and shows as the first
+            if (tmdbId in asked) continue
+            if (asked.size >= Upcoming.ASKED) break
+            asked += tmdbId
+            pause()
+            val next = tmdb.seriesNext(tmdbId) ?: return
+            Upcoming.next(next, today)?.let { found += series to it }
+        }
+        val list = UpcomingList(today, Upcoming.order(found))
+        write(context, UPCOMING_FILE, Upcoming.write(list))
+        Out.i("daily: Próximamente, ${list.series.size} series coming (${list.series.count { it.second.day != null }} with a day) " +
+            "of ${followed.size} followed, ${asked.size} asked of TMDb")
     }
 
     private suspend fun pause() {

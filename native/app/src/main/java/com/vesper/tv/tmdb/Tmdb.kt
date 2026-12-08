@@ -42,6 +42,15 @@ data class TitleDetails(val genres: List<String>, val minutes: Int?, val overvie
 /** A title's details with where it is in Spain (watch/providers appended): Mi lista's daily look. */
 data class DetailsAndOffers(val details: TitleDetails, val offers: List<Pair<String, Int>>)
 
+/** An episode of a series by its numbers, with its air date as TMDb writes it ("2027-01-16", "" for none). */
+data class EpisodeDate(val season: Int, val episode: Int, val date: String)
+
+/**
+ * What TMDb says comes next of a series (Próximamente): its status ("Returning Series", "Ended"...), the
+ * next episode to air and the last one aired, and its seasons' numbers with their air dates.
+ */
+data class SeriesNext(val status: String, val next: EpisodeDate?, val last: EpisodeDate?, val seasons: List<Pair<Int, String>>)
+
 /** TMDb's answers as Vesper reads them (the fields native/tools/check_routes.py checks). Pure. */
 object TmdbRead {
     /** The collection a film belongs to (belongs_to_collection.id), "" for none; null when unreadable. */
@@ -153,6 +162,30 @@ object TmdbRead {
         null
     }
 
+    /** A series' next episode, its last and its seasons (tv/{id}); null when unreadable. */
+    fun seriesNext(body: String): SeriesNext? = try {
+        val data = JSONObject(body)
+        val seasons = data.optJSONArray("seasons")?.let { list ->
+            (0 until list.length()).mapNotNull { list.optJSONObject(it) }.mapNotNull { season ->
+                season.optInt("season_number", -1).takeIf { it >= 0 }?.let { it to season.text("air_date") }
+            }
+        }.orEmpty()
+        SeriesNext(data.text("status"), episodeOf(data.optJSONObject("next_episode_to_air")),
+            episodeOf(data.optJSONObject("last_episode_to_air")), seasons)
+    } catch (_: JSONException) {
+        null
+    }
+
+    private fun episodeOf(data: JSONObject?): EpisodeDate? {
+        data ?: return null
+        val season = data.optInt("season_number", -1)
+        val episode = data.optInt("episode_number", 0)
+        return if (season < 0 || episode <= 0) null else EpisodeDate(season, episode, data.text("air_date"))
+    }
+
+    /** A string field, "" when missing or null (org.json's optString gives "null" for a JSON null). */
+    private fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(key).trim()
+
     /** TMDb's list of providers in a country: each one's logo path, by its id. */
     fun providers(body: String): Map<Int, String>? = try {
         val results = JSONObject(body).getJSONArray("results")
@@ -239,6 +272,14 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
         }
 
     private fun route(ref: TmdbRef) = (if (ref.kind == Kind.MOVIE) "movie/" else "tv/") + ref.id
+
+    /**
+     * What comes next of a series, for Próximamente: nothing for one TMDb no longer has (an answer, so it never
+     * holds the daily work back); null when TMDb did not answer.
+     */
+    suspend fun seriesNext(id: Int): SeriesNext? = get("tv/$id", null)?.let { body ->
+        if (body == GONE) SeriesNext("", null, null, emptyList()) else TmdbRead.seriesNext(body)
+    }
 
     /** A collection's name and films, none for one TMDb no longer has; null when TMDb did not answer. */
     suspend fun collection(id: String): TmdbCollection? = get("collection/$id", null)?.let { body ->

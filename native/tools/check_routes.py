@@ -20,7 +20,7 @@ import urllib.request
 ROUTES = [
     ("get", "/Users/Me", [], "app, tvspike"),
     ("get", "/UserItems/Resume", ["userId", "limit", "mediaTypes", "fields", "enableImageTypes", "imageTypeLimit",
-                                  "enableUserData"], "app: Seguir viendo"),
+                                  "enableUserData"], "app: Seguir viendo; the series followed (Próximamente)"),
     ("get", "/Shows/NextUp", ["userId", "limit", "fields", "enableImageTypes", "imageTypeLimit", "enableUserData",
                               "seriesId", "enableImages", "enableTotalRecordCount", "enableResumable"],
      "app: Seguir viendo, what a series' Reproducir plays, the series with something new"),
@@ -40,7 +40,8 @@ ROUTES = [
      "app: Series, the carousel's candidates and their streams, the daily index by TMDb id and what of Top 10 "
      "is finished, someone's titles, the rail's grids and what is "
      "4K in them, Buscar's titles, Mi lista's favourites, the episode a series was last watched at, "
-     "what was watched lately (Porque viste), the films finished and the next of their sagas (Termina la saga); "
+     "what was watched lately (Porque viste), the films finished and the next of their sagas (Termina la saga), "
+     "the series followed and Próximamente's cards; "
      "tvspike: items"),
     ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
      "app: Buscar's people"),
@@ -141,6 +142,10 @@ TMDB_ROUTES = [
     ("/3/tv/{series_id}", ["language", "append_to_response"],
      ["genres.name", "episode_run_time", "overview", "backdrop_path", "vote_average", "vote_count"],
      "app: a series of someone's career (videos appended); Mi lista's daily look (watch/providers appended)"),
+    ("/3/tv/{series_id}", ["language"],
+     ["status", "next_episode_to_air.air_date", "next_episode_to_air.season_number", "next_episode_to_air.episode_number",
+      "last_episode_to_air.season_number", "seasons.season_number", "seasons.air_date"],
+     "app: Próximamente, a followed series' next episode or season (DailyKeeper)"),
     ("/3/movie/{movie_id}/videos", ["language", "include_video_language"],
      ["results.key", "results.site", "results.type", "results.iso_639_1"], "app: a film's trailer, appended to its details"),
     ("/3/tv/{series_id}/videos", ["language", "include_video_language"],
@@ -157,6 +162,9 @@ TMDB_LIVE = {
     ("/3/tv/{series_id}/watch/providers", "results.ES.rent.provider_id"), ("/3/tv/{series_id}/watch/providers", "results.ES.buy.provider_id"),
     ("/3/movie/{movie_id}/watch/providers", "results.ES.free.provider_id"),
     ("/3/movie/{movie_id}/videos", "include_video_language"),
+    # next_episode_to_air is declared without its fields (TMDb's example has none): a series on the air holds them
+    ("/3/tv/{series_id}", "next_episode_to_air.air_date"), ("/3/tv/{series_id}", "next_episode_to_air.season_number"),
+    ("/3/tv/{series_id}", "next_episode_to_air.episode_number"),
 }
 
 
@@ -259,6 +267,19 @@ def check_tmdb_career(key, token):
             print("ok     " if ok else "CHECK  ", "TMDb {} with videos appended: {} videos, languages {}".format(
                 route.split("/")[0] + "/{id}", len(videos), ", ".join(languages) or "none"))
             failures += not ok
+        # Próximamente: a series TMDb lists as on the air this week (public) holds its next episode's fields
+        tried = 0
+        holding = None
+        for show in get("tv/on_the_air").get("results", [])[:5]:
+            tried += 1
+            upcoming = get("tv/{}".format(show.get("id"))).get("next_episode_to_air") or {}
+            if upcoming:
+                holding = all(k in upcoming for k in ("air_date", "season_number", "episode_number"))
+                break
+        ok = holding is True
+        print("ok     " if ok else "CHECK  ", "TMDb tv/{{id}} of a series on the air: next_episode_to_air {} ({} tried)".format(
+            "with air_date, season_number and episode_number" if ok else "missing or incomplete", tried))
+        failures += not ok
     except Exception as error:  # never the address: it holds the key
         print("TMDb live call failed:", type(error).__name__)
         return failures + 1
