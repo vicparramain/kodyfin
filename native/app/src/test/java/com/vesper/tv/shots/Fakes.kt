@@ -320,7 +320,10 @@ internal object Fakes {
     val filmPage = Ficha(altamar2, headerLogo = altamar2.logo, directors = listOf("Elvira Monteagudo"), cast = cast,
         similar = listOf(brujula, cometa, irati, cobalto, faro, jardin, marea), seasons = emptyList(), next = null,
         lastPlayed = LocalDate.of(2026, 11, 22), saga = Saga("Crónicas de Altamar", listOf(altamar1, altamar2, altamar3), altamar2.id),
-        marks = TitleMarks(favourite = true, likes = true))
+        marks = TitleMarks(favourite = true, likes = true),
+        // Jellyfin's YouTube link (an invented video): the page's Ver tráiler, found with no request
+        trailers = com.vesper.tv.trailer.TrailerInfo(remote = listOf(
+            com.vesper.tv.trailer.RemoteTrailer("https://www.youtube.com/watch?v=altamarDos1", "Tráiler oficial"))))
 
     val brumaSeasons = listOf(Season(id("bruma:s1"), 1, "Temporada 1", 8, 8), Season(id("bruma:s2"), 2, "Temporada 2", 8, 3),
         Season(id("bruma:s3"), 3, "Temporada 3", 6, 0))

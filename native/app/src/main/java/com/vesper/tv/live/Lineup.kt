@@ -59,8 +59,9 @@ class Lineup(val made: Long, val channels: List<Channel>) {
 /** What Directo, the guide and the player's list offer: the lineup and the apps' channels, by group. */
 object LiveChannels {
     /**
-     * The channels offered: the lineup's, and every app channel, opening its app where it is on the TV ([installed]:
+     * The channels offered: the lineup's, every app channel, opening its app where it is on the TV ([installed]:
      * package to name) and its Play Store page where it is not (the user, 8 December 2026: Telecinco's were missing),
+     * and the broadcasters on YouTube live Vesper plays itself (La Séptima: LiveCatalog.ON_YOUTUBE, no app needed),
      * group by group in Directo's order, the broadcasters' and the apps' first ([LiveCatalog.ORDER]), then Samsung's and
      * Pluto's in their own order.
      */
@@ -71,9 +72,10 @@ object LiveChannels {
                 storeName = if (pkg == null) LiveCatalog.storeName(app) else null,
                 storeLink = if (pkg == null) LiveCatalog.storeLink(app) else null)
         }
-        val all = lineup?.channels.orEmpty() + apps
+        val all = lineup?.channels.orEmpty() + LiveCatalog.onYouTube() + apps
         val order = LiveCatalog.ORDER.withIndex().associate { it.value to it.index }
-        val origin = mapOf(Origin.BROADCASTER to 0, Origin.APP to 0, Origin.LIBRARY to 0, Origin.SAMSUNG to 1, Origin.PLUTO to 2)
+        val origin = mapOf(Origin.BROADCASTER to 0, Origin.APP to 0, Origin.YOUTUBE to 0, Origin.LIBRARY to 0, Origin.SAMSUNG to 1,
+            Origin.PLUTO to 2)
         return all.withIndex().sortedWith(compareBy(
             { it.value.group.ordinal },
             { origin.getValue(it.value.origin) },

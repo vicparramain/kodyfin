@@ -78,6 +78,7 @@ enum class Place(val icon: ImageVector, @StringRes val label: Int, val group: In
     ANIME(Icons.anime, R.string.place_anime, 1),
     DOCUMENTARIES(Icons.globe, R.string.place_documentaries, 1),
     LIVE(Icons.live, R.string.place_live, 1),
+    MUSIC(MusicIcons.note, R.string.place_music, 1),
     GAMES(Icons.game, R.string.place_games, 1),
     SETTINGS(Icons.gear, R.string.place_settings, 2),
 }
