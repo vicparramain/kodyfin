@@ -897,12 +897,13 @@ private val RANK_INK_LIGHT = Color(0xFF111318)
  * Streamer composing it while a row scrolls. A title without a logo writes its name.
  */
 @Composable
-private fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+internal fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit, mark: Boolean = true,
+                      seen: Boolean = false, chip: String? = null) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val shade = remember(scale) { Baked.shade(CardShape.LAND, scale) }
-    val mark = remember(look, scale) { Baked.libraryMark(look, scale, Inter.serifTypeface(context)) }
+    val libraryMark = remember(look, scale) { Baked.libraryMark(look, scale, Inter.serifTypeface(context)) }
     val logoUrl = title.cardLogo?.takeIf { Tuning.on("pictures") }
     val logo = logoUrl?.let { url ->
         val platform = LocalPlatformContext.current
@@ -930,7 +931,9 @@ private fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, on
                         }
                     }
                 }
-                if (Tuning.on("marks")) drawImage(mark, topLeft = Offset(12.dp.toPx(), 12.dp.toPx()))
+                // The library's mark, or in a saga the tick of a film watched (a chip says which one is on show)
+                if (seen && chip == null) seenMark(Offset(12.dp.toPx(), 12.dp.toPx()))
+                else if (mark && chip == null && Tuning.on("marks")) drawImage(libraryMark, topLeft = Offset(12.dp.toPx(), 12.dp.toPx()))
                 if (progress != null && Tuning.on("bars")) {
                     val bar = 6.dp.toPx()
                     drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))
@@ -942,6 +945,7 @@ private fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, on
                 Text(title.name, style = LocalStyles.current.cardTitle, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 20.dp).width(300.dp))
             }
+            chip?.let { ArtChip(it, Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 12.dp)) }
         })
 }
 

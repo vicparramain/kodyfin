@@ -93,6 +93,7 @@ import com.vesper.tv.jellyfin.RowShape
 import com.vesper.tv.jellyfin.Season
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.jellyfin.Saga
 import com.vesper.tv.jellyfin.spokenMinutes
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.CardShape
@@ -126,6 +127,9 @@ private const val BACKDROP_RISE = 460
 private const val PHOTO = 150
 /** Reparto from its title to the next row's: 52 to the photos, 150, the name and the part, the gap. */
 private const val CAST_ROW_H = 52 + PHOTO + 14 + 24 + 24 + 44
+/** La saga from its title to the next row's (PeliculaFilas: 400, cards at 450, captions at 660, the next at 712). */
+private const val SAGA_TO_CARDS = 50
+private const val SAGA_ROW_H = SAGA_TO_CARDS + 198 + 12 + 24 + 28
 private const val MOVE_MS = 280
 
 /**
@@ -146,7 +150,7 @@ fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen:
             .onSuccess {
                 ficha = it
                 Out.i("ficha: ${it.title.kind}, ${it.cast.size} people, ${it.similar.size} like it, " +
-                    "${it.seasons.size} seasons in ${SystemClock.uptimeMillis() - started} ms")
+                    "${it.saga?.titles?.size ?: 0} in its saga, ${it.seasons.size} seasons in ${SystemClock.uptimeMillis() - started} ms")
             }
             .onFailure { if (it !is CancellationException) Out.failure("ficha: Jellyfin failed", it) }
     }
@@ -166,6 +170,7 @@ private class PageFocus {
     var tabs: RowFocus? = null
     var episodes: RowFocus? = null
     val cast = RowFocus()
+    val saga = RowFocus()
     val similar = RowFocus()
 }
 
@@ -194,9 +199,11 @@ private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Uni
     val pivot = remember(density) { PivotSpec(with(density) { GUTTER.dp.toPx() }) }
 
     val cast = ficha?.cast.orEmpty()
+    val saga = ficha?.saga
     val similar = ficha?.similar.orEmpty()
     val rowHeights = buildList {
         if (cast.isNotEmpty()) add(CAST_ROW_H)
+        if (saga != null) add(SAGA_ROW_H)
         if (similar.isNotEmpty()) add(rowHeight(RowShape.POSTER))
     }
 
@@ -217,7 +224,8 @@ private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Uni
     /** The focus back where it was, the first button failing all else. */
     fun focusBack() {
         if (focusedRow >= 0) {
-            val rows = listOfNotNull(focus.cast.takeIf { cast.isNotEmpty() }, focus.similar.takeIf { similar.isNotEmpty() })
+            val rows = listOfNotNull(focus.cast.takeIf { cast.isNotEmpty() }, focus.saga.takeIf { saga != null },
+                focus.similar.takeIf { similar.isNotEmpty() })
             if (rows.getOrNull(focusedRow)?.restore() == true) return
         } else {
             val restored = when (focus.headPart) {
@@ -295,6 +303,14 @@ private fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Uni
                     item(key = "cast") {
                         CastRow(cast, pivot, focus.cast, onFocused = { focusedRow = row },
                             onClick = { person -> onPerson(person, ficha?.title ?: start) })
+                    }
+                }
+                if (saga != null) {
+                    val row = index++
+                    item(key = "saga") {
+                        // OK on the page's own film goes back to its buttons
+                        SagaRow(saga, pivot, focus.saga, onFocused = { focusedRow = row },
+                            onHere = { runCatching { focus.button.requestFocus() } }, onOpen = onOpen)
                     }
                 }
                 if (similar.isNotEmpty()) {
@@ -516,6 +532,64 @@ private fun EpisodeRow(episodes: List<Episode>, focus: RowFocus, pivot: BringInt
     }
 }
 
+/**
+ * La saga «Dune» (docs/redesign: PeliculaFilas): the library's films of the collection in release order,
+ * landscape with their logos, a tick on those watched and Estás aquí on the page's own, each with its year,
+ * length and Vista (the page's own with its 4K and HDR) under it.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SagaRow(saga: Saga, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: () -> Unit, onHere: () -> Unit,
+                    onOpen: (Title) -> Unit) {
+    val context = LocalContext.current
+    val here = stringResource(R.string.saga_here)
+    Box(Modifier.fillMaxWidth().height(SAGA_ROW_H.dp)) {
+        RowTitle(stringResource(R.string.row_saga, saga.name),
+            note = context.resources.getQuantityString(R.plurals.saga_films, saga.titles.size, saga.titles.size))
+        CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
+                    .offset(y = (SAGA_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row()),
+                contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
+                horizontalArrangement = Arrangement.spacedBy(32.dp),
+            ) {
+                itemsIndexed(saga.titles, key = { _, title -> title.id }) { index, title ->
+                    val own = title.id == saga.here
+                    Column(Modifier.liftedItem().width(CardShape.LAND.w.dp)) {
+                        LandCard(title, focus.card(index, saga.titles.size), onFocused, { if (own) onHere() else onOpen(title) },
+                            mark = false, seen = title.played, chip = if (own) here else null)
+                        Spacer(Modifier.height(12.dp))
+                        SagaCaption(title, own, Modifier.zIndex(2f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** "2021 · 2 h 35 min · Vista", or the page's own film's "2024 · 2 h 46 min · 4K HDR" (docs/redesign: .cap). */
+@Composable
+private fun SagaCaption(title: Title, own: Boolean, modifier: Modifier) {
+    val styles = LocalStyles.current
+    val seen = stringResource(R.string.saga_seen)
+    val text = buildAnnotatedString {
+        append(listOfNotNull(title.year?.toString(), title.minutes?.let { spokenMinutes(it) }).joinToString(" · "))
+        when {
+            own && title.badges.isNotEmpty() -> {
+                if (length > 0) append(" · ")
+                append(title.badges.joinToString(" "))
+            }
+            !own && title.played -> {
+                if (length > 0) append(" · ")
+                withStyle(SpanStyle(color = styles.captionStrong.color, fontWeight = styles.captionStrong.fontWeight,
+                    fontFamily = styles.captionStrong.fontFamily)) { append(seen) }
+            }
+        }
+    }
+    BasicText(text, style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = modifier.width(CardShape.LAND.w.dp))
+}
+
 /** An episode's still, its bar while begun and a tick once watched (docs/redesign: .seen). */
 @Composable
 private fun EpisodeCard(episode: Episode, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
@@ -537,7 +611,7 @@ private fun EpisodeCard(episode: Episode, modifier: Modifier, onFocused: () -> U
 }
 
 /** A watched title's tick on dark glass (docs/redesign: .seen, 32 px). */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.seenMark(at: Offset) {
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.seenMark(at: Offset) {
     val side = 32.dp.toPx()
     val center = Offset(at.x + side / 2, at.y + side / 2)
     drawCircle(Color(0xA80A0B0E), radius = side / 2, center = center)

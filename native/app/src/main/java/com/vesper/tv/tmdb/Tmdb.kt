@@ -16,8 +16,36 @@ data class TmdbRef(val kind: Kind, val id: Int)
 /** This week's trending titles in TMDb's order, and how many pages TMDb has of them. */
 data class Trending(val refs: List<TmdbRef>, val pages: Int)
 
+/** A TMDb collection as a saga row needs it: its name and its films' TMDb ids with their release dates, in order. */
+data class TmdbCollection(val name: String, val parts: List<Pair<String, String>>)
+
 /** TMDb's answers as Vesper reads them (the fields native/tools/check_routes.py checks). Pure. */
 object TmdbRead {
+    /** The collection a film belongs to (belongs_to_collection.id), "" for none; null when unreadable. */
+    fun movieCollection(body: String): String? = try {
+        val data = JSONObject(body)
+        data.optJSONObject("belongs_to_collection")?.optInt("id", 0)?.takeIf { it > 0 }?.toString() ?: ""
+    } catch (_: JSONException) {
+        null
+    }
+
+    /**
+     * A collection's name as TMDb gives it in Spanish ("Dune - Colección") and its films, those with a
+     * release date first in date order, the rest (not announced yet) after.
+     */
+    fun collection(body: String): TmdbCollection? = try {
+        val data = JSONObject(body)
+        val parts = data.optJSONArray("parts")
+        val films = (0 until (parts?.length() ?: 0)).mapNotNull { position ->
+            val part = parts!!.optJSONObject(position) ?: return@mapNotNull null
+            val id = part.optInt("id", 0).takeIf { it > 0 } ?: return@mapNotNull null
+            id.toString() to part.optString("release_date").trim()
+        }.sortedWith(compareBy({ it.second.isEmpty() }, { it.second }))
+        TmdbCollection(data.optString("name").trim(), films)
+    } catch (_: JSONException) {
+        null
+    }
+
     /** A page of trending/all: its films and series (people left out) and the number of pages. */
     fun trending(body: String): Trending? = try {
         val data = JSONObject(body)
@@ -47,22 +75,28 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
     /** This week's trending films and series, a page of 20. Null when TMDb did not answer. */
     suspend fun trending(page: Int): Trending? = get("trending/all/week", "page=$page")?.let(TmdbRead::trending)
 
-    private suspend fun get(route: String, query: String): String? = withContext(Dispatchers.IO) {
+    /** The collection a film belongs to, "" for none; null when TMDb did not answer. */
+    suspend fun movieCollection(film: String): String? = get("movie/$film", null)?.let(TmdbRead::movieCollection)
+
+    /** A collection's name and films; null when TMDb did not answer. */
+    suspend fun collection(id: String): TmdbCollection? = get("collection/$id", null)?.let(TmdbRead::collection)
+
+    private suspend fun get(route: String, query: String?): String? = withContext(Dispatchers.IO) {
         val token = isToken(key)
-        val url = BASE + route + "?language=" + LANGUAGE + "&" + query + if (token) "" else "&api_key=$key"
+        val url = BASE + route + "?language=" + LANGUAGE + (query?.let { "&$it" } ?: "") + if (token) "" else "&api_key=$key"
         val request = Request.Builder().url(url).header("User-Agent", AGENT)
             .apply { if (token) header("Authorization", "Bearer $key") }.build()
         try {
             http.newCall(request).execute().use { response ->
                 if (response.isSuccessful) response.body?.string() else {
-                    Out.i("tmdb: $route answered ${response.code}")
+                    Out.i("tmdb: ${route.substringBefore('/')} answered ${response.code}")
                     null
                 }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: Exception) {
-            Out.i("tmdb: $route failed (${failed.javaClass.simpleName})")
+            Out.i("tmdb: ${route.substringBefore('/')} failed (${failed.javaClass.simpleName})")
             null
         }
     }

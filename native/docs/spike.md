@@ -372,6 +372,31 @@ still to be checked against the boards.
 - **Inicio tries again.** As Android's home, Vesper may start before the network: a failure now
   retries after 2 s, doubling to 30 s, while Vesper is in front, and a reload that fails keeps the
   rows on show.
+- **La saga «…»** (the boards Pelicula and PeliculaFilas; Kodyfin's `kodyfin.saga`). A film page's row
+  between Reparto and Más como esta.
+  - **What it holds.** The library's films of the film's TMDb collection, in release order. The
+    collection's name is TMDb's, without its "Colección" (`Sagas.cleanName`, tested). Only films
+    already out show, and the page's own film always does. It needs 2 films, and Más como esta leaves
+    them out.
+  - **Where the collection comes from** (`tmdb/Sagas.kt`). The server's `TmdbCollection` id counts
+    only where it differs from the film's own TMDb id. Otherwise TMDb is asked (`/3/movie/{id}`),
+    then the collection itself (`/3/collection/{id}`, Spanish). The answers are kept in the app's
+    files: a film's collection 90 days, a collection 30. The films are found through the daily index,
+    and their cards come in one request.
+  - **The wait.** Más como esta, about 0.4 s, is what a film's page waits for anyway. The saga gets
+    0.4 s more at most. A lookup that comes later is still kept, so the next opening shows it. The
+    page never adds the row after it has shown.
+  - **The look.** Landscape cards with their logos (352×198, 32 apart). Films watched carry the tick.
+    The page's own film carries "Estás aquí" and its bar. Under each card goes its year and length,
+    then **Vista** or, for the page's own film, its 4K and HDR. OK on the page's own film goes back to
+    its buttons.
+  - **The server, 8 December 2026** (read only, counts only):
+    - Of 14014 films, 10782 name a collection, but 9781 of those name the film's own id.
+    - The 1001 left name 536 collections. 223 of them hold 2 or more of the server's films, 649 films
+      in all, and 59 of the 444 films watched are among them.
+    - TMDb gives the rest at the page's first opening. From the PC, TMDb answered in 0.1 to 0.3 s,
+      and Similar in 0.4 s.
+  - **Not like Kodyfin yet:** Inicio's Termina la saga.
 
 ## Limits worth knowing
 

@@ -109,6 +109,9 @@ TMDB_OPENAPI = "https://developer.themoviedb.org/openapi/tmdb-api.json"
 TMDB_ROUTES = [
     ("/3/trending/all/{time_window}", ["language", "page"], ["total_pages", "results.id", "results.media_type"],
      "app: Top 10 de la semana (DailyKeeper)"),
+    ("/3/movie/{movie_id}", ["language"], ["belongs_to_collection.id"], "app: a film's saga, where the server names none"),
+    ("/3/collection/{collection_id}", ["language"], ["name", "parts.id", "parts.release_date"],
+     "app: a film's saga, its name and films (tmdb/Sagas.kt)"),
 ]
 TMDB_UNDOCUMENTED = {("/3/trending/all/{time_window}", "page")}
 

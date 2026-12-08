@@ -47,6 +47,13 @@
     <string name="start_with">Empezar con %1$s</string>
     <string name="row_cast">Reparto</string>
     <string name="row_similar">Más como esta</string>
+    <string name="row_saga">La saga «%1$s»</string>
+    <plurals name="saga_films">
+        <item quantity="one">%d película, en orden</item>
+        <item quantity="other">%d películas, en orden</item>
+    </plurals>
+    <string name="saga_here">Estás aquí</string>
+    <string name="saga_seen">Vista</string>
     <string name="directed_by">Dirección</string>
     <string name="starring">Con</string>
     <string name="started_today">Lo empezaste hoy</string>
@@ -136,7 +143,7 @@
     <string name="section_android">Ajustes de Android</string>
     <string name="section_android_note">La red, los mandos, la pantalla y el sonido del sistema. OK los abre.</string>
     <string name="section_about">Acerca de</string>
-    <string name="section_about_note">Vesper %1$s, hecho para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). El Top 10, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.</string>
+    <string name="section_about_note">Vesper %1$s, hecho para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.</string>
     <string name="mode_label">Modo</string>
     <string name="mode_oscuro">Oscuro</string>
     <string name="mode_negro">Negro</string>

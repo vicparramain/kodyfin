@@ -2,6 +2,7 @@ package com.vesper.tv.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -74,5 +75,16 @@ fun FreshChip(fresh: Fresh, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center) {
         BasicText(stringResource(if (fresh == Fresh.SEASON) R.string.chip_new_season else R.string.chip_new_episode).uppercase(),
             style = styles.chip.copy(color = Color(Mode.OSCURO.ink)), maxLines = 1)
+    }
+}
+
+/** A word on artwork on dark glass (docs/redesign: .chip): "Estás aquí" on the page's own film in its saga. */
+@Composable
+fun ArtChip(text: String, modifier: Modifier = Modifier) {
+    val styles = LocalStyles.current
+    Box(modifier.height(28.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x9E0A0B0E))
+        .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center) {
+        BasicText(text.uppercase(), style = styles.chip, maxLines = 1)
     }
 }

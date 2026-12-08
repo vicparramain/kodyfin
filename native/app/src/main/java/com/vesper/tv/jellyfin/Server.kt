@@ -1,7 +1,12 @@
 package com.vesper.tv.jellyfin
 
 import android.content.Context
+import com.vesper.tv.daily.DailyKeeper
 import com.vesper.tv.daily.ServerIndex
+import com.vesper.tv.tmdb.Sagas
+import com.vesper.tv.tmdb.Tmdb
+import com.vesper.tv.tmdb.TmdbRef
+import kotlinx.coroutines.withTimeoutOrNull
 import com.vesper.tv.daily.Top10
 import com.vesper.tv.dev.Config
 import kotlinx.coroutines.Deferred
@@ -45,6 +50,10 @@ import java.util.UUID
  * checked by native/tools/check_routes.py; reads only (every request goes through [Guard]).
  */
 class Server(appContext: Context, val config: Config, http: OkHttpClient) {
+    private val context: Context = appContext.applicationContext
+    /** TMDb with the household's key, for the sagas; null without one. */
+    private val tmdb: Tmdb? = config.tmdbKey?.let { Tmdb(http, it) }
+
     private val jellyfin = createJellyfin {
         // Inside the builder a bare `context` is its own property: name the app's apart, or it stays null
         // and the SDK throws "An Android context is required" (the TV, 7 December 2026)
@@ -229,11 +238,17 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         }
         val next = if (!series) null else async { runCatching { episodeToPlay(id) }.getOrNull() }
         val people = item.people.orEmpty()
+        val sagaTitle = title(item).copy(badges = badges(item))
+        val saga = if (item.type != BaseItemKind.MOVIE) null else async { runCatching { sagaOf(item, sagaTitle, user) }.getOrNull() }
         val directors = people.filter { it.type == PersonKind.DIRECTOR }
         val actors = people.filter { it.type == PersonKind.ACTOR || it.type == PersonKind.GUEST_STAR }
         val zone = ZoneId.systemDefault()
         val shown = title(item).copy(badges = badges(item), logo = logo(item, PAGE_LOGO_W, PAGE_LOGO_H),
             blurred = backdrop(item, BLURRED_W, BLURRED_H, blur = BLUR))
+        // Más como esta is what a film's page waits for (0.4 s); its saga gets a moment more at most, and what
+        // TMDb says later, kept, serves the next opening
+        val like = similar.await()
+        val sagaShown = saga?.let { pending -> withTimeoutOrNull(SAGA_EXTRA_MS) { pending.await() }.also { if (it == null) pending.cancel() } }
         Ficha(
             title = shown,
             headerLogo = logo(item, HEADER_LOGO_W, HEADER_LOGO_H),
@@ -241,12 +256,41 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             cast = (actors.take(15).map { person(it, director = false) } + directors.take(1).map { person(it, director = true) })
                 .distinctBy { it.id to it.director },
             // Another copy of this very title (a 4K beside the HD) is the same entry: never like itself
-            similar = similar.await().filter { it.id != id }.map { title(it) }
-                .filter { it.sameTitle() != shown.sameTitle() }.distinctBy { it.sameTitle() },
+            similar = like.filter { it.id != id }.map { title(it) }
+                .filter { it.sameTitle() != shown.sameTitle() }.distinctBy { it.sameTitle() }.let { found ->
+                    // Nor the films the saga row shows right above it
+                    val inSaga = sagaShown?.titles?.map { it.sameTitle() }.orEmpty().toSet()
+                    found.filter { it.sameTitle() !in inSaga }
+                },
             seasons = seasons?.await().orEmpty().map { season(it) },
             next = next?.await(),
             lastPlayed = item.userData?.lastPlayedDate?.atZone(ZoneId.of("UTC"))?.withZoneSameInstant(zone)?.toLocalDate(),
+            saga = sagaShown,
         )
+    }
+
+    /**
+     * A film's saga row: its collection (Sagas, TMDb's answers kept) matched through the daily index, the
+     * films' cards in one request, this film in its place. None without a TMDb key or an index, or with one
+     * film alone.
+     */
+    private suspend fun sagaOf(item: BaseItemDto, shown: Title, user: UUID): Saga? {
+        val film = ServerIndex.tmdbOf(item.providerIds?.get("Tmdb")) ?: return null
+        val index = DailyKeeper.index(context) ?: return null
+        val today = LocalDate.now(ZoneId.systemDefault()).toString()
+        val ref = Sagas.lookup(context, tmdb, film, item.providerIds, today).await() ?: return null
+        val ids = ref.films.mapNotNull { tmdbId ->
+            if (tmdbId == film) item.id else tmdbId.toIntOrNull()?.let { index.find(TmdbRef(Kind.MOVIE, it)) }
+        }.distinct()
+        if (ids.size < Sagas.MINIMUM) return null
+        val others = ids.filter { it != item.id }
+        val found = api.libraryApi.getItems(userId = user, ids = others, fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES),
+            enableImageTypes = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO), imageTypeLimit = 1,
+            enableUserData = true, enableTotalRecordCount = false).content.items.associateBy { it.id }
+        val titles = ids.mapNotNull { id ->
+            if (id == item.id) title(item, landscape = true).copy(badges = shown.badges) else found[id]?.let { title(it, landscape = true) }
+        }
+        return if (titles.size < Sagas.MINIMUM) null else Saga(ref.name, titles, item.id)
     }
 
     /**
@@ -585,6 +629,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             art = if (landscape) landscapeArt(item) else poster,
             cardLogo = if (landscape) logo(item, CARD_LOGO_W, CARD_LOGO_H) else null,
             progress = played,
+            played = item.userData?.played == true,
             remainingMinutes = remaining,
             nextUp = kind == Kind.EPISODE && played == null,
             resumeSeconds = (position / 10_000_000L).toInt(),
@@ -605,6 +650,11 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     }
 
     companion object {
+        /**
+         * How long a film's page waits for its saga once the rest is here: on a first opening TMDb's two answers
+         * (0.1 to 0.3 s each from the PC) and the films' cards come after Más como esta (0.4 s) at times.
+         */
+        const val SAGA_EXTRA_MS = 400L
         /** Porque viste: the films and episodes played lately it reads, and the suggestions it asks of each source. */
         const val PLAYED_LIMIT = 100
         const val SIMILAR_LIMIT = 40

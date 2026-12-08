@@ -52,6 +52,22 @@ object DailyKeeper {
         }
     }
 
+    @Volatile
+    private var held: Pair<Long, ServerIndex>? = null
+
+    /**
+     * The index as kept, for a page's saga: read from its file once and again only when the file changes
+     * (about a megabyte); null before the first is made.
+     */
+    fun index(context: Context): ServerIndex? {
+        val file = File(context.filesDir, INDEX_FILE)
+        val stamp = if (file.isFile) file.lastModified() else return null
+        held?.let { (seen, index) -> if (seen == stamp) return index }
+        val index = read(context, INDEX_FILE)?.let(ServerIndex::read) ?: return null
+        held = stamp to index
+        return index
+    }
+
     /** Today's Top 10 for Inicio, best first: the list kept, while it is recent; none before the first. */
     fun top10(context: Context): List<UUID> = Top10.current(read(context, TOP10_FILE)?.let(Top10::read), today())
 

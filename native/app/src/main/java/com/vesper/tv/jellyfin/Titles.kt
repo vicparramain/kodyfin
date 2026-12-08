@@ -48,6 +48,8 @@ data class Title(
     val dateAdded: Long? = null,
     /** The backdrop small and blurred by Jellyfin, for the light behind a page opened from this one. */
     val blurred: String? = null,
+    /** Watched to the end (a series: every episode). */
+    val played: Boolean = false,
 )
 
 /** Two versions of one film (4K and 1080p, two cuts) are one entry (Kodyfin's rule): its name and year. */
@@ -133,7 +135,12 @@ data class Ficha(
     val next: Title?,
     /** When the household last played it, in the device's zone. */
     val lastPlayed: java.time.LocalDate?,
+    /** A film's saga: the library's films of its collection in order, this one among them. */
+    val saga: Saga? = null,
 )
+
+/** La saga «Dune» (docs/redesign: PeliculaFilas): its films in the library in release order, [here] the page's. */
+data class Saga(val name: String, val titles: List<Title>, val here: UUID)
 
 /** Inicio's row names; [because] holds the title watched as %1$s ("Porque viste «%1$s»"). */
 data class RowTitles(val resume: String, val newMovies: String, val newEpisodes: String, val because: String,
