@@ -1,0 +1,40 @@
+package com.vesper.tv.music
+
+import android.content.Context
+import com.vesper.tv.Out
+import com.vesper.tv.ui.InicioShelf
+import com.vesper.tv.ui.ShelfItem
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+
+/**
+ * Inicio's Seguir escuchando (ui/InicioShelves.kt) from YouTube Music: the household's recent albums, playlists and mixes
+ * ([MusicRecent]: Vesper's plays first, then YouTube Music's Escuchar de nuevo), their covers cut to the row's 16:9 and
+ * the hero's; OK plays one from its start; the row rises while music plays. The lead wires it in as the app starts
+ * (`InicioShelves.listening = MusicShelf`).
+ */
+object MusicShelf : InicioShelf {
+    private val scope = MainScope()
+
+    /** What the row last listed, by key, for OK. */
+    @Volatile
+    private var listed: Map<String, RecentMusic> = emptyMap()
+
+    override suspend fun recent(context: Context): List<ShelfItem> {
+        val recent = MusicRecent.load(context)
+        listed = recent.associateBy { it.id }
+        return recent.map { item ->
+            ShelfItem(item.id, item.title, item.subtitle.takeIf { it.isNotEmpty() },
+                art = MusicParse.sizedWide(item.artwork, 640, 360), backdrop = MusicParse.sizedWide(item.artwork, 1920, 1080))
+        }
+    }
+
+    override fun open(context: Context, item: ShelfItem) {
+        val recent = listed[item.key] ?: return
+        scope.launch {
+            if (!MusicRecent.play(context, recent)) Out.i("music: a recent listen did not start")
+        }
+    }
+
+    override fun active(): Boolean = MusicHub.playing
+}

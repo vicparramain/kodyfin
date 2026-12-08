@@ -2085,7 +2085,9 @@ that it may break whenever YouTube changes something, and that it goes against Y
   mixes, newest first: what Vesper played (kept on the device, 40) and then YouTube Music's own Escuchar de nuevo, one
   entry each, with what a card needs (`RecentMusic`: id, title, subtitle, artwork at 544, its playlist, its kind, when);
   `MusicRecent.play(context, item)` plays one from its start. "Is music playing now": `MusicHub.playing` and
-  `MusicHub.current` (Compose state; `MusicMark` reads them).
+  `MusicHub.current` (Compose state; `MusicMark` reads them). `MusicShelf` is all of it as main's `InicioShelf`
+  (ui/InicioShelves.kt: covers cut to 16:9 for the cards and the hero, OK plays, `active` while music plays), to wire
+  as the app starts: `InicioShelves.listening = MusicShelf`.
 
 - **Shots** (`shots.py musica musica-album musica-artista sonando`): Para ti with its hero and tabs, a row walked,
   Biblioteca signed out, Buscar's keys, an album's songs, an artist's rows, Sonando ahora's synced lyrics and its queue,
