@@ -1231,10 +1231,10 @@ internal fun Clock(modifier: Modifier) {
     val sky = Weather.shown(WeatherKeeper.sky, WeatherKeeper.spot, epoch)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (sky != null) {
-            com.vesper.tv.ui.look.Icon(skyIcon(sky, epoch), look.body, size = 22.dp)
-            Spacer(Modifier.width(8.dp))
+            com.vesper.tv.ui.look.Icon(skyIcon(sky, epoch), look.body, size = 28.dp)
+            Spacer(Modifier.width(10.dp))
             Text(Weather.degrees(sky.temperature), style = styles.clock.copy(fontWeight = FontWeight(520), color = look.body))
-            Spacer(Modifier.width(18.dp))
+            Spacer(Modifier.width(22.dp))
         }
         Text("%02d:%02d".format(now.hour, now.minute), style = styles.clock)
     }
