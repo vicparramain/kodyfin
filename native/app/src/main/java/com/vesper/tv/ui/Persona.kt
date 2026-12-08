@@ -39,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -106,6 +105,7 @@ import com.vesper.tv.ui.look.Inter
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.PersonPhoto
 import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
@@ -477,10 +477,12 @@ internal fun Ambient(url: String) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(veil.map { look.ground.copy(alpha = it) })))
 }
 
-/** The round photo, 220, its top kept (object-position 50% 20%), with its shadow; initials without one. */
+/**
+ * The round photo, 220 (docs/redesign: Persona), with its shadow: the face framed ([PersonPhoto]: the board's
+ * object-position 50% 20% cut a face sitting high), Iconos' Persona where there is no photo.
+ */
 @Composable
 private fun Photo(photo: String?, name: String, modifier: Modifier) {
-    val styles = LocalStyles.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val shadow = remember(scale) {
@@ -491,18 +493,8 @@ private fun Photo(photo: String?, name: String, modifier: Modifier) {
             val pad = (Baked.SHADOW_PAD * scale).roundToInt()
             drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height))
         })
-        if (photo != null) {
-            val context = LocalPlatformContext.current
-            val request = remember(photo) {
-                ImageRequest.Builder(context).data(photo).size(Server.PERSON_PHOTO, Server.PERSON_PHOTO).scale(Scale.FILL).build()
-            }
-            AsyncImage(model = request, contentDescription = name, contentScale = ContentScale.Crop,
-                alignment = BiasAlignment(0f, -.6f), modifier = Modifier.fillMaxSize().clip(CircleShape))
-        } else {
-            Box(Modifier.fillMaxSize().clip(CircleShape).background(look.on), contentAlignment = Alignment.Center) {
-                BasicText(initials(name), style = styles.title.copy(color = styles.meta.color))
-            }
-        }
+        PersonPhoto(photo, Server.PERSON_PHOTO, Server.PERSON_PHOTO, look.surface, look.meta, Modifier.fillMaxSize().clip(CircleShape),
+            description = name)
     }
 }
 

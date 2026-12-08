@@ -403,7 +403,7 @@ still to be checked against the boards.
 
 - **Someone's page** (`ui/Persona.kt`, the board Persona). OK on a photo in Reparto opens it over the
   title's page. It shows:
-  - the photo (Jellyfin's, 240 for a drawn 220);
+  - the photo (Jellyfin's, 240 for a drawn 220), its face framed (below);
   - what they do most in the library's credits, in words that name no gender (Interpretación,
     Dirección...);
   - where and when they were born, one line of their bio, and the three titles the public rates
@@ -455,6 +455,21 @@ still to be checked against the boards.
 
     Back closes it and the focus goes back to its poster. Mi lista shows such a title once Vesper or a
     service of theirs has it, and Inicio says so (Mi lista para todo, under Mi lista).
+- **Faces** (`ui/look/Faces.kt`, `FacesTest`; the user on the TV, 8 December 2026: «Las caras del reparto, cuando entramos
+  en ellos, son redondas y tienen un recorte que es malo y a veces corta mal las caras»). Every board draws people round
+  (a title's Reparto, someone's page, the player's Reparto and ¿Quién es este?, Buscar), and so does the app.
+  - Jellyfin's people are TMDb's 2:3 portraits, the face in their upper part, and Jellyfin's fill keeps the whole
+    picture: cut from its middle, a round photo lost the top of the head and showed the chest. `FaceCrop` holds the
+    point a third of the way down the photo at the circle's middle, as far as the photo reaches: a 2:3 portrait is cut
+    from its top, the whole head in the circle; a taller one a little lower; a square one not at all. Someone's page
+    had the board's `object-position: 50% 20%`, which cut a face sitting high: it frames the same way now.
+  - No photo, or one that cannot be had after two more tries: Iconos' Persona on the circle's ground, never initials
+    nor a cut face (`PersonPhoto`, for every place). While a photo loads, the ground alone.
+  - A focused card's picture moved 5 px the other way inside it, more than its 5 % zoom gained on a card narrower
+    than 200: a crescent of the card's ground showed at the right of a focused face (150 on a page, 112 in Buscar). The
+    move is kept within what the zoom gained (`LiftCard`).
+  - Drawn on the PC with painted portraits whose faces sit at 24 to 40 % of their height, one square, and someone with
+    no photo (`fichaReparto`, `ficha`, `serie`, `persona`, `buscarFaro`, `osd`); not yet seen on the TV.
 - **The grids** (`ui/Rejilla.kt`, `jellyfin/Shelves.kt`; the boards Rejilla, RejillaSeries,
   RejillaAnime, RejillaDocumentales). Películas, Series, Anime and Documentales open from the rail
   wherever it is. Each grid replaces whatever was open over Inicio, and Back goes back to Inicio.

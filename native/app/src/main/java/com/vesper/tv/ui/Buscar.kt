@@ -116,6 +116,7 @@ import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.PersonPhoto
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
 import com.vesper.tv.ui.look.inter
@@ -638,10 +639,8 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
                                             LiftCard(CardShape.SEARCH_PERSON, onClick = { onPerson(person) },
                                                 modifier = place("person:${person.id}"),
                                                 art = { modifier ->
-                                                    if (person.photo != null) Picture(person.photo, Server.SEARCH_PHOTO, Server.SEARCH_PHOTO, modifier)
-                                                    else Box(modifier, contentAlignment = Alignment.Center) {
-                                                        BasicText(initials(person.name), style = styles.rowTitle.copy(color = styles.meta.color))
-                                                    }
+                                                    PersonPhoto(person.photo, Server.SEARCH_PHOTO, Server.SEARCH_PHOTO, look.surface,
+                                                        look.meta, modifier)
                                                 })
                                             Spacer(Modifier.height(10.dp))
                                             BasicText(person.name, style = styles.castName.copy(textAlign = TextAlign.Center,

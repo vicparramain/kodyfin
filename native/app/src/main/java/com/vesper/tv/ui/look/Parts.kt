@@ -216,15 +216,20 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
         Box(Modifier.matchParentSize().then(if (Tuning.on("clip")) Modifier.clip(corner) else Modifier).background(look.surface)) {
             art(Modifier.matchParentSize().graphicsLayer {
                 val p = lift.value
-                translationX = -5.dp.toPx() * p
-                translationY = -3.dp.toPx() * p
-                scaleX = 1f + .05f * p
-                scaleY = 1f + .05f * p
+                // The picture moves the other way, never past what its zoom gained: on a card narrower than 200 (a round
+                // face of Reparto, 150; Buscar's, 112) 5 px uncovered its right edge, a crescent of the card's ground
+                translationX = -minOf(5.dp.toPx(), size.width * ART_ZOOM / 2) * p
+                translationY = -minOf(3.dp.toPx(), size.height * ART_ZOOM / 2) * p
+                scaleX = 1f + ART_ZOOM * p
+                scaleY = 1f + ART_ZOOM * p
             })
             overlay()
         }
     }
 }
+
+/** How much a focused card's picture grows within it (Foco: Paralaje). */
+private const val ART_ZOOM = .05f
 
 /**
  * A pill button (docs/redesign: .btn): glass at rest; focused, the page's fill with its ink, 6 % larger

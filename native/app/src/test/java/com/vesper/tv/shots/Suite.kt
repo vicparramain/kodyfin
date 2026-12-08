@@ -26,6 +26,13 @@ class Suite : ShotTest() {
         "down shot:saga down shot:similares")
 
     /**
+     * Reparto's faces frame by frame: Down into the row (the first face lifts), Right along it (the picture moves inside
+     * its circle, never uncovering its edge), on to someone with no photo, Iconos' Persona in its place.
+     */
+    @Test
+    fun fichaReparto() = play(Screens.named("ficha"), "down@0,60,120,220 right@0,60,120,220 right*3 shot:sin-foto")
+
+    /**
      * A series at rest, Marcar como vista's tray (the series or the season on show), then its seasons, its
      * episodes and Reparto (where the backdrop once went away).
      */

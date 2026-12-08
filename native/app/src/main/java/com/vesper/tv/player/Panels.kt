@@ -106,6 +106,7 @@ import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.PersonPhoto
 import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.rememberKeepRoom
@@ -679,13 +680,13 @@ internal fun AnimatedVisibilityScope.CastPanel(playback: Playback, covered: Bool
 }
 
 /**
- * Someone in a panel (.erow): their round photo, a name and a line. Reparto's (96 tall): their name, their role
- * and, focused, what OK does; ¿Quién es este?'s ([large], 118 tall): the character, then [note].
+ * Someone in a panel (.erow): their round photo, the face framed ([PersonPhoto]: Iconos' Persona where there is none),
+ * a name and a line. Reparto's (96 tall): their name, their role and, focused, what OK does; ¿Quién es este?'s
+ * ([large], 118 tall): the character, then [note].
  */
 @Composable
 private fun PanelPerson(person: Person, onClick: () -> Unit, modifier: Modifier, name: String = person.name,
                         note: String? = Roles.characterName(person.role).ifEmpty { null }, large: Boolean = false) {
-    val context = LocalPlatformContext.current
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
     val p = lift.value
@@ -699,12 +700,9 @@ private fun PanelPerson(person: Person, onClick: () -> Unit, modifier: Modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Box(Modifier.size(if (large) 92.dp else 76.dp).clip(CircleShape).background(Look.Dark.chip)) {
-            val request = remember(person.photo) { person.photo?.let { ImageRequest.Builder(context).data(it).build() } }
-            if (request != null) {
-                AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            }
-        }
+        // Asked as the title's page asks (Server.PHOTO), so a face seen there comes from memory
+        PersonPhoto(person.photo, Server.PHOTO, Server.PHOTO, Look.Dark.chip, Look.Dark.meta,
+            Modifier.size(if (large) 92.dp else 76.dp).clip(CircleShape))
         Column(Modifier.weight(1f)) {
             BasicText(name, style = (if (large) PlayerStyles.xrayName else PlayerStyles.episodeRow)
                 .copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1, overflow = TextOverflow.Ellipsis)

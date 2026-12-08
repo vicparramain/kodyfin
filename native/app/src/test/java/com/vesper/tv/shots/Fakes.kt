@@ -194,8 +194,11 @@ internal object Fakes {
         Pictures.url(Art.PERSON, seed), director, photoLarge = Pictures.url(Art.PERSON, seed))
 
     val lucia = person(51, "Lucía Ferrán", "Inspectora Garay")
+    /** Someone Jellyfin has no photo of: the boards' mark for a person stands in. */
+    private val noPhoto = Person(id("person:Andrés Lozoya"), "Andrés Lozoya", "El capitán", photo = null)
+    /** Their portraits' faces sit higher and lower (Pictures' portrait), one of them square. */
     val cast = listOf(lucia, person(52, "Óscar Velasco", "Iñaki Ruiz"), person(53, "Marta Ibarguren", "Nerea"),
-        person(54, "Julián Soto Arce", "El farero"), person(55, "Inés Valdivia", "Comisaria Llorente"),
+        person(54, "Julián Soto Arce", "El farero"), noPhoto, person(55, "Inés Valdivia", "Comisaria Llorente"),
         person(56, "Diego Montalvo", "Tomás"), person(57, "Carmen Aróstegui", "Abuela Pilar"),
         person(58, "Rubén Celaya", "Marcos"), person(59, "Sara Quintana", "Lola"))
 
@@ -284,7 +287,7 @@ internal object Fakes {
         series = listOf(bruma, ciudad, hoshikaze, aurora, cronistas))
 
     fun search(): SearchResults = SearchResults("faro", movies = listOf(faro, tanger, marea), series = listOf(bruma),
-        people = listOf(cast[3]), ambient = faro.blurred)
+        people = listOf(cast[3], noPhoto, cast[1]), ambient = faro.blurred)
 
     fun outside(): OutsideResults = OutsideResults("faro", listOf(OnServiceTitle(
         Found(TmdbRef(Kind.MOVIE, 990_002), "El guardián de la luz", 2017, Pictures.path(Art.POSTER, 62, "El guardián de la luz"), 12.5),

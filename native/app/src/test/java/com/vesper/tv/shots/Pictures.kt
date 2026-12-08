@@ -79,7 +79,7 @@ internal object Pictures {
             Art.BACKDROP, Art.CARD, Art.STILL -> canvas(w, h) { scene(it, w, h, seed + if (art == Art.STILL) 7 else 0) }
             Art.POSTER -> canvas(w, h) { poster(context, it, w, h, seed, words) }
             Art.LOGO -> logo(context, words, seed, w, h)
-            Art.PERSON -> canvas(w, h) { person(it, w, h, seed) }
+            Art.PERSON -> portrait(w, h, seed)
             Art.SERVICE -> canvas(w, h) { badge(context, it, w, h, seed, words) }
             Art.BANNER -> canvas(w, h) { banner(context, it, w, h, seed, words) }
             Art.BLUR -> blurred(w, h, seed)
@@ -225,19 +225,64 @@ internal object Pictures {
         return bitmap
     }
 
-    /** Someone's photo: a silhouette over their colours. */
-    private fun person(c: Canvas, w: Int, h: Int, seed: Int) {
-        val p = colours(seed)
-        val fw = w.toFloat()
-        val fh = h.toFloat()
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.shader = LinearGradient(0f, 0f, 0f, fh, mix(p.far, 0xFF808080, 0.25f), mix(p.near, 0xFF000000, 0.2f), Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, fw, fh, paint)
-        paint.shader = null
-        paint.color = ColorUtils.setAlphaComponent(mix(p.sun, p.horizon, 0.45f), 0xE6)
-        val head = min(fw, fh) * 0.2f
-        c.drawCircle(fw / 2f, fh * 0.4f, head, paint)
-        c.drawOval(RectF(fw * 0.14f, fh * 0.4f + head * 1.35f, fw * 0.86f, fh * 1.25f), paint)
+    /** Skin and hair for the painted people, picked by the seed. */
+    private val SKINS = listOf(0xFFF1C9A5, 0xFFD9A47E, 0xFFB57A55, 0xFF8D5A3B, 0xFFE8B896, 0xFF6E4630)
+    private val HAIRS = listOf(0xFF2B1D14, 0xFF4A3121, 0xFF151210, 0xFF8A5A2E, 0xFFB9B2A8, 0xFF3A2A20)
+    /** How far down each painted portrait's eyes sit, as a part of its height: real portraits frame faces higher or lower. */
+    private val FACES = listOf(.24f, .30f, .35f, .40f, .28f)
+
+    /**
+     * Someone's photo as Jellyfin answers it: TMDb's portrait, 2:3 whatever square the app asks for (Jellyfin's fill keeps
+     * the whole picture, and the app crops it), one in five square, as some people's are. A head and shoulders over their
+     * colours, the face higher or lower by the seed, so the shots show how each place frames it.
+     */
+    private fun portrait(width: Int, height: Int, seed: Int): Bitmap {
+        val w = max(width, height).coerceIn(8, 1080)
+        val h = if (abs(seed) % 5 == 4) w else (w * 1.5f).toInt()
+        return canvas(w, h) { c ->
+            val p = colours(seed)
+            val fw = w.toFloat()
+            val fh = h.toFloat()
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            paint.shader = LinearGradient(0f, 0f, 0f, fh, mix(p.far, 0xFF808080, 0.35f), mix(p.near, 0xFF000000, 0.25f), Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, fw, fh, paint)
+            paint.shader = null
+            val skin = SKINS[abs(seed) % SKINS.size].argb()
+            val hair = HAIRS[abs(seed / 3) % HAIRS.size].argb()
+            val eyes = fh * FACES[abs(seed) % FACES.size]
+            val headW = fw * 0.36f
+            val headH = fw * 0.47f
+            val cx = fw / 2f
+            // The head's box, the eyes a little above its middle
+            val top = eyes - headH * 0.45f
+            val head = RectF(cx - headW / 2, top, cx + headW / 2, top + headH)
+            // Shoulders and neck first, the head over them
+            paint.color = mix(p.horizon, 0xFF202020, 0.55f)
+            c.drawRoundRect(RectF(fw * 0.08f, head.bottom + headH * 0.18f, fw * 0.92f, fh + fw * 0.4f), fw * 0.22f, fw * 0.22f, paint)
+            paint.color = ColorUtils.blendARGB(skin, 0xFF000000.toInt(), 0.12f)
+            c.drawRect(RectF(cx - headW * 0.22f, head.bottom - headH * 0.1f, cx + headW * 0.22f, head.bottom + headH * 0.3f), paint)
+            // Hair behind the head's top, the face, the hair's fringe
+            paint.color = hair
+            c.drawOval(RectF(head.left - headW * 0.08f, head.top - headH * 0.08f, head.right + headW * 0.08f, head.top + headH * 0.62f), paint)
+            paint.color = skin
+            c.drawOval(RectF(head.left, head.top + headH * 0.1f, head.right, head.bottom), paint)
+            paint.color = hair
+            c.drawArc(RectF(head.left, head.top, head.right, head.top + headH * 0.5f), 180f, 180f, true, paint)
+            // Eyes and mouth
+            paint.color = 0xFF1A1410.toInt()
+            val eyeW = headW * 0.13f
+            val eyeH = headW * 0.08f
+            for (side in listOf(-1f, 1f)) {
+                val ex = cx + side * headW * 0.2f
+                c.drawOval(RectF(ex - eyeW / 2, eyes - eyeH / 2, ex + eyeW / 2, eyes + eyeH / 2), paint)
+            }
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = max(1f, headW * 0.035f)
+            paint.strokeCap = Paint.Cap.ROUND
+            val mouth = eyes + headH * 0.27f
+            c.drawArc(RectF(cx - headW * 0.15f, mouth - headH * 0.06f, cx + headW * 0.15f, mouth + headH * 0.04f), 20f, 140f, false, paint)
+            paint.style = Paint.Style.FILL
+        }
     }
 
     /** A service's logo: its initial on its colour. */
