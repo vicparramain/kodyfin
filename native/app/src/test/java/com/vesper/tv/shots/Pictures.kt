@@ -1,0 +1,290 @@
+package com.vesper.tv.shots
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
+import androidx.core.graphics.ColorUtils
+import coil3.ImageLoader
+import coil3.asImage
+import coil3.decode.DataSource
+import coil3.intercept.Interceptor
+import coil3.request.ImageResult
+import coil3.request.SuccessResult
+import coil3.size.pxOrElse
+import com.vesper.tv.R
+import java.net.URLDecoder
+import java.net.URLEncoder
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.random.Random
+
+/** What a painted picture shows, and its size when a request names none. */
+internal enum class Art(val w: Int, val h: Int) {
+    BACKDROP(1920, 1080), POSTER(260, 390), CARD(380, 214), STILL(380, 214), LOGO(560, 120), PERSON(240, 360),
+    BLUR(480, 270), SERVICE(92, 92), BANNER(346, 194)
+}
+
+/**
+ * The shots' pictures, painted where Coil would download them (docs/pc-shots.md). An address names what to
+ * paint: https://shots.invalid/<art>/<seed>/<words>, or any address whose path holds /shots/<art>/<seed>/<words>
+ * (TMDb's, built by the app from a path). The seed picks the colours and the shapes, the words are the
+ * title a poster or a logo shows; the picture comes at the size the screen asks for. Any other address gets
+ * a plain painted picture as well, so nothing ever leaves the computer.
+ */
+internal object Pictures {
+    private const val HOST = "https://shots.invalid"
+
+    fun url(art: Art, seed: Int, words: String = ""): String = HOST + path(art, seed, words)
+
+    /** A path for the app's TMDb addresses (Tmdb.picture, Services.logoUrl). */
+    fun path(art: Art, seed: Int, words: String = ""): String =
+        "/shots/${art.name.lowercase()}/$seed/" + URLEncoder.encode(words, "UTF-8").replace("+", "%20")
+
+    /** Coil's loader for the shots: every web address painted, anything else (the app's drawables) as usual. */
+    fun loader(context: Context): ImageLoader = ImageLoader.Builder(context)
+        .components { add(Painted(context.applicationContext)) }
+        .build()
+
+    private val kept = object : LinkedHashMap<String, Bitmap>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?) = size > 48
+    }
+
+    fun paint(context: Context, address: String, width: Int?, height: Int?): Bitmap {
+        val at = address.indexOf("/shots/")
+        val parts = if (at >= 0) address.substring(at + 7).substringBefore('?').split('/', limit = 3) else emptyList()
+        val art = parts.getOrNull(0)?.let { name -> Art.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } } ?: Art.BLUR
+        val seed = parts.getOrNull(1)?.toIntOrNull() ?: address.hashCode()
+        val words = parts.getOrNull(2)?.let { URLDecoder.decode(it, "UTF-8") }.orEmpty()
+        // At most the screen's size: a request with no size gets the art's own
+        val w = (width ?: art.w).coerceIn(8, 1920)
+        val h = (height ?: art.h).coerceIn(8, 1080)
+        val key = "$art/$seed/$words@${w}x$h"
+        synchronized(kept) { kept[key] }?.let { return it }
+        val bitmap = when (art) {
+            Art.BACKDROP, Art.CARD, Art.STILL -> canvas(w, h) { scene(it, w, h, seed + if (art == Art.STILL) 7 else 0) }
+            Art.POSTER -> canvas(w, h) { poster(context, it, w, h, seed, words) }
+            Art.LOGO -> logo(context, words, seed, w, h)
+            Art.PERSON -> canvas(w, h) { person(it, w, h, seed) }
+            Art.SERVICE -> canvas(w, h) { badge(context, it, w, h, seed, words) }
+            Art.BANNER -> canvas(w, h) { banner(context, it, w, h, seed, words) }
+            Art.BLUR -> blurred(w, h, seed)
+        }
+        synchronized(kept) { kept[key] = bitmap }
+        return bitmap
+    }
+
+    /** An app's banner for Inicio's apps row. */
+    fun banner(context: Context, label: String, seed: Int): Bitmap =
+        paint(context, url(Art.BANNER, seed, label), Art.BANNER.w, Art.BANNER.h)
+
+    private class Colours(val sky: Long, val horizon: Long, val sun: Long, val far: Long, val near: Long)
+
+    private val PALETTES = listOf(
+        Colours(0xFF1D1440, 0xFFE8765C, 0xFFFFD9A0, 0xFF6B3A5E, 0xFF1E1226),  // dusk
+        Colours(0xFF061A2B, 0xFF1F6F7A, 0xFFDDF3F0, 0xFF134454, 0xFF061017),  // night by the sea
+        Colours(0xFF8FB9C9, 0xFFE9E3C9, 0xFFFFF4D6, 0xFF4F7A5A, 0xFF1E3626),  // forest morning
+        Colours(0xFF3A2C5C, 0xFFF2A65A, 0xFFFFE3A3, 0xFFB5653A, 0xFF5A2A1C),  // desert
+        Colours(0xFF0B2545, 0xFF5DA9E9, 0xFFF1F7FF, 0xFF13315C, 0xFF08172E),  // ocean
+        Colours(0xFF12002B, 0xFFB5179E, 0xFFFFC6FF, 0xFF480CA8, 0xFF10002B),  // neon
+        Colours(0xFF5C6B8A, 0xFFDCE3EE, 0xFFFFFFFF, 0xFF8C9BB5, 0xFF2D3A52),  // snow
+        Colours(0xFF3D1C12, 0xFFD9822B, 0xFFFFE0A8, 0xFF8C3B1D, 0xFF2A0F08),  // autumn
+        Colours(0xFF0E2A28, 0xFF4FB69A, 0xFFE6FFF6, 0xFF1D4D44, 0xFF08201B),  // green dawn
+        Colours(0xFF1B1B3A, 0xFF693668, 0xFFF2C6DE, 0xFF3A2D5C, 0xFF120E24),  // violet storm
+    )
+
+    private fun colours(seed: Int) = PALETTES[abs(seed) % PALETTES.size]
+
+    private fun Long.argb(): Int = toInt()
+
+    private fun mix(a: Long, b: Long, t: Float): Int = ColorUtils.blendARGB(a.argb(), b.argb(), t)
+
+    private inline fun canvas(w: Int, h: Int, draw: (Canvas) -> Unit): Bitmap =
+        Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
+
+    /** A landscape: a sky, a sun with its glow, three ridges and a vignette. */
+    private fun scene(c: Canvas, w: Int, h: Int, seed: Int) {
+        val p = colours(seed)
+        val random = Random(seed)
+        val fw = w.toFloat()
+        val fh = h.toFloat()
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = LinearGradient(0f, 0f, 0f, fh * 0.75f, p.sky.argb(), p.horizon.argb(), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, fw, fh, paint)
+        val sx = fw * (0.18f + 0.64f * random.nextFloat())
+        val sy = fh * (0.22f + 0.24f * random.nextFloat())
+        val sr = min(fw, fh) * (0.07f + 0.07f * random.nextFloat())
+        paint.shader = RadialGradient(sx, sy, sr * 4.5f, intArrayOf(ColorUtils.setAlphaComponent(p.sun.argb(), 0x8C),
+            ColorUtils.setAlphaComponent(p.sun.argb(), 0)), null, Shader.TileMode.CLAMP)
+        c.drawCircle(sx, sy, sr * 4.5f, paint)
+        paint.shader = null
+        paint.color = p.sun.argb()
+        c.drawCircle(sx, sy, sr, paint)
+        for (i in 0 until 3) {
+            val base = fh * (0.6f + 0.13f * i)
+            val amplitude = fh * (0.11f - 0.025f * i)
+            val f1 = (1.2f + random.nextFloat() * 2.2f) * 2f * PI.toFloat() / fw
+            val f2 = (4f + random.nextFloat() * 5f) * 2f * PI.toFloat() / fw
+            val p1 = random.nextFloat() * 6.28f
+            val p2 = random.nextFloat() * 6.28f
+            val ridge = Path().apply {
+                moveTo(0f, fh)
+                var x = 0f
+                while (x <= fw + 1f) {
+                    lineTo(x, base - amplitude * (0.65f * sin(x * f1 + p1) + 0.35f * sin(x * f2 + p2)))
+                    x += fw / 120f
+                }
+                lineTo(fw, fh)
+                close()
+            }
+            val t = i / 2f
+            paint.shader = LinearGradient(0f, base - amplitude, 0f, fh, mix(p.far, p.near, t),
+                mix(p.far, p.near, min(1f, t + 0.4f)), Shader.TileMode.CLAMP)
+            c.drawPath(ridge, paint)
+        }
+        paint.shader = RadialGradient(fw / 2f, fh / 2f, max(fw, fh) * 0.75f, intArrayOf(0, 0x73000000), floatArrayOf(0.5f, 1f),
+            Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, fw, fh, paint)
+    }
+
+    private fun serif(context: Context): Typeface = context.resources.getFont(R.font.instrument_serif)
+
+    /** The app's Inter at [weight], its variable font's axis set on the paint. */
+    private fun Paint.inter(context: Context, weight: Int) {
+        typeface = context.resources.getFont(R.font.inter_variable)
+        fontVariationSettings = "'wght' $weight"
+    }
+
+    /** A film's poster: its landscape, darker at the foot, and its name over it. */
+    private fun poster(context: Context, c: Canvas, w: Int, h: Int, seed: Int, words: String) {
+        scene(c, w, h, seed)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = LinearGradient(0f, h * 0.45f, 0f, h.toFloat(), 0, 0xD9000000.toInt(), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        if (words.isEmpty()) return
+        val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = serif(context)
+            color = 0xFFFFFFFF.toInt()
+            textSize = w * 0.15f
+        }
+        val margin = (w * 0.08f).toInt()
+        val layout = StaticLayout.Builder.obtain(words, 0, words.length, text, w - 2 * margin)
+            .setAlignment(Layout.Alignment.ALIGN_CENTER).setMaxLines(3).setEllipsize(TextUtils.TruncateAt.END)
+            .setLineSpacing(0f, 0.9f).build()
+        c.save()
+        c.translate(margin.toFloat(), h - margin - layout.height.toFloat())
+        layout.draw(c)
+        c.restore()
+    }
+
+    /** A title's logo: its name in white, cut to the words' own box and fitted to the size asked for. */
+    private fun logo(context: Context, words: String, seed: Int, maxW: Int, maxH: Int): Bitmap {
+        val name = words.ifEmpty { "Vesper" }
+        val serifName = abs(seed) % 3 != 1
+        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            if (serifName) typeface = serif(context) else inter(context, 800)
+            color = if (abs(seed) % 4 == 3) mix(colours(seed).sun, 0xFFFFFFFF, 0.4f) else 0xFFFFFFFF.toInt()
+            textSize = 100f
+            if (!serifName) letterSpacing = 0.06f
+        }
+        val shown = if (serifName) name else name.uppercase()
+        // Long names on two lines, as many logos are
+        val lines = if (shown.length > 16 && ' ' in shown) {
+            val middle = shown.length / 2
+            val cut = (0 until shown.length).filter { shown[it] == ' ' }.minBy { abs(it - middle) }
+            listOf(shown.substring(0, cut), shown.substring(cut + 1))
+        } else listOf(shown)
+        val metrics = paint.fontMetrics
+        val lineH = (metrics.descent - metrics.ascent) * 0.92f
+        val naturalW = lines.maxOf { paint.measureText(it) } + 8f
+        val naturalH = lineH * lines.size + 8f
+        val scale = min(maxW / naturalW, maxH / naturalH)
+        val bitmap = Bitmap.createBitmap(ceil(naturalW * scale).toInt().coerceAtLeast(1), ceil(naturalH * scale).toInt().coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888)
+        val c = Canvas(bitmap)
+        c.scale(scale, scale)
+        paint.setShadowLayer(6f, 0f, 2f, 0x59000000)
+        lines.forEachIndexed { index, line ->
+            val x = (naturalW - paint.measureText(line)) / 2f
+            c.drawText(line, x, 4f + lineH * index - metrics.ascent * 0.96f, paint)
+        }
+        return bitmap
+    }
+
+    /** Someone's photo: a silhouette over their colours. */
+    private fun person(c: Canvas, w: Int, h: Int, seed: Int) {
+        val p = colours(seed)
+        val fw = w.toFloat()
+        val fh = h.toFloat()
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = LinearGradient(0f, 0f, 0f, fh, mix(p.far, 0xFF808080, 0.25f), mix(p.near, 0xFF000000, 0.2f), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, fw, fh, paint)
+        paint.shader = null
+        paint.color = ColorUtils.setAlphaComponent(mix(p.sun, p.horizon, 0.45f), 0xE6)
+        val head = min(fw, fh) * 0.2f
+        c.drawCircle(fw / 2f, fh * 0.4f, head, paint)
+        c.drawOval(RectF(fw * 0.14f, fh * 0.4f + head * 1.35f, fw * 0.86f, fh * 1.25f), paint)
+    }
+
+    /** A service's logo: its initial on its colour. */
+    private fun badge(context: Context, c: Canvas, w: Int, h: Int, seed: Int, words: String) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = mix(colours(seed).horizon, 0xFF000000, 0.15f)
+        c.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), w * 0.22f, h * 0.22f, paint)
+        paint.color = 0xFFFFFFFF.toInt()
+        paint.inter(context, 800)
+        paint.textSize = h * 0.5f
+        paint.textAlign = Paint.Align.CENTER
+        c.drawText(words.take(1).ifEmpty { "S" }.uppercase(), w / 2f, h / 2f - (paint.ascent() + paint.descent()) / 2f, paint)
+    }
+
+    /** An app's banner: its name over its colours. */
+    private fun banner(context: Context, c: Canvas, w: Int, h: Int, seed: Int, words: String) {
+        val p = colours(seed)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), p.near.argb(), mix(p.horizon, p.near, 0.35f), Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        paint.shader = null
+        paint.color = 0xFFFFFFFF.toInt()
+        paint.inter(context, 700)
+        paint.textSize = h * 0.2f
+        paint.textAlign = Paint.Align.CENTER
+        c.drawText(words, w / 2f, h / 2f - (paint.ascent() + paint.descent()) / 2f, paint)
+    }
+
+    /** A backdrop small and soft, as Jellyfin's blurred ones are. */
+    private fun blurred(w: Int, h: Int, seed: Int): Bitmap {
+        val tiny = canvas(48, 27) { scene(it, 48, 27, seed) }
+        val soft = Bitmap.createScaledBitmap(tiny, 192, 108, true)
+        return Bitmap.createScaledBitmap(soft, w, h, true)
+    }
+
+    private class Painted(private val context: Context) : Interceptor {
+        override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
+            val address = when (val data = chain.request.data) {
+                is String -> data
+                is coil3.Uri, is android.net.Uri -> data.toString()
+                else -> return chain.proceed()
+            }
+            if (!address.startsWith("http")) return chain.proceed()
+            val width = chain.size.width.pxOrElse { -1 }.takeIf { it > 0 }
+            val height = chain.size.height.pxOrElse { -1 }.takeIf { it > 0 }
+            val bitmap = paint(context, address, width, height)
+            return SuccessResult(image = bitmap.asImage(), request = chain.request, dataSource = DataSource.MEMORY)
+        }
+    }
+}

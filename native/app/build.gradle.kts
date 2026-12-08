@@ -55,6 +55,9 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // The screenshots (src/test/.../shots, -Pshots) draw with the app's own fonts, strings and drawables;
+        // the other tests need none, and go without them as before
+        unitTests.isIncludeAndroidResources = providers.gradleProperty("shots").isPresent
     }
 
     packaging {
@@ -97,4 +100,42 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814")
+
+    // Seeing Vesper on the PC (docs/pc-shots.md): the app's own composables drawn on the JVM by Robolectric's
+    // native graphics, with invented titles and painted pictures, captured to PNGs by Roborazzi
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
+}
+
+// The screenshots render whole screens (seconds each): only `-Pshots` runs them, and then only them
+// (tools/shots.py, docs/pc-shots.md). Their PNGs go to native/captures/shots, which git ignores.
+// -Pshots.only=inicio,serie picks the suite's screens; -Pshots.screen=<name> with -Pshots.keys="down right*3"
+// plays those keys on one screen instead; -Pshots.modes, .accent and .settle reach the tests as they are.
+val shots = providers.gradleProperty("shots").isPresent
+val shotsDir = rootProject.layout.projectDirectory.dir("captures/shots").asFile.absolutePath
+val shotOptions = listOf("modes", "accent", "settle", "screen", "keys")
+    .associateWith { providers.gradleProperty("shots.$it").orNull }.filterValues { it != null }
+val shotScreens = providers.gradleProperty("shots.only").orNull?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
+tasks.withType<Test>().configureEach {
+    if (shots) {
+        filter {
+            when {
+                "screen" in shotOptions -> includeTestsMatching("com.vesper.tv.shots.Keys")
+                shotScreens != null -> shotScreens.forEach { includeTestsMatching("com.vesper.tv.shots.Suite.$it") }
+                else -> includeTestsMatching("com.vesper.tv.shots.Suite")
+            }
+        }
+        systemProperty("vesper.shots.dir", shotsDir)
+        shotOptions.forEach { (name, value) -> systemProperty("vesper.shots.$name", value!!) }
+        systemProperty("roborazzi.test.record", "true")
+        // RenderNode-based drawing (Compose's graphics layers), as the device draws
+        systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+        maxHeapSize = "3g"
+        testLogging { events("passed", "failed"); showStandardStreams = true }
+        outputs.upToDateWhen { false }
+    } else {
+        exclude("com/vesper/tv/shots/**")
+    }
 }
