@@ -120,6 +120,7 @@ internal object DreamShots {
         val today = LocalDate.now().toEpochDay()
         val tonight = LocalDate.now().atTime(21, 45).atZone(ZoneId.systemDefault()).toEpochSecond()
         AgendaContent(Agenda(
+            reminders = listOf(AgendaLine.Live("Canal Tres", "Documental: Las grullas de Gallocanta", tonight - 3600)),
             today = listOf(AgendaLine.Series("Faro del Norte", 2, 6, today)),
             soon = listOf(AgendaLine.Series("Bruma", 3, 1, today + 1), AgendaLine.Series("Marea alta", 1, 4, today + 3)),
             tonight = listOf(AgendaLine.Live("Canal Uno", "Cine de noche: El último verano", tonight),

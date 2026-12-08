@@ -33,9 +33,13 @@ import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
 import com.vesper.tv.daily.ComingDay
 import com.vesper.tv.daily.Upcoming
+import com.vesper.tv.live.EpisodeReminder
 import com.vesper.tv.live.LiveFavourites
 import com.vesper.tv.live.LiveKeeper
 import com.vesper.tv.live.Programme
+import com.vesper.tv.live.ProgrammeReminder
+import com.vesper.tv.live.Reminder
+import com.vesper.tv.live.Reminders
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.weather.Sky
 import com.vesper.tv.weather.SkyKind
@@ -55,15 +59,20 @@ sealed interface AgendaLine {
     data class Live(val channel: String, val title: String, val start: Long) : AgendaLine
 }
 
-/** Reloj y agenda's three parts: today's arrivals, the next days', and tonight on the household's channels. */
-data class Agenda(val today: List<AgendaLine.Series>, val soon: List<AgendaLine.Series>, val tonight: List<AgendaLine.Live>) {
-    val empty get() = today.isEmpty() && soon.isEmpty() && tonight.isEmpty()
+/**
+ * Reloj y agenda's parts: the household's reminders due today (Avísame cuando empiece), today's arrivals, the next days',
+ * and tonight on the household's channels.
+ */
+data class Agenda(val today: List<AgendaLine.Series>, val soon: List<AgendaLine.Series>, val tonight: List<AgendaLine.Live>,
+                  val reminders: List<AgendaLine> = emptyList()) {
+    val empty get() = today.isEmpty() && soon.isEmpty() && tonight.isEmpty() && reminders.isEmpty()
 }
 
 /**
- * The day's agenda (pure: AgendaTest), from what Vesper already keeps, with no request of its own: Próximamente's series
+ * The day's agenda (pure: AgendaTest), from what Vesper already keeps, with no request of its own: the household's
+ * reminders due today (Avísame cuando empiece: a programme they marked, an episode they wait for), Próximamente's series
  * (as Inicio last listed them) arriving today and in the next week, and what the household's favourite channels put on
- * tonight (En directo's guide, kept). The reminders of "Avísame cuando empiece" join it once that feature is in Vesper.
+ * tonight (En directo's guide, kept).
  */
 object AgendaPlan {
     /** The next week's arrivals shown, at most. */
@@ -72,13 +81,30 @@ object AgendaPlan {
     /** Tonight's programme: the one on at 22:00, while that hour is ahead; past it, the one on now until 1:00. */
     const val PRIME_HOUR = 22
 
-    fun of(upcoming: List<KeptComing>, today: Long, channels: List<Pair<String, List<Programme>>>, now: Long, zone: ZoneId): Agenda {
+    fun of(upcoming: List<KeptComing>, today: Long, channels: List<Pair<String, List<Programme>>>, now: Long, zone: ZoneId,
+           reminders: List<Reminder> = emptyList()): Agenda {
+        val marked = reminded(reminders, today, now, zone)
         val dated = upcoming.mapNotNull { coming -> coming.day?.let { AgendaLine.Series(coming.name, coming.season, coming.episode, it) } }
             .distinctBy { it.name }
-        val todays = dated.filter { it.day == today }
+        // A series the household asked to be told of shows once, among its reminders
+        val todays = dated.filter { it.day == today && it !in marked }
         val soon = dated.filter { it.day in today + 1..today + 7 }.sortedBy { it.day }.take(SOON)
-        return Agenda(todays, soon, tonight(channels, now, zone))
+        val tonight = tonight(channels, now, zone).filter { live -> marked.none { it is AgendaLine.Live && it.title == live.title && it.start == live.start } }
+        return Agenda(todays, soon, tonight, marked)
     }
+
+    /** The reminders due today: a programme still to end today, an episode whose day is today; at most [REMINDERS]. */
+    fun reminded(reminders: List<Reminder>, today: Long, now: Long, zone: ZoneId): List<AgendaLine> = reminders.mapNotNull { reminder ->
+        when (reminder) {
+            is ProgrammeReminder -> AgendaLine.Live(reminder.channelName, reminder.title, reminder.start).takeIf {
+                reminder.stop > now && Instant.ofEpochSecond(reminder.start).atZone(zone).toLocalDate().toEpochDay() == today
+            }
+            is EpisodeReminder -> reminder.day?.takeIf { it == today }?.let { AgendaLine.Series(reminder.name, reminder.season, reminder.episode, it) }
+            else -> null
+        }
+    }.sortedBy { if (it is AgendaLine.Live) it.start else 0L }.take(REMINDERS)
+
+    const val REMINDERS = 3
 
     /** Each favourite channel's programme tonight (those with a guide), at most [CHANNELS]. */
     fun tonight(channels: List<Pair<String, List<Programme>>>, now: Long, zone: ZoneId): List<AgendaLine.Live> {
@@ -113,11 +139,12 @@ class AgendaScene(private val context: Context) : DreamScene {
                 val epoch = now() / 1000
                 val today = LocalDate.ofInstant(Instant.ofEpochSecond(epoch), zone).toEpochDay()
                 LiveKeeper.load(context)
+                Reminders.load(context)
                 val favourites = LiveFavourites.load(context)
                 val lineup = LiveKeeper.lineup
                 val guide = LiveKeeper.guide
                 val channels = lineup?.channels.orEmpty().filter { it.key in favourites }.map { it.name to guide[it.key] }
-                AgendaPlan.of(DreamStore.read(context).upcoming, today, channels, epoch, zone)
+                AgendaPlan.of(DreamStore.read(context).upcoming, today, channels, epoch, zone, Reminders.current)
             }
             stage.ready()
         }
@@ -152,6 +179,16 @@ internal fun AgendaContent(agenda: Agenda) {
                     BasicText(stringResource(R.string.dream_agenda_none), style = DreamStyles.agendaNote, maxLines = 1)
                 }
             }
+            if (agenda.reminders.isNotEmpty()) {
+                Part(stringResource(R.string.dream_agenda_reminders).uppercase()) {
+                    agenda.reminders.forEach { line ->
+                        when (line) {
+                            is AgendaLine.Series -> SeriesLine(line, null)
+                            is AgendaLine.Live -> LiveLine(line)
+                        }
+                    }
+                }
+            }
             if (agenda.today.isNotEmpty()) {
                 Part(stringResource(R.string.dream_agenda_today).uppercase()) {
                     agenda.today.forEach { SeriesLine(it, null) }
@@ -164,10 +201,7 @@ internal fun AgendaContent(agenda: Agenda) {
             }
             if (agenda.tonight.isNotEmpty()) {
                 Part(stringResource(R.string.dream_agenda_channels).uppercase()) {
-                    agenda.tonight.forEach { live ->
-                        val start = Instant.ofEpochSecond(live.start).atZone(ZoneId.systemDefault())
-                        Line(live.title, stringResource(R.string.dream_agenda_live, "%02d:%02d".format(start.hour, start.minute), live.channel))
-                    }
+                    agenda.tonight.forEach { LiveLine(it) }
                 }
             }
         }
@@ -189,6 +223,13 @@ private fun Line(title: String, note: String?) {
         BasicText(title, style = DreamStyles.agendaLine, maxLines = 1, overflow = TextOverflow.Ellipsis)
         note?.let { BasicText(it, style = DreamStyles.agendaNote, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
+}
+
+/** A programme: its title, and "21:45 · La 1". */
+@Composable
+private fun LiveLine(live: AgendaLine.Live) {
+    val start = Instant.ofEpochSecond(live.start).atZone(ZoneId.systemDefault())
+    Line(live.title, stringResource(R.string.dream_agenda_live, "%02d:%02d".format(start.hour, start.minute), live.channel))
 }
 
 @Composable

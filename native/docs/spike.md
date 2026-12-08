@@ -1318,9 +1318,11 @@ como ampliación" (8 December 2026). `dream/` now alternates ten scenes, Ajustes
   six of the Art Institute's and three of the Met's (the oldest go past 48). Each painting whole on a dark wall for 40 s
   with a 2 % approach, its title, artist and year, and its museum under it.
 - **Reloj y agenda** (`AgendaScene.kt`, tested in `AgendaTest`): the time in Inter at 210 px with the date and the
-  weather, on Vesper's night colours, beside the day: Próximamente's series arriving today (kept from Inicio's row) and
-  in the next week, and what the favourite channels of En directo put on at 22:00 (past it, what is on, until 1:00).
-  No request of its own. "Avísame cuando empiece" (another agent's) was not in main: its reminders join here once it is.
+  weather, on Vesper's night colours, beside the day: the household's reminders due today first (Avísame cuando
+  empiece, merged into main the same evening: a programme they marked, still to end today, and an episode due
+  today, each then left out of the parts below), Próximamente's series arriving today (kept from Inicio's row) and in
+  the next week, and what the favourite channels of En directo put on at 22:00 (past it, what is on, until 1:00).
+  No request of its own.
 - **Sonando ahora** (`NowPlaying.kt`): while music plays in Vesper, its cover large, the song, who sings it and the
   lyrics' current line in Instrument Serif, over a wash of the cover's colours (the cover stretched and veiled). It reads
   Vesper's own media session as any controller does (Media3's MediaController), connecting only to a session service of

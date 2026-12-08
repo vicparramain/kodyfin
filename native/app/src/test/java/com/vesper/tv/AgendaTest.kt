@@ -3,7 +3,9 @@ package com.vesper.tv
 import com.vesper.tv.dream.AgendaPlan
 import com.vesper.tv.dream.AgendaLine
 import com.vesper.tv.dream.KeptComing
+import com.vesper.tv.live.EpisodeReminder
 import com.vesper.tv.live.Programme
+import com.vesper.tv.live.ProgrammeReminder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,5 +51,29 @@ class AgendaTest {
         assertEquals(listOf("Cine de noche"), AgendaPlan.tonight(channels, at(23), zone).map { it.title })
         assertTrue(AgendaPlan.tonight(channels, at(3, day = 9), zone).isEmpty())
         assertTrue(AgendaPlan.of(emptyList(), today, emptyList(), at(12), zone).empty)
+    }
+
+    @Test
+    fun theHouseholdsRemindersOfTodayComeFirstAndOnce() {
+        val reminders = listOf(
+            ProgrammeReminder("uno", "Canal Uno", at(22), at(23, 30), "Cine de noche"),
+            ProgrammeReminder("dos", "Canal Dos", at(21, day = 9), at(22, day = 9), "Mañana no"),
+            ProgrammeReminder("tres", "Canal Tres", at(12), at(13), "Ya pasó"),
+            EpisodeReminder("series-1", "Paper Moons", 2, 5, today, set = at(9, day = 1)),
+            EpisodeReminder("series-2", "Night Ferry", 1, 4, today + 1, set = at(9, day = 1)),
+        )
+        val upcoming = listOf(KeptComing("Paper Moons", 2, 5, today), KeptComing("Lantern Hill", 3, 1, today))
+        val channels = listOf("Canal Uno" to listOf(programme("Cine de noche", at(22), at(23, 30))))
+        val agenda = AgendaPlan.of(upcoming, today, channels, at(19), zone, reminders)
+        // Today's programme still to end and today's episode; tomorrow's and one already over, not
+        assertEquals(listOf("Paper Moons", "Cine de noche"), agenda.reminders.map {
+            when (it) {
+                is AgendaLine.Series -> it.name
+                is AgendaLine.Live -> it.title
+            }
+        })
+        // Each once: the reminded series leaves today's arrivals, the reminded programme tonight's channels
+        assertEquals(listOf("Lantern Hill"), agenda.today.map { it.name })
+        assertTrue(agenda.tonight.isEmpty())
     }
 }

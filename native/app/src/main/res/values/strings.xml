@@ -560,6 +560,7 @@
     <string name="dream_month_year">MMMM yyyy</string>
     <string name="dream_agenda_today">Today</string>
     <string name="dream_agenda_soon">Coming soon</string>
+    <string name="dream_agenda_reminders">Your reminders</string>
     <string name="dream_agenda_channels">Tonight on your channels</string>
     <string name="dream_agenda_none">Nothing due today</string>
     <string name="dream_agenda_episode">%1$s · S%2$d E%3$d</string>
