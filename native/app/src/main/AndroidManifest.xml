@@ -4,6 +4,9 @@
     <!-- Jellyfin (GET requests only: jellyfin/Guard.kt refuses anything else) and the apps' banners -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Juegos reads the household's games in Almacenamiento interno › Juegos and keeps their saves beside them (Juegos/.vesper):
+         All files access, which the TV session grants once (appops set com.vesper.tv MANAGE_EXTERNAL_STORAGE allow) -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -28,11 +31,12 @@
         <package android:name="com.kodyfin.home" />
     </queries>
 
+    <!-- The banner (Google TV's apps) and the icon: docs/redesign's Marca, drawn by native/tools/brand.py -->
     <application
         android:name=".VesperApp"
         android:allowBackup="false"
         android:banner="@drawable/banner"
-        android:icon="@drawable/ic_vesper"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Vesper">

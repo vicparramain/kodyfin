@@ -8,11 +8,9 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -44,12 +42,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
@@ -68,9 +64,10 @@ import com.vesper.tv.services.MyListDates
 import com.vesper.tv.ui.Freshness
 import com.vesper.tv.ui.look.Accent
 import com.vesper.tv.ui.look.Board
-import com.vesper.tv.ui.look.Inter
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Mode
+import com.vesper.tv.ui.look.StarGlow
+import com.vesper.tv.ui.look.Wordmark
 import com.vesper.tv.ui.look.inter
 import com.vesper.tv.ui.pluralSeasons
 import com.vesper.tv.weather.Weather
@@ -94,8 +91,6 @@ private object DreamColors {
     val body = Color(0xFFDADDE3)
     val name = Color(0xFFF4F5F7)
     val mark = Color(0xDBF4F5F7)
-    val dot = Color(0xFFFFE3B0)
-    val glow = Color(0xFFFFD696)
 }
 
 private object DreamStyles {
@@ -106,7 +101,6 @@ private object DreamStyles {
     val plot = inter(24, 420, DreamColors.body, line = 35)
     /** The name where a title has no logo, or a dark one: the largest of three sizes that fits one line. */
     val names = listOf(84, 60, 44).map { inter(it, 720, DreamColors.name, line = it * 11 / 10, tracking = -0.025f) }
-    val mark = TextStyle(fontFamily = Inter.serif, fontSize = 46.sp, lineHeight = 46.sp, color = DreamColors.mark)
 }
 
 /** The text block's width, the plot's, and the logo's box (docs/redesign: Salvapantallas). */
@@ -257,20 +251,9 @@ private fun BoxScope.Fixed(time: String, date: String, spot: Pair<Int, Int>, alp
         BasicText(time, style = DreamStyles.clock, maxLines = 1)
         BasicText(date, style = DreamStyles.date, maxLines = 1, modifier = Modifier.padding(top = 12.dp))
     }
-    Row(Modifier.align(Alignment.BottomEnd).padding(bottom = 120.dp, end = 120.dp).offset(x.dp, y.dp)
-        .graphicsLayer { this.alpha = alpha() },
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(stringResource(R.string.app_name), style = DreamStyles.mark, maxLines = 1)
-        // The evening star over the name (.6 to .9 of a soft glow, as the board's box-shadow)
-        Box(Modifier.offset(y = (-11).dp).size(8.dp).drawBehind {
-            val reach = 14.dp.toPx()
-            val glow = DreamColors.glow
-            drawCircle(Brush.radialGradient(0f to glow.copy(alpha = .66f), .14f to glow.copy(alpha = .64f),
-                .43f to glow.copy(alpha = .35f), .71f to glow.copy(alpha = .11f), 1f to glow.copy(alpha = 0f),
-                center = center, radius = reach), radius = reach)
-            drawCircle(DreamColors.dot, radius = size.minDimension / 2)
-        })
-    }
+    // Vesper's name and its evening star (the board: 46 px at .86, the 8 px star 6 after it, glowing 0 0 8px 2px .7)
+    Wordmark(46, 8, 11f, 6, DreamColors.mark, Modifier.align(Alignment.BottomEnd).padding(bottom = 120.dp, end = 120.dp)
+        .offset(x.dp, y.dp).graphicsLayer { this.alpha = alpha() }, glow = StarGlow(8f, 2f, .7f))
 }
 
 /** A title's block, bottom left: why it shows, its logo or name, its facts and two lines of plot. */

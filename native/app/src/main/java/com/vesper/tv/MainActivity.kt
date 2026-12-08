@@ -68,9 +68,15 @@ import com.vesper.tv.daily.DailyKeeper
 import com.vesper.tv.live.Channel
 import com.vesper.tv.live.LiveKeeper
 import com.vesper.tv.ui.DirectoScreen
+import com.vesper.tv.games.GamesKeeper
+import com.vesper.tv.games.Launch
+import com.vesper.tv.ui.GameKeys
+import com.vesper.tv.ui.JuegosScreen
+import com.vesper.tv.ui.JugarScreen
 import com.vesper.tv.ui.GuiaScreen
 import androidx.compose.runtime.snapshotFlow
 import android.view.KeyEvent
+import android.view.MotionEvent
 import org.json.JSONObject
 import java.util.UUID
 
@@ -122,6 +128,9 @@ class MainActivity : ComponentActivity(), BenchHost {
     private var playerPerson by mutableStateOf<Layer.People?>(null)
     /** One more after each playback: Inicio and the pages load again (progress, Seguir viendo). */
     private var refresh by mutableIntStateOf(0)
+    /** The game playing over everything (Juegos), if any, and one more each time one ends: Juegos reads its saves again. */
+    private var gaming by mutableStateOf<Launch?>(null)
+    private var gamesRefresh by mutableIntStateOf(0)
     /** The cards' menus (OK held on a card), over every screen. */
     private val menus = CardMenus()
     private var look by mutableStateOf(Look(Mode.OSCURO, Accent.MENTA))
@@ -133,6 +142,8 @@ class MainActivity : ComponentActivity(), BenchHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android's splash (the V on Noche) until Inicio shows its rows, then faded into them; a bench's start at once
+        Startup.hold(this, quick = intent?.hasExtra("screen") == true)
         recorder = FrameRecorder(window)
         take(intent)
         look = Looks.load(this)
@@ -145,10 +156,12 @@ class MainActivity : ComponentActivity(), BenchHost {
                 launch { DailyKeeper.run(applicationContext) }
                 // En directo's channels and guide, by the same rules
                 launch { LiveKeeper.run(applicationContext) }
+                // Juegos' folder, its games' names and pictures, by the same rules
+                launch { GamesKeeper.run(applicationContext) }
             }
         }
         // The background work waits while something plays
-        lifecycleScope.launch { snapshotFlow { playing != null }.collect { Quiet.playing = it } }
+        lifecycleScope.launch { snapshotFlow { playing != null || gaming != null }.collect { Quiet.playing = it } }
         // Another copy of a film marked watched once its play ended (jellyfin/Copies.kt): the pages read again
         lifecycleScope.launch {
             val changed = VesperApp.of(this@MainActivity).changed
@@ -175,7 +188,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                         Box(Modifier.fillMaxSize()) {
                             Board {
                                 Box(Modifier.fillMaxSize()) {
-                                    val inicioCovered = pages.isNotEmpty() || playing != null
+                                    val inicioCovered = pages.isNotEmpty() || playing != null || gaming != null
                                     Box(Modifier.fillMaxSize().coverable(inicioCovered)) {
                                         CompositionLocalProvider(LocalCovered provides inicioCovered) {
                                             InicioScreen(focusStart, refresh, onPlay = ::play, onOpen = ::open,
@@ -187,7 +200,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     }
                                     pages.forEachIndexed { index, page ->
                                         key(index, page) {
-                                            val covered = index != pages.lastIndex || playing != null
+                                            val covered = index != pages.lastIndex || playing != null || gaming != null
                                             Box(Modifier.fillMaxSize().coverable(covered)) {
                                                 CompositionLocalProvider(LocalCovered provides covered, LocalPlace provides placeOf(pages.first())) {
                                                     when (page) {
@@ -230,6 +243,9 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
                                                         is Layer.Guide -> GuiaScreen(page.start, onWatch = ::watchLive,
+                                                            onPlace = ::goTo,
+                                                            onBack = { pages = pages.dropLast(1) })
+                                                        Layer.Games -> JuegosScreen(gamesRefresh, onPlay = { gaming = it },
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
                                                     }
@@ -288,6 +304,15 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     }
                                 }
                             }
+                            // A game over everything, at the device's size: LibretroDroid's picture, Vesper's pause over it
+                            gaming?.let { launch ->
+                                key(launch) {
+                                    JugarScreen(launch, onLeave = {
+                                        gaming = null
+                                        gamesRefresh++
+                                    })
+                                }
+                            }
                             // A card's menu over whatever it was opened on, the player and a person's page over it too
                             Board { CardMenuHost(menus) }
                         }
@@ -309,7 +334,15 @@ class MainActivity : ComponentActivity(), BenchHost {
     /** Every key, the remote's and the bench's: the background work waits for a moment without any. */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         Quiet.touch()
+        // A game playing takes its keys first: its pause is Compose's, as any screen
+        if (gaming != null && GameKeys.key(event)) return true
         return super.dispatchKeyEvent(event)
+    }
+
+    /** A pad's sticks and its D-pad (a hat, not keys) go to the game playing. */
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (gaming != null && GameKeys.motion(event)) return true
+        return super.dispatchGenericMotionEvent(event)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -330,6 +363,8 @@ class MainActivity : ComponentActivity(), BenchHost {
             pages = emptyList()
             playing = null
             playerPerson = null
+            // A game playing writes where it was left first, then closes (JugarScreen's leave)
+            if (gaming != null) GameKeys.leave()
         }
         intent?.getIntExtra("rows", 0)?.takeIf { it > 0 }?.let { rows = it }
         Out.i("screen: ${route.name}${if (openedAsHome) " (home)" else ""}" +
@@ -362,6 +397,7 @@ class MainActivity : ComponentActivity(), BenchHost {
         Layer.Settings -> Place.SETTINGS
         is Layer.Grid -> layer.shelf.place()
         Layer.Live, is Layer.Guide -> Place.LIVE
+        Layer.Games -> Place.GAMES
         is Layer.Page, is Layer.People -> Place.HOME
         is Layer.Resumen -> Place.SETTINGS
     }
@@ -384,6 +420,7 @@ class MainActivity : ComponentActivity(), BenchHost {
             Place.MY_LIST -> Layer.MyList
             Place.SETTINGS -> Layer.Settings
             Place.LIVE -> Layer.Live
+            Place.GAMES -> Layer.Games
             else -> place.shelf()?.let { Layer.Grid(it) } ?: return false
         }
         pages = listOf(layer)
@@ -400,6 +437,8 @@ class MainActivity : ComponentActivity(), BenchHost {
         data class People(val person: Person, val from: Title?) : Layer
         /** En directo, and its guide over it, opened on a channel ([start]: its key). */
         data object Live : Layer
+        /** Juegos: the household's games, played inside Vesper (ui/Juegos.kt, ui/Jugar.kt). */
+        data object Games : Layer
         data class Guide(val start: String?) : Layer
         /** Tu resumen of a month or a year (its key, "2026-11"), opened from Ajustes › Inicio. */
         data class Resumen(val key: String) : Layer
