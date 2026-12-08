@@ -73,6 +73,8 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Mode
+import com.vesper.tv.ui.look.StarGlow
+import com.vesper.tv.ui.look.Wordmark
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
 import kotlinx.coroutines.android.awaitFrame
@@ -81,7 +83,7 @@ private enum class Section(val icon: ImageVector, val label: Int, val panel: Boo
     PLAYBACK(Icons.play, R.string.section_playback, panel = true),
     HOME(Icons.home, R.string.section_home, panel = true),
     SERVICES(Icons.layers, R.string.section_services, panel = true),
-    APPS(Icons.tv, R.string.section_apps, panel = true),
+    APPS(Icons.grid, R.string.section_apps, panel = true),
     LOOK(Icons.palette, R.string.section_look, panel = true),
     SCREENSAVER(Icons.moon, R.string.section_screensaver, panel = true),
     GAMES(Icons.game, R.string.section_games, panel = true),
@@ -218,7 +220,9 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         BasicText(stringResource(R.string.place_settings), style = styles.title, modifier = Modifier.offset(GUTTER.dp, 76.dp))
         Column(Modifier.offset(GUTTER.dp, 170.dp).width(400.dp).focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (section in Section.entries) {
-                SettingsRow(stringResource(section.label), section.icon, on = section == shown, trailing = null,
+                // Ajustes de Android leaves for Android's own pages: its chevron says so (docs/redesign: Ajustes' .go)
+                SettingsRow(stringResource(section.label), section.icon, on = section == shown,
+                    trailing = if (section == Section.ANDROID) Icons.chevron else null,
                     // Up and Down stay in the column, which the sections' rows lie beside
                     modifier = Modifier.focusRequester(rows.getValue(section)).focusProperties {
                         canFocus = !subtitleLook
@@ -235,8 +239,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 }
             }
         }
-        val heading = styles.title.copy(fontSize = styles.title.fontSize * 40f / 60f, lineHeight = styles.title.lineHeight * 48f / 66f)
-        BasicText(stringResource(shown.label), style = heading, modifier = Modifier.offset(640.dp, 96.dp))
+        BasicText(stringResource(shown.label), style = styles.section, modifier = Modifier.offset(640.dp, 96.dp))
         val note = when (shown) {
             // Its rows begin where a note would be (AjustesDetalle)
             Section.PLAYBACK -> null
@@ -250,7 +253,14 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             Section.ANDROID -> stringResource(R.string.section_android_note)
             Section.ABOUT -> stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME)
         }
-        if (note != null) BasicText(note, style = styles.bio, modifier = Modifier.offset(640.dp, 152.dp).width(1000.dp))
+        // Acerca de: Vesper's name as its brand sets it (docs/redesign: Marca), over what it is and whose data and art it shows
+        val about = shown == Section.ABOUT
+        if (about) {
+            Wordmark(64, 10, 15f, 8, look.text, Modifier.offset(640.dp, 156.dp), glow = StarGlow(10f, 2f, .75f), light = look.light)
+        }
+        if (note != null) {
+            BasicText(note, style = styles.bio, modifier = Modifier.offset(640.dp, if (about) 248.dp else 152.dp).width(1000.dp))
+        }
 
         if (shown == Section.PLAYBACK) {
             PlaybackPanel(panelFirst, rows.getValue(Section.PLAYBACK), onFocusIn = { inPanel = it }, onAsk = { asking = it },
@@ -331,13 +341,13 @@ private fun SettingsRow(label: String, icon: ImageVector, on: Boolean, trailing:
         .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
         val color = lerp(look.text, look.ink, lift.value)
         Image(rememberVectorPainter(icon), contentDescription = null, colorFilter = ColorFilter.tint(color),
-            modifier = Modifier.size(24.dp).graphicsLayer { alpha = .85f })
+            modifier = Modifier.size(28.dp).graphicsLayer { alpha = .85f })
         Spacer(Modifier.width(18.dp))
         BasicText(label, style = styles.pill.copy(color = color, fontSize = styles.pill.fontSize * 23f / 20f), maxLines = 1,
             modifier = Modifier.weight(1f))
         trailing?.let {
             Image(rememberVectorPainter(it), contentDescription = null, colorFilter = ColorFilter.tint(color),
-                modifier = Modifier.size(20.dp).graphicsLayer { alpha = .6f })
+                modifier = Modifier.size(22.dp).graphicsLayer { alpha = .6f })
         }
     }
 }

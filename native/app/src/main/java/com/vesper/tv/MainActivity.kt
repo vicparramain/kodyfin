@@ -142,6 +142,8 @@ class MainActivity : ComponentActivity(), BenchHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android's splash (the V on Noche) until Inicio shows its rows, then faded into them; a bench's start at once
+        Startup.hold(this, quick = intent?.hasExtra("screen") == true)
         recorder = FrameRecorder(window)
         take(intent)
         look = Looks.load(this)

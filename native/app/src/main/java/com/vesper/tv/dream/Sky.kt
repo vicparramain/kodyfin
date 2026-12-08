@@ -227,10 +227,10 @@ object SkyPalette {
         else -> (1.0 + sunElevation / 12.0).coerceIn(0.0, 1.0)
     }
 
-    /** The glow's colour: Horizonte at dusk, a warmer gold as the sun is up, peach at dawn. */
+    /** The glow's colour: Horizonte at dusk, the brand's warm light low on the horizon as the sun is up, peach at dawn. */
     fun glowColor(sunElevation: Double, morning: Boolean): Int {
         val low = if (morning) 0xFFF4A878.toInt() else HORIZONTE
-        val high = if (morning) 0xFFFFD9A0.toInt() else 0xFFFFC27A.toInt()
+        val high = if (morning) 0xFFFFD9A0.toInt() else 0xFFFFC478.toInt()
         return Oklab.mix(low, high, ((sunElevation + 2) / 10.0).coerceIn(0.0, 1.0))
     }
 

@@ -6,6 +6,8 @@ import com.vesper.tv.dream.SkyFrame
 import com.vesper.tv.dream.SkyModel
 import com.vesper.tv.dream.SkyPalette
 import com.vesper.tv.dream.SkySpot
+import com.vesper.tv.ui.look.Look
+import androidx.compose.ui.graphics.toArgb
 import com.vesper.tv.weather.SkyKind
 import com.vesper.tv.weather.Spot
 import org.junit.Assert.assertEquals
@@ -93,6 +95,14 @@ class SkyTest {
         val between = SkyPalette.colors(-1.25, morning = false)
         val l = Oklab.lightness(between[3])
         assertTrue(l > Oklab.lightness(SkyPalette.colors(-3.0, false)[3]) - 0.001 && l < Oklab.lightness(SkyPalette.colors(0.5, false)[3]) + 0.001)
+    }
+
+    @Test
+    fun theSkysBrandColoursAreTheLooks() {
+        assertEquals(Look.Brand.night.toArgb(), SkyPalette.NOCHE)
+        assertEquals(Look.Brand.indigo.toArgb(), SkyPalette.INDIGO)
+        assertEquals(Look.Brand.mauve.toArgb(), SkyPalette.MALVA)
+        assertEquals(Look.Brand.horizon.toArgb(), SkyPalette.HORIZONTE)
     }
 
     @Test

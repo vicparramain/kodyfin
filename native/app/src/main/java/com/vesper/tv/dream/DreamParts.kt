@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vesper.tv.R
 import com.vesper.tv.ui.look.Inter
+import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.StarGlow
+import com.vesper.tv.ui.look.Wordmark
 import com.vesper.tv.ui.look.inter
 import com.vesper.tv.weather.Weather
 import com.vesper.tv.weather.WeatherKeeper
@@ -52,20 +55,17 @@ internal object DreamColors {
     val quiet = Color(0xFFA3A7B0)
     val name = Color(0xFFF4F5F7)
     val mark = Color(0xDBF4F5F7)
-    /** The evening star over the mark (the board's #FFE3B0 with its glow). */
-    val dot = Color(0xFFFFE3B0)
-    val glow = Color(0xFFFFD696)
     /** Under the text of a scene that lies on a picture: the board's scrim colour. */
     val shade = Color(0xFF050608)
     /** The night version's veil. */
     val night = Color(0xFF000000)
     /** A tile or a picture still loading: a faint plate. */
     val plate = Color(0xFF15171C)
-    /** Vesper's own colours (docs/redesign: Marca): Noche, Índigo, Malva and Horizonte. */
-    val noche = Color(0xFF0C1028)
-    val indigo = Color(0xFF26214F)
-    val malva = Color(0xFF6A3F78)
-    val horizonte = Color(0xFFE08C58)
+    /** Vesper's own colours (docs/redesign: Marca): Noche, Índigo, Malva and Horizonte, as the look names them. */
+    val noche = Look.Brand.night
+    val indigo = Look.Brand.indigo
+    val malva = Look.Brand.mauve
+    val horizonte = Look.Brand.horizon
 }
 
 internal object DreamStyles {
@@ -76,7 +76,6 @@ internal object DreamStyles {
     val plot = inter(24, 420, DreamColors.body, line = 35)
     /** The name where a title has no logo, or a dark one: the largest of three sizes that fits one line. */
     val names = listOf(84, 60, 44).map { inter(it, 720, DreamColors.name, line = it * 11 / 10, tracking = -0.025f) }
-    val mark = TextStyle(fontFamily = Inter.serif, fontSize = 46.sp, lineHeight = 46.sp, color = DreamColors.mark)
     /** Cielo Vesper's clock, in the brand's face (Instrument Serif): the household's favourite scene. */
     val serifClock = TextStyle(fontFamily = Inter.serif, fontSize = 168.sp, lineHeight = 168.sp, color = DreamColors.clock,
         fontFeatureSettings = "tnum")
@@ -165,27 +164,14 @@ internal fun BoxScope.GuardedClock(alignment: Alignment, padding: Modifier, cont
     }
 }
 
-/** The mark, Vesper with its evening star over the name, as the board places it (bottom right, 120 px in). */
+/**
+ * The mark, Vesper's name and its evening star as the board places it (bottom right, 120 px in): the brand's Wordmark,
+ * 46 px at .86, the 8 px star 6 after it, glowing 0 0 8px 2px .7.
+ */
 @Composable
 internal fun BoxScope.Mark(alpha: () -> Float = { 1f }, end: Dp = 120.dp, bottom: Dp = 120.dp) {
-    Row(Modifier.align(Alignment.BottomEnd).padding(bottom = bottom, end = end).graphicsLayer { this.alpha = alpha() },
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(stringResource(R.string.app_name), style = DreamStyles.mark, maxLines = 1)
-        EveningStar(Modifier.offset(y = (-11).dp))
-    }
-}
-
-/** The evening star of the mark: a warm dot in a soft glow (.6 to .9 of the board's box-shadow). */
-@Composable
-internal fun EveningStar(modifier: Modifier = Modifier, dot: Dp = 8.dp, reach: Dp = 14.dp) {
-    Box(modifier.size(dot).drawBehind {
-        val far = reach.toPx()
-        val glow = DreamColors.glow
-        drawCircle(Brush.radialGradient(0f to glow.copy(alpha = .66f), .14f to glow.copy(alpha = .64f),
-            .43f to glow.copy(alpha = .35f), .71f to glow.copy(alpha = .11f), 1f to glow.copy(alpha = 0f),
-            center = center, radius = far), radius = far)
-        drawCircle(DreamColors.dot, radius = size.minDimension / 2)
-    })
+    Wordmark(46, 8, 11f, 6, DreamColors.mark, Modifier.align(Alignment.BottomEnd).padding(bottom = bottom, end = end)
+        .graphicsLayer { this.alpha = alpha() }, glow = StarGlow(8f, 2f, .7f))
 }
 
 /** A discreet clock: the time small and its date under it, for the scenes where the picture leads. */
