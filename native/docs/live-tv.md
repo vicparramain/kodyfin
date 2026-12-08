@@ -82,6 +82,8 @@ means the broadcaster limits the stream to Spain or Catalonia; the household is 
 | Mediaset: Telecinco, Cuatro, FDF, Energy, Divinity, Boing | none: TDTChannels lists only the web pages (external, geo), and Mediaset describes its streaming as protected end to end by DRM | **Official app** (Mediaset Infinity) |
 | Atresmedia: Antena 3, laSexta, Neox, Nova, Mega, Atreseries | none: not even listed by TDTChannels; no open stream found | **Official app** (atresplayer, `com.antena3.atresplayer.tv`) |
 | DMAX, DKISS, Ten, Veo7, BeMad | none listed | Their apps, if any |
+| **RTVE Play's own channels**: Cuéntame, La Promesa, Somos Cine, Cocina, La Revuelta, Conciertos Radio 3 (TDTChannels' Eventuales, "Cuéntame (RTVE)"...) | `ztnr.rtve.es` / `rtvelivestream.rtve.es`, with TDTChannels' guide (`RTVE_Cuentame.TV`...) | **Yes** (9 December 2026). Its passing specials (Al cielo con ella, RTVE 70 años) change names and are left out |
+| **Mediaset Infinity's own channels**: Infinity Comedia, Infinity En la calle, Infinity Top Series, Infinity Viajes, mtmad | none: TDTChannels lists their pages (`mitele.es/directo/mitele-comedia/`, now `mediasetinfinity.es`) and guides only | **Official app**, on the channel's live page (9 December 2026). Eventos and the reality shows' 24 h channels come and go: left out |
 
 ### Deep links into a live channel (to read on the TV)
 
@@ -132,7 +134,7 @@ TMDb's `discover` filters provider and monetization independently, so its counts
 | **Rakuten TV** free section | No (Widevine) | Rakuten TV app | `Rakuten TV` (35): its free titles under **ads** (films also rent and buy) | a free Rakuten account, to confirm |
 | **Plex** free films and series | No (DRM on most free titles) | Plex app | `Plex` (538), **ads** | a free Plex account |
 | **Atresplayer** free tier | No (protected) | atresplayer | `Atres Player` (62): series' free episodes under **ads**, films and the rest **flatrate** (premium) | a free atresplayer account for most on-demand |
-| **Mediaset Infinity** free tier | No (DRM end to end) | Mediaset Infinity | **not listed by TMDb in ES**: Vesper's rows cannot find its titles | a free account for part of it |
+| **Mediaset Infinity** free tier | No (DRM end to end) | Mediaset Infinity | **not listed by TMDb in ES** (checked again 9 December 2026: TMDb's Spanish list has only "Infinity+ plan familiar Amazon Channel", 2811, a paid plan inside Prime Video; "Mediaset Infinity", 359, is Italy's): Vesper's rows and grids cannot find its titles | a free account for part of it |
 | **3Cat** | Partly: much is clear HLS from its own platform (geo Spain/Catalonia), some is protected | 3Cat app | `3Cat` (2237), **free** | optional |
 | **Regional public channels** | À Punt (Brightcove, mostly open), CRTVG, EITB, Canal Sur Más, Telemadrid: their own players, item by item | their apps | only `AGalega` (2676, CRTVG): **ads/free**. À Punt, Telemadrid, Canal Sur and EITB are not listed | none |
 
@@ -150,6 +152,44 @@ What this means for the rows:
 - **Accounts.** The user signs up where an account is needed: Rakuten (to confirm), Plex, Atresplayer
   and Mediaset Infinity.
 
+## 6. Rakuten TV, Plex and Runtime live, and the free titles in the grids (9 December 2026)
+
+The household installed and signed up to atresplayer, Plex, RTVE Play, Mediaset Infinity, Rakuten TV and Runtime (8 December
+2026). Their live channels go to En directo wherever Vesper can play them, and their free titles to the grids. What each
+answered, read from the PC (which goes out in the UK) without any account:
+
+| Service | Its live channels | Why |
+|---|---|---|
+| **Rakuten TV** | **In Vesper**: its channels in Spanish (or with no words), each in Directo's group by its tags, 8 a group at most in its numbering: about 55 of its 129; its guide, with pictures where it has them | Its web player's own anonymous requests: the listing `gizmo.rakuten.tv/v3/live_channels` (classification 5, market es; `epg_starts_at`/`epg_ends_at` on whole hours, up to 36 h ahead) and, as a channel plays, `POST …/v3/avod/streamings` with the web player's `web:HLS-NONE:NONE`. The answer is plain HLS: Rakuten's own channels' segments under AES-128 with the key their playlist names (`prod-kami.wuaki.tv`, answered openly: 16 bytes, no cookie), as any HLS player and Rakuten's own web player fetch it; its partners' (Amagi, The Channel Store) in the clear. No licence, no DRM. TDTChannels lists Rakuten's ¡HOLA! Play the same way |
+| **Plex** | **Its app**: one door, "Plex", in Entretenimiento, OK opens Plex on its live TV (`https://watch.plex.tv/live-tv`, to confirm on the TV; else its TV entry) | Its guide and streams answer only a token (`epg.provider.plex.tv`: 401 without one). Its anonymous sign-in (`plex.tv/api/v2/users/anonymous`) answers only to Plex's own product name ("Plex Mediaverse"); asked as Vesper it says the route does not exist. Vesper does not pass itself off as Plex's own app, so it lists none of Plex's channels (their line-up is in watch.plex.tv's 3.5 MB page alone). Plex had unofficial tools taken down in 2024 |
+| **Runtime** | **In Vesper, through Samsung TV Plus**: Runtime, Runtime Acción, Runtime Comedia (picked before), Runtime Romance and Runtime Clásicos | Its own web and app need its account (Codes' platform, `api-ott.runtime.tv`), which Vesper never uses. Runtime gives its channels free to Samsung TV Plus Spain, where Vesper already plays them while Samsung's redirect resolves at home. Runtime Christmas, seasonal, is left out |
+| **RTVE Play** | **In Vesper**: La 1, La 2, 24h, Clan, Teledeporte, and now its own channels (§3) | RTVE's own open streams, as TDTChannels lists them |
+| **Mediaset Infinity** | **Its app**: its broadcast channels and its own (§3), on each one's live page | DRM end to end |
+| **atresplayer** | **Its app**: its six channels (unchanged) | Protected; no other live channel found |
+
+A channel two sources carry is offered once (`LiveChannels.sameChannel`: its name without Rakuten's "- Rakuten TV" or RTVE's
+"RTVE "): the broadcaster's own stream first, then Rakuten's (no redirect the household's DNS may block), then Samsung's, then
+Pluto's. So Samsung's copies of RTVE's Somos Cine, La Promesa and Cocina, and of Rakuten's Cine Español, give way.
+
+### The grids' free titles (Gratis en tus servicios)
+
+TMDb's ES discover with `with_watch_monetization_types=free|ads`, per free provider (9 December 2026, counts of all titles):
+
+| Provider | Films | Series | Read against each title's offers (12 of the most popular) |
+|---|---|---|---|
+| rtve (541) | 1116 | 337 | 12 of 12 free |
+| Pluto TV (300) | 65 | 105 | 12 of 12 with ads |
+| Plex (538) | 12283 | 602 | 12 of 12 with ads |
+| Runtime (1875) | 868 | 34 | 12 of 12 with ads |
+| Rakuten TV (35) | 2149 | 131 | films 2 of 12 (the rest to rent or buy there, free elsewhere); series 12 of 12 with ads |
+| Atres Player (62) | 25 | 245 | films 1 of 12 (the rest in its paid plan); series 12 of 12 with ads |
+
+Discover matches the provider and the kind of offer each on its own, so Rakuten's and atresplayer's films are looked at one by
+one (`watch/providers`, 100 a day, the most popular first, each look kept a month) before they show; the rest show as discover
+lists them. Subscriptions' "with ads" plans (Netflix 1796, Prime Video 2100) are subscriptions: never in the block. RTVE Play's
+on-demand plays in its app: its API gives each video's files with `_PROVIDER_` and `_TOKEN_` to fill, RTVE's own scheme, and has no
+search to find a TMDb title's programme (its filters are ignored, and 500 a page is refused).
+
 ## Sources
 
 - TDTChannels' public lists and guide: https://www.tdtchannels.com/lists/tv.json,
@@ -159,4 +199,7 @@ What this means for the rows:
 - Mediaset España's streaming platform (end-to-end DRM): https://agiletv.com/building-a-flexible-ott-platform-for-mediaset-espana/
 - La Séptima's live page: https://laseptima.com/la-septima-tv-directo/
 - TMDb's watch providers (ES), read with the household's TMDb key, nothing written.
+- Rakuten TV's web player (`www.rakuten.tv/es/live_channels`, its scripts on `prod-kuato.rakuten.tv`) and its public listing, read 9 December 2026; a stream asked for once per channel tried (three), its playlists read, nothing kept.
+- Plex's web player (`watch.plex.tv/es/live-tv` and its scripts), 9 December 2026: the anonymous sign-in's product name; TorrentFreak on the 2024 takedowns (https://torrentfreak.com/plex-cracks-down-on-media-server-hacks-240612/).
+- Runtime's site (`www.runtime.tv`) and Samsung TV Plus's Spanish line-up in the mirror (Runtime's channels).
 - Kodyfin's `livetv.py` (git 14a29e9b, removed in 66b5bff9) and its check in `tools/check_server.py` (cb998dd7).
