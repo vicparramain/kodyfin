@@ -114,7 +114,8 @@ object AiRows {
     fun shown(made: AiMade, chosen: List<Service>, rentals: Boolean, logos: Map<Int, String>,
               putAside: Set<TmdbRef> = emptySet()): AiShown {
         val keys = chosen.map { it.key }.toSet()
-        val themes = made.themes.map { theme ->
+        // A set made before a name's check held drops the themes the check now refuses
+        val themes = made.themes.filter { Themes.mayShow(it.name) }.map { theme ->
             val outside = Outside.kept(theme.cards, keys, rentals).filter { it.ref !in putAside }.mapNotNull { card ->
                 chosen.firstOrNull { it.key == card.service }?.let { Outside.title(card, it, logos) }
             }

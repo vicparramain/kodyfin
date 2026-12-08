@@ -59,6 +59,11 @@ class ThemesTest {
         assertEquals("", Themes.cleanName("Comedias con Ana Torres", emptyList()))
         assertEquals("", Themes.cleanName("Drama", emptyList()))
         assertEquals("", Themes.cleanName("Las joyas de tu servidor", emptyList()))
+        // Never that the household saw them: the themes hold titles it has not seen
+        assertEquals("", Themes.cleanName("Dramas y misterios que viste", emptyList()))
+        assertEquals("", Themes.cleanName("Thrillers como los que has visto", emptyList()))
+        assertEquals("", Themes.cleanName("Comedias que os encantaron", emptyList()))
+        assertEquals("Misterios para ver sin prisa", Themes.cleanName("Misterios para ver sin prisa", emptyList()))
         // No title the household watched
         assertEquals("", Themes.cleanName("Si te gustó hielo fino", Themes.watchedNames(history)))
         // In the singular
@@ -100,5 +105,6 @@ class ThemesTest {
         val task = Themes.task(25, listOf("Series de misterio para maratonear"))
         assertTrue(task.contains("del 1 al 25"))
         assertTrue(task.contains("«Series de misterio para maratonear»"))
+        assertTrue(task.contains("que el nombre no diga que los vio"))
     }
 }

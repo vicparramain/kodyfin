@@ -95,6 +95,11 @@ object Themes {
     private val ERA = Regex("""\b(sesenter|setenter|ochenter|noventer)\w*""")
     private val PRAISE = Regex("""\b(obras? maestras?|joyas?|imprescindibles?|lo mejor|los mejores|las mejores|top)\b""")
     private val BANNED = Regex("""servidor|catalogo|candidat|\blista\b|\bnumero\b""")
+    /**
+     * A name that says the household saw its titles, or loved them: a theme holds titles it has not seen
+     * ("Dramas y misterios que viste" on the TV, 8 December 2026). Read in the singular (Singular.of).
+     */
+    private val SEEN = Regex("""\b(viste|visteis|vimos|(?:has|ha|hemos|habeis) visto|ya vist[oa]s?|volver a ver|(?:te|os) (?:gustaron|encantaron))\b""")
     /** Genres a name lists with a conjunction ("Misterio y suspense") are a choice: each title has one of them. */
     private val LISTED = Regex("""\b(y|e|o|u)\b|,""")
     /** Words that say nothing of the titles' own: a name of these and claims alone says only a genre or a kind. */
@@ -182,14 +187,17 @@ object Themes {
      * The plain names of the history's titles a theme's name may not hold: those of two words or more, or
      * one long word, so a common word that happens to be a title does not count.
      */
+    /** Whether a name kept from an earlier day may still show: not one that says its titles were seen ([SEEN]). */
+    fun mayShow(name: String): Boolean = !SEEN.containsMatchIn(Plain.of(name))
+
     fun watchedNames(history: List<AiEntry>): List<String> = history.map { Plain.of(it.name) }
         .filter { it.length >= 8 || (' ' in it && it.length >= 4) }
 
     /**
      * A theme's name as it may show: one line, no quotes around it nor a full stop after it, its first letter
      * in capitals, in the singular; "" when it is too short or too long, has a banned word, praise, a name
-     * in capitals past its first word (someone, somewhere) or a place, names a title the household watched
-     * ([watched]: [watchedNames]) or says no more than a genre or a kind.
+     * in capitals past its first word (someone, somewhere) or a place, says its titles were seen ([SEEN]),
+     * names a title the household watched ([watched]: [watchedNames]) or says no more than a genre or a kind.
      */
     fun cleanName(raw: String?, watched: List<String>): String {
         var text = CODES.replace(raw.orEmpty(), " ").replace('[', ' ').replace(']', ' ')
@@ -201,7 +209,7 @@ object Themes {
         } while (text != before)
         text = Singular.of(text)
         val plain = Plain.of(text)
-        if (text.length !in SHORTEST..LONGEST || BANNED.containsMatchIn(plain)) return ""
+        if (text.length !in SHORTEST..LONGEST || BANNED.containsMatchIn(plain) || SEEN.containsMatchIn(plain)) return ""
         if (PRAISE.containsMatchIn(plain) || !saysMore(text)) return ""
         if (Reasons.PLACES_IN.containsMatchIn(plain)) return ""
         // A capitalised word past the first is someone's or somewhere's name, but a holiday or a genre
@@ -265,6 +273,7 @@ object Themes {
   El nombre, en español de España, de tú si le habla, y de 15 a 40 caracteres: evocador pero honesto, que diga un plan, un tono o un momento y no solo un género, del estilo de «Thrillers que no te dejan respirar», «Para una noche de lluvia» o «Comedias para desconectar», sin copiarlos.
   Todo lo que diga el nombre tiene que ser cierto para cada uno de sus títulos según los datos que te damos: si dice series, películas, anime, un género, una década, clásicas o recientes, que lo sean todos. Lo comprobamos: un título que no encaje se quita, y un tema que se quede con menos de $LEAST se descarta. Si sus títulos no comparten un género, que el nombre hable de lo que sí compartan.
   No digas cuánto duran, si son cortas o largas, ni cuántos capítulos o temporadas tienen: no lo sabes.
+  Son títulos que no ha visto: que el nombre no diga que los vio ni que le gustaron («que viste», «que te encantaron»).
   En el nombre, ni títulos ni personas ni lugares ni premios, y nada de «obra maestra», «joya», «imprescindible» ni «lo mejor».
   Si ha visto anime, uno de los temas puede ser de anime."""
     private const val AVOID = "  Nombres de días anteriores, que no debes repetir: %s."

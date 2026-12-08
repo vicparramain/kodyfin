@@ -99,6 +99,14 @@ class AiRowsTest {
             .themes.single().outside.map { it.elsewhere?.ref?.id })
     }
 
+    @Test
+    fun aKeptThemeWhoseNameSaysItsTitlesWereSeenNoLongerShows() {
+        val set = made.copy(themes = listOf(Theme("Dramas y misterios que viste", listOf(id(4))),
+            Theme("Misterios para ver sin prisa", listOf(id(5)))))
+        assertEquals(listOf("Misterios para ver sin prisa"),
+            AiRows.shown(set, emptyList(), rentals = false, logos = emptyMap()).themes.map { it.name })
+    }
+
     private fun title(n: Long) = Title(id(100 + n), Kind.MOVIE, "Título $n", year = 2020)
 
     private fun row(key: String, titles: List<Title>) = Row(key, key, RowShape.POSTER, titles)

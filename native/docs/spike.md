@@ -739,7 +739,9 @@ still to be checked against the boards.
   - **The themed rows** (row keys `themed:0` to `themed:2`, by place whatever the day's names; one switch,
     `themed`): with 20 candidates or more, Gemini proposes 2 or 3, each a name and 12 to 15 numbers. A
     name goes when it is too short or long, praises, names someone, somewhere or a title watched, says
-    only a genre or a kind, says how long or how many episodes (nothing sent tells), or was said in the
+    only a genre or a kind, says how long or how many episodes (nothing sent tells), says its titles were
+    seen or loved ("Dramas y misterios que viste", the TV's first day, 8 December 2026: they are titles the
+    household has not seen; a set kept from before drops such a theme as it shows), or was said in the
     last days. What a name claims (series, films, anime, a genre, a decade, classic, recent) keeps only the
     titles the data says so of; a theme needs 10, none of Elegidas para ti's nor another theme's. On
     Inicio they come after Porque viste, after the new series and after Próximamente, the library's titles
