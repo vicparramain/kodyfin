@@ -68,13 +68,14 @@ class Suite : ShotTest() {
     /**
      * The player at rest over its frame with two lines of dialogue, its controls (Down: the seek bar; the lines go),
      * the pills (Down lands on the first, play and pause), Audio y subtítulos (the lines left of it) down to the
-     * translation's row, Información with Versión, and Reparto. OK here only opens panels: the stand-in plays nothing
-     * and reaches no server.
+     * translation's row, its Sincronización and Temporizador, Información with Versión's copies, and Reparto. OK here
+     * only opens panels and pages: the stand-in plays nothing and reaches no server.
      */
     @Test
     fun osd() = play(Screens.named("osd"), "shot:reposo down@0,90,180 shot:controles down shot:pildoras " +
-        "right ok shot:audio-subtitulos down*8 shot:audio-subtitulos-abajo back right ok shot:informacion " +
-        "back right ok shot:reparto")
+        "right ok shot:audio-subtitulos down*8 shot:audio-subtitulos-abajo down ok shot:sincronizacion back " +
+        "down ok shot:temporizador back back right ok shot:informacion down*3 ok shot:version back back " +
+        "right ok shot:reparto")
 
     /** The player waiting paused: the controls, the pause screen 5 s on, then Up to Buscar una escena's pill and its panel. */
     @Test

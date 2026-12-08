@@ -865,6 +865,15 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   language ("Castellano", "Latino", "SDH"). It opens on the audio playing. A pick plays at once and the
   panel stays. It pauses the video while it is open and plays it again as it closes, only when it
   paused it (the board's "En pausa mientras eliges · sigue al cerrar").
+- **The panels' groups** (the user, 8 December 2026: «el menú de audio y subtítulos y en general los menús de durante la
+  reproducción son messy»; «no hay secciones bien definidas, con muchas opciones es difícil leer a qué pertenece cada
+  cosa»). Audio y subtítulos lists its options in three groups, Audio, Subtítulos (the translation with them) and Más,
+  each under its heading on a faint card of its own (`PanelGroup`), the groups 30 px apart; the choice in use has a
+  veil within its group besides its tick, and the translation's spark follows its name, so the group's names keep one
+  column. Info's Reproducción rows take the same card, and the Temporizador's, Sincronización's and Versión's choices
+  one card each. The subtitles keep left of the next episode's card, which they crossed (an anime's ending sings its
+  lines over the credits). Drawn on the PC with invented tracks (`osd`, `osd-pausa`, `osd-serie`); not yet seen on
+  the TV.
 - **Subtitles that set themselves** (Kodyfin's rule, `TrackRules`, tested): Spanish when the audio is in
   another language, a full track before a forced one; with Spanish audio only the forced ones. A track's
   language is its code, else its title's words, as many files have none. The user had seen no

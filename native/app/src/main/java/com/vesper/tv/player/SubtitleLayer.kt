@@ -255,19 +255,20 @@ class SubtitleLayer(context: Context) : ViewGroup(context) {
 
 /**
  * The subtitles where the player draws them: over the video and the dims, always at their own height; left of
- * a side panel while [panel], so a choice made there can be judged; faded out while [hidden]: the controls
- * show (the logo, the bar and the pills hold the picture's foot), or a screen covers the picture. Moves follow
- * the controls' and the panels' (Movimiento).
+ * what holds the screen's right from [aside] board pixels in (a side panel, so a choice made there can be judged; the
+ * next episode's card, which they crossed); faded out while [hidden]: the controls show (the logo, the bar and the
+ * pills hold the picture's foot), or a screen covers the picture. Moves follow the controls' and the panels'
+ * (Movimiento).
  */
 @Composable
-internal fun Subtitles(playback: Playback, panel: Boolean = false, hidden: Boolean = false) {
-    val aside by animateFloatAsState(if (panel) PANEL_WIDTH else 0f, tween(PANEL_MS, easing = SOFT), label = "panel")
+internal fun Subtitles(playback: Playback, aside: Float = 0f, hidden: Boolean = false) {
+    val beside by animateFloatAsState(aside, tween(PANEL_MS, easing = SOFT), label = "aside")
     val shown by animateFloatAsState(if (hidden) 0f else 1f, tween(SUBTITLE_FADE_MS), label = "subtitles")
     val density = LocalDensity.current
     // One layer a player: a host that left kept it as its child, so it leaves that host first
     AndroidView(factory = { playback.subtitles.also { layer -> (layer.parent as? ViewGroup)?.removeView(layer) } },
         modifier = Modifier.fillMaxSize(), update = { layer ->
-        with(density) { layer.setPanel(aside.dp.roundToPx()) }
+        with(density) { layer.setPanel(beside.dp.roundToPx()) }
         layer.alpha = shown
         layer.visibility = if (shown > 0f) View.VISIBLE else View.INVISIBLE
     })
@@ -281,7 +282,9 @@ internal fun Subtitles(playback: Playback, panel: Boolean = false, hidden: Boole
 internal fun subtitlesAway(controlsShown: Boolean, panelOpen: Boolean, covered: Boolean): Boolean =
     covered || (controlsShown && !panelOpen)
 
-/** A side panel's width (SidePanel's). */
-private const val PANEL_WIDTH = 780f
+/** A side panel's width (SidePanel's): the lines keep left of it. */
+internal const val PANEL_ASIDE = 780f
+/** The next episode's card, 1024 board pixels in (ReproductorSiguiente), and 40 more between it and the lines. */
+internal const val CARD_ASIDE = 1920f - 1024f + 40f
 /** The lines go and come back with the controls' own fade (180 ms; Movimiento: 160 to 300). */
 private const val SUBTITLE_FADE_MS = 180

@@ -22,6 +22,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -800,11 +801,15 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         // The subtitles over the dims and the panels, at their own height: away while the controls show (until
         // 8 December 2026 they rose 340 px over the bar, to the middle of the picture: the user saw them "en el centro"
         // on a pause), while a screen covers the picture (the pause screen, ¿Qué me he perdido?) and under the end
-        // panel; beside a side panel they stay, left of it, so a choice made there can be judged
+        // panel; beside a side panel they stay, left of it, so a choice made there can be judged, and left of the next
+        // episode's card, which they crossed (an anime's ending sings its lines over the credits)
         val sidePanel = controls.panel != null && controls.panel != PanelKind.MISSED
-        Subtitles(playback, panel = sidePanel,
-            hidden = subtitlesAway(controlsShown = controls.shown && playback.started, panelOpen = sidePanel,
-                covered = controls.pauseScreen || controls.panel == PanelKind.MISSED || endShown))
+        Subtitles(playback, aside = when {
+            sidePanel -> PANEL_ASIDE
+            cardShown -> CARD_ASIDE
+            else -> 0f
+        }, hidden = subtitlesAway(controlsShown = controls.shown && playback.started, panelOpen = sidePanel,
+            covered = controls.pauseScreen || controls.panel == PanelKind.MISSED || endShown))
         // The Temporizador's last minute (Kodyfin's toast): over whatever shows, until a key or the end; at the top's
         // middle, level with the controls' status, where nothing of theirs is
         AnimatedVisibility(playback.sleepWarning, Modifier.align(Alignment.TopCenter).padding(top = 53.dp),
@@ -1467,42 +1472,48 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
             SyncChoices(playback)
             return@SidePanel
         }
+        // Three groups, each under its heading on a card of its own (PanelGroup): the sounds, the subtitles with the
+        // translation, and Más
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             BasicText(stringResource(R.string.player_audio_subtitles), style = PlayerStyles.panelTitle,
                 modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
             if (audios.isNotEmpty()) {
-                PanelHead(stringResource(R.string.player_audio))
-                audios.forEachIndexed { index, choice ->
-                    val name = TrackRules.audioName(choice.info, locale, words)
-                    PanelRow(name.name, name.note, choice.selected, onClick = { playback.choose(choice) },
-                        modifier = (if (index == startAudio) Modifier.focusRequester(first) else Modifier)
-                            .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier))
+                PanelGroup(stringResource(R.string.player_audio), first = true) {
+                    audios.forEachIndexed { index, choice ->
+                        val name = TrackRules.audioName(choice.info, locale, words)
+                        PanelRow(name.name, name.note, choice.selected, onClick = { playback.choose(choice) },
+                            modifier = (if (index == startAudio) Modifier.focusRequester(first) else Modifier)
+                                .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier))
+                    }
                 }
             }
-            PanelHead(stringResource(R.string.player_subtitles))
-            val infos = texts.map { it.info }
-            // The translation on screen is the subtitles: no other row is checked then
-            val ai = playback.aiSubs.row
-            texts.forEach { choice ->
-                val name = TrackRules.subtitleName(choice.info, infos, locale, words)
-                PanelRow(name.name, name.note, choice.selected && !ai.on, onClick = { playback.choose(choice) })
-            }
-            PanelRow(stringResource(R.string.player_subtitles_off), null, !subtitlesOn && !ai.on, onClick = { playback.subtitlesOff() },
-                modifier = if (audios.isEmpty()) Modifier.focusRequester(first) else Modifier)
-            // Español · traducidos con IA (ReproductorAudio), with what the translation is doing under it
-            if (ai.offered) {
-                PanelRow(stringResource(R.string.ai_subs_row), aiSubsNote(ai, locale), ai.on, onClick = { playback.aiSubtitlesOn() },
-                    icon = Icons.spark, iconTint = LocalLook.current.accentOnArt)
+            PanelGroup(stringResource(R.string.player_subtitles), first = audios.isEmpty()) {
+                val infos = texts.map { it.info }
+                // The translation on screen is the subtitles: no other row is checked then
+                val ai = playback.aiSubs.row
+                texts.forEach { choice ->
+                    val name = TrackRules.subtitleName(choice.info, infos, locale, words)
+                    PanelRow(name.name, name.note, choice.selected && !ai.on, onClick = { playback.choose(choice) })
+                }
+                PanelRow(stringResource(R.string.player_subtitles_off), null, !subtitlesOn && !ai.on, onClick = { playback.subtitlesOff() },
+                    modifier = if (audios.isEmpty()) Modifier.focusRequester(first) else Modifier)
+                // Español · traducidos con IA (ReproductorAudio), with what the translation is doing under it; its spark after
+                // its name keeps the names of the group in one column
+                if (ai.offered) {
+                    PanelRow(stringResource(R.string.ai_subs_row), aiSubsNote(ai, locale), ai.on, onClick = { playback.aiSubtitlesOn() },
+                        icon = Icons.spark, iconTint = LocalLook.current.accentOnArt, iconAfter = true)
+                }
             }
             // Más (ReproductorAudio): Sincronización and the Temporizador, with what each is set to
-            PanelHead(stringResource(R.string.player_more))
-            val decimal = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparator }
-            PanelRow(stringResource(R.string.player_sync), null, false, onClick = { sync = true },
-                modifier = Modifier.focusRequester(syncRow), icon = Icons.sliders,
-                value = Delays.spoken(playback.audioDelayMs, decimal) + " · " + Delays.spoken(playback.subtitleDelayMs, decimal))
-            PanelRow(stringResource(R.string.sleep_title), null, false, onClick = { timer = true },
-                modifier = Modifier.focusRequester(timerRow).focusProperties { down = FocusRequester.Cancel },
-                icon = Icons.moon, value = sleepValue(playback.sleep, controls.clock))
+            PanelGroup(stringResource(R.string.player_more)) {
+                val decimal = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparator }
+                PanelRow(stringResource(R.string.player_sync), null, false, onClick = { sync = true },
+                    modifier = Modifier.focusRequester(syncRow), icon = Icons.sliders,
+                    value = Delays.spoken(playback.audioDelayMs, decimal) + " · " + Delays.spoken(playback.subtitleDelayMs, decimal))
+                PanelRow(stringResource(R.string.sleep_title), null, false, onClick = { timer = true },
+                    modifier = Modifier.focusRequester(timerRow).focusProperties { down = FocusRequester.Cancel },
+                    icon = Icons.moon, value = sleepValue(playback.sleep, controls.clock))
+            }
         }
         // As the list shows: on the audio playing, or back on the row of the page left
         LaunchedEffect(Unit) {
@@ -1533,23 +1544,25 @@ private fun SleepChoices(playback: Playback, onPicked: () -> Unit) {
             modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
         BasicText(stringResource(R.string.sleep_note), style = PlayerStyles.panelNote,
             modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp))
-        PanelRow(stringResource(R.string.sleep_off), null, sleep == null, onClick = {
-            playback.setSleepTimer(null)
-            onPicked()
-        }, modifier = Modifier.focusProperties { up = FocusRequester.Cancel }.then(if (sleep == null) Modifier.focusRequester(first) else Modifier))
-        val atEnd = sleep is Sleep.AtEnd
-        PanelRow(stringResource(if (now.title.kind == Kind.EPISODE) R.string.sleep_end_episode else R.string.sleep_end_film), null, atEnd,
-            onClick = {
-                playback.setSleepTimer(Sleep.AtEnd(now.title.id))
+        PanelGroup(null) {
+            PanelRow(stringResource(R.string.sleep_off), null, sleep == null, onClick = {
+                playback.setSleepTimer(null)
                 onPicked()
-            }, modifier = if (atEnd) Modifier.focusRequester(first) else Modifier)
-        SLEEP_MINUTES.forEachIndexed { index, minutes ->
-            val set = (sleep as? Sleep.At)?.minutes == minutes
-            PanelRow(pluralStringResource(R.plurals.sleep_minutes, minutes, minutes), null, set, onClick = {
-                playback.setSleepTimer(Sleep.At(SystemClock.elapsedRealtime() + minutes * 60_000L, minutes))
-                onPicked()
-            }, modifier = (if (set) Modifier.focusRequester(first) else Modifier)
-                .then(if (index == SLEEP_MINUTES.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
+            }, modifier = Modifier.focusProperties { up = FocusRequester.Cancel }.then(if (sleep == null) Modifier.focusRequester(first) else Modifier))
+            val atEnd = sleep is Sleep.AtEnd
+            PanelRow(stringResource(if (now.title.kind == Kind.EPISODE) R.string.sleep_end_episode else R.string.sleep_end_film), null, atEnd,
+                onClick = {
+                    playback.setSleepTimer(Sleep.AtEnd(now.title.id))
+                    onPicked()
+                }, modifier = if (atEnd) Modifier.focusRequester(first) else Modifier)
+            SLEEP_MINUTES.forEachIndexed { index, minutes ->
+                val set = (sleep as? Sleep.At)?.minutes == minutes
+                PanelRow(pluralStringResource(R.plurals.sleep_minutes, minutes, minutes), null, set, onClick = {
+                    playback.setSleepTimer(Sleep.At(SystemClock.elapsedRealtime() + minutes * 60_000L, minutes))
+                    onPicked()
+                }, modifier = (if (set) Modifier.focusRequester(first) else Modifier)
+                    .then(if (index == SLEEP_MINUTES.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
+            }
         }
     }
     LaunchedEffect(Unit) {
@@ -1574,10 +1587,12 @@ private fun SyncChoices(playback: Playback) {
             modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
         BasicText(stringResource(R.string.sync_note), style = PlayerStyles.panelNote,
             modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp))
-        DelayRow(stringResource(R.string.sync_audio), playback.audioDelayMs, Delays.AUDIO_STEP_MS, decimal, null,
-            Modifier.focusRequester(first).focusProperties { up = FocusRequester.Cancel }) { playback.setAudioDelay(it) }
-        DelayRow(stringResource(R.string.sync_subtitles), playback.subtitleDelayMs, Delays.SUBTITLE_STEP_MS, decimal, null,
-            Modifier.focusProperties { down = FocusRequester.Cancel }) { playback.setSubtitleDelay(it) }
+        PanelGroup(null) {
+            DelayRow(stringResource(R.string.sync_audio), playback.audioDelayMs, Delays.AUDIO_STEP_MS, decimal, null,
+                Modifier.focusRequester(first).focusProperties { up = FocusRequester.Cancel }) { playback.setAudioDelay(it) }
+            DelayRow(stringResource(R.string.sync_subtitles), playback.subtitleDelayMs, Delays.SUBTITLE_STEP_MS, decimal, null,
+                Modifier.focusProperties { down = FocusRequester.Cancel }) { playback.setSubtitleDelay(it) }
+        }
     }
     LaunchedEffect(Unit) {
         awaitFrame()
@@ -1667,16 +1682,45 @@ private fun SleepWarning() {
 /** A panel's heading (.phead): AUDIO, SUBTÍTULOS; 16 px above it unless the board says otherwise. */
 @Composable
 internal fun PanelHead(text: String, top: Int = 16) {
-    BasicText(text.uppercase(), style = PlayerStyles.head, modifier = Modifier.padding(start = 22.dp, top = top.dp, bottom = 8.dp))
+    BasicText(text.uppercase(), style = PlayerStyles.head, modifier = Modifier.padding(start = 22.dp, top = top.dp, bottom = 10.dp))
 }
 
 /**
+ * A group of a panel's rows (ReproductorAudio's .phead over its .rowx): its heading, then its rows on a faint card of
+ * their own, the choice in use marked within it, so a long list reads as its groups and every row as part of one (the
+ * user, 8 December 2026: «no hay secciones bien definidas, con muchas opciones es difícil leer a qué pertenece cada
+ * cosa»). Groups stand [GROUP_GAP] apart; the [first] sits close under the panel's title. With no [title], the card alone:
+ * a page of one kind of choice (Temporizador, Sincronización, Versión).
+ */
+@Composable
+internal fun PanelGroup(title: String?, first: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    if (title != null) PanelHead(title, top = if (first) GROUP_FIRST else GROUP_GAP)
+    Column(Modifier
+        .fillMaxWidth()
+        .drawBehind {
+            val radius = GROUP_RADIUS.dp.toPx()
+            val line = 1.dp.toPx()
+            drawRoundRect(Look.Player.group, cornerRadius = CornerRadius(radius))
+            drawRoundRect(Look.Player.groupEdge, topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
+                cornerRadius = CornerRadius(radius - line / 2), style = Stroke(line))
+        }
+        .padding(vertical = GROUP_PAD.dp), content = content)
+}
+
+/** The room above a group's heading (the first group's under the title), the card's corner and the room round its rows. */
+private const val GROUP_GAP = 30
+private const val GROUP_FIRST = 14
+private const val GROUP_RADIUS = 18
+private const val GROUP_PAD = 4
+
+/**
  * A panel's row (.rowx): its name, a smaller line under it when it has one, and the accent's tick on the
- * one in use; focused, light and 2 % larger.
+ * one in use, which a veil marks too within its group; focused, light and 2 % larger. [icon] leads the row, or with
+ * [iconAfter] follows its name, so the row's name keeps its group's column (the translation's spark).
  */
 @Composable
 internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
-                      icon: ImageVector? = null, value: String? = null, iconTint: Color? = null) {
+                      icon: ImageVector? = null, value: String? = null, iconTint: Color? = null, iconAfter: Boolean = false) {
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
@@ -1704,16 +1748,20 @@ internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: ()
                 val pad = (Baked.SHADOW_PAD * scale).roundToInt()
                 drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = shown)
             }
+            if (checked && shown < .99f) drawRoundRect(Look.Player.rowOn, alpha = 1f - shown, cornerRadius = CornerRadius(16.dp.toPx()))
             if (shown > .01f) drawRoundRect(Look.Dark.text.copy(alpha = shown), cornerRadius = CornerRadius(16.dp.toPx()))
         }
         .padding(horizontal = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        if (icon != null) Icon(icon, lerp(iconTint ?: Look.Dark.text, Look.Dark.ink, p), size = 22.dp)
+        if (icon != null && !iconAfter) Icon(icon, lerp(iconTint ?: Look.Dark.text, Look.Dark.ink, p), size = 22.dp)
         Column(Modifier.weight(1f)) {
-            BasicText(name, style = PlayerStyles.row.copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BasicText(name, style = PlayerStyles.row.copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (icon != null && iconAfter) Icon(icon, lerp(iconTint ?: Look.Dark.text, Look.Dark.ink, p), size = 20.dp)
+            }
             if (note != null) {
                 BasicText(note, style = PlayerStyles.rowNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
