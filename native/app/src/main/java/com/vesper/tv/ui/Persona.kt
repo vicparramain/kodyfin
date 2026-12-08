@@ -116,6 +116,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import com.vesper.tv.jellyfin.ElsewhereMark
+import com.vesper.tv.jellyfin.elsewhereId
+import com.vesper.tv.services.PutAside
+import java.util.UUID
 
 // A person's page, in board pixels (docs/redesign: Persona)
 private const val PHOTO_SIZE = 220
@@ -161,8 +165,8 @@ private class ToWatch(val key: String, val kind: Kind, val name: String, val yea
  * backdrop, blurred by Jellyfin. TMDb's part comes a moment after the library's, kept six hours.
  */
 @Composable
-fun PersonaScreen(person: Person, from: Title?, refresh: Int, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
-                  onHome: () -> Unit, onBack: () -> Unit) {
+fun PersonaScreen(person: Person, from: Title?, refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> Unit,
+                  onPlace: (Place) -> Boolean, onHome: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var page by remember(person.id) { mutableStateOf<PersonPage?>(null) }
     LaunchedEffect(person.id, refresh) {
@@ -202,13 +206,14 @@ fun PersonaScreen(person: Person, from: Title?, refresh: Int, onOpen: (Title) ->
             }
         }.onFailure { if (it !is CancellationException) Out.failure("persona: TMDb failed", it) }
     }
-    PersonaContent(person, from, page, career, onOpen, onPlace, onHome, onBack)
+    PersonaContent(person, from, page, career, onOpen, onPlace, onHome, onBack, onPlay)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, career: PersonCareer?, onOpen: (Title) -> Unit,
-                           onPlace: (Place) -> Boolean, onHome: () -> Unit, onBack: () -> Unit) {
+                           onPlace: (Place) -> Boolean, onHome: () -> Unit, onBack: () -> Unit,
+                           onPlay: (UUID, Int) -> Unit = { _, _ -> }) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val look = LocalLook.current
@@ -220,9 +225,15 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
     val root = remember { FocusRequester() }
     var railOpen by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(Filter.ALL) }
+    val menus = LocalCardMenus.current
+    // What No me interesa put aside leaves Para ver at once (PutAside)
+    val putAsideVersion = PutAside.version
+    val putAside = remember(putAsideVersion) { PutAside.refs(context) }
     // Jellyfin first: the library's titles, then the services' (one entry a title), then what else they did
     val credits = (page?.credits.orEmpty() + career?.library.orEmpty()).distinctBy { it.title.sameTitle() }
-    val toWatch = remember(credits, career) { credits.map { ToWatch.of(it) } + career?.onServices.orEmpty().map { ToWatch.of(it) } }
+    val toWatch = remember(credits, career, putAside) {
+        credits.map { ToWatch.of(it) } + career?.onServices.orEmpty().filter { it.credit.ref !in putAside }.map { ToWatch.of(it) }
+    }
     val elsewhere = career?.elsewhere.orEmpty()
     val movies = toWatch.count { it.kind == Kind.MOVIE } + elsewhere.count { it.ref.kind == Kind.MOVIE }
     val series = toWatch.count { it.kind == Kind.SERIES } + elsewhere.count { it.ref.kind == Kind.SERIES }
@@ -252,6 +263,12 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
         scope.launch {
             if (!AppCatalog.openService(context, on.service, on.credit.name)) Out.i("persona: ${on.service.key}'s app did not open")
         }
+    }
+    /** What the cards' menus do here: a title's page over this one, the player, a service's app. */
+    val actions = remember(onOpen, onPlay, career) {
+        CardActions(open = onOpen, play = onPlay, outside = { mark, _ ->
+            career?.onServices?.firstOrNull { it.credit.ref == mark.ref }?.let(::openOutside)
+        })
     }
     // The page takes the focus as it opens, so no key reaches the page under it, then its first title
     LaunchedEffect(Unit) {
@@ -365,11 +382,19 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
                             val modifier = postersFocus.card(index, shown.size).leavingFade(postersState, index, POSTERS_GAP.dp)
                             val credit = item.credit
                             val outside = item.outside
+                            // OK held: the card's menu, its focus back on the card as it closes
                             if (credit != null) {
-                                LibraryPoster(credit.title, modifier, onFocused = { focused = item }, onClick = { onOpen(credit.title) })
+                                LibraryPoster(credit.title, modifier, onFocused = { focused = item }, onClick = { onOpen(credit.title) },
+                                    onLongClick = {
+                                        menus.title(context, credit.title, MenuAt.ROW, actions, focusBack = { focusBack() })
+                                    })
                             } else if (outside != null) {
-                                ServicePoster(outside, career?.logos.orEmpty(), modifier, onFocused = { focused = item },
-                                    onClick = { openOutside(outside) })
+                                val logos = career?.logos.orEmpty()
+                                ServicePoster(outside, logos, modifier, onFocused = { focused = item },
+                                    onClick = { openOutside(outside) },
+                                    onLongClick = {
+                                        menus.title(context, serviceTitle(outside, logos), MenuAt.ROW, actions, focusBack = { focusBack() })
+                                    })
                             }
                         }
                     }
@@ -570,28 +595,41 @@ private fun FilterPill(label: String, selected: Boolean, modifier: Modifier, onF
 
 /** A title of the library on someone's page: its poster, the V that says Vesper has it, a tick when watched. */
 @Composable
-private fun LibraryPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+private fun LibraryPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit, onLongClick: () -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val mark = remember(look, scale) { Baked.libraryMark(look, scale, Inter.serifTypeface(context)) }
-    LiftCard(CardShape.SMALL_POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused,
+    // Its tick as this device last set it (a card's menu, a page's button: [Marked])
+    val seen = Marked.played(title.id) ?: title.played
+    LiftCard(CardShape.SMALL_POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
         art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
         overlay = {
             Spacer(Modifier.matchParentSize().drawBehind {
                 drawImage(mark, topLeft = Offset(12.dp.toPx(), 12.dp.toPx()))
-                if (title.played) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
+                if (seen) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
             })
         })
 }
 
 /** A title on one of the household's services: TMDb's poster with the service's logo where the V goes. */
 @Composable
-private fun ServicePoster(on: OnService, logos: Map<Int, String>, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
-    LiftCard(CardShape.SMALL_POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused,
+private fun ServicePoster(on: OnService, logos: Map<Int, String>, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
+                          onLongClick: () -> Unit) {
+    LiftCard(CardShape.SMALL_POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
         art = { Picture(on.credit.poster?.let { Tmdb.picture(it, 342) }, Server.POSTER_W, Server.POSTER_H, it) },
         overlay = { ServiceMark(Services.logoOf(on.service, logos), on.service.name, Modifier.padding(start = 12.dp, top = 12.dp)) })
 }
+
+/**
+ * A title on a service of the household's as a card's menu takes it: TMDb's poster and facts, and where it is, so Mi
+ * lista keeps it as Mi lista para todo does.
+ */
+private fun serviceTitle(on: OnService, logos: Map<Int, String>) = Title(
+    id = elsewhereId(on.credit.ref), kind = on.credit.ref.kind, name = on.credit.name,
+    year = on.credit.date.take(4).toIntOrNull(), overview = on.credit.overview.takeIf { it.isNotEmpty() },
+    art = on.credit.poster?.let { Tmdb.picture(it, 342) },
+    elsewhere = ElsewhereMark(on.credit.ref, on.service.key, on.service.name, Services.logoOf(on.service, logos)))
 
 /**
  * También en su carrera (docs/redesign: Persona): what else they did that neither the library nor the
