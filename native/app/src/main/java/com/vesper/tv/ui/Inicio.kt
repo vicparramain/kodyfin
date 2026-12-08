@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -1274,13 +1275,34 @@ private fun Caption(title: Title, modifier: Modifier = Modifier) {
         modifier = modifier.width(CardShape.LAND.w.dp))
 }
 
+/**
+ * A card's picture, at the size it is drawn. One that fails is asked for again, twice, 2 and then 4 s later: a
+ * failed request is never retried by itself, so a card left blank by a fresh start's burst of requests (Jellyfin
+ * resizing many pictures the first time) stayed blank until it left the screen and came back (the TV, 8 December
+ * 2026). The request is the same each time, and so its cache keys.
+ */
 @Composable
 internal fun Picture(url: String?, width: Int, height: Int, modifier: Modifier) {
     if (url == null || !Tuning.on("pictures")) return
     val context = LocalPlatformContext.current
     val request = remember(url) { ImageRequest.Builder(context).data(url).size(width, height).scale(Scale.FILL).build() }
-    AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+    var tries by remember(url) { mutableIntStateOf(0) }
+    var failed by remember(url) { mutableStateOf(false) }
+    LaunchedEffect(url, failed) {
+        if (!failed || tries >= PICTURE_RETRIES) return@LaunchedEffect
+        delay(PICTURE_RETRY_MS * (tries + 1))
+        failed = false
+        tries++
+    }
+    // A new try is a new image node, which asks again for what the old one could not get
+    key(tries) {
+        AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier,
+            onError = { failed = true })
+    }
 }
+
+private const val PICTURE_RETRIES = 2
+private const val PICTURE_RETRY_MS = 2000L
 
 // ----- the clock and notices --------------------------------------------------------------------------
 
