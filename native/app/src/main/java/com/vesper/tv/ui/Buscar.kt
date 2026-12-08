@@ -111,6 +111,7 @@ import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.Inter
 import com.vesper.tv.ui.look.LiftCard
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -122,6 +123,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -152,6 +154,8 @@ private const val AI_BLOCK = 494
 private const val AI_ROW = AI_BLOCK - 36
 private const val AI_CARD_TOP = 22
 private const val AI_REASON_GAP = 20
+/** The picks' places while Gemini answers. */
+private const val AI_PLACES = 5
 /** The note of what goes to Gemini, at the screen's foot while the results leave room (board's top 1000). */
 private const val NOTE_TOP = 1000
 
@@ -181,15 +185,19 @@ fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (
     // Said with Voz, not typed: Gemini is asked almost at once, and the field shows the mic
     var spoken by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<SearchResults?>(null) }
+    // Jellyfin asked for the words: before its first results the loading mark shows where they come
+    var searching by remember { mutableStateOf(false) }
     LaunchedEffect(query.trim()) {
         val words = query.trim()
         if (words.isEmpty()) {
             results = null
+            searching = false
             return@LaunchedEffect
         }
         delay(TYPING_PAUSE)
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         val started = SystemClock.uptimeMillis()
+        searching = true
         runCatching { withContext(Dispatchers.IO) { server.search(words) } }
             .onSuccess {
                 results = it
@@ -197,6 +205,8 @@ fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (
                     "${SystemClock.uptimeMillis() - started} ms")
             }
             .onFailure { if (it !is CancellationException) Out.failure("buscar: Jellyfin failed", it) }
+        // Newer words took over when this ask was cancelled: they say when they are done
+        if (isActive) searching = false
     }
     // The household's services' titles for the same words, once Jellyfin's show and the typing rests a moment
     // more (OutsideSearch: TMDb's search and where its first few are, kept a while)
@@ -264,7 +274,7 @@ fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (
         query = it
         spoken = true
     }, spoken, results, outside, ai?.takeIf { it.shows && it.words == query.trim() }, aiNote = aiOn,
-        aiPending = ai?.takeIf { !it.shows }?.words, moreAsking = moreFor != null,
+        aiPending = ai?.takeIf { !it.shows }?.words, moreAsking = moreFor != null, searching = searching,
         onOpen, onPerson, onPlace, onBack, onOutside = { on ->
             // Its app on the TV, on the title's search where it has one (as someone's page does)
             scope.launch {
@@ -299,11 +309,12 @@ private object ShowWhole : BringIntoViewSpec {
 private fun inResults(place: String): Boolean =
     place.startsWith("title:") || place.startsWith("out:") || place.startsWith("person:") || place.startsWith("ai:")
 
+/** Buscar's screen; [searching] while Jellyfin is asked for the words (the loading mark until the first results). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (String) -> Unit = onQuery,
                            spoken: Boolean = false, results: SearchResults?, outside: OutsideResults?, ai: AiRow? = null,
-                           aiNote: Boolean = false, aiPending: String? = null, moreAsking: Boolean = false,
+                           aiNote: Boolean = false, aiPending: String? = null, moreAsking: Boolean = false, searching: Boolean = false,
                            onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean,
                            onBack: () -> Unit, onOutside: (OnServiceTitle) -> Unit, onElsewhere: (Title) -> Unit = {},
                            onMore: (AskRow) -> Unit = {}, onKey: () -> Unit = {}, onResultsFocus: (Boolean) -> Unit = {}) {
@@ -539,6 +550,9 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         // to Gemini at the foot
         val scroll = rememberScrollState()
         LaunchedEffect(query.trim()) { scroll.scrollTo(0) }
+        // Before Jellyfin's first results: the loading mark where they come (Para lo que pides has its own), under them
+        LoadingMark(searching && results == null && ai == null,
+            Modifier.offset(RESULTS_X.dp, 92.dp).size((1920 - RESULTS_X - 96).dp, (NOTE_TOP - 92).dp))
         if (results != null || ai != null) {
             ResultsColumn(scroll, if (aiNote && ai != null) stringResource(R.string.search_ai_note) else null) {
                 ai?.let { shown ->
@@ -723,11 +737,14 @@ private fun AiBlock(ai: AiRow, moreAsking: Boolean, libraryMark: ImageBitmap, pl
         if (row == null) {
             Box(Modifier.fillMaxWidth().height(AI_ROW.dp)) {
                 Row(Modifier.padding(start = 24.dp, top = AI_CARD_TOP.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    repeat(5) {
+                    repeat(AI_PLACES) {
                         Spacer(Modifier.size(CardShape.AI_POSTER.w.dp, CardShape.AI_POSTER.h.dp)
                             .background(look.surface, RoundedCornerShape(CardShape.AI_POSTER.radius.dp)))
                     }
                 }
+                // Gemini takes seconds: the loading mark over the places, gone with them as the picks take them
+                LoadingMark(true, Modifier.padding(start = 24.dp, top = AI_CARD_TOP.dp)
+                    .size((AI_PLACES * CardShape.AI_POSTER.w + (AI_PLACES - 1) * 24).dp, CardShape.AI_POSTER.h.dp))
             }
         } else {
             // The cards 22 under the name (the lift's room above them), each reason 20 under its card

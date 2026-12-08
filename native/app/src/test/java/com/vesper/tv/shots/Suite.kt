@@ -142,4 +142,37 @@ class Suite : ShotTest() {
     @Test
     fun resumen() = play(Screens.named("resumen"), "shot:tiempo right shot:top down*2 shot:top-tercero right " +
         "shot:favoritos down shot:favoritos-pelicula right shot:generos right shot:dias right shot:anime right shot:cierre")
+
+    /**
+     * The loading mark alone: a wait shows nothing for 400 ms, then the mark comes in over 200 ms (the frames at 390, 450,
+     * 500 and 600 ms), ticks round, and goes over 160 ms once the wait ends.
+     */
+    @Test
+    fun marca() = play(Screens.named("marca"), "shot:quieta ok@0,200,390,450,500,600 shot:esperando ok@0,80,160")
+
+    /** The player waiting: before the next episode's first frame, on its cover; then stalled mid-play, the mark alone. */
+    @Test
+    fun espera() = play(Screens.named("espera"), "shot:portada")
+
+    @Test
+    fun esperaCarga() = play(Screens.named("espera-carga"), "shot:marca")
+
+    /** Pages while Jellyfin or Gemini answer: what they show at once, and the loading mark where the rest will come. */
+    @Test
+    fun fichaCarga() = play(Screens.named("ficha-carga"), "shot:filas")
+
+    @Test
+    fun serieCarga() = play(Screens.named("serie-carga"), "shot:episodios")
+
+    @Test
+    fun personaCarga() = play(Screens.named("persona-carga"), "shot:para-ver")
+
+    @Test
+    fun milistaCarga() = play(Screens.named("milista-carga"), "shot:lista")
+
+    @Test
+    fun rejillaCarga() = play(Screens.named("rejilla-carga"), "shot:rejilla")
+
+    @Test
+    fun buscarIa() = play(Screens.named("buscar-ia"), "shot:pidiendo")
 }

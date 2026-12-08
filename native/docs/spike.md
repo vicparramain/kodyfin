@@ -1387,6 +1387,59 @@ opened by OK held on a card:
 - **Not built.** Ver tráiler; Elegir versión (to come, from Copies' Versión); Kodyfin's Ya la he visto,
   which wrote to Trakt's history; a menu on También en su carrera's posters (OK opens their sheet).
 
+## Loading feedback (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The user: «No hay spinner ni animación de carga cuando la pantalla carga vídeos o cuando es necesario, como sí hay en
+todas las apps e incluso en Kodyfin». Nothing showed while a video opened or stalled (PlayerView's own buffering view
+is off), nor while a screen waited for its data.
+
+- **The mark** (`ui/look/Loading.kt`) is tvOS's activity indicator: eight short rounded spokes, the light ticking
+  round them once a second, a spoke a step, opacity alone (nothing turns or grows).
+  - One node draws it, centred in the room it is given, so a screen places it where its content will come.
+  - Its infinite transition runs only while it shows, and its spoke is an Int: it draws again eight times a second,
+    not every frame.
+  - It shows only once a wait has lasted 400 ms, so a quick load never flashes it; it comes in over 200 ms and goes
+    over 160 (`MarkTiming`, tested in `LoadingMarkTest`).
+  - Three sizes: 32 inline, 56 for a page's area, 88 for the player. In the page's text colour; over video light in
+    every mode, with a soft dark shadow baked once (`Glows`) and a thin rim, so it reads on a bright picture too.
+- **The player** draws it from one place (`player/PlayerWait.kt`, called once in PlayerScreen over the video and under
+  the controls, so the end panel and the side panels lie over it):
+  - from the opening until the first frame, and again while the next episode loads, on a cover: the title's backdrop
+    at 40 % over black (the page's own picture, mostly in memory already), its logo and the episode's line, once the
+    server has said what plays (black before);
+  - mid-play, the mark alone while Media3 buffers with playWhenReady (`Playback.buffering`: a seek, a track switch, a
+    slow network, and En directo's channel being put on, under its list and strip);
+  - never while paused: a paused player is not loading.
+- **The pages** show it where their content will come, under it as it comes, never over what already shows:
+  - a film's page, under its head (Reparto and the rows), until Jellyfin's first answer;
+  - a series' page, in its episodes' place, while the page or the season's episodes come;
+  - someone's page, in Para ver's place until Jellyfin answers (and while TMDb's part comes when the library has
+    none of theirs), then in the career row's place until TMDb answers;
+  - a sheet of their career: small, where Ver tráiler comes, while TMDb's details come;
+  - Mi lista and the grids, only before their first answer (a list or shelf heard before shows at once);
+  - Buscar: the results' place until Jellyfin's first results; over Para lo que pides' places while Gemini answers,
+    gone with them as the picks take them;
+  - Tu resumen until its summary is read, light on its dark ground;
+  - Inicio's first load, in the screen's middle (a reload keeps its rows on show).
+- The flags that say a screen is asking (`asking`, `askingCareer`, `askingEpisodes`, `searching`) are set around the
+  requests as they were: nothing loads otherwise or at another time. A cancelled ask leaves the flag to the one that
+  took over.
+- **On the PC**: `marca` (the mark alone; OK starts a wait and ends it, its frames at 390, 450, 500 and 600 ms),
+  `espera` and `espera-carga` (the player), `ficha-carga`, `serie-carga`, `persona-carga`, `milista-carga`,
+  `rejilla-carga` and `buscar-ia`.
+
+**To see on the TV:**
+
+- A film from its page: the cover (its backdrop dimmed, its logo) and the mark from about 0.4 s until the picture,
+  through the 24p switch; the cover fades as the picture comes.
+- Left or Right a few times in a row while it plays: the mark in the middle if the stream stalls over 0.4 s, gone as it
+  plays. Paused and seeking: no mark.
+- Ver ahora on the next episode's card: the cover with the series' backdrop and logo and the next episode's line.
+- Pages opened from Inicio, a season tab changed on a series' page, someone's page the first time (TMDb's career), a
+  request in Buscar with the Gemini key, Mi lista and Películas the first time after the app starts, Inicio as the TV
+  wakes: the mark only where something waits more than 0.4 s.
+- The mark's look upscaled to 4K (its round ends, the shadow over a bright picture), and no drop in fps while it turns.
+
 ## En directo (phase 1, 8 December 2026: built, not yet seen on the TV)
 
 The rail's En directo, from the boards Directo, Guía and DirectoReproductor (docs/redesign). The user brought
