@@ -46,6 +46,7 @@ import io.github.peerless2012.ass.media.kt.withAssMkvSupport
 import io.github.peerless2012.ass.media.kt.withAssSupport
 import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory
 import io.github.peerless2012.ass.media.type.AssRenderType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -177,6 +178,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         display = DisplayWatch(activity) { mode, _ -> onModeChange(mode) }
         scope.launch {
             runCatching { begin() }.onFailure { error ->
+                // Leaving the player cancels its work: no failure (it logged one as each run ended)
+                if (error is CancellationException) return@onFailure
                 Out.failure("player: failed", error)
                 errors.put(error.javaClass.simpleName)
                 mark("failed", error.javaClass.simpleName)

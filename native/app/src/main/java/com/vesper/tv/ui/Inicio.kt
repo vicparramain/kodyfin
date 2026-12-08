@@ -7,6 +7,7 @@ import android.graphics.LinearGradient
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,8 +48,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -297,28 +300,113 @@ private fun Picture(url: String?, width: Int, height: Int) {
     AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
 }
 
+/**
+ * The hero's title, line and plot. The next card's fade in over 220 ms while the last one's fade out over
+ * 160 ms, each text with its alpha applied to its own draw (ModulateAlpha), as the backdrop: AnimatedContent's
+ * fades put each text in a layer that renders offscreen at an alpha under 1. The bench's "modulate" switch
+ * brings AnimatedContent back; "textfade" switches the text with no fade at all.
+ */
 @Composable
 private fun HeroText(card: CardItem?, modifier: Modifier) {
     Box(modifier.padding(start = GUTTER, top = 64.dp, end = 420.dp)) {
-        AnimatedContent(targetState = card, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
-            label = "heroText") { shown ->
-            if (shown != null) {
-                Column {
-                    Text(shown.title, style = Type.heroTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    shown.subtitle?.let { Text(it, style = Type.heroMeta, modifier = Modifier.padding(top = 6.dp)) }
-                    shown.overview?.let {
-                        Text(it, style = Type.heroBody, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 10.dp))
-                    }
-                }
+        when {
+            !Tuning.on("textfade") -> card?.let { HeroLines(it) }
+            !Tuning.on("modulate") -> AnimatedContent(targetState = card,
+                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) }, label = "heroText") { shown ->
+                shown?.let { HeroLines(it) }
             }
+            else -> FadingHeroText(card)
         }
     }
 }
 
-/** The hero's picture: loaded whole first, then crossfaded in (never an empty layer fading in). */
+@Composable
+private fun FadingHeroText(card: CardItem?) {
+    var shown by remember { mutableStateOf(card) }
+    var leaving by remember { mutableStateOf<CardItem?>(null) }
+    val fade = remember { Animatable(1f) }
+    LaunchedEffect(card) {
+        if (card == shown) return@LaunchedEffect
+        leaving = shown
+        shown = card
+        fade.snapTo(0f)
+        fade.animateTo(1f, tween(220))
+        leaving = null
+    }
+    leaving?.let {
+        HeroLines(it, Modifier.graphicsLayer {
+            alpha = (1f - fade.value * 220f / 160f).coerceAtLeast(0f)
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        })
+    }
+    shown?.let {
+        HeroLines(it, Modifier.graphicsLayer {
+            alpha = fade.value
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        })
+    }
+}
+
+@Composable
+private fun HeroLines(card: CardItem, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(card.title, style = Type.heroTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        card.subtitle?.let { Text(it, style = Type.heroMeta, modifier = Modifier.padding(top = 6.dp)) }
+        card.overview?.let {
+            Text(it, style = Type.heroBody, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 10.dp))
+        }
+    }
+}
+
+/**
+ * The hero's picture: loaded whole first, then faded in over the last one, which stays opaque under it
+ * until the fade ends (never an empty layer fading in). Each picture is drawn with its alpha applied to
+ * its own draw (ModulateAlpha): Compose's Crossfade puts each child in a layer that, at an alpha under
+ * 1, renders offscreen, a full-screen buffer for each picture while the fade runs. Walking Inicio with
+ * rests long enough for the hero to change (a key every 600 ms, 80 s), the Crossfade missed 93 frames'
+ * deadlines (2.3 %) and drew 490 over 50 ms; this fade, with the text's alike, 50 (1.2 %, as a walk with
+ * no rests) and 153, in 130 MB where it took 164 (the TV, 8 December 2026). The bench's "modulate"
+ * switch brings the Crossfade back.
+ */
 @Composable
 fun HeroBackdrop(url: String?) {
+    if (!Tuning.on("modulate")) return CrossfadeBackdrop(url)
+    val context = LocalPlatformContext.current
+    var under by remember { mutableStateOf<ImageBitmap?>(null) }
+    var over by remember { mutableStateOf<ImageBitmap?>(null) }
+    val fade = remember { Animatable(1f) }
+    LaunchedEffect(url) {
+        if (url == null) return@LaunchedEffect
+        val request = ImageRequest.Builder(context).data(url).size(1920, 1080).build()
+        val loading = async { (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap() }
+        // A fade the last change left halfway ends while the next picture loads, never cut
+        if (fade.value < 1f) {
+            fade.animateTo(1f, tween(((1f - fade.value) * 300).toInt()))
+            under = null
+        }
+        val bitmap = loading.await() ?: return@LaunchedEffect
+        bitmap.prepareToDraw()
+        fade.snapTo(0f)
+        under = over
+        over = bitmap.asImageBitmap()
+        fade.animateTo(1f, tween(300))
+        under = null
+    }
+    Box(Modifier.fillMaxSize()) {
+        under?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+        over?.let {
+            Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
+                .graphicsLayer {
+                    alpha = fade.value
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                })
+        }
+    }
+}
+
+@Composable
+private fun CrossfadeBackdrop(url: String?) {
     val context = LocalPlatformContext.current
     var shown by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(url) {

@@ -146,10 +146,43 @@ Release build (R8), compiled with its profile, the display at 4K 60 Hz, the app 
 
 **History:** the four titles' resume points, play counts and watched flags were unchanged.
 
-**Still to do:**
+**With the user at the remote (8 December 2026):**
 
-- The user's eyes: HDR on the TV, Atmos on the Beam, the ASS styles, black seconds at the switches.
-- `fluidity remote` and `home keys`, with the user at the remote.
+- The user saw HDR on the TV and no long black screens at the switches. Whether the Beam shows Atmos
+  is still to be checked in the Sonos app (Media3 sent `audio/eac3`, the JOC stream passed through whole).
+- `fluidity remote` (90 s of the user walking Inicio): 54.8 fps, 3 % janky, GPU p95 33 ms.
+- `home keys`, launcherx still on: Vesper's accessibility service took the remote's YouTube
+  (`BUTTON_3`), Netflix (`BUTTON_4`) and ☆ (`MACRO_1`) buttons 11 to 75 ms after each press.
+- The 20 and 40 s windows missed the user's presses: both steps take `--seconds` now.
+
+**The hero's fade.** Walking Inicio with rests long enough for the hero to change
+(`fluidity --plan walk:rows:600:tap`, a key every 600 ms for 80 s) showed hitches the fast walks never
+did. Compose's `Crossfade` and `AnimatedContent` give each child a layer that renders offscreen at an
+alpha under 1: a full-screen buffer per picture while the fade runs. The fix draws the old picture
+opaque under the new one and applies the new one's alpha to its own draw
+(`CompositingStrategy.ModulateAlpha`), the hero's text alike:
+
+| Walk with rests | Janky | Frames > 50 ms | GPU p95 | Memory |
+|---|---|---|---|---|
+| `Crossfade` | 93 (2.3 %) | 490 | 33.4 ms | 164 MB |
+| ModulateAlpha | 50 (1.2 %) | 153 | 30.2 ms | 130 MB |
+
+- **The rule for every screen: fade with ModulateAlpha, never Compose's `Crossfade` or
+  `AnimatedContent`, over anything large.** `--off modulate` brings the old fades back.
+- The bench's gaps count any pause between two frames, a rest where nothing moves too: with rests,
+  judge by the janky frames.
+
+**Subtitles.** The user saw none in the anime's first run. Two causes, both fixed:
+
+- The file's default ASS track was the forced one, only the signs on screen ("Castellano [Forzado]"):
+  a minute of dialogue showed nothing. `selectAss` takes the first track that is not forced (its flag
+  or its name). Media3 hands embedded ASS over already parsed (`application/x-media3-cues`, its codecs
+  `text/x-ssa`): the old check on the sample MIME type found none.
+- libass's GL overlay never shows in a screencap; its canvas render does, so the canvas is the
+  default now (`--es ass gl` for the comparison). Whether the GL overlay shows on the TV itself is the
+  user's to say.
+
+**Still to do:** Atmos in the Sonos app; a longer Pluto run for its ad breaks.
 
 ## Limits worth knowing
 
