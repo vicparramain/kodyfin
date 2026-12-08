@@ -705,6 +705,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
 
     LaunchedEffect(Unit) {
         awaitFrame()
+        // Android's splash may fade into Inicio now that its rows are there (MainActivity's Startup)
+        com.vesper.tv.Startup.inicioShown()
         runCatching { (if (tiles.isEmpty() && rows.isEmpty()) heroButton else focusStart).requestFocus() }
         delay(2500)
         onReady()
