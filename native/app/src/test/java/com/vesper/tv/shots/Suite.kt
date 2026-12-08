@@ -145,12 +145,12 @@ class Suite : ShotTest() {
 
     /**
      * A channel playing with its strip; Down opens the list on it (frame by frame), Down walks it, Right reaches a row's
-     * heart, Up the pill, OK lists Favoritos and then a group, Back closes the list. OK is never pressed on a channel
-     * here: it would tune it.
+     * heart, Up past the favourites and Tu biblioteca's four to the pill, OK lists Favoritos and then the first group (Tu
+     * biblioteca), Back closes the list. OK is never pressed on a channel here: it would tune it.
      */
     @Test
     fun directoReproductor() = play(Screens.named("directo-reproductor"), "shot:tira down@0,60,120,220 shot:lista " +
-        "down*3 shot:lista-abajo right shot:corazon left up*9 shot:filtro ok shot:favoritos ok shot:grupo back shot:cerrada")
+        "down*3 shot:lista-abajo right shot:corazon left up*13 shot:filtro ok shot:favoritos ok shot:grupo back shot:cerrada")
 
     /**
      * Juegos on Seguir jugando's first game (its buttons: Continuar, Desde el principio, Partidas, which OK opens and Back
