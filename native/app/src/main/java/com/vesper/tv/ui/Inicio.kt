@@ -114,6 +114,10 @@ import com.vesper.tv.ui.look.MetaLine
 import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.Rating
 import kotlinx.coroutines.Dispatchers
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -141,6 +145,9 @@ internal const val GUTTER = 168
 internal const val HERO_REST_MS = 350L
 /** The series' chips are asked for this long after Inicio, so its own requests go first. */
 private const val FRESH_AFTER_MS = 1500L
+/** After a failed load Inicio asks again after this long, doubling up to [LAST_RETRY_MS]. */
+private const val FIRST_RETRY_MS = 2_000L
+private const val LAST_RETRY_MS = 30_000L
 /** The carousel moves on after this long with no key (Kodyfin's one exception to "nothing moves by itself"). */
 private const val CAROUSEL_MS = 15_000L
 
@@ -184,28 +191,51 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
     val scale = LocalDensity.current.density
     val titles = RowTitles(stringResource(R.string.row_continue), stringResource(R.string.row_new_movies),
         stringResource(R.string.row_new_episodes))
-    // A refresh (after the player) keeps the rows on show until the new ones come, so nothing moves meanwhile
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // A refresh (after the player) keeps the rows on show until the new ones come, so nothing moves meanwhile.
+    // A failure tries again, more slowly each time, while Vesper is in front: as Android's home Vesper starts
+    // with the TV, often before its network, and Inicio said "Jellyfin did not answer" until something played
+    // (the TV asleep, 8 December 2026)
     val load by produceState<Load>(Load.Loading, refresh) {
         val server = VesperApp.of(context).server()
-        val shown = value
-        val next = if (server == null) Load.NotConfigured else withContext(Dispatchers.IO) {
-            val started = System.nanoTime()
-            runCatching {
-                val scrims = async(Dispatchers.Default) { Baked.heroScrims(look, scale) }
-                val apps = AppCatalog.tvApps(context)
-                val data = server.inicio(titles)
-                Out.i("inicio: ${data.picks.size} picks, ${data.rows.size} rows, ${data.rows.sumOf { it.titles.size }} cards, " +
-                    "${apps.size} apps in ${(System.nanoTime() - started) / 1_000_000} ms")
-                Load.Ready(data, apps, scrims.await())
-            }.getOrElse {
-                Out.failure("inicio: Jellyfin failed", it)
-                Load.Failed(it.javaClass.simpleName)
+        if (server == null) {
+            value = Load.NotConfigured
+            return@produceState
+        }
+        var heard = false
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var wait = FIRST_RETRY_MS
+            while (!heard) {
+                val shown = value
+                val next = withContext(Dispatchers.IO) {
+                    val started = System.nanoTime()
+                    try {
+                        val scrims = async(Dispatchers.Default) { Baked.heroScrims(look, scale) }
+                        val apps = AppCatalog.tvApps(context)
+                        val data = server.inicio(titles)
+                        Out.i("inicio: ${data.picks.size} picks, ${data.rows.size} rows, ${data.rows.sumOf { it.titles.size }} cards, " +
+                            "${apps.size} apps in ${(System.nanoTime() - started) / 1_000_000} ms")
+                        Load.Ready(data, apps, scrims.await())
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failed: Exception) {
+                        Out.failure("inicio: Jellyfin failed", failed)
+                        Load.Failed(failed.javaClass.simpleName)
+                    }
+                }
+                heard = next is Load.Ready
+                value = if (next is Load.Failed && shown is Load.Ready) shown else next
+                if (!heard) {
+                    delay(wait)
+                    wait = (wait * 2).coerceAtMost(LAST_RETRY_MS)
+                }
             }
         }
-        value = if (next is Load.Failed && shown is Load.Ready) shown else next
     }
-    // What is new in the series the household watches: heard once Inicio shows, and again after playback
-    LaunchedEffect(refresh) {
+    // What is new in the series the household watches: heard once Inicio has its rows, and again after playback
+    val ready = load is Load.Ready
+    LaunchedEffect(refresh, ready) {
+        if (!ready) return@LaunchedEffect
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         delay(FRESH_AFTER_MS)
         Freshness.refresh(server, force = refresh > 0)
