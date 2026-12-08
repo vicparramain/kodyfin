@@ -663,6 +663,7 @@
     <string name="live_list_help">Arriba y Abajo recorren la lista sin cambiar nada. OK pone el canal; Atrás la cierra.</string>
     <string name="live_cannot_play">Este canal no se puede ver ahora</string>
     <string name="live_in_app">Se abre en %1$s</string>
+    <string name="live_install_app">Instala %1$s para verlo</string>
     <string name="live_app_missing">%1$s no se ha abierto</string>
     <string name="live_preparing">Preparando los canales…</string>
     <string name="live_none">Aún no hay canales. Prueba de nuevo en un momento.</string>
