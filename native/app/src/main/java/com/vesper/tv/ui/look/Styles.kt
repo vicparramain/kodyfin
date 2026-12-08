@@ -38,6 +38,13 @@ object Inter {
 
     /** The library's mark, a V in Instrument Serif (docs/redesign: .vm). */
     val serif = FontFamily(Font(R.font.instrument_serif))
+
+    @Volatile
+    private var serifFace: android.graphics.Typeface? = null
+
+    /** Instrument Serif for pictures drawn with Android's canvas (the cards' mark). */
+    fun serifTypeface(context: android.content.Context): android.graphics.Typeface =
+        serifFace ?: context.resources.getFont(R.font.instrument_serif).also { serifFace = it }
 }
 
 private fun inter(size: Int, weight: Int, color: Color, line: Int? = null, tracking: Float = 0f,

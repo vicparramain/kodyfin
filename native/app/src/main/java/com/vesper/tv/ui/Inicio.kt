@@ -98,11 +98,9 @@ import com.vesper.tv.jellyfin.spokenMinutes
 import com.vesper.tv.jellyfin.spokenRating
 import com.vesper.tv.ui.look.Badge
 import com.vesper.tv.ui.look.Baked
-import com.vesper.tv.ui.look.CardBar
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icons
-import com.vesper.tv.ui.look.LibraryMark
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -117,6 +115,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalTime
 import java.util.UUID
+import androidx.compose.foundation.text.BasicText
+import coil3.compose.rememberAsyncImagePainter
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.drawscope.translate
+import com.vesper.tv.ui.look.Inter
+import com.vesper.tv.ui.look.Look
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.geometry.Offset
+import coil3.size.Scale
+import coil3.request.CachePolicy
 
 /** Where every row and the hero start on the left (docs/redesign: left 168, beside the rail). */
 private const val GUTTER = 168
@@ -221,8 +231,15 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
     val firstRowItem = if (apps.isEmpty()) 1 else 2
     val top = focusedItem < firstRowItem
 
-    LaunchedEffect(focusedTitle) {
-        delay(HERO_REST_MS)
+    // The hero tells the first card at once as the focus comes down from the top, then a card only once
+    // the focus rests on it: until 8 December 2026 it followed every press until the first rest, and a
+    // walk along a row rebuilt it at each card (jank 21 % on the TV)
+    LaunchedEffect(focusedTitle, top) {
+        if (top) {
+            restedTitle = null
+            return@LaunchedEffect
+        }
+        if (restedTitle != null) delay(HERO_REST_MS)
         restedTitle = focusedTitle
     }
     LaunchedEffect(top, pick, lastKey) {
@@ -230,6 +247,7 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
         delay(CAROUSEL_MS)
         pick = (pick + 1) % data.picks.size
     }
+    // The focused title stands in only for the frame before the effect above takes it as rested
     val subject: Title? = if (top) data.picks.getOrNull(pick) else restedTitle ?: focusedTitle
 
     // The column moves only here: the focused row's title to its place under the hero, the top for the top
@@ -295,7 +313,7 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
             Image(scrims, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height(804.dp))
         }
-        HeroInfo(subject, top)
+        if (Tuning.on("heroinfo")) HeroInfo(subject, top)
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
             LazyColumn(state = listState, userScrollEnabled = false,
@@ -338,7 +356,7 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
                 }
             })
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
-        Rail(Place.HOME, railOpen,
+        if (Tuning.on("rail")) Rail(Place.HOME, railOpen,
             onPick = { place ->
                 railOpen = false
                 if (place == Place.HOME) {
@@ -364,6 +382,7 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
         runCatching { (if (apps.isEmpty() && data.rows.isEmpty()) heroButton else focusStart).requestFocus() }
         delay(2500)
         onReady()
+        preload(context, data)
     }
 }
 
@@ -375,6 +394,49 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
 private fun Modifier.liftedItem(): Modifier {
     var focused by remember { mutableStateOf(false) }
     return this.zIndex(if (focused) 1f else 0f).onFocusChanged { focused = it.hasFocus }
+}
+
+/**
+ * Every card's pictures into Coil's memory cache once Inicio shows, one at a time, the rows' first cards
+ * first: a row's first walk otherwise waited for each picture as its card came, and a held key along a
+ * row dropped frames twice as often as on a walk with the pictures loaded (the TV, 8 December 2026).
+ * The requests are the cards' own (address, size and scale), so a card finds its picture by its key; the
+ * picks' backdrops go to the disk cache only (8 MB each decoded).
+ */
+private suspend fun preload(context: android.content.Context, data: InicioData) {
+    val loader = SingletonImageLoader.get(context)
+    val rows = data.rows.map { row ->
+        val poster = row.shape == RowShape.POSTER
+        row.titles.flatMap { title ->
+            listOfNotNull(
+                title.art?.let {
+                    ImageRequest.Builder(context).data(it).scale(Scale.FILL)
+                        .size(if (poster) Server.POSTER_W else Server.LANDSCAPE_W, if (poster) Server.POSTER_H else Server.LANDSCAPE_H)
+                        .build()
+                },
+                title.cardLogo?.takeIf { !poster }?.let {
+                    ImageRequest.Builder(context).data(it).scale(Scale.FIT).size(Server.CARD_LOGO_W, Server.CARD_LOGO_H).build()
+                },
+            )
+        }
+    }
+    val heroes = data.picks.flatMap { pick ->
+        listOfNotNull(
+            pick.logo?.let { ImageRequest.Builder(context).data(it).scale(Scale.FIT).size(560, 120).build() },
+            pick.backdrop?.let {
+                ImageRequest.Builder(context).data(it).size(1920, 1080).memoryCachePolicy(CachePolicy.DISABLED).build()
+            },
+        )
+    }
+    val longest = rows.maxOfOrNull { it.size } ?: 0
+    val order = (0 until longest).flatMap { index -> rows.mapNotNull { it.getOrNull(index) } }
+    val started = SystemClock.uptimeMillis()
+    val all = heroes.take(4) + order + heroes.drop(4)
+    for (request in all) {
+        loader.execute(request)
+        delay(20)
+    }
+    Out.i("inicio: ${all.size} pictures preloaded in ${SystemClock.uptimeMillis() - started} ms")
 }
 
 /**
@@ -582,13 +644,13 @@ private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusR
                         Spacer(Modifier.height(12.dp))
                         val caption by animateFloatAsState(if (rowFocused && focused == index) 1f else 0f, tween(200),
                             label = "caption")
-                        Text(
+                        if (Tuning.on("captions")) BasicText(
                             buildAnnotatedString {
                                 withStyle(SpanStyle(color = styles.captionStrong.color, fontFamily = styles.captionStrong.fontFamily,
                                     fontWeight = styles.captionStrong.fontWeight)) { append(app.label) }
                                 if (index == 0 && app.lastOpened > 0) append(" · " + stringResource(R.string.last_opened))
                             },
-                            style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                            style = styles.caption.copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.width(CardShape.TILE.w.dp).zIndex(2f).graphicsLayer {
                                 alpha = caption
                                 compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -621,7 +683,7 @@ private fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusRe
                         Column(Modifier.liftedItem()) {
                             LandCard(title, modifier, { onFocused(index, title) }, { onClick(title) })
                             Spacer(Modifier.height(14.dp))
-                            Caption(title, Modifier.zIndex(2f))
+                            if (Tuning.on("captions")) Caption(title, Modifier.zIndex(2f))
                         }
                     } else {
                         LiftCard(CardShape.POSTER, onClick = { onClick(title) }, modifier = modifier,
@@ -634,35 +696,58 @@ private fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusRe
     }
 }
 
-/** A landscape card (docs/redesign: .land): the picture, its shade, the title's logo, the mark and the bar. */
+/**
+ * A landscape card (docs/redesign: .land): the picture, then its shade, the title's logo, the mark and the
+ * bar drawn by one node (the logo's picture through its painter), as each node a card adds costs the
+ * Streamer composing it while a row scrolls. A title without a logo writes its name.
+ */
 @Composable
 private fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val look = LocalLook.current
     val scale = LocalDensity.current.density
     val shade = remember(scale) { Baked.shade(CardShape.LAND, scale) }
+    val mark = remember(look, scale) { Baked.libraryMark(look, scale, Inter.serifTypeface(context)) }
+    val logoUrl = title.cardLogo?.takeIf { Tuning.on("pictures") }
+    val logo = logoUrl?.let { url ->
+        val platform = LocalPlatformContext.current
+        val request = remember(url) { ImageRequest.Builder(platform).data(url).size(Server.CARD_LOGO_W, Server.CARD_LOGO_H).scale(Scale.FIT).build() }
+        rememberAsyncImagePainter(request)
+    }
+    val progress = title.progress
     LiftCard(CardShape.LAND, onClick = onClick, modifier = modifier, onFocused = onFocused,
         art = { Picture(title.art, Server.LANDSCAPE_W, Server.LANDSCAPE_H, it) },
         overlay = {
-            Image(shade, contentDescription = null, contentScale = ContentScale.FillBounds,
-                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().height((CardShape.LAND.h * .62f).dp))
-            CardLogo(title)
-            LibraryMark()
-            title.progress?.let { CardBar(it) }
+            Spacer(Modifier.matchParentSize().drawBehind {
+                val width = size.width.roundToInt()
+                val shadeHeight = shade.height
+                if (Tuning.on("shade")) {
+                    drawImage(shade, dstOffset = IntOffset(0, size.height.roundToInt() - shadeHeight),
+                        dstSize = IntSize(width, shadeHeight))
+                }
+                if (logo != null) {
+                    val known = logo.intrinsicSize
+                    if (known.isSpecified && known.width > 0f && known.height > 0f) {
+                        val fit = minOf(170.dp.toPx() / known.width, 50.dp.toPx() / known.height)
+                        val drawn = Size(known.width * fit, known.height * fit)
+                        translate(18.dp.toPx(), size.height - 20.dp.toPx() - drawn.height) {
+                            with(logo) { draw(drawn) }
+                        }
+                    }
+                }
+                if (Tuning.on("marks")) drawImage(mark, topLeft = Offset(12.dp.toPx(), 12.dp.toPx()))
+                if (progress != null && Tuning.on("bars")) {
+                    val bar = 6.dp.toPx()
+                    drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))
+                    drawRect(look.accentOnArt, topLeft = Offset(0f, size.height - bar),
+                        size = Size(size.width * progress.coerceIn(0f, 1f), bar))
+                }
+            })
+            if (logoUrl == null) {
+                Text(title.name, style = LocalStyles.current.cardTitle, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 20.dp).width(300.dp))
+            }
         })
-}
-
-@Composable
-private fun BoxScope.CardLogo(title: Title) {
-    val logo = title.cardLogo
-    val place = Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 20.dp)
-    if (logo != null && Tuning.on("pictures")) {
-        val context = LocalPlatformContext.current
-        val request = remember(logo) { ImageRequest.Builder(context).data(logo).size(Server.CARD_LOGO_W, Server.CARD_LOGO_H).build() }
-        AsyncImage(model = request, contentDescription = title.name, contentScale = ContentScale.Fit,
-            alignment = Alignment.BottomStart, modifier = place.width(170.dp).height(50.dp))
-    } else {
-        Text(title.name, style = LocalStyles.current.cardTitle, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = place.width(300.dp))
-    }
 }
 
 /** Under a landscape card: where the household is ("T1 · E4 · quedan 23 min", "Siguiente · T3 · E1"). */
@@ -685,7 +770,7 @@ private fun Caption(title: Title, modifier: Modifier = Modifier) {
             else -> title.year?.let { append(it.toString()) }
         }
     }
-    Text(text, style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    BasicText(text, style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = modifier.width(CardShape.LAND.w.dp))
 }
 
@@ -693,7 +778,7 @@ private fun Caption(title: Title, modifier: Modifier = Modifier) {
 private fun Picture(url: String?, width: Int, height: Int, modifier: Modifier) {
     if (url == null || !Tuning.on("pictures")) return
     val context = LocalPlatformContext.current
-    val request = remember(url) { ImageRequest.Builder(context).data(url).size(width, height).build() }
+    val request = remember(url) { ImageRequest.Builder(context).data(url).size(width, height).scale(Scale.FILL).build() }
     AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
 }
 

@@ -10,6 +10,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.Typeface
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -188,6 +189,42 @@ object Baked {
                 color = white.copy(alpha = .10f).toArgb()
             }
             canvas.drawRoundRect(RectF(scale / 2, scale / 2, width - scale / 2, height - scale / 2), r, r, rim)
+            bitmap
+        }
+
+    /**
+     * Kodyfin's mark on a card of the library (docs/redesign: .vm): a V in Instrument Serif on dark glass,
+     * the accent's dot at its corner, 34 px. One picture, as a card made of four nodes cost the Streamer
+     * frames while a held key ran along a row (8 December 2026).
+     */
+    fun libraryMark(look: Look, scale: Float, serif: Typeface): ImageBitmap =
+        cached("mark-${look.accentName}-$scale") {
+            val side = size(34f, scale)
+            val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val r = 10f * scale
+            val whole = RectF(0f, 0f, side.toFloat(), side.toFloat())
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+            paint.color = 0x940C0D12.toInt()
+            canvas.drawRoundRect(whole, r, r, paint)
+            paint.shader = LinearGradient(0f, 0f, side * .6f, side.toFloat(), 0x38FFFFFF, 0x0AFFFFFF, Shader.TileMode.CLAMP)
+            canvas.drawRoundRect(whole, r, r, paint)
+            paint.shader = null
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = scale
+            paint.color = 0x1FFFFFFF
+            canvas.drawRoundRect(RectF(scale / 2, scale / 2, side - scale / 2, side - scale / 2), r, r, paint)
+            paint.style = Paint.Style.FILL
+            paint.color = look.accentOnArt.toArgb()
+            canvas.drawCircle(side - 9f * scale, 9f * scale, 3f * scale, paint)
+            // Where Compose set the board's V: its line box centred under a 3 px padding at the top
+            val text = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+            text.typeface = serif
+            text.textSize = 27f * scale
+            text.color = Look.Dark.text.toArgb()
+            text.textAlign = Paint.Align.CENTER
+            val metrics = text.fontMetrics
+            canvas.drawText("V", side / 2f, (37f * scale - metrics.descent - metrics.ascent) / 2f, text)
             bitmap
         }
 

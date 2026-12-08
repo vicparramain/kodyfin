@@ -184,6 +184,28 @@ opaque under the new one and applies the new one's alpha to its own draw
 
 **Still to do:** Atmos in the Sonos app; a longer Pluto run for its ad breaks.
 
+**Inicio from the boards (phase 1, 8 December 2026).** The first build of the boards' Inicio dropped a
+fifth of its frames on a tapped walk. The GPU was not the cause (its p50 10 ms, p95 17 ms): the main
+thread was. The bench's switches (`--off heroinfo,rail`, `--off marks,captions,shade,bars`,
+`--off lift,clip,pictures`) found three costs:
+
+| Walk | First build | Hero after a rest | One node a card | |
+|---|---|---|---|---|
+| Tapped, 120 ms | 21.1 % janky | 2.1 % | 2.3 % | |
+| Held, 50 ms, pictures loaded | 8.5 % | 9.1 % | 4.9 % | |
+| Held, 50 ms, from a fresh start | | 16.4 % | 10.2 % | with the preload |
+| Rests of 600 ms | | 4.4 % | | the hero changing at each card |
+
+- **The hero followed every press** until the focus first rested, where it was meant to wait for a
+  rest of 350 ms: a walk along a row rebuilt its logo, facts and plot at each card. It now takes the
+  first card at once as the focus comes down from the top, then only a card the focus rests on.
+- **A card's parts are drawn, not composed.** The shade, the title's logo (through its painter), the V
+  mark (one picture, baked once) and the bar are one node's drawing; captions are `BasicText`. A held
+  key brings a new card every 50 ms, and each node it adds is composed then.
+- **The preload.** Once Inicio shows, every card's pictures go to Coil's memory cache with the cards'
+  own requests (address, size, scale), one at a time, the rows' first cards first: 106 pictures in
+  4.2 s. A walk started before it ends still waits for some.
+
 ## Limits worth knowing
 
 - **The autopilot.** It injects keys inside the app, skipping Android's input dispatcher.

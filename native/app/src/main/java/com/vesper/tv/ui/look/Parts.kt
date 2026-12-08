@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.tv.material3.Text
 import kotlin.math.roundToInt
+import com.vesper.tv.Tuning
 
 /** The focus's move (docs/redesign: Movimiento): 220 ms, easing out. */
 private val FOCUS = tween<Float>(220, easing = FastOutSlowInEasing)
@@ -100,7 +101,7 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
         }
         .drawBehind {
             val p = lift.value
-            if (p > .01f) {
+            if (p > .01f && Tuning.on("lift")) {
                 val pad = (Baked.SHADOW_PAD * scale).roundToInt()
                 drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = p)
             }
@@ -108,10 +109,12 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
         .drawWithContent {
             drawContent()
             val p = lift.value
-            if (p > .01f) drawImage(sheen, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = p)
+            if (p > .01f && Tuning.on("lift")) {
+                drawImage(sheen, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = p)
+            }
         }
     ) {
-        Box(Modifier.matchParentSize().clip(corner).background(look.surface)) {
+        Box(Modifier.matchParentSize().then(if (Tuning.on("clip")) Modifier.clip(corner) else Modifier).background(look.surface)) {
             art(Modifier.matchParentSize().graphicsLayer {
                 val p = lift.value
                 translationX = -5.dp.toPx() * p
