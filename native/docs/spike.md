@@ -1436,20 +1436,103 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   first opens ("Preparando los canales…"). Logs carry counts and times only; Pluto's session token and boot's
   answer are never kept nor logged.
 - **Favourites** (`live/Favourites.kt`): on the device only (the app's preferences), never sent anywhere.
+- **Tu biblioteca: Vesper's own channels** (the user's wish, 8 December 2026; `live/Library.kt`,
+  `live/LibraryKeeper.kt`): channels made of the household's library, to have on in the background, a group of their
+  own right after Favoritos ("Tu biblioteca · Hechos con lo que ya has visto"), in Directo, the guide and the player's
+  list. Five can be made: Vesper
+  Comedia, Vesper Animación, Vesper Anime, Vesper Documentales and Vesper Cine; a channel is made only where the library
+  fills a day and a little more with few repeats (30 h from three titles, ten films for Cine).
+  - **What each airs, never a spoiler.** A series goes to the first kind its genres fit (anime by its library or genre,
+    documentaries, animation, comedy). A channel airs the episodes the household played, which never lie past where they
+    are in a series (all of a series they finished); the films they finished and never rated No me gusta (Cine: those
+    they liked or keep in Mi lista, then their best rated others up to 40 h); and of a series they never started, its
+    first episode alone, an estreno to discover it by (the 120 best rated a channel, from 6.5, none of the family's or
+    the children's). Never more of a series not started: a day is made ahead, and a series started meanwhile would have
+    aired past where they got to. An episode begun and left never airs: as a programme comes on, the player reads its
+    item (one GET) and passes over one with a resume point that is not played, for the next one from its start.
+  - **The day.** A broadcast day starts at 6:00, when nobody watches; its last programme runs past it and the next day
+    starts where it ends, so nothing is cut and there is no gap. A day is made from the channel's titles, the day and
+    where it starts alone (`LibrarySchedule.day`, a seeded shuffle): a title never follows itself, each title's items
+    come in an order of the day, those aired the day before last, each once before any comes again; a first episode
+    takes a programme now and then (a quarter, more where what was seen cannot fill the day: Vesper Anime is all first
+    episodes in this household). Today's and tomorrow's are made where missing and kept as made
+    (`live-library-days.json`), so the guide, the player and a reminder agree after a restart; a pool made since changes
+    only the days made after it.
+  - **Tuning in** joins the programme on at the minute it has reached (the file from that point), Ahora and Después in
+    the strip as for any channel; at a programme's end the next one follows from its start, or from where the clock is
+    if the file ran late. Leaving Vesper stops it; coming back joins the timeline again. Subtitles by Ajustes' rules (an
+    anime's Spanish lines), never the translation with Gemini; the series' remembered audio and delays.
+  - **Never reported.** Played as live TV (`PlayerArgs.live`): no playback report, no resume point, no watched mark, no
+    play log; Seguir viendo and the marks are untouched. Jellyfin's token goes only on the requests to Jellyfin's own
+    host, added to each as it is made (`player/LibraryStreams.kt`), never in headers another channel's stream would carry.
+  - **Made in the background**, in the live keeper's hourly turn, once a local day: the series with their genres,
+    backdrops and ratings, the episodes and the films played, the series' first episodes present and not played, an
+    Anime library's titles, a request at a time after a pause, while nobody presses a key and nothing plays, never at
+    Inicio's load (about 25 requests for this library). Kept in `live-library.json`; the log counts, never a title.
+  - **The marks**: the channel's word in Instrument Serif (Vesper's V's type) on its tone, the guide's and the list's;
+    Vesper's V on its tone in a card's corner; a card shows what is on (its series' backdrop), else the tone with the
+    word large in the same type.
+  - **This household** (the library read on 8 December 2026, counts only): 5361 series, 2305 episodes and 444 films
+    played. The rules make all five: Comedia (four series seen, 444 episodes, and 120 first episodes), Animación
+    (16 animated films seen and 77 first episodes), Anime (120 first episodes: no anime played on this user), Documentales
+    (six series seen and 120 first episodes) and Cine (43 films liked, 81 h).
+- **Avísame cuando empiece** (the user's wish, 8 December 2026; `live/Reminders.kt`, `live/ReminderAlarms.kt`,
+  `ui/Reminder.kt`): OK on a programme still to come in the guide (any channel) asks to be told as it starts, OK again
+  takes it back (the line at the top says so: "Te avisamos a las 22:30", "Aviso quitado"); its block shows a bell, the top
+  says "Te avisamos", the hint says what OK does, and an Avísame button stands among the top's. In Próximamente, a card's
+  menu (OK held) has Avísame, or Quitar aviso, after Ver ficha, and the hero's line gets the bell ("· te avisamos").
+  - **When.** A programme at its start. An episode once its day has come and Jellyfin has it: asked from its day's 8:00
+    every three hours (one GET of its season, the missing placeholders left out), for two weeks; with no day known, each
+    morning at 10:00, for half a year.
+  - **How it is told.** With Vesper in front, its own notice over whatever shows, the player too, in a window of its own
+    that takes the keys while it shows, so the screen under it keeps its focus: a card where the player's next episode's
+    card stands, rising 16 px as it fades in, "EMPIEZA AHORA · LA 2" or "YA ESTÁ EN VESPER", the name and when, Ver ahora
+    (the channel on, its app opened, or the series' next episode for the household) and Ahora no; Back or half a minute
+    without a key let it go; over the player, the player's dark card, elsewhere a card of the household's mode. A
+    programme of the channel already playing is not told. With another app in front, Android's notification (Ver ahora
+    opens Vesper on it), and Vesper says it again as it comes back while the programme is on.
+  - **The alarm.** An exact alarm (AlarmManager.setExactAndAllowWhileIdle): Android TV lets an app hold them
+    (USE_EXACT_ALARM, granted as Vesper installs from Android 13; SCHEDULE_EXACT_ALARM below), it fires at its minute
+    even while the device dozes, and it needs no new library (WorkManager is not in the app, and its periodic work is
+    neither exact nor under 15 minutes). One alarm at a time, for the earliest due, set again after each, at boot, after
+    an update and when the clock or the zone changes (`ReminderReceiver`). Android 13 and later ask the household before
+    an app's notifications show: asked once, as the first reminder is set; refused, Vesper still tells it in front.
+  - **Kept on the device** (`reminders.json`), never sent anywhere; a reminder that passed goes (a programme at its end,
+    an episode once told).
 - **Hosts added**: www.tdtchannels.com (the list and the XMLTV), raw.githubusercontent.com (dobleM's guide,
   Samsung's mirror and its guide), jmp2.uk and Samsung's partners behind it, Samsung's logos, boot.pluto.tv,
   service-channels.clusters.pluto.tv, the stitcher Pluto's boot names, images.pluto.tv, and the broadcasters'
   stream hosts (rtvelivestream.rtve.es, ztnr.rtve.es, play.cdn.enetres.net, fastly.live.brightcove.com,
   directes-tv-es, directes-tv-int and directes-tv-int-dev.3catdirectes.cat, live-24-canalsur.interactvty.pro,
-  cdn1.etbon.eus, crtvg-europa.flumotion.cloud, crtvg-tvg2.flumotion.cloud). No Jellyfin route.
+  cdn1.etbon.eus, crtvg-europa.flumotion.cloud, crtvg-tvg2.flumotion.cloud). Tu biblioteca and the reminders reach
+  Jellyfin alone, by documented reads (check_routes.py: /Items with the first episodes' filters, /Shows/{seriesId}/Episodes
+  with a season and no missing ones; all present on API 12.4.0, 8 December 2026).
 - **To see on the TV, in order.** A broadcaster's channel (La 1) with the 50 Hz switch: picture, no black
   screen after the switch, sound in step; each broadcaster's stream from the home network (3Cat's -es streams
   answer only in Spain); Samsung's channels behind the household's DNS (offered or quietly absent); a Pluto
   channel and its ad breaks; each app channel's app opening, and the TV's APKs for their deep links; the heart
   on Directo, the guide and the list, and Favoritos first; the guide's first daily run (the log's counts and
   times) and its memory while dobleM's file streams.
+- **To see on the TV: Tu biblioteca and Avísame, in order.**
+  1. The library's first daily run (the log: "live: the library's channels made, comedy … (… first episodes) …", its
+     requests and time) and Directo's Tu biblioteca after Favoritos, with the channels this library makes.
+  2. A library channel from Directo: it joins the programme on at the guide's minute (the strip's Ahora and its time
+     left against the episode's own clock), the display at the episode's rate; at the programme's end the next one
+     follows; Back and coming back join the timeline again.
+  3. Nothing reaches Jellyfin: after a while on a channel, Seguir viendo, the episode's resume point and its watched
+     mark as they were (tvspike.py history or the server's own page); no session shows it playing.
+  4. An anime's first episode on Vesper Anime: its Spanish lines by Ajustes' rules, no translation started.
+  5. From a library channel to La 1 and back in the list: both play (the token rides only on Jellyfin's requests).
+  6. A programme starting in two minutes, Avísame in the guide (OK): the first time Android asks to allow notifications;
+     the notice at its start over Inicio, over a page and over the player (the dark card), the screen's focus where it
+     was after Ahora no or Back; Ver ahora puts the channel on (an app's channel opens its app).
+  7. The same with YouTube in front: Android's notification (whether Google TV shows it at once or only in its panel),
+     Ver ahora from it, and Vesper's notice again on coming back while the programme is on.
+  8. The alarm with the TV asleep and after a reboot (adb shell dumpsys alarm | grep vesper: one alarm, exact).
+  9. Avísame on a Próximamente card (OK held), the hero's line with its bell, and on the day, once Jellyfin has the
+     episode, the notice with Ver ahora playing the household's next episode of it.
 - **Not built.** The list's pill as a dropdown (OK cycles it now); the deep links into each app's channel;
-  a reminder for a programme to come; a channel number to type; pictures for the broadcasters' programmes
+  a channel number to type; a library channel running a series in order (whole seasons from its first episode); pictures for the broadcasters' programmes
   (TDTChannels' guide has none Vesper draws).
 
 ## Limits worth knowing
