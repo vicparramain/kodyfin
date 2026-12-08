@@ -16,6 +16,30 @@
     <string name="row_chosen">Elegidas para ti</string>
     <string name="row_ai_note">con Gemini</string>
     <string name="row_themed">Filas temáticas</string>
+    <!-- Las filas de Inicio del 8 de diciembre de 2026 (ui/Inicio.kt, jellyfin/Server.kt, daily/Discovery.kt) -->
+    <string name="row_recommended">Recomendado para ti</string>
+    <string name="row_unwatched">De tus géneros, sin ver</string>
+    <string name="row_genres">Explorar por género</string>
+    <string name="row_libraries">Bibliotecas</string>
+    <string name="row_library_rows">Una fila por biblioteca</string>
+    <string name="row_live">Ahora en directo</string>
+    <string name="row_live_note">Tus canales</string>
+    <string name="row_listening">Seguir escuchando</string>
+    <string name="row_games">Seguir jugando</string>
+    <plurals name="tile_films">
+        <item quantity="one">%1$s película</item>
+        <item quantity="many">%1$s películas</item>
+        <item quantity="other">%1$s películas</item>
+    </plurals>
+    <plurals name="tile_series">
+        <item quantity="one">%1$s serie</item>
+        <item quantity="many">%1$s series</item>
+        <item quantity="other">%1$s series</item>
+    </plurals>
+    <string name="tile_both">%1$s · %2$s</string>
+    <string name="tile_latest">Lo último: %1$s.</string>
+    <string name="tile_hint">OK para verlas todas, con orden y filtros</string>
+    <string name="live_now_caption">Ahora: %1$s</string>
     <string name="top10_rank">N.º %1$d de la semana</string>
 
     <string name="place_search">Buscar</string>
@@ -555,6 +579,10 @@
     <string name="home_rows">Filas</string>
     <string name="home_carousel">Carrusel</string>
     <string name="home_carousel_advance">Avanza solo cada 15 s</string>
+    <string name="home_by_hour">Inicio según la hora</string>
+    <string name="home_by_hour_note">Por la tarde suben las películas que te sugerimos; los fines de semana por la mañana, el anime y lo familiar; de madrugada, Seguir viendo. Una fila que moviste se queda donde la pusiste.</string>
+    <string name="home_libraries">Bibliotecas de Jellyfin</string>
+    <string name="home_libraries_note">Si apagas una biblioteca, no aparece en ningún sitio de Vesper: ni en Inicio, ni en las rejillas, ni en Buscar ni en las sugerencias.</string>
     <string name="home_row_always">Siempre</string>
     <string name="home_move">Mover</string>
     <string name="home_move_caption">%1$s · %2$d de %3$d · OK para moverla</string>

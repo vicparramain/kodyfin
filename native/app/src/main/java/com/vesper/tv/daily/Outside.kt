@@ -33,19 +33,24 @@ data class OutsideCard(val ref: TmdbRef, val name: String, val year: Int?, val p
  */
 data class OutsideRows(val day: Long, val services: Set<String>, val rentals: Boolean,
                        val top10: List<OutsideCard>, val because: Map<UUID, List<OutsideCard>>,
-                       val saga: List<OutsideCard> = emptyList(), val themes: List<OutsideCard> = emptyList())
+                       val saga: List<OutsideCard> = emptyList(), val themes: List<OutsideCard> = emptyList(),
+                       val recommended: List<OutsideCard> = emptyList(), val unwatched: List<OutsideCard> = emptyList())
 
 /** A title as TMDb last answered for it on [day]: where it is in Spain and its details. */
 data class OutsideLook(val day: Long, val offers: List<Pair<String, Int>>, val details: TitleDetails)
 
-/** The rows' titles of the household's services ready to draw: Top 10's, Porque viste's by its source, Termina la saga's. */
-data class OutsideTitles(val top10: List<Title>, val because: Map<UUID, List<Title>>, val saga: List<Title> = emptyList())
+/**
+ * The rows' titles of the household's services ready to draw: Top 10's, Porque viste's by its source, Termina la saga's,
+ * Recomendado para ti's and De tus géneros'.
+ */
+data class OutsideTitles(val top10: List<Title>, val because: Map<UUID, List<Title>>, val saga: List<Title> = emptyList(),
+                         val recommended: List<Title> = emptyList(), val unwatched: List<Title> = emptyList())
 
 /**
  * Titles of the household's services in Inicio's rows (Kodyfin's outside; the user's wish of 30 November
- * 2026, "SIEMPRE PRIORIZANDO JELLYFIN"): Top 10 de la semana, Porque viste and Termina la saga (the next film
- * of a saga begun, where the library lacks it); Novedades, Seguir viendo, Próximamente and the carousel stay
- * Jellyfin's alone. A row
+ * 2026, "SIEMPRE PRIORIZANDO JELLYFIN"): Top 10 de la semana, Porque viste, Recomendado para ti, De tus géneros and
+ * Termina la saga (the next film of a saga begun, where the library lacks it); Novedades, Seguir viendo, Próximamente,
+ * the libraries' rows and the carousel stay Jellyfin's alone. A row
  * shows the library's titles first, and the services only fill the places after them, a third of the row
  * at most and half as many as the library's at most: never its first places, never a row of theirs alone.
  * Top 10, a ranking, takes them only where the library's trending titles run out, three at most, numbered
@@ -145,7 +150,10 @@ object Outside {
         val top10 = shown(rows.top10)
         val because = rows.because.mapValues { (_, cards) -> shown(cards) }.filterValues { it.isNotEmpty() }
         val saga = shown(rows.saga)
-        return if (top10.isEmpty() && because.isEmpty() && saga.isEmpty()) null else OutsideTitles(top10, because, saga)
+        val recommended = shown(rows.recommended)
+        val unwatched = shown(rows.unwatched)
+        return if (top10.isEmpty() && because.isEmpty() && saga.isEmpty() && recommended.isEmpty() && unwatched.isEmpty()) null
+        else OutsideTitles(top10, because, saga, recommended, unwatched)
     }
 
     /** The rows to make again: none kept, another day, a service of theirs switched on since, or rentals. */
@@ -165,6 +173,8 @@ object Outside {
         .put("because", JSONObject().apply { rows.because.forEach { (source, cards) -> put(source.toString(), JSONArray(cards.map(::writeCard))) } })
         .put("saga", JSONArray(rows.saga.map(::writeCard)))
         .put("themes", JSONArray(rows.themes.map(::writeCard)))
+        .put("recommended", JSONArray(rows.recommended.map(::writeCard)))
+        .put("unwatched", JSONArray(rows.unwatched.map(::writeCard)))
         .toString()
 
     fun readRows(text: String): OutsideRows? = try {
@@ -175,7 +185,8 @@ object Outside {
                 cards(data.optJSONArray("top10")),
                 because?.keys()?.asSequence()?.mapNotNull { key ->
                     runCatching { UUID.fromString(key) }.getOrNull()?.let { it to cards(because.optJSONArray(key)) }
-                }?.toMap().orEmpty(), cards(data.optJSONArray("saga")), cards(data.optJSONArray("themes")))
+                }?.toMap().orEmpty(), cards(data.optJSONArray("saga")), cards(data.optJSONArray("themes")),
+                cards(data.optJSONArray("recommended")), cards(data.optJSONArray("unwatched")))
         }
     } catch (_: JSONException) {
         null

@@ -5,8 +5,13 @@ import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.tmdb.TmdbRef
 import java.util.UUID
 
-/** One of the library's films or series in the index: its kind and its TMDb id, when Jellyfin knows one. */
-data class IndexEntry(val kind: Kind, val tmdb: String?)
+/**
+ * One of the library's films or series in the index: its kind and its TMDb id, when Jellyfin knows one; and for
+ * Explorar por género its genres (by [com.vesper.tv.ai.Genres]' names), its community rating and the day it came
+ * (a series: its newest episode's), in days since 1970.
+ */
+data class IndexEntry(val kind: Kind, val tmdb: String?, val genres: List<String> = emptyList(), val rating: Float? = null,
+                      val added: Int = 0)
 
 /**
  * The library's films and series with their TMDb ids (Kodyfin's server index, kodyfin.serverindex): read
@@ -15,7 +20,9 @@ data class IndexEntry(val kind: Kind, val tmdb: String?)
  * cannot see what left. Every item is kept, with a TMDb id or not, so the counts can be compared. A title
  * in two copies (a film in two libraries) is found as the first the index holds, and [copies] gives them all.
  */
-data class ServerIndex(val builtAt: Long, val syncedAt: Long, val entries: Map<UUID, IndexEntry>) {
+data class ServerIndex(val builtAt: Long, val syncedAt: Long, val entries: Map<UUID, IndexEntry>,
+                       /** Read whole with the titles' genres, ratings and days (a file of before them is read whole again). */
+                       val detailed: Boolean = true) {
     /** Each title's copies by its kind and TMDb id, in the index's order. */
     private val groups: Map<String, List<UUID>> by lazy {
         val found = HashMap<String, MutableList<UUID>>()
@@ -42,7 +49,7 @@ data class ServerIndex(val builtAt: Long, val syncedAt: Long, val entries: Map<U
 
     /** What the server saved since the last sync, replacing the copies kept of the same items. */
     fun updated(saved: Map<UUID, IndexEntry>, at: Long): ServerIndex =
-        ServerIndex(builtAt, at, LinkedHashMap(entries).apply { putAll(saved) })
+        ServerIndex(builtAt, at, LinkedHashMap(entries).apply { putAll(saved) }, detailed)
 
     companion object {
         /** Read whole again after a week (Kodyfin's REBUILD_AFTER). */
@@ -52,7 +59,9 @@ data class ServerIndex(val builtAt: Long, val syncedAt: Long, val entries: Map<U
         /** An update asks for what was saved a day before the last sync, so a clock that disagrees loses nothing. */
         const val OVERLAP_S = 86_400L
 
-        private const val HEAD = "vesper-index 2"
+        private const val HEAD = "vesper-index 3"
+        /** The index of before the genres: its kinds and TMDb ids still serve until the next whole read. */
+        private const val HEAD_PLAIN = "vesper-index 2"
 
         fun key(kind: Kind, tmdb: String): String = (if (kind == Kind.SERIES) "tv:" else "movie:") + tmdb.trim()
 
@@ -66,35 +75,49 @@ data class ServerIndex(val builtAt: Long, val syncedAt: Long, val entries: Map<U
         /** A TMDb id as Jellyfin gives it, when it is one: digits only. */
         fun tmdbOf(raw: String?): String? = raw?.trim()?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
 
-        /** As kept in the app's files: a head line with when it was built and synced, then an item a line. */
+        /**
+         * As kept in the app's files: a head line with when it was built and synced, then an item a line: its kind, TMDb
+         * id, Jellyfin id, rating, day and genres (joined by |), tab apart.
+         */
         fun write(index: ServerIndex): String = buildString {
             append(HEAD).append(' ').append(index.builtAt).append(' ').append(index.syncedAt).append('\n')
             for ((id, entry) in index.entries) {
                 append(if (entry.kind == Kind.SERIES) 's' else 'm').append('\t').append(entry.tmdb.orEmpty()).append('\t')
-                    .append(id).append('\n')
+                    .append(id).append('\t').append(entry.rating?.toString().orEmpty()).append('\t').append(entry.added)
+                    .append('\t').append(entry.genres.joinToString("|")).append('\n')
             }
         }
 
+        /** The index as kept; one of before the genres ([HEAD_PLAIN]) reads with its kinds and TMDb ids alone. */
         fun read(text: String): ServerIndex? {
             val lines = text.lineSequence().iterator()
             if (!lines.hasNext()) return null
             val head = lines.next().split(' ')
-            if (head.size != 4 || "${head[0]} ${head[1]}" != HEAD) return null
+            if (head.size != 4) return null
+            val detailed = when ("${head[0]} ${head[1]}") {
+                HEAD -> true
+                HEAD_PLAIN -> false
+                else -> return null
+            }
             val builtAt = head[2].toLongOrNull() ?: return null
             val syncedAt = head[3].toLongOrNull() ?: return null
             val entries = LinkedHashMap<UUID, IndexEntry>()
+            // Titles share a few lists of genres: each held once
+            val lists = HashMap<String, List<String>>()
             for (line in lines) {
                 val parts = line.split('\t')
-                if (parts.size != 3) continue
+                if (parts.size != 3 && parts.size != 6) continue
                 val kind = when (parts[0]) {
                     "m" -> Kind.MOVIE
                     "s" -> Kind.SERIES
                     else -> continue
                 }
                 val id = runCatching { UUID.fromString(parts[2].trim()) }.getOrNull() ?: continue
-                entries[id] = IndexEntry(kind, tmdbOf(parts[1]))
+                entries[id] = if (parts.size == 3) IndexEntry(kind, tmdbOf(parts[1])) else IndexEntry(kind, tmdbOf(parts[1]),
+                    genres = parts[5].takeIf { it.isNotEmpty() }?.let { joined -> lists.getOrPut(joined) { joined.split('|') } }.orEmpty(),
+                    rating = parts[3].toFloatOrNull(), added = parts[4].toIntOrNull() ?: 0)
             }
-            return ServerIndex(builtAt, syncedAt, entries)
+            return ServerIndex(builtAt, syncedAt, entries, detailed)
         }
     }
 }

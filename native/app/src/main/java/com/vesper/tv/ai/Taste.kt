@@ -68,6 +68,12 @@ object Genres {
     /** A title's genres by those names, each once, in order, [limit] at most. */
     fun distinct(raws: List<String>?, limit: Int = Int.MAX_VALUE): List<String> =
         raws.orEmpty().map(::name).filter { it.isNotEmpty() }.distinct().take(limit)
+
+    /**
+     * The server's names a genre may go by (Kodyfin's server_names): itself and every alias, for a genre's grid, which
+     * asks Jellyfin for any of them.
+     */
+    fun serverNames(name: String): List<String> = listOf(name) + ALIASES[name].orEmpty()
 }
 
 /** What the household said of a title: Me encanta, Me gusta, No me gusta (Jellyfin's like), or saved in Mi lista. */
@@ -201,6 +207,8 @@ object Taste {
     const val MIN_MATCH = .15
     /** A rating above this is too high to trust (a handful of votes). */
     const val CREDIBLE = 9.2f
+    /** What TMDb's favour adds to a title's score (Kodyfin's De tus géneros: TMDb also recommends it). */
+    const val BOOST = .6
 
     /** What a title's own data says the household said of it. */
     fun said(title: LibraryTitle): Said? = when (title.likes) {
@@ -328,10 +336,11 @@ object Taste {
      * [MIN_RATING] or more), matching the household's genres ([MIN_MATCH]), never one they began or rated
      * (a rating says they saw it, wherever: Me gusta, Me encanta, No me gusta; saved in Mi lista is no
      * rating), nor one of [skip] (its id or another copy's), each title once. [year]: this year, for how new
-     * a title is.
+     * a title is. A title of [boosted] (their keys: TMDb recommends them for what the household liked, De tus
+     * géneros' favour) scores [BOOST] more.
      */
     fun scored(candidates: List<LibraryTitle>, profile: Map<String, Double>, history: History, day: Long, year: Int,
-               skip: Set<UUID> = emptySet()): List<Pair<Double, LibraryTitle>> {
+               skip: Set<UUID> = emptySet(), boosted: Set<String> = emptySet()): List<Pair<Double, LibraryTitle>> {
         val away = candidates.filter { it.begun || it.likes != null || it.id in skip }.mapTo(HashSet()) { it.key }
         away += history.started
         away += history.said.filterValues { it != Said.SAVED }.keys
@@ -346,7 +355,8 @@ object Taste {
             val fit = match(profile, title.genres)
             if (fit < MIN_MATCH) continue
             val fresh = (1.0 - (year - (title.year ?: (year - 30))) / 30.0).coerceIn(0.0, 1.0)
-            out += (2.0 * fit + quality(title.rating) + .5 * fresh + .35 * jitter(day, key)) to title
+            out += (2.0 * fit + quality(title.rating) + .5 * fresh + (if (key in boosted) BOOST else 0.0) +
+                .35 * jitter(day, key)) to title
         }
         return out.sortedWith(compareByDescending<Pair<Double, LibraryTitle>> { it.first }.thenBy { it.second.key })
     }

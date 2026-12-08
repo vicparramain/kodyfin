@@ -839,6 +839,122 @@ still to be checked against the boards.
   - **Not like Kodyfin yet**: the lines show in the hero, not under each card; the switches show even
     without a key; what Kodyfin put aside leaves only the services' titles of the themed rows.
 
+## Inicio's rows from Kodyfin, its libraries and the hour (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The user, 8 December 2026: «Veo que ahora mismo en Inicio faltan muchas filas que sí estaban en Kodyfin; además no veo
+ajustes para activar y desactivar bibliotecas de Jellyfin». Then the order they approved the same day.
+
+- **What Inicio shows, in its own order** (the household's approved order; `InicioPrefs.ORDER`): the carousel, the apps,
+  Seguir viendo, Top 10, Elegidas para ti, Porque viste, the first themed row, **Ahora en directo**, **Recomendado para
+  ti**, Películas nuevas, Series con capítulos nuevos, **Seguir escuchando**, the second themed row, **Explorar por
+  género**, **De tus géneros, sin ver**, Próximamente, **Seguir jugando**, the third themed row, Termina la saga,
+  **Bibliotecas** and **a row per library**. Elegidas para ti and the themed rows keep their places; without a Gemini key
+  or before the first daily AI pass they are not there (they were never drawn empty).
+- **The household's order wins where they moved a row.** Mover in Ajustes › Inicio now remembers which rows it moved
+  (`InicioPrefs.pinned`, the preference `moved`): those keep their place, and every other row follows Inicio's own order,
+  so a new default reaches them. An order saved before this, with no such record, gives its moved rows by Inicio's order
+  of then: the fewest rows that, taken out, leave the rest in that order (`RowOrder.moved`, a longest common subsequence).
+- **Recomendado para ti** (Kodyfin's `discovery.recommended`, `daily/Discovery.kt`, tested in `DiscoveryTest`). Made once
+  a day by the daily work, never as Inicio loads. Its seeds: of the films and series finished in the last year (none rated
+  No me gusta), the 12 best by how recent (half after 120 days), how well rated and whether the household liked or saved
+  them; 6 of them a day, another set the next. TMDb's recommendations for each (`/3/movie/{id}/recommendations`,
+  `/3/tv/{id}/recommendations`, each seed's list kept a week in `discovery-recs.json`) make one list: a title scores its
+  seed's weight for each seed that recommends it, less the further down TMDb lists it. Of those the library has (the index's
+  TMDb ids; a request a hundred for how they are now): never one begun or rated, none rated under 5, none of Top 10's or a
+  saga's (Termina la saga offers them in order), none of a children's library unless nothing else is left, 26 kept. On
+  Inicio its titles are read as they are now, in the AI rows' request by ids, and it leaves out today's picks and what Top
+  10, Porque viste and the new films and series show; it needs 4. The household's services fill the places after the
+  library's, a third at most (`Outside.mix`): TMDb's recommendations the library lacks, the best first, checked against
+  where to watch them in Spain as Porque viste's are.
+- **De tus géneros, sin ver** (Kodyfin's `discovery.unwatched`). The library's films and series never played, rated 6 or
+  more (the AI rows' read, the best rated 2000), scored by the taste (`Taste.scored`: genre weights from the last year's
+  plays, the recent more, the dropped against; Me encanta 1.2, Me gusta 0.8, saved 0.4, No me gusta -1; the rating; how new;
+  a title TMDb also recommends for the seeds 0.6 more; the day's turn), at most 5 led by one genre, none of Recomendado's,
+  Top 10's or a saga's. The services' share: TMDb's discover of the household's three favourite genres on their services'
+  plans in Spain (`/3/discover/movie` and `/3/discover/tv` with `with_genres`, `vote_count.gte=200`), films and series by
+  turns, scored by the same taste.
+- **Explorar por género** (Kodyfin's `genre_tiles`). The daily index now keeps each title's genres (by Vesper's names, so
+  "Action & Adventure" is Acción), community rating and the day it came; the index of before them is read whole once (its
+  file `vesper-index 3`; the old one serves meanwhile). A tile for each genre with 12 titles or more, films and series
+  together, one per title, the household's genres first, then the largest, 20 at most; its backdrop a title rated 7 or
+  more (another first each day, no two tiles the same), its three newest titles' names, both from one or two requests by
+  ids in the daily pass. On Inicio each tile is counted again from the index, so a library switched off leaves at once.
+  The tile (the apps' 320x180, Vesper's board look): the picture, its shade, the genre and "845 películas · 132 series".
+  Its hero (Kodyfin's "A tile's hero"): the name in the display font, the count, «Lo último: A, B y C.» (as many as fit on
+  one line) and «OK para verlas todas, con orden y filtros». OK opens the genre's grid: films and series of every library on
+  (Todo, Películas and Series pills), the genre by every name the server gives it; its Género panel narrows to a second
+  genre. The grids' Género panels now merge a genre's names too.
+- **Bibliotecas and a row per library** (Kodyfin's mockup 27). A tile per library of films or series in the server's
+  order, its name without the numeric prefix; Estrenos cine gets neither tile nor row, and the server's first library of
+  films (Novedades Películas) keeps its tile but no row, as Películas nuevas shows its newest. Each library's tile and row
+  come from one request (`/Items` with `parentId`, the 24 newest with `enableTotalRecordCount`): its newest backdrop, its
+  count (Jellyfin's count of the library's films or series: a title is once in a library) and its 20 newest, one card per
+  title (a series by its newest episode). OK on a tile opens the library's grid, named as its tile, with its own order kept.
+- **Ahora en directo** (`ui/Inicio.kt`, Directo's own cards and caption). The household's favourite channels (Directo's
+  heart) as Directo lists them, each card with what is on, the live chip and the channel's mark, «Ahora: …» and how long
+  is left under it, the programme's bar; its hero as Directo's (the chip and channel, the programme, its times and plot,
+  the bar). OK puts the channel on, or opens a broadcaster's app. After the favourites come Vesper's own channels made of
+  the library (Tu biblioteca, `live/LibraryKeeper.kt`) not marked, each with its days in the guide (`liveRowChannels`).
+  It reads what En directo keeps (`LiveKeeper`, the library's channels with it), nothing new: with no favourites and no
+  library channel made yet the row is not there.
+- **Seguir escuchando and Seguir jugando** (`ui/InicioShelves.kt`). Their places, switches and order are built; their items
+  come from a provider (`InicioShelf`: the recent items with a picture, a title and a line, and what OK does, and whether
+  something plays now), which YouTube Music's and Juegos' work register (`InicioShelves.listening`, `.games`). Until then
+  the rows are empty and folded away; Seguir jugando shows only with games. Juegos, now in main, has what its provider
+  reads: `RecentGames.recent` (each game's name, console, card and the picture of where it was left) and
+  `continueGame`, whose `Launch` MainActivity's game layer opens (`gaming`), the hook the provider's OK needs.
+- **Rows Inicio fills itself.** Ahora en directo, Seguir escuchando and jugando and each library's tile and row hold their
+  places empty, taking no room, and fill one at a time as the focus comes within two rows of them, or once nobody has
+  pressed a key for 2.5 s (after Inicio's first 4 s); only below the focus, so nothing above it grows. Nothing new is asked
+  as Inicio loads, but the server's libraries the very first time (one `/UserViews`, kept on the device after, and asked
+  again once a day by the daily pass and as Ajustes › Inicio opens).
+- **Bibliotecas de Jellyfin** (Ajustes › Inicio). Every library of films and series of the server, each with a switch, all
+  on by default, kept on the device (`jellyfin/Libraries.kt`, `LibraryPrefs`). A library switched off is nowhere in
+  Vesper: its titles are read by id once as it goes off (and again once a day, a title added since leaving too), and every
+  listing leaves them out (`Server`'s `shown`: Inicio's rows, the carousel, the rail's grids, Buscar, Mi lista, a page's
+  Más como esta and saga, someone's titles, the end panel, the AI rows' and Buscar con IA's candidates, the daily rows).
+  An episode goes by its series; a film in two libraries keeps its copy in a library on (a daily list takes that copy,
+  `Hidden.visible`). Its tile and row go, and it comes back when switched on. Mi lista keeps the dates of a favourite
+  hidden so, for when it comes back. A library added to the server since the daily pass shows its new titles until the next.
+  Tu biblioteca's channels (`live/LibraryKeeper.kt`) leave a library switched off out of the pool they make once a day:
+  as a day of theirs once made stays as it is (today's and tomorrow's), its titles leave them within two days.
+- **Inicio según la hora** (Ajustes › Inicio, on by default; `ui/HourOrder.kt`, tested in `HourOrderTest`). The same rows,
+  never one hidden, reordered by the time and the week: from 19:00 Elegidas para ti, Recomendado and Top 10 rise after
+  Seguir viendo; on Saturday and Sunday from 7 to 14 the rows of the anime and children's libraries; from midnight to 6
+  Seguir viendo and the new episodes; while music plays (Seguir escuchando's provider says so) that row comes first. The
+  rows rise to the first places not held by a row moved by hand, which stays where the household put it. The moment is
+  read again only while the focus is at the top (the carousel, the apps), never while it is in the rows.
+- **The daily work** now reads the household's taste once for the discovery rows and the AI's (`DailyKeeper.readTaste`),
+  makes the discovery rows (`discovery-rows.json`) after Top 10, Termina la saga and Próximamente and before the services'
+  titles, and the AI rows leave Recomendado's and De tus géneros' titles to them (Kodyfin's order). Its parts fail apart.
+- **Checked**: the routes (`check_routes.py`: `/Items` with `parentId`, `genres` and `enableTotalRecordCount`, `/UserViews`,
+  TMDb's discover by genres) against the server's document (API 12.4.0) and TMDb's, live where TMDb's leaves fields out.
+  Tests: `DiscoveryTest`, `LibrariesTest`, `HourOrderTest`, `RowOrderTest` (434 in all). Drawn on the PC with invented
+  titles in Oscuro and Claro (`inicio`, `inicio-tarde`, `ajustes-inicio`): the focus walks every row in the approved order,
+  Ahora en directo filling as it nears, Seguir escuchando and jugando passed over while empty; a genre's and a library's
+  tile with their heroes; the evening's order; the switches. Elegidas para ti and a themed row show there because the shots
+  hand Inicio the day's AI rows; on the TV they show once the daily AI pass has run with a Gemini key.
+- **Not like Kodyfin yet**: Ahora en directo is new (Kodyfin had no live TV in its last weeks); a genre tile counts films and
+  series (Kodyfin's films alone); the library tiles count by Jellyfin's count of the library (Kodyfin's index counted one
+  per title); the libraries switched off leave everything (Kodyfin's left only Inicio's tiles and rows, the grids having
+  their own choices).
+
+**To see on the TV, in order** (once the daily pass has run: its log says "daily: discovery, … genre tiles"):
+
+1. The daily pass's first run after the update: the index read whole once (its log, "read whole"), then the discovery
+   line with Recomendado's, De tus géneros' and the tiles' counts.
+2. Inicio in its approved order: Ahora en directo after the first themed row (the channels marked in Directo, then Tu
+   biblioteca's), the new rows in their places, Bibliotecas and the libraries' rows at the bottom filling as the focus
+   nears them (no stall).
+3. A genre tile's hero and OK: its grid of films and series, Películas and Series pills, Género narrowing it.
+4. A library tile: its count and backdrop, OK on its grid named as the tile; Estrenos cine with no tile, Novedades
+   Películas with a tile but no row.
+5. Ajustes › Inicio: switch a library off (a small one), then Inicio, Películas' grid and Buscar without its titles; on
+   again, back. The rows' switches for the new rows; Mover still holding a row where it is put.
+6. Inicio según la hora: in the evening Elegidas para ti, Recomendado and Top 10 after Seguir viendo; nothing moving while
+   the focus is in the rows.
+7. The fluidity walk with the new rows (`tvspike.py fluidity`), as the rows grow longer and tiles are new nodes.
+
 ## The player's controls (phase 1, 8 December 2026: built, not yet seen on the TV)
 
 What the app plays now has its controls (`player/Osd.kt`, the boards Reproductor, ReproductorPausa and
@@ -1032,7 +1148,8 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   so it takes Reproducción's rows of glass; `ui/AjustesInicio.kt`). After Reproducción, as on the board's
   list. *Filas:* every row in the household's order, a switch for Top 10 de la semana, Elegidas para ti,
   Porque viste «…», Filas temáticas, Películas nuevas, Series con capítulos nuevos, Próximamente and
-  Termina la saga; Seguir viendo says
+  Termina la saga (since 8 December 2026 every row of Inicio's own order, and Inicio según la hora and
+  Bibliotecas de Jellyfin: see Inicio's rows from Kodyfin); Seguir viendo says
   Siempre. A row switched off asks for nothing (no request to Jellyfin, nor its daily list read), and
   Próximamente's notice goes with its row. *Mover* (Vesper's own, the user's wish of 8 December 2026:
   Kodyfin had no order), a round button at each row's right (Right from the row): OK lifts the row, ringed
