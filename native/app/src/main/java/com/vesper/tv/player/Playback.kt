@@ -42,6 +42,7 @@ import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.ui.PlayerView
 import com.vesper.tv.Out
 import com.vesper.tv.VesperApp
+import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.NowPlaying
 import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.kt.withAssMkvSupport
@@ -55,6 +56,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.serializer.toUUID
@@ -158,6 +160,17 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     var trackChanges by mutableIntStateOf(0)
         private set
 
+    /** The episode after this one, once the server has said (null for a film, the last one, or not yet). */
+    var next by mutableStateOf<Episode?>(null)
+        private set
+
+    /** An episode with one after it came to its end: the controls play the next or leave. */
+    var ended by mutableStateOf(false)
+        private set
+
+    /** Episodes that followed by themselves, with no key since: the third asks ¿Sigues ahí? (Kodyfin's). */
+    var chain by mutableIntStateOf(0)
+
     val player: ExoPlayer? get() = exo
 
     private val app = VesperApp.of(activity)
@@ -183,6 +196,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     private var wasReady = false
     private var underruns = 0
     private var textSelected = false
+    private var swapping = false
     private var discontinuityLow = Long.MAX_VALUE
     private var discontinuityHigh = Long.MIN_VALUE
 
@@ -223,11 +237,10 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     private class Source(val uri: String, val mime: String?, val headers: Map<String, String>, val fps: Float,
                          val subtitles: List<MediaItem.SubtitleConfiguration> = emptyList())
 
-    private suspend fun jellyfinSource(): Source {
+    // Jellyfin writes ids without dashes (32 hex characters), which UUID.fromString refuses: the SDK's
+    // toUUID takes both forms (every player run failed so on the TV, 8 December 2026)
+    private suspend fun jellyfinSource(id: UUID = (args.item ?: error("no item")).toUUID()): Source {
         val server = app.server() ?: error("no server configured")
-        // Jellyfin writes ids without dashes (32 hex characters), which UUID.fromString refuses: the SDK's
-        // toUUID takes both forms (every player run failed so on the TV, 8 December 2026)
-        val id = (args.item ?: error("no item")).toUUID()
         val item = withContext(Dispatchers.IO) { server.item(id) }
         val source = item.mediaSources?.firstOrNull() ?: error("no media source")
         val streams = source.mediaStreams.orEmpty()
@@ -236,6 +249,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         val audio = audios.firstOrNull { it.index == source.defaultAudioStreamIndex } ?: audios.firstOrNull()
         val texts = streams.filter { it.type == MediaStreamType.SUBTITLE }
         nowPlaying = server.nowPlaying(item)
+        next = null
+        if (item.type == BaseItemKind.EPISODE) scope.launch {
+            next = runCatching { withContext(Dispatchers.IO) { server.nextEpisode(item) } }
+                .onFailure { if (it !is CancellationException) Out.failure("player: next episode", it) }.getOrNull()
+        }
         report.put("item", JSONObject()
             .put("type", item.type.toString()).put("container", source.container ?: "")
             .put("size_mb", (source.size ?: 0L) / 1_000_000)
@@ -390,8 +408,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             if (firstFrameAt < 0) {
                 firstFrameAt = now()
                 report.put("first_frame_ms", firstFrameAt)
-                started = true
             }
+            started = true
             mark("first frame", firstFrames)
         }
 
@@ -421,7 +439,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                     if (!wasReady) mark("ready")
                     wasReady = true
                 }
-                Player.STATE_ENDED -> stop("ended")
+                Player.STATE_ENDED -> if (args.overlay == "osd" && next != null) ended = true else stop("ended")
             }
         }
 
@@ -603,6 +621,42 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         val oldest = playlist.discontinuitySequence.toLong()
         discontinuityLow = minOf(discontinuityLow, oldest)
         discontinuityHigh = maxOf(discontinuityHigh, newest.toLong())
+    }
+
+    /**
+     * The next episode in this same player: the display stays in its mode unless the next one's rate
+     * differs, so no HDMI resync comes between episodes. [auto] when it followed by itself.
+     */
+    fun playNext(auto: Boolean) {
+        val episode = next ?: return
+        // The card's count and the end can both ask: the first one plays it
+        if (stopped || swapping) return
+        swapping = true
+        chain = if (auto) chain + 1 else 0
+        // A next episode begun before goes on where it was left (Netflix's)
+        val startMs = if (!episode.played) episode.resumeSeconds * 1000L else 0L
+        scope.launch {
+            runCatching { swap(episode.id, startMs) }.onFailure { error ->
+                if (error is CancellationException) return@onFailure
+                Out.failure("player: next failed", error)
+                stop("failed")
+            }
+            swapping = false
+        }
+    }
+
+    private suspend fun swap(id: UUID, startMs: Long) {
+        val player = exo ?: return
+        mark("next episode", if (chain > 0) "by itself, $chain in a row" else "asked")
+        ended = false
+        started = false
+        textSelected = false
+        val source = jellyfinSource(id)
+        if (args.refresh == "mode" && source.fps > 0f && kotlin.math.abs(source.fps - fps) > .01f) switchFirst(source.fps)
+        fps = source.fps
+        player.setMediaItem(MediaItem.Builder().setUri(source.uri).setSubtitleConfigurations(source.subtitles).build(), startMs)
+        player.prepare()
+        player.playWhenReady = true
     }
 
     fun stop(reason: String) {

@@ -99,7 +99,14 @@ class Look(val mode: Mode, val accentName: Accent) {
         val tick = Color(0x99FFFFFF)
         val segment = Color(0x8CFFFFFF)
         val focusShadow = Color(0x99000000)
+        /** A focused large button's shadow (.pbtn.f). */
+        val buttonShadow = Color(0xB3000000)
         val knobShadow = Color(0x80000000)
+        /** The next episode's card (.tint): its gradient, light top edge, rim and shadow. */
+        val cardTop = Color(0xD624262E)
+        val cardBottom = Color(0xE0101116)
+        val cardLight = Color(0x29FFFFFF)
+        val cardRing = Color(0x12FFFFFF)
         /** The pause screen's dim, from the left: .86, .74, .40, .30. */
         val pause = listOf(Color(0xDB050608), Color(0xBD050608), Color(0x66050608), Color(0x4D050608))
         /** Under a side panel, from the left: .30, .62, .70. */

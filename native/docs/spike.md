@@ -517,8 +517,30 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   language is its code, else its title's words, as many files have none. The user had seen no
   subtitles on the TV: Media3 picks only a track the file marks as default.
 - **The player closes itself** when the film ends or cannot play, back to the page it came from.
-- **Still to come:** Episodios, Info, Reparto, ¿Qué me he perdido? and Siguiente episodio, the skips
-  and their marks on the bar, the delays, the soundbar's switches, the timer and the quick panel.
+- **Saltar intro** (the board Reproductor). The friend's server has no media segments (no
+  intro-skipper plugin: none in 110 items), but the files' chapters name their parts: 49 of the 80
+  newest episodes name their credits (ED, Ending, Credits) and 19 their opening (8 December 2026,
+  counts only). `Segments` reads them (tested): a chapter named Intro, OP or Opening runs to the next
+  one, neighbours of one kind join, and a part under 5 s or over half the file is none. While playback
+  is in an opening or a recap, "Saltar intro" (or "Saltar resumen") comes by itself at the right with
+  "Intro · termina en 1:08", focused: OK skips to its end, Back puts it away for this episode, Up or
+  Down bring the controls with it, Left and Right still step. The bar marks the opening and the credits
+  and names them over it.
+- **Siguiente episodio** (the board ReproductorSiguiente). As an episode's credits begin (their chapter
+  in the file's last 40 %, else a preview's in its last 20 %, else 30 s before the end), a card brings
+  the next one: its still, "Siguiente episodio en 7 s", its name, number and length, Ver ahora and Ver
+  créditos, and a line that grows a second at a time; a pause holds the count. At 10 s it plays, in the
+  same player: the display keeps its mode unless the next one's rate differs, so no HDMI resync comes
+  between episodes. Ver créditos (or Back) lets them run, and the next one plays at the end. A next
+  episode begun before goes on where it was left. The pill Siguiente episodio plays it at once. The
+  next one is the episode after this in the series' order (`Episodes` with `startItemId`), watched or
+  not.
+- **¿Sigues ahí?** (Kodyfin's). After two episodes that followed by themselves with no key, the third
+  one's card asks instead, with no count: Seguir viendo or Salir; unanswered, the player stops at the
+  end. Any key starts the count of episodes again.
+- **Still to come:** Episodios, Info, Reparto and ¿Qué me he perdido?, the delays, the soundbar's
+  switches, the timer, the quick panel and the film's end panel (its ratings write to Jellyfin: they
+  wait for the user's OK).
 
 ## Limits worth knowing
 

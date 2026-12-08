@@ -12,6 +12,8 @@ import com.vesper.tv.tmdb.TmdbRef
 import kotlinx.coroutines.withTimeoutOrNull
 import com.vesper.tv.daily.Top10
 import com.vesper.tv.dev.Config
+import com.vesper.tv.player.Chapter
+import com.vesper.tv.player.Segments
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -591,11 +593,21 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     fun nowPlaying(item: BaseItemDto): NowPlaying {
         val video = item.mediaSources?.firstOrNull()?.mediaStreams.orEmpty().firstOrNull { it.type == MediaStreamType.VIDEO }
             ?: item.mediaStreams?.firstOrNull { it.type == MediaStreamType.VIDEO }
-        val chapters = item.chapters.orEmpty().map { it.startPositionTicks / 10_000L }.filter { it > 0 }.distinct().sorted()
+        val chapters = item.chapters.orEmpty().map { Chapter(it.startPositionTicks / 10_000L, it.name) }.sortedBy { it.startMs }
+        val runtime = (item.runTimeTicks ?: 0L) / 10_000L
         return NowPlaying(title(item), videoKind(video?.width, video?.height, video?.videoRangeType?.toString(),
-            video?.videoRange?.toString()), chapters,
+            video?.videoRange?.toString()), chapters, Segments.of(chapters, runtime),
             seriesId = item.seriesId.takeIf { item.type == BaseItemKind.EPISODE },
             seasonId = item.seasonId.takeIf { item.type == BaseItemKind.EPISODE })
+    }
+
+    /** The episode after [item] in its series' order, as the series' page lists them; null after the last. */
+    suspend fun nextEpisode(item: BaseItemDto): Episode? {
+        val series = item.seriesId ?: return null
+        val list = api.showApi.getEpisodes(seriesId = series, userId = userId(), startItemId = item.id, limit = 2,
+            fields = listOf(ItemFields.OVERVIEW), enableImageTypes = listOf(ImageType.PRIMARY), imageTypeLimit = 1,
+            enableUserData = true).content.items
+        return list.drop(1).firstOrNull { it.id != item.id }?.let { episode(it) }
     }
 
     /** The file as it is (static: no transcoding, nothing reported). */

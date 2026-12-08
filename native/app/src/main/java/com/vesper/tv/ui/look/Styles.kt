@@ -155,6 +155,16 @@ object PlayerStyles {
     /** Over a panel, top left: what plays, and that it waits. */
     val playing = inter(24, 600, Look.Dark.text, line = 30)
     val playingNote = inter(20, 520, Look.Dark.body, line = 26)
+    /** Saltar intro's note, the large buttons (.pbtn, the card's at 22 px) and the bar's part names. */
+    val skipNote = inter(21, 520, Look.Dark.body, tabular = true)
+    val button24 = inter(24, 640, Look.Dark.text)
+    val button22 = inter(22, 640, Look.Dark.text)
+    val segmentLabel = inter(15, 650, Look.Dark.body, tracking = 0.1f)
+    /** The next episode's card (ReproductorSiguiente), and the credits' line over the video (.eye). */
+    val cardEyebrow = inter(16, 650, Look.Dark.body, line = 20, tracking = 0.12f, tabular = true)
+    val cardTitle = inter(26, 640, Look.Dark.text, line = 32)
+    val cardMeta = inter(20, 520, Look.Dark.meta, line = 26)
+    val creditsEyebrow = inter(17, 650, Look.Dark.quiet, line = 22, tracking = 0.12f)
 }
 
 val LocalStyles = staticCompositionLocalOf { Styles(Look(Mode.OSCURO, Accent.MENTA)) }

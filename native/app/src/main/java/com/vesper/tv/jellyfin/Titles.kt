@@ -1,5 +1,7 @@
 package com.vesper.tv.jellyfin
 
+import com.vesper.tv.player.Chapter
+import com.vesper.tv.player.Segment
 import com.vesper.tv.tmdb.TmdbRef
 import java.util.UUID
 
@@ -58,12 +60,14 @@ data class Title(
 /**
  * What the player's screens say of what plays (docs/redesign: Reproductor, ReproductorPausa): the title
  * as a page draws it (an episode's own plot and line, its series' logo), the picture's kind for the top
- * line ("4K · Dolby Vision"), and where its chapters start, in ms, for the seek bar's ticks.
+ * line ("4K · Dolby Vision"), its chapters for the seek bar's ticks and the parts they name.
  */
 data class NowPlaying(
     val title: Title,
     val video: String?,
-    val chapters: List<Long>,
+    val chapters: List<Chapter>,
+    /** The parts its chapters name (an opening, the credits): the skips and the next episode's card. */
+    val segments: List<Segment> = emptyList(),
     val seriesId: UUID? = null,
     val seasonId: UUID? = null,
 )
