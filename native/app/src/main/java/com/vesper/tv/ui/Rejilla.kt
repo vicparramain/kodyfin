@@ -36,7 +36,6 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -99,6 +98,7 @@ import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LiftCard
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -108,6 +108,7 @@ import com.vesper.tv.ui.look.glass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -159,6 +160,8 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
                   onBack: () -> Unit) {
     val context = LocalContext.current
     var data by remember(shelf) { mutableStateOf(ShelfCache.shelves[shelf]) }
+    // Jellyfin asked for the shelf: until its first titles the loading mark shows where the grid comes
+    var asking by remember(shelf) { mutableStateOf(false) }
     LaunchedEffect(shelf) {
         if (shelf != Shelf.MOVIES) VesperApp.of(context).server()?.let { Freshness.refresh(it) }
     }
@@ -166,6 +169,7 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         val started = SystemClock.uptimeMillis()
         var first = true
+        asking = true
         runCatching {
             withContext(Dispatchers.IO) {
                 server.shelf(shelf) { update ->
@@ -183,14 +187,17 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
         }
             .onSuccess { Out.i("rejilla: $shelf, ${data?.titles?.size} titles in ${SystemClock.uptimeMillis() - started} ms") }
             .onFailure { if (it !is CancellationException) Out.failure("rejilla: Jellyfin failed", it) }
+        // A newer read took over when this one was cancelled: it says when it is done
+        if (isActive) asking = false
     }
-    RejillaContent(shelf, data, onOpen, onPlace, onBack, onPlay)
+    RejillaContent(shelf, data, onOpen, onPlace, onBack, onPlay, loading = asking && data == null)
 }
 
+/** A shelf's grid; [loading] while Jellyfin's first titles for it have not come (the loading mark where they will). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
-                           onBack: () -> Unit, onPlay: (UUID, Int) -> Unit = { _, _ -> }) {
+                           onBack: () -> Unit, onPlay: (UUID, Int) -> Unit = { _, _ -> }, loading: Boolean = false) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val context = LocalContext.current
@@ -296,6 +303,10 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
         .focusable()
     ) {
         data?.ambient?.let { Ambient(it) }
+        // Until Jellyfin's first titles (a shelf heard before shows at once): the loading mark where the grid's first two
+        // rows come, under them as they do
+        LoadingMark(loading, Modifier.offset(GUTTER.dp, FIRST_ROW.dp)
+            .size((COLUMNS * CardShape.POSTER.w + (COLUMNS - 1) * gap).dp, (2 * CardShape.POSTER.h + ROW_GAP).dp))
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides gridSpec) {
             LazyVerticalGrid(
@@ -540,14 +551,8 @@ private fun Marks(each: ShelfTitle) {
     val marked = Marked.played(each.title.id)
     val played = marked ?: each.played
     Box(Modifier.fillMaxSize()) {
-        if (played) {
-            val check = rememberVectorPainter(Icons.check)
-            Box(Modifier.offset(12.dp, 12.dp).size(32.dp).clip(CircleShape).background(Look.Dark.chip)
-                .drawBehind { drawCircle(Look.Dark.chipEdge, style = Stroke(1.dp.toPx())) },
-                contentAlignment = Alignment.Center) {
-                Image(check, contentDescription = null, modifier = Modifier.size(18.dp))
-            }
-        }
+        // The watched tick as every card draws it (Ficha's seenMark: docs/redesign's .seen)
+        if (played) Spacer(Modifier.offset(12.dp, 12.dp).size(32.dp).drawBehind { seenMark(Offset.Zero) })
         if (each.is4k) {
             Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).height(24.dp)
                 .clip(RoundedCornerShape(8.dp)).background(Look.Dark.chip).padding(horizontal = 7.dp),

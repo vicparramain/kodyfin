@@ -837,8 +837,8 @@ private fun PausedHead(now: NowPlaying, open: PanelKind, pills: PausedPills) {
     }
     Row(Modifier.offset(120.dp, 112.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (pills.xray) {
-            OsdPill(stringResource(R.string.xray_title), Icons.spark, onClick = {}, Modifier.focusProperties { canFocus = false },
-                iconColor = LocalLook.current.accentOnArt, active = open == PanelKind.XRAY)
+            OsdPill(stringResource(R.string.xray_title), Icons.who, onClick = {}, Modifier.focusProperties { canFocus = false },
+                active = open == PanelKind.XRAY)
         }
         if (pills.scenes) {
             OsdPill(stringResource(R.string.scenes_title), Icons.search, onClick = {}, Modifier.focusProperties { canFocus = false },

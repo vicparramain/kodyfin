@@ -11,11 +11,13 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // NewPipe Extractor and its JSON parser, which JitPack alone publishes (YouTube's trailers and music: youtube/)
+        // JitPack publishes NewPipe Extractor and its JSON parser (YouTube's trailers and music: youtube/) and LibretroDroid
+        // (Juegos' emulator front end, Lemuroid's): only their groups come from there
         maven("https://jitpack.io") {
             content {
                 includeGroup("com.github.teamnewpipe")
                 includeGroup("com.github.TeamNewPipe")
+                includeGroup("com.github.Swordfish90")
             }
         }
     }

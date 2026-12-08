@@ -1,5 +1,10 @@
 # RetroArch from Vesper: feasibility notes
 
+**Decided on 8 December 2026: the recommendation below was taken.** Vesper embeds libretro with LibretroDroid
+(0.14.0, from JitPack) and plays the games itself; RetroArch is never installed nor started. What was built and the TV
+session's steps are in [spike.md](spike.md#juegos-phase-1-8-december-2026-built-not-yet-seen-on-the-tv). What follows
+stays as the study that led there.
+
 Notes only: nothing is installed. Today Kodyfin's Juegos plays games in Kodi's RetroPlayer, path A in
 [docs/retro.md](../../docs/retro.md), with 38 cores on the TV. Vesper replaces Kodi, so games need
 another player. The user's wish is "RetroArch… si consigues configurarlo a la perfección".

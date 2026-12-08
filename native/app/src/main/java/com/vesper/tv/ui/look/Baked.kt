@@ -11,10 +11,13 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -36,6 +39,8 @@ enum class CardShape(val w: Int, val h: Int, val radius: Int) {
     AI_POSTER(200, 300, 16),
     /** An app in Ajustes › Aplicaciones, at 55 % of Inicio's tile (Kodyfin's 176x99). */
     APP_SMALL(176, 99, 14),
+    /** A game of Juegos (docs/redesign: Juegos, 220 square). */
+    GAME(220, 220, 20),
     /** Música's square covers (Inicio's posters' width) and its round artists; Buscar of Música's smaller ones. */
     MUSIC(240, 240, 16),
     MUSIC_ARTIST(240, 240, 120),
@@ -80,6 +85,9 @@ object Baked {
 
     /** En directo's scrims (docs/redesign: Directo, its backdrop 720 high and the bottom scrim from 200). */
     fun liveScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 720, 200)
+
+    /** Juegos' scrims (docs/redesign: Juegos, its picture 760 high and the bottom scrim from 300). */
+    fun gamesScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 760, 300)
 
     /**
      * A channel's tone where no picture of what is on is drawn (docs/redesign: Directo's .neutral): CSS's
@@ -312,41 +320,103 @@ object Baked {
             bitmap
         }
 
+    /** How far the library mark's picture reaches past its square on each side, in board pixels: its shadow, the star's glow. */
+    const val MARK_PAD = 16
+
     /**
-     * Kodyfin's mark on a card of the library (docs/redesign: .vm): a V in Instrument Serif on dark glass,
-     * the accent's dot at its corner, 34 px. One picture, as a card made of four nodes cost the Streamer
-     * frames while a held key ran along a row (8 December 2026).
+     * The library's mark on what Jellyfin has, La V en lo tuyo (docs/redesign: .vm; Marca): a V in Instrument Serif on
+     * dark glass, [side] board pixels square with 10 px corners. The glass is rgba(12,13,18,.58) under a sheen at 160
+     * degrees (.22 to .04), its top edge lit (inset 0 1px 0, .32) inside a rim (.12), lifted by a shadow outside it
+     * (0 3px 10px, .4); the white V is [letter] px, its line box centred under a 3 px padding; the accent's star, 6 px
+     * and 6 from the corner, glows (0 0 7px). One picture, [MARK_PAD] past the square on each side (place it with
+     * [drawLibraryMark]), as a card made of four nodes cost the Streamer frames while a held key ran along a row
+     * (8 December 2026). The board's blur of the art behind the glass is not drawn: a picture cannot.
      */
-    fun libraryMark(look: Look, scale: Float, serif: Typeface): ImageBitmap =
-        cached("mark-${look.accentName}-$scale") {
-            val side = size(34f, scale)
-            val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    fun libraryMark(look: Look, scale: Float, serif: Typeface, side: Int = 34, letter: Int = 27): ImageBitmap =
+        cached("mark-${look.accentName}-$scale-$side-$letter") {
+            val pad = MARK_PAD * scale
+            val s = side * scale
+            val px = size(side + 2f * MARK_PAD, scale)
+            val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
+            canvas.translate(pad, pad)
             val r = 10f * scale
-            val whole = RectF(0f, 0f, side.toFloat(), side.toFloat())
+            val whole = RectF(0f, 0f, s, s)
+            val outline = Path().apply { addRoundRect(whole, r, r, Path.Direction.CW) }
+            // The shadow outside the square only: CSS clips an outer box-shadow to the box's outside
+            canvas.save()
+            canvas.clipOutPath(outline)
+            val shadow = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+            shadow.color = Look.Mark.shadow.toArgb()
+            shadowBlur(shadow, 10f, scale)
+            canvas.drawRoundRect(RectF(0f, 3f * scale, s, s + 3f * scale), r, r, shadow)
+            canvas.restore()
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
-            paint.color = 0x940C0D12.toInt()
+            paint.color = Look.Mark.ground.toArgb()
             canvas.drawRoundRect(whole, r, r, paint)
-            paint.shader = LinearGradient(0f, 0f, side * .6f, side.toFloat(), 0x38FFFFFF, 0x0AFFFFFF, Shader.TileMode.CLAMP)
+            paint.shader = cssLinear(160f, s, s, Look.Mark.sheenTop, Look.Mark.sheenBottom)
             canvas.drawRoundRect(whole, r, r, paint)
             paint.shader = null
+            // The top edge's light: the outline less itself moved a pixel down; then the rim, a pixel inside
+            val lower = Path().apply { addRoundRect(RectF(0f, scale, s, s + scale), r, r, Path.Direction.CW) }
+            paint.color = Look.Mark.topLine.toArgb()
+            canvas.drawPath(Path(outline).apply { op(lower, Path.Op.DIFFERENCE) }, paint)
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = scale
-            paint.color = 0x1FFFFFFF
-            canvas.drawRoundRect(RectF(scale / 2, scale / 2, side - scale / 2, side - scale / 2), r, r, paint)
+            paint.color = Look.Mark.rim.toArgb()
+            canvas.drawRoundRect(RectF(scale / 2, scale / 2, s - scale / 2, s - scale / 2), r - scale / 2, r - scale / 2, paint)
             paint.style = Paint.Style.FILL
-            paint.color = look.accentOnArt.toArgb()
-            canvas.drawCircle(side - 9f * scale, 9f * scale, 3f * scale, paint)
-            // Where Compose set the board's V: its line box centred under a 3 px padding at the top
             val text = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
             text.typeface = serif
-            text.textSize = 27f * scale
-            text.color = Look.Dark.text.toArgb()
+            text.textSize = letter * scale
+            text.color = Look.Mark.letter.toArgb()
             text.textAlign = Paint.Align.CENTER
             val metrics = text.fontMetrics
-            canvas.drawText("V", side / 2f, (37f * scale - metrics.descent - metrics.ascent) / 2f, text)
+            canvas.drawText("V", s / 2f, ((side + 3f) * scale - metrics.descent - metrics.ascent) / 2f, text)
+            val star = look.accentOnArt.toArgb()
+            val glow = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+            glow.color = star
+            shadowBlur(glow, 7f, scale)
+            canvas.drawCircle(s - 9f * scale, 9f * scale, 3f * scale, glow)
+            paint.color = star
+            canvas.drawCircle(s - 9f * scale, 9f * scale, 3f * scale, paint)
             bitmap
         }
+
+    /**
+     * A round light's glow, CSS's box-shadow 0 0 [blur] [spread] around a disc of [radius] board pixels: the disc grown
+     * by the spread and blurred, in [color] (its alpha the shadow's), centred in a picture [glowReach] from its middle
+     * to each edge. The evening star's beside Vesper's name ([Wordmark]).
+     */
+    fun glow(radius: Float, blur: Float, spread: Float, color: Color, scale: Float): ImageBitmap =
+        cached("glow-$radius-$blur-$spread-${color.toArgb()}-$scale") {
+            val side = size(2 * glowReach(radius, blur, spread), scale)
+            val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+            paint.color = color.toArgb()
+            shadowBlur(paint, blur, scale)
+            Canvas(bitmap).drawCircle(side / 2f, side / 2f, (radius + spread) * scale, paint)
+            bitmap
+        }
+
+    /** How far a [glow]'s picture reaches from its middle, in board pixels: the disc, then three sigmas of its blur. */
+    fun glowReach(radius: Float, blur: Float, spread: Float) = radius + spread + blur * 1.5f + 2f
+
+    /** CSS's blur of a shadow, [length] board pixels: a Gaussian of half that, as Skia takes a blur radius. */
+    private fun shadowBlur(paint: Paint, length: Float, scale: Float) {
+        val sigma = length / 2f * scale
+        if (sigma > .5f) paint.maskFilter = BlurMaskFilter((sigma - .5f) / .57735f, BlurMaskFilter.Blur.NORMAL)
+    }
+
+    /** CSS's linear-gradient([angle]deg) over a [w] x [h] box: its line through the middle, as long as the box's projection on it. */
+    private fun cssLinear(angle: Float, w: Float, h: Float, from: Color, to: Color): LinearGradient {
+        val rad = Math.toRadians(angle.toDouble())
+        val dx = sin(rad).toFloat()
+        val dy = -cos(rad).toFloat()
+        val length = kotlin.math.abs(w * dx) + kotlin.math.abs(h * dy)
+        return LinearGradient(w / 2 - dx * length / 2, h / 2 - dy * length / 2, w / 2 + dx * length / 2, h / 2 + dy * length / 2,
+            from.toArgb(), to.toArgb(), Shader.TileMode.CLAMP)
+    }
 
     /** The dark under a card's logo and bar: its bottom 62 %, from 78 % to nothing (docs/redesign: .shade). */
     fun shade(shape: CardShape, scale: Float): ImageBitmap = cached("shade-${shape.name}-$scale") {
@@ -357,4 +427,9 @@ object Baked {
         Canvas(bitmap).drawRect(0f, 0f, 1f, height.toFloat(), paint)
         bitmap
     }
+}
+
+/** Draws [mark] (a [Baked.libraryMark]) with its square's top left at ([x], [y]) board pixels: the picture reaches past it. */
+fun DrawScope.drawLibraryMark(mark: ImageBitmap, x: Float = 12f, y: Float = 12f) {
+    drawImage(mark, topLeft = Offset((x - Baked.MARK_PAD).dp.toPx(), (y - Baked.MARK_PAD).dp.toPx()))
 }

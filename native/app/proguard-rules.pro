@@ -17,6 +17,10 @@
 -keep class org.jellyfin.sdk.model.** { *; }
 -keep class org.jellyfin.sdk.api.** { *; }
 
+# LibretroDroid: JNI both ways (its native code calls GLRetroView back by name) and lifecycle callbacks found by
+# reflection (@OnLifecycleEvent): kept whole
+-keep class com.swordfish.libretrodroid.** { *; }
+
 # NewPipe Extractor (youtube/), as NewPipe's own app keeps it: Rhino runs YouTube's player code by reflection, the
 # extractor's date patterns load by name, protobuf-lite reads its messages' fields by name
 -keep class org.schabi.newpipe.extractor.timeago.patterns.** { *; }
