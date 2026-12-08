@@ -1387,6 +1387,59 @@ opened by OK held on a card:
 - **Not built.** Ver tráiler; Elegir versión (to come, from Copies' Versión); Kodyfin's Ya la he visto,
   which wrote to Trakt's history; a menu on También en su carrera's posters (OK opens their sheet).
 
+## Loading feedback (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The user: «No hay spinner ni animación de carga cuando la pantalla carga vídeos o cuando es necesario, como sí hay en
+todas las apps e incluso en Kodyfin». Nothing showed while a video opened or stalled (PlayerView's own buffering view
+is off), nor while a screen waited for its data.
+
+- **The mark** (`ui/look/Loading.kt`) is tvOS's activity indicator: eight short rounded spokes, the light ticking
+  round them once a second, a spoke a step, opacity alone (nothing turns or grows).
+  - One node draws it, centred in the room it is given, so a screen places it where its content will come.
+  - Its infinite transition runs only while it shows, and its spoke is an Int: it draws again eight times a second,
+    not every frame.
+  - It shows only once a wait has lasted 400 ms, so a quick load never flashes it; it comes in over 200 ms and goes
+    over 160 (`MarkTiming`, tested in `LoadingMarkTest`).
+  - Three sizes: 32 inline, 56 for a page's area, 88 for the player. In the page's text colour; over video light in
+    every mode, with a soft dark shadow baked once (`Glows`) and a thin rim, so it reads on a bright picture too.
+- **The player** draws it from one place (`player/PlayerWait.kt`, called once in PlayerScreen over the video and under
+  the controls, so the end panel and the side panels lie over it):
+  - from the opening until the first frame, and again while the next episode loads, on a cover: the title's backdrop
+    at 40 % over black (the page's own picture, mostly in memory already), its logo and the episode's line, once the
+    server has said what plays (black before);
+  - mid-play, the mark alone while Media3 buffers with playWhenReady (`Playback.buffering`: a seek, a track switch, a
+    slow network, and En directo's channel being put on, under its list and strip);
+  - never while paused: a paused player is not loading.
+- **The pages** show it where their content will come, under it as it comes, never over what already shows:
+  - a film's page, under its head (Reparto and the rows), until Jellyfin's first answer;
+  - a series' page, in its episodes' place, while the page or the season's episodes come;
+  - someone's page, in Para ver's place until Jellyfin answers (and while TMDb's part comes when the library has
+    none of theirs), then in the career row's place until TMDb answers;
+  - a sheet of their career: small, where Ver tráiler comes, while TMDb's details come;
+  - Mi lista and the grids, only before their first answer (a list or shelf heard before shows at once);
+  - Buscar: the results' place until Jellyfin's first results; over Para lo que pides' places while Gemini answers,
+    gone with them as the picks take them;
+  - Tu resumen until its summary is read, light on its dark ground;
+  - Inicio's first load, in the screen's middle (a reload keeps its rows on show).
+- The flags that say a screen is asking (`asking`, `askingCareer`, `askingEpisodes`, `searching`) are set around the
+  requests as they were: nothing loads otherwise or at another time. A cancelled ask leaves the flag to the one that
+  took over.
+- **On the PC**: `marca` (the mark alone; OK starts a wait and ends it, its frames at 390, 450, 500 and 600 ms),
+  `espera` and `espera-carga` (the player), `ficha-carga`, `serie-carga`, `persona-carga`, `milista-carga`,
+  `rejilla-carga` and `buscar-ia`.
+
+**To see on the TV:**
+
+- A film from its page: the cover (its backdrop dimmed, its logo) and the mark from about 0.4 s until the picture,
+  through the 24p switch; the cover fades as the picture comes.
+- Left or Right a few times in a row while it plays: the mark in the middle if the stream stalls over 0.4 s, gone as it
+  plays. Paused and seeking: no mark.
+- Ver ahora on the next episode's card: the cover with the series' backdrop and logo and the next episode's line.
+- Pages opened from Inicio, a season tab changed on a series' page, someone's page the first time (TMDb's career), a
+  request in Buscar with the Gemini key, Mi lista and Películas the first time after the app starts, Inicio as the TV
+  wakes: the mark only where something waits more than 0.4 s.
+- The mark's look upscaled to 4K (its round ends, the shadow over a bright picture), and no drop in fps while it turns.
+
 ## En directo (phase 1, 8 December 2026: built, not yet seen on the TV)
 
 The rail's En directo, from the boards Directo, Guía and DirectoReproductor (docs/redesign). The user brought
@@ -1532,8 +1585,139 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   9. Avísame on a Próximamente card (OK held), the hero's line with its bell, and on the day, once Jellyfin has the
      episode, the notice with Ver ahora playing the household's next episode of it.
 - **Not built.** The list's pill as a dropdown (OK cycles it now); the deep links into each app's channel;
-  a channel number to type; a library channel running a series in order (whole seasons from its first episode); pictures for the broadcasters' programmes
-  (TDTChannels' guide has none Vesper draws).
+  a channel number to type; a library channel running a series in order (whole seasons from its first episode);
+  pictures for the broadcasters' programmes (TDTChannels' guide has none Vesper draws).
+
+## Juegos (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The rail's Juegos, from the board Juegos (docs/redesign) and Kodyfin's Juegos (docs/retro.md). Games play
+**inside Vesper**, as [retroarch.md](retroarch.md) recommended and the user confirmed (8 December 2026): libretro's
+own cores loaded by LibretroDroid (Lemuroid's front end), not RetroArch by intent, so no RetroArch menu, config or
+second app exists. Kodyfin's rules came over (systems, names, versions, fingerprints, pictures); its Kodi parts
+(RetroPlayer, its saves' folders, the intake that moved files) did not.
+
+- **The library** (`games/Systems.kt`, `Names.kt`, `Library.kt`; tested in `GamesTest`). Almacenamiento interno ›
+  Juegos, a folder per console named as people say them (Game Boy Advance, GBA, Super Nintendo, SNES, Mega Drive,
+  Genesis...: Kodyfin's table and aliases), each read three folders deep; a game dropped at Juegos' top level is
+  listed where it is when its extension, or a zip's one game, names its console (Vesper never moves a file). A
+  game's regional versions are one entry, Spain's or Europe's standing for it, then the USA's, then Japan's; a
+  `.cue` stands for its tracks and an `.m3u` for its discs; BIOS files, dot-folders (Kodyfin's `.kodyfin`, Vesper's
+  `.vesper`) and `.part` files still arriving are left out. Kodyfin's `titles.json` of the free games gives their
+  titles, authors and licences (the hero's "juego libre", "De … · Licencia …"); an arcade set is named by Kodyfin's
+  table of FinalBurn Neo's sets (`assets/games/arcade.tsv.gz`, `tools/arcade_dat.py`'s), a BIOS set never listed.
+- **Which consoles.** Listed and played: NES, Super Nintendo, Game Boy, Game Boy Color, Game Boy Advance, Virtual
+  Boy, Pokémon Mini, Mega Drive, Master System, Game Gear, SG-1000, 32X, PlayStation, PC Engine, Neo Geo Pocket,
+  WonderSwan, Arcade (FinalBurn Neo), Atari 2600 and 7800, Vectrex. Counted, never listed: Nintendo 64 (its
+  recompiler took the TV's whole process down in Kodi: left for a try of its own), the computers and engines (DOS,
+  ScummVM, Doom, ZX Spectrum, C64...: they want a keyboard), the BIOS consoles (Mega CD, PC Engine CD, Lynx, FDS,
+  MSX, Amiga, Neo Geo sets) and what the Streamer cannot run (Saturn, Dreamcast, DS, 3DS, PSP, GameCube, Wii, PS2).
+- **Read in the background** (`games/GamesKeeper.kt`, started by MainActivity like the other keepers): the folder
+  20 s after Vesper starts, as Juegos opens or Vesper comes back to the front (from Android's permission page, say),
+  and every ten minutes; the result kept in the app's files (`games/games.json`), so Juegos draws at once and never
+  reads the folder on its main thread. A scan asked for while the steps below wait for quiet ends them, so the folder
+  is read at once. Never at Inicio's load.
+  Then, a step at a time while nobody presses a key and nothing plays ([Quiet], a game counting as playing):
+  - **Names by fingerprint** (`games/Fingerprints.kt`, Kodyfin's `gamedats`): a zip's CRC from its directory, any
+    other file read once (a NES header and a SNES copier's bytes give a second CRC, a PlayStation game's is its
+    first track's), kept by path, size and time (`games/crcs.json`); libretro-database's No-Intro (Redump for the
+    PlayStation) dat of each console Juegos holds, fetched whole from GitHub's raw files once and asked again a week
+    later only while a game is still unknown, with its ETag (`games/dats/`). The household's GBA zip, named in their
+    own words, so gets its dump's name, its versions' tags and its pictures.
+  - **Pictures** (`games/Covers.kt`, Kodyfin's `gamecovers`): libretro-thumbnails' repositories on GitHub (raw,
+    `HEAD` as the ref; a picture that is a link followed one step), their listings from GitHub's API (no key, four
+    requests a console a month), matched carefully (the dump's own name, else its title's version nearest the
+    game's regions; no picture rather than another game's). Kept in the app's files (`games/covers/`): the card is
+    the title screen (else a shot, else the box), the hero a shot (else the title screen), pixel art grown by whole
+    pixels so the screen's scaling keeps it crisp. A game with none is looked for again after two weeks.
+  - **What leaves the TV:** the consoles' names (their dats' and repositories' addresses) and the names of the
+    household's games' pictures. Never a file, a CRC nor a save.
+- **Juegos on the rail** (`ui/Juegos.kt`; MainActivity's `Layer.Games`): the board's hero for the game the focus
+  rests on (350 ms, Inicio's rule): its console (and "juego libre"), its name at 88 px (60 when long), who made it
+  or its versions, **Continuar** (Jugar for a game never played), **Desde el principio** and **Partidas** (only
+  when there is something to go back to), and the line under them, "Partida guardada ayer a las 21:14 · el botón PS
+  abre la pausa" (or "Sin empezar"). Its picture behind, under Mi lista's scrims at Juegos' sizes. Then **Seguir
+  jugando** (the games left last, newest first, twelve at most, each card showing where it was left) and a row per
+  console ("Nintendo · Game Boy Advance", "3 juegos"), cards of 220 with the console and the name over their shade;
+  a game with no picture is a plate in the page's look with the pad's mark. The pad beside the clock ("DualSense ·
+  80 %", Android's battery, read every 5 s while Juegos shows). Up and Down go between the buttons and the rows by
+  hand, the rows rising under the hero as Directo's; Left at an edge opens the rail; Back leaves. Partidas lists
+  the game's saved moments with their pictures; OK starts from one.
+- **Without All files access** Juegos says so ("Vesper necesita permiso para ver tus juegos") with **Dar permiso**,
+  which opens Android's page for it where the TV has one, else Vesper's app page. With no games it says where they go.
+- **Playing** (`games/Play.kt`, `games/Cores.kt`, `ui/Jugar.kt`): OK on a game (or Continuar) prepares it and
+  opens it over everything, at the device's size:
+  - **The core**: libretro's own 32-bit ARM build of the console's core (`<core>_libretro_android.so`: nestopia,
+    snes9x, gambatte, mgba, genesis_plus_gx, picodrive, pcsx_rearmed, mednafen_pce_fast, race, mednafen_wswan,
+    mednafen_vb, pokemini, fbneo, stella, prosystem, vecx), fetched from libretro's buildbot the first time a console
+    is played (all checked there on 8 December 2026, 33 KB to 16 MB zipped; FinalBurn Neo the big one), kept in the
+    app's files (`cores/`), read only once written (Android 14's rule for loaded code). The hero says how far it is
+    ("Preparando el emulador de Game Boy Advance · 45 %", with Vesper's loading mark past its first 400 ms) and why it
+    failed; the game's name shows over a dark ground, the mark under it, until its first frame. No core is in the repository or the
+    APK. LibretroDroid itself (`com.github.Swordfish90:LibretroDroid:0.14.0`, JitPack, GPL-3.0 as the cores) is the
+    one new library.
+  - **The game's file**: a zip's one game unpacked into the cache first (one at a time), as the cartridge cores read
+    no zips; an arcade set stays its zip, as FinalBurn Neo reads it.
+  - **The screen**: LibretroDroid's GLRetroView full screen, Sharp's shader (pixel art crisp at the TV's scale), its
+    sound through Oboe at low latency, frames paced to the display by LibretroDroid's own sync. Its lifecycle is
+    Vesper's own (a LifecycleRegistry), so the pause stops the emulation and its sound without the activity pausing.
+  - **Keys** (`games/Pads.kt`'s `PadInput`, MainActivity's `dispatchKeyEvent` and `dispatchGenericMotionEvent`): a
+    pad's buttons go to the game by where they sit, as RetroPad has them (Cross B, Circle A, Square Y, Triangle X;
+    L1, R1, L2, R2, L3, R3, Create as Select, Options as Start), each pad its own port; its D-pad (a hat) and its left
+    stick past halfway walk the D-pad, both sticks reach analog cores. The remote can play too: its arrows are the
+    D-pad, OK is A. The PS button and Back open the pause; the volume and Home stay Android's.
+  - **The pause** (the player's side panel, dark in every mode, over the frozen frame copied from the game's surface,
+    a tint and no blur): Continuar, Guardar partida, Cargar partida (the moments with their pictures, newest first),
+    Reiniciar (where it was kept first, as an automatic save) and Salir. Back or the PS button goes on playing.
+  - **Saves** (`games/Saves.kt`), beside the games so a new build or an uninstall of Vesper never takes them:
+    `Juegos/.vesper/saves/<console>/<file's name>/`. The cartridge's own memory (`sram.srm`: a Pokémon's save) is
+    read back at every start, Desde el principio too, and written every minute while playing, at the pause and as
+    the game is left. Leaving writes the automatic state and its picture (`auto.state`, `auto.png`), the two before
+    it kept (`auto-1`, `auto-2`), so a Desde el principio by mistake loses nothing; Continuar loads the newest once
+    the first frame is drawn. Guardar partida keeps the newest nine of its own (`manual-<time>`). Home, the TV going
+    to sleep or another app in front writes them too (the activity's stop), and the pause waits for the return.
+- **Ajustes › Juegos** (`ui/AjustesJuegos.kt`): whether Vesper may read the games (OK opens Android's page for it),
+  the folder and how many games it lists (OK reads it again), and each emulator on the TV, named by its consoles,
+  with its size.
+- **For Inicio's Seguir jugando** (`games/Recent.kt`, for the row the lead wires after the merge): `RecentGames.recent`
+  gives the games left last, newest first (id, name, console, the card's picture, the picture of where it was left,
+  when), from what Vesper keeps alone; `RecentGames.continueGame(context, id)` prepares Continuar on one (its core
+  fetched first if needed) and returns the `Launch` MainActivity's game layer opens (`gaming = launch`).
+- **Built here, not yet tried on the TV:** everything above. The PC cannot run a core (no device, no emulator image
+  fits: pc-shots.md), so the shots draw Juegos, its empty states and the pause with invented games and painted
+  pictures (`shots/GamesShots.kt`: `juegos`, `juegos-permiso`, `juegos-pausa`; Ajustes' `juegos` section).
+- **Not built (phase 2):** Enviar juegos (Kodyfin's page on port 8090 with its pairing code: a small HTTP server, its
+  pairing, the drop page; too much for this pass, and Juegos reads a game copied in by any means); favourites and a
+  game's menu (Eliminar de la tele); the intake that sorted Juegos' top level into consoles' folders (a game dropped
+  there is listed where it is); per-console core options; Nintendo 64; the touchpad, rumble and two pads' ports
+  checked on the TV.
+- **The TV session, in order** (ask the household first; nothing here touches Jellyfin):
+  1. Install the new build: `python native/tools/tvspike.py install --yes` (it now holds LibretroDroid's library).
+  2. All files access for Vesper, once: `adb shell appops set --uid com.vesper.tv MANAGE_EXTERNAL_STORAGE allow`
+     (`appops get com.vesper.tv MANAGE_EXTERNAL_STORAGE` reads it back). Without it Juegos says so.
+  3. The household's own save, if they played their GBA game in Kodyfin: Kodi kept the cartridge's memory as
+     `savedata.srm` in the game's folder under `/sdcard/Android/data/org.xbmc.kodi/files/.kodi/userdata/games/`
+     (`<file name>_<crc>/`). Start the game once in Vesper and Salir (that makes its folder,
+     `/sdcard/Juegos/.vesper/saves/gba/<its file's name, plain: lower case, no accents, words joined by ->/`; `adb shell
+     ls /sdcard/Juegos/.vesper/saves/gba/` shows it), then `adb pull` Kodi's `savedata.srm`, `adb push` it over that
+     folder's `sram.srm`, and delete the folder's `auto*` files (`adb shell rm` them): a state of that first start
+     carries its own empty memory, and Continuar would load it over the pushed one. The hero then offers Jugar, which
+     boots the game with the household's save. It is the same libretro memory (mGBA's, in Kodi and here).
+  4. Pair the DualSense (with it off, hold Create and then PS until the light bar blinks; Google TV's Ajustes ›
+     Mandos y accesorios › Vincular accesorio). Juegos shows it beside the clock with its battery.
+  5. Open Juegos from the rail: the household's GBA game listed (its name by fingerprint and its pictures within a
+     minute or two of quiet: the log's `games:` lines count them).
+  6. The first core: OK on a free game of each console the household has (Kodyfin's free games are in Juegos
+     already: Nova the Squirrel on NES, µCity on Game Boy Color, Libbet on Game Boy, 240p Test Suite on GBA and
+     NES). The hero's progress, then the game: picture, sound, speed.
+  7. The DualSense in a game: Cross and Circle where the game expects them, the D-pad, the left stick; the PS button
+     (Vesper's pause, or Android's Home? if Home, Back still pauses: report it); Options as Start, Create as Select.
+  8. The pause: Guardar partida, Cargar partida (its pictures), Reiniciar, Salir; then Continuar from the hero goes
+     on where it was left, Desde el principio starts clean with the cartridge's save still there.
+  9. Frame pacing and sound: a minute of a GBA and a NES game at the TV's 60 Hz (`tvprobe.py` or `dumpsys
+     SurfaceFlinger --latency` on SurfaceView's layer; no stutter, no drift), the sound in step through the Beam
+     (the Frame's Game mode on).
+  10. Home during a game (it saves and leaves), the TV asleep during a game (the pause on return), and the
+      household's GBA game's own save surviving a Salir and a new start.
 
 ## Limits worth knowing
 

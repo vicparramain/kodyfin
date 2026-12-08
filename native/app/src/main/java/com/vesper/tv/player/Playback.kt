@@ -197,6 +197,10 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     var started by mutableStateOf(false)
         private set
 
+    /** Media3 waits for data (a seek, a track switch, a slow network): playing, the loading mark shows (PlayerWait). */
+    var buffering by mutableStateOf(false)
+        private set
+
     /** One more each time the tracks or their selection change: the panel lists them again. */
     var trackChanges by mutableIntStateOf(0)
         private set
@@ -804,6 +808,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         }
 
         override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
+            buffering = state == Player.STATE_BUFFERING
             when (state) {
                 Player.STATE_BUFFERING -> if (wasReady) {
                     bufferings++

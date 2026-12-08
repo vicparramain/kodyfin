@@ -84,6 +84,10 @@ object Icons {
         "M16 2.5v4M8 2.5v4M3 10h18")
     /** Te avisamos (docs/redesign: InicioProximamente, i-bell). */
     val bell = stroke("M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0")
+    /** Partidas and Guardar partida (docs/redesign: Juegos, i-save). */
+    val save = stroke("M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z", "M17 21v-8H7v8M7 3v5h8")
+    /** Salir del juego: a door left (Lucide's log-out). */
+    val exit = stroke("M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "m16 17 5-5-5-5M21 12H9")
 
     // The sky beside the clock (docs/redesign: .clock .wx, the cloud above), one per kind of sky
     private const val RAIN_CLOUD = "M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"

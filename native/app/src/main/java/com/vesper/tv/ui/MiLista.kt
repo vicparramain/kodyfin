@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
@@ -89,6 +90,7 @@ import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Inter
 import com.vesper.tv.ui.look.LiftCard
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -346,6 +348,8 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
                 BasicText(stringResource(R.string.mylist_empty_note), style = styles.body, modifier = Modifier.width(760.dp))
             }
         }
+        // Jellyfin's first answer (a list heard before shows at once): the loading mark in the page's middle, under the rows
+        LoadingMark(load is ListLoad.Loading, Modifier.offset(GUTTER.dp, 0.dp).size(ROW_SPAN.dp, 1080.dp))
 
         Column(Modifier
             .fillMaxWidth()
