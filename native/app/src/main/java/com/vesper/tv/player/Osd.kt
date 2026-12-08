@@ -371,6 +371,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     val scope = rememberCoroutineScope()
     val controls = remember(playback) { Controls(playback, scope) }
     val bar = remember { FocusRequester() }
+    val playPill = remember { FocusRequester() }
     val audioPill = remember { FocusRequester() }
     val episodesPill = remember { FocusRequester() }
     val infoPill = remember { FocusRequester() }
@@ -678,7 +679,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         // Where the focus rests while nothing shows; the controls' edges cancel the moves that would reach it
         Box(Modifier.size(1.dp).focusRequester(rest).onFocusChanged { onRest = it.isFocused }.focusable())
         AnimatedVisibility(controls.shown && playback.started, enter = fadeIn(tween(OSD_MS)), exit = fadeOut(tween(OSD_MS))) {
-            Osd(controls, playback, bar, OsdPills(audioPill, episodesPill, infoPill, castPill.takeIf { onPerson != null },
+            Osd(controls, playback, bar, OsdPills(playPill, audioPill, episodesPill, infoPill, castPill.takeIf { onPerson != null },
                 missedPill.takeIf { canAskMissed }, xrayPill.takeIf { canXray }, scenesPill.takeIf { canFindScenes }),
                 skipInOsd, lastSkip, rise,
                 onBar = { onBar = it }, onPanel = { openPanel(it) },
@@ -768,8 +769,8 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
 /** How far into a title the dialogue is read ahead for ¿Qué me he perdido? (Kodyfin's recaps.PREFETCH). */
 private const val PREFETCH_MS = 45_000L
 
-/** The pills a closing panel gives the focus back to. */
-internal class OsdPills(val audio: FocusRequester, val episodes: FocusRequester, val info: FocusRequester,
+/** The pills a closing panel gives the focus back to, and the first one, which Down from the bar takes. */
+internal class OsdPills(val play: FocusRequester, val audio: FocusRequester, val episodes: FocusRequester, val info: FocusRequester,
                         val cast: FocusRequester?, val missed: FocusRequester?, val xray: FocusRequester?,
                         val scenes: FocusRequester?)
 
@@ -858,7 +859,7 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
         }
         if (duration > 0) SegmentLabels(now?.segments.orEmpty(), duration, Modifier.offset(120.dp, 842.dp))
         SeekBar(position, duration, now?.chapters.orEmpty(), now?.segments.orEmpty(), bar,
-            if (skip != null) skipButton else pausedFirst, onBar, Modifier.offset(108.dp, 858.dp))
+            if (skip != null) skipButton else pausedFirst, pills.play, onBar, Modifier.offset(108.dp, 858.dp))
         BasicText(PlayerTime.of(position), style = PlayerStyles.time, modifier = Modifier.offset(120.dp, 896.dp))
         BasicText(PlayerTime.left(position, duration), style = PlayerStyles.timeLeft,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 896.dp, end = 120.dp))
@@ -869,7 +870,7 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
         Row(Modifier.offset(120.dp, 952.dp).focusProperties { down = FocusRequester.Cancel },
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             OsdPill(null, if (playback.paused) Icons.play else Icons.pause, onClick = { controls.toggle() },
-                Modifier.focusProperties { left = FocusRequester.Cancel })
+                Modifier.focusRequester(pills.play).focusProperties { left = FocusRequester.Cancel })
             OsdPill(stringResource(R.string.player_audio_subtitles), Icons.subs, onClick = { onPanel(PanelKind.TRACKS) },
                 Modifier.focusRequester(pills.audio))
             if (episodes) {
@@ -952,11 +953,13 @@ internal fun PlayingLogo(now: NowPlaying, width: Int, height: Int, modifier: Mod
 /**
  * The seek bar (docs/redesign: .seek): the track, the parts the chapters name (.seg) under what has played
  * in the accent, the other chapters' ticks and the knob, which grows while the bar has the focus. 12 px of
- * room each side for the knob at the ends. Up goes to the skip when it shows.
+ * room each side for the knob at the ends. Up goes to the skip when it shows; Down to the first pill, play and
+ * pause: left to Compose's search, the 1704 px bar's centre found the last pill nearest (on the TV a stray OK
+ * then opened ¿Qué me he perdido? and spent a Gemini request).
  */
 @Composable
 private fun SeekBar(position: Long, duration: Long, chapters: List<Chapter>, segments: List<Segment>, bar: FocusRequester,
-                    skip: FocusRequester?, onBar: (Boolean) -> Unit, modifier: Modifier) {
+                    skip: FocusRequester?, firstPill: FocusRequester, onBar: (Boolean) -> Unit, modifier: Modifier) {
     val look = LocalLook.current
     var focused by remember { mutableStateOf(false) }
     val grow by animateFloatAsState(if (focused) 1f else 0f, tween(FADE_MS), label = "knob")
@@ -971,7 +974,10 @@ private fun SeekBar(position: Long, duration: Long, chapters: List<Chapter>, seg
             focused = it.isFocused
             onBar(it.isFocused)
         }
-        .focusProperties { up = skip ?: FocusRequester.Cancel }
+        .focusProperties {
+            up = skip ?: FocusRequester.Cancel
+            down = firstPill
+        }
         .focusable()
         .drawBehind {
             val unit = 1.dp.toPx()
