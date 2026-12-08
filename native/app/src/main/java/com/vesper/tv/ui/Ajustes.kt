@@ -116,7 +116,7 @@ private fun Accent.color(mode: Mode) = Color(if (mode == Mode.CLARO) light else 
  * with what they set.
  */
 @Composable
-fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit, onResumen: (String) -> Unit = {}) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val focusManager = LocalFocusManager.current
@@ -226,7 +226,8 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             PlaybackPanel(panelFirst, rows.getValue(Section.PLAYBACK), onFocusIn = { inPanel = it }, onAsk = { asking = it })
         }
         if (shown == Section.HOME) {
-            HomePanel(panelFirst, rows.getValue(Section.HOME), onFocusIn = { inPanel = it }, onMoving = { panelMoving = it })
+            HomePanel(panelFirst, rows.getValue(Section.HOME), onFocusIn = { inPanel = it }, onMoving = { panelMoving = it },
+                onResumen = onResumen)
         }
         if (shown == Section.SERVICES) ServicesPanel(panelFirst, rows.getValue(Section.SERVICES)) { inPanel = it }
         if (shown == Section.APPS) {
