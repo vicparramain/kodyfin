@@ -11,6 +11,7 @@ import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.sameTitle
 import com.vesper.tv.services.Service
 import com.vesper.tv.tmdb.TmdbRef
+import com.vesper.tv.services.PutAside
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -158,18 +159,8 @@ object AiRows {
         return json.keys().asSequence().filter { json.optJSONObject(it)?.optString("r") in RATINGS }.mapNotNull(::idOf).toList()
     }
 
-    /** The services' titles Kodyfin put aside (its dismissed.json, {"titles": {"Movie:603": {...}}}): no row offers them. */
-    fun putAside(text: String?): Set<TmdbRef> {
-        val titles = jsonObject(text)?.optJSONObject("titles") ?: return emptySet()
-        return titles.keys().asSequence().mapNotNull { key ->
-            val kind = when (key.substringBefore(':')) {
-                "Movie" -> Kind.MOVIE
-                "Series" -> Kind.SERIES
-                else -> return@mapNotNull null
-            }
-            key.substringAfter(':', "").toIntOrNull()?.takeIf { it > 0 }?.let { TmdbRef(kind, it) }
-        }.toSet()
-    }
+    /** The services' titles a dismissed.json puts aside ({"titles": {"Movie:603": {...}}}, [PutAside]'s): no row offers them. */
+    fun putAside(text: String?): Set<TmdbRef> = PutAside.refsOf(text)
 
     private val RATINGS = setOf("down", "up", "love")
 

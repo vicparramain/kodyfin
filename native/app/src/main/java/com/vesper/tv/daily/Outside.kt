@@ -127,11 +127,15 @@ object Outside {
         backdrop = card.backdrop?.let { Tmdb.picture(it, 1280) }, art = Tmdb.picture(card.poster, 342),
         elsewhere = ElsewhereMark(card.ref, service.key, service.name, Services.logoOf(service, logos)))
 
-    /** The day's rows for Inicio as the household's services are now: none with no service of theirs. */
-    fun titles(rows: OutsideRows?, chosen: List<Service>, rentals: Boolean, logos: Map<Int, String>): OutsideTitles? {
+    /**
+     * The day's rows for Inicio as the household's services are now: none with no service of theirs, nor the
+     * titles put aside since ([putAside], No me interesa).
+     */
+    fun titles(rows: OutsideRows?, chosen: List<Service>, rentals: Boolean, logos: Map<Int, String>,
+               putAside: Set<TmdbRef> = emptySet()): OutsideTitles? {
         rows ?: return null
         val keys = chosen.map { it.key }.toSet()
-        fun shown(cards: List<OutsideCard>) = kept(cards, keys, rentals).mapNotNull { card ->
+        fun shown(cards: List<OutsideCard>) = kept(cards, keys, rentals).filter { it.ref !in putAside }.mapNotNull { card ->
             chosen.firstOrNull { it.key == card.service }?.let { title(card, it, logos) }
         }
         val top10 = shown(rows.top10)

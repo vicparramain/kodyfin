@@ -99,6 +99,8 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.derivedStateOf
+import java.util.UUID
 
 // Mi lista's places, in board pixels (docs/redesign: MiLista)
 /** The first row's title, under the hero; the focused row's title settles here. */
@@ -136,7 +138,8 @@ private class ListRow(val key: String, @StringRes val label: Int, val titles: Li
  * with the user's OK to write to Jellyfin.
  */
 @Composable
-fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> Unit, onPlace: (Place) -> Boolean,
+                  onBack: () -> Unit) {
     val context = LocalContext.current
     val load by produceState(MyListCache.last?.let { ListLoad.Ready(it) } ?: ListLoad.Loading, refresh) {
         val server = VesperApp.of(context).server()
@@ -169,7 +172,7 @@ fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlace: (Place) -> Boo
         }
     }
     LaunchedEffect(Unit) { VesperApp.of(context).server()?.let { Freshness.refresh(it) } }
-    MiListaContent(load, onOpen, onPlace, onBack)
+    MiListaContent(load, onOpen, onPlace, onBack, onPlay)
 }
 
 /**
@@ -216,21 +219,35 @@ private fun elsewhereTitle(saved: SavedTitle, at: Whereabouts, service: Service,
     backdrop = at.backdrop?.let { Tmdb.picture(it, 1280) }, art = saved.poster?.let { Tmdb.picture(it, 342) },
     elsewhere = ElsewhereMark(saved.ref, service.key, service.name, Services.logoOf(service, logos)))
 
+/**
+ * Whether Mi lista still holds [title] as this device last set it ([Marked]): a favourite taken out, or a title from
+ * elsewhere taken from the device's list, leaves at once; the next listing is Jellyfin's.
+ */
+private fun stillListed(title: Title): Boolean {
+    val mark = title.elsewhere ?: return Marked.favourite(title.id) != false
+    return Marked.saved(mark.ref) != false
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit,
+                            onPlay: (UUID, Int) -> Unit = { _, _ -> }) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val look = LocalLook.current
     val styles = LocalStyles.current
     val density = LocalDensity.current
     val covered = LocalCovered.current
+    val menus = LocalCardMenus.current
     val list = (load as? ListLoad.Ready)?.list
-    val rows = remember(list) {
-        if (list == null) emptyList() else listOfNotNull(
-            ListRow("movies", R.string.place_movies, list.movies).takeIf { it.titles.isNotEmpty() },
-            ListRow("series", R.string.place_series, list.series).takeIf { it.titles.isNotEmpty() },
-        )
+    // A title taken out with its card's menu, or its page's heart, leaves the row at once ([Marked])
+    val rows by remember(list) {
+        derivedStateOf {
+            if (list == null) emptyList() else listOfNotNull(
+                ListRow("movies", R.string.place_movies, list.movies.filter(::stillListed)).takeIf { it.titles.isNotEmpty() },
+                ListRow("series", R.string.place_series, list.series.filter(::stillListed)).takeIf { it.titles.isNotEmpty() },
+            )
+        }
     }
     val rowFocus = remember { HashMap<String, RowFocus>() }
     val root = remember { FocusRequester() }
@@ -249,9 +266,11 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
     }
 
     // The focus is always somewhere here while the page is on top: at first on the page, then on the first
-    // card once there are cards; back where it was as a page over it closes, or when a reload took its card
-    LaunchedEffect(holding, onRoot, covered, rows) {
-        if (covered || (holding && !(onRoot && rows.isNotEmpty()))) return@LaunchedEffect
+    // card once there are cards; back where it was as a page over it closes, or when a reload took its card.
+    // Not while a card's menu has it: the menu gives it back as it closes
+    val menuShown = menus.shown != null
+    LaunchedEffect(holding, onRoot, covered, rows, menuShown) {
+        if (covered || menuShown || (holding && !(onRoot && rows.isNotEmpty()))) return@LaunchedEffect
         awaitFrame()
         focusBack()
     }
@@ -274,6 +293,17 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         scroll.animateTo(focusedRow * LIST_ROW.toFloat(), tween(280, easing = FastOutSlowInEasing))
     }
     val pivotSpec = remember(density) { PivotSpec(with(density) { GUTTER.dp.toPx() }) }
+    /** OK on a title from elsewhere opens its service's app (Kodyfin's elsewhere); a card's menu does the same. */
+    fun openOutside(title: Title) {
+        val service = title.elsewhere?.let { Services.of(it.service) } ?: return
+        scope.launch {
+            if (!AppCatalog.openService(context, service, title.name)) Out.i("milista: ${service.key}'s app did not open")
+        }
+    }
+    val actions = remember(onOpen, onPlay) {
+        CardActions(open = onOpen, play = onPlay, outside = { mark, name -> openOutside(Title(elsewhereId(mark.ref),
+            mark.ref.kind, name, elsewhere = mark)) })
+    }
 
     Box(Modifier
         .fillMaxSize()
@@ -330,13 +360,11 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
                             atEdge = card == 0
                         },
                         onClick = { title ->
-                            val mark = title.elsewhere
-                            val service = mark?.let { Services.of(it.service) }
-                            if (service == null) onOpen(title)
-                            else scope.launch {
-                                // OK on a title from elsewhere opens its service's app (Kodyfin's elsewhere)
-                                if (!AppCatalog.openService(context, service, title.name)) Out.i("milista: ${service.key}'s app did not open")
-                            }
+                            if (title.elsewhere?.let { Services.of(it.service) } == null) onOpen(title) else openOutside(title)
+                        },
+                        // OK held: the card's menu, its focus back on the card as it closes
+                        onLongClick = { title ->
+                            menus.title(context, title, MenuAt.MY_LIST, actions, focusBack = { focusBack() })
                         })
                 }
             }
@@ -395,7 +423,7 @@ private fun ListHero(subject: Title?) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ListRowView(row: ListRow, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: (Int, Title) -> Unit,
-                        onClick: (Title) -> Unit) {
+                        onClick: (Title) -> Unit, onLongClick: (Title) -> Unit) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     Box(Modifier.fillMaxWidth().height(LIST_ROW.dp)) {
@@ -416,7 +444,7 @@ private fun ListRowView(row: ListRow, pivot: BringIntoViewSpec, focus: RowFocus,
             ) {
                 itemsIndexed(row.titles, key = { _, title -> title.id }) { index, title ->
                     ListPoster(title, focus.card(index, row.titles.size).leavingFade(rowState, index, LIST_GAP.dp),
-                        { onFocused(index, title) }, { onClick(title) })
+                        { onFocused(index, title) }, { onClick(title) }, { onLongClick(title) })
                 }
             }
         }
@@ -428,13 +456,14 @@ private fun ListRowView(row: ListRow, pivot: BringIntoViewSpec, focus: RowFocus,
  * title from elsewhere, and the bar of a film begun, drawn by one node.
  */
 @Composable
-private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit, onLongClick: () -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val mark = remember(look, scale) { Baked.libraryMark(look, scale, Inter.serifTypeface(context)) }
-    val progress = title.progress
-    LiftCard(CardShape.SMALL_POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused,
+    // A watched mark set here (a card's menu) clears the resume point in Jellyfin: no bar from then on
+    val progress = title.progress.takeIf { Marked.played(title.id) == null }
+    LiftCard(CardShape.SMALL_POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
         art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
         overlay = {
             val elsewhere = title.elsewhere

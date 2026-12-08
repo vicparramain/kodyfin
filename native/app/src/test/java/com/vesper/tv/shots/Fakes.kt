@@ -70,7 +70,7 @@ internal object Fakes {
         copy(id = id("${this.name}:$season:$number"), kind = Kind.EPISODE, episodeName = name, season = season, episode = number,
             minutes = 52, art = Pictures.url(Art.STILL, seed * 100 + season * 10 + number),
             cardLogo = logo, progress = progress, remainingMinutes = left, nextUp = progress == null,
-            resumeSeconds = if (progress != null) (52 * 60 * progress).toInt() else 0)
+            resumeSeconds = if (progress != null) (52 * 60 * progress).toInt() else 0, seriesId = this.id)
 
     private fun Title.started(progress: Float, left: Int) =
         copy(progress = progress, remainingMinutes = left, resumeSeconds = ((minutes ?: 90) * 60 * progress).toInt())

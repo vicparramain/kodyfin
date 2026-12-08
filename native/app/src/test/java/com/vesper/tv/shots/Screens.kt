@@ -19,9 +19,12 @@ import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.ui.AjustesScreen
 import com.vesper.tv.ui.BuscarContent
+import com.vesper.tv.ui.CardMenuHost
+import com.vesper.tv.ui.CardMenus
 import com.vesper.tv.ui.FichaContent
 import com.vesper.tv.ui.InicioContent
 import com.vesper.tv.ui.ListLoad
+import com.vesper.tv.ui.LocalCardMenus
 import com.vesper.tv.ui.LocalPlace
 import com.vesper.tv.ui.MiListaContent
 import com.vesper.tv.ui.PersonaContent
@@ -64,23 +67,33 @@ internal object Screens {
         Screen("osd", Place.HOME, "the player's controls over a painted frame") { PlayerShot() },
         Screen("fin", Place.HOME, "the end panel over a film's end: its ratings and Más como esta") { EndShot(series = false) },
         Screen("fin-serie", Place.HOME, "the end panel over a series' last episode: the rating alone") { EndShot(series = true) },
+        Screen("menu", Place.HOME, "the cards' menus over Inicio (OK held): an app, an episode, a service's card, a film") { Inicio() },
+        Screen("menu-serie", Place.HOME, "an episode's menu on its series' page") { Page(Fakes.seriesPage, Fakes.seriesEpisodes) },
+        Screen("menu-ficha", Place.HOME, "the menus of a film's saga and of Más como esta") { Page(Fakes.filmPage) },
     )
 
     fun named(name: String): Screen = all.firstOrNull { it.name == name }
         ?: error("No screen \"$name\": ${all.joinToString { it.name }}")
 }
 
-/** As MainActivity layers a screen: the theme, the household's look, the board's 1920 x 1080 and the place. */
+/**
+ * As MainActivity layers a screen: the theme, the household's look, the board's 1920 x 1080 and the place, and the
+ * cards' menus over it (OK held on a card).
+ */
 @Composable
 internal fun Stage(look: Look, place: Place, content: @Composable () -> Unit) {
+    val menus = remember { CardMenus() }
     VesperTheme {
-        CompositionLocalProvider(LocalLook provides look) {
-            Board {
-                Box(Modifier.fillMaxSize()) {
-                    CompositionLocalProvider(LocalCovered provides false, LocalPlace provides place) {
-                        content()
+        CompositionLocalProvider(LocalLook provides look, LocalCardMenus provides menus) {
+            Box(Modifier.fillMaxSize()) {
+                Board {
+                    Box(Modifier.fillMaxSize()) {
+                        CompositionLocalProvider(LocalCovered provides false, LocalPlace provides place) {
+                            content()
+                        }
                     }
                 }
+                Board { CardMenuHost(menus) }
             }
         }
     }

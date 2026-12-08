@@ -53,6 +53,10 @@ import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Looks
 import com.vesper.tv.ui.look.Mode
 import com.vesper.tv.ui.look.coverable
+import com.vesper.tv.ui.LocalCardMenus
+import com.vesper.tv.ui.CardMenus
+import com.vesper.tv.ui.CardMenuHost
+import com.vesper.tv.ui.Marked
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import androidx.lifecycle.Lifecycle
@@ -113,6 +117,8 @@ class MainActivity : ComponentActivity(), BenchHost {
     private var playerPerson by mutableStateOf<Layer.People?>(null)
     /** One more after each playback: Inicio and the pages load again (progress, Seguir viendo). */
     private var refresh by mutableIntStateOf(0)
+    /** The cards' menus (OK held on a card), over every screen. */
+    private val menus = CardMenus()
     private var look by mutableStateOf(Look(Mode.OSCURO, Accent.MENTA))
     private val handler = Handler(Looper.getMainLooper())
     private var playback: Playback? = null
@@ -158,6 +164,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                         BackHandler(enabled = openedAsHome) {}
                         // Inicio stays composed under the pages and the player, drawn only when on top, so
                         // Back finds it as it was left; the player draws outside the board, at the device's size
+                        CompositionLocalProvider(LocalCardMenus provides menus) {
                         Box(Modifier.fillMaxSize()) {
                             Board {
                                 Box(Modifier.fillMaxSize()) {
@@ -182,10 +189,12 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                             onBack = { pages = pages.dropLast(1) })
                                                         is Layer.People -> PersonaScreen(page.person, page.from, refresh,
                                                             onOpen = ::open,
+                                                            onPlay = ::play,
                                                             onPlace = ::goTo,
                                                             onHome = { pages = emptyList() },
                                                             onBack = { pages = pages.dropLast(1) })
                                                         is Layer.Grid -> RejillaScreen(page.shelf, refresh, onOpen = ::open,
+                                                            onPlay = ::play,
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
                                                         Layer.Settings -> AjustesScreen(
@@ -196,6 +205,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
                                                         Layer.MyList -> MiListaScreen(refresh, onOpen = ::open,
+                                                            onPlay = ::play,
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
                                                         Layer.Search -> BuscarScreen(onOpen = ::open,
@@ -242,6 +252,12 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                     leavePlayer()
                                                     pages = pages + layer + Layer.Page(title)
                                                 },
+                                                // A card's menu there plays its title in place of the video
+                                                onPlay = { id, start ->
+                                                    leavePlayer()
+                                                    pages = pages + layer
+                                                    play(id, start)
+                                                },
                                                 onPlace = { place -> goTo(place).also { if (it) leavePlayer() } },
                                                 onHome = {
                                                     leavePlayer()
@@ -252,6 +268,9 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     }
                                 }
                             }
+                            // A card's menu over whatever it was opened on, the player and a person's page over it too
+                            Board { CardMenuHost(menus) }
+                        }
                         }
                     }
                     is Route.Glass -> GlassScreen(shown.variant, focusStart,
@@ -298,6 +317,8 @@ class MainActivity : ComponentActivity(), BenchHost {
     }
 
     private fun play(id: UUID, start: Int) {
+        // Its watched mark is Jellyfin's again once it plays, not one a card's menu set before
+        Marked.forgetPlayed(id)
         playing = PlayerArgs.play(id, start)
     }
 

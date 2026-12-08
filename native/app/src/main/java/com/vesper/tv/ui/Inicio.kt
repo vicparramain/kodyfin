@@ -170,6 +170,15 @@ import coil3.size.Scale
 import coil3.request.CachePolicy
 import com.vesper.tv.ui.look.LocalCovered
 import androidx.compose.ui.draw.drawWithContent
+import com.vesper.tv.ui.look.innerRing
+import com.vesper.tv.tmdb.TmdbRef
+import com.vesper.tv.services.PutAside
+import com.vesper.tv.daily.AiRows
+import com.vesper.tv.apps.AppRow
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.runtime.derivedStateOf
+import android.content.Context
 
 /** Where every row and the hero start on the left (docs/redesign: left 168, beside the rail). */
 internal const val GUTTER = 168
@@ -273,6 +282,9 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
                         // Elegidas para ti, the carousel's reasons and the themed rows: the day's AI pass, with a Gemini key
                         val ai = async { runCatching { DailyKeeper.ai(context) }.getOrNull() }
                         val apps = AppCatalog.tvApps(context)
+                        // What the cards' menus took off or put aside, read before the rows first draw
+                        ContinueHidden.load(context)
+                        PutAside.refs(context)
                         // A row hidden in Ajustes asks for nothing
                         val hidden = InicioPrefs.hidden(context)
                         val made = server.inicio(titles, if ("top10" in hidden) emptyList() else DailyKeeper.top10(context),
@@ -339,6 +351,18 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     /** Each row's focus by its key, kept across reloads (the player's refresh), so a focused card stays focusable. */
     val rowFocus = remember { HashMap<String, RowFocus>() }
     val appsFocus = remember { RowFocus() }
+    val menus = LocalCardMenus.current
+    /** The apps as the row shows them: an app moved or taken off with its menu changes them here at once. */
+    var tiles by remember(apps) { mutableStateOf(apps) }
+    /** The rows as the cards' menus left them: taken off, marked watched, put aside ([shownRows]). */
+    val putAside = PutAside.version
+    val takenOff = ContinueHidden.version
+    val rows by remember(data, putAside, takenOff) { derivedStateOf { shownRows(context, data.rows) } }
+    /** The app Mover carries along the row, and the row as it was, for Back. */
+    var moving by remember { mutableStateOf<String?>(null) }
+    var before by remember { mutableStateOf<List<AppTile>>(emptyList()) }
+    /** OK left a moved app where it was: the rest of that press (a held key's repeats, its release) goes nowhere. */
+    var okHeld by remember { mutableStateOf(false) }
 
     var pick by remember { mutableIntStateOf(0) }
     /** The column's item with the focus: 0 the hero's button, 1 the apps (when there are any), then the rows. */
@@ -354,7 +378,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     var notice by remember { mutableStateOf<String?>(null) }
     /** The notice of what came from Mi lista's titles from elsewhere, held longer. */
     var arrival by remember { mutableStateOf<String?>(null) }
-    val firstRowItem = if (apps.isEmpty()) 1 else 2
+    val firstRowItem = if (tiles.isEmpty()) 1 else 2
     val top = focusedItem < firstRowItem
     /** Under a page or the player, the item the focus goes back to as Inicio shows again; -1 while it shows. */
     var comingBack by remember { mutableIntStateOf(-1) }
@@ -363,7 +387,12 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     fun focusBack(item: Int = focusedItem): Boolean = when {
         item == 0 -> runCatching { heroButton.requestFocus() }.getOrDefault(false)
         item < firstRowItem -> appsFocus.restore()
-        else -> data.rows.getOrNull(item - firstRowItem)?.let { rowFocus[it.key]?.restore() } == true
+        else -> rows.getOrNull(item - firstRowItem)?.let { rowFocus[it.key]?.restore() } == true
+    }
+    // A row a menu emptied goes: the focus that was on the last row comes up to the one before it
+    LaunchedEffect(rows.size) {
+        val last = firstRowItem + rows.size - 1
+        if (focusedItem > last) focusedItem = maxOf(last, 0)
     }
 
     // The hero tells the first card at once as the focus comes down from the top, then a card only once
@@ -402,7 +431,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     var filling by remember { mutableIntStateOf(-1) }
     var leftPick by remember { mutableIntStateOf(-1) }
     var leftFill by remember { mutableFloatStateOf(1f) }
-    LaunchedEffect(top, pick, lastKey, covered, autoAdvance) {
+    val menuShown = menus.shown != null
+    LaunchedEffect(top, pick, lastKey, covered, autoAdvance, menuShown, moving) {
         if (filling != pick) {
             if (filling >= 0) {
                 leftPick = filling
@@ -411,7 +441,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
             filling = pick
             fill.snapTo(0f)
         }
-        if (covered || !top || !autoAdvance) return@LaunchedEffect
+        if (covered || !top || !autoAdvance || menuShown || moving != null) return@LaunchedEffect
         val started = SystemClock.uptimeMillis()
         if (fill.value > 0f) fill.animateTo(0f, tween(FILL_BACK_MS, easing = FastOutSlowInEasing))
         val rest = CAROUSEL_MS - (SystemClock.uptimeMillis() - started)
@@ -423,16 +453,16 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     val subjectRank: Int? = if (top) null else if (restedTitle != null) restedRank else focusedRank
 
     // The column moves only here: the focused row's title to its place under the hero, the top for the top
-    val heights = remember(data, apps) {
+    val heights = remember(rows, tiles.isEmpty()) {
         buildList {
             add(HERO_H)
-            if (apps.isNotEmpty()) add(APPS_H)
-            data.rows.forEach { add(rowHeight(it)) }
+            if (tiles.isNotEmpty()) add(APPS_H)
+            rows.forEach { add(rowHeight(it)) }
         }
     }
-    LaunchedEffect(focusedItem) {
+    LaunchedEffect(focusedItem, heights) {
         val target = if (focusedItem < firstRowItem) 0 else {
-            val row = data.rows[focusedItem - firstRowItem]
+            val row = rows.getOrNull(focusedItem - firstRowItem) ?: return@LaunchedEffect
             heights.take(focusedItem).sum() - (if (row.shape == RowShape.POSTER) PIVOT_POSTER else PIVOT_LANDSCAPE)
         }
         val delta = with(density) {
@@ -448,6 +478,52 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         scope.launch {
             if (!AppCatalog.openService(context, service, name)) Out.i("inicio: ${service.key}'s app did not open")
         }
+    }
+
+    /** What the cards' menus do here: a page over Inicio, the player, a service's app. */
+    val actions = remember(onOpen, onPlay) {
+        CardActions(open = onOpen, play = onPlay, outside = { mark, name -> openOutside(mark, name) })
+    }
+
+    // Mover, from an app's menu (Ajustes › Aplicaciones' own): the app lifted and ringed, the arrows carry it
+    // along the row, OK leaves it there and Back puts it back
+    fun startMoving(name: String) {
+        before = tiles
+        moving = name
+    }
+
+    fun step(by: Int) {
+        val name = moving ?: return
+        val at = tiles.indexOfFirst { it.packageName == name }
+        val to = (at + by).coerceIn(0, tiles.lastIndex)
+        if (at < 0 || to == at) return
+        tiles = tiles.toMutableList().apply { add(to, removeAt(at)) }
+        appsFocus.moved(to)
+    }
+
+    fun endMoving(keep: Boolean) {
+        val name = moving ?: return
+        moving = null
+        if (!keep) {
+            tiles = before
+            appsFocus.moved(before.indexOfFirst { it.packageName == name }.coerceAtLeast(0))
+            return
+        }
+        val after = tiles.getOrNull(tiles.indexOfFirst { it.packageName == name } - 1)?.packageName
+        // After the app it now follows: the record may hold apps with no tile (no TV entry for now). Kept for
+        // Ajustes and the next listing; the row here already shows it
+        AppRowStore.change(context, notify = false) { state ->
+            val rest = state.order - name
+            AppRow.move(state, name, if (after == null) 0 else rest.indexOf(after) + 1)
+        }
+        Out.i("inicio: an app moved along the row")
+    }
+
+    /** Quitar de Inicio: off the row at once, still installed (Añadir app offers it again). */
+    fun removeApp(name: String) {
+        AppRowStore.change(context, notify = false) { AppRow.remove(it, name) }
+        tiles = tiles.filter { it.packageName != name }
+        Out.i("inicio: an app taken off the row")
     }
 
     fun play(title: Title) {
@@ -471,8 +547,26 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         .focusProperties { onEnter = { if (comingBack >= 0) focusBack(comingBack) } }
         .focusGroup()
         .onPreviewKeyEvent { event ->
+            val ok = event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter
+            if (okHeld && ok) {
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) okHeld = false
+                else return@onPreviewKeyEvent true
+            }
+            if (event.type == KeyEventType.KeyDown) lastKey = SystemClock.uptimeMillis()
+            if (moving != null && event.key in MOVE_KEYS) {
+                if (event.type == KeyEventType.KeyDown) when (event.key) {
+                    Key.DirectionLeft -> step(-1)
+                    Key.DirectionRight -> step(1)
+                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                        endMoving(keep = true)
+                        okHeld = true
+                    }
+                    Key.Back, Key.Escape -> endMoving(keep = false)
+                    else -> Unit
+                }
+                return@onPreviewKeyEvent true
+            }
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            lastKey = SystemClock.uptimeMillis()
             if (railOpen) return@onPreviewKeyEvent false
             when {
                 event.key == Key.DirectionLeft && atEdge -> {
@@ -505,19 +599,29 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
             LazyColumn(state = listState, userScrollEnabled = false,
                 modifier = Modifier.fillMaxSize()) {
                 item(key = "hero") { Spacer(Modifier.fillMaxWidth().height(HERO_H.dp)) }
-                if (apps.isNotEmpty()) item(key = "apps") {
+                if (tiles.isNotEmpty()) item(key = "apps") {
                     Faded(shown = focusedItem <= 1) {
-                        AppsRow(apps, pivotSpec, focusStart, appsFocus, onFocused = { index ->
-                            focusedItem = 1
-                            atEdge = index == 0
-                        })
+                        AppsRow(tiles, pivotSpec, focusStart, appsFocus, moving,
+                            onFocused = { index ->
+                                focusedItem = 1
+                                atEdge = index == 0
+                            },
+                            onLongClick = { index, app ->
+                                menus.app(context, app, index, tiles.size, onMove = { startMoving(app.packageName) },
+                                    onRemove = { removeApp(app.packageName) },
+                                    onSort = {
+                                        AjustesOpening.onApps()
+                                        onPlace(Place.SETTINGS)
+                                    },
+                                    focusBack = { focusBack(1) })
+                            })
                     }
                 }
-                data.rows.forEachIndexed { rowIndex, row ->
+                rows.forEachIndexed { rowIndex, row ->
                     val itemIndex = firstRowItem + rowIndex
                     item(key = row.key) {
                         Faded(shown = focusedItem <= itemIndex) {
-                            MediaRow(row, pivotSpec, if (apps.isEmpty() && rowIndex == 0) focusStart else null,
+                            MediaRow(row, pivotSpec, if (tiles.isEmpty() && rowIndex == 0) focusStart else null,
                                 rowFocus.getOrPut(row.key) { RowFocus() },
                                 onFocused = { index, title ->
                                     focusedItem = itemIndex
@@ -535,6 +639,11 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                                         row.key == "continue" -> play(title)
                                         else -> onOpen(title)
                                     }
+                                },
+                                // OK held: the card's menu (CardMenu), its focus back on the card as it closes
+                                onLongClick = { title ->
+                                    menus.title(context, title, if (row.key == InicioPrefs.CONTINUE) MenuAt.CONTINUE else MenuAt.ROW,
+                                        actions, focusBack = { focusBack() })
                                 })
                         }
                     }
@@ -575,6 +684,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                 focusBack()
             })
         Notice(notice, onGone = { notice = null }, holdMs = if (notice == arrival) ARRIVAL_HOLD_MS else NOTICE_HOLD_MS)
+        MovingLine(moving?.let { name ->
+            stringResource(R.string.apps_moving, tiles.indexOfFirst { it.packageName == name } + 1, tiles.size)
+        })
     }
 
     // What came from Mi lista's titles from elsewhere (the daily look), told once as Inicio shows; before
@@ -590,11 +702,45 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
 
     LaunchedEffect(Unit) {
         awaitFrame()
-        runCatching { (if (apps.isEmpty() && data.rows.isEmpty()) heroButton else focusStart).requestFocus() }
+        runCatching { (if (tiles.isEmpty() && rows.isEmpty()) heroButton else focusStart).requestFocus() }
         delay(2500)
         onReady()
         preload(context, data)
     }
+}
+
+/** Inicio's rows of suggestions: a title marked watched here leaves them at once (Kodyfin's rule: never one watched). */
+private val SUGGESTED = setOf("top10", AiRows.CHOSEN_KEY, "because", "saga")
+
+/**
+ * Inicio's rows as the cards' menus left them since they were listed: Seguir viendo without the cards taken off
+ * ([ContinueHidden]) or marked watched here, the suggestions without what was marked watched here ([Marked]), and no
+ * row but Seguir viendo with a title of the services put aside ([PutAside]); a row left empty goes. Inicio reads it
+ * through derivedStateOf, so a menu's pick changes the rows on show at once, and nothing else moves.
+ */
+internal fun shownRows(context: Context, rows: List<MediaRowData>): List<MediaRowData> {
+    val putAside = PutAside.refs(context)
+    val hidden = ContinueHidden.load(context)
+    return rows.mapNotNull { row ->
+        val kept = row.titles.filter { title -> keeps(row.key, title, hidden, putAside) }
+        when {
+            kept.isEmpty() -> null
+            kept.size == row.titles.size -> row
+            else -> row.copy(titles = kept)
+        }
+    }
+}
+
+/** Whether row [row] still shows [title] (see [shownRows]). */
+internal fun keeps(row: String, title: Title, hidden: List<ContinueHidden.Mark>, putAside: Set<TmdbRef>): Boolean {
+    // Seguir viendo's card of an episode goes with its series marked watched too
+    if (row == InicioPrefs.CONTINUE) {
+        return ContinueHidden.shows(hidden, title) && Marked.played(title.id) != true &&
+            title.seriesId?.let { Marked.played(it) } != true
+    }
+    if (title.elsewhere?.ref in putAside) return false
+    val suggested = row in SUGGESTED || row.startsWith(AiRows.THEMED_KEY)
+    return !suggested || Marked.played(title.id) != true
 }
 
 /**
@@ -969,9 +1115,10 @@ internal fun RowTitle(text: String, modifier: Modifier = Modifier, note: String?
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusRequester, focus: RowFocus,
-                    onFocused: (Int) -> Unit) {
+private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusRequester, focus: RowFocus, moving: String?,
+                    onFocused: (Int) -> Unit, onLongClick: (Int, AppTile) -> Unit) {
     val context = LocalContext.current
+    val look = LocalLook.current
     val styles = LocalStyles.current
     val rowState = rememberLazyListState()
     val gap = 28.dp
@@ -986,11 +1133,22 @@ private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusR
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
                 itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
+                    val lifted = moving == app.packageName
+                    val into = remember { BringIntoViewRequester() }
+                    // Carried past the row's edge, the app scrolls into view
+                    if (lifted) LaunchedEffect(index) { runCatching { into.bringIntoView() } }
                     Box(Modifier.liftedItem().leavingFade(rowState, index, gap)) {
                         LiftCard(CardShape.TILE, onClick = { AppCatalog.launch(context, app.packageName) },
                             modifier = focus.card(index, apps.size)
+                                .bringIntoViewRequester(into)
                                 .then(if (index == 0) Modifier.focusRequester(first) else Modifier),
                             onFocused = { onFocused(index) },
+                            onLongClick = { onLongClick(index, app) },
+                            overlay = {
+                                if (lifted) Box(Modifier.matchParentSize().drawBehind {
+                                    innerRing(look.accent, CardShape.TILE.radius.dp.toPx(), 3.dp.toPx())
+                                })
+                            },
                             art = { modifier ->
                                 val banner = app.banner
                                 if (banner != null) {
@@ -1011,7 +1169,7 @@ private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusR
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusRequester?, focus: RowFocus,
-                     onFocused: (Int, Title) -> Unit, onClick: (Title) -> Unit) {
+                     onFocused: (Int, Title) -> Unit, onClick: (Title) -> Unit, onLongClick: ((Title) -> Unit)? = null) {
     Box(Modifier.fillMaxWidth().height(rowHeight(row).dp)) {
         RowTitle(row.title, note = row.note, spark = row.spark)
         val shape = if (row.shape == RowShape.LANDSCAPE) CardShape.LAND else CardShape.POSTER
@@ -1033,15 +1191,17 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                     val modifier = focus.card(index, row.titles.size)
                         .then(if (index == 0 && first != null) Modifier.focusRequester(first) else Modifier)
                     val leaving = Modifier.leavingFade(rowState, index, gap)
+                    val held = onLongClick?.let { menu -> { menu(title) } }
                     when {
                         shape == CardShape.LAND -> Column(Modifier.liftedItem().then(leaving)) {
-                            LandCard(title, modifier, { onFocused(index, title) }, { onClick(title) })
+                            LandCard(title, modifier, { onFocused(index, title) }, { onClick(title) }, onLongClick = held)
                             Spacer(Modifier.height(14.dp))
                             if (Tuning.on("captions")) Caption(title, Modifier.zIndex(2f))
                         }
-                        row.ranked -> RankedCard(index + 1, title, modifier, { onFocused(index, title) }, { onClick(title) }, leaving)
+                        row.ranked -> RankedCard(index + 1, title, modifier, { onFocused(index, title) }, { onClick(title) }, leaving,
+                            onLongClick = held)
                         else -> LiftCard(CardShape.POSTER, onClick = { onClick(title) }, modifier = modifier.then(leaving),
-                            onFocused = { onFocused(index, title) },
+                            onFocused = { onFocused(index, title) }, onLongClick = held,
                             art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
                             overlay = {
                                 val coming = title.coming
@@ -1155,11 +1315,11 @@ private val RankStyle = TextStyle(
 
 @Composable
 private fun RankedCard(rank: Int, title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
-                       leaving: Modifier = Modifier) {
+                       leaving: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
     Box(Modifier.liftedItem().then(leaving).width(RANK_W.dp).height(CardShape.POSTER.h.dp)) {
         RankFigure(rank)
         Box(Modifier.padding(start = RANK_CARD_X.dp)) {
-            LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused,
+            LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
                 art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
                 overlay = {
                     PosterChip(title)
@@ -1200,7 +1360,7 @@ private val RANK_INK_LIGHT = Color(0xFF111318)
  */
 @Composable
 internal fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit, mark: Boolean = true,
-                      seen: Boolean = false, chip: String? = null) {
+                      seen: Boolean = false, chip: String? = null, onLongClick: (() -> Unit)? = null) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
@@ -1212,8 +1372,9 @@ internal fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, o
         val request = remember(url) { ImageRequest.Builder(platform).data(url).size(Server.CARD_LOGO_W, Server.CARD_LOGO_H).scale(Scale.FIT).build() }
         rememberAsyncImagePainter(request)
     }
-    val progress = title.progress
-    LiftCard(CardShape.LAND, onClick = onClick, modifier = modifier, onFocused = onFocused,
+    // A watched mark set here (a card's menu) clears the resume point in Jellyfin: no bar from then on
+    val progress = title.progress.takeIf { Marked.played(title.id) == null }
+    LiftCard(CardShape.LAND, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
         art = { Picture(title.art, Server.LANDSCAPE_W, Server.LANDSCAPE_H, it) },
         overlay = {
             Spacer(Modifier.matchParentSize().drawBehind {
@@ -1408,6 +1569,21 @@ private fun todays(context: android.content.Context, data: InicioData): String? 
         coming.season == 1 && coming.opensSeason -> context.getString(R.string.upcoming_today_premiere, first.name)
         coming.opensSeason -> context.getString(R.string.upcoming_today_season, first.name)
         else -> context.getString(R.string.upcoming_today_episode, first.name)
+    }
+}
+
+/** While an app moves along the row (Mover, from its menu): where it is and the keys, at the top as the notice. */
+@Composable
+private fun BoxScope.MovingLine(text: String?) {
+    var shown by remember { mutableStateOf<String?>(null) }
+    val alpha by animateFloatAsState(if (text != null) 1f else 0f, tween(240), label = "moving")
+    LaunchedEffect(text) { if (text != null) shown = text }
+    val line = (text ?: shown)?.takeIf { text != null || alpha > 0f } ?: return
+    GlassPill(Modifier.align(Alignment.TopCenter).padding(top = 40.dp).graphicsLayer {
+        this.alpha = alpha
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }) {
+        Text(line, style = LocalStyles.current.notice, maxLines = 1)
     }
 }
 
