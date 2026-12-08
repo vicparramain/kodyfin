@@ -19,10 +19,11 @@ lives alongside Kodi and the companion during the transition.
 | The computer's way in | `dev/DevProvider.kt` | `content write` takes the config from adb's stdin, so the token is never in a command line or log. `content call` runs a bench or turns the HOME alias on or off. It answers the shell and root users only. |
 | HOME | `AndroidManifest.xml` | A HOME activity-alias that stays disabled until `tvspike.py home apply` asks the app to enable it. |
 | The remote's buttons | `keys/KeyService.kt` | A key-filtering accessibility service for YouTube, Netflix and the star, for when launcherx is off. Enabled only by `home keys`. |
+| Cast's keeper | `apps/CastKeeper.kt`, `CastRitual.kt`, `CastWatch.kt`, `SelfAdb.kt` | Cast's credentials back by itself after every reboot without Google TV: Vesper's own adb connection (dadb), allowed once on the TV, runs the ritual at every boot and when its watch sees the receiver restarted or failing ([launcher.md](launcher.md#cast-without-google-tv-vespers-keeper)). |
 
 The stack is Kotlin 2.5, AGP 9.5.3, compileSdk 37.2, minSdk 31, Compose BOM 2026.12.00, tv-material
 1.1.0 and Coil 3.6.3. The APK is armeabi-v7a only, since the Streamer's userland is 32-bit. These are
-the versions jellyfin-androidtv ships together.
+the versions jellyfin-androidtv ships together. Cast's keeper adds dadb 2.0.0 (pure JVM, Apache-2.0).
 
 ## Build
 
@@ -46,7 +47,9 @@ python -I native/tools/check_routes.py .env
 
 On 7 December 2026 all ten routes were present on API 12.4.0. None is deprecated and none is legacy.
 
-The Python CI never sees `native/`: there is no `test_*.py` in it.
+The Python CI never builds `native/`, and there is no `test_*.py` in it. It runs one test of its tools:
+`tests/test_tvspike_home.py`, the home steps of Cast's keeper (`selfadb`, `cast`, `apply`'s RescueParty check)
+against a fake adb.
 
 ## The TV session
 
@@ -1504,6 +1507,45 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
 - **Not built.** The list's pill as a dropdown (OK cycles it now); the deep links into each app's channel;
   a reminder for a programme to come; a channel number to type; pictures for the broadcasters' programmes
   (TDTChannels' guide has none Vesper draws).
+
+## Cast's keeper (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The user: «Chromecast, esto es muy importante, no puedo perderlo, lo uso especialmente para conectarme a YouTube.»
+Without setupwraith, Cast's receiver loses its device credentials at every reboot and every restart of its
+process, and until now only the computer's `home cast` put them back. Google TV stays off only if Vesper does it
+alone. The design, its safety rules and costs, the first night's steps and the way back are in
+[launcher.md](launcher.md#cast-without-google-tv-vespers-keeper). In short:
+
+- **Its own adb** (`apps/SelfAdb.kt`): Vesper connects to the TV's adbd at 127.0.0.1:5555 with dadb 2.0.0 and a key
+  pair of its own, made once in `noBackupFilesDir`, never logged or exported. The TV asks once for the key
+  (`tvspike.py home selfadb --yes`, or Arreglar ahora). The background's runs connect only after a connection of the
+  household's got through, so the TV never asks out of the blue but once after a week away (Android forgets a key
+  unused for 7 days).
+- **The ritual** (`apps/CastRitual.kt`, tested in `CastRitualTest` over a fake TV): launcherx on, setupwraith on
+  once launcherx surely is, the signer waited for at most 45 s, setupwraith off, launcherx off once setupwraith
+  surely is (Vesper back in front first if Home was pressed), `set-home-activity`. Never setupwraith on while
+  launcherx is off: a step not confirmed leaves Google TV the home. RescueParty's count (1 is a normal boot) or a
+  system crash rising meanwhile puts both back at once. Each change is written before it is made, so a ritual cut
+  short is put back at the next chance.
+- **When** (`apps/CastKeeper.kt`, `CastWatch.kt` tested in `CastWatchTest`): a minute after every boot
+  (BOOT_COMPLETED, or Vesper's first start after one); a look every four minutes while Vesper is in front and
+  nobody presses a key, never while Vesper plays (another app in front stops the watch); Arreglar ahora; the
+  computer's `home cast --yes`. A look reads the receiver's process and its lines since the last look; the ritual runs
+  on a failure, a retry or a new process. Automatic rituals keep 5 minutes apart, back off after failures, and stop
+  after three in a boot.
+- **Ajustes › Ajustes de Android › Chromecast**, first while Vesper is the home: Listo, Arreglándose…, Necesita tu
+  permiso en la tele, No se puede: …, with Arreglar ahora beside it and a line that says what to do.
+- **The computer**: `home selfadb` reads the keeper's state, counts and last run; `--yes` makes the first
+  connection, its undo (forget Vesper's key) journaled first, and `home restore --yes` runs it with the rest.
+  `home cast --yes` asks Vesper's keeper once it has adb. `home apply` checks RescueParty from its first reading:
+  the TV reads 1 on a normal day, which the old check (0 only) would have refused.
+- **The log**: `cast: boot: fixed in 9 s (1 retries seen)`, `cast: adb asking on the TV`, `cast: watch: receiver
+  restarted, the ritual`: states and counts, never a key or an address.
+
+**To see on the TV**: [launcher.md's steps](launcher.md#on-the-tv-the-first-time), in order: the key allowed, `apply`, a
+cast; a reboot and the boot's run (`home selfadb` reads «Último: fixed (boot)»), a cast; a receiver restart and the
+watch's run; a second reboot. Also: the TV's question on screen and Ajustes' «Necesita tu permiso en la tele» meanwhile,
+a refusal read as one, and how many seconds the signer takes after a boot.
 
 ## Limits worth knowing
 
