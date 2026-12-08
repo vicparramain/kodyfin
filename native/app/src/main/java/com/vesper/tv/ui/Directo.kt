@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -444,7 +445,7 @@ private fun LiveHero(subject: Channel?, guide: Guide, now: Long, apps: LiveApps)
             val parts = buildList<@Composable () -> Unit> {
                 on?.subtitle?.let { episode ->
                     add { BasicText(episode, style = styles.metaBody, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.width(560.dp)) }
+                        modifier = Modifier.widthIn(max = 560.dp)) }
                 }
                 on?.let { add { BasicText(timesOf(it), style = styles.meta, maxLines = 1) } }
                 on?.genre?.let { add { BasicText(stringResource(it.label), style = styles.meta, maxLines = 1) } }

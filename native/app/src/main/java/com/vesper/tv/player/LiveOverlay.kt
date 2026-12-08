@@ -432,7 +432,7 @@ private fun ChannelRow(channel: Channel, guide: Guide, now: Long, apps: LiveApps
                     val pad = (Baked.SHADOW_PAD * scale).roundToInt()
                     drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = p)
                 }
-                if (playing && p < .99f) drawRoundRect(Look.Live.playingRow, cornerRadius = corner)
+                if ((playing || inside) && p < .99f) drawRoundRect(Look.Live.playingRow, cornerRadius = corner)
                 if (p > .01f) drawRoundRect(Look.Dark.text.copy(alpha = p), cornerRadius = corner)
             }
             .padding(start = 14.dp, end = 78.dp),
@@ -482,11 +482,9 @@ private fun HeartButton(marked: Boolean, modifier: Modifier, rowLit: Float, onCl
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .drawBehind {
             val p = lift.value
-            if (p > .01f) {
-                drawCircle(Look.Dark.ink.copy(alpha = p))
-            }
+            if (p > .01f) drawCircle(Look.Dark.text.copy(alpha = p))
         }, contentAlignment = Alignment.Center) {
-        Icon(if (marked) Icons.heartFull else Icons.heart, lerp(rest, Look.Dark.text, lift.value), size = 24.dp)
+        Icon(if (marked) Icons.heartFull else Icons.heart, lerp(rest, Look.Dark.ink, lift.value), size = 24.dp)
     }
 }
 
