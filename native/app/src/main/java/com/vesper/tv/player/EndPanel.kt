@@ -324,7 +324,7 @@ internal class EndState(private val app: VesperApp, private val playback: Playba
             val started = SystemClock.elapsedRealtime()
             try {
                 val record = withContext(Dispatchers.IO) { runCatching { Ratings.read(app) }.getOrDefault(emptyMap()) }
-                val (known, ended) = withContext(Dispatchers.IO) { server.endMarks(id) }
+                val known = withContext(Dispatchers.IO) { server.endMarks(id) }
                 val similar = if (kind != EndFor.FILM) emptyList() else try {
                     withContext(Dispatchers.IO) { server.similarCards(id) }
                 } catch (e: CancellationException) {
@@ -335,11 +335,11 @@ internal class EndState(private val app: VesperApp, private val playback: Playba
                 }
                 if (title != now.title.id) return@launch
                 marks = PageMarks(app, id, kind == EndFor.SERIES).apply {
-                    take(known)
+                    take(known.marks, known.copies)
                     takeEntry(record[MyListDates.key(id.toString())])
                 }
                 cards = EndRules.picks(similar, now.title, record.filterValues { it.rating == Ratings.DOWN }.keys)
-                seriesEnded = ended
+                seriesEnded = known.ended
                 read = true
                 Out.i("end: read in ${SystemClock.elapsedRealtime() - started} ms, ${cards.size} cards")
             } catch (e: CancellationException) {

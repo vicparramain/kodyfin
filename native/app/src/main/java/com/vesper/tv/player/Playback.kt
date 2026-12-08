@@ -331,7 +331,18 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         val server = app.server() ?: error("no server configured")
         val item = withContext(Dispatchers.IO) {
             seriesTracks.load()
-            server.item(id)
+            // A film in several libraries plays its best copy, the 4K beside the HD (jellyfin/Copies.kt): the household's
+            // plays alone, as the spike's runs measure the very file they name
+            val best = if (!args.reports) null else try {
+                server.bestCopy(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Out.failure("player: the film's copies", e)
+                null
+            }
+            if (best != null) Out.i("player: a better copy of the film plays")
+            server.item(best ?: id)
         }
         val source = item.mediaSources?.firstOrNull() ?: error("no media source")
         val streams = source.mediaStreams.orEmpty()

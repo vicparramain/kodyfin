@@ -47,7 +47,9 @@ ROUTES = [
      "what was watched lately (Porque viste), the films finished and the next of their sagas (Termina la saga), "
      "the series followed and Próximamente's cards; the AI rows' daily pass (what was played, liked and saved, "
      "the titles never played, a children's library's ids); Buscar con IA's cards by their ids, and whether "
-     "they were begun or rated since the daily pass (ai/BuscarAsk.kt); "
+     "they were begun or rated since the daily pass (ai/BuscarAsk.kt); a film's copies in other libraries, "
+     "their media sources and marks (jellyfin/Copies.kt: its page, the copy the player plays, the others marked "
+     "watched after a play); "
      "tvspike: items"),
     ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
      "app: Buscar's people"),

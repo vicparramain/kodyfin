@@ -512,7 +512,17 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                     fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)).content.items
             }.getOrDefault(emptyList())
         }
+        // A film in several libraries (Copies): its other copies' pictures and marks, asked beside the item
+        val othersAsked = async {
+            runCatching { otherCopies(id).takeIf { it.isNotEmpty() }?.let { readCopies(it, sources = true) } }.getOrNull().orEmpty()
+        }
         val item = api.libraryApi.getItem(itemId = id, userId = user).content
+        val copyItems = if (item.type != BaseItemKind.MOVIE) emptyList<BaseItemDto>().also { othersAsked.cancel() }
+        else othersAsked.await().filter { it.id != id }.let { others -> if (others.isEmpty()) others else listOf(item) + others }
+        val copies = copyItems.map(::copyOf)
+        // The best copy's picture is the title's (the player plays it), and it goes on where any copy was left last
+        val best = Copies.best(copies, id)?.let { found -> copyItems.first { it.id == found.id } } ?: item
+        val resumed = Copies.resumed(copies)?.let { found -> copyItems.first { it.id == found.id } }
         val series = item.type == BaseItemKind.SERIES
         val seasons = if (!series) null else async {
             api.showApi.getSeasons(seriesId = id, userId = user, fields = listOf(ItemFields.CHILD_COUNT),
@@ -520,13 +530,19 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         }
         val next = if (!series) null else async { runCatching { episodeToPlay(id) }.getOrNull() }
         val people = item.people.orEmpty()
-        val sagaTitle = title(item).copy(badges = badges(item))
+        val sagaTitle = title(item).copy(badges = badges(best))
         val saga = if (item.type != BaseItemKind.MOVIE) null else async { runCatching { sagaOf(item, sagaTitle, user) }.getOrNull() }
         val directors = people.filter { it.type == PersonKind.DIRECTOR }
         val actors = people.filter { it.type == PersonKind.ACTOR || it.type == PersonKind.GUEST_STAR }
         val zone = ZoneId.systemDefault()
-        val shown = title(item).copy(badges = badges(item), logo = logo(item, PAGE_LOGO_W, PAGE_LOGO_H),
-            blurred = backdrop(item, BLURRED_W, BLURRED_H, blur = BLUR))
+        val shown = title(item).copy(badges = badges(best), logo = logo(item, PAGE_LOGO_W, PAGE_LOGO_H),
+            blurred = backdrop(item, BLURRED_W, BLURRED_H, blur = BLUR)).let { own ->
+            val watched = own.played || copies.any { it.played }
+            val from = resumed?.takeIf { it.id != id }?.let { title(it) }
+            if (from == null) own.copy(played = watched)
+            else own.copy(progress = from.progress, remainingMinutes = from.remainingMinutes, resumeSeconds = from.resumeSeconds,
+                played = watched)
+        }
         // Más como esta is what a film's page waits for (0.4 s); its saga gets a moment more at most, and what
         // TMDb says later, kept, serves the next opening
         val like = similar.await()
@@ -546,12 +562,15 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 },
             seasons = seasons?.await().orEmpty().map { season(it) },
             next = next?.await(),
-            lastPlayed = item.userData?.lastPlayedDate?.atZone(ZoneId.of("UTC"))?.withZoneSameInstant(zone)?.toLocalDate(),
+            lastPlayed = (resumed ?: item).userData?.lastPlayedDate?.atZone(ZoneId.of("UTC"))?.withZoneSameInstant(zone)
+                ?.toLocalDate(),
             saga = sagaShown,
-            marks = item.userData.let { data ->
+            marks = if (copies.isNotEmpty()) Copies.marks(copies, id) else item.userData.let { data ->
                 TitleMarks(favourite = data?.isFavorite == true, played = data?.played == true,
                     likes = Ratings.likesOf(data?.likes, data?.rating))
             },
+            copies = copies,
+            resumedFrom = resumed?.id?.takeIf { it != id },
         )
     }
 
@@ -855,6 +874,62 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     /** One item, all its fields (media sources and streams, user data), for the player. */
     suspend fun item(id: UUID): BaseItemDto = api.libraryApi.getItem(itemId = id, userId = userId()).content
 
+    /**
+     * The other copies of a film the daily index knows in several libraries (Copies), by its TMDb id: none for one copy,
+     * a series, or before the first index.
+     */
+    private fun otherCopies(id: UUID): List<UUID> {
+        val index = DailyKeeper.index(context) ?: return emptyList()
+        if (index.entries[id]?.kind != Kind.MOVIE) return emptyList()
+        return index.copies(id).filter { it != id }
+    }
+
+    /** A film's copies with the household's marks, and with [sources] the media sources Copies weighs, in one request. */
+    private suspend fun readCopies(ids: List<UUID>, sources: Boolean): List<BaseItemDto> {
+        val user = userId()
+        val items = if (sources) {
+            api.libraryApi.getItems(userId = user, ids = ids, fields = listOf(ItemFields.MEDIA_SOURCES, ItemFields.MEDIA_STREAMS),
+                enableImages = false, enableUserData = true, enableTotalRecordCount = false).content.items
+        } else {
+            api.libraryApi.getItems(userId = user, ids = ids, enableImages = false, enableUserData = true,
+                enableTotalRecordCount = false).content.items
+        }
+        return items.filter { it.type == BaseItemKind.MOVIE }
+    }
+
+    /** A copy as Copies weighs it: its first media source's picture and bitrate, and the household's marks on it. */
+    private fun copyOf(item: BaseItemDto): Copies.Copy {
+        val source = item.mediaSources?.firstOrNull()
+        val video = (source?.mediaStreams ?: item.mediaStreams).orEmpty().firstOrNull { it.type == MediaStreamType.VIDEO }
+        val data = item.userData
+        return Copies.Copy(item.id, width = video?.width ?: 0, height = video?.height ?: 0,
+            bitrate = source?.bitrate ?: video?.bitRate ?: 0,
+            positionTicks = data?.playbackPositionTicks ?: 0L,
+            lastPlayed = data?.lastPlayedDate?.toEpochSecond(ZoneOffset.UTC),
+            favourite = data?.isFavorite == true, played = data?.played == true,
+            likes = Ratings.likesOf(data?.likes, data?.rating))
+    }
+
+    /**
+     * The copy the player plays for [id] (Copies.best: the highest resolution, then the highest bitrate, [id] among
+     * equals), when the daily index knows the film in several libraries and another is better; null plays [id] itself.
+     */
+    suspend fun bestCopy(id: UUID): UUID? {
+        val others = otherCopies(id).takeIf { it.isNotEmpty() } ?: return null
+        return Copies.best(readCopies(listOf(id) + others, sources = true).map(::copyOf), id)?.id?.takeIf { it != id }
+    }
+
+    /**
+     * After a play ends: a film Jellyfin now counts as watched is marked watched in its other copies too (Copies.toMark),
+     * each one not marked yet, as Kodyfin did. How many it marked: none for one copy, an episode or a play not finished.
+     */
+    suspend fun watchedEverywhere(id: UUID): Int {
+        val others = otherCopies(id).takeIf { it.isNotEmpty() } ?: return 0
+        val marked = Copies.toMark(readCopies(listOf(id) + others, sources = false).map(::copyOf), id)
+        for (copy in marked) played(copy, true)
+        return marked.size
+    }
+
     /** Who acts in an item (a series' regulars, for ¿Quién es este?): every one of them, with their roles. */
     suspend fun actors(id: UUID): List<Person> = actorsOf(item(id))
 
@@ -948,12 +1023,18 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      * The end panel's rating, read ahead of the credits: a title's marks as Jellyfin has them (GET /Items/{itemId}),
      * and for a series whether it has ended (its status: Has terminado, else Estás al día).
      */
-    suspend fun endMarks(id: UUID): Pair<TitleMarks, Boolean> {
+    suspend fun endMarks(id: UUID): EndMarks = coroutineScope {
+        // A film in several libraries (Copies): the others' marks, asked beside the item
+        val othersAsked = async {
+            runCatching { otherCopies(id).takeIf { it.isNotEmpty() }?.let { readCopies(it, sources = false) } }.getOrNull().orEmpty()
+        }
         val item = item(id)
         val data = item.userData
-        val marks = TitleMarks(favourite = data?.isFavorite == true, played = data?.played == true,
+        val own = TitleMarks(favourite = data?.isFavorite == true, played = data?.played == true,
             likes = Ratings.likesOf(data?.likes, data?.rating))
-        return marks to item.status.equals("Ended", ignoreCase = true)
+        val copies = if (item.type != BaseItemKind.MOVIE) emptyList<Copies.Copy>() else othersAsked.await().filter { it.id != id }
+            .let { others -> if (others.isEmpty()) emptyList() else (listOf(item) + others).map(::copyOf) }
+        EndMarks(if (copies.isEmpty()) own else Copies.marks(copies, id), item.status.equals("Ended", ignoreCase = true), copies)
     }
 
     /**

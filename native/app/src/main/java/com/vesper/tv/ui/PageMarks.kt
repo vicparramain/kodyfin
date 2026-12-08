@@ -51,6 +51,7 @@ import androidx.compose.ui.zIndex
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
+import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.Ficha
 import com.vesper.tv.jellyfin.Season
 import com.vesper.tv.jellyfin.Server
@@ -64,6 +65,7 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.glass
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -147,12 +149,16 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
     /** Writes not answered yet: a page read meanwhile does not undo their look. */
     private var pending = 0
 
-    /** Jellyfin's marks as the page read them. */
-    fun take(marks: TitleMarks) {
+    /** A film in several libraries: every copy as its own marks stand, so a mark goes to each that needs it (Copies). */
+    private var copies: List<Copies.Copy> = emptyList()
+
+    /** Jellyfin's marks as the page read them, and a film's copies with theirs. */
+    fun take(marks: TitleMarks, copies: List<Copies.Copy> = emptyList()) {
         if (pending > 0) return
         favourite = marks.favourite
         played = marks.played
         likes = marks.likes
+        this.copies = copies
         known = true
     }
 
@@ -163,25 +169,47 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
 
     // ----- the presses ----------------------------------------------------------------------------------
 
-    /** Mi lista's heart: in or out, and its date for Mi lista's order. */
+    /**
+     * Mi lista's heart: in or out, and its date for Mi lista's order. A film in several libraries goes in as the copy
+     * opened, and out from every copy in it, as any of them keeps it there.
+     */
     fun toggleFavourite() {
         val before = favourite
         val after = !before
         favourite = after
+        val targets = if (after) listOf(id) else copies.filter { it.favourite }.map { it.id }.ifEmpty { listOf(id) }
+        val copiesBefore = copies
+        copies = copies.map { if (it.id in targets) it.copy(favourite = after) else it }
         Out.i("marks: favourite " + if (after) "on" else "off")
-        write("favourite", undo = { if (favourite == after) favourite = before }) { server ->
-            server.favourite(id, after)
+        write("favourite", undo = {
+            if (favourite == after) {
+                favourite = before
+                copies = copiesBefore
+            }
+        }) { server ->
+            for (target in targets) server.favourite(target, after)
             noteList(after)
         }
     }
 
-    /** A film's Marcar como vista, or taken back: the page stays as it is (Kodyfin's PageSeen). */
+    /**
+     * A film's Marcar como vista, or taken back: the page stays as it is (Kodyfin's PageSeen). A film in several
+     * libraries is marked in every copy, or taken back from every copy marked, as any of them says it is watched.
+     */
     fun togglePlayed() {
         val before = played
         val after = !before
         played = after
+        val targets = listOf(id) + copies.filter { it.id != id && it.played != after }.map { it.id }
+        val copiesBefore = copies
+        copies = copies.map { it.copy(played = after) }
         Out.i("marks: watched " + if (after) "on" else "off")
-        write("watched", undo = { if (played == after) played = before }) { server -> server.played(id, after) }
+        write("watched", undo = {
+            if (played == after) {
+                played = before
+                copies = copiesBefore
+            }
+        }) { server -> for (target in targets) server.played(target, after) }
     }
 
     /** Valorar: its three, the rating on show lit (Me gusta when there is none). */
@@ -250,16 +278,29 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
         val (todo, loveAdded) = Ratings.steps(after, likes, favourite, entryBefore)
         val now = System.currentTimeMillis() / 1000
         val likesAfter = if (after == Ratings.NONE) null else after != Ratings.DOWN
-        val favouriteAfter = todo.filterIsInstance<Ratings.Step.Favourite>().lastOrNull()?.on ?: favourite
+        val favouriteStep = todo.filterIsInstance<Ratings.Step.Favourite>().lastOrNull()
+        val favouriteAfter = favouriteStep?.on ?: favourite
+        // One copy speaks for the title (Kodyfin's ratings.steps): another copy rated otherwise loses its rating
+        val cleared = copies.filter { it.id != id && it.likes != null && it.likes != likesAfter }.map { it.id }
+        val copiesBefore = copies
+        copies = copies.map { copy ->
+            when {
+                copy.id == id -> copy.copy(likes = likesAfter, favourite = favouriteStep?.on ?: copy.favourite)
+                copy.id in cleared -> copy.copy(likes = null)
+                else -> copy
+            }
+        }
         likes = likesAfter
         favourite = favouriteAfter
         entry = if (after == Ratings.NONE) null else Ratings.Entry(after, now, loveAdded)
-        Out.i("marks: rated ${shown.ifEmpty { "none" }} -> ${after.ifEmpty { "none" }}, ${todo.size} steps")
+        Out.i("marks: rated ${shown.ifEmpty { "none" }} -> ${after.ifEmpty { "none" }}, ${todo.size} steps" +
+            if (cleared.isEmpty()) "" else ", ${cleared.size} other copies' taken back")
         write("rating", undo = {
             if (likes == likesAfter && favourite == favouriteAfter) {
                 likes = likesBefore
                 favourite = favouriteBefore
                 entry = entryBefore
+                copies = copiesBefore
             }
         }) { server ->
             val done = mutableListOf<Ratings.Step>()
@@ -273,6 +314,16 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
                         }
                     }
                     done += step
+                }
+                // The other copies' ratings go at best: the title's own stands without them
+                for (copy in cleared) {
+                    try {
+                        server.likes(copy, null)
+                    } catch (failed: CancellationException) {
+                        throw failed
+                    } catch (failed: Exception) {
+                        Out.failure("marks: another copy's rating not taken back", failed)
+                    }
                 }
             } finally {
                 try {
@@ -335,7 +386,7 @@ fun rememberPageMarks(id: UUID, series: Boolean, ficha: Ficha?, elsewhere: Boole
         marks.takeEntry(found)
     }
     LaunchedEffect(ficha) {
-        if (ficha != null && !elsewhere && ficha.title.id == id) marks.take(ficha.marks)
+        if (ficha != null && !elsewhere && ficha.title.id == id) marks.take(ficha.marks, ficha.copies)
     }
     return marks
 }

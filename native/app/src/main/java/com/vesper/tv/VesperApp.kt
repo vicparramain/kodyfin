@@ -13,14 +13,20 @@ import com.vesper.tv.dev.Config
 import com.vesper.tv.dev.ConfigStore
 import com.vesper.tv.jellyfin.Guard
 import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.player.ReportKind
 import com.vesper.tv.player.ReportQueue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /**
@@ -54,8 +60,35 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
      */
     val reports: ReportQueue by lazy {
         ReportQueue(CoroutineScope(SupervisorJob() + Dispatchers.IO), send = { report ->
-            (server() ?: throw IOException("no server configured")).report(report)
+            val server = server() ?: throw IOException("no server configured")
+            server.report(report)
+            if (report.kind == ReportKind.STOPPED && !report.failed) afterPlay(server, report.itemId)
         }, clock = SystemClock::elapsedRealtime)
+    }
+
+    /** Counts what a play's end changed besides the play itself (another copy marked watched): the pages read again. */
+    val changed = MutableStateFlow(0)
+
+    private val afterPlays = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Once Jellyfin heard a play end: a film it now counts as watched counts so in its other copies too
+     * (jellyfin/Copies.kt, Kodyfin's rule), outside the reports' turn. The log says how many, never which.
+     */
+    private fun afterPlay(server: Server, id: UUID) {
+        afterPlays.launch {
+            try {
+                val marked = server.watchedEverywhere(id)
+                if (marked > 0) {
+                    Out.i("copies: $marked more marked watched, as the one played")
+                    changed.update { it + 1 }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Out.w("copies: not marked (${ReportQueue.reason(e)})")
+            }
+        }
     }
 
     val bench = BenchBus()

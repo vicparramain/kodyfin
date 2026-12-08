@@ -1,0 +1,67 @@
+package com.vesper.tv.jellyfin
+
+import java.util.UUID
+
+/**
+ * A film in several libraries (a 4K copy beside the HD one, Novedades beside Películas) is one title, as in Kodyfin
+ * (kodyfin.duplicates, pages.versions_of and progress; docs/spec.md's Duplicates). The daily index groups the copies by
+ * TMDb id (daily/ServerIndex.copies) and Server.kt reads them:
+ * - the player plays the copy with the highest resolution, then the highest bitrate, the one asked for among equals
+ *   ([best]), from wherever it was told to start;
+ * - a page goes on from where the latest unfinished play of any copy was left ([resumed]), and its marks are the
+ *   title's: in Mi lista or watched when any copy is, the rating of the copy opened, else another's ([marks]);
+ * - once a copy is watched, the others are marked watched too ([toMark]), which also drops a resume point left on one:
+ *   Seguir viendo would bring the film back.
+ * Kept pure for the tests.
+ */
+object Copies {
+    /** One copy as these rules weigh it: its picture (its first media source's video) and the household's marks on it. */
+    data class Copy(
+        val id: UUID,
+        val width: Int = 0,
+        val height: Int = 0,
+        /** Bits a second of its first media source, 0 when Jellyfin does not say. */
+        val bitrate: Int = 0,
+        /** Where it was left, in ticks; 0 when it was not. */
+        val positionTicks: Long = 0L,
+        /** When it was last played, in epoch seconds. */
+        val lastPlayed: Long? = null,
+        val favourite: Boolean = false,
+        val played: Boolean = false,
+        val likes: Boolean? = null,
+    )
+
+    /**
+     * The picture's class as Kodyfin ranked versions (pages.version_label): 2160, 1080 and 720, else its height. A
+     * letterboxed film counts by its width (1920x800 is 1080).
+     */
+    fun rank(width: Int, height: Int): Int = when {
+        width >= 3200 || height >= 2000 -> 2160
+        width >= 1800 || height >= 1000 -> 1080
+        width >= 1200 || height >= 700 -> 720
+        else -> height
+    }
+
+    /** The copy to play: the highest resolution, then the highest bitrate, then [asked]; the first of equals; null with none. */
+    fun best(copies: List<Copy>, asked: UUID): Copy? =
+        copies.maxWithOrNull(compareBy<Copy>({ rank(it.width, it.height) }, { it.bitrate }, { it.id == asked }))
+
+    /** The copy where the latest unfinished play was left (Kodyfin's pages.progress), null when none is begun. */
+    fun resumed(copies: List<Copy>): Copy? =
+        copies.filter { it.positionTicks > 0 }.maxByOrNull { it.lastPlayed ?: Long.MIN_VALUE }
+
+    /**
+     * The title's marks: in Mi lista when any copy is, watched when any is, and the rating of [opened], else of the
+     * first copy rated (Kodyfin's ratings.state_of).
+     */
+    fun marks(copies: List<Copy>, opened: UUID): TitleMarks = TitleMarks(
+        favourite = copies.any { it.favourite },
+        played = copies.any { it.played },
+        likes = copies.firstOrNull { it.id == opened }?.likes ?: copies.firstNotNullOfOrNull { it.likes },
+    )
+
+    /** After [watched] was played: the other copies to mark watched, those not marked yet; none unless it is watched. */
+    fun toMark(copies: List<Copy>, watched: UUID): List<UUID> =
+        if (copies.none { it.id == watched && it.played }) emptyList()
+        else copies.filter { it.id != watched && !it.played }.map { it.id }
+}

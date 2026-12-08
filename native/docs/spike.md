@@ -373,6 +373,18 @@ device's size. After a playback Inicio and the page load again.
   episode had passed over another season and changed it.
 - **The player takes the focus as it opens.** Left on the page under it, the focus let Back close the
   page while the film went on playing.
+- **A film in several libraries is one title (Kodyfin's Duplicates, `jellyfin/Copies.kt`).** The server
+  keeps hundreds of films in two libraries, most of them a 4K copy beside an HD one, and the daily index
+  groups them by TMDb id (`ServerIndex.copies`). The player plays the copy with the highest resolution,
+  then the highest bitrate, the one asked for among equals, from wherever it was told to start: one more
+  request before a film in two copies starts, and none for the spike's runs, which measure the very file
+  they name. A page goes on from the latest unfinished play of any copy, shows the best copy's 4K and the
+  title's marks from every copy: its heart leaves Mi lista from each copy in it, Marcar como vista marks
+  each copy, and a rating takes back another copy's that disagrees. Once Jellyfin hears a film end
+  watched, its other copies are marked watched too, as a resume point left on one would bring the film
+  back to Seguir viendo, and the pages read again. Not built: Elegir versión, and Kodyfin's daily sweep
+  of the films watched in one copy alone (they were marked after each sync), which writes many marks at
+  once and waits for the household's word.
 
 On the TV a film page played its film (24 Hz, E-AC3 passed through, first frame in 1.6 s). Back went
 to the page on Reproducir, and Back again to Inicio on Ver ficha. The Guard kept Jellyfin's resume point

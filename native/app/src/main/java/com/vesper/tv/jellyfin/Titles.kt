@@ -207,8 +207,15 @@ data class Ficha(
     val lastPlayed: java.time.LocalDate?,
     /** A film's saga: the library's films of its collection in order, this one among them. */
     val saga: Saga? = null,
-    /** What the household marked on it, as Jellyfin says (the page's heart, Valorar and Marcar como vista). */
+    /**
+     * What the household marked on it, as Jellyfin says (the page's heart, Valorar and Marcar como vista); a film in
+     * several libraries, as any of its copies says (Copies.marks).
+     */
     val marks: TitleMarks = TitleMarks(),
+    /** A film in several libraries: every copy, this one among them, each with its own marks (PageMarks writes to each). */
+    val copies: List<Copies.Copy> = emptyList(),
+    /** The copy whose resume point the page shows, when it is another than the one opened (Ponme al día reads that one). */
+    val resumedFrom: UUID? = null,
 )
 
 /**
@@ -216,6 +223,12 @@ data class Ficha(
  * like or dislike, null when it is not rated (Kodyfin's ratings.likes_of: Likes, else Rating of 6.5 or more).
  */
 data class TitleMarks(val favourite: Boolean = false, val played: Boolean = false, val likes: Boolean? = null)
+
+/**
+ * The end panel's marks for what ends: the title's (a film in several libraries: as any copy says), whether a series has
+ * ended, and a film's copies with their own marks (PageMarks writes to each).
+ */
+data class EndMarks(val marks: TitleMarks, val ended: Boolean, val copies: List<Copies.Copy> = emptyList())
 
 /** La saga «Dune» (docs/redesign: PeliculaFilas): its films in the library in release order, [here] the page's. */
 data class Saga(val name: String, val titles: List<Title>, val here: UUID)

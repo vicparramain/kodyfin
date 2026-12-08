@@ -136,6 +136,17 @@ class MainActivity : ComponentActivity(), BenchHost {
         }
         // The background work waits while something plays
         lifecycleScope.launch { snapshotFlow { playing != null }.collect { Quiet.playing = it } }
+        // Another copy of a film marked watched once its play ended (jellyfin/Copies.kt): the pages read again
+        lifecycleScope.launch {
+            val changed = VesperApp.of(this@MainActivity).changed
+            var seen = changed.value
+            changed.collect { count ->
+                if (count != seen) {
+                    seen = count
+                    refresh++
+                }
+            }
+        }
         setContent {
             VesperTheme {
                 // The household's mode and accent: Ajustes changes them, and every screen follows at once

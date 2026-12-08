@@ -385,7 +385,9 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp).graphicsLayer { alpha = 1f - recapShown })
         MarkNote(marks)
         AnimatedVisibility(catchingUp, enter = fadeIn(tween(PANEL_MS, easing = SOFT)), exit = fadeOut(tween(220))) {
-            CatchUpScreen(title, film = !series, first = catchUpFirst,
+            // A film goes on from the copy it was left in (Copies): Ponme al día reads that one
+            CatchUpScreen(if (series) title else ficha?.resumedFrom?.let { title.copy(id = it) } ?: title, film = !series,
+                first = catchUpFirst,
                 onResume = {
                     catchingUp = false
                     if (series) ficha?.next?.let { onPlay(it.id, it.resumeSeconds) }

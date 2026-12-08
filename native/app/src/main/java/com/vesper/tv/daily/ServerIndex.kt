@@ -12,16 +12,27 @@ data class IndexEntry(val kind: Kind, val tmdb: String?)
  * whole at first and every [REBUILD_S], each day in between only what the server saved since the last
  * sync, and whole again when the server's count of a kind no longer matches the index's, as an update
  * cannot see what left. Every item is kept, with a TMDb id or not, so the counts can be compared. A title
- * in two copies is found as the first the index holds.
+ * in two copies (a film in two libraries) is found as the first the index holds, and [copies] gives them all.
  */
 data class ServerIndex(val builtAt: Long, val syncedAt: Long, val entries: Map<UUID, IndexEntry>) {
-    private val byTmdb: Map<String, UUID> by lazy {
-        val found = HashMap<String, UUID>()
-        entries.forEach { (id, entry) -> entry.tmdb?.let { found.putIfAbsent(key(entry.kind, it), id) } }
+    /** Each title's copies by its kind and TMDb id, in the index's order. */
+    private val groups: Map<String, List<UUID>> by lazy {
+        val found = HashMap<String, MutableList<UUID>>()
+        entries.forEach { (id, entry) -> entry.tmdb?.let { found.getOrPut(key(entry.kind, it)) { ArrayList(1) } += id } }
         found
     }
 
-    fun find(ref: TmdbRef): UUID? = byTmdb[key(ref.kind, ref.id.toString())]
+    fun find(ref: TmdbRef): UUID? = groups[key(ref.kind, ref.id.toString())]?.first()
+
+    /**
+     * Every copy of [id]'s title, itself among them, in the index's order (Kodyfin's group_ids): [id] alone when the
+     * index knows no other, or knows not [id].
+     */
+    fun copies(id: UUID): List<UUID> {
+        val entry = entries[id] ?: return listOf(id)
+        val tmdb = entry.tmdb ?: return listOf(id)
+        return groups[key(entry.kind, tmdb)] ?: listOf(id)
+    }
 
     fun count(kind: Kind): Int = entries.values.count { it.kind == kind }
 

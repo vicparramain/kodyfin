@@ -1,0 +1,91 @@
+package com.vesper.tv
+
+import com.vesper.tv.daily.IndexEntry
+import com.vesper.tv.daily.ServerIndex
+import com.vesper.tv.jellyfin.Copies
+import com.vesper.tv.jellyfin.Copies.Copy
+import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.TitleMarks
+import com.vesper.tv.tmdb.TmdbRef
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.util.UUID
+
+/** A film in several libraries (jellyfin/Copies.kt, Kodyfin's duplicates): which copy plays, where it goes on, its marks. Invented ids. */
+class CopiesTest {
+    private fun id(n: Int) = UUID(0L, n.toLong())
+
+    @Test
+    fun aPictureIsRankedByItsHeightOrItsWidth() {
+        assertEquals(2160, Copies.rank(3840, 2160))
+        assertEquals(2160, Copies.rank(3840, 1600)) // a letterboxed 4K
+        assertEquals(1080, Copies.rank(1920, 800))
+        assertEquals(720, Copies.rank(1280, 536))
+        assertEquals(576, Copies.rank(720, 576))
+        assertEquals(0, Copies.rank(0, 0))
+    }
+
+    @Test
+    fun theHighestResolutionPlaysThenTheHighestBitrateThenTheOneAsked() {
+        val hd = Copy(id(1), 1920, 1080, bitrate = 30_000_000)
+        val uhd = Copy(id(2), 3840, 2160, bitrate = 20_000_000)
+        assertEquals(id(2), Copies.best(listOf(hd, uhd), asked = id(1))?.id)
+        val richer = Copy(id(3), 1920, 1040, bitrate = 12_000_000)
+        val leaner = Copy(id(4), 1920, 1080, bitrate = 8_000_000)
+        assertEquals(id(3), Copies.best(listOf(leaner, richer), asked = id(4))?.id)
+        val twin = Copy(id(5), 1920, 1080, bitrate = 8_000_000)
+        assertEquals(id(5), Copies.best(listOf(leaner, twin), asked = id(5))?.id)
+        assertEquals(id(4), Copies.best(listOf(leaner, twin), asked = id(9))?.id) // the first of equals
+        // A copy Jellyfin says nothing of (no video stream) never wins over one it describes
+        assertEquals(id(4), Copies.best(listOf(Copy(id(6)), leaner), asked = id(6))?.id)
+        assertNull(Copies.best(emptyList(), id(1)))
+    }
+
+    @Test
+    fun aPageGoesOnFromTheLatestUnfinishedPlayOfAnyCopy() {
+        val old = Copy(id(1), positionTicks = 30_000_000_000L, lastPlayed = 1_000L)
+        val recent = Copy(id(2), positionTicks = 12_000_000_000L, lastPlayed = 2_000L)
+        val finished = Copy(id(3), played = true, lastPlayed = 3_000L)
+        assertEquals(id(2), Copies.resumed(listOf(old, recent, finished))?.id)
+        assertNull(Copies.resumed(listOf(finished, Copy(id(4)))))
+    }
+
+    @Test
+    fun theTitlesMarksAreAnyCopys() {
+        val opened = Copy(id(1))
+        val saved = Copy(id(2), favourite = true, likes = false)
+        val watched = Copy(id(3), played = true, likes = true)
+        assertEquals(TitleMarks(favourite = true, played = true, likes = false), Copies.marks(listOf(opened, saved, watched), id(1)))
+        // The copy opened speaks first for the rating
+        assertEquals(true, Copies.marks(listOf(opened.copy(likes = true), saved), id(1)).likes)
+        assertEquals(TitleMarks(), Copies.marks(listOf(opened, Copy(id(4))), id(1)))
+    }
+
+    @Test
+    fun aCopyWatchedMarksTheOthersNotMarkedYet() {
+        val played = Copy(id(1), played = true)
+        val begun = Copy(id(2), positionTicks = 9_000_000_000L)
+        val done = Copy(id(3), played = true)
+        assertEquals(listOf(id(2)), Copies.toMark(listOf(played, begun, done), id(1)))
+        // A play that did not finish marks nothing
+        assertEquals(emptyList<UUID>(), Copies.toMark(listOf(Copy(id(1)), begun), id(1)))
+    }
+
+    @Test
+    fun theIndexGivesEveryCopyOfATitle() {
+        val index = ServerIndex(100, 100, linkedMapOf(
+            id(1) to IndexEntry(Kind.MOVIE, "900001"),
+            id(2) to IndexEntry(Kind.SERIES, "900001"), // a series of the same TMDb number: another title
+            id(3) to IndexEntry(Kind.MOVIE, "900001"),
+            id(4) to IndexEntry(Kind.MOVIE, null),
+            id(5) to IndexEntry(Kind.MOVIE, "900005"),
+        ))
+        assertEquals(listOf(id(1), id(3)), index.copies(id(3)))
+        assertEquals(listOf(id(2)), index.copies(id(2)))
+        assertEquals(listOf(id(4)), index.copies(id(4)))
+        assertEquals(listOf(id(5)), index.copies(id(5)))
+        assertEquals(listOf(id(9)), index.copies(id(9))) // not in the index
+        assertEquals(id(1), index.find(TmdbRef(Kind.MOVIE, 900001)))
+    }
+}
