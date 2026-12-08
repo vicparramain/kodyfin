@@ -69,6 +69,10 @@ object Icons {
     val users = stroke("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M5,7a4,4 0 1,0 8,0a4,4 0 1,0 -8,0",
         "M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8")
     val skip = stroke("M5 4.5v15l10-7.5Z", "M19 5v14")
+    // Episodios' season pill and Info's rows (docs/redesign: i-chev, i-audio, i-clock)
+    val chevronDown = stroke("m6 9 6 6 6-6")
+    val audio = stroke("M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3")
+    val clock = stroke("M2.5,12a9.5,9.5 0 1,0 19,0a9.5,9.5 0 1,0 -19,0", "M12 7v5l3.5 2")
 
     // The sky beside the clock (docs/redesign: .clock .wx, the cloud above), one per kind of sky
     private const val RAIN_CLOUD = "M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"

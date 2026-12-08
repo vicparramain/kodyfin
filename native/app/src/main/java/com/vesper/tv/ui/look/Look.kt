@@ -114,6 +114,8 @@ class Look(val mode: Mode, val accentName: Accent) {
         /** The side panel's own ground, clear at its edge, and its hairline. */
         val side = listOf(Color(0x00101116), Color(0xDB101116), Color(0xEB101116))
         val sideLine = Color(0x1AFFFFFF)
+        /** The age rating's rim over the video (ReproductorInfo's .badge). */
+        val badgeRing = Color(0xFF5A5F69)
     }
 }
 

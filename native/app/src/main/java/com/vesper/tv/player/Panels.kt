@@ -1,0 +1,506 @@
+package com.vesper.tv.player
+
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.C
+import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import com.vesper.tv.R
+import com.vesper.tv.jellyfin.Episode
+import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.Season
+import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.jellyfin.spokenMinutes
+import com.vesper.tv.jellyfin.spokenRating
+import com.vesper.tv.ui.look.Baked
+import com.vesper.tv.ui.look.Icon
+import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.PlayerStyles
+import com.vesper.tv.ui.look.Shadow
+import com.vesper.tv.ui.look.focusLift
+import com.vesper.tv.ui.seenMark
+import kotlinx.coroutines.android.awaitFrame
+import kotlin.math.roundToInt
+
+/** Which side panel is open over the video: Info leaves it playing, the others pause it (What pauses plays again). */
+internal enum class PanelKind(val pauses: Boolean) { TRACKS(true), EPISODES(true), INFO(false) }
+
+private val EPISODE_LIFT = listOf(Shadow(16f, 30f, -12f, Look.Player.focusShadow))
+private val INFO_LIFT = listOf(Shadow(14f, 28f, -12f, Look.Player.focusShadow))
+
+/**
+ * A side panel over the video (docs/redesign: .paneldim and .side): the dim, what plays top left and, for
+ * a panel that paused it, that it waits; the panel at the right, coming in from its edge as the dim fades
+ * in. Left and Right go nowhere from inside it.
+ */
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+internal fun AnimatedVisibilityScope.SidePanel(playback: Playback, paused: Boolean, content: @Composable BoxScope.() -> Unit) {
+    val dim = Look.Player.panelDim
+    Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to dim[0], .6f to dim[1], 1f to dim[2]))) {
+        playback.nowPlaying?.let { now ->
+            Column(Modifier.offset(120.dp, 72.dp)) {
+                val numbers = if (now.title.kind == Kind.EPISODE && now.title.season != null && now.title.episode != null) {
+                    stringResource(R.string.season_episode, now.title.season, now.title.episode)
+                } else null
+                BasicText(listOfNotNull(now.title.name, numbers).joinToString(" · "), style = PlayerStyles.playing, maxLines = 1)
+                if (paused) {
+                    BasicText(stringResource(R.string.player_panel_paused), style = PlayerStyles.playingNote,
+                        modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+        // The panel comes in from the right as the dim fades in (Movimiento: side panels, 260 ms)
+        Box(Modifier.align(Alignment.TopEnd)
+            .animateEnterExit(enter = slideInHorizontally(tween(PANEL_MS, easing = SOFT)) { it / 12 },
+                exit = slideOutHorizontally(tween(160)) { it / 12 })) {
+            Box(Modifier.width(780.dp).fillMaxHeight()
+                .drawBehind {
+                    val edge = 64.dp.toPx()
+                    val side = Look.Player.side
+                    drawRect(Brush.horizontalGradient(0f to side[0], edge / size.width to side[1], 1f to side[2]))
+                    drawRect(Brush.verticalGradient(0f to Color.Transparent, .3f to Look.Player.sideLine, .7f to Look.Player.sideLine,
+                        1f to Color.Transparent), topLeft = Offset(edge, 0f), size = Size(1.dp.toPx(), size.height))
+                }
+                .padding(start = 96.dp, end = 64.dp, top = 56.dp, bottom = 48.dp)
+                .focusProperties {
+                    left = FocusRequester.Cancel
+                    right = FocusRequester.Cancel
+                },
+                content = content)
+        }
+    }
+}
+
+/**
+ * Episodios (docs/redesign: ReproductorEpisodios): the season's episodes beside the paused video, the one
+ * playing near the top and the next one focused; the season's pill lists the seasons in their place, Back
+ * going back to the episodes. A pick plays in this same player; the one playing goes back to it.
+ */
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+internal fun AnimatedVisibilityScope.EpisodesPanel(controls: Controls, playback: Playback, onPick: (Episode) -> Unit) {
+    val now = playback.nowPlaying ?: return
+    var seasons by remember { mutableStateOf<List<Season>>(emptyList()) }
+    var season by remember { mutableStateOf(now.seasonId) }
+    var episodes by remember { mutableStateOf<List<Episode>?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    // The season's pill holds the focus while the list under it changes
+    val pill = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        seasons = runCatching { playback.seasons() }.getOrDefault(emptyList())
+        if (season == null) season = seasons.firstOrNull()?.id
+    }
+    LaunchedEffect(season) {
+        val id = season ?: return@LaunchedEffect
+        episodes = null
+        episodes = runCatching { playback.episodes(id) }.getOrDefault(emptyList())
+    }
+    // Back while the seasons show goes back to the episodes, not out of the panel
+    DisposableEffect(Unit) {
+        controls.panelBack = {
+            if (picking) {
+                runCatching { pill.requestFocus() }
+                picking = false
+                true
+            } else false
+        }
+        onDispose { controls.panelBack = null }
+    }
+    SidePanel(playback, paused = true) {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                BasicText(stringResource(R.string.player_buttons_episodes), style = PlayerStyles.panelTitle,
+                    modifier = Modifier.padding(start = 22.dp))
+                val shown = seasons.firstOrNull { it.id == season }
+                if (seasons.size > 1 && shown != null) {
+                    OsdPill(seasonName(shown), Icons.chevronDown, onClick = { picking = !picking },
+                        Modifier.focusRequester(pill).focusProperties { up = FocusRequester.Cancel }, iconAfter = true)
+                }
+            }
+            val hasPill = seasons.size > 1
+            if (picking) SeasonList(seasons, season, pill, onPick = {
+                runCatching { pill.requestFocus() }
+                season = it
+                picking = false
+            }) else {
+                val list = episodes
+                if (list != null) key(season) { EpisodeList(list, controls, playback, now.title.id, if (hasPill) pill else null, onPick) }
+            }
+        }
+    }
+}
+
+/** The seasons in the panel's place, each with its episodes and how many are watched; OK shows its episodes. */
+@Composable
+private fun SeasonList(seasons: List<Season>, shown: java.util.UUID?, pill: FocusRequester, onPick: (java.util.UUID) -> Unit) {
+    val focus = remember { FocusRequester() }
+    val start = seasons.indexOfFirst { it.id == shown }.coerceAtLeast(0)
+    LazyColumn(Modifier.fillMaxSize(), state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0))) {
+        itemsIndexed(seasons, key = { _, it -> it.id }) { index, item ->
+            val note = pluralStringResource(R.plurals.episodes, item.episodes, item.episodes) +
+                if (item.watched > 0) " · " + pluralStringResource(R.plurals.watched, item.watched, item.watched) else ""
+            PanelRow(seasonName(item), note, item.id == shown, onClick = { onPick(item.id) },
+                modifier = (if (index == start) Modifier.focusRequester(focus) else Modifier)
+                    .then(if (index == 0) Modifier.focusProperties { up = pill } else Modifier)
+                    .then(if (index == seasons.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
+        }
+    }
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        runCatching { focus.requestFocus() }
+    }
+}
+
+/** The season's episodes: the one playing second from the top, the focus on the next one. */
+@Composable
+private fun EpisodeList(list: List<Episode>, controls: Controls, playback: Playback, playing: java.util.UUID, pill: FocusRequester?,
+                        onPick: (Episode) -> Unit) {
+    val playingIndex = list.indexOfFirst { it.id == playing }
+    val nextIndex = list.indexOfFirst { it.id == playback.next?.id }
+    val target = nextIndex.takeIf { it >= 0 } ?: playingIndex.takeIf { it >= 0 } ?: 0
+    val top = (if (playingIndex >= 0) playingIndex else target) - 1
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = top.coerceAtLeast(0))
+    val focus = remember { FocusRequester() }
+    // Up from the first one goes to the season's pill, or nowhere (the resting place is up there too)
+    LazyColumn(Modifier.fillMaxSize(), state = state) {
+        itemsIndexed(list, key = { _, it -> it.id }) { index, episode ->
+            val isPlaying = episode.id == playing
+            PanelEpisode(episode, isPlaying, controls, onClick = { onPick(episode) },
+                modifier = (if (index == target) Modifier.focusRequester(focus) else Modifier)
+                    .then(if (index == 0) Modifier.focusProperties { up = pill ?: FocusRequester.Cancel } else Modifier)
+                    .then(if (index == list.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
+        }
+    }
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        runCatching { focus.requestFocus() }
+    }
+}
+
+@Composable
+private fun seasonName(season: Season): String = when (season.number) {
+    0 -> stringResource(R.string.season_specials)
+    null -> season.name
+    else -> stringResource(R.string.season_number, season.number)
+}
+
+/**
+ * An episode in the panel (docs/redesign: .erow): its still with its bar while begun and its tick once
+ * watched, "5 · Resistir y sobrevivir" and how long, or, for the one playing, the accent's bars and what
+ * is left of it; focused, light and 2 % larger.
+ */
+@Composable
+private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls, onClick: () -> Unit, modifier: Modifier) {
+    val look = LocalLook.current
+    val scale = LocalDensity.current.density
+    val context = LocalPlatformContext.current
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    var measured by remember { mutableStateOf(IntSize.Zero) }
+    val shadow = remember(measured, scale) {
+        if (measured == IntSize.Zero) null
+        else Baked.shadow((measured.width / scale).roundToInt(), (measured.height / scale).roundToInt(), 18, EPISODE_LIFT, scale)
+    }
+    val p = lift.value
+    // The one playing shows where playback is, not where the server last heard
+    val progress = if (playing && controls.duration > 0) (controls.position.toFloat() / controls.duration).coerceIn(0f, 1f)
+    else episode.progress
+    val remaining = if (playing && controls.duration > 0) {
+        ((controls.duration - controls.position) / 60_000.0).roundToInt().coerceAtLeast(1)
+    } else episode.remainingMinutes
+    Row(modifier
+        .fillMaxWidth()
+        .height(110.dp)
+        .onSizeChanged { measured = it }
+        .onFocusChanged { focused = it.isFocused }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .graphicsLayer {
+            val grown = 1f + .02f * lift.value
+            scaleX = grown
+            scaleY = grown
+        }
+        .drawBehind {
+            val shown = lift.value
+            if (shown > .01f && shadow != null) {
+                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
+                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = shown)
+            }
+            if (shown > .01f) drawRoundRect(Look.Dark.text.copy(alpha = shown), cornerRadius = CornerRadius(18.dp.toPx()))
+        }
+        .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Box(Modifier.size(168.dp, 94.dp).clip(RoundedCornerShape(11.dp)).background(Look.Dark.chip)) {
+            val request = remember(episode.still) {
+                episode.still?.let { ImageRequest.Builder(context).data(it).size(Server.LANDSCAPE_W, Server.LANDSCAPE_H).build() }
+            }
+            if (request != null) {
+                AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+            Spacer(Modifier.fillMaxSize().drawBehind {
+                if (episode.played && progress == null) seenMark(Offset(8.dp.toPx(), 8.dp.toPx()), 26.dp)
+                if (progress != null) {
+                    val bar = 4.dp.toPx()
+                    drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))
+                    drawRect(look.accentOnArt, topLeft = Offset(0f, size.height - bar), size = Size(size.width * progress, bar))
+                }
+            })
+        }
+        Column(Modifier.weight(1f)) {
+            val name = listOfNotNull(episode.number?.toString(), episode.name.takeIf { it.isNotEmpty() }).joinToString(" · ")
+            BasicText(name, style = PlayerStyles.episodeRow.copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+            val left = remaining?.let { stringResource(R.string.left, spokenMinutes(it)) }
+            val note = when {
+                playing -> listOfNotNull(stringResource(R.string.player_playing), left)
+                episode.played && progress == null -> listOfNotNull(episode.minutes?.let { spokenMinutes(it) },
+                    stringResource(R.string.player_watched))
+                else -> listOfNotNull(episode.minutes?.let { spokenMinutes(it) }, left)
+            }.joinToString(" · ")
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (playing) Equalizer(lerp(look.accentOnArt, Look.Dark.ink, p))
+                BasicText(note, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** The one playing (docs/redesign: .eq): three bars of the accent, still. */
+@Composable
+private fun Equalizer(color: Color) {
+    Box(Modifier.size(18.dp, 16.dp).drawBehind {
+        val unit = 1.dp.toPx()
+        listOf(9f, 16f, 12f).forEachIndexed { index, height ->
+            drawRoundRect(color, topLeft = Offset(index * 7f * unit, (16f - height) * unit), size = Size(4f * unit, height * unit),
+                cornerRadius = CornerRadius(2f * unit))
+        }
+    })
+}
+
+/**
+ * Info (docs/redesign: ReproductorInfo), which leaves the video playing: the logo, the facts and the plot;
+ * how it plays (direct, the audio and whether it goes to the soundbar as it is, the subtitles, when it
+ * ends), where Audio and Subtítulos open their panel; and who directed it.
+ */
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+internal fun AnimatedVisibilityScope.InfoPanel(controls: Controls, playback: Playback, onTracks: () -> Unit) {
+    val now = playback.nowPlaying ?: return
+    val title = now.title
+    val changes = playback.trackChanges
+    val locale = LocalConfiguration.current.locales[0]
+    val words = trackWords()
+    val audio = remember(changes) { playback.trackChoices(C.TRACK_TYPE_AUDIO).firstOrNull { it.selected } }
+    val texts = remember(changes) { playback.trackChoices(C.TRACK_TYPE_TEXT) }
+    val subtitlesOn = remember(changes) { playback.subtitlesOn() }
+    val first = remember { FocusRequester() }
+    SidePanel(playback, paused = false) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            if (title.logo != null) {
+                PlayingLogo(now, 420, 70, Modifier.padding(start = 22.dp, top = 6.dp, bottom = 18.dp))
+            } else {
+                BasicText(title.name, style = PlayerStyles.panelTitle, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 22.dp, top = 6.dp, bottom = 18.dp))
+            }
+            episodeLine(now)?.let { line ->
+                BasicText(line, style = PlayerStyles.episode, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 22.dp, bottom = 14.dp))
+            }
+            InfoFacts(title, Modifier.padding(start = 22.dp))
+            title.overview?.let { plot ->
+                BasicText(plot, style = PlayerStyles.infoPlot, maxLines = 7, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 22.dp, top = 18.dp))
+            }
+            PanelHead(stringResource(R.string.player_playback), top = 28)
+            InfoRow(Icons.check, stringResource(R.string.player_direct), now.video, accent = true,
+                modifier = Modifier.focusRequester(first).focusProperties { up = FocusRequester.Cancel })
+            val audioValue = audio?.let { choice ->
+                val name = TrackRules.audioName(choice.info, locale, words).name
+                if (playback.passthrough) "$name · ${stringResource(R.string.player_passthrough)}" else name
+            }
+            InfoRow(Icons.audio, stringResource(R.string.player_audio), audioValue, onClick = onTracks)
+            val subtitle = texts.firstOrNull { it.selected }.takeIf { subtitlesOn }?.let { choice ->
+                TrackRules.subtitleName(choice.info, texts.map { it.info }, locale, words).name
+            } ?: stringResource(R.string.player_subtitles_off)
+            InfoRow(Icons.subs, stringResource(R.string.player_subtitles), subtitle, onClick = onTracks)
+            EndsRow(controls, Modifier.focusProperties { down = FocusRequester.Cancel })
+            if (now.directors.isNotEmpty()) {
+                PanelHead(stringResource(R.string.part_directing), top = 22)
+                BasicText(now.directors.joinToString(", "), style = PlayerStyles.director, modifier = Modifier.padding(start = 22.dp))
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        runCatching { first.requestFocus() }
+    }
+}
+
+/** Termina a las, read as playback goes on (Info does not pause), in a row of its own so only it follows. */
+@Composable
+private fun EndsRow(controls: Controls, modifier: Modifier) {
+    val value = if (controls.duration > 0) PlayerTime.endsAt(controls.clock, controls.position, controls.duration) else null
+    InfoRow(Icons.clock, stringResource(R.string.player_ends_label), value, modifier = modifier)
+}
+
+/** Info's facts (.meta): the rating with its star, the year, how long, the first genre and the age rating. */
+@Composable
+private fun InfoFacts(title: Title, modifier: Modifier) {
+    val parts = buildList<@Composable () -> Unit> {
+        title.rating?.let { rating ->
+            add {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.star, Look.Dark.text, size = 18.dp)
+                    BasicText(spokenRating(rating), style = PlayerStyles.metaStrong)
+                }
+            }
+        }
+        title.year?.let { year -> add { BasicText(year.toString(), style = PlayerStyles.meta) } }
+        title.minutes?.let { minutes -> add { BasicText(spokenMinutes(minutes), style = PlayerStyles.meta) } }
+        title.genres.firstOrNull()?.let { genre -> add { BasicText(genre, style = PlayerStyles.meta, maxLines = 1) } }
+    }
+    if (parts.isEmpty() && title.ageRating == null) return
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        parts.forEachIndexed { index, part ->
+            if (index > 0) Box(Modifier.size(4.dp).background(Look.Dark.meta.copy(alpha = .7f), CircleShape))
+            part()
+        }
+        title.ageRating?.let { age ->
+            Box(Modifier.height(28.dp).drawBehind {
+                val line = 1.5.dp.toPx()
+                drawRoundRect(Look.Player.badgeRing, topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
+                    cornerRadius = CornerRadius(7.dp.toPx() - line / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(line))
+            }.padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
+                BasicText(age, style = PlayerStyles.badge, maxLines = 1)
+            }
+        }
+    }
+}
+
+/**
+ * A row of Info's (.rowx with its value): its icon, its name and, at the right, how it is; focused, light
+ * and 2 % larger. The check of direct playback is the accent's.
+ */
+@Composable
+private fun InfoRow(icon: ImageVector, label: String, value: String?, modifier: Modifier = Modifier, accent: Boolean = false,
+                    onClick: () -> Unit = {}) {
+    val look = LocalLook.current
+    val scale = LocalDensity.current.density
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    var measured by remember { mutableStateOf(IntSize.Zero) }
+    val shadow = remember(measured, scale) {
+        if (measured == IntSize.Zero) null
+        else Baked.shadow((measured.width / scale).roundToInt(), (measured.height / scale).roundToInt(), 16, INFO_LIFT, scale)
+    }
+    val p = lift.value
+    Row(modifier
+        .fillMaxWidth()
+        .height(56.dp)
+        .onSizeChanged { measured = it }
+        .onFocusChanged { focused = it.isFocused }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .graphicsLayer {
+            val grown = 1f + .02f * lift.value
+            scaleX = grown
+            scaleY = grown
+        }
+        .drawBehind {
+            val shown = lift.value
+            if (shown > .01f && shadow != null) {
+                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
+                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = shown)
+            }
+            if (shown > .01f) drawRoundRect(Look.Dark.text.copy(alpha = shown), cornerRadius = CornerRadius(16.dp.toPx()))
+        }
+        .padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Icon(icon, lerp(if (accent) look.accentOnArt else Look.Dark.text, Look.Dark.ink, p), size = 22.dp)
+        BasicText(label, style = PlayerStyles.row.copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1)
+        if (value != null) {
+            // At the row's right end (.v: margin-left auto)
+            BasicText(value, style = PlayerStyles.rowValue.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p),
+                textAlign = TextAlign.End), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+/** The words a track's name takes, in the UI's language. */
+@Composable
+internal fun trackWords() = TrackWords(mono = stringResource(R.string.track_mono), stereo = stringResource(R.string.track_stereo),
+    forced = stringResource(R.string.track_forced), forcedNote = stringResource(R.string.track_forced_note),
+    full = stringResource(R.string.track_full), unknown = stringResource(R.string.track_unknown))

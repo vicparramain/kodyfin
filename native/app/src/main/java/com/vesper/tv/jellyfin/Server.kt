@@ -539,6 +539,11 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         else -> Part.OTHER
     }
 
+    /** A series' seasons, each with its episodes and how many are watched (the player's Episodios). */
+    suspend fun seasons(seriesId: UUID): List<Season> =
+        api.showApi.getSeasons(seriesId = seriesId, userId = userId(), fields = listOf(ItemFields.CHILD_COUNT),
+            enableImages = false, enableUserData = true).content.items.map { season(it) }
+
     /** A season's episodes, in order, with their stills and where the household is in each. */
     suspend fun episodes(seriesId: UUID, seasonId: UUID): List<Episode> =
         api.showApi.getEpisodes(seriesId = seriesId, userId = userId(), seasonId = seasonId,
@@ -598,6 +603,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         return NowPlaying(title(item), videoKind(video?.width, video?.height, video?.videoRangeType?.toString(),
             video?.videoRange?.toString()), chapters, Segments.of(chapters, runtime),
             seriesId = item.seriesId.takeIf { item.type == BaseItemKind.EPISODE },
+            directors = item.people.orEmpty().filter { it.type == PersonKind.DIRECTOR }.mapNotNull { it.name }.distinct(),
             seasonId = item.seasonId.takeIf { item.type == BaseItemKind.EPISODE })
     }
 

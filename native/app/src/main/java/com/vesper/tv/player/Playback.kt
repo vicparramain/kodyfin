@@ -44,6 +44,7 @@ import com.vesper.tv.Out
 import com.vesper.tv.VesperApp
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.NowPlaying
+import com.vesper.tv.jellyfin.Season
 import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.kt.withAssMkvSupport
 import io.github.peerless2012.ass.media.kt.withAssSupport
@@ -171,6 +172,10 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     /** Episodes that followed by themselves, with no key since: the third asks ¿Sigues ahí? (Kodyfin's). */
     var chain by mutableIntStateOf(0)
 
+    /** The sound leaves encoded, for the soundbar to decode (Media3's verdict as the track opened). */
+    var passthrough by mutableStateOf(false)
+        private set
+
     val player: ExoPlayer? get() = exo
 
     private val app = VesperApp.of(activity)
@@ -197,6 +202,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     private var underruns = 0
     private var textSelected = false
     private var swapping = false
+    private var seasonsKept: List<Season>? = null
+    private val episodesKept = mutableMapOf<UUID, List<Episode>>()
     private var discontinuityLow = Long.MAX_VALUE
     private var discontinuityHigh = Long.MIN_VALUE
 
@@ -393,7 +400,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
             val json = JSONObject()
                 .put("encoding", AudioReport.encodingName(audioTrackConfig.encoding))
-                .put("passthrough", audioTrackConfig.encoding !in PCM)
+                .put("passthrough", (audioTrackConfig.encoding !in PCM).also { passthrough = it })
                 .put("sample_rate", audioTrackConfig.sampleRate)
                 .put("channel_mask", audioTrackConfig.channelConfig)
                 .put("tunneling", audioTrackConfig.tunneling)
@@ -628,7 +635,13 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
      * differs, so no HDMI resync comes between episodes. [auto] when it followed by itself.
      */
     fun playNext(auto: Boolean) {
-        val episode = next ?: return
+        play(next ?: return, auto)
+    }
+
+    /** Another episode of the series, picked in Episodios: in this same player too. */
+    fun playEpisode(episode: Episode) = play(episode, auto = false)
+
+    private fun play(episode: Episode, auto: Boolean) {
         // The card's count and the end can both ask: the first one plays it
         if (stopped || swapping) return
         swapping = true
@@ -657,6 +670,22 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         player.setMediaItem(MediaItem.Builder().setUri(source.uri).setSubtitleConfigurations(source.subtitles).build(), startMs)
         player.prepare()
         player.playWhenReady = true
+    }
+
+    /** The series' seasons, for Episodios (kept for the session: nothing the player does changes them). */
+    suspend fun seasons(): List<Season> {
+        seasonsKept?.let { return it }
+        val series = nowPlaying?.seriesId ?: return emptyList()
+        val server = app.server() ?: return emptyList()
+        return withContext(Dispatchers.IO) { server.seasons(series) }.also { seasonsKept = it }
+    }
+
+    /** A season's episodes, for Episodios, kept the same way. */
+    suspend fun episodes(seasonId: UUID): List<Episode> {
+        episodesKept[seasonId]?.let { return it }
+        val series = nowPlaying?.seriesId ?: return emptyList()
+        val server = app.server() ?: return emptyList()
+        return withContext(Dispatchers.IO) { server.episodes(series, seasonId) }.also { episodesKept[seasonId] = it }
     }
 
     fun stop(reason: String) {

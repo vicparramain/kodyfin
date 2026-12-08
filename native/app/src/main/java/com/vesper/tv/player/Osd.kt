@@ -119,10 +119,10 @@ private const val COUNTDOWN_S = 10
 /** Movimiento: the controls fade in 180 ms; Saltar intro and the next episode rise 16 px in 220 ms; side panels 260 ms. */
 private const val OSD_MS = 180
 private const val RISE_MS = 220
-private const val PANEL_MS = 260
+internal const val PANEL_MS = 260
 private const val FADE_MS = 220
 /** Vesper's ease-out (Movimiento: salida suave, cubic-bezier(.2, .8, .2, 1)): it arrives quickly and settles. */
-private val SOFT = CubicBezierEasing(.2f, .8f, .2f, 1f)
+internal val SOFT = CubicBezierEasing(.2f, .8f, .2f, 1f)
 private val PILL_LIFT = listOf(Shadow(14f, 28f, -10f, Look.Player.focusShadow))
 private val ROW_LIFT = listOf(Shadow(14f, 28f, -12f, Look.Player.focusShadow))
 private val BUTTON_LIFT = listOf(Shadow(18f, 34f, -12f, Look.Player.buttonShadow))
@@ -137,7 +137,10 @@ private val CARD_LIFT = listOf(Shadow(24f, 60f, -18f, Look.Player.focusShadow))
 internal class Controls(val playback: Playback, private val scope: CoroutineScope) {
     var shown by mutableStateOf(false)
     var pauseScreen by mutableStateOf(false)
-    var panel by mutableStateOf(false)
+    /** The side panel open over the video, if any. */
+    var panel by mutableStateOf<PanelKind?>(null)
+    /** The open panel's own Back (Episodios' seasons back to its episodes): true when it took it. */
+    var panelBack: (() -> Boolean)? = null
     var position by mutableLongStateOf(0L)
     var duration by mutableLongStateOf(0L)
     /** Where the knob is while steps add up, ahead of playback; null while it follows playback. */
@@ -258,6 +261,8 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
     val controls = remember(playback) { Controls(playback, scope) }
     val bar = remember { FocusRequester() }
     val audioPill = remember { FocusRequester() }
+    val episodesPill = remember { FocusRequester() }
+    val infoPill = remember { FocusRequester() }
     val skipInOsd = remember { FocusRequester() }
     val skipAloneButton = remember { FocusRequester() }
     val cardFirst = remember { FocusRequester() }
@@ -267,7 +272,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
     // A key whose press did something here: its release goes nowhere else
     val swallow = remember { intArrayOf(-1) }
     // What shows with no controls up: an opening's skip, the next episode's card
-    val bare = playback.started && !controls.shown && !controls.panel && !controls.pauseScreen
+    val bare = playback.started && !controls.shown && controls.panel == null && !controls.pauseScreen
     val cardShown = bare && controls.cardDue && !controls.cardAway
     val skipAlone = bare && !cardShown && controls.skip != null
     // ¿Sigues ahí? is asked as the card comes, when two episodes have followed by themselves with no key
@@ -289,21 +294,41 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
         runCatching { rest.requestFocus() }
     }
 
-    fun openPanel() {
+    fun openPanel(kind: PanelKind) {
         controls.commit()
-        if (!playback.paused) {
+        if (kind.pauses && !playback.paused) {
             controls.pause()
             controls.pausedByPanel = true
         }
         controls.shown = false
-        controls.panel = true
+        controls.panel = kind
+        // The focus rests until the panel's rows can take it (Episodios waits for the server): a key meanwhile
+        // still reaches the controls, and Back closes the panel rather than leaving the player
+        runCatching { rest.requestFocus() }
     }
 
+    // Back to the controls, on the pill that opened it; what the panel paused plays again
     fun closePanel() {
-        controls.panel = false
+        val kind = controls.panel
+        controls.panel = null
         if (controls.pausedByPanel && playback.paused) controls.play()
         controls.pausedByPanel = false
-        show(audioPill)
+        show(when (kind) {
+            PanelKind.EPISODES -> episodesPill
+            PanelKind.INFO -> infoPill
+            else -> audioPill
+        })
+    }
+
+    // An episode picked in Episodios plays in this player; the one playing just goes on
+    fun pickEpisode(episode: com.vesper.tv.jellyfin.Episode) {
+        if (episode.id == playback.nowPlaying?.title?.id) {
+            closePanel()
+            return
+        }
+        controls.panel = null
+        controls.pausedByPanel = false
+        playback.playEpisode(episode)
     }
 
     // The control asked for takes the focus once the controls are drawn
@@ -323,7 +348,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
         controls.commit()
         controls.shown = false
         controls.pauseScreen = false
-        controls.panel = false
+        controls.panel = null
         controls.pausedByPanel = false
         runCatching { rest.requestFocus() }
     }
@@ -351,7 +376,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
     // 5 s after the last key the controls go; paused, the pause screen comes
     LaunchedEffect(controls.shown, controls.panel, controls.pauseScreen, playback.paused, playback.started, controls.touched,
         controls.target) {
-        if (!playback.started || controls.panel || controls.pauseScreen || controls.target != null) return@LaunchedEffect
+        if (!playback.started || controls.panel != null || controls.pauseScreen || controls.target != null) return@LaunchedEffect
         if (!controls.shown && !playback.paused) return@LaunchedEffect
         delay(IDLE_MS)
         if (controls.shown) hide()
@@ -385,7 +410,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
         controls.touch()
         val first = event.nativeKeyEvent.repeatCount == 0
         // With nothing on screen Back leaves the player (its BackHandler)
-        if (code == KeyEvent.KEYCODE_BACK && !controls.shown && !controls.panel && !controls.pauseScreen && !cardShown &&
+        if (code == KeyEvent.KEYCODE_BACK && !controls.shown && controls.panel == null && !controls.pauseScreen && !cardShown &&
             !skipAlone) {
             return@onPreviewKeyEvent false
         }
@@ -404,21 +429,21 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
                     KeyEvent.KEYCODE_MEDIA_PAUSE -> controls.pause()
                     else -> controls.toggle()
                 }
-                if (!controls.shown && !controls.panel) show(bar)
+                if (!controls.shown && controls.panel == null) show(bar)
                 swallow[0] = code
                 return@onPreviewKeyEvent true
             }
             KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_REWIND -> {
-                if (!controls.panel) {
+                if (controls.panel == null) {
                     if (!controls.shown) show(bar)
                     controls.step(if (code == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) STEP_MS else -STEP_MS)
                 }
                 return@onPreviewKeyEvent true
             }
         }
-        if (controls.panel) {
+        if (controls.panel != null) {
             if (code != KeyEvent.KEYCODE_BACK) return@onPreviewKeyEvent false
-            closePanel()
+            if (controls.panelBack?.invoke() != true) closePanel()
             swallow[0] = code
             return@onPreviewKeyEvent true
         }
@@ -458,7 +483,8 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
         // Where the focus rests while nothing shows; the controls' edges cancel the moves that would reach it
         Box(Modifier.size(1.dp).focusRequester(rest).onFocusChanged { onRest = it.isFocused }.focusable())
         AnimatedVisibility(controls.shown && playback.started, enter = fadeIn(tween(OSD_MS)), exit = fadeOut(tween(OSD_MS))) {
-            Osd(controls, playback, bar, audioPill, skipInOsd, lastSkip, rise, onBar = { onBar = it }, onAudio = { openPanel() },
+            Osd(controls, playback, bar, OsdPills(audioPill, episodesPill, infoPill), skipInOsd, lastSkip, rise,
+                onBar = { onBar = it }, onPanel = { openPanel(it) },
                 onSkip = { segment ->
                     runCatching { bar.requestFocus() }
                     controls.skipPast(segment)
@@ -483,11 +509,23 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
         AnimatedVisibility(controls.pauseScreen, enter = fadeIn(tween(300)), exit = fadeOut(tween(200))) {
             PauseScreen(controls, playback)
         }
-        AnimatedVisibility(controls.panel, enter = fadeIn(tween(PANEL_MS, easing = SOFT)), exit = fadeOut(tween(FADE_MS))) {
+        AnimatedVisibility(controls.panel == PanelKind.TRACKS, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
+            exit = fadeOut(tween(FADE_MS))) {
             TracksPanel(playback)
+        }
+        AnimatedVisibility(controls.panel == PanelKind.EPISODES, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
+            exit = fadeOut(tween(FADE_MS))) {
+            EpisodesPanel(controls, playback, onPick = { pickEpisode(it) })
+        }
+        AnimatedVisibility(controls.panel == PanelKind.INFO, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
+            exit = fadeOut(tween(FADE_MS))) {
+            InfoPanel(controls, playback, onTracks = { openPanel(PanelKind.TRACKS) })
         }
     }
 }
+
+/** The pills a closing panel gives the focus back to. */
+internal class OsdPills(val audio: FocusRequester, val episodes: FocusRequester, val info: FocusRequester)
 
 /**
  * The controls (docs/redesign: Reproductor): how it plays and when it ends, what plays, an opening's skip,
@@ -495,8 +533,8 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester) {
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
-private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, audioPill: FocusRequester, skipButton: FocusRequester,
-                lastSkip: Array<Segment?>, rise: Int, onBar: (Boolean) -> Unit, onAudio: () -> Unit, onSkip: (Segment) -> Unit) {
+private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pills: OsdPills, skipButton: FocusRequester,
+                lastSkip: Array<Segment?>, rise: Int, onBar: (Boolean) -> Unit, onPanel: (PanelKind) -> Unit, onSkip: (Segment) -> Unit) {
     val now = playback.nowPlaying
     val position = controls.target ?: controls.position
     val duration = controls.duration
@@ -538,15 +576,22 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, aud
         BasicText(PlayerTime.of(position), style = PlayerStyles.time, modifier = Modifier.offset(120.dp, 896.dp))
         BasicText(PlayerTime.left(position, duration), style = PlayerStyles.timeLeft,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 896.dp, end = 120.dp))
-        // Right from the last pill would find the skip, up at the right: it goes nowhere
+        // The pills in the board's order; Right from the last one would find the skip, up at the right: it goes nowhere
         val hasNext = playback.next != null
+        val episodes = now?.seriesId != null
         val last = Modifier.focusProperties { right = FocusRequester.Cancel }
         Row(Modifier.offset(120.dp, 952.dp).focusProperties { down = FocusRequester.Cancel },
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             OsdPill(null, if (playback.paused) Icons.play else Icons.pause, onClick = { controls.toggle() },
                 Modifier.focusProperties { left = FocusRequester.Cancel })
-            OsdPill(stringResource(R.string.player_audio_subtitles), Icons.subs, onClick = onAudio,
-                Modifier.focusRequester(audioPill).then(if (hasNext) Modifier else last))
+            OsdPill(stringResource(R.string.player_audio_subtitles), Icons.subs, onClick = { onPanel(PanelKind.TRACKS) },
+                Modifier.focusRequester(pills.audio))
+            if (episodes) {
+                OsdPill(stringResource(R.string.player_buttons_episodes), Icons.list, onClick = { onPanel(PanelKind.EPISODES) },
+                    Modifier.focusRequester(pills.episodes))
+            }
+            OsdPill(stringResource(R.string.player_buttons_info), Icons.info, onClick = { onPanel(PanelKind.INFO) },
+                Modifier.focusRequester(pills.info).then(if (hasNext) Modifier else last))
             if (hasNext) {
                 OsdPill(stringResource(R.string.player_next_episode), Icons.skip, onClick = { playback.playNext(auto = false) }, last)
             }
@@ -580,7 +625,7 @@ private fun SegmentLabels(segments: List<Segment>, duration: Long, modifier: Mod
 
 /** "T1 · E5 · Espectros de los difuntos" for an episode; nothing for a film. */
 @Composable
-private fun episodeLine(now: NowPlaying): String? {
+internal fun episodeLine(now: NowPlaying): String? {
     val title = now.title
     if (title.kind != Kind.EPISODE) return null
     val numbers = if (title.season != null && title.episode != null) {
@@ -591,7 +636,7 @@ private fun episodeLine(now: NowPlaying): String? {
 
 /** The title's logo kept whole from the left within [width]x[height]; its name where it has none. */
 @Composable
-private fun PlayingLogo(now: NowPlaying, width: Int, height: Int, modifier: Modifier) {
+internal fun PlayingLogo(now: NowPlaying, width: Int, height: Int, modifier: Modifier) {
     val logo = now.title.logo
     if (logo == null) {
         Box(modifier.height(height.dp), contentAlignment = Alignment.CenterStart) {
@@ -832,7 +877,7 @@ private fun PlayerButton(label: String, icon: ImageVector?, onClick: () -> Unit,
 
 /** The player's pill (docs/redesign: .ppill on .tint-s): a dark tint at rest; focused, light, 5 % larger. */
 @Composable
-private fun OsdPill(label: String?, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun OsdPill(label: String?, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, iconAfter: Boolean = false) {
     val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
@@ -867,8 +912,9 @@ private fun OsdPill(label: String?, icon: ImageVector, onClick: () -> Unit, modi
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (label == null) Arrangement.Center else Arrangement.spacedBy(10.dp),
     ) {
-        Icon(icon, content, size = if (label == null) 28.dp else 22.dp)
+        if (!iconAfter) Icon(icon, content, size = if (label == null) 28.dp else 22.dp)
         if (label != null) BasicText(label, style = PlayerStyles.pill.copy(color = content), maxLines = 1)
+        if (iconAfter) Icon(icon, content, size = 22.dp)
     }
 }
 
@@ -983,63 +1029,31 @@ private fun AnimatedVisibilityScope.TracksPanel(playback: Playback) {
     val texts = remember(changes) { playback.trackChoices(C.TRACK_TYPE_TEXT) }
     val subtitlesOn = remember(changes) { playback.subtitlesOn() }
     val locale = LocalConfiguration.current.locales[0]
-    val words = TrackWords(mono = stringResource(R.string.track_mono), stereo = stringResource(R.string.track_stereo),
-        forced = stringResource(R.string.track_forced), forcedNote = stringResource(R.string.track_forced_note),
-        full = stringResource(R.string.track_full), unknown = stringResource(R.string.track_unknown))
+    val words = trackWords()
     val first = remember { FocusRequester() }
     val startAudio = audios.indexOfFirst { it.selected }.takeIf { it >= 0 } ?: 0
-    val dim = Look.Player.panelDim
-    Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to dim[0], .6f to dim[1], 1f to dim[2]))) {
-        val now = playback.nowPlaying
-        if (now != null) {
-            Column(Modifier.offset(120.dp, 72.dp)) {
-                val numbers = if (now.title.kind == Kind.EPISODE && now.title.season != null && now.title.episode != null) {
-                    stringResource(R.string.season_episode, now.title.season, now.title.episode)
-                } else null
-                BasicText(listOfNotNull(now.title.name, numbers).joinToString(" · "), style = PlayerStyles.playing, maxLines = 1)
-                BasicText(stringResource(R.string.player_panel_paused), style = PlayerStyles.playingNote,
-                    modifier = Modifier.padding(top = 4.dp))
-            }
-        }
-        // The panel comes in from the right as the dim fades in (Motion: position and opacity)
-        Box(Modifier.align(Alignment.TopEnd)
-            .animateEnterExit(enter = slideInHorizontally(tween(PANEL_MS, easing = SOFT)) { it / 12 },
-                exit = slideOutHorizontally(tween(160)) { it / 12 })) {
-            Box(Modifier.width(780.dp).fillMaxHeight().drawBehind {
-                val edge = 64.dp.toPx()
-                val side = Look.Player.side
-                drawRect(Brush.horizontalGradient(0f to side[0], edge / size.width to side[1], 1f to side[2]))
-                drawRect(Brush.verticalGradient(0f to Color.Transparent, .3f to Look.Player.sideLine, .7f to Look.Player.sideLine,
-                    1f to Color.Transparent), topLeft = Offset(edge, 0f), size = Size(1.dp.toPx(), size.height))
-            }) {
-                Column(Modifier.fillMaxSize().padding(start = 96.dp, end = 64.dp, top = 56.dp, bottom = 48.dp)
-                    .focusProperties {
-                        left = FocusRequester.Cancel
-                        right = FocusRequester.Cancel
-                    }
-                    .verticalScroll(rememberScrollState())) {
-                    BasicText(stringResource(R.string.player_audio_subtitles), style = PlayerStyles.panelTitle,
-                        modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
-                    if (audios.isNotEmpty()) {
-                        PanelHead(stringResource(R.string.player_audio))
-                        audios.forEachIndexed { index, choice ->
-                            val name = TrackRules.audioName(choice.info, locale, words)
-                            PanelRow(name.name, name.note, choice.selected, onClick = { playback.choose(choice) },
-                                modifier = (if (index == startAudio) Modifier.focusRequester(first) else Modifier)
-                                    .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier))
-                        }
-                    }
-                    PanelHead(stringResource(R.string.player_subtitles))
-                    val infos = texts.map { it.info }
-                    texts.forEach { choice ->
-                        val name = TrackRules.subtitleName(choice.info, infos, locale, words)
-                        PanelRow(name.name, name.note, choice.selected, onClick = { playback.choose(choice) })
-                    }
-                    PanelRow(stringResource(R.string.player_subtitles_off), null, !subtitlesOn, onClick = { playback.subtitlesOff() },
-                        modifier = Modifier.focusProperties { down = FocusRequester.Cancel }
-                            .then(if (audios.isEmpty()) Modifier.focusRequester(first) else Modifier))
+    SidePanel(playback, paused = true) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            BasicText(stringResource(R.string.player_audio_subtitles), style = PlayerStyles.panelTitle,
+                modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+            if (audios.isNotEmpty()) {
+                PanelHead(stringResource(R.string.player_audio))
+                audios.forEachIndexed { index, choice ->
+                    val name = TrackRules.audioName(choice.info, locale, words)
+                    PanelRow(name.name, name.note, choice.selected, onClick = { playback.choose(choice) },
+                        modifier = (if (index == startAudio) Modifier.focusRequester(first) else Modifier)
+                            .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier))
                 }
             }
+            PanelHead(stringResource(R.string.player_subtitles))
+            val infos = texts.map { it.info }
+            texts.forEach { choice ->
+                val name = TrackRules.subtitleName(choice.info, infos, locale, words)
+                PanelRow(name.name, name.note, choice.selected, onClick = { playback.choose(choice) })
+            }
+            PanelRow(stringResource(R.string.player_subtitles_off), null, !subtitlesOn, onClick = { playback.subtitlesOff() },
+                modifier = Modifier.focusProperties { down = FocusRequester.Cancel }
+                    .then(if (audios.isEmpty()) Modifier.focusRequester(first) else Modifier))
         }
     }
     LaunchedEffect(Unit) {
@@ -1048,10 +1062,10 @@ private fun AnimatedVisibilityScope.TracksPanel(playback: Playback) {
     }
 }
 
-/** A panel's heading (.phead): AUDIO, SUBTÍTULOS. */
+/** A panel's heading (.phead): AUDIO, SUBTÍTULOS; 16 px above it unless the board says otherwise. */
 @Composable
-private fun PanelHead(text: String) {
-    BasicText(text.uppercase(), style = PlayerStyles.head, modifier = Modifier.padding(start = 22.dp, top = 16.dp, bottom = 8.dp))
+internal fun PanelHead(text: String, top: Int = 16) {
+    BasicText(text.uppercase(), style = PlayerStyles.head, modifier = Modifier.padding(start = 22.dp, top = top.dp, bottom = 8.dp))
 }
 
 /**
@@ -1059,7 +1073,7 @@ private fun PanelHead(text: String) {
  * one in use; focused, light and 2 % larger.
  */
 @Composable
-private fun PanelRow(name: String, note: String?, checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }

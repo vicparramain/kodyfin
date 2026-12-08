@@ -29,7 +29,7 @@ ROUTES = [
      "app: a series' first episode, a season's episodes, the episode after the one playing"),
     ("get", "/MediaSegments/{itemId}", ["includeSegmentTypes"], "app: the player's skips and the next episode's card"),
     ("get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableImages", "enableUserData"],
-     "app: a series' page, its season tabs"),
+     "app: a series' page, its season tabs; the player's Episodios"),
     ("get", "/Items/{itemId}/Similar", ["userId", "limit", "fields"], "app: a page's Más como esta, Inicio's Porque viste"),
     ("get", "/Items/Latest", ["userId", "includeItemTypes", "limit", "fields", "enableImageTypes", "imageTypeLimit"],
      "app: Películas añadidas, the glass backdrop"),

@@ -122,6 +122,11 @@
     <string name="player_still_there">¿Sigues ahí?</string>
     <string name="player_keep_watching">Seguir viendo</string>
     <string name="player_leave">Salir</string>
+    <string name="player_playing">Reproduciendo</string>
+    <string name="player_watched">Visto</string>
+    <string name="player_playback">Reproducción</string>
+    <string name="player_passthrough">pasa a la barra</string>
+    <string name="player_ends_label">Termina a las</string>
     <string name="title_year">%1$s (%2$d)</string>
     <string name="part_acting">Interpretación</string>
     <string name="part_directing">Dirección</string>

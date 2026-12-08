@@ -70,6 +70,8 @@ data class NowPlaying(
     val segments: List<Segment> = emptyList(),
     val seriesId: UUID? = null,
     val seasonId: UUID? = null,
+    /** Who directed it, for Info. */
+    val directors: List<String> = emptyList(),
 )
 
 /**

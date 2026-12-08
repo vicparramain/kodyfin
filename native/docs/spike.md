@@ -538,9 +538,19 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
 - **¿Sigues ahí?** (Kodyfin's). After two episodes that followed by themselves with no key, the third
   one's card asks instead, with no count: Seguir viendo or Salir; unanswered, the player stops at the
   end. Any key starts the count of episodes again.
-- **Still to come:** Episodios, Info, Reparto and ¿Qué me he perdido?, the delays, the soundbar's
-  switches, the timer, the quick panel and the film's end panel (its ratings write to Jellyfin: they
-  wait for the user's OK).
+- **Episodios** (the board ReproductorEpisodios), an episode's pill. The season's episodes beside the
+  paused video, the one playing second from the top with the accent's bars and what is left of it,
+  the next one focused; each with its still, its bar while begun, its tick once watched. The pill
+  "Temporada 1" lists the seasons in the panel's place (Back goes back to the episodes). A pick plays
+  in this same player, from where it was left; the one playing just goes on. Seasons and episodes are
+  asked once a session.
+- **Info** (the board ReproductorInfo) leaves the video playing: the logo, the facts, the plot; how it
+  plays (Reproducción directa and the picture, the audio and "pasa a la barra" when Media3 sends it
+  encoded, the subtitles, Termina a las), where Audio and Subtítulos open their panel; who directed
+  it. The board's Versión row waits for the duplicates (the player does not know them yet).
+- **Still to come:** Reparto and ¿Qué me he perdido?, the delays, the soundbar's switches, the timer,
+  the quick panel, Versión, and the film's end panel (its ratings write to Jellyfin: they wait for the
+  user's OK).
 
 ## Limits worth knowing
 

@@ -165,6 +165,14 @@ object PlayerStyles {
     val cardTitle = inter(26, 640, Look.Dark.text, line = 32)
     val cardMeta = inter(20, 520, Look.Dark.meta, line = 26)
     val creditsEyebrow = inter(17, 650, Look.Dark.quiet, line = 22, tracking = 0.12f)
+    /** Episodios' rows (.erow b and span). */
+    val episodeRow = inter(22, 620, Look.Dark.text, line = 28)
+    val episodeNote = inter(18, 500, Look.Dark.meta, line = 24, tabular = true)
+    /** Info: the plot, a row's value (.rowx .v), who directed it and the age rating. */
+    val infoPlot = inter(23, 420, Look.Dark.body, line = 33)
+    val rowValue = inter(19, 500, Look.Dark.meta, tabular = true)
+    val director = inter(22, 560, Look.Dark.text, line = 30)
+    val badge = inter(16, 650, Look.Dark.body, tracking = 0.02f)
 }
 
 val LocalStyles = staticCompositionLocalOf { Styles(Look(Mode.OSCURO, Accent.MENTA)) }

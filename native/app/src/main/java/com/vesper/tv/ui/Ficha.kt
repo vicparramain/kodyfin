@@ -610,9 +610,9 @@ private fun EpisodeCard(episode: Episode, modifier: Modifier, onFocused: () -> U
         })
 }
 
-/** A watched title's tick on dark glass (docs/redesign: .seen, 32 px). */
-internal fun androidx.compose.ui.graphics.drawscope.DrawScope.seenMark(at: Offset) {
-    val side = 32.dp.toPx()
+/** A watched title's tick on dark glass (docs/redesign: .seen, 32 px; 26 on the player's episodes). */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.seenMark(at: Offset, size: androidx.compose.ui.unit.Dp = 32.dp) {
+    val side = size.toPx()
     val center = Offset(at.x + side / 2, at.y + side / 2)
     drawCircle(Color(0xA80A0B0E), radius = side / 2, center = center)
     drawCircle(Color(0x33FFFFFF), radius = side / 2 - .5.dp.toPx(), center = center, style = Stroke(1.dp.toPx()))
