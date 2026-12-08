@@ -67,6 +67,13 @@ data class Person(val id: UUID, val name: String, val role: String?, val photo: 
 /** What someone does most in the library's credits; words that say no one's gender. */
 enum class Part { ACTING, DIRECTING, WRITING, PRODUCTION, MUSIC, OTHER }
 
+/** What Buscar found for [query]: films and series (one card per title) and people. */
+data class SearchResults(val query: String, val movies: List<Title>, val series: List<Title>, val people: List<Person>,
+                         /** The first title's backdrop, blurred by Jellyfin, for the light behind Buscar. */
+                         val ambient: String? = null) {
+    val empty get() = movies.isEmpty() && series.isEmpty() && people.isEmpty()
+}
+
 /** One of someone's titles in the library, with the part they play in it ("Paul Atreides"). */
 data class Credit(val title: Title, val role: String?)
 

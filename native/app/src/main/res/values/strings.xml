@@ -116,4 +116,13 @@
     <string name="panel_hint">OK picks and closes</string>
     <string name="panel_hint_filtered">Only what %1$s leaves · OK picks and closes</string>
     <string name="and_list">%1$s and %2$s</string>
+    <string name="search_hint">Titles, people</string>
+    <string name="search_space">Space</string>
+    <string name="search_clear">Clear</string>
+    <string name="search_erase">Delete</string>
+    <string name="search_voice">Voice</string>
+    <string name="search_suggestions">Suggestions</string>
+    <string name="search_people">People</string>
+    <string name="search_none">Nothing for “%1$s” in Vesper</string>
+    <string name="search_letters">abc</string>
 </resources>

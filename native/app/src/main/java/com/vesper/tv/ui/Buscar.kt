@@ -1,0 +1,446 @@
+package com.vesper.tv.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.os.SystemClock
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.vesper.tv.Out
+import com.vesper.tv.R
+import com.vesper.tv.VesperApp
+import com.vesper.tv.jellyfin.Person
+import com.vesper.tv.jellyfin.SearchResults
+import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.ui.look.CardShape
+import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LiftCard
+import com.vesper.tv.ui.look.LocalCovered
+import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.focusLift
+import com.vesper.tv.ui.look.glass
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.util.Locale
+
+// Buscar, in board pixels (docs/redesign: Buscar)
+private const val LEFT_W = 496
+private const val KEY = 64
+private const val KEY_GAP = 8
+private const val RESULTS_X = 744
+/** A pause in the typing before Jellyfin is asked. */
+private const val TYPING_PAUSE = 300L
+
+private val LETTERS = listOf("abcdefg", "hijklmn", "ñopqrst", "uvwxyz")
+private val DIGITS = listOf("1234567", "890-'.,", "!?&:()/", "¿¡+#%@")
+
+/**
+ * Buscar (docs/redesign: Buscar): the words typed with the keys on the left, the remote's digits or a
+ * keyboard, or said (Voz, the TV's own recogniser); Jellyfin's films, series and people with those words
+ * on the right, a few suggestions under the keys. OK on a title opens its page; on someone, theirs.
+ */
+@Composable
+fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+    val context = LocalContext.current
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<SearchResults?>(null) }
+    LaunchedEffect(query.trim()) {
+        val words = query.trim()
+        if (words.isEmpty()) {
+            results = null
+            return@LaunchedEffect
+        }
+        delay(TYPING_PAUSE)
+        val server = VesperApp.of(context).server() ?: return@LaunchedEffect
+        val started = SystemClock.uptimeMillis()
+        runCatching { withContext(Dispatchers.IO) { server.search(words) } }
+            .onSuccess {
+                results = it
+                Out.i("buscar: ${it.movies.size} films, ${it.series.size} series, ${it.people.size} people in " +
+                    "${SystemClock.uptimeMillis() - started} ms")
+            }
+            .onFailure { if (it !is CancellationException) Out.failure("buscar: Jellyfin failed", it) }
+    }
+    BuscarContent(query, { query = it }, results, onOpen, onPerson, onPlace, onBack)
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BuscarContent(query: String, onQuery: (String) -> Unit, results: SearchResults?, onOpen: (Title) -> Unit,
+                          onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    val density = LocalDensity.current
+    val focusManager = LocalFocusManager.current
+    val covered = LocalCovered.current
+    var digits by remember { mutableStateOf(false) }
+    var railOpen by remember { mutableStateOf(false) }
+    // Every place the focus can be, by a name of its own, so it comes back there over a closed page
+    val requesters = remember { HashMap<String, FocusRequester>() }
+    var last by remember { mutableStateOf("key:a") }
+    fun requester(name: String) = requesters.getOrPut(name) { FocusRequester() }
+    fun place(name: String): Modifier = Modifier
+        .focusRequester(requester(name))
+        .onFocusChanged { if (it.isFocused) last = name }
+    fun focusBack() {
+        if (runCatching { requesters[last]?.requestFocus() == true }.getOrDefault(false)) return
+        runCatching { requester("key:a").requestFocus() }
+    }
+    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { onQuery(it) }
+        }
+    }
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        focusBack()
+    }
+    var wasCovered by remember { mutableStateOf(false) }
+    LaunchedEffect(covered) {
+        if (covered) {
+            wasCovered = true
+            return@LaunchedEffect
+        }
+        if (!wasCovered) return@LaunchedEffect
+        wasCovered = false
+        awaitFrame()
+        focusBack()
+    }
+    // A suggestion taken goes away with the old results: the focus it had comes back to the keys
+    var holding by remember { mutableStateOf(false) }
+    LaunchedEffect(holding, covered) {
+        if (holding || covered) return@LaunchedEffect
+        awaitFrame()
+        if (!holding) focusBack()
+    }
+    fun type(text: String) = onQuery((query + text).take(60))
+    fun erase() = onQuery(query.dropLast(1))
+
+    Box(Modifier
+        .fillMaxSize()
+        .drawWithContent { if (!covered) drawContent() }
+        .background(look.ground)
+        .onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown || railOpen) return@onPreviewKeyEvent false
+            val native = event.nativeKeyEvent
+            when {
+                event.key == Key.Back -> {
+                    onBack()
+                    true
+                }
+                event.key == Key.DirectionLeft -> {
+                    if (!focusManager.moveFocus(FocusDirection.Left)) railOpen = true
+                    true
+                }
+                // A keyboard's or the remote's keys type too
+                event.key == Key.Backspace -> {
+                    erase()
+                    true
+                }
+                native.unicodeChar != 0 && !Character.isISOControl(native.unicodeChar) &&
+                    event.key != Key.DirectionCenter && event.key != Key.Enter -> {
+                    type(String(Character.toChars(native.unicodeChar)).lowercase(Locale.getDefault()))
+                    true
+                }
+                else -> false
+            }
+        }
+        .onFocusChanged { holding = it.hasFocus }
+        .focusable()
+    ) {
+        results?.ambient?.let { Ambient(it) }
+
+        // The words
+        Row(Modifier
+            .offset(GUTTER.dp, 92.dp)
+            .width(LEFT_W.dp)
+            .height(76.dp)
+            .drawBehind { glass(look, 24.dp.toPx()) }
+            .padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(rememberVectorPainter(Icons.search), contentDescription = null, colorFilter = ColorFilter.tint(look.meta),
+                modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(14.dp))
+            val field = styles.title.copy(fontSize = styles.title.fontSize * 32f / 60f, lineHeight = styles.title.lineHeight * 36f / 66f,
+                letterSpacing = styles.pill.letterSpacing)
+            if (query.isEmpty()) {
+                BasicText(stringResource(R.string.search_hint), style = field.copy(color = look.quiet), maxLines = 1)
+            } else {
+                BasicText(query, style = field, maxLines = 1, overflow = TextOverflow.StartEllipsis,
+                    modifier = Modifier.weight(1f, fill = false))
+            }
+            Spacer(Modifier.width(2.dp))
+            Spacer(Modifier.width(3.dp).height(36.dp).background(look.accent))
+        }
+
+        // The keys
+        Row(Modifier.offset(GUTTER.dp, 194.dp), horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
+            Key(icon = Icons.mic, label = stringResource(R.string.search_voice), width = KEY, glassy = true,
+                modifier = place("fn:voice")) {
+                runCatching {
+                    voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag()))
+                }.onFailure { Out.i("buscar: no voice recogniser (${it.javaClass.simpleName})") }
+            }
+            Key(text = stringResource(R.string.search_space), width = KEY * 3 + KEY_GAP * 2, glassy = true, small = true,
+                modifier = place("fn:space")) { if (query.isNotEmpty() && !query.endsWith(" ")) type(" ") }
+            Key(text = stringResource(R.string.search_clear), width = KEY * 2 + KEY_GAP, glassy = true, small = true,
+                modifier = place("fn:clear")) { onQuery("") }
+            Key(icon = Icons.erase, label = stringResource(R.string.search_erase), width = KEY, glassy = true,
+                modifier = place("fn:erase")) { erase() }
+        }
+        Column(Modifier.offset(GUTTER.dp, 276.dp), verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
+            val rows = if (digits) DIGITS else LETTERS
+            rows.forEachIndexed { rowIndex, row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
+                    row.forEachIndexed { column, char ->
+                        // A key keeps its place's name across the two pages, so the focus stays where it is
+                        key(rowIndex, column) {
+                            Key(text = char.toString(), width = KEY, modifier = place(if (rowIndex == 0 && column == 0) "key:a" else "key:$rowIndex.$column")) {
+                                type(char.toString())
+                            }
+                        }
+                    }
+                    if (rowIndex == rows.lastIndex) {
+                        Key(text = if (digits) stringResource(R.string.search_letters) else "123", width = KEY, small = true,
+                            modifier = place("key:switch")) { digits = !digits }
+                    }
+                }
+            }
+        }
+
+        // Suggestions: the titles and people found, to take whole
+        val suggestions = results?.let { found ->
+            val words = found.query.lowercase(Locale.getDefault())
+            (found.movies + found.series).map { it.name }.filter { it.lowercase(Locale.getDefault()) != words }.distinct().take(3)
+                .map { it to false } + found.people.take(1).map { it.name to true }
+        }.orEmpty()
+        if (suggestions.isNotEmpty()) {
+            BasicText(stringResource(R.string.search_suggestions).uppercase(), style = styles.eyebrow,
+                modifier = Modifier.offset(188.dp, 594.dp))
+            Column(Modifier.offset(GUTTER.dp, 626.dp).width(LEFT_W.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                suggestions.forEachIndexed { index, (text, person) ->
+                    key(index) {
+                        Suggestion(text, if (person) Icons.user else Icons.search, place("sug:$index")) { onQuery(text) }
+                    }
+                }
+            }
+        }
+
+        // What Jellyfin has
+        results?.let { found ->
+            Column(Modifier.offset(x = (RESULTS_X - 24).dp, y = 92.dp).width((1920 - RESULTS_X + 24).dp)) {
+                if (found.empty) {
+                    BasicText(stringResource(R.string.search_none, found.query), style = styles.body,
+                        modifier = Modifier.padding(start = 24.dp))
+                }
+                val pivot = remember(density) { PivotSpec(with(density) { 24.dp.toPx() }) }
+                CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+                    for ((name, titles) in listOf(stringResource(R.string.place_movies) to found.movies,
+                            stringResource(R.string.place_series) to found.series)) {
+                        if (titles.isEmpty()) continue
+                        key(name) {
+                            ResultsTitle(name, stringResource(R.string.in_vesper, titles.size))
+                            // A row and its name every 360 (docs/redesign: Buscar), the cards 12 under the name
+                            LazyRow(Modifier.fillMaxWidth().height((360 - 36).dp).offset(y = (12 - LIFT_ROOM_TOP).dp),
+                                contentPadding = PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
+                                horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                                itemsIndexed(titles, key = { _, title -> title.id }) { _, title ->
+                                    Column(Modifier.liftedItem()) {
+                                        LiftCard(CardShape.SEARCH_POSTER, onClick = { onOpen(title) },
+                                            modifier = place("title:${title.id}"),
+                                            art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) })
+                                        Spacer(Modifier.height(10.dp))
+                                        title.year?.let { BasicText(it.toString(), style = styles.caption, maxLines = 1) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (found.people.isNotEmpty()) {
+                        ResultsTitle(stringResource(R.string.search_people), null)
+                        LazyRow(Modifier.fillMaxWidth().height((LIFT_ROOM_TOP + 112 + 10 + 44).dp)
+                            .offset(y = (12 - LIFT_ROOM_TOP).dp),
+                            contentPadding = PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
+                            horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                            itemsIndexed(found.people, key = { _, person -> person.id }) { _, person ->
+                                Column(Modifier.liftedItem().width(132.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    LiftCard(CardShape.SEARCH_PERSON, onClick = { onPerson(person) },
+                                        modifier = place("person:${person.id}"),
+                                        art = { modifier ->
+                                            if (person.photo != null) Picture(person.photo, Server.SEARCH_PHOTO, Server.SEARCH_PHOTO, modifier)
+                                            else Box(modifier, contentAlignment = Alignment.Center) {
+                                                BasicText(initials(person.name), style = styles.rowTitle.copy(color = styles.meta.color))
+                                            }
+                                        })
+                                    Spacer(Modifier.height(10.dp))
+                                    BasicText(person.name, style = styles.castName.copy(textAlign = TextAlign.Center,
+                                        fontSize = styles.castName.fontSize * 18f / 20f), maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.width(132.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        Rail(Place.SEARCH, railOpen,
+            onPick = { picked ->
+                railOpen = false
+                if (picked != Place.SEARCH && onPlace(picked)) return@Rail
+                focusBack()
+            },
+            onLeave = {
+                railOpen = false
+                focusBack()
+            })
+    }
+}
+
+/** A row's name over its cards, with its count after it (docs/redesign: .rt and its small). */
+@Composable
+private fun ResultsTitle(name: String, note: String?) {
+    val styles = LocalStyles.current
+    Row(Modifier.padding(start = 24.dp).height(36.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(name, style = styles.rowTitle, maxLines = 1)
+        note?.let {
+            Spacer(Modifier.width(14.dp))
+            BasicText(it, style = styles.rowNote, maxLines = 1)
+        }
+    }
+}
+
+/** A key (docs/redesign: .key): a letter on nothing, or glass with a word or an icon; lit as it has the focus. */
+@Composable
+private fun Key(width: Int, modifier: Modifier, text: String? = null, icon: ImageVector? = null, label: String? = null,
+                glassy: Boolean = false, small: Boolean = false, onClick: () -> Unit) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    Box(modifier
+        .size(width.dp, KEY.dp)
+        .onFocusChanged { focused = it.isFocused }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .graphicsLayer {
+            val p = lift.value
+            scaleX = 1f + .1f * p
+            scaleY = 1f + .1f * p
+        }
+        .drawBehind {
+            val p = lift.value
+            val radius = 18.dp.toPx()
+            if (glassy && p < .99f) glass(look, radius)
+            if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(radius))
+        }, contentAlignment = Alignment.Center) {
+        val color = lerp(look.text, look.ink, lift.value)
+        if (icon != null) {
+            Image(rememberVectorPainter(icon), contentDescription = label, colorFilter = ColorFilter.tint(color),
+                modifier = Modifier.size(26.dp))
+        } else if (text != null) {
+            val size = if (small) 21f else 26f
+            BasicText(text, style = styles.button.copy(color = color, fontSize = styles.button.fontSize * size / 24f,
+                fontWeight = styles.pill.fontWeight), maxLines = 1)
+        }
+    }
+}
+
+/** A suggestion (docs/redesign: .sug): its icon and words, lit as it has the focus. */
+@Composable
+private fun Suggestion(text: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    val shown by animateFloatAsState(1f, tween(200, easing = FastOutSlowInEasing), label = "sug")
+    Row(modifier
+        .fillMaxWidth()
+        .height(52.dp)
+        .onFocusChanged { focused = it.isFocused }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .graphicsLayer {
+            val p = lift.value
+            alpha = shown
+            scaleX = 1f + .03f * p
+            scaleY = 1f + .03f * p
+        }
+        .drawBehind {
+            val p = lift.value
+            if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(size.height / 2))
+        }
+        .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        val color = lerp(look.body, look.ink, lift.value)
+        Image(rememberVectorPainter(icon), contentDescription = null, colorFilter = ColorFilter.tint(color),
+            modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(14.dp))
+        BasicText(text, style = styles.body.copy(color = color, fontSize = styles.body.fontSize * 22f / 24f,
+            fontWeight = styles.pill.fontWeight), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}

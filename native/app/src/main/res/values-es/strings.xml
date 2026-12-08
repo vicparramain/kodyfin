@@ -118,4 +118,13 @@
     <string name="panel_hint">OK elige y cierra</string>
     <string name="panel_hint_filtered">Solo los que quedan con %1$s · OK elige y cierra</string>
     <string name="and_list">%1$s y %2$s</string>
+    <string name="search_hint">Títulos, personas</string>
+    <string name="search_space">Espacio</string>
+    <string name="search_clear">Borrar todo</string>
+    <string name="search_erase">Borrar</string>
+    <string name="search_voice">Voz</string>
+    <string name="search_suggestions">Sugerencias</string>
+    <string name="search_people">Personas</string>
+    <string name="search_none">Nada con «%1$s» en Vesper</string>
+    <string name="search_letters">abc</string>
 </resources>

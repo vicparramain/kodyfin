@@ -44,6 +44,9 @@ object Icons {
     val star = solid("m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9Z")
     val restart = stroke("M3 12a9 9 0 1 0 2.6-6.4L3 8", "M3 3v5h5")
     val check = stroke("M20 6 9 17l-5-5")
+    val mic = stroke("M12,2.5A3,3 0 0 1 15,5.5V11.5A3,3 0 0 1 9,11.5V5.5A3,3 0 0 1 12,2.5Z", "M19 10.5a7 7 0 0 1-14 0M12 17.5v4")
+    val erase = stroke("M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z", "m18 9-6 6M12 9l6 6")
+    val user = stroke("M7.5,8a4.5,4.5 0 1,0 9,0a4.5,4.5 0 1,0 -9,0", "M4 21a8 8 0 0 1 16 0")
     val play = solid("M7.5 4.6v14.8a.9.9 0 0 0 1.4.8l11.6-7.4a.9.9 0 0 0 0-1.6L8.9 3.8a.9.9 0 0 0-1.4.8Z")
 
     private fun stroke(vararg paths: String) = vector(paths, filled = false)

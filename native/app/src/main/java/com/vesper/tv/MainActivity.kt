@@ -32,6 +32,7 @@ import com.vesper.tv.player.Playback
 import com.vesper.tv.jellyfin.Person
 import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.ui.BuscarScreen
 import com.vesper.tv.ui.FichaScreen
 import com.vesper.tv.ui.PersonaScreen
 import com.vesper.tv.ui.Place
@@ -142,6 +143,10 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                         is Layer.Grid -> RejillaScreen(page.shelf, refresh, onOpen = ::open,
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
+                                                        Layer.Search -> BuscarScreen(onOpen = ::open,
+                                                            onPerson = { person -> pages = pages + Layer.People(person, null) },
+                                                            onPlace = ::goTo,
+                                                            onBack = { pages = pages.dropLast(1) })
                                                     }
                                                 }
                                             }
@@ -224,13 +229,18 @@ class MainActivity : ComponentActivity(), BenchHost {
             pages = emptyList()
             return true
         }
+        if (place == Place.SEARCH) {
+            pages = listOf(Layer.Search)
+            return true
+        }
         val shelf = place.shelf() ?: return false
         pages = listOf(Layer.Grid(shelf))
         return true
     }
 
-    /** What opens over Inicio: one of the rail's grids, a title's page, or someone's from a page's cast. */
+    /** What opens over Inicio: Buscar, one of the rail's grids, a title's page, or someone's. */
     private sealed interface Layer {
+        data object Search : Layer
         data class Grid(val shelf: Shelf) : Layer
         data class Page(val title: Title) : Layer
         data class People(val person: Person, val from: Title?) : Layer

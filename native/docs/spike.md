@@ -270,6 +270,15 @@ still to be checked against the boards.
     last, under #.
   - **Kept between visits.** The order is kept per shelf. A shelf opened again draws what was heard last
     while it asks again.
+- **Buscar** (`ui/Buscar.kt`, the board Buscar). It opens from the rail.
+  - **Typing.** Words come from the keys on the left, which have a page of digits and signs. The
+    remote's digits and a keyboard type too. Voz uses the TV's own recogniser
+    (`RecognizerIntent`).
+  - **Results.** A pause of 300 ms in the typing asks Jellyfin for films and series (`/Items` with
+    `searchTerm`, one card per title) and for people (`/Persons`), both at once.
+  - **Suggestions.** Under the keys: the titles and the person found, each to take whole.
+  - **OK** on a title opens its page; on someone, their page.
+  - **Not built yet:** the titles of the user's services, Buscar con IA and the phone's typing.
 
 ## Limits worth knowing
 

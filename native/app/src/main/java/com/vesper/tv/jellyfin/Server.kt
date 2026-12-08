@@ -10,6 +10,7 @@ import okhttp3.OkHttpClient
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.imageApi
 import org.jellyfin.sdk.api.client.extensions.libraryApi
+import org.jellyfin.sdk.api.client.extensions.personApi
 import org.jellyfin.sdk.api.client.extensions.showApi
 import org.jellyfin.sdk.api.client.extensions.userApi
 import org.jellyfin.sdk.api.client.extensions.userViewApi
@@ -256,6 +257,39 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         onUpdate(ShelfData(shelfTitles(items.values, fourK.await()), ambient, done = true))
     }
 
+    /**
+     * Buscar (docs/redesign: Buscar): the films and series whose name has the words, one card per title,
+     * and the people whose name has them, asked at once.
+     */
+    suspend fun search(query: String): SearchResults = coroutineScope {
+        val user = userId()
+        val people = async {
+            runCatching {
+                api.personApi.getPersons(searchTerm = query, limit = 12, userId = user, enableImages = true,
+                    enableImageTypes = listOf(ImageType.PRIMARY), imageTypeLimit = 1).content.items
+            }.getOrDefault(emptyList())
+        }
+        val items = api.libraryApi.getItems(
+            userId = user, searchTerm = query, includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
+            recursive = true, limit = 60, fields = listOf(ItemFields.GENRES),
+            enableImageTypes = listOf(ImageType.PRIMARY, ImageType.BACKDROP), imageTypeLimit = 1, enableUserData = true,
+            enableTotalRecordCount = false,
+        ).content.items
+        val titles = items.map { title(it) }.distinctBy { it.sameTitle() }
+        SearchResults(
+            query = query,
+            movies = titles.filter { it.kind == Kind.MOVIE },
+            series = titles.filter { it.kind == Kind.SERIES },
+            people = people.await().map { item ->
+                val tag = item.imageTags.orEmpty()[ImageType.PRIMARY]
+                Person(id = item.id, name = item.name.orEmpty(), role = null,
+                    photo = tag?.let { imageUrl(item.id, ImageType.PRIMARY, it, SEARCH_PHOTO, SEARCH_PHOTO) },
+                    photoLarge = tag?.let { imageUrl(item.id, ImageType.PRIMARY, it, PERSON_PHOTO, PERSON_PHOTO) })
+            },
+            ambient = items.firstNotNullOfOrNull { backdrop(it, BLURRED_W, BLURRED_H, BLUR) },
+        )
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun fourKNow(fourK: Deferred<Set<UUID>>): Set<UUID> = if (fourK.isCompleted) fourK.getCompleted() else emptySet()
 
@@ -474,6 +508,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val BLUR = 14
         /** A grid's first cards, asked alone so they show at once; then the rest, a page at a time. */
         const val FIRST_PAGE = 60
+        /** Buscar's round photos, 112 drawn. */
+        const val SEARCH_PHOTO = 124
         const val SHELF_PAGE = 1000
     }
 }

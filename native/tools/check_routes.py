@@ -29,9 +29,11 @@ ROUTES = [
     ("get", "/Items", ["userId", "includeItemTypes", "recursive", "sortBy", "sortOrder", "limit", "fields",
                        "enableImageTypes", "imageTypeLimit", "enableTotalRecordCount", "parentId", "is4K",
                        "startIndex", "enableImages", "enableUserData", "isPlayed", "minCommunityRating", "ids",
-                       "personIds", "genres"],
+                       "personIds", "genres", "searchTerm"],
      "app: Series, the carousel's candidates and their streams, someone's titles, the rail's grids and what is "
-     "4K in them; tvspike: items"),
+     "4K in them, Buscar's titles; tvspike: items"),
+    ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
+     "app: Buscar's people"),
     ("get", "/Items/{itemId}", ["userId"], "app: the player, a title's page, a person's; tvspike: items, history"),
     ("get", "/UserViews", ["userId"], "app: the libraries of Anime and Documentales; tvspike: items"),
     ("get", "/Videos/{itemId}/stream", ["container", "static", "mediaSourceId"], "app: the file as it is"),

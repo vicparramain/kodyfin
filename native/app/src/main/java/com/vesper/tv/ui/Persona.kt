@@ -440,6 +440,3 @@ private fun FilterPill(label: String, selected: Boolean, modifier: Modifier, onF
         BasicText(label, style = styles.pill.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)
     }
 }
-
-private fun initials(name: String): String =
-    name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
