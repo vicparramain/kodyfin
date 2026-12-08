@@ -120,26 +120,40 @@ class Suite : ShotTest() {
     fun menuFicha() = play(Screens.named("menu-ficha"), "down*2 hold shot:saga back down hold shot:similar back")
 
     /**
-     * Directo on Favoritos' first channel (the hero tells it), along the row, down the groups' rows, up to the pills and
-     * the buttons, the heart marking the hero's channel (in the shot only), and the rail.
+     * Directo on Favoritos' first channel (the hero tells it), along the row, down to Tu biblioteca (Vesper's own channels)
+     * and along it, down the groups' rows, up to the pills and the buttons, the heart marking the hero's channel (in the
+     * shot only), and the rail.
      */
     @Test
-    fun directo() = play(Screens.named("directo"), "shot:favoritos right*2 shot:favoritos-derecha down shot:generalistas " +
-        "down*4 shot:abajo up*6 shot:grupos up shot:botones right*2 ok shot:corazon left*2 left shot:rail")
+    fun directo() = play(Screens.named("directo"), "shot:favoritos right*2 shot:favoritos-derecha down shot:biblioteca " +
+        "right*2 shot:biblioteca-derecha down shot:generalistas down*4 shot:abajo up*7 shot:grupos up shot:botones right*2 ok " +
+        "shot:corazon left*2 left shot:rail")
 
-    /** Guía on the first favourite's programme on now, along its row, down the channels and a page further, the buttons. */
+    /**
+     * Guía on the first favourite's programme on now, along its row to one to come (Avísame) and OK on it (the reminder
+     * set, its bell), on to the one with a reminder already (Quitar aviso), down the channels to Vesper's own and a page
+     * further, the buttons: Avísame among them on a programme to come.
+     */
     @Test
-    fun guia() = play(Screens.named("guia"), "shot:ahora right shot:despues right*2 shot:mas-tarde down*2 shot:abajo " +
-        "down*6 shot:pagina up*8 up shot:botones right shot:favorito")
+    fun guia() = play(Screens.named("guia"), "shot:ahora right shot:despues ok shot:aviso right*2 shot:mas-tarde down*2 " +
+        "shot:abajo down*3 shot:biblioteca down*3 shot:pagina up*8 up shot:botones right shot:avisame right shot:favorito")
+
+    /** A reminder told in Vesper over Directo: a programme starting, Ver ahora focused, then Ahora no. */
+    @Test
+    fun aviso() = play(Screens.named("aviso"), "shot:programa right shot:ahora-no")
+
+    /** A reminder told over the player: an episode of a series that reached Vesper, in the player's dark card. */
+    @Test
+    fun avisoVideo() = play(Screens.named("aviso-video"), "shot:episodio")
 
     /**
      * A channel playing with its strip; Down opens the list on it (frame by frame), Down walks it, Right reaches a row's
-     * heart, Up the pill, OK lists Favoritos and then a group, Back closes the list. OK is never pressed on a channel
-     * here: it would tune it.
+     * heart, Up past the favourites and Tu biblioteca's four to the pill, OK lists Favoritos and then the first group (Tu
+     * biblioteca), Back closes the list. OK is never pressed on a channel here: it would tune it.
      */
     @Test
     fun directoReproductor() = play(Screens.named("directo-reproductor"), "shot:tira down@0,60,120,220 shot:lista " +
-        "down*3 shot:lista-abajo right shot:corazon left up*9 shot:filtro ok shot:favoritos ok shot:grupo back shot:cerrada")
+        "down*3 shot:lista-abajo right shot:corazon left up*13 shot:filtro ok shot:favoritos ok shot:grupo back shot:cerrada")
 
     /**
      * Juegos on Seguir jugando's first game (its buttons: Continuar, Desde el principio, Partidas, which OK opens and Back

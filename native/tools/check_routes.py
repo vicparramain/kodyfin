@@ -33,9 +33,10 @@ ROUTES = [
      "app: Seguir viendo, what a series' Reproducir plays, the series with something new, the series followed "
      "within the year (the filler marks, anime/FillerKeeper.kt)"),
     ("get", "/Shows/{seriesId}/Episodes", ["userId", "limit", "enableUserData", "seasonId", "fields", "enableImageTypes",
-                                          "imageTypeLimit", "startItemId", "enableImages"],
+                                          "imageTypeLimit", "startItemId", "enableImages", "season", "isMissing"],
      "app: a series' first episode, a season's episodes, the episode after the one playing; Ponme al día's whole series; "
-     "an anime's episodes for the filler marks, and those past a run of filler (anime/Filler.kt)"),
+     "an anime's episodes for the filler marks, and those past a run of filler (anime/Filler.kt); whether the episode "
+     "a reminder waits for has come, by its season, the missing ones left out (live/ReminderAlarms.kt)"),
     ("get", "/MediaSegments/{itemId}", ["includeSegmentTypes"], "app: the player's skips and the next episode's card"),
     ("get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableImages", "enableUserData"],
      "app: a series' page, its season tabs; the player's Episodios"),
@@ -47,7 +48,7 @@ ROUTES = [
                        "enableImageTypes", "imageTypeLimit", "enableTotalRecordCount", "parentId", "is4K",
                        "startIndex", "enableImages", "enableUserData", "isPlayed", "minCommunityRating", "ids",
                        "personIds", "genres", "searchTerm", "isFavorite", "minDateLastSaved", "filters",
-                       "minDateLastSavedForUser"],
+                       "minDateLastSavedForUser", "parentIndexNumber", "indexNumber", "isMissing"],
      "app: Series, the carousel's candidates and their streams, the daily index by TMDb id and what of Top 10 "
      "is finished, someone's titles, the rail's grids and what is "
      "4K in them, Buscar's titles, Mi lista's favourites, the episode a series was last watched at, "
@@ -59,17 +60,22 @@ ROUTES = [
      "watched after a play); the series followed in Mi lista and their TVDb and TMDb ids (the filler marks); "
      "Tu resumen's daily pass (the films and episodes played since the period began, the play log's titles and "
      "their series by ids: resumen/ResumenKeeper.kt); "
+     "the library's channels (live/LibraryKeeper.kt: the series with their genres, backdrops and ratings, the episodes "
+     "and the films the household played, the series' first episodes present and not played, an Anime library's "
+     "titles); "
      "tvspike: items"),
     ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
      "app: Buscar's people"),
     ("get", "/Items/{itemId}", ["userId"],
-     "app: the player, a title's page, a person's, the end panel's rating, a title's trailers for a card's menu and the "
-     "carousel (its LocalTrailerCount, RemoteTrailers and ProviderIds), a local trailer's file; tvspike: items, history"),
+     "app: the player (a library channel's programme too), a title's page, a person's, the end panel's rating, a title's "
+     "trailers for a card's menu and the carousel (its LocalTrailerCount, RemoteTrailers and ProviderIds), a local "
+     "trailer's file; tvspike: items, history"),
     ("get", "/Items/{itemId}/LocalTrailers", ["userId"], "app: a title's local trailer (trailer/TrailerKeeper.kt), first of its trailers"),
     ("get", "/UserViews", ["userId"],
-     "app: the libraries of Anime and Documentales, the children's ones the AI rows leave out, Tu resumen's anime; "
-     "tvspike: items"),
-    ("get", "/Videos/{itemId}/stream", ["container", "static", "mediaSourceId"], "app: the file as it is"),
+     "app: the libraries of Anime and Documentales, the children's ones the AI rows leave out, Tu resumen's anime, "
+     "the library channels' anime; tvspike: items"),
+    ("get", "/Videos/{itemId}/stream", ["container", "static", "mediaSourceId"],
+     "app: the file as it is (a library channel's programme too, never reported)"),
     ("get", "/Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/Stream.{routeFormat}", [],
      "app: an external ASS file; the recaps' dialogue (Ponme al día, ¿Qué me he perdido?, where the end panel's "
      "credits start)"),

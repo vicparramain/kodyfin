@@ -14,8 +14,10 @@ data class Programme(
     /** What it is about, cut short ([Xmltv.MAX_PLOT]). */
     val plot: String? = null,
     val genre: Genre? = null,
-    /** Its picture, where the guide gives one Vesper draws (Pluto's, Samsung's). */
+    /** Its picture, where the guide gives one Vesper draws (Pluto's, Samsung's, the library's). */
     val art: String? = null,
+    /** A library channel's Jellyfin item, which the player plays (live/Library.kt); null on every other channel. */
+    val item: String? = null,
 )
 
 /** What a programme is, as the guides say it in their own words ([Genres.of]), told in Spanish. */

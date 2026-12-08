@@ -58,7 +58,7 @@ class CardMenuTest {
 
     private fun choices(title: Title, at: MenuAt = MenuAt.ROW, favourite: Boolean = false, played: Boolean = false,
                         saved: Boolean = false, resumable: Boolean = false, trailer: Boolean = false) =
-        CardChoices.of(title, at, favourite, played, saved, resumable, trailer)
+        CardChoices.of(title, at, favourite, played, saved, resumable, trailer = trailer)
 
     @Before
     @After
@@ -78,6 +78,15 @@ class CardMenuTest {
     fun aSeriesOpensItsPageAndIsMarkedWhole() {
         assertEquals(listOf(PAGE, ADD_TO_LIST, MARK_WATCHED), choices(series))
         assertEquals(listOf(PAGE, REMOVE_FROM_LIST, MARK_UNWATCHED), choices(series, MenuAt.MY_LIST, favourite = true, played = true))
+    }
+
+    /** Próximamente's card (live/Reminders.kt): Avísame after Ver ficha, Quitar aviso once asked. */
+    @Test
+    fun aSeriesComingAsksToBeTold() {
+        assertEquals(listOf(PAGE, Choice.REMIND, ADD_TO_LIST, MARK_WATCHED),
+            CardChoices.of(series, MenuAt.ROW, favourite = false, played = false, saved = false, resumable = false, reminded = false))
+        assertEquals(listOf(PAGE, Choice.UNREMIND, ADD_TO_LIST, MARK_WATCHED),
+            CardChoices.of(series, MenuAt.ROW, favourite = false, played = false, saved = false, resumable = false, reminded = true))
     }
 
     @Test
@@ -113,7 +122,9 @@ class CardMenuTest {
             listOf(film, series, episode, outside).flatMap { title ->
                 listOf(true, false).flatMap { on -> choices(title, at, on, on, on, on, trailer = on) }
             }
-        } + CardChoices.app(true)
+        } + CardChoices.app(true) +
+            // Próximamente's series: Avísame and Quitar aviso
+            listOf(true, false).flatMap { on -> CardChoices.of(series, MenuAt.ROW, false, false, false, false, reminded = on) }
         assertEquals(Choice.entries.toSet(), offered.toSet())
     }
 
