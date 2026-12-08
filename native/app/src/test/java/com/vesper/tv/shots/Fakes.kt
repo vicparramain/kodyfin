@@ -257,7 +257,7 @@ internal object Fakes {
         lastPlayed = LocalDate.of(2026, 11, 22), saga = Saga("Crónicas de Altamar", listOf(altamar1, altamar2, altamar3), altamar2.id),
         marks = TitleMarks(favourite = true, likes = true))
 
-    private val brumaSeasons = listOf(Season(id("bruma:s1"), 1, "Temporada 1", 8, 8), Season(id("bruma:s2"), 2, "Temporada 2", 8, 3),
+    val brumaSeasons = listOf(Season(id("bruma:s1"), 1, "Temporada 1", 8, 8), Season(id("bruma:s2"), 2, "Temporada 2", 8, 3),
         Season(id("bruma:s3"), 3, "Temporada 3", 6, 0))
 
     private val episodeNames = listOf("El faro apagado", "Cuarenta llaves", "La noche del ferry", "El puente de los cuervos",

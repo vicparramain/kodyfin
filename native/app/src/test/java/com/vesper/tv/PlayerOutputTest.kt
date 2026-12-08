@@ -3,6 +3,7 @@ package com.vesper.tv
 import com.vesper.tv.player.DvPlay
 import com.vesper.tv.player.SubtitleFrame
 import com.vesper.tv.player.SubtitleFrame.Box
+import com.vesper.tv.player.subtitlesAway
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -44,6 +45,19 @@ class PlayerOutputTest {
     fun theLinesNeverGetNarrowerThanAThirdOfThePicture() {
         val picture = SubtitleFrame.picture(1920, 1080, 16f / 9f)
         assertEquals(Box(0, 0, 640, 1080), SubtitleFrame.lines(picture, 1920, 1800))
+    }
+
+    @Test
+    fun theLinesKeepAwayWhileTheControlsShowAndStayBesideASidePanel() {
+        // Playing with nothing on screen: the lines show
+        assertEquals(false, subtitlesAway(controlsShown = false, panelOpen = false, covered = false))
+        // The controls up, paused or playing: the lines fade out rather than rise to the picture's middle
+        assertEquals(true, subtitlesAway(controlsShown = true, panelOpen = false, covered = false))
+        // Audio y subtítulos, Info, Episodios: they stay, left of the panel, at their height
+        assertEquals(false, subtitlesAway(controlsShown = false, panelOpen = true, covered = false))
+        assertEquals(false, subtitlesAway(controlsShown = true, panelOpen = true, covered = false))
+        // The pause screen, ¿Qué me he perdido? and the end panel cover the picture
+        assertEquals(true, subtitlesAway(controlsShown = false, panelOpen = false, covered = true))
     }
 
     @Test

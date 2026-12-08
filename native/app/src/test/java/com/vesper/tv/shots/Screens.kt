@@ -65,7 +65,12 @@ internal object Screens {
             RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {})
         },
         Screen("ajustes", Place.SETTINGS, "Ajustes, with invented apps and Android's pages") { Ajustes() },
-        Screen("osd", Place.HOME, "the player's controls over a painted frame") { PlayerShot() },
+        Screen("ajustes-subtitulos", Place.SETTINGS, "Ajustes › Reproducción › Aspecto de los subtítulos: its sample and choices") {
+            Ajustes()
+        },
+        Screen("osd", Place.HOME, "the player's controls over a painted frame, its lines and invented tracks") { PlayerShot() },
+        Screen("osd-pausa", Place.HOME, "the player waiting paused: its pause screen and its paused pills") { PlayerShot(PlayerCase.PAUSED) },
+        Screen("osd-serie", Place.HOME, "an episode at its credits: the next episode's card, Episodios") { PlayerShot(PlayerCase.EPISODE) },
         Screen("fin", Place.HOME, "the end panel over a film's end: its ratings and Más como esta") { EndShot(series = false) },
         Screen("fin-serie", Place.HOME, "the end panel over a series' last episode: the rating alone") { EndShot(series = true) },
         Screen("menu", Place.HOME, "the cards' menus over Inicio (OK held): an app, an episode, a service's card, a film") { Inicio() },

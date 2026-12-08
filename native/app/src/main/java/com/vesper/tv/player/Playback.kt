@@ -2,7 +2,6 @@ package com.vesper.tv.player
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.SystemClock
 import android.view.Surface
 import android.view.SurfaceView
@@ -40,7 +39,6 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.ui.PlayerView
 import com.vesper.tv.Out
-import com.vesper.tv.R
 import com.vesper.tv.VesperApp
 import com.vesper.tv.ai.AiSubs
 import com.vesper.tv.anime.Filler
@@ -174,6 +172,12 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
         keepScreenOn = true
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        // Android 14 (the Streamer's) moves a resized SurfaceView's picture only with the app's next frame, and inside
+        // Compose that frame may not come (b/334901521, androidx/media#1237): as the video's size came, PlayerView fitted
+        // the surface to its aspect, but the picture stayed stretched over the whole screen while nothing else drew,
+        // until a pause brought the controls (the user, 8 December 2026). Media3's own workaround for an AndroidView in
+        // Compose syncs the resize with the frame PlayerView draws for it; it does nothing on other Android versions
+        setEnableComposeSurfaceSyncWorkaround(true)
     }
 
     /** Compose reads it: null while playing, then a one-line verdict. */
@@ -284,22 +288,24 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     /** Subtítulos traducidos con IA: offered in the panel, started by the rule where Spanish is missing. */
     val aiSubs = AiSubtitles(app, scope, position = { exo?.currentPosition?.div(1000.0) }, turnOn = { aiSubtitlesOn(picked = false) })
+    /** Ajustes › Reproducción, read as each choice is made. */
+    val settings = PlaySettings(activity)
+    /** Aspecto de los subtítulos as this player started: Kodyfin's look until Ajustes changes it. */
+    private val subtitleLook = settings.subtitleLook
     /**
      * The subtitles' own layer (SubtitleLayer), which the player's screen draws over the controls' dims: the
-     * file's lines, libass's and the translation's, in Kodyfin's look (white Inter Medium, 44 px at 1080p).
+     * file's lines, libass's and the translation's, as Aspecto de los subtítulos says (Kodyfin's look by default:
+     * white Inter Medium, 44 px at 1080p).
      */
-    val subtitles: SubtitleLayer = SubtitleLayer(activity).apply {
-        val face = runCatching { Typeface.create(activity.resources.getFont(R.font.inter_variable), 500, false) }.getOrNull()
-        style(face, SUBTITLE_PX * activity.resources.displayMetrics.heightPixels / 1080f)
-    }
+    val subtitles: SubtitleLayer = SubtitleLayer(activity).apply { setLook(subtitleLook) }
+    /** libass's renderer last given Aspecto de los subtítulos' size: each title's file brings a new one. */
+    private var assScaled: Any? = null
     private var aiShowing: Job? = null
     /** The file's tracks were chosen as they became known (once a file). */
     private var tracksChosen = false
     /** The subtitles were picked in the panel in this file: another audio no longer changes them. */
     private var subsPicked = false
 
-    /** Ajustes › Reproducción, read as each choice is made. */
-    val settings = PlaySettings(activity)
     /** The skips' memory: each series' binge and its last episode that ended. */
     val skips = SkipMemory(activity)
     /** What each series was watched with (Recordar audio y subtítulos por serie). */
@@ -836,6 +842,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 }
             }
             report.put("selected_tracks", selected)
+            // The file's ASS track made libass's renderer as the file opened
+            scaleAss()
             if (args.subs == "ass" && !textSelected) selectAss(tracks)
             // Once a file, as its tracks are known: its audio, its subtitles and whether the translation starts
             if (!tracksChosen && tracks.groups.any { it.type == C.TRACK_TYPE_AUDIO }) {
@@ -1158,10 +1166,23 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         }
     }
 
+    /**
+     * Aspecto de los subtítulos' size on libass's lines: its font scale (ASS keeps its own fonts, colours and places, so an
+     * anime's signs stay where the file puts them). A file's renderer comes as its ASS track is read: the tracks' change
+     * and the second's tick each look whether a new one needs it.
+     */
+    private fun scaleAss() {
+        val render = ass?.render ?: return
+        if (render === assScaled) return
+        assScaled = render
+        runCatching { render.setFontScale(subtitleLook.assScale) }
+    }
+
     private suspend fun ticks() {
         while (!stopped) {
             delay(1000)
             val player = exo ?: continue
+            scaleAss()
             if (args.live) trackDiscontinuities(player)
             if (!stopped) reported { reporter?.tick(moment(player)) }
             val on = channel
@@ -1523,8 +1544,6 @@ private const val SLEEP_WARN_MS = 60_000L
 /** The translated lines are looked at this often at most, and at least this long apart. */
 private const val AI_LOOK_MS = 250L
 private const val AI_MIN_MS = 10L
-/** The subtitles' size at 1080p (Kodi's 42 drew Inter at about 44 px for Kodyfin). */
-private const val SUBTITLE_PX = 44f
 /** What each series was watched with, in the app's files. */
 private const val SERIES_FILE = "series_tracks.json"
 internal const val SLEEP_FADE_MS = 1_500L
