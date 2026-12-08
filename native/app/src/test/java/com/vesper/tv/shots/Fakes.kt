@@ -26,6 +26,8 @@ import com.vesper.tv.jellyfin.ShelfTitle
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.TitleMarks
 import com.vesper.tv.jellyfin.elsewhereId
+import com.vesper.tv.resumen.LoggedPlay
+import com.vesper.tv.resumen.Resumen
 import com.vesper.tv.services.OnService
 import com.vesper.tv.services.OnServiceTitle
 import com.vesper.tv.services.OutsideResults
@@ -35,6 +37,8 @@ import com.vesper.tv.tmdb.Found
 import com.vesper.tv.tmdb.TmdbRef
 import com.vesper.tv.ui.PersonCareer
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.UUID
 
 /**
@@ -43,6 +47,46 @@ import java.util.UUID
  */
 internal object Fakes {
     fun id(name: String): UUID = UUID.nameUUIDFromBytes("vesper-shots:$name".toByteArray())
+
+    /**
+     * Tu resumen de noviembre de 2026: the household's plays of the month as Jellyfin and the play log would tell
+     * them (a film twice, the second time in the log), worked out by Resumen's own rules; Gemini's lines written by
+     * hand, as they would pass its checks.
+     */
+    fun resumen(): Pair<Resumen.Summary, Map<UUID, Title>> {
+        val utc = ZoneOffset.UTC
+        fun at(day: Int, hour: Int) = LocalDateTime.of(2026, 11, day, hour, 0).toEpochSecond(utc)
+        fun film(title: Title, day: Int, hour: Int, favourite: Boolean = false) = Resumen.Watched(
+            id = title.id, episode = false, name = title.name, year = title.year, genres = title.genres,
+            runtime = (title.minutes ?: 100).toDouble(), tmdb = "${title.seed}", played = true, lastPlayed = at(day, hour),
+            favourite = favourite)
+        fun episodes(series: Title, minutes: Int, times: List<Pair<Int, Int>>) = times.mapIndexed { index, (day, hour) ->
+            Resumen.Watched(id = id("${series.name}:1:${index + 1}"), episode = true, name = "Episodio ${index + 1}",
+                genres = series.genres, runtime = minutes.toDouble(), seriesId = series.id, seriesName = series.name, season = 1,
+                number = index + 1, played = true, lastPlayed = at(day, hour))
+        }
+        val first = film(valdecuervo, 21, 22, favourite = true)
+        val played = listOf(first, film(cometa, 8, 17), film(faro, 22, 18), film(cobalto, 28, 22)) +
+            episodes(bruma, 52, listOf(6 to 21, 6 to 22, 10 to 22, 11 to 22, 12 to 22, 13 to 21, 13 to 22, 20 to 22)) +
+            episodes(hoshikaze, 24, listOf(14 to 18, 14 to 19, 15 to 18, 15 to 19, 20 to 18, 27 to 18)) +
+            episodes(aurora, 30, listOf(3 to 21, 27 to 21, 27 to 22))
+        val shows = listOf(bruma, hoshikaze, aurora).associate {
+            it.id to Resumen.Show(it.id, it.name, it.year, it.genres, "${it.seed}", favourite = it == bruma)
+        }
+        val logged = listOf(LoggedPlay(valdecuervo.id, at(7, 21), at(7, 21) + 125 * 60, 116.0) to first)
+        val november = Resumen.Period(Resumen.PeriodKind.MONTH, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 1))
+        val plays = Resumen.playsOf(Resumen.epochOf(november.start, utc), Resumen.epochOf(november.end, utc), played,
+            series = shows, logged = logged, anime = setOf(hoshikaze.id))
+        val summary = Resumen.summarize(plays, november, utc)!!.copy(texts = mapOf(
+            Resumen.HOURS to "«Distrito Bruma» se llevó la mayor parte de tus noches",
+            Resumen.FAVOURITES to "Volviste a «Niebla sobre Valdecuervo» y no soltaste «Distrito Bruma»",
+            Resumen.GENRES_CARD to "El drama manda, con «Distrito Bruma» en cabeza",
+            Resumen.DAYS to "Los sábados son lo tuyo, y noviembre tuvo racha",
+            Resumen.ANIME to "«Brigada Estelar Hoshikaze» puso el anime en tus tardes",
+            Resumen.CLOSING to "Un mes de niebla, cometas y anime: hasta diciembre",
+        ))
+        return summary to listOf(valdecuervo, cometa, faro, cobalto, bruma, hoshikaze, aurora).associateBy { it.id }
+    }
 
     /** 1 December 2026, in seconds: when the titles came. */
     private const val ADDED = 1_796_083_200L
