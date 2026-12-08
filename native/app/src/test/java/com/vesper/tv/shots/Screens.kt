@@ -75,6 +75,16 @@ internal object Screens {
             val (summary, titles) = remember { Fakes.resumen() }
             TuResumenContent(summary, titles, onOpen = {}, onBack = {})
         },
+        // The loading mark (LoadingShots)
+        Screen("marca", Place.HOME, "the loading mark alone, its three sizes on the page and over a picture; OK starts and ends a wait") {
+            MarkShot()
+        },
+        Screen("espera", Place.HOME, "the player before the next episode's first frame: its dimmed backdrop, logo and the mark") {
+            WaitShot(opening = true)
+        },
+        Screen("espera-carga", Place.HOME, "the player waiting for data mid-play (a seek, a slow network): the mark over the picture") {
+            WaitShot(opening = false)
+        },
     )
 
     fun named(name: String): Screen = all.firstOrNull { it.name == name }
