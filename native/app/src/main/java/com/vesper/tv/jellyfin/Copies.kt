@@ -11,7 +11,9 @@ import java.util.UUID
  * - a page goes on from where the latest unfinished play of any copy was left ([resumed]), and its marks are the
  *   title's: in Mi lista or watched when any copy is, the rating of the copy opened, else another's ([marks]);
  * - once a copy is watched, the others are marked watched too ([toMark]), which also drops a resume point left on one:
- *   Seguir viendo would bring the film back.
+ *   Seguir viendo would bring the film back;
+ * - the player's Info names the copy playing and lists them all in Versión ([label], [plain], [ordered], [names]), where
+ *   a pick goes on in another from where the video is (Kodyfin's Elegir versión).
  * Kept pure for the tests.
  */
 object Copies {
@@ -29,6 +31,8 @@ object Copies {
         val favourite: Boolean = false,
         val played: Boolean = false,
         val likes: Boolean? = null,
+        /** Its picture is HDR (HDR10, HDR10+, HLG or Dolby Vision). */
+        val hdr: Boolean = false,
     )
 
     /**
@@ -59,6 +63,37 @@ object Copies {
         played = copies.any { it.played },
         likes = copies.firstOrNull { it.id == opened }?.likes ?: copies.firstNotNullOfOrNull { it.likes },
     )
+
+    /** A copy's version as Kodyfin named it (pages.version_label): 4K, 1080p, 720p or SD, and HDR when it is. */
+    fun label(copy: Copy): String {
+        val size = when (rank(copy.width, copy.height)) {
+            2160 -> "4K"
+            1080 -> "1080p"
+            720 -> "720p"
+            else -> "SD"
+        }
+        return if (copy.hdr) "$size HDR" else size
+    }
+
+    /** Its class in a word, for "hay otra en HD": 4K, HD (1080p and 720p) or SD. */
+    fun plain(copy: Copy): String = when (rank(copy.width, copy.height)) {
+        2160 -> "4K"
+        1080, 720 -> "HD"
+        else -> "SD"
+    }
+
+    /** Versión's order: the highest resolution first, then the highest bitrate, the index's order between equals. */
+    fun ordered(copies: List<Copy>): List<Copy> =
+        copies.sortedWith(compareByDescending<Copy> { rank(it.width, it.height) }.thenByDescending { it.bitrate })
+
+    /** The copies' names in Versión: their [label]s, the bitrate added where two read the same ("1080p · 12 Mb/s"). */
+    fun names(copies: List<Copy>): List<String> {
+        val labels = copies.map(::label)
+        return copies.mapIndexed { index, copy ->
+            val label = labels[index]
+            if (labels.count { it == label } > 1 && copy.bitrate > 0) "$label · ${(copy.bitrate + 500_000) / 1_000_000} Mb/s" else label
+        }
+    }
 
     /** After [watched] was played: the other copies to mark watched, those not marked yet; none unless it is watched. */
     fun toMark(copies: List<Copy>, watched: UUID): List<UUID> =

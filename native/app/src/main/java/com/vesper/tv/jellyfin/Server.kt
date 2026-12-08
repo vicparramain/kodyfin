@@ -902,21 +902,23 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val source = item.mediaSources?.firstOrNull()
         val video = (source?.mediaStreams ?: item.mediaStreams).orEmpty().firstOrNull { it.type == MediaStreamType.VIDEO }
         val data = item.userData
+        val range = video?.videoRangeType?.toString().orEmpty().uppercase()
         return Copies.Copy(item.id, width = video?.width ?: 0, height = video?.height ?: 0,
             bitrate = source?.bitrate ?: video?.bitRate ?: 0,
             positionTicks = data?.playbackPositionTicks ?: 0L,
             lastPlayed = data?.lastPlayedDate?.toEpochSecond(ZoneOffset.UTC),
             favourite = data?.isFavorite == true, played = data?.played == true,
-            likes = Ratings.likesOf(data?.likes, data?.rating))
+            likes = Ratings.likesOf(data?.likes, data?.rating),
+            hdr = "DOVI" in range || "HDR" in range || "HLG" in range || video?.videoRange?.toString()?.uppercase() == "HDR")
     }
 
     /**
-     * The copy the player plays for [id] (Copies.best: the highest resolution, then the highest bitrate, [id] among
-     * equals), when the daily index knows the film in several libraries and another is better; null plays [id] itself.
+     * A film's copies when the daily index knows it in several libraries (Copies), [id] among them, with their media
+     * sources and marks, in one request: what the player picks from (Copies.best) and Info's Versión lists. None for one.
      */
-    suspend fun bestCopy(id: UUID): UUID? {
-        val others = otherCopies(id).takeIf { it.isNotEmpty() } ?: return null
-        return Copies.best(readCopies(listOf(id) + others, sources = true).map(::copyOf), id)?.id?.takeIf { it != id }
+    suspend fun filmCopies(id: UUID): List<Copies.Copy> {
+        val others = otherCopies(id).takeIf { it.isNotEmpty() } ?: return emptyList()
+        return readCopies(listOf(id) + others, sources = true).map(::copyOf)
     }
 
     /**

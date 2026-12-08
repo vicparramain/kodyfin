@@ -43,6 +43,7 @@ import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
 import com.vesper.tv.ai.AiSubs
+import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Season
@@ -180,6 +181,10 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     /** One more each time the tracks or their selection change: the panel lists them again. */
     var trackChanges by mutableIntStateOf(0)
+        private set
+
+    /** A film in several libraries: its copies, the one playing among them (jellyfin/Copies.kt); empty for one copy. */
+    var copies by mutableStateOf<List<Copies.Copy>>(emptyList())
         private set
 
     /** The episode after this one, once the server has said (null for a film, the last one, or not yet). */
@@ -327,23 +332,25 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     // Jellyfin writes ids without dashes (32 hex characters), which UUID.fromString refuses: the SDK's
     // toUUID takes both forms (every player run failed so on the TV, 8 December 2026)
-    private suspend fun jellyfinSource(id: UUID = (args.item ?: error("no item")).toUUID()): Source {
+    private suspend fun jellyfinSource(id: UUID = (args.item ?: error("no item")).toUUID(), exact: Boolean = false): Source {
         val server = app.server() ?: error("no server configured")
-        val item = withContext(Dispatchers.IO) {
+        val (item, found) = withContext(Dispatchers.IO) {
             seriesTracks.load()
-            // A film in several libraries plays its best copy, the 4K beside the HD (jellyfin/Copies.kt): the household's
-            // plays alone, as the spike's runs measure the very file they name
-            val best = if (!args.reports) null else try {
-                server.bestCopy(id)
+            // A film in several libraries plays its best copy, the 4K beside the HD (jellyfin/Copies.kt), unless Versión
+            // picked one ([exact]): the household's plays alone, as the spike's runs measure the very file they name
+            val found: List<Copies.Copy> = if (!args.reports) emptyList() else try {
+                server.filmCopies(id)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Out.failure("player: the film's copies", e)
-                null
+                emptyList()
             }
+            val best = if (exact) null else Copies.best(found, id)?.id?.takeIf { it != id }
             if (best != null) Out.i("player: a better copy of the film plays")
-            server.item(best ?: id)
+            server.item(best ?: id) to found
         }
+        copies = found
         val source = item.mediaSources?.firstOrNull() ?: error("no media source")
         val streams = source.mediaStreams.orEmpty()
         val video = streams.firstOrNull { it.type == MediaStreamType.VIDEO }
@@ -1078,17 +1085,36 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         }
     }
 
-    private suspend fun swap(id: UUID, startMs: Long) {
+    /**
+     * Another copy of the film, picked in Info's Versión (Kodyfin's Elegir versión): in this same player, from where this
+     * one is.
+     */
+    fun playCopy(id: UUID) {
+        val player = exo ?: return
+        if (stopped || swapping) return
+        swapping = true
+        val at = player.currentPosition
+        scope.launch {
+            runCatching { swap(id, at, copy = true) }.onFailure { error ->
+                if (error is CancellationException) return@onFailure
+                Out.failure("player: the other copy failed", error)
+                stop("failed")
+            }
+            swapping = false
+        }
+    }
+
+    private suspend fun swap(id: UUID, startMs: Long, copy: Boolean = false) {
         val player = exo ?: return
         // The one that played ends for Jellyfin before the next one starts
         reported { reporter?.end(moment(player), failed = false) }
-        mark("next episode", if (chain > 0) "by itself, $chain in a row" else "asked")
-        // At the end of the one that played: it goes with it (its minutes go on)
-        if (sleep is Sleep.AtEnd) setSleepTimer(null)
+        if (copy) mark("another copy") else mark("next episode", if (chain > 0) "by itself, $chain in a row" else "asked")
+        // At the end of the one that played: it goes with it (its minutes go on); another copy of the film ends with it
+        if (sleep is Sleep.AtEnd) setSleepTimer(if (copy) Sleep.AtEnd(id) else null)
         ended = false
         started = false
         textSelected = false
-        val source = jellyfinSource(id)
+        val source = jellyfinSource(id, exact = copy)
         if (args.refresh == "mode" && source.fps > 0f && kotlin.math.abs(source.fps - fps) > .01f) switchFirst(source.fps)
         fps = source.fps
         player.setMediaItem(MediaItem.Builder().setUri(source.uri).setSubtitleConfigurations(source.subtitles).build(), startMs)

@@ -382,7 +382,10 @@ device's size. After a playback Inicio and the page load again.
   title's marks from every copy: its heart leaves Mi lista from each copy in it, Marcar como vista marks
   each copy, and a rating takes back another copy's that disagrees. Once Jellyfin hears a film end
   watched, its other copies are marked watched too, as a resume point left on one would bring the film
-  back to Seguir viendo, and the pages read again. Not built: Elegir versión, and Kodyfin's daily sweep
+  back to Seguir viendo, and the pages read again. The player's Info names the copy playing and what
+  else there is («4K HDR · hay otra en HD», ReproductorInfo), and its Versión lists the copies: a pick goes
+  on in that one from where the video is (Kodyfin's Elegir versión), as Jellyfin hears the old one stop
+  and the new one start. Not built: Elegir versión from a page or a card's menu, and Kodyfin's daily sweep
   of the films watched in one copy alone (they were marked after each sync), which writes many marks at
   once and waits for the household's word.
 

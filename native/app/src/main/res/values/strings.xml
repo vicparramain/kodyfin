@@ -155,6 +155,10 @@
     <string name="player_playback">Playback</string>
     <string name="player_passthrough">to the soundbar</string>
     <string name="player_ends_label">Ends at</string>
+    <string name="player_version">Version</string>
+    <string name="player_version_other">there is another in %1$s</string>
+    <string name="player_version_others">%1$d more</string>
+    <string name="player_version_note">It goes on from where you are, in the one you pick.</string>
     <string name="player_open_page">OK opens their page</string>
     <string name="player_cast_note_film">Opening someone pauses the film, and it goes on by itself as you come back.</string>
     <string name="player_cast_note_episode">Opening someone pauses the episode, and it goes on by itself as you come back.</string>

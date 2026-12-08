@@ -470,6 +470,17 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     }
 
     // An episode picked in Episodios plays in this player; the one playing just goes on
+    // Another copy of the film, picked in Info's Versión: it goes on from where the video is, the panel gone
+    fun pickCopy(id: java.util.UUID) {
+        if (id == playback.nowPlaying?.title?.id) {
+            closePanel()
+            return
+        }
+        controls.panel = null
+        controls.pausedByPanel = false
+        playback.playCopy(id)
+    }
+
     fun pickEpisode(episode: com.vesper.tv.jellyfin.Episode) {
         if (episode.id == playback.nowPlaying?.title?.id) {
             closePanel()
@@ -764,7 +775,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         }
         AnimatedVisibility(controls.panel == PanelKind.INFO, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
             exit = fadeOut(tween(FADE_MS))) {
-            InfoPanel(controls, playback, onTracks = { openPanel(PanelKind.TRACKS) })
+            InfoPanel(controls, playback, onTracks = { openPanel(PanelKind.TRACKS) }, onCopy = { pickCopy(it) })
         }
         AnimatedVisibility(controls.panel == PanelKind.CAST, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
             exit = fadeOut(tween(FADE_MS))) {

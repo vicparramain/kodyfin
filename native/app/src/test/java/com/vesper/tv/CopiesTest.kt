@@ -73,6 +73,33 @@ class CopiesTest {
     }
 
     @Test
+    fun versionsAreNamedAsKodyfinNamedThem() {
+        val uhd = Copy(id(1), 3840, 1600, bitrate = 40_000_000, hdr = true)
+        val hd = Copy(id(2), 1920, 1080, bitrate = 12_000_000)
+        val small = Copy(id(3), 720, 576)
+        assertEquals("4K HDR", Copies.label(uhd))
+        assertEquals("1080p", Copies.label(hd))
+        assertEquals("720p", Copies.label(Copy(id(4), 1280, 536)))
+        assertEquals("SD", Copies.label(small))
+        assertEquals("HD", Copies.plain(hd))
+        assertEquals("HD", Copies.plain(Copy(id(4), 1280, 720)))
+        assertEquals("4K", Copies.plain(uhd))
+        assertEquals("SD", Copies.plain(small))
+    }
+
+    @Test
+    fun versionListsTheBestFirstAndTellsTwinsApartByTheirBitrate() {
+        val leaner = Copy(id(1), 1920, 1080, bitrate = 8_200_000)
+        val uhd = Copy(id(2), 3840, 2160, bitrate = 30_000_000)
+        val richer = Copy(id(3), 1920, 800, bitrate = 11_600_000)
+        val ordered = Copies.ordered(listOf(leaner, uhd, richer))
+        assertEquals(listOf(id(2), id(3), id(1)), ordered.map { it.id })
+        assertEquals(listOf("4K", "1080p · 12 Mb/s", "1080p · 8 Mb/s"), Copies.names(ordered))
+        // Twins of an unknown bitrate keep their bare names
+        assertEquals(listOf("1080p", "1080p"), Copies.names(listOf(Copy(id(4), 1920, 1080), Copy(id(5), 1920, 1080))))
+    }
+
+    @Test
     fun theIndexGivesEveryCopyOfATitle() {
         val index = ServerIndex(100, 100, linkedMapOf(
             id(1) to IndexEntry(Kind.MOVIE, "900001"),
