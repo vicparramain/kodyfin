@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.graphics.Typeface
 import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Surface
@@ -36,13 +37,16 @@ import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.ForwardingRenderer
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.hls.HlsManifest
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -127,6 +131,25 @@ data class PlayerArgs(
  */
 @OptIn(UnstableApi::class)
 class VesperRenderers(context: Context) : DefaultRenderersFactory(context) {
+    /** Retraso del audio (Sincronización), in µs: positive, the sound comes later than the picture. */
+    @Volatile
+    var audioDelayUs = 0L
+    /** Retraso de los subtítulos, in µs: positive, the lines come later. */
+    @Volatile
+    var subtitleDelayUs = 0L
+
+    // The player's clock is the sound's: told the sound is further on than it is, the picture goes ahead of it
+    override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? =
+        super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)?.let { DelayedSink(it) { audioDelayUs } }
+
+    // The lines are worked out at a moment earlier or later than the picture's (libass's ASS draws with the frames)
+    override fun buildTextRenderers(context: Context, output: TextOutput, outputLooper: Looper, extensionRendererMode: Int,
+                                    out: ArrayList<Renderer>) {
+        val built = ArrayList<Renderer>()
+        super.buildTextRenderers(context, output, outputLooper, extensionRendererMode, built)
+        built.mapTo(out) { DelayedText(it) { subtitleDelayUs } }
+    }
+
     override fun buildAudioRenderers(
         context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector,
         enableDecoderFallback: Boolean, audioSink: AudioSink, eventHandler: Handler,
@@ -136,6 +159,25 @@ class VesperRenderers(context: Context) : DefaultRenderersFactory(context) {
             audioSink, eventHandler, eventListener, out)
         out.add(FfmpegAudioRenderer(eventHandler, eventListener, audioSink))
     }
+}
+
+/** The sound's position told [delayUs] further on: the picture, which follows it, shows that much ahead of it. */
+@OptIn(UnstableApi::class)
+private class DelayedSink(sink: AudioSink, private val delayUs: () -> Long) : ForwardingAudioSink(sink) {
+    override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
+        val position = super.getCurrentPositionUs(sourceEnded)
+        val delay = delayUs()
+        return if (position == AudioSink.CURRENT_POSITION_NOT_SET || delay == 0L) position else (position + delay).coerceAtLeast(0L)
+    }
+}
+
+/** A subtitle renderer working out its lines [delayUs] before playback's moment: positive, they come later. */
+@OptIn(UnstableApi::class)
+private class DelayedText(renderer: Renderer, private val delayUs: () -> Long) : ForwardingRenderer(renderer) {
+    override fun render(positionUs: Long, elapsedRealtimeUs: Long) = super.render(positionUs - delayUs(), elapsedRealtimeUs)
+
+    override fun getDurationToProgressUs(positionUs: Long, elapsedRealtimeUs: Long): Long =
+        super.getDurationToProgressUs(positionUs - delayUs(), elapsedRealtimeUs)
 }
 
 /**
@@ -206,6 +248,13 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         private set
 
     private var sleepJob: Job? = null
+
+    /** Sincronización: the sound's and the subtitles' delays, in ms (positive, later than the picture). */
+    var audioDelayMs by mutableIntStateOf(0)
+        private set
+    var subtitleDelayMs by mutableIntStateOf(0)
+        private set
+    private var renderers: VesperRenderers? = null
 
     /** The sound leaves encoded, for the soundbar to decode (Media3's verdict as the track opened). */
     var passthrough by mutableStateOf(false)
@@ -315,6 +364,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         aiSubs.reset(nowPlaying)
         tracksChosen = false
         subsPicked = false
+        // Each title starts in sync, or with what its series was watched with
+        seriesChoice().let { kept ->
+            setAudioDelay(kept?.audioDelayMs ?: 0)
+            setSubtitleDelay(kept?.subtitleDelayMs ?: 0)
+        }
         next = null
         if (item.type == BaseItemKind.EPISODE) scope.launch {
             next = runCatching { withContext(Dispatchers.IO) { server.nextEpisode(item) } }
@@ -394,7 +448,12 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         val parsers = AssSubtitleParserFactory(assHandler)
         val mediaSources = DefaultMediaSourceFactory(dataSources, DefaultExtractorsFactory().withAssMkvSupport(parsers, assHandler))
         mediaSources.setSubtitleParserFactory(parsers)
-        val renderers = VesperRenderers(activity).setEnableDecoderFallback(true)
+        val renderers = VesperRenderers(activity).also { factory ->
+            factory.setEnableDecoderFallback(true)
+            factory.audioDelayUs = audioDelayMs * 1000L
+            factory.subtitleDelayUs = subtitleDelayMs * 1000L
+            this.renderers = factory
+        }
         val player = ExoPlayer.Builder(activity)
             .setMediaSourceFactory(mediaSources)
             .setRenderersFactory(renderers.withAssSupport(assHandler))
@@ -675,6 +734,29 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         aiSubs.tracksKnown(language, wants)
     }
 
+    /** Retraso del audio (Sincronización), at once: positive, the sound later than the picture. */
+    fun setAudioDelay(ms: Int) {
+        audioDelayMs = ms.coerceIn(-Delays.MAX_MS, Delays.MAX_MS)
+        renderers?.audioDelayUs = audioDelayMs * 1000L
+    }
+
+    /** Retraso de los subtítulos, at once: the player's lines and the translation's. */
+    fun setSubtitleDelay(ms: Int) {
+        subtitleDelayMs = ms.coerceIn(-Delays.MAX_MS, Delays.MAX_MS)
+        renderers?.subtitleDelayUs = subtitleDelayMs * 1000L
+    }
+
+    /** Sincronización closed: the delays it left are kept for the series, as its tracks are. */
+    fun delaysSettled() {
+        val audio = audioDelayMs
+        val subtitles = subtitleDelayMs
+        val kept = seriesChoice()
+        if ((kept?.audioDelayMs ?: 0) == audio && (kept?.subtitleDelayMs ?: 0) == subtitles) return
+        mark("delays", "audio $audio ms, subtitles $subtitles ms")
+        val at = System.currentTimeMillis()
+        rememberPick { (it ?: SeriesChoice(null, null, at)).copy(audioDelayMs = audio, subtitleDelayMs = subtitles, savedMs = at) }
+    }
+
     /** The series' choices, while Ajustes keeps them and an episode plays. */
     private fun seriesChoice(): SeriesChoice? =
         if (settings.rememberSeries) nowPlaying?.seriesId?.let { seriesTracks.get(it.toString()) } else null
@@ -720,13 +802,13 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 subsPicked = true
                 aiOff()
                 val mark = SubtitleMark(off = false, language = TrackRules.language(choice.info), forced = TrackRules.forced(choice.info))
-                rememberPick { SeriesChoice(it?.audio, mark, at) }
+                rememberPick { (it ?: SeriesChoice(null, null, at)).copy(subtitles = mark, savedMs = at) }
             }
             C.TRACK_TYPE_AUDIO -> {
                 val audios = trackChoices(C.TRACK_TYPE_AUDIO)
                 val place = audios.indexOfFirst { it.group.mediaTrackGroup == choice.group.mediaTrackGroup && it.index == choice.index }
                 val mark = SeriesMemory.mark(choice.info, place, audios.size)
-                rememberPick { SeriesChoice(mark, it?.subtitles, at) }
+                rememberPick { (it ?: SeriesChoice(null, null, at)).copy(audio = mark, savedMs = at) }
                 audioPicked(choice.info)
             }
         }
@@ -742,7 +824,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         aiOff()
         subsPicked = true
         val at = System.currentTimeMillis()
-        rememberPick { SeriesChoice(it?.audio, SubtitleMark(off = true, language = null, forced = false), at) }
+        val mark = SubtitleMark(off = true, language = null, forced = false)
+        rememberPick { (it ?: SeriesChoice(null, null, at)).copy(subtitles = mark, savedMs = at) }
     }
 
     /**
@@ -760,7 +843,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         if (picked) {
             subsPicked = true
             val at = System.currentTimeMillis()
-            rememberPick { SeriesChoice(it?.audio, SubtitleMark(off = false, language = AiSubs.LANGUAGE, forced = false, ai = true), at) }
+            val mark = SubtitleMark(off = false, language = AiSubs.LANGUAGE, forced = false, ai = true)
+            rememberPick { (it ?: SeriesChoice(null, null, at)).copy(subtitles = mark, savedMs = at) }
         }
     }
 
@@ -782,7 +866,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             var last: String? = null
             while (true) {
                 val player = exo ?: break
-                val at = player.currentPosition / 1000.0
+                // Retraso de los subtítulos moves these lines too
+                val at = (player.currentPosition - subtitleDelayMs) / 1000.0
                 val cues = aiSubs.cues
                 val text = AiSubs.textAt(cues, aiSubs.shown, at)
                 if (text != last) {
@@ -807,6 +892,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         lines.setStyle(CaptionStyleCompat(AndroidColor.WHITE, AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT,
             CaptionStyleCompat.EDGE_TYPE_OUTLINE, AndroidColor.BLACK, face))
         lines.setFixedTextSize(TypedValue.COMPLEX_UNIT_PX, SUBTITLE_PX * activity.resources.displayMetrics.heightPixels / 1080f)
+    }
+
+    /** The subtitles on screen are ASS, which libass draws with each frame: no delay moves them. */
+    fun assOnScreen(): Boolean = exo?.currentTracks?.groups.orEmpty().any { group ->
+        group.type == C.TRACK_TYPE_TEXT && (0 until group.length).any { group.isTrackSelected(it) && isSsa(group.getTrackFormat(it)) }
     }
 
     /** Whether any subtitles show. */

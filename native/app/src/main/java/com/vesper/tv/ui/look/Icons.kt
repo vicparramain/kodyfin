@@ -48,6 +48,7 @@ object Icons {
         "M19 15.5c.2 1.6 1 2.4 2.5 2.5-1.5.2-2.3 1-2.5 2.5-.2-1.5-1-2.3-2.5-2.5 1.5-.1 2.3-.9 2.5-2.5Z")
     val star = solid("m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9Z")
     val restart = stroke("M3 12a9 9 0 1 0 2.6-6.4L3 8", "M3 3v5h5")
+    val sliders = stroke("M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6")
     val check = stroke("M20 6 9 17l-5-5")
     val chevron = stroke("m9 18 6-6-6-6")
     val layers = stroke("m12 2 10 5-10 5L2 7Z", "m2 12 10 5 10-5M2 17l10 5 10-5")

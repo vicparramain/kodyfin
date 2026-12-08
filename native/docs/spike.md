@@ -659,8 +659,20 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
     off, episodes go on following by themselves.
 
   Not drawn yet, as what they set is not built: Al acabar una película (the end panel) and Saltar
-  episodios de relleno (the filler marks), nor Kodyfin's per-series delays.
-- **Still to come:** the delays, the soundbar's switches, the quick panel, Versión, and the film's end
+  episodios de relleno (the filler marks).
+- **Sincronización** (the board ReproductorAudio's Más, Kodyfin's mockup 56; `Delays` tested in
+  `PlaySettingsTest`). Its row says both delays ("0 s · 0 s") and opens, in the panel's place, Retraso
+  del audio and Retraso de los subtítulos: Left and Right move each in Kodi's steps (25 ms and 100 ms,
+  within ±10 s), said as "+0,2 s" or "−0,075 s", with "OK vuelve a 0" or "Sin retraso" under the name, and
+  OK puts it back to 0. Meanwhile the video plays (it waits again back in the list), and the dim and what
+  plays top left lift in 200 ms, so the lips can be judged. Media3 has no delays of its own: the sound's
+  is the player's clock told that much further on (a `ForwardingAudioSink` round the sink, so the picture,
+  which follows the clock, goes ahead of the sound: passthrough to the soundbar too), and the subtitles'
+  a `ForwardingRenderer` round each text renderer, working out its lines at an earlier moment; the
+  translation's lines follow it too. ASS, which libass draws with each frame, cannot be moved: its row
+  says so. Each title starts at 0, or with what its series was watched with: the delays left as the page
+  closes are kept with its tracks. Not yet tried on the TV.
+- **Still to come:** the soundbar's switches, the quick panel, Versión, and the film's end
   panel (its ratings write to Jellyfin: they wait for the user's OK).
 
 ## Ponme al día (phase 1, 8 December 2026: built, not yet seen on the TV)

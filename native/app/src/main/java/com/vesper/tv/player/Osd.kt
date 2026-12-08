@@ -72,7 +72,9 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
@@ -111,6 +113,7 @@ import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.VMark
 import com.vesper.tv.ui.look.focusLift
+import java.text.DecimalFormatSymbols
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.awaitFrame
@@ -1353,11 +1356,29 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
     // The way back from them focuses the Temporizador's row, not the audio playing
     var backFromTimer by remember { mutableStateOf(false) }
     val timerRow = remember { FocusRequester() }
+    // Más › Sincronización too, with the video playing meanwhile; back in the list it waits again
+    var sync by remember { mutableStateOf(false) }
+    var backFromSync by remember { mutableStateOf(false) }
+    val syncRow = remember { FocusRequester() }
+    val playedForSync = remember { booleanArrayOf(false) }
+    LaunchedEffect(sync) {
+        if (sync && playback.paused) {
+            controls.play()
+            playedForSync[0] = true
+        } else if (!sync && playedForSync[0]) {
+            playedForSync[0] = false
+            if (!playback.paused) controls.pause()
+        }
+    }
     DisposableEffect(Unit) {
         val back = {
             if (timer) {
                 backFromTimer = true
                 timer = false
+                true
+            } else if (sync) {
+                backFromSync = true
+                sync = false
                 true
             } else false
         }
@@ -1371,12 +1392,16 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
     val words = trackWords()
     val first = remember { FocusRequester() }
     val startAudio = audios.indexOfFirst { it.selected }.takeIf { it >= 0 } ?: 0
-    SidePanel(playback, paused = true) {
+    SidePanel(playback, paused = !sync, clear = sync) {
         if (timer) {
             SleepChoices(playback, onPicked = {
                 backFromTimer = true
                 timer = false
             })
+            return@SidePanel
+        }
+        if (sync) {
+            SyncChoices(playback)
             return@SidePanel
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -1406,16 +1431,26 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
                 PanelRow(stringResource(R.string.ai_subs_row), aiSubsNote(ai, locale), ai.on, onClick = { playback.aiSubtitlesOn() },
                     icon = Icons.spark, iconTint = LocalLook.current.accentOnArt)
             }
-            // Más (ReproductorAudio): the Temporizador, with what it is set to
+            // Más (ReproductorAudio): Sincronización and the Temporizador, with what each is set to
             PanelHead(stringResource(R.string.player_more))
+            val decimal = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparator }
+            PanelRow(stringResource(R.string.player_sync), null, false, onClick = { sync = true },
+                modifier = Modifier.focusRequester(syncRow), icon = Icons.sliders,
+                value = Delays.spoken(playback.audioDelayMs, decimal) + " · " + Delays.spoken(playback.subtitleDelayMs, decimal))
             PanelRow(stringResource(R.string.sleep_title), null, false, onClick = { timer = true },
                 modifier = Modifier.focusRequester(timerRow).focusProperties { down = FocusRequester.Cancel },
                 icon = Icons.moon, value = sleepValue(playback.sleep, controls.clock))
         }
-        // As the list shows: on the audio playing, or back on the Temporizador's row
+        // As the list shows: on the audio playing, or back on the row of the page left
         LaunchedEffect(Unit) {
             awaitFrame()
-            runCatching { (if (backFromTimer) timerRow else first).requestFocus() }
+            runCatching {
+                when {
+                    backFromTimer -> timerRow
+                    backFromSync -> syncRow
+                    else -> first
+                }.requestFocus()
+            }
         }
     }
 }
@@ -1458,6 +1493,57 @@ private fun SleepChoices(playback: Playback, onPicked: () -> Unit) {
         awaitFrame()
         runCatching { first.requestFocus() }
     }
+}
+
+/**
+ * Sincronización (Kodyfin's): Retraso del audio and Retraso de los subtítulos, Left and Right moving each in
+ * Kodi's steps while the video plays, OK putting it back to 0; under each, "OK vuelve a 0" or "Sin retraso".
+ * ASS subtitles, which libass draws with each frame, cannot be moved: their row says so. As it closes, the
+ * delays are kept for the series.
+ */
+@Composable
+private fun SyncChoices(playback: Playback) {
+    val locale = LocalConfiguration.current.locales[0]
+    val decimal = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparator }
+    val first = remember { FocusRequester() }
+    val ass = remember(playback.trackChanges) { playback.assOnScreen() }
+    Column(Modifier.fillMaxSize()) {
+        BasicText(stringResource(R.string.player_sync), style = PlayerStyles.panelTitle,
+            modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+        BasicText(stringResource(R.string.sync_note), style = PlayerStyles.panelNote,
+            modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp))
+        DelayRow(stringResource(R.string.sync_audio), playback.audioDelayMs, Delays.AUDIO_STEP_MS, decimal, null,
+            Modifier.focusRequester(first).focusProperties { up = FocusRequester.Cancel }) { playback.setAudioDelay(it) }
+        DelayRow(stringResource(R.string.sync_subtitles), playback.subtitleDelayMs, Delays.SUBTITLE_STEP_MS, decimal,
+            if (ass) stringResource(R.string.sync_ass) else null,
+            Modifier.focusProperties { down = FocusRequester.Cancel }) { playback.setSubtitleDelay(it) }
+    }
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        runCatching { first.requestFocus() }
+    }
+    DisposableEffect(Unit) { onDispose { playback.delaysSettled() } }
+}
+
+/** A delay's row: its name, what OK does under it (or [note]), and its value; Left and Right step it. */
+@Composable
+private fun DelayRow(name: String, ms: Int, step: Int, decimal: Char, note: String?, modifier: Modifier, onChange: (Int) -> Unit) {
+    PanelRow(name, note ?: stringResource(if (ms != 0) R.string.sync_reset else R.string.sync_none), false,
+        onClick = { onChange(0) }, value = Delays.spoken(ms, decimal),
+        modifier = modifier.onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (event.key) {
+                Key.DirectionLeft -> {
+                    onChange(Delays.step(ms, -step))
+                    true
+                }
+                Key.DirectionRight -> {
+                    onChange(Delays.step(ms, step))
+                    true
+                }
+                else -> false
+            }
+        })
 }
 
 /**

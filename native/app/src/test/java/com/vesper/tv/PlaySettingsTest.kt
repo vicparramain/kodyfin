@@ -1,6 +1,7 @@
 package com.vesper.tv
 
 import com.vesper.tv.player.AudioMark
+import com.vesper.tv.player.Delays
 import com.vesper.tv.player.EndedEpisode
 import com.vesper.tv.player.IntroMode
 import com.vesper.tv.player.RecapMode
@@ -109,6 +110,31 @@ class PlaySettingsTest {
         assertEquals(SeriesMemory.KEEP, many.size)
         assertFalse("s0" in many)
         assertTrue("s${SeriesMemory.KEEP + 4}" in many)
+    }
+
+    @Test
+    fun delaysStepAsKodisAndSayTheirSign() {
+        assertEquals("0 s", Delays.spoken(0, ','))
+        assertEquals("+0,2 s", Delays.spoken(200, ','))
+        assertEquals("−0,075 s", Delays.spoken(-75, ','))
+        assertEquals("+1 s", Delays.spoken(1_000, ','))
+        assertEquals("+10 s", Delays.spoken(10_000, ','))
+        assertEquals("+1.5 s", Delays.spoken(1_500, '.'))
+        // Kodi's steps, within 10 s either way
+        assertEquals(25, Delays.step(0, Delays.AUDIO_STEP_MS))
+        assertEquals(-100, Delays.step(0, -Delays.SUBTITLE_STEP_MS))
+        assertEquals(Delays.MAX_MS, Delays.step(9_990, Delays.SUBTITLE_STEP_MS))
+        assertEquals(-Delays.MAX_MS, Delays.step(-Delays.MAX_MS, -Delays.AUDIO_STEP_MS))
+    }
+
+    @Test
+    fun aSeriesKeepsItsDelays() {
+        val choice = SeriesChoice(null, null, 5L, audioDelayMs = -75, subtitleDelayMs = 1_200)
+        assertEquals(choice, SeriesMemory.read(SeriesMemory.write(mapOf("x" to choice))).getValue("x"))
+        // A pick of a track keeps them
+        val picked = SeriesMemory.put(mapOf("x" to choice), "x") { (it ?: SeriesChoice(null, null, 6L)).copy(subtitles = SubtitleMark(true, null, false), savedMs = 6L) }
+        assertEquals(-75, picked.getValue("x").audioDelayMs)
+        assertEquals(1_200, picked.getValue("x").subtitleDelayMs)
     }
 
     @Test

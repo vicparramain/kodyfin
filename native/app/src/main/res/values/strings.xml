@@ -142,6 +142,13 @@
     <string name="player_recap_skipped">Recap skipped</string>
     <string name="player_watch_intro">Watch the intro</string>
     <string name="player_watch_recap">Watch the recap</string>
+    <string name="player_sync">Sync</string>
+    <string name="sync_note">Left and Right move it while the video plays.</string>
+    <string name="sync_audio">Audio delay</string>
+    <string name="sync_subtitles">Subtitle delay</string>
+    <string name="sync_reset">OK goes back to 0</string>
+    <string name="sync_none">No delay</string>
+    <string name="sync_ass">These subtitles (ASS) cannot be moved</string>
     <string name="player_playing">Playing</string>
     <string name="player_watched">Watched</string>
     <string name="player_playback">Playback</string>

@@ -80,8 +80,12 @@ data class AudioMark(val language: String?, val label: String?, val channels: In
 /** Subtitles as a series remembers them: off, a language and kind, or the translation (Spanish, full). */
 data class SubtitleMark(val off: Boolean, val language: String?, val forced: Boolean, val ai: Boolean = false)
 
-/** What a series was last watched with; either part may be unknown (only the audio was picked, say). */
-data class SeriesChoice(val audio: AudioMark?, val subtitles: SubtitleMark?, val savedMs: Long)
+/**
+ * What a series was last watched with; either track may be unknown (only the audio was picked, say), and
+ * Sincronización's delays in ms.
+ */
+data class SeriesChoice(val audio: AudioMark?, val subtitles: SubtitleMark?, val savedMs: Long, val audioDelayMs: Int = 0,
+                        val subtitleDelayMs: Int = 0)
 
 /** What a series' remembered subtitles find in a file. */
 sealed interface SubtitlePick {
@@ -134,7 +138,7 @@ object SeriesMemory {
             val subtitles = item.optJSONObject("subtitles")?.let { s ->
                 SubtitleMark(s.optBoolean("off"), s.text("language"), s.optBoolean("forced"), s.optBoolean("ai"))
             }
-            id to SeriesChoice(audio, subtitles, item.optLong("saved"))
+            id to SeriesChoice(audio, subtitles, item.optLong("saved"), item.optInt("audio_delay"), item.optInt("subtitle_delay"))
         }.toMap()
     }
 
@@ -142,6 +146,8 @@ object SeriesMemory {
         val series = JSONObject()
         for ((id, choice) in choices) {
             val item = JSONObject().put("saved", choice.savedMs)
+            if (choice.audioDelayMs != 0) item.put("audio_delay", choice.audioDelayMs)
+            if (choice.subtitleDelayMs != 0) item.put("subtitle_delay", choice.subtitleDelayMs)
             choice.audio?.let { a ->
                 item.put("audio", JSONObject().put("language", a.language ?: JSONObject.NULL).put("label", a.label ?: JSONObject.NULL)
                     .put("channels", a.channels).put("mime", a.mime ?: JSONObject.NULL).put("place", a.place).put("count", a.count))
@@ -195,6 +201,24 @@ class SeriesTracks(private val file: File) {
 
     private fun all(): Map<String, SeriesChoice> = choices ?: (runCatching { file.readText() }.getOrNull()
         ?.let { SeriesMemory.read(it) } ?: emptyMap()).also { choices = it }
+}
+
+/**
+ * Sincronización (Kodyfin's): Retraso del audio and Retraso de los subtítulos in Kodi's steps (25 ms and
+ * 100 ms) within ±10 s, said as "+0,2 s", "−0,075 s" or "0 s". Positive, they come later than the picture.
+ */
+object Delays {
+    const val AUDIO_STEP_MS = 25
+    const val SUBTITLE_STEP_MS = 100
+    const val MAX_MS = 10_000
+
+    fun step(ms: Int, by: Int): Int = (ms + by).coerceIn(-MAX_MS, MAX_MS)
+
+    fun spoken(ms: Int, decimal: Char): String {
+        if (ms == 0) return "0 s"
+        val number = java.math.BigDecimal(kotlin.math.abs(ms)).movePointLeft(3).stripTrailingZeros().toPlainString()
+        return (if (ms > 0) "+" else "\u2212") + number.replace('.', decimal) + " s"
+    }
 }
 
 /** How a skippable part goes: by itself as playback reaches it, with its button, or not at all. */

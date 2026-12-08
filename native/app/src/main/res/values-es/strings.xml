@@ -143,6 +143,13 @@
     <string name="player_recap_skipped">Resumen saltado</string>
     <string name="player_watch_intro">Ver la intro</string>
     <string name="player_watch_recap">Ver el resumen</string>
+    <string name="player_sync">Sincronización</string>
+    <string name="sync_note">Izquierda y derecha lo mueven mientras el vídeo sigue.</string>
+    <string name="sync_audio">Retraso del audio</string>
+    <string name="sync_subtitles">Retraso de los subtítulos</string>
+    <string name="sync_reset">OK vuelve a 0</string>
+    <string name="sync_none">Sin retraso</string>
+    <string name="sync_ass">Estos subtítulos (ASS) no se pueden mover</string>
     <string name="player_playing">Reproduciendo</string>
     <string name="player_watched">Visto</string>
     <string name="player_playback">Reproducción</string>

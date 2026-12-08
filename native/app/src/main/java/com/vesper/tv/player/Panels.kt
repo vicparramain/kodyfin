@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -130,11 +131,15 @@ private val INFO_LIFT = listOf(Shadow(14f, 28f, -12f, Look.Player.focusShadow))
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 internal fun AnimatedVisibilityScope.SidePanel(playback: Playback, paused: Boolean, head: (@Composable () -> Unit)? = null,
-                                                content: @Composable BoxScope.() -> Unit) {
+                                                clear: Boolean = false, content: @Composable BoxScope.() -> Unit) {
     val dim = Look.Player.panelDim
-    Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to dim[0], .6f to dim[1], 1f to dim[2]))) {
+    // Sincronización lifts the dim and what plays top left (200 ms), so the picture shows as it is
+    val shade by animateFloatAsState(if (clear) 0f else 1f, tween(200), label = "dim")
+    Box(Modifier.fillMaxSize().drawBehind {
+        if (shade > .01f) drawRect(Brush.horizontalGradient(0f to dim[0], .6f to dim[1], 1f to dim[2]), alpha = shade)
+    }) {
         if (head != null) head() else playback.nowPlaying?.let { now ->
-            Column(Modifier.offset(120.dp, 72.dp)) {
+            Column(Modifier.offset(120.dp, 72.dp).graphicsLayer { alpha = shade }) {
                 BasicText(playingLine(now), style = PlayerStyles.playing, maxLines = 1)
                 if (paused) {
                     BasicText(stringResource(R.string.player_panel_paused), style = PlayerStyles.playingNote,
