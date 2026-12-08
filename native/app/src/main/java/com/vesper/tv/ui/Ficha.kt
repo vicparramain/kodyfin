@@ -152,7 +152,9 @@ fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen:
                 onPerson: (Person, Title) -> Unit, onPlace: (Place) -> Boolean, onHome: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var ficha by remember(start.id) { mutableStateOf<Ficha?>(null) }
-    LaunchedEffect(start.id, refresh) {
+    val marks = rememberPageMarks(start.id, start.kind == Kind.SERIES, ficha, elsewhere = start.elsewhere != null)
+    // Read again after the player, and after a series' or a season's watched mark (PageMarks.changed)
+    LaunchedEffect(start.id, refresh, marks.changed) {
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         val started = SystemClock.uptimeMillis()
         runCatching { withContext(Dispatchers.IO) { server.ficha(start.id) } }
@@ -163,7 +165,7 @@ fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen:
             }
             .onFailure { if (it !is CancellationException) Out.failure("ficha: Jellyfin failed", it) }
     }
-    FichaContent(start, ficha, onPlay, onOpen, onPerson, onPlace, onHome, onBack)
+    FichaContent(start, ficha, marks, onPlay, onOpen, onPerson, onPlace, onHome, onBack)
 }
 
 /**
@@ -185,7 +187,7 @@ private class PageFocus {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
+internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
                          onPerson: (Person, Title) -> Unit, onPlace: (Place) -> Boolean, onHome: () -> Unit,
                          onBack: () -> Unit, episodes: Map<UUID, List<Episode>> = emptyMap()) {
     val look = LocalLook.current
@@ -288,6 +290,8 @@ internal fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Un
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
+            // Valorar's tray, or a series' Marcar como vista's, takes the keys while it shows (PageMarks.key)
+            if (marks.key(event)) return@onPreviewKeyEvent true
             if (event.type != KeyEventType.KeyDown || railOpen) return@onPreviewKeyEvent false
             // Ponme al día takes the keys while it shows: Back closes it, back on its button
             if (catchingUp) {
@@ -337,8 +341,8 @@ internal fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Un
                 item(key = "head") {
                     Box(Modifier.onFocusChanged { if (it.hasFocus) focusedRow = -1 }) {
                         Faded(shown = focusedRow < 0) {
-                            if (series) SeriesHead(title, ficha, focus, onPlay, pivot, onCatchUp, catchUpButton, episodes)
-                            else FilmHead(title, ficha, focus.button, onPlay, onCatchUp, catchUpButton)
+                            if (series) SeriesHead(title, ficha, focus, onPlay, pivot, onCatchUp, catchUpButton, marks, episodes)
+                            else FilmHead(title, ficha, focus.button, onPlay, onCatchUp, catchUpButton, marks)
                         }
                     }
                 }
@@ -374,6 +378,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Un
             compositingStrategy = CompositingStrategy.ModulateAlpha
         })
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp).graphicsLayer { alpha = 1f - recapShown })
+        MarkNote(marks)
         AnimatedVisibility(catchingUp, enter = fadeIn(tween(PANEL_MS, easing = SOFT)), exit = fadeOut(tween(220))) {
             CatchUpScreen(title, film = !series, first = catchUpFirst,
                 onResume = {
@@ -400,7 +405,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, onPlay: (UUID, Int) -> Un
 /** A film's head (docs/redesign: Pelicula): kind, logo, facts, plot, credits, progress, buttons, when it was begun. */
 @Composable
 private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, onPlay: (UUID, Int) -> Unit,
-                     onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester) {
+                     onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester, marks: PageMarks) {
     val styles = LocalStyles.current
     val resumable = title.progress != null && title.resumeSeconds > 0
     Box(Modifier.fillMaxWidth().height(FILM_HEAD.dp)) {
@@ -413,7 +418,8 @@ private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, o
         }
         ficha?.let { Credits(it, Modifier.offset(GUTTER.dp, 462.dp)) }
         if (resumable) title.progress?.let { Box(Modifier.offset(GUTTER.dp, 512.dp)) { ProgressLine(it, title.remainingMinutes) } }
-        Row(Modifier.offset(GUTTER.dp, 556.dp), horizontalArrangement = Arrangement.spacedBy(18.dp),
+        // Over what lies under it, for Valorar's tray (PageMarks)
+        Row(Modifier.offset(GUTTER.dp, 556.dp).zIndex(1f), horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically) {
             PillButton(stringResource(if (resumable) R.string.resume else R.string.play), Icons.play,
                 onClick = { onPlay(title.id, if (resumable) title.resumeSeconds else 0) },
@@ -423,6 +429,7 @@ private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, o
                 PillButton(stringResource(R.string.catch_up), Icons.spark, onClick = onCatchUp,
                     modifier = Modifier.focusRequester(catchUpButton), iconColor = LocalLook.current.accent)
             }
+            MarkButtons(marks, season = null)
         }
         // "Lo empezaste el sábado · Ponme al día te cuenta hasta el minuto 94, sin destripes" (Pelicula)
         val hint = if (onCatchUp != null) stringResource(R.string.catch_up_hint, title.resumeSeconds / 60) else null
@@ -437,7 +444,7 @@ private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, o
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (UUID, Int) -> Unit,
-                       pivot: BringIntoViewSpec, onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester,
+                       pivot: BringIntoViewSpec, onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester, marks: PageMarks,
                        known: Map<UUID, List<Episode>> = emptyMap()) {
     val styles = LocalStyles.current
     val context = LocalContext.current
@@ -480,7 +487,8 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
                 stringResource(R.string.season_episode, episode.season, episode.episode) else null
             which?.let { stringResource(if (begun) R.string.continue_with else R.string.start_with, it) }
         } ?: stringResource(R.string.play)
-        Row(Modifier.offset(GUTTER.dp, 370.dp), horizontalArrangement = Arrangement.spacedBy(18.dp),
+        // Over the season tabs, for the marks' trays (PageMarks)
+        Row(Modifier.offset(GUTTER.dp, 370.dp).zIndex(1f), horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically) {
             PillButton(label, Icons.play, onClick = {
                 if (next != null) onPlay(next.id, next.resumeSeconds)
@@ -490,6 +498,7 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
                     modifier = Modifier.focusRequester(catchUpButton).onFocusChanged { if (it.hasFocus) focus.headPart = 0 },
                     iconColor = LocalLook.current.accent)
             }
+            MarkButtons(marks, season = shownSeason, onFocused = { focus.headPart = 0 })
         }
         if (seasons.isNotEmpty()) {
             Row(Modifier.offset(GUTTER.dp, 466.dp), verticalAlignment = Alignment.CenterVertically,

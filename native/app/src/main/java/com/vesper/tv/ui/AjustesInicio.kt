@@ -61,7 +61,7 @@ import com.vesper.tv.ui.look.innerRing
  */
 object InicioPrefs {
     /** The rows a switch can hide, in Inicio's order: Seguir viendo always shows. */
-    val ROWS = listOf("top10", "because", "movies", "series", "upcoming", "saga")
+    val ROWS = listOf("top10", "picks", "because", "themed", "movies", "series", "upcoming", "saga")
 
     /** Inicio's rows in their first order (Server.inicio's): what Ajustes lists and moves. */
     val ORDER: List<String> get() = listOf(CONTINUE) + ROWS
@@ -152,13 +152,16 @@ object RowOrder {
 
     /**
      * [rows], in Inicio's first order, as [order] puts their keys. A key of several rows of a day
-     * ("themed:2") goes by its part before the colon; a row whose key [order] lacks stays right after
-     * the row it follows.
+     * ("themed:2") goes by its part before the colon, and only its first row moves with it: the others keep
+     * their places among the rows, as Inicio spreads them (the themed rows after Porque viste, Series and
+     * Próximamente). A row whose key [order] lacks stays right after the row it follows.
      */
     fun <T> sort(rows: List<T>, order: List<String>, key: (T) -> String): List<T> {
         var last = -1.0
+        val placed = HashSet<String>()
         val ranked = rows.map { row ->
-            val at = order.indexOf(key(row).substringBefore(':'))
+            val stem = key(row).substringBefore(':')
+            val at = if (placed.add(stem)) order.indexOf(stem) else -1
             last = if (at >= 0) at.toDouble() else last + .001
             row to last
         }
@@ -199,7 +202,9 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     val labels = mapOf(
         InicioPrefs.CONTINUE to stringResource(R.string.row_continue),
         "top10" to stringResource(R.string.row_top10),
+        "picks" to stringResource(R.string.row_chosen),
         "because" to stringResource(R.string.row_because, "…"),
+        "themed" to stringResource(R.string.row_themed),
         "movies" to stringResource(R.string.row_new_movies),
         "series" to stringResource(R.string.row_new_episodes),
         "upcoming" to stringResource(R.string.row_upcoming),

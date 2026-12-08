@@ -58,6 +58,8 @@ data class Title(
     val elsewhere: ElsewhereMark? = null,
     /** A followed series' next episode or season (Próximamente's cards and their hero). */
     val coming: Coming? = null,
+    /** Why the title is suggested, checked against what was sent (Elegidas para ti, the carousel's picks): the hero's line. */
+    val reason: String? = null,
 )
 
 /**
@@ -114,10 +116,11 @@ fun Title.sameTitle(): String = name.lowercase().trim() + "|" + (year ?: 0)
 
 /**
  * A row of Inicio or a page: [note] a quiet word after its name, [ranked] its cards numbered (Top 10),
- * [caption] a line under its cards (Próximamente's).
+ * [caption] a line under its cards (Próximamente's), [spark] the AI's mark before its name (Elegidas para ti,
+ * the themed rows).
  */
 data class Row(val key: String, val title: String, val shape: RowShape, val titles: List<Title>, val note: String? = null,
-               val ranked: Boolean = false, val caption: String? = null)
+               val ranked: Boolean = false, val caption: String? = null, val spark: Boolean = false)
 
 data class InicioData(val picks: List<Title>, val rows: List<Row>)
 
@@ -204,15 +207,27 @@ data class Ficha(
     val lastPlayed: java.time.LocalDate?,
     /** A film's saga: the library's films of its collection in order, this one among them. */
     val saga: Saga? = null,
+    /** What the household marked on it, as Jellyfin says (the page's heart, Valorar and Marcar como vista). */
+    val marks: TitleMarks = TitleMarks(),
 )
+
+/**
+ * A title's marks in Jellyfin's user data: a favourite (Mi lista), watched (a series: every episode) and the
+ * like or dislike, null when it is not rated (Kodyfin's ratings.likes_of: Likes, else Rating of 6.5 or more).
+ */
+data class TitleMarks(val favourite: Boolean = false, val played: Boolean = false, val likes: Boolean? = null)
 
 /** La saga «Dune» (docs/redesign: PeliculaFilas): its films in the library in release order, [here] the page's. */
 data class Saga(val name: String, val titles: List<Title>, val here: UUID)
 
-/** Inicio's row names; [because] holds the title watched as %1$s ("Porque viste «%1$s»"). */
+/**
+ * Inicio's row names; [because] holds the title watched as %1$s ("Porque viste «%1$s»"); [aiNote], whose word
+ * the AI rows are ("con Gemini").
+ */
 data class RowTitles(val resume: String, val newMovies: String, val newEpisodes: String, val because: String,
                      val top10: String = "", val top10Note: String = "", val finishSaga: String = "",
-                     val upcoming: String = "", val upcomingNote: String = "", val upcomingCaption: String = "")
+                     val upcoming: String = "", val upcomingNote: String = "", val upcomingCaption: String = "",
+                     val chosen: String = "", val aiNote: String = "")
 
 /** Ages as Spain writes them: "ES-12" and "12" are 12; the US's few become the nearest Spanish ones. */
 fun spanishAge(official: String?): String? {

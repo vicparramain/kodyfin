@@ -13,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import com.vesper.tv.jellyfin.Episode
+import com.vesper.tv.jellyfin.Ficha
+import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.ui.AjustesScreen
 import com.vesper.tv.ui.BuscarContent
@@ -30,6 +33,8 @@ import com.vesper.tv.ui.look.Board
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.rememberPageMarks
+import java.util.UUID
 
 /** A screen the shots can show: its name on the command line, the rail's place it belongs to, and its content. */
 internal class Screen(val name: String, val place: Place, val about: String, val content: @Composable () -> Unit)
@@ -41,14 +46,8 @@ internal class Screen(val name: String, val place: Place, val about: String, val
 internal object Screens {
     val all = listOf(
         Screen("inicio", Place.HOME, "Inicio: carousel, apps, rows") { Inicio() },
-        Screen("ficha", Place.HOME, "a film's page, with its saga") {
-            FichaContent(Fakes.filmPage.title, Fakes.filmPage, onPlay = { _, _ -> }, onOpen = {}, onPerson = { _, _ -> },
-                onPlace = { false }, onHome = {}, onBack = {})
-        },
-        Screen("serie", Place.HOME, "a series' page: seasons, episodes, Reparto") {
-            FichaContent(Fakes.seriesPage.title, Fakes.seriesPage, onPlay = { _, _ -> }, onOpen = {}, onPerson = { _, _ -> },
-                onPlace = { false }, onHome = {}, onBack = {}, episodes = Fakes.seriesEpisodes)
-        },
+        Screen("ficha", Place.HOME, "a film's page: its marks, Valorar's tray, its saga") { Page(Fakes.filmPage) },
+        Screen("serie", Place.HOME, "a series' page: seasons, episodes, Reparto") { Page(Fakes.seriesPage, Fakes.seriesEpisodes) },
         Screen("milista", Place.MY_LIST, "Mi lista: Películas and Series") {
             MiListaContent(ListLoad.Ready(Fakes.myList), onOpen = {}, onPlace = { false }, onBack = {})
         },
@@ -98,6 +97,17 @@ private fun Inicio() {
     Box(Modifier.fillMaxSize().background(look.ground)) {
         InicioContent(data, apps, scrims, focusStart, onPlay = { _, _ -> }, onOpen = {}, onPlace = { false }, onReady = {})
     }
+}
+
+/**
+ * A title's page as FichaScreen draws it once the page has come, with its marks (Mi lista, Valorar, Marcar como
+ * vista) taken from [page] as FichaScreen takes them. A pick in their trays would find no server and say so.
+ */
+@Composable
+private fun Page(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap()) {
+    val marks = rememberPageMarks(page.title.id, page.title.kind == Kind.SERIES, page, elsewhere = false)
+    FichaContent(page.title, page, marks, onPlay = { _, _ -> }, onOpen = {}, onPerson = { _, _ -> }, onPlace = { false },
+        onHome = {}, onBack = {}, episodes = episodes)
 }
 
 /** Buscar with [start] typed: its results come at once for "faro", none for anything else. */

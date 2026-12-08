@@ -119,7 +119,8 @@ class OutsideRowsTest {
         val source = UUID(0x5EED, 9)
         val rows = OutsideRows(today, setOf("netflix", "prime"), true,
             listOf(card(1), card(2, "prime", rental = true).copy(backdrop = "/b2.jpg", seasons = 3, ref = TmdbRef(Kind.SERIES, 2))),
-            mapOf(source to listOf(card(3).copy(year = null, rating = null))), saga = listOf(card(4)))
+            mapOf(source to listOf(card(3).copy(year = null, rating = null))), saga = listOf(card(4)),
+            themes = listOf(card(5, "prime").copy(overview = "Una mujer vuelve a su pueblo.")))
         assertEquals(rows, Outside.readRows(Outside.writeRows(rows)))
         assertNull(Outside.readRows("not json"))
         val looks = mapOf(

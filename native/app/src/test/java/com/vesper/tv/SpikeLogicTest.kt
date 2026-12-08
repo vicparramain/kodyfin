@@ -18,10 +18,10 @@ import org.junit.Test
 /** The spike's pure logic, on the computer: no device, no server. Every value here is made up. */
 class SpikeLogicTest {
 
-    // ----- the guard: reads only, never a playback report ------------------------------------------
+    // ----- the guard: reads, and no write without the configured server (PlayReportsTest) -----------
 
     @Test
-    fun theGuardLetsReadsThroughAndRefusesEveryWrite() {
+    fun theGuardLetsReadsThroughAndRefusesWritesWithNoServerConfigured() {
         assertNull(Guard.verdict("GET", "/Items"))
         assertNull(Guard.verdict("GET", "/Videos/0f1e2d3c/stream"))
         assertNull(Guard.verdict("HEAD", "/Items/0f1e2d3c/Images/Primary"))

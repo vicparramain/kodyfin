@@ -301,7 +301,12 @@ fun ChoiceDialog(asking: Asking, onClose: () -> Unit) {
                 scaleX = grow
                 scaleY = grow
             }
-            .drawBehind { glass(look, 34.dp.toPx()) }
+            // The page's ground under the glass: over Aplicaciones' banners the bare glass let them read
+            // through its choices (the TV, 8 December 2026)
+            .drawBehind {
+                drawRoundRect(look.ground, cornerRadius = CornerRadius(34.dp.toPx()))
+                glass(look, 34.dp.toPx())
+            }
             .padding(start = 36.dp, end = 36.dp, top = 40.dp, bottom = 34.dp)) {
             BasicText(asking.title, style = styles.dialogTitle, modifier = Modifier.padding(start = 20.dp))
             BasicText(asking.sub, style = styles.dialogSub, modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 22.dp))

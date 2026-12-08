@@ -2,6 +2,7 @@ package com.vesper.tv
 
 import android.app.Application
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -12,15 +13,21 @@ import com.vesper.tv.dev.Config
 import com.vesper.tv.dev.ConfigStore
 import com.vesper.tv.jellyfin.Guard
 import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.player.ReportQueue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
  * The process's shared pieces: one OkHttp client for Jellyfin's API, its pictures and its streams
- * (every request through [Guard], which lets only reads reach the server), the server built from the
- * config the computer wrote (dev/DevProvider.kt), Coil's image loader, and the bench's way in.
+ * (every request through [Guard], which lets reads reach the server and, of its writes, the playback
+ * reports alone), the server built from the config the computer wrote (dev/DevProvider.kt), the
+ * reports' queue, Coil's image loader, and the bench's way in.
  */
 class VesperApp : Application(), SingletonImageLoader.Factory {
 
@@ -34,10 +41,21 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
 
     val http: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .addInterceptor(Guard())
+            // The playback reports may reach the configured server alone: the Guard asks which it is
+            .addInterceptor(Guard { server?.second?.config?.server })
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .build()
+    }
+
+    /**
+     * Jellyfin hears what the app plays (player/PlayReports.kt): one report at a time, in order, off the main thread,
+     * each through the server of the config on disk.
+     */
+    val reports: ReportQueue by lazy {
+        ReportQueue(CoroutineScope(SupervisorJob() + Dispatchers.IO), send = { report ->
+            (server() ?: throw IOException("no server configured")).report(report)
+        }, clock = SystemClock::elapsedRealtime)
     }
 
     val bench = BenchBus()

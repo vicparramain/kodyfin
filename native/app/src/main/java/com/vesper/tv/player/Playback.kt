@@ -1,18 +1,13 @@
 package com.vesper.tv.player
 
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
-import android.graphics.Color as AndroidColor
 import android.graphics.Typeface
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
-import android.util.TypedValue
 import android.view.Surface
 import android.view.SurfaceView
+import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
 import androidx.compose.runtime.getValue
@@ -26,33 +21,24 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.text.Cue as ScreenCue
+import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
-import androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
 import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.DecoderReuseEvaluation
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.ForwardingRenderer
-import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
-import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.hls.HlsManifest
-import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.extractor.DefaultExtractorsFactory
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
-import androidx.media3.ui.SubtitleView
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
@@ -62,9 +48,9 @@ import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Season
 import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.kt.withAssMkvSupport
-import io.github.peerless2012.ass.media.kt.withAssSupport
 import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory
 import io.github.peerless2012.ass.media.type.AssRenderType
+import io.github.peerless2012.ass.media.widget.AssSubtitleView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -95,12 +81,34 @@ data class PlayerArgs(
     val subs: String,
     val muted: Boolean,
     val channel: String?,
+    /** canvas: libass on a canvas; gl: libass on a TextureView; text: no libass, Media3's own SSA parser (plain lines). */
     val ass: String,
+    /** Opened from a page or a card (OK on Reproducir, Seguir viendo...), never by the computer's intent. */
+    val page: Boolean = false,
+    /** on: tunneled playback, the SoC syncing the picture to the sound itself (as Netflix and YouTube play here),
+     *  back to off by itself if the decoders refuse it; off: Media3 follows AudioTrack's position (the TV's runs
+     *  of 8 December 2026, the sound out of step with the picture). */
+    val tunnel: String = "on",
+    /** auto, hevc, media3 or dolby: how Dolby Vision profile 8 plays ([DvPlay]). */
+    val dv: String = "auto",
+    /** passthrough: what the soundbar takes leaves encoded (Media3's verdict); pcm: everything decoded here. */
+    val audio: String = "passthrough",
 ) {
     val live get() = case == "live"
 
+    /**
+     * Whether Jellyfin hears this play (player/PlayReports.kt): only real playback, the player opened from a page
+     * ("free"). Never the spike's runs from the computer (tvspike.py player hdr|ass|dts|film24, the glass's video, live
+     * TV): they play the household's titles from minute 5 to test decoders, and must leave their history untouched.
+     */
+    val reports get() = page && case == "free"
+
+    /** A measured run (tools/tvspike.py), not something watched: nothing of it is ever reported to Jellyfin. */
+    val bench get() = case != "free"
+
     fun json(): JSONObject = JSONObject().put("case", case).put("start_s", startS).put("seconds", seconds)
         .put("refresh", refresh).put("overlay", overlay).put("subs", subs).put("muted", muted).put("ass", ass)
+        .put("tunnel", tunnel).put("dv", dv).put("audio", audio)
 
     companion object {
         fun from(intent: Intent) = PlayerArgs(
@@ -116,77 +124,20 @@ data class PlayerArgs(
             // libass on a canvas: its lines show in the TV's screencaps (8 December 2026), where the GL overlay's
             // never did; "gl" stays for a comparison
             ass = intent.getStringExtra("ass") ?: "canvas",
+            tunnel = intent.getStringExtra("tunnel") ?: "on",
+            dv = intent.getStringExtra("dv") ?: "auto",
+            audio = intent.getStringExtra("audio") ?: "passthrough",
         )
 
-        /** OK on a card or a page: the file as it is, the display switched first, the controls over it, no auto-stop. */
+        /**
+         * OK on a card or a page: the file as it is, the display switched first, the controls over it, no auto-stop,
+         * and Jellyfin hears it play.
+         */
         fun play(id: UUID, startS: Int = 0) = PlayerArgs(id.toString(), "free", startS, 0, "mode", "osd", "auto", false,
-            null, "canvas")
+            null, "canvas", page = true)
     }
 }
 
-/**
- * The platform's decoders first (and passthrough, which Media3 decides from the HDMI sink's
- * capabilities), then FFmpeg for what neither takes: DTS for a soundbar without DTS. Named here, not
- * found by reflection, so R8 keeps it.
- */
-@OptIn(UnstableApi::class)
-class VesperRenderers(context: Context) : DefaultRenderersFactory(context) {
-    /** Retraso del audio (Sincronización), in µs: positive, the sound comes later than the picture. */
-    @Volatile
-    var audioDelayUs = 0L
-    /** Retraso de los subtítulos, in µs: positive, the lines come later. */
-    @Volatile
-    var subtitleDelayUs = 0L
-
-    // The player's clock is the sound's: told the sound is further on than it is, the picture goes ahead of it
-    override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? =
-        super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)?.let { DelayedSink(it) { audioDelayUs } }
-
-    // The lines are worked out at a moment earlier or later than the picture's (libass's ASS draws with the frames)
-    override fun buildTextRenderers(context: Context, output: TextOutput, outputLooper: Looper, extensionRendererMode: Int,
-                                    out: ArrayList<Renderer>) {
-        val built = ArrayList<Renderer>()
-        super.buildTextRenderers(context, output, outputLooper, extensionRendererMode, built)
-        built.mapTo(out) { DelayedText(it) { subtitleDelayUs } }
-    }
-
-    override fun buildAudioRenderers(
-        context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector,
-        enableDecoderFallback: Boolean, audioSink: AudioSink, eventHandler: Handler,
-        eventListener: AudioRendererEventListener, out: ArrayList<Renderer>,
-    ) {
-        super.buildAudioRenderers(context, EXTENSION_RENDERER_MODE_OFF, mediaCodecSelector, enableDecoderFallback,
-            audioSink, eventHandler, eventListener, out)
-        out.add(FfmpegAudioRenderer(eventHandler, eventListener, audioSink))
-    }
-}
-
-/** The sound's position told [delayUs] further on: the picture, which follows it, shows that much ahead of it. */
-@OptIn(UnstableApi::class)
-private class DelayedSink(sink: AudioSink, private val delayUs: () -> Long) : ForwardingAudioSink(sink) {
-    override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
-        val position = super.getCurrentPositionUs(sourceEnded)
-        val delay = delayUs()
-        return if (position == AudioSink.CURRENT_POSITION_NOT_SET || delay == 0L) position else (position + delay).coerceAtLeast(0L)
-    }
-}
-
-/** A subtitle renderer working out its lines [delayUs] before playback's moment: positive, they come later. */
-@OptIn(UnstableApi::class)
-private class DelayedText(renderer: Renderer, private val delayUs: () -> Long) : ForwardingRenderer(renderer) {
-    override fun render(positionUs: Long, elapsedRealtimeUs: Long) = super.render(positionUs - delayUs(), elapsedRealtimeUs)
-
-    override fun getDurationToProgressUs(positionUs: Long, elapsedRealtimeUs: Long): Long =
-        super.getDurationToProgressUs(positionUs - delayUs(), elapsedRealtimeUs)
-}
-
-/**
- * One measured player run: a Jellyfin file played as it is (or a Pluto TV channel), with everything
- * the risks turn on written down: the decoders, the HDR format, whether the sound passes through or is
- * decoded and into what, the display's mode changes and the frames around them, the ASS renderer,
- * drops, stalls, errors. Nothing is ever reported to Jellyfin: no session, no progress, no mark (and
- * jellyfin/Guard.kt would refuse it). At the end one VESPER_RESULT "player" for tools/tvspike.py.
- */
 /** The Temporizador (Kodyfin's): at the end of what plays, or at a moment. */
 sealed interface Sleep {
     /** At the end of [item]: the next episode does not follow. */
@@ -195,6 +146,13 @@ sealed interface Sleep {
     data class At(val atMs: Long, val minutes: Int) : Sleep
 }
 
+/**
+ * One player run: a Jellyfin file played as it is (or a Pluto TV channel), with everything the risks turn on written
+ * down: the decoders, the HDR format, whether the sound passes through or is decoded and into what, the display's mode
+ * changes and the frames around them, the ASS renderer, drops, stalls, errors. At the end one VESPER_RESULT "player"
+ * for tools/tvspike.py. Jellyfin hears the app's own plays ([PlayerArgs.reports]: Start, Progress, Stopped, through
+ * [PlayReporter]); the spike's runs and live TV never reach it.
+ */
 @OptIn(UnstableApi::class)
 class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     val view: PlayerView = PlayerView(activity).apply {
@@ -255,6 +213,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     var subtitleDelayMs by mutableIntStateOf(0)
         private set
     private var renderers: VesperRenderers? = null
+    private var selector: DefaultTrackSelector? = null
+    /** How Dolby Vision plays in this player (PlayerArgs.dv, the display's own HDR types read). */
+    private var dv = DvPlay.HEVC
+    /** The error that turned tunneling off, once (it played on without it). */
+    private var tunnelDropped: String? = null
 
     /** The sound leaves encoded, for the soundbar to decode (Media3's verdict as the track opened). */
     var passthrough by mutableStateOf(false)
@@ -265,10 +228,23 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     private val app = VesperApp.of(activity)
     private val scope = MainScope()
 
+    /** Jellyfin hears this play (Start, Progress, Stopped): the app's own plays alone, never the spike's runs. */
+    private val reporter: PlayReporter? =
+        if (args.reports) PlayReporter(offer = { app.reports.offer(it) }, clock = SystemClock::elapsedRealtime) else null
+    /** The file's own audio and subtitle streams as Jellyfin lists them: the reports say their indexes. */
+    private var serverAudio: List<StreamIndexes.ServerTrack> = emptyList()
+    private var serverSubtitles: List<StreamIndexes.ServerTrack> = emptyList()
+
     /** Subtítulos traducidos con IA: offered in the panel, started by the rule where Spanish is missing. */
     val aiSubs = AiSubtitles(app, scope, position = { exo?.currentPosition?.div(1000.0) }, turnOn = { aiSubtitlesOn(picked = false) })
-    /** Where the translation's lines show: a subtitle view of its own over the player's, in the picture's frame. */
-    private var aiView: SubtitleView? = null
+    /**
+     * The subtitles' own layer (SubtitleLayer), which the player's screen draws over the controls' dims: the
+     * file's lines, libass's and the translation's, in Kodyfin's look (white Inter Medium, 44 px at 1080p).
+     */
+    val subtitles: SubtitleLayer = SubtitleLayer(activity).apply {
+        val face = runCatching { Typeface.create(activity.resources.getFont(R.font.inter_variable), 500, false) }.getOrNull()
+        style(face, SUBTITLE_PX * activity.resources.displayMetrics.heightPixels / 1080f)
+    }
     private var aiShowing: Job? = null
     /** The file's tracks were chosen as they became known (once a file). */
     private var tracksChosen = false
@@ -359,7 +335,15 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         val audios = streams.filter { it.type == MediaStreamType.AUDIO }
         val audio = audios.firstOrNull { it.index == source.defaultAudioStreamIndex } ?: audios.firstOrNull()
         val texts = streams.filter { it.type == MediaStreamType.SUBTITLE }
-        nowPlaying = server.nowPlaying(item)
+        // The reports' indexes: the file's own streams (an external subtitle file is none of the file's)
+        serverAudio = audios.filter { !it.isExternal }.map(::serverTrack)
+        serverSubtitles = texts.filter { !it.isExternal }.map(::serverTrack)
+        val now = server.nowPlaying(item)
+        nowPlaying = now
+        reported {
+            reporter?.begin(ReportedTitle(item.id, source.id, source.runTimeTicks ?: item.runTimeTicks,
+                Segments.creditsAt(now.segments, (item.runTimeTicks ?: 0L) / 10_000L)))
+        }
         hideAi()
         aiSubs.reset(nowPlaying)
         tracksChosen = false
@@ -385,18 +369,69 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 .put("position_ticks", item.userData?.playbackPositionTicks ?: 0L)
                 .put("played", item.userData?.played ?: false)
                 .put("play_count", item.userData?.playCount ?: 0)))
-        // An external ASS file comes from the documented subtitle route, the token in the header only
-        val external = texts.firstOrNull { it.isExternal && (it.codec ?: "").lowercase() in setOf("ass", "ssa") }
-        val subtitles = if (args.subs == "ass" && external != null && texts.none { !it.isExternal && isAss(it) }) {
-            listOf(MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(
-                "${server.config.server}/Videos/${item.id}/${source.id}/Subtitles/${external.index}/Stream.ass"))
-                .setMimeType(MimeTypes.TEXT_SSA).setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build())
-        } else emptyList()
+        // The subtitle files beside the video (.srt, .vtt, .ass) come from the documented subtitle route in their
+        // own format, the token in the header only, and the rules pick among them as among the file's own tracks;
+        // picture subtitles beside a file are rare and left out. The ASS bench still takes an external ASS first
+        val subtitles = if (args.subs == "none") emptyList() else texts.filter { it.isExternal }.mapNotNull { stream ->
+            val (format, mime) = when ((stream.codec ?: "").lowercase()) {
+                "ass", "ssa" -> "ass" to MimeTypes.TEXT_SSA
+                "srt", "subrip" -> "srt" to MimeTypes.APPLICATION_SUBRIP
+                "vtt", "webvtt" -> "vtt" to MimeTypes.TEXT_VTT
+                else -> return@mapNotNull null
+            }
+            val first = args.subs == "ass" && isAss(stream) && texts.none { !it.isExternal && isAss(it) }
+            MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(
+                "${server.config.server}/Videos/${item.id}/${source.id}/Subtitles/${stream.index}/Stream.$format"))
+                .setMimeType(mime)
+                .setId("jellyfin:${stream.index}")
+                .setLanguage(stream.language)
+                .setLabel(stream.title)
+                .setSelectionFlags((if (stream.isForced == true) C.SELECTION_FLAG_FORCED else 0) or
+                    (if (first) C.SELECTION_FLAG_DEFAULT else 0))
+                .build()
+        }
+        if (subtitles.isNotEmpty()) mark("external subtitles", subtitles.size)
         return Source(server.streamUrl(item, source), null, mapOf("Authorization" to server.authorization),
             (video?.realFrameRate ?: video?.averageFrameRate ?: 0f), subtitles)
     }
 
     private fun isAss(stream: MediaStream) = (stream.codec ?: "").lowercase() in setOf("ass", "ssa")
+
+    private fun serverTrack(stream: MediaStream) = StreamIndexes.ServerTrack(stream.index, stream.language, stream.title, stream.codec)
+
+    /** Where playback is, as the reports say it: the position, the length, a pause, Jellyfin's indexes of the tracks. */
+    private fun moment(player: ExoPlayer, tracks: Tracks = player.currentTracks) = Moment(
+        positionMs = player.currentPosition.coerceAtLeast(0L),
+        durationMs = player.duration.takeIf { it != C.TIME_UNSET }?.coerceAtLeast(0L) ?: 0L,
+        paused = !player.playWhenReady,
+        audio = streamIndex(tracks, C.TRACK_TYPE_AUDIO, serverAudio),
+        subtitle = streamIndex(tracks, C.TRACK_TYPE_TEXT, serverSubtitles),
+    )
+
+    /** Jellyfin's index of the track of [type] that plays: -1 for none (the translation's lines too), null when unknown. */
+    private fun streamIndex(tracks: Tracks, type: Int, server: List<StreamIndexes.ServerTrack>): Int? {
+        if (tracks.groups.isEmpty()) return null
+        val groups = tracks.groups.filter { it.type == type }
+        val played = groups.mapNotNull { group ->
+            StreamIndexes.orderOf(group.mediaTrackGroup.id)?.let { order ->
+                val format = group.getTrackFormat(0)
+                StreamIndexes.PlayerTrack(order, format.language, format.label, format.sampleMimeType, format.codecs)
+            }
+        }
+        val selected = groups.firstOrNull { it.isSelected }
+        return StreamIndexes.reported(server, played, selected?.let { StreamIndexes.orderOf(it.mediaTrackGroup.id) }, selected != null)
+    }
+
+    /** A report made: a fault in making one is logged, and playback goes on. */
+    private inline fun reported(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Out.failure("report: not made", e)
+        }
+    }
 
     private fun streamJson(stream: MediaStream): JSONObject = JSONObject()
         .put("index", stream.index).put("codec", stream.codec ?: "").put("profile", stream.profile ?: "")
@@ -443,33 +478,42 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             .setUserAgent(source.headers["User-Agent"] ?: USER_AGENT)
             .setDefaultRequestProperties(headers)
         val dataSources = DefaultDataSource.Factory(activity, http)
-        val renderType = if (args.ass == "canvas") AssRenderType.OVERLAY_CANVAS else AssRenderType.OVERLAY_OPEN_GL
-        val assHandler = AssHandler(renderType)
-        val parsers = AssSubtitleParserFactory(assHandler)
-        val mediaSources = DefaultMediaSourceFactory(dataSources, DefaultExtractorsFactory().withAssMkvSupport(parsers, assHandler))
-        mediaSources.setSubtitleParserFactory(parsers)
-        val renderers = VesperRenderers(activity).also { factory ->
+        // libass draws ASS on a canvas (its lines show on the TV; the GL overlay's never did), or with ass=text
+        // Media3's own parser reads it as plain lines
+        val assHandler = when (args.ass) {
+            "text" -> null
+            "gl" -> AssHandler(AssRenderType.OVERLAY_OPEN_GL)
+            else -> AssHandler(AssRenderType.OVERLAY_CANVAS)
+        }
+        val mediaSources = if (assHandler == null) DefaultMediaSourceFactory(dataSources) else {
+            val parsers = AssSubtitleParserFactory(assHandler)
+            DefaultMediaSourceFactory(dataSources, DefaultExtractorsFactory().withAssMkvSupport(parsers, assHandler))
+                .setSubtitleParserFactory(parsers)
+        }
+        dv = DvPlay.of(args.dv, DeviceReport.dolbyVision(activity))
+        val renderers = VesperRenderers(activity, dv, pcmOnly = args.audio == "pcm", ass = assHandler).also { factory ->
             factory.setEnableDecoderFallback(true)
             factory.audioDelayUs = audioDelayMs * 1000L
             factory.subtitleDelayUs = subtitleDelayMs * 1000L
             this.renderers = factory
         }
+        // Tunneled where the decoders take it (the track selector checks both): the SoC shows each frame as the
+        // sound reaches it, its own latency counted
+        val tracks = DefaultTrackSelector(activity, DefaultTrackSelector.Parameters.Builder(activity)
+            .setTunnelingEnabled(args.tunnel == "on").build())
+        selector = tracks
         val player = ExoPlayer.Builder(activity)
             .setMediaSourceFactory(mediaSources)
-            .setRenderersFactory(renderers.withAssSupport(assHandler))
-            .setTrackSelector(DefaultTrackSelector(activity))
+            .setRenderersFactory(renderers)
+            .setTrackSelector(tracks)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             .build()
-        view.subtitleView?.withAssSupport(assHandler)
-        view.subtitleView?.let(::styleSubtitles)
-        aiView = SubtitleView(activity).also { lines ->
-            styleSubtitles(lines)
-            // Placed as the player's own lines are, in the picture's frame, over them
-            val frame: ViewGroup = view.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame) ?: view
-            frame.addView(lines, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        }
-        assHandler.init(player)
+        // The lines draw in their own layer over the controls' dims (SubtitleLayer), libass's too: PlayerView's own,
+        // under the whole Compose screen, went dark under a dim and hidden under a side panel
+        view.subtitleView?.visibility = View.GONE
+        subtitles.setAss(assHandler?.let { AssSubtitleView(activity, it) })
+        assHandler?.init(player)
         ass = assHandler
         exo = player
         player.setVideoChangeFrameRateStrategy(if (args.refresh == "seamless")
@@ -535,6 +579,17 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             mark("audio track", json)
         }
 
+        // The file's lines (text and pictures) go to the subtitles' layer, in the picture's frame
+        override fun onCues(eventTime: AnalyticsListener.EventTime, cueGroup: CueGroup) {
+            subtitles.setCues(cueGroup.cues)
+        }
+
+        override fun onVideoSizeChanged(eventTime: AnalyticsListener.EventTime, videoSize: VideoSize) {
+            if (videoSize.width > 0 && videoSize.height > 0) {
+                subtitles.setAspect(videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height)
+            }
+        }
+
         override fun onRenderedFirstFrame(eventTime: AnalyticsListener.EventTime, output: Any, renderTimeMs: Long) {
             firstFrames++
             if (firstFrameAt < 0) {
@@ -556,6 +611,17 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
         override fun onPlayWhenReadyChanged(eventTime: AnalyticsListener.EventTime, playWhenReady: Boolean, reason: Int) {
             paused = !playWhenReady
+            exo?.let { player -> reported { reporter?.changed(moment(player), if (playWhenReady) "resume" else "pause") } }
+        }
+
+        // The play starts for Jellyfin as it first plays: a file that never does counts no play
+        override fun onIsPlayingChanged(eventTime: AnalyticsListener.EventTime, isPlaying: Boolean) {
+            if (isPlaying && !stopped) exo?.let { player -> reported { reporter?.playing(moment(player)) } }
+        }
+
+        override fun onPositionDiscontinuity(eventTime: AnalyticsListener.EventTime, oldPosition: Player.PositionInfo,
+                                             newPosition: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) exo?.let { player -> reported { reporter?.changed(moment(player), "seek") } }
         }
 
         override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
@@ -588,6 +654,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             if (args.live && error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 exo?.seekToDefaultPosition()
                 exo?.prepare()
+            } else if (untunnel(error)) {
+                mark("tunneling off", error.errorCodeName)
             } else {
                 stop("error")
             }
@@ -623,7 +691,22 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 chooseTracks(tracks)
             }
             trackChanges++
+            // Another audio or subtitles (the panel, the translation, the rules as the file opened): Jellyfin hears it
+            exo?.let { player -> reported { reporter?.tracks(moment(player, tracks)) } }
         }
+    }
+
+    /**
+     * A decoder or the sound's track that would not start tunneled: tunneling goes, once, and playback goes on
+     * where it was (ExoPlayer keeps its position through an error). False when that was not the case.
+     */
+    private fun untunnel(error: PlaybackException): Boolean {
+        val tracks = selector ?: return false
+        if (tunnelDropped != null || !tracks.parameters.tunnelingEnabled || error.errorCode !in TUNNEL_SUSPECTS) return false
+        tunnelDropped = error.errorCodeName
+        tracks.setParameters(tracks.buildUponParameters().setTunnelingEnabled(false))
+        exo?.prepare()
+        return true
     }
 
     /**
@@ -872,7 +955,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 val text = AiSubs.textAt(cues, aiSubs.shown, at)
                 if (text != last) {
                     last = text
-                    aiView?.setCues(text?.let { listOf(ScreenCue.Builder().setText(it).build()) } ?: emptyList())
+                    subtitles.setAiCues(text?.let { listOf(ScreenCue.Builder().setText(it).build()) } ?: emptyList())
                 }
                 val next = if (player.isPlaying) AiSubs.nextChange(cues, at)?.let { (it * 1000).toLong() } else null
                 delay((next ?: AI_LOOK_MS).coerceIn(AI_MIN_MS, AI_LOOK_MS))
@@ -883,20 +966,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     private fun hideAi() {
         aiShowing?.cancel()
         aiShowing = null
-        aiView?.setCues(emptyList())
-    }
-
-    /** The household's subtitles (Kodyfin's): white Inter with a thin outline and no band, 44 px at 1080p. */
-    private fun styleSubtitles(lines: SubtitleView) {
-        val face = runCatching { Typeface.create(activity.resources.getFont(R.font.inter_variable), 500, false) }.getOrNull()
-        lines.setStyle(CaptionStyleCompat(AndroidColor.WHITE, AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT,
-            CaptionStyleCompat.EDGE_TYPE_OUTLINE, AndroidColor.BLACK, face))
-        lines.setFixedTextSize(TypedValue.COMPLEX_UNIT_PX, SUBTITLE_PX * activity.resources.displayMetrics.heightPixels / 1080f)
-    }
-
-    /** The subtitles on screen are ASS, which libass draws with each frame: no delay moves them. */
-    fun assOnScreen(): Boolean = exo?.currentTracks?.groups.orEmpty().any { group ->
-        group.type == C.TRACK_TYPE_TEXT && (0 until group.length).any { group.isTrackSelected(it) && isSsa(group.getTrackFormat(it)) }
+        subtitles.setAiCues(emptyList())
     }
 
     /** Whether any subtitles show. */
@@ -941,6 +1011,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             delay(1000)
             val player = exo ?: continue
             if (args.live) trackDiscontinuities(player)
+            if (!stopped) reported { reporter?.tick(moment(player)) }
             if (firstFrameAt < 0 && now() > 45_000) {
                 stop("no picture in 45 s")
             } else if (args.seconds > 0 && firstFrameAt >= 0 && now() - firstFrameAt >= args.seconds * 1000L) {
@@ -989,6 +1060,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     private suspend fun swap(id: UUID, startMs: Long) {
         val player = exo ?: return
+        // The one that played ends for Jellyfin before the next one starts
+        reported { reporter?.end(moment(player), failed = false) }
         mark("next episode", if (chain > 0) "by itself, $chain in a row" else "asked")
         // At the end of the one that played: it goes with it (its minutes go on)
         if (sleep is Sleep.AtEnd) setSleepTimer(null)
@@ -1101,9 +1174,28 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         return withContext(Dispatchers.IO) { server.episodes(series, seasonId) }.also { episodesKept[seasonId] = it }
     }
 
+    /**
+     * The activity stopped (the TV sleeps, another app comes in front): Jellyfin hears the play end there, and the video
+     * waits paused. Only the app's own plays: the spike's runs go on as they always did.
+     */
+    fun background() {
+        val player = exo ?: return
+        if (stopped || reporter == null) return
+        reported { reporter.end(moment(player), failed = false) }
+        player.pause()
+        mark("background", "paused")
+    }
+
+    /** Back in front: the title's next play starts for Jellyfin as it plays again. */
+    fun foreground() {
+        if (!stopped) reported { reporter?.again() }
+    }
+
     fun stop(reason: String) {
         if (stopped) return
         stopped = true
+        // Jellyfin hears the play end where it is, before the player goes; a broken play leaves its user data alone
+        exo?.let { player -> reported { reporter?.end(moment(player), failed = reason in FAILED) } }
         scope.launch {
             mark("stop", reason)
             val player = exo
@@ -1112,6 +1204,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 player.videoDecoderCounters?.let { report.put("video_counters", counters(it)) }
                 player.audioDecoderCounters?.let { report.put("audio_counters", counters(it)) }
                 report.put("video_size", "${player.videoSize.width}x${player.videoSize.height}")
+                // What the decoder put out (HDR10 is BT.2020 with PQ: standard 6, transfer 6), and how it was set up
+                report.put("video_output", renderers?.videoOutput ?: JSONObject().put("dv", dv.name.lowercase()))
+                report.put("tunnel", JSONObject().put("asked", args.tunnel == "on")
+                    .put("on", selector?.parameters?.tunnelingEnabled == true)
+                    .put("dropped_after", tunnelDropped ?: ""))
                 ass?.let { handler ->
                     report.put("ass", JSONObject().put("tracks", handler.hasTracks())
                         .put("renderer", handler.render != null).put("track", handler.track != null)
@@ -1182,6 +1279,13 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         private val FORCED_WORDS = Regex("forzad|forced|signs|carteles|letreros", RegexOption.IGNORE_CASE)
         private val PCM = setOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_24BIT, C.ENCODING_PCM_32BIT,
             C.ENCODING_PCM_8BIT)
+        /** The stops of a play that broke: its Stopped report says Failed. */
+        private val FAILED = setOf("error", "failed", "no picture in 45 s")
+        /** Errors a tunneled start may cause: the decoders' and the sound track's. */
+        private val TUNNEL_SUSPECTS = setOf(PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED, PlaybackException.ERROR_CODE_DECODING_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED, PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
+            PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED)
     }
 }
 

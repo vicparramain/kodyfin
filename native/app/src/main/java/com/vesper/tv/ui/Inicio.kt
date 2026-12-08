@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -235,7 +236,8 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
     val titles = RowTitles(stringResource(R.string.row_continue), stringResource(R.string.row_new_movies),
         stringResource(R.string.row_new_episodes), stringResource(R.string.row_because), stringResource(R.string.row_top10),
         stringResource(R.string.row_top10_note), stringResource(R.string.row_finish_saga), stringResource(R.string.row_upcoming),
-        stringResource(R.string.row_upcoming_note), stringResource(R.string.upcoming_caption))
+        stringResource(R.string.row_upcoming_note), stringResource(R.string.upcoming_caption), stringResource(R.string.row_chosen),
+        stringResource(R.string.row_ai_note))
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // A refresh (after the player) keeps the rows on show until the new ones come, so nothing moves meanwhile.
     // A failure tries again, more slowly each time, while Vesper is in front: as Android's home Vesper starts
@@ -262,12 +264,14 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
                         val scrims = async(Dispatchers.Default) { Baked.heroScrims(look, scale) }
                         // The day's titles of the household's services for Top 10 and Porque viste (DailyKeeper)
                         val outside = async { runCatching { DailyKeeper.outside(context) }.getOrNull() }
+                        // Elegidas para ti, the carousel's reasons and the themed rows: the day's AI pass, with a Gemini key
+                        val ai = async { runCatching { DailyKeeper.ai(context) }.getOrNull() }
                         val apps = AppCatalog.tvApps(context)
                         // A row hidden in Ajustes asks for nothing
                         val hidden = InicioPrefs.hidden(context)
                         val made = server.inicio(titles, if ("top10" in hidden) emptyList() else DailyKeeper.top10(context),
                             DailyKeeper.sagas(context).takeIf { "saga" !in hidden },
-                            DailyKeeper.upcoming(context).takeIf { "upcoming" !in hidden }, outside.await(), hidden)
+                            DailyKeeper.upcoming(context).takeIf { "upcoming" !in hidden }, outside.await(), hidden, ai.await())
                         // In the household's order (Ajustes › Inicio's Mover)
                         val data = made.copy(rows = RowOrder.sort(made.rows, InicioPrefs.order(context)) { it.key })
                         DreamStore.keepInicio(context, data)
@@ -346,14 +350,14 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     var arrival by remember { mutableStateOf<String?>(null) }
     val firstRowItem = if (apps.isEmpty()) 1 else 2
     val top = focusedItem < firstRowItem
+    /** Under a page or the player, the item the focus goes back to as Inicio shows again; -1 while it shows. */
+    var comingBack by remember { mutableIntStateOf(-1) }
 
-    /** The focus back where it was: the hero's button, the apps or a row's card. */
-    fun focusBack() {
-        when {
-            focusedItem == 0 -> runCatching { heroButton.requestFocus() }
-            focusedItem < firstRowItem -> appsFocus.restore()
-            else -> data.rows.getOrNull(focusedItem - firstRowItem)?.let { rowFocus[it.key]?.restore() }
-        }
+    /** The focus on [item]: the hero's button, the apps or a row's card; false when that is not there. */
+    fun focusBack(item: Int = focusedItem): Boolean = when {
+        item == 0 -> runCatching { heroButton.requestFocus() }.getOrDefault(false)
+        item < firstRowItem -> appsFocus.restore()
+        else -> data.rows.getOrNull(item - firstRowItem)?.let { rowFocus[it.key]?.restore() } == true
     }
 
     // The hero tells the first card at once as the focus comes down from the top, then a card only once
@@ -372,16 +376,16 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     // Under a page or the player Inicio waits as it was: not drawn, its carousel still, and its focus back
     // where it was as it shows again
     val covered = LocalCovered.current
-    var wasCovered by remember { mutableStateOf(false) }
     LaunchedEffect(covered) {
         if (covered) {
-            wasCovered = true
+            if (comingBack < 0) comingBack = focusedItem
             return@LaunchedEffect
         }
-        if (!wasCovered) return@LaunchedEffect
-        wasCovered = false
+        if (comingBack < 0) return@LaunchedEffect
         awaitFrame()
-        focusBack()
+        // Usually there already, as the focus entered Inicio (the column's onEnter below)
+        focusBack(comingBack)
+        comingBack = -1
     }
     // Unless Ajustes › Inicio stops it. The pager's pill fills over the wait, as Disney+'s and Max's do (the
     // user's wish, 8 December 2026: Kodyfin dropped its fill, which Kodi drew badly). A key starts the wait again,
@@ -455,6 +459,11 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     Box(Modifier
         .fillMaxSize()
         .drawWithContent { if (!covered) drawContent() }
+        // As a page goes, its focused element goes with it and Compose gives the focus to the topmost one,
+        // the hero's button, before Inicio could put it back: Back from a page came to the button, which also
+        // took Inicio's place (the TV, 8 December 2026). Entering, the focus goes on to where it was instead
+        .focusProperties { onEnter = { if (comingBack >= 0) focusBack(comingBack) } }
+        .focusGroup()
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             lastKey = SystemClock.uptimeMillis()
@@ -532,6 +541,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         HeroControls(data.picks.size, pick, top, heroButton,
             pager = Pager(autoAdvance, { fill.value }, leftPick, leftFill),
             onFocused = { focusedItem = 0; atEdge = false },
+            onDown = { focusBack(1) },
             onPlay = { data.picks.getOrNull(pick)?.let { onOpen(it) } },
             onStep = { step ->
                 when {
@@ -671,6 +681,10 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?) {
         if (!atTop && place != null) RankLine(place, Modifier.padding(start = GUTTER.dp, top = 100.dp))
         if (!atTop) title.coming?.let { ComingLine(it, Modifier.padding(start = GUTTER.dp, top = 104.dp)) }
         mark?.let { ServiceLine(it, Modifier.padding(start = GUTTER.dp, top = 100.dp)) }
+        // Why it is suggested (the carousel's picks, Elegidas para ti), where no other line stands
+        title.reason?.takeIf { atTop || (mark == null && place == null && title.coming == null) }?.let {
+            ReasonLine(it, Modifier.padding(start = GUTTER.dp, top = (if (atTop) 110 else 104).dp))
+        }
         Column(Modifier.padding(start = GUTTER.dp, top = (if (atTop) 152 else 148).dp).width(1000.dp)) {
             HeroLogo(title, if (atTop) 560 else 520, if (atTop) 120 else 104)
             Spacer(Modifier.height(20.dp))
@@ -690,6 +704,19 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?) {
                 ProgressLine(progress, title.remainingMinutes)
             }
         }
+    }
+}
+
+/**
+ * Why a title is suggested, over its logo (docs/redesign: Main, "Porque te gustó…"): the AI's spark in the
+ * accent and the reason Gemini wrote, checked against what it was sent (ai/Reasons).
+ */
+@Composable
+private fun ReasonLine(text: String, modifier: Modifier = Modifier) {
+    Row(modifier.height(30.dp).widthIn(max = 1000.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.vesper.tv.ui.look.Icon(Icons.spark, LocalLook.current.accent, size = 22.dp)
+        Text(text, style = LocalStyles.current.reason, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -796,11 +823,13 @@ private class Pager(val filling: Boolean, val fill: () -> Float, val left: Int, 
 /**
  * The top's controls (docs/redesign: Main): Ver ficha, which Left and Right move along the picks (Left
  * at the first opens the rail), and the pager. They fade away below the top, where the button cannot
- * take the focus (Up from the first row goes to the apps).
+ * take the focus (Up from the first row goes to the apps). Down goes by [onDown]: Compose's search never
+ * found the column under the button, as the column's focus group (every scrolling list is one) fills the
+ * screen and so starts above it (Compose 1.13, the TV, 8 December 2026).
  */
 @Composable
 private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRequester, pager: Pager,
-                         onFocused: () -> Unit, onPlay: () -> Unit, onStep: (Int) -> Unit) {
+                         onFocused: () -> Unit, onDown: () -> Boolean, onPlay: () -> Unit, onStep: (Int) -> Unit) {
     val look = LocalLook.current
     val shown by animateFloatAsState(if (top) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "controls")
     Box(Modifier.fillMaxWidth().height(HERO_H.dp).graphicsLayer {
@@ -817,6 +846,7 @@ private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRe
                 when (event.key) {
                     Key.DirectionLeft -> { onStep(-1); true }
                     Key.DirectionRight -> { onStep(1); true }
+                    Key.DirectionDown -> onDown()
                     else -> false
                 }
             })
@@ -886,17 +916,24 @@ private fun PagerDots(count: Int, pick: Int, pager: Pager) {
 // ----- rows -------------------------------------------------------------------------------------------
 
 @Composable
-internal fun RowTitle(text: String, modifier: Modifier = Modifier, note: String? = null) {
+internal fun RowTitle(text: String, modifier: Modifier = Modifier, note: String? = null, spark: Boolean = false) {
     val styles = LocalStyles.current
-    if (note == null) {
+    if (note == null && !spark) {
         Text(text, style = styles.rowTitle, maxLines = 1, modifier = modifier.padding(start = GUTTER.dp))
         return
     }
-    // The name and its quiet note on one baseline (docs/redesign: .rt small, 14 px after it)
+    // The name and its quiet note on one baseline (docs/redesign: .rt small, 14 px after it); an AI row's spark
+    // before them in the accent (BuscarIA: 28 px, 12 px before the name)
     Row(modifier.padding(start = GUTTER.dp)) {
+        if (spark) {
+            com.vesper.tv.ui.look.Icon(Icons.spark, LocalLook.current.accent, modifier = Modifier.align(Alignment.CenterVertically))
+            Spacer(Modifier.width(12.dp))
+        }
         BasicText(text, style = styles.rowTitle, maxLines = 1, modifier = Modifier.alignByBaseline())
-        Spacer(Modifier.width(14.dp))
-        BasicText(note, style = styles.rowNote, maxLines = 1, modifier = Modifier.alignByBaseline())
+        if (note != null) {
+            Spacer(Modifier.width(14.dp))
+            BasicText(note, style = styles.rowNote, maxLines = 1, modifier = Modifier.alignByBaseline())
+        }
     }
 }
 
@@ -948,7 +985,7 @@ private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusR
 internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusRequester?, focus: RowFocus,
                      onFocused: (Int, Title) -> Unit, onClick: (Title) -> Unit) {
     Box(Modifier.fillMaxWidth().height(rowHeight(row).dp)) {
-        RowTitle(row.title, note = row.note)
+        RowTitle(row.title, note = row.note, spark = row.spark)
         val shape = if (row.shape == RowShape.LANDSCAPE) CardShape.LAND else CardShape.POSTER
         // Top 10's focused card settles with its figure at the gutter, the poster 124 px after it
         val density = LocalDensity.current

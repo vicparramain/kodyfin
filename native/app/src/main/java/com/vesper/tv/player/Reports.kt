@@ -6,8 +6,10 @@ import android.hardware.display.DisplayManager
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
+import android.view.Display
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.Format
@@ -50,16 +52,30 @@ object DeviceReport {
             runCatching { out.put("hdr_conversion", manager.hdrConversionMode.conversionMode) }
         }
         val decoders = JSONObject()
+        val tunneled = JSONArray()
         for (info in MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos) {
             if (info.isEncoder) continue
             for (type in info.supportedTypes) {
                 if (type.lowercase() in VIDEO_TYPES || type.lowercase() in AUDIO_TYPES) {
                     decoders.put(info.name, (decoders.optString(info.name).takeIf { it.isNotEmpty() }?.plus(",") ?: "") + type)
                 }
+                // The video decoders that play tunneled (Media3's tunneling needs one)
+                if (type.lowercase() in VIDEO_TYPES && runCatching {
+                        info.getCapabilitiesForType(type).isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_TunneledPlayback)
+                    }.getOrDefault(false)) tunneled.put("${info.name} $type")
             }
         }
         out.put("decoders", decoders)
+        out.put("tunneled_decoders", tunneled)
         return out
+    }
+
+    /** Whether the display takes Dolby Vision (the household's Frame does not: HDR10, HLG, HDR10+). */
+    fun dolbyVision(activity: Activity): Boolean {
+        val display = activity.display ?: return false
+        val types = if (Build.VERSION.SDK_INT >= 34) display.mode.supportedHdrTypes.toList()
+        else @Suppress("DEPRECATION") display.hdrCapabilities?.supportedHdrTypes?.toList().orEmpty()
+        return Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION in types
     }
 
     fun hdrName(type: Int) = when (type) {

@@ -6,8 +6,9 @@ TV without --yes: without it a step reads what it needs and prints each command 
 restore-<step>.sh in the session folder, %LOCALAPPDATA%\\kodyfin-tv-backups\\<date>_<time>, never the
 repo), and "restore --yes" or "home restore --yes" puts it back, newest change first. Jellyfin's
 address and token come from .env and reach the app through adb's stdin, never a command line; nothing
-here prints them, nor the TV's address. The spike never reports playback to Jellyfin (the app's
-jellyfin/Guard.kt refuses any request but a read), and "history" proves it from this computer.
+here prints them, nor the TV's address. The spike's runs are never reported to Jellyfin: the app reports
+only what it plays from a page (PlayerArgs.reports), never a run this script starts, and "history"
+proves it from this computer.
 
 In this order (ask before each step):
   1  check                       read only: the device, its display modes and HDR, the sound chain, the home
@@ -90,21 +91,27 @@ APK_PATTERNS = re.compile(r"atres|mitele|mediaset|youtube\.tv|netflix|rtve|apunt
 
 FLUIDITY_PLANS = ("walk:rows:120:tap", "walk:rows:50:hold", "walk:column:120:tap")
 GLASS_VARIANTS = ("plain", "live", "moving", "cached", "server")
+QUESTION_SYNC = "¿El sonido va a la par con los labios, tarde o antes (a la par / tarde / antes)?"
 PLAYER_CASES = {
     # case: (item key in picks.json, extras, seconds, questions for the user)
     "hdr": ("hdr", {"refresh": "mode", "subs": "none"}, 45, (
-        "¿Se ve en HDR (la tele muestra el aviso HDR o el modo HDR)?",
+        "¿Se ve la imagen (no negra)? ¿Segundos de negro al empezar?",
+        "¿La tele dice HDR (aviso al empezar, o el modo de imagen HDR)?",
         "¿La barra Sonos muestra Dolby Atmos (o Dolby Digital Plus)?",
-        "¿Segundos de imagen negra al empezar (0 si ninguno)?")),
+        QUESTION_SYNC)),
     "ass": ("ass", {"refresh": "mode", "subs": "ass"}, 45, (
-        "¿Los subtítulos salen con su estilo (fuentes, colores, posiciones, carteles)?",
+        "¿Se ven los subtítulos, con su estilo (fuentes, colores, posiciones, carteles)?",
         "¿Van sincronizados y sin parpadeos?")),
     "dts": ("dts", {"refresh": "mode", "subs": "none"}, 45, (
-        "¿Se oye bien por la barra (5.1 PCM, sin cortes)?",)),
+        "¿Se oye bien por la barra (5.1 PCM, sin cortes)?",
+        QUESTION_SYNC)),
 }
 REFRESH_STRATEGIES = ("mode", "surface", "seamless")
 QUESTIONS_24P = ("¿Segundos de imagen negra al cambiar de modo (0 si ninguno)?",
-                 "¿Se ve fluido (sin tirones de 3:2) en un travelling?")
+                 "¿Se ve fluido (sin tirones de 3:2) en un travelling?",
+                 QUESTION_SYNC)
+# The player's switches (PlayerArgs), passed as they are: tunneling, Dolby Vision, sound, ASS, subtitles, controls
+PLAYER_SWITCHES = ("tunnel", "dv", "audio", "ass", "subs", "overlay")
 
 
 # ----- small pure helpers (read on the computer) ------------------------------------------------------
@@ -724,6 +731,41 @@ def ask(spike, questions):
     return answers
 
 
+def surface_summary(text):
+    """What SurfaceFlinger's dump says of the video's layer: how the HWC composes each SurfaceView (DEVICE: an
+    overlay plane, CLIENT: the GPU, SIDEBAND: tunneled), the dataspaces on screen and the HDR lines."""
+    lines = text.splitlines()
+    comps = []
+    for i, line in enumerate(lines[:-1]):
+        if "SurfaceView" in line and "|" in lines[i + 1]:
+            fields = [f.strip() for f in lines[i + 1].split("|")]
+            if len(fields) > 2:
+                comps.append(fields[2])
+    spaces = sorted(set(re.findall(r"dataspace=([A-Z0-9_]+)", text)))
+    hdr = []
+    for line in lines:
+        if re.search(r"(?i)hdr", line) and re.search(r"(?i)type|output|conversion|ratio|metadata|capabilit", line):
+            stripped = " ".join(line.split())[:160]
+            if stripped not in hdr:
+                hdr.append(stripped)
+    return {"surfaceview_composition": comps, "dataspaces": spaces, "hdr_lines": hdr[:8]}
+
+
+def audio_summary(text):
+    """What AudioFlinger's dump says of the outputs: each one's flags and HAL format (a DIRECT one carries passthrough,
+    HW_AV_SYNC a tunneled one), and the latencies it states."""
+    outputs = []
+    for match in re.finditer(r"HAL format: (\S+) \(([A-Z0-9_]+)\)(?:.|\n){0,600}?AudioStreamOut: \S+ flags \S+ \(([^)]*)\)", text):
+        outputs.append("{} [{}]".format(match.group(2), match.group(3)))
+    latency = []
+    for line in text.splitlines():
+        if re.search(r"(?i)latency", line) and "Bluetooth" not in line and "Type " not in line:
+            stripped = " ".join(line.split())[:120]
+            if stripped not in latency:
+                latency.append(stripped)
+    return {"outputs": sorted(set(outputs)), "latency_lines": latency[:8]}
+
+
 def player_line(report):
     if not report:
         return "  sin resultado (mira la tele y logcat -s Vesper)"
@@ -731,10 +773,20 @@ def player_line(report):
     video = report.get("video_format") or {}
     counters = report.get("video_counters") or {}
     changes = report.get("mode_changes") or []
+    output = report.get("video_output") or {}
+    tunnel = report.get("tunnel") or {}
+    args = report.get("args") or {}
     lines = [
+        "  interruptores: túnel {} · dv {} · audio {} · ass {} · subs {}".format(
+            args.get("tunnel"), args.get("dv"), args.get("audio"), args.get("ass"), args.get("subs")),
         "  vídeo: {} {} {} · decodificador {} · primer fotograma {} ms · pintados {} perdidos {}".format(
             video.get("mime"), video.get("size"), video.get("color"), report.get("video_decoder"),
             report.get("first_frame_ms"), counters.get("rendered"), counters.get("dropped")),
+        "  salida del decodificador: {} {} · estándar {} transferencia {} rango {} (HDR10 = 6 6) · metadatos HDR {} · dv {}".format(
+            output.get("mime"), output.get("size"), output.get("standard"), output.get("transfer"), output.get("range"),
+            output.get("hdr_static_info"), output.get("dv")),
+        "  túnel: pedido {} · activo {}{}".format(tunnel.get("asked"), tunnel.get("on"),
+                                                 " · quitado tras " + tunnel["dropped_after"] if tunnel.get("dropped_after") else ""),
         "  audio: {} → {} ({}, {} Hz{}) · decodificador {}".format(
             (report.get("audio_format") or {}).get("mime"), track.get("encoding"),
             "PASSTHROUGH" if track.get("passthrough") else "decodificado a PCM", track.get("sample_rate"),
@@ -765,22 +817,46 @@ def run_player(spike, extras, seconds, label, questions):
         return None
     spike.ready(since, "player/" + extras.get("case", "free"), 90)
     time.sleep(12)
-    dumps = {
-        "audio_flinger": spike.shell("dumpsys media.audio_flinger | grep -i -E 'format|flags|channel|sample rate|hal' | head -40").out,
-        "surfaceflinger": spike.shell("dumpsys SurfaceFlinger | grep -i -E 'dataspace|hdr|composition|refresh|ActiveMode|activeMode' | head -40").out,
-        "display": spike.shell("dumpsys display | grep -E 'mActiveSfDisplayMode|mActiveColorMode|HdrCapabilities' | head -6").out,
+    # The whole dumps go to the session folder (the old greps' first 40 lines missed the video's layer and the
+    # direct output); what they say of the video and the sound is printed
+    whole = {
+        "audio_flinger": spike.shell("dumpsys media.audio_flinger", quiet=True).out,
+        "surfaceflinger": spike.shell("dumpsys SurfaceFlinger", quiet=True).out,
+        "display": spike.shell("dumpsys display", quiet=True).out,
     }
     folder = ctx.session.folder("vesper")
-    (folder / "dumps-{}-{}.txt".format(label, ctx.session.run)).write_text(
-        "\n\n".join("## {}\n{}".format(k, v) for k, v in dumps.items()), encoding="utf-8")
-    direct = re.findall(r"AUDIO_FORMAT_[A-Z0-9_]+", dumps["audio_flinger"])
-    spike.say("  AudioFlinger: {} · SurfaceFlinger: {}".format(
-        ", ".join(sorted(set(direct))) or "?",
-        ", ".join(sorted(set(re.findall(r"BT2020_PQ|BT2020_HLG|HDR10\+?|DISPLAY_P3|SRGB", dumps["surfaceflinger"])))) or "?"))
+    for name, text in whole.items():
+        (folder / "{}-{}-{}.txt".format(name, label, ctx.session.run)).write_text(text, encoding="utf-8")
+    dumps = {
+        "surface": surface_summary(whole["surfaceflinger"]),
+        "audio": audio_summary(whole["audio_flinger"]),
+        "display": [" ".join(line.split())[:160] for line in whole["display"].splitlines()
+                    if re.search(r"mActiveSfDisplayMode|mActiveColorMode|HdrConversion|mUserDisabledHdrTypes|HdrCapabilities", line)][:6],
+    }
+    spike.say("  SurfaceFlinger: capa de vídeo {} · dataspaces {}".format(
+        ", ".join(dumps["surface"]["surfaceview_composition"]) or "?", ", ".join(dumps["surface"]["dataspaces"]) or "?"))
+    for line in dumps["surface"]["hdr_lines"][:4]:
+        spike.say("    " + line)
+    spike.say("  AudioFlinger: {}".format("; ".join(dumps["audio"]["outputs"]) or "?"))
     report = spike.wait_result(since, "player", seconds + 60)
     spike.say(player_line(report))
     answers = ask(spike, questions)
     return {"report": report, "answers": answers, "dumps": dumps}
+
+
+def switch_extras(args):
+    """The player's switches given on the command line (tvspike player --tunnel off ...), as the intent's extras."""
+    extras = {}
+    for name in PLAYER_SWITCHES:
+        value = getattr(args, name, None)
+        if value:
+            extras[name] = value
+    return extras
+
+
+def switch_label(extras):
+    """A run's label with the switches it was given: hdr-tunnel-off-dv-hevc (its dump files are named by it)."""
+    return "-".join("{}-{}".format(name, extras[name]) for name in PLAYER_SWITCHES if name in extras)
 
 
 def cmd_player(spike, args):
@@ -790,6 +866,10 @@ def cmd_player(spike, args):
         return 1
     picks = load_picks(ctx)
     cases = ["hdr", "ass", "dts", "film24"] if args.action == "all" else [args.action]
+    switches = switch_extras(args)
+    tag = switch_label(switches)
+    if tag:
+        spike.say("Interruptores: {}".format(", ".join("{}={}".format(k, v) for k, v in switches.items())))
     results = {}
     for case in cases:
         if case == "film24":
@@ -797,13 +877,15 @@ def cmd_player(spike, args):
             if not item:
                 spike.say("film24: sin título.")
                 continue
-            for strategy in REFRESH_STRATEGIES:
+            for strategy in ([args.refresh] if args.refresh else REFRESH_STRATEGIES):
                 spike.say("24p, estrategia «{}» ({}):".format(strategy, {"mode": "preferredDisplayModeId antes de empezar, como Kodi",
                                                                          "surface": "Surface.setFrameRate ALWAYS al conocer el formato",
-                                                                         "seamless": "lo que Media3 hace solo"}[strategy]))
-                results["film24-" + strategy] = run_player(
-                    spike, {"item": item, "case": "film24", "refresh": strategy, "start": args.start or 600, "subs": "none"},
-                    args.seconds or 40, "film24-" + strategy, QUESTIONS_24P)
+                                                                         "seamless": "lo que Media3 hace solo",
+                                                                         "off": "sin cambio de modo"}[strategy]))
+                label = "-".join(filter(None, ("film24-" + strategy, tag)))
+                results[label] = run_player(
+                    spike, dict({"item": item, "case": "film24", "refresh": strategy, "start": args.start or 600, "subs": "none"},
+                                **switches), args.seconds or 40, label, QUESTIONS_24P)
             continue
         key, extras, seconds, questions = PLAYER_CASES[case]
         item = (picks.get(key) or {}).get("id")
@@ -813,8 +895,11 @@ def cmd_player(spike, args):
         spike.say("{}:".format({"hdr": "4K HDR HEVC con E-AC3/Atmos, passthrough a la barra",
                                 "ass": "anime con subtítulos ASS (libass)",
                                 "dts": "DTS decodificado en la app (FFmpeg) a PCM"}[case]))
-        results[case] = run_player(spike, dict(extras, item=item, case=case, start=args.start or 300),
-                                   args.seconds or seconds, case, questions)
+        if args.refresh:
+            extras = dict(extras, refresh=args.refresh)
+        label = "-".join(filter(None, (case, tag)))
+        results[label] = run_player(spike, dict(extras, item=item, case=case, start=args.start or 300, **switches),
+                                    args.seconds or seconds, label, questions)
     if ctx.writes:
         spike.say("Guardado: {}".format(save(spike, "player", results)))
         spike.say("Comprueba ahora el historial: python native/tools/tvspike.py history")
@@ -1216,6 +1301,14 @@ def build_parser():
     player.add_argument("action", choices=("hdr", "ass", "dts", "film24", "all"))
     player.add_argument("--seconds", type=int)
     player.add_argument("--start", type=int, help="where to start, in seconds")
+    player.add_argument("--tunnel", choices=("on", "off"), help="tunneled playback (the app's default: on)")
+    player.add_argument("--dv", choices=("auto", "hevc", "media3", "dolby"),
+                        help="Dolby Vision 8: hevc as plain HEVC (auto on a display without DV), media3's own, the DV decoder")
+    player.add_argument("--audio", choices=("passthrough", "pcm"), help="pcm: everything decoded in the app")
+    player.add_argument("--ass", choices=("canvas", "gl", "text"), help="libass on a canvas (default), on GL, or as plain text")
+    player.add_argument("--subs", choices=("none", "auto", "ass"), help="auto: the subtitles the rules pick, as from a page")
+    player.add_argument("--overlay", choices=("none", "osd"), help="osd: the real controls over the video (keys work)")
+    player.add_argument("--refresh", choices=("mode", "surface", "seamless", "off"), help="one display-mode strategy only")
     live = sub.add_parser("live", parents=[common])
     live.add_argument("--channel")
     live.add_argument("--seconds", type=int)

@@ -5,12 +5,19 @@ import android.os.SystemClock
 import com.vesper.tv.Out
 import com.vesper.tv.Quiet
 import com.vesper.tv.VesperApp
+import com.vesper.tv.ai.AiEntry
+import com.vesper.tv.ai.AiError
+import com.vesper.tv.ai.AiKind
+import com.vesper.tv.ai.DailyAi
+import com.vesper.tv.ai.LibraryTitle
+import com.vesper.tv.ai.Taste
 import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.services.CareerKeeper
 import com.vesper.tv.services.CareerPick
 import com.vesper.tv.services.Elsewhere
+import com.vesper.tv.services.KodyfinImport
 import com.vesper.tv.services.ProviderLogos
 import com.vesper.tv.services.SavedTitles
 import com.vesper.tv.tmdb.SagaCache
@@ -31,7 +38,8 @@ import java.util.UUID
  * The work done once a day while Vesper is in front (Kodyfin's dailyrows): the library's index by TMDb
  * id, then Top 10 de la semana from TMDb's trending titles, Termina la saga from the films finished and
  * their TMDb collections, Próximamente from the followed series' next episodes, where Mi lista's titles
- * from elsewhere are, and the titles of the household's services for Top 10 and Porque viste ([Outside]).
+ * from elsewhere are, the titles of the household's services for Top 10 and Porque viste ([Outside]), and
+ * with a Gemini key Elegidas para ti, the carousel's reasons and the themed rows ([AiRows]).
  * One request at a time, each after a pause and
  * only while nobody presses a key and nothing plays ([Quiet]); what it makes stays in the app's files, so
  * Inicio only reads it. MainActivity runs [run] while it is started: nothing while the TV sleeps.
@@ -104,6 +112,17 @@ object DailyKeeper {
         return Outside.titles(rows, chosen, rentals, ProviderLogos.kept(context))
     }
 
+    /**
+     * Today's AI rows for Inicio ([AiRows]: Elegidas para ti, the carousel's reasons, the themed rows) as the
+     * household's services are now; none without a Gemini key (the rows go with it), nor before the first.
+     */
+    fun ai(context: Context): AiShown? {
+        if (VesperApp.of(context).recaps.key() == null) return null
+        val made = AiRows.current(read(context, AiRows.FILE)?.let(AiRows::read), today()) ?: return null
+        val (chosen, rentals) = CareerKeeper.mine(context)
+        return AiRows.shown(made, chosen, rentals, ProviderLogos.kept(context), AiRows.putAside(kodyfin(context, KodyfinImport.DISMISSED)))
+    }
+
     /** The series whose day is today that Inicio has not named yet, and a note that it named them. */
     fun untold(context: Context, today: Collection<UUID>): List<UUID> {
         val day = today()
@@ -120,9 +139,21 @@ object DailyKeeper {
         val app = VesperApp.of(context)
         val server = app.server() ?: return
         val index = keepIndex(context, server, System.currentTimeMillis() / 1000)
-        val key = server.config.tmdbKey ?: return
-        val tmdb = Tmdb(app.http, key)
         val today = today()
+        server.config.tmdbKey?.let { key ->
+            // TMDb's part failing leaves the AI pass its turn: it reads what TMDb's part made, or none of it
+            try {
+                withTmdb(context, server, Tmdb(app.http, key), index, today)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                Out.failure("daily: TMDb's rows failed", failed)
+            }
+        }
+        makeAi(context, server, today)
+    }
+
+    private suspend fun withTmdb(context: Context, server: Server, tmdb: Tmdb, index: ServerIndex, today: Long) {
         val trending = if (read(context, TOP10_FILE)?.let(Top10::read)?.first == today) null
         else makeTop10(context, server, tmdb, index, today)
         if (read(context, SAGAS_FILE)?.let(FinishSagas::read)?.day != today) makeSagas(context, server, tmdb, index, today)
@@ -138,9 +169,10 @@ object DailyKeeper {
      * Inicio may take any of them), TMDb's recommendations for it, a request each; then Top 10's, this week's
      * trending titles the library lacks ([trending] as Top 10 read them, else their first page). A candidate
      * counts once TMDb's details with where to watch appended say a service of theirs has it: a request a
-     * title, kept a week, [Outside.LOOKUPS] a day at most, so the rows fill over a few days. Made each day,
-     * and again within the hour of a service switched on (or rentals); nothing is asked with no service of
-     * theirs. TMDb not answering leaves the rows for within the hour, what it said kept.
+     * title, kept a week, [Outside.LOOKUPS] a day at most, so the rows fill over a few days. Last, the themed
+     * rows' candidates ([Outside.THEMES]): what Porque viste's sources left, in no row, none Kodyfin put aside.
+     * Made each day, and again within the hour of a service switched on (or rentals); nothing is asked with no
+     * service of theirs. TMDb not answering leaves the rows for within the hour, what it said kept.
      */
     private suspend fun makeOutside(context: Context, server: Server, tmdb: Tmdb, index: ServerIndex, today: Long,
                                     trending: List<TmdbRef>?) {
@@ -163,6 +195,7 @@ object DailyKeeper {
             pause()
             val sources = withContext(Dispatchers.IO) { server.becauseSources(today) }
             val because = LinkedHashMap<UUID, List<OutsideCard>>()
+            val left = ArrayList<TmdbRef>()
             for (source in sources) {
                 val entry = index.entries[source.id] ?: continue
                 val id = entry.tmdb?.toIntOrNull() ?: continue
@@ -171,6 +204,7 @@ object DailyKeeper {
                 val candidates = recommended.filter { it.poster != null && index.find(it.ref) == null }.map { it.ref }
                 because[source.id] = gatherer.take(candidates, Outside.PER_ROW, ranked = false, tries = Outside.TRIES,
                     skip = saga.map { it.ref }.toSet())
+                left += candidates
                 if (gatherer.failed) return
             }
             val ranking = trending ?: run {
@@ -181,9 +215,16 @@ object DailyKeeper {
             val top10 = gatherer.take(ranking.filter { index.find(it) == null }, Outside.TOP_PER_ROW, ranked = true,
                 tries = Outside.TOP_TRIES, skip = taken)
             if (gatherer.failed) return
-            write(context, OUTSIDE_FILE, Outside.writeRows(OutsideRows(today, keys, rentals, top10, because, saga)))
-            Out.i("daily: the services' titles, ${saga.size} for Termina la saga, ${top10.size} for Top 10 and " +
-                "${because.values.sumOf { it.size }} for ${because.size} of Porque viste's sources, ${gatherer.asked} asked of TMDb")
+            // The themed rows' candidates (Kodyfin's outside.THEMES): what the sources left; TMDb failing here
+            // keeps the rows made, with the candidates found so far
+            val inRows = taken + top10.map { it.ref }
+            val putAside = withContext(Dispatchers.IO) { AiRows.putAside(kodyfin(context, KodyfinImport.DISMISSED)) }
+            val themes = gatherer.take(left.filter { it !in inRows }, Outside.THEMES, ranked = false, tries = Outside.TRIES,
+                skip = inRows + putAside)
+            write(context, OUTSIDE_FILE, Outside.writeRows(OutsideRows(today, keys, rentals, top10, because, saga, themes)))
+            Out.i("daily: the services' titles, ${saga.size} for Termina la saga, ${top10.size} for Top 10, " +
+                "${because.values.sumOf { it.size }} for ${because.size} of Porque viste's sources and ${themes.size} for the " +
+                "themed rows, ${gatherer.asked} asked of TMDb")
         } finally {
             withContext(Dispatchers.IO) { write(context, LOOKS_FILE, Outside.writeLooks(looks, today)) }
         }
@@ -375,6 +416,103 @@ object DailyKeeper {
         Out.i("daily: Próximamente, ${list.series.size} series coming (${list.series.count { it.second.day != null }} with a day) " +
             "of ${followed.size} followed, ${asked.size} asked of TMDb")
     }
+
+    /**
+     * Elegidas para ti, the carousel's reasons and the themed rows (ai/DailyAi; Kodyfin's daily AI pass), with
+     * a Gemini key, once a day: the household's history (what they played, began, liked or saved, and what
+     * Kodyfin rated, as the server says it now) and the library's films and series never played, the children's
+     * libraries left out, a request at a time after a pause; then one request to Gemini, in its turn among the
+     * recaps'. Neither Top 10's titles nor a saga's (Termina la saga offers the next) nor the carousel's picks are
+     * Elegidas para ti's. What the answer made shows [AiRows.KEEP_DAYS] days, so a day with none shows the last;
+     * [AiRows.TRIES] tries a day at most, none after Google refuses the key or the day's quota is spent. The log
+     * counts; it never names a title.
+     */
+    private suspend fun makeAi(context: Context, server: Server, today: Long) {
+        val recaps = VesperApp.of(context).recaps
+        if (recaps.key() == null) return
+        val record = withContext(Dispatchers.IO) { read(context, AiRows.FILE)?.let(AiRows::read) }
+        if (!AiRows.due(record, today)) return
+        val started = SystemClock.uptimeMillis()
+        var requests = 0
+        suspend fun <T> ask(block: suspend () -> T): T {
+            pause()
+            requests++
+            return withContext(Dispatchers.IO) { block() }
+        }
+        val films = ask { server.aiPlayed(Kind.MOVIE, AiRows.FILMS_PLAYED) }
+        val episodes = ask { server.aiPlayed(Kind.EPISODE, AiRows.EPISODES_PLAYED) }
+        val begun = ask { server.aiInProgress() }
+        val liked = ask { server.aiRated(favourites = false, limit = AiRows.RATED) }
+        val saved = ask { server.aiRated(favourites = true, limit = AiRows.RATED) }
+        // Kodyfin's record of what it rated, No me gusta included, which Jellyfin cannot list: the server's answer wins
+        val ratedThere = withContext(Dispatchers.IO) { AiRows.rated(kodyfin(context, KodyfinImport.RATINGS)) }
+        val seriesIds = (episodes + begun).mapNotNull { it.seriesId }.distinct()
+        val looked = HashMap<UUID, LibraryTitle>()
+        for (chunk in (seriesIds + ratedThere).distinct().chunked(AiRows.IDS_A_REQUEST)) {
+            ask { server.aiTitles(chunk) }.forEach { looked[it.id] = it }
+        }
+        val now = System.currentTimeMillis() / 1000
+        val history = Taste.history(films, episodes, seriesIds.mapNotNull { looked[it] }, begun,
+            liked + saved + ratedThere.mapNotNull { looked[it] }, now)
+        val kids = HashSet<UUID>()
+        for (library in ask { server.kidsLibraries() }) {
+            var start = 0
+            while (true) {
+                val page = ask { server.libraryIds(library, start, AiRows.KIDS_PAGE) }
+                kids += page
+                if (page.size < AiRows.KIDS_PAGE) break
+                start += page.size
+            }
+        }
+        val library = ArrayList<LibraryTitle>()
+        while (library.size < AiRows.LIBRARY_MOST) {
+            val page = ask { server.aiUnplayed(library.size, AiRows.LIBRARY_PAGE) }
+            library += page
+            if (page.size < AiRows.LIBRARY_PAGE) break
+        }
+        val picks = ask { server.carouselPicks(today) }
+        val skip = HashSet<UUID>(kids)
+        skip += top10(context)
+        sagas(context)?.let { skip += it.next + it.rest }
+        val outside = withContext(Dispatchers.IO) {
+            val rows = Outside.current(read(context, OUTSIDE_FILE)?.let(Outside::readRows), today)
+            val (chosen, rentals) = CareerKeeper.mine(context)
+            val putAside = AiRows.putAside(kodyfin(context, KodyfinImport.DISMISSED))
+            Outside.kept(rows?.themes.orEmpty(), chosen.map { it.key }.toSet(), rentals).filter { it.ref !in putAside }
+        }
+        val year = LocalDate.now(ZoneId.systemDefault()).year
+        val input = DailyAi.input(today, year, history, library.filter { it.id !in kids }, outside,
+            picks.map { AiEntry.of(it) }, AiRows.avoid(record), skip)
+        val counts = "${history.titles.size} titles in the history, ${input.candidates.size} candidates, " +
+            "${input.more.size} more for the themes, ${input.picks.size} picks; $requests requests to the server in " +
+            "${(SystemClock.uptimeMillis() - started) / 1000} s"
+        if (!DailyAi.worthAsking(input)) {
+            withContext(Dispatchers.IO) { write(context, AiRows.FILE, AiRows.write(AiRows.failed(record, today, final = true))) }
+            Out.i("daily: the AI rows, nothing to ask ($counts)")
+            return
+        }
+        pause()
+        val answered = try {
+            recaps.daily(DailyAi.TIMEOUT_MS) { client -> DailyAi.ask(client, input) }
+        } catch (error: AiError) {
+            val final = error.kind in AiRows.FINAL || (error.kind == AiKind.QUOTA && error.daily)
+            withContext(Dispatchers.IO) { write(context, AiRows.FILE, AiRows.write(AiRows.failed(record, today, final))) }
+            Out.i("daily: the AI rows, no answer (${error.kind}${error.status?.let { " $it" } ?: ""}${if (final) ", none more today" else ""}; $counts)")
+            return
+        } ?: return
+        val (result, answer) = answered
+        val next = if (result.empty) AiRows.failed(record, today, final = true)
+            else AiRows.succeeded(record, AiMade(today, result.chosen, result.reasons, result.themes))
+        withContext(Dispatchers.IO) { write(context, AiRows.FILE, AiRows.write(next)) }
+        Out.i("daily: the AI rows, ${result.chosen.size} for Elegidas para ti, reasons for ${result.reasons.size} of the " +
+            "carousel's ${input.picks.size}, ${result.themes.size} themed rows of " +
+            "${result.themes.map { it.ids.size + it.cards.size }.joinToString("+")} titles ($counts); Gemini: " +
+            "${answer.usage.prompt}+${answer.usage.output} tokens, ${answer.tries} tries, ${"%.1f".format(answer.seconds)} s")
+    }
+
+    /** Kodyfin's records as they came over (KodyfinImport): its ratings, the services' titles it put aside. */
+    private fun kodyfin(context: Context, name: String): String? =
+        KodyfinImport.kept(context, name).takeIf { it.isFile }?.let { runCatching { it.readText() }.getOrNull() }
 
     private suspend fun pause() {
         Quiet.await()
