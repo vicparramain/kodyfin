@@ -17,11 +17,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,10 +73,13 @@ import kotlinx.coroutines.launch
 private const val ROWS_W = 1160
 private const val ROW_H = 64
 private const val ROW_GAP = 10
+/** The choices the dialog shows at once; more scroll. */
+private const val CHOICES_SHOWN = 9
 
 /**
  * The choice dialog a value opens (docs/redesign: AjustesDetalle): its title, what it decides, the choices
  * with the one in use checked, a line of help. [pick] takes the index chosen; the focus goes back to [from].
+ * A [chosen] of -1 is a menu (Aplicaciones' Mover and Quitar): nothing checked, the first choice focused.
  */
 class Asking(val title: String, val sub: String, val note: String?, val options: List<String>, val chosen: Int,
              val pick: (Int) -> Unit, val from: FocusRequester)
@@ -233,8 +239,9 @@ private fun GlassRow(label: String, modifier: Modifier, onClick: () -> Unit, tra
 
 /**
  * The choice dialog (docs/redesign: AjustesDetalle): the page dimmed, a pane of glass 760 wide, its title,
- * what it decides, the choices (the one in use checked and focused as it opens) and a line of help. OK
- * picks and closes; Back closes. It fades and grows in 240 ms, and fades out in 160.
+ * what it decides, the choices (the one in use checked and focused as it opens, else the first) and a line
+ * of help. More than [CHOICES_SHOWN] choices scroll. OK picks and closes; Back closes. It fades and grows in
+ * 240 ms, and fades out in 160.
  */
 @Composable
 fun ChoiceDialog(asking: Asking, onClose: () -> Unit) {
@@ -287,10 +294,17 @@ fun ChoiceDialog(asking: Asking, onClose: () -> Unit) {
             .padding(start = 36.dp, end = 36.dp, top = 40.dp, bottom = 34.dp)) {
             BasicText(asking.title, style = styles.dialogTitle, modifier = Modifier.padding(start = 20.dp))
             BasicText(asking.sub, style = styles.dialogSub, modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 22.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val focusAt = asking.chosen.coerceIn(0, (asking.options.size - 1).coerceAtLeast(0))
+            // Añadir app may list many: the focused choice scrolls into view (2 dp kept for its 3 % lift)
+            val scrolls = asking.options.size > CHOICES_SHOWN
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = if (scrolls) {
+                    Modifier.heightIn(max = (CHOICES_SHOWN * (ROW_H + 8) - 8 + 4).dp).verticalScroll(rememberScrollState())
+                        .padding(vertical = 2.dp)
+                } else Modifier) {
                 asking.options.forEachIndexed { index, option ->
                     OptionRow(option, checked = index == asking.chosen,
-                        modifier = (if (index == asking.chosen) Modifier.focusRequester(chosen) else Modifier).focusProperties {
+                        modifier = (if (index == focusAt) Modifier.focusRequester(chosen) else Modifier).focusProperties {
                             if (index == 0) up = FocusRequester.Cancel
                             if (index == asking.options.lastIndex) down = FocusRequester.Cancel
                         }) {

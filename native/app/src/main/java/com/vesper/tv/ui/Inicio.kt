@@ -109,6 +109,7 @@ import androidx.compose.ui.res.stringArrayResource
 import com.vesper.tv.Tuning
 import com.vesper.tv.VesperApp
 import com.vesper.tv.apps.AppCatalog
+import com.vesper.tv.apps.AppRowStore
 import com.vesper.tv.apps.AppTile
 import com.vesper.tv.jellyfin.InicioData
 import com.vesper.tv.jellyfin.Kind
@@ -242,7 +243,9 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
     // (the TV asleep, 8 December 2026)
     // Ajustes › Inicio: a row hidden or shown there lists the rows again, those on show staying meanwhile
     val rowsVersion = InicioPrefs.version
-    val load by produceState<Load>(Load.Loading, refresh, rowsVersion) {
+    // Ajustes › Aplicaciones: an app moved, taken off or added lists the row again
+    val appsVersion = AppRowStore.version
+    val load by produceState<Load>(Load.Loading, refresh, rowsVersion, appsVersion) {
         val server = VesperApp.of(context).server()
         if (server == null) {
             value = Load.NotConfigured
