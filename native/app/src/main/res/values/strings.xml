@@ -4,7 +4,7 @@
     <string name="keys_label">Vesper: the remote\'s app buttons</string>
     <string name="keys_description">Opens YouTube, Netflix or Vesper from the remote\'s buttons while Google TV\'s launcher is off. Reads no screen content.</string>
 
-    <string name="row_apps">Your apps</string>
+    <string name="row_apps">Apps</string>
     <string name="row_continue">Continue watching</string>
     <string name="row_next_up">Next up</string>
 
@@ -33,7 +33,6 @@
     <string name="season_episode">S%1$d · E%2$d</string>
     <string name="left">%1$s left</string>
     <string name="next_episode">Next · %1$s</string>
-    <string name="last_opened">the last one you opened</string>
     <plurals name="seasons">
         <item quantity="one">%d season</item>
         <item quantity="other">%d seasons</item>
@@ -236,6 +235,23 @@
     <string name="search_letters">abc</string>
     <string name="section_services">My services</string>
     <string name="section_services_note">After your own, the rows suggest what your services have. Each turns on by itself when its app is on the TV; you can change it here.</string>
+    <string name="section_apps">Apps</string>
+    <string name="section_apps_note">"The ones on Home's row, in this order. OK on one to move it or take it off."</string>
+    <string name="apps_on_home">On Home · %1$d</string>
+    <string name="apps_caption">%1$s · %2$d of %3$d</string>
+    <string name="apps_caption_always">%1$s · %2$d of %3$d · always</string>
+    <string name="apps_moving">%1$d of %2$d · ◀ ▶ moves it · OK leaves it here · Back, as it was</string>
+    <string name="apps_menu_sub">App · %1$d of %2$d on Home</string>
+    <string name="apps_move">Move</string>
+    <string name="apps_remove">Take off Home</string>
+    <string name="apps_add">Add app</string>
+    <string name="apps_add_title">Pick an app</string>
+    <string name="apps_add_sub">Add to Home · %1$d more apps on the TV</string>
+    <string name="apps_add_caption">"The TV's apps that are not on Home"</string>
+    <string name="apps_nothing_to_add">Every app on the TV is already on Home</string>
+    <string name="apps_join_heading">With the apps</string>
+    <string name="apps_join">New apps join the row</string>
+    <string name="apps_join_note">What you install from the Play Store arrives at the end by itself</string>
     <string name="service_app">App on the TV</string>
     <string name="service_app_new">App on the TV · new</string>
     <string name="service_no_app">No app on the TV</string>
@@ -463,8 +479,12 @@
     <string name="dream_new_episodes">New episodes this week</string>
     <!-- Ajustes › Inicio -->
     <string name="section_home">Home</string>
-    <string name="section_home_note">The rows Home shows. Continue watching is always there.</string>
+    <string name="section_home_note">"Inicio's rows, in this order. OK on one shows or hides it; Move, at its right, changes its place."</string>
     <string name="home_rows">Rows</string>
     <string name="home_carousel">Carousel</string>
     <string name="home_carousel_advance">Moves on by itself every 15 s</string>
+    <string name="home_row_always">Always</string>
+    <string name="home_move">Move</string>
+    <string name="home_move_caption">%1$s · %2$d of %3$d · OK to move it</string>
+    <string name="home_moving">%1$d of %2$d · ▲ ▼ moves it · OK leaves it here · Back, as it was</string>
 </resources>

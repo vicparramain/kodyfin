@@ -64,6 +64,7 @@ import com.vesper.tv.jellyfin.Fresh
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.spokenMinutes
+import com.vesper.tv.services.MyListDates
 import com.vesper.tv.ui.Freshness
 import com.vesper.tv.ui.look.Accent
 import com.vesper.tv.ui.look.Board
@@ -390,7 +391,7 @@ private suspend fun slides(context: Context): List<DreamTitle> = withContext(Dis
         val server = VesperApp.of(context).server()
         if (server != null) {
             asked = try {
-                val list = withTimeoutOrNull(DreamTiming.LIST_WAIT_MS) { server.myList() }
+                val list = withTimeoutOrNull(DreamTiming.LIST_WAIT_MS) { server.myList(MyListDates.read(context)) }
                 if (list != null) {
                     DreamStore.keepMyList(context, list)
                     rows = DreamStore.read(context)

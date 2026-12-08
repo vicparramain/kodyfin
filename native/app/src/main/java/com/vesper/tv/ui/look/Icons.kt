@@ -51,6 +51,8 @@ object Icons {
     val sliders = stroke("M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6")
     val check = stroke("M20 6 9 17l-5-5")
     val chevron = stroke("m9 18 6-6-6-6")
+    /** Mover: an arrow up beside one down (Ajustes › Inicio's rows). */
+    val reorder = stroke("M8 20V4M4 8l4-4 4 4", "M16 4v16M12 16l4 4 4-4")
     val layers = stroke("m12 2 10 5-10 5L2 7Z", "m2 12 10 5 10-5M2 17l10 5 10-5")
     val eye = stroke("M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z", "M9,12a3,3 0 1,0 6,0a3,3 0 1,0 -6,0")
     val palette = stroke("M12.5,6.5a1,1 0 1,0 2,0a1,1 0 1,0 -2,0", "M16.5,10.5a1,1 0 1,0 2,0a1,1 0 1,0 -2,0",

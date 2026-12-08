@@ -113,6 +113,8 @@ import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.VMark
 import com.vesper.tv.ui.look.focusLift
+import com.vesper.tv.ui.look.innerRing
+import com.vesper.tv.ui.look.topLight
 import java.text.DecimalFormatSymbols
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -1249,9 +1251,8 @@ private fun DrawScope.tint(radius: Float) {
     val corner = CornerRadius(radius)
     val line = 1.dp.toPx()
     drawRoundRect(Brush.verticalGradient(listOf(Look.Player.tintTop, Look.Player.tintBottom)), cornerRadius = corner)
-    drawRoundRect(Look.Player.tintRing, topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
-        cornerRadius = CornerRadius(radius - line / 2), style = Stroke(line))
-    drawRoundRect(Look.Player.tintLight, topLeft = Offset(radius * .6f, 0f), size = Size(size.width - radius * 1.2f, line))
+    innerRing(Look.Player.tintRing, radius, line)
+    topLight(Look.Player.tintLight, radius, line)
 }
 
 /** The dense tint of a card over the video (docs/redesign: .tint): its gradient, rim and light top edge. */
@@ -1259,9 +1260,8 @@ private fun DrawScope.card(radius: Float) {
     val corner = CornerRadius(radius)
     val line = 1.dp.toPx()
     drawRoundRect(Brush.verticalGradient(listOf(Look.Player.cardTop, Look.Player.cardBottom)), cornerRadius = corner)
-    drawRoundRect(Look.Player.cardRing, topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
-        cornerRadius = CornerRadius(radius - line / 2), style = Stroke(line))
-    drawRoundRect(Look.Player.cardLight, topLeft = Offset(radius * .6f, 0f), size = Size(size.width - radius * 1.2f, line))
+    innerRing(Look.Player.cardRing, radius, line)
+    topLight(Look.Player.cardLight, radius, line)
 }
 
 /**

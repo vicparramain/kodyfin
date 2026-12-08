@@ -23,8 +23,9 @@ data class InstalledApp(val label: String, val installedAt: Long)
 /**
  * The installed TV apps with their banners, as the companion reads them (companion/, Apps.kt): the
  * LEANBACK_LAUNCHER entries, each banner taken at the highest density the app ships so it stays
- * sharp at the tile's size. The ones Vesper opened come first, the last opened first; then the rest
- * by name.
+ * sharp at the tile's size. Inicio shows them in the household's own order ([AppRowStore]), which
+ * nothing reshuffles: until 8 December 2026 the last opened came first, and the row moved under the
+ * household's habits.
  */
 object AppCatalog {
     // The tile's size with the focus's 8 % (docs/redesign: .tile, 320x180)
@@ -32,28 +33,38 @@ object AppCatalog {
     const val BANNER_H = 194
     private const val OPENED = "apps-opened"
     private const val YOUTUBE = "com.google.android.youtube.tv"
-    /** The TV's own settings, last: an app to watch is what the row is for. */
-    private val SYSTEM = setOf("com.android.tv.settings", "com.google.android.tv.settings")
 
+    /** The TV entries of the installed apps, Vesper aside. */
+    private fun entries(context: Context): List<android.content.pm.ResolveInfo> {
+        val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+        return context.packageManager.queryIntentActivities(main, 0)
+            .filter { it.activityInfo.packageName != context.packageName }
+            .distinctBy { it.activityInfo.packageName }
+    }
+
+    /** The apps with a TV entry by package, with their names: what the row is arranged from. */
+    fun labels(context: Context): Map<String, String> {
+        val pm = context.packageManager
+        return entries(context).associate { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+    }
+
+    /** Inicio's apps: the row as the household arranged it, each with its banner. A look at the apps keeps the row. */
     fun tvApps(context: Context): List<AppTile> {
         val pm = context.packageManager
         val opened = context.getSharedPreferences(OPENED, Context.MODE_PRIVATE)
-        val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
-        return pm.queryIntentActivities(main, 0)
-            .filter { it.activityInfo.packageName != context.packageName }
-            .distinctBy { it.activityInfo.packageName }
-            .map { info ->
-                val activity = info.activityInfo
-                val drawable = sharpest(pm, activity, activity.bannerResource)
-                    ?: activity.loadBanner(pm) ?: activity.applicationInfo.loadBanner(pm)
-                    ?: sharpest(pm, activity, activity.iconResource) ?: runCatching { activity.loadIcon(pm) }.getOrNull()
-                AppTile(activity.packageName, info.loadLabel(pm).toString(),
-                    drawable?.let { render(it, BANNER_W, BANNER_H).asImageBitmap() },
-                    opened.getLong(activity.packageName, 0L))
-            }
-            .sortedWith(compareByDescending<AppTile> { it.lastOpened }
-                .thenBy { it.packageName in SYSTEM }
-                .thenBy { it.label.lowercase() })
+        val found = entries(context)
+        val labels = found.associate { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+        val byPackage = found.associateBy { it.activityInfo.packageName }
+        val row = AppRowStore.look(context, labels)
+        return row.order.mapNotNull { name ->
+            val info = byPackage[name] ?: return@mapNotNull null
+            val activity = info.activityInfo
+            val drawable = sharpest(pm, activity, activity.bannerResource)
+                ?: activity.loadBanner(pm) ?: activity.applicationInfo.loadBanner(pm)
+                ?: sharpest(pm, activity, activity.iconResource) ?: runCatching { activity.loadIcon(pm) }.getOrNull()
+            AppTile(name, labels.getValue(name), drawable?.let { render(it, BANNER_W, BANNER_H).asImageBitmap() },
+                opened.getLong(name, 0L))
+        }
     }
 
     /** The TV's apps by package, with no banners drawn: what Mis servicios finds the services' apps among. */
@@ -78,6 +89,8 @@ object AppCatalog {
         if (started) {
             context.getSharedPreferences(OPENED, Context.MODE_PRIVATE).edit()
                 .putLong(packageName, System.currentTimeMillis()).apply()
+            // No longer new; the row stays as it is (Inicio does not list it again for this)
+            AppRowStore.change(context, notify = false) { AppRow.opened(it, packageName) }
         }
         return started
     }

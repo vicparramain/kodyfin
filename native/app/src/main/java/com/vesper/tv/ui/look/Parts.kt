@@ -37,8 +37,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -68,8 +71,45 @@ fun DrawScope.glass(look: Look, radius: Float) {
     val corner = CornerRadius(radius)
     drawRoundRect(look.glassTint, cornerRadius = corner)
     drawRoundRect(Brush.verticalGradient(listOf(look.glassSheenTop, look.glassSheenBottom)), cornerRadius = corner)
-    drawRoundRect(look.glassEdge, cornerRadius = corner, style = Stroke(1.dp.toPx()))
-    drawRoundRect(look.glassTopLine, topLeft = Offset(radius * .6f, 0f), size = Size(size.width - radius * 1.2f, 1.dp.toPx()))
+    innerRing(look.glassEdge, radius)
+    topLight(look.glassTopLine, radius)
+}
+
+/** A rim just inside a rounded shape's edge (CSS's inset 0 0 0 1px): the stroke wholly within the shape. */
+fun DrawScope.innerRing(color: Color, radius: Float, line: Float = 1.dp.toPx()) {
+    drawRoundRect(color, topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
+        cornerRadius = CornerRadius((radius - line / 2).coerceAtLeast(0f)), style = Stroke(line))
+}
+
+/**
+ * The light along a rounded shape's top (CSS's inset 0 1px 0): the shape less itself moved [line] down, a
+ * crescent that follows the corners and thins to nothing where the sides turn down. Until 8 December 2026
+ * it was a straight line from 0.6 of the radius, which stood out over the curve at both ends (the user's
+ * "línea errática" on every glass button and pill).
+ */
+fun DrawScope.topLight(color: Color, radius: Float, line: Float = 1.dp.toPx()) {
+    drawPath(Crescents.of(size.width, size.height, radius, line), color)
+}
+
+/** The top lights' outlines by size, made once each (a path's difference is work; drawing it again is not). */
+private object Crescents {
+    private data class Key(val w: Int, val h: Int, val r: Int, val line: Int)
+
+    private val made = object : LinkedHashMap<Key, Path>(16, .75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, Path>?) = size > 48
+    }
+
+    @Synchronized
+    fun of(width: Float, height: Float, radius: Float, line: Float): Path {
+        // Quarter pixels: a shape that grows as it takes the focus makes a few dozen, kept a while
+        val key = Key((width * 4).roundToInt(), (height * 4).roundToInt(), (radius * 4).roundToInt(), (line * 4).roundToInt())
+        return made.getOrPut(key) {
+            val r = radius.coerceIn(0f, minOf(width, height) / 2)
+            val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, width, height, CornerRadius(r))) }
+            val lower = Path().apply { addRoundRect(RoundRect(0f, line, width, height + line, CornerRadius(r))) }
+            Path().apply { op(shape, lower, PathOperation.Difference) }
+        }
+    }
 }
 
 /**
