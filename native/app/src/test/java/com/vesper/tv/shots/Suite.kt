@@ -56,13 +56,25 @@ class Suite : ShotTest() {
         "down shot:aplicaciones down shot:aspecto down shot:android")
 
     /**
-     * The player at rest over its frame, its controls (Down: the seek bar), the pills (Down lands on the first,
-     * play and pause), Audio y subtítulos and Información. OK here only opens panels: the stand-in plays nothing
+     * The player at rest over its frame with two lines of dialogue, its controls (Down: the seek bar; the lines go),
+     * the pills (Down lands on the first, play and pause), Audio y subtítulos (the lines left of it) down to the
+     * translation's row, Información with Versión, and Reparto. OK here only opens panels: the stand-in plays nothing
      * and reaches no server.
      */
     @Test
-    fun osd() = play(Screens.named("osd"), "shot:reposo down shot:controles down shot:pildoras " +
-        "right ok shot:audio-subtitulos back right ok shot:informacion")
+    fun osd() = play(Screens.named("osd"), "shot:reposo down@0,90,180 shot:controles down shot:pildoras " +
+        "right ok shot:audio-subtitulos down*8 shot:audio-subtitulos-abajo back right ok shot:informacion " +
+        "back right ok shot:reparto")
+
+    /** The player waiting paused: the controls, the pause screen 5 s on, then Up to Buscar una escena's pill and its panel. */
+    @Test
+    fun osdPausa() = play(Screens.named("osd-pausa"), "down shot:controles wait:6s shot:pausa ok up shot:pildoras-pausa " +
+        "ok shot:escenas")
+
+    /** An episode at its credits: the next episode's card by itself, then the controls, Episodios and Información. */
+    @Test
+    fun osdSerie() = play(Screens.named("osd-serie"), "shot:siguiente down down right right ok shot:episodios " +
+        "back right ok shot:informacion")
 
     /**
      * The end panel over a film's end, focused on its rating (Me gusta), then Me encanta, Más como esta's first
