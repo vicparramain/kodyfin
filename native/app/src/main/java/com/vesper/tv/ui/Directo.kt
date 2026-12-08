@@ -536,15 +536,15 @@ internal fun ChannelCard(channel: Channel, on: Programme?, now: Long, apps: Live
 
 /**
  * The card's corner mark (docs/redesign: .slogo, 34 px): the broadcaster's app for a channel that opens in it, the
- * channel's own logo for Pluto TV's and Samsung TV Plus's, Vesper's V on its tone for a channel of the library's; none
- * for a broadcaster's, whose name says it.
+ * channel's own logo for Pluto TV's, Samsung TV Plus's and Rakuten TV's, Vesper's V on its tone for a channel of the
+ * library's; none for a broadcaster's, whose name says it.
  */
 @Composable
 private fun CornerMark(channel: Channel, apps: LiveApps, modifier: Modifier) {
     val shown = when (channel.origin) {
         Origin.BROADCASTER -> false
         Origin.APP -> channel.app?.let { apps.icons[it] } != null
-        Origin.PLUTO, Origin.SAMSUNG -> channel.logo != null
+        Origin.PLUTO, Origin.SAMSUNG, Origin.RAKUTEN -> channel.logo != null
         Origin.LIBRARY -> true
     }
     if (!shown) return

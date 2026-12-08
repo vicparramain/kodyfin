@@ -26,10 +26,11 @@ enum class Group(@StringRes val label: Int) {
 
 /**
  * Where a channel plays (the user's rule, docs/live-tv.md): in Vesper from the broadcaster's own open stream, from
- * Pluto TV's anonymous session or Samsung TV Plus's free channels; or in the broadcaster's app, which OK opens. LIBRARY:
- * Vesper's own, made of the household's library and played from Jellyfin (live/Library.kt).
+ * Pluto TV's anonymous session, Samsung TV Plus's free channels or Rakuten TV's, as its web player asks for them with no
+ * account; or in the broadcaster's app, which OK opens. LIBRARY: Vesper's own, made of the household's library and played
+ * from Jellyfin (live/Library.kt).
  */
-enum class Origin { BROADCASTER, PLUTO, SAMSUNG, APP, LIBRARY }
+enum class Origin { BROADCASTER, PLUTO, SAMSUNG, APP, LIBRARY, RAKUTEN }
 
 /** A channel En directo offers. */
 data class Channel(
@@ -62,7 +63,7 @@ data class Channel(
 )
 
 /** Where a channel's programmes come from, and its id there. */
-enum class GuideSource { TDT, DOBLEM, SAMSUNG, PLUTO }
+enum class GuideSource { TDT, DOBLEM, SAMSUNG, PLUTO, RAKUTEN }
 
 /**
  * The channels Vesper offers, chosen by hand so that no list brings in channels nobody chose (the brief, 8 December
@@ -72,9 +73,12 @@ enum class GuideSource { TDT, DOBLEM, SAMSUNG, PLUTO }
  * leaves Directo until this table follows it.
  */
 object LiveCatalog {
-    /** A broadcaster's channel played in Vesper: its name in TDTChannels' list, the hosts its stream may come from (the first one found wins), its guide. */
+    /**
+     * A broadcaster's channel played in Vesper: its name, the hosts its stream may come from (the first one found wins), its
+     * guide; [listed], its name in TDTChannels' list where that differs ("Cuéntame (RTVE)" is Cuéntame).
+     */
     class Broadcast(val key: String, val name: String, val hosts: List<String>, val guide: String?, val group: Group,
-                    val short: String, val tone: Int)
+                    val short: String, val tone: Int, val listed: String = name)
 
     /**
      * A channel in its broadcaster's app: offered only while that app is on the TV ([packages], else an app named as
@@ -112,6 +116,18 @@ object LiveCatalog {
         Broadcast("tdt:sx3", "SX3", CAT_ES, "SX3.TV", Group.KIDS, "SX3", 4),
         Broadcast("tdt:teledeporte", "Teledeporte", RTVE, "TDP.TV", Group.SPORT, "TDP", 4),
         Broadcast("tdt:esport3", "Esport3", CAT_ES, "E3.TV", Group.SPORT, "E3", 2),
+        // RTVE Play's own channels, a series or a theme all day (TDTChannels' Eventuales, RTVE's hosts; 9 December 2026): its
+        // passing specials (Al cielo con ella, RTVE 70 años) change their names and are left out
+        Broadcast("tdt:cuentame", "Cuéntame", RTVE_ZTNR, "RTVE_Cuentame.TV", Group.SERIES, "Cuén", 3, listed = "Cuéntame (RTVE)"),
+        Broadcast("tdt:lapromesa", "La Promesa", RTVE_ZTNR, "RTVE_Promesa.TV", Group.SERIES, "LP", 6, listed = "La Promesa (RTVE)"),
+        Broadcast("tdt:somoscine", "Somos Cine", RTVE_ZTNR, "RTVE_SomosCine.TV", Group.FILM, "Cine", 0,
+            listed = "Somos Cine (RTVE)"),
+        Broadcast("tdt:rtvecocina", "RTVE Cocina", RTVE_ZTNR, "RTVE_Cocina.TV", Group.ENTERTAINMENT, "Coc", 2,
+            listed = "Cocina (RTVE)"),
+        Broadcast("tdt:larevuelta", "La Revuelta", RTVE_ZTNR, "RTVE_Epoca.TV", Group.ENTERTAINMENT, "LR", 5,
+            listed = "La Revuelta (RTVE)"),
+        Broadcast("tdt:conciertosr3", "Conciertos Radio 3", RTVE_ZTNR, "RTVE_Conciertos_R3.TV", Group.MUSIC, "R3", 1,
+            listed = "Conciertos Radio 3 (RTVE)"),
     )
 
     private val ATRESPLAYER = listOf("com.antena3.atresplayer.tv", "com.a3.sgt")
@@ -120,6 +136,7 @@ object LiveCatalog {
     private val MEDIASET = listOf("tv.accedo.mitele_xdk")
     private val MEDIASET_LABELS = listOf("Mediaset Infinity", "mitele")
     const val YOUTUBE = "com.google.android.youtube.tv"
+    private const val PLEX = "com.plexapp.android"
 
     val APPS = listOf(
         InApp("app:antena3", "Antena 3", Group.GENERAL, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Antena 3 HD", "A3", 3,
@@ -155,6 +172,22 @@ object LiveCatalog {
             link = "https://www.mediasetinfinity.es/directo/energy/"),
         InApp("app:bemad", "Be Mad", Group.ENTERTAINMENT, MEDIASET, MEDIASET_LABELS, GuideSource.TDT to "Bemad.TV", "BeMad", 2,
             link = "https://www.mediasetinfinity.es/directo/bemad/"),
+        // Mediaset Infinity's own channels, as it names them (TDTChannels lists their pages and guides, no stream: 9 December
+        // 2026); its passing ones (Eventos, the reality shows' 24 hours) are left out
+        InApp("app:infinitycomedia", "Infinity Comedia", Group.ENTERTAINMENT, MEDIASET, MEDIASET_LABELS,
+            GuideSource.TDT to "Mitele_Comedia.TV", "IC", 4, link = "https://www.mediasetinfinity.es/directo/mitele-comedia/"),
+        InApp("app:infinitycalle", "Infinity En la calle", Group.ENTERTAINMENT, MEDIASET, MEDIASET_LABELS,
+            GuideSource.TDT to "Mitele_Calle.TV", "ICa", 1, link = "https://www.mediasetinfinity.es/directo/mitele-en-la-calle/"),
+        InApp("app:infinityseries", "Infinity Top Series", Group.SERIES, MEDIASET, MEDIASET_LABELS,
+            GuideSource.TDT to "Mitele_Series.TV", "ITS", 2, link = "https://www.mediasetinfinity.es/directo/mitele-top-series/"),
+        InApp("app:infinityviajes", "Infinity Viajes", Group.ENTERTAINMENT, MEDIASET, MEDIASET_LABELS,
+            GuideSource.TDT to "Mitele_Viajes.TV", "IV", 5, link = "https://www.mediasetinfinity.es/directo/mitele-viajes/"),
+        InApp("app:mtmad", "mtmad", Group.ENTERTAINMENT, MEDIASET, MEDIASET_LABELS, GuideSource.TDT to "mtmad_24h.TV", "mtmad", 7,
+            link = "https://www.mediasetinfinity.es/directo/mtmad-24h/"),
+        // Plex's free channels, all of them behind one door: its app on its live TV. Its guide and streams answer only a
+        // token, which its anonymous sign-in gives only to Plex's own apps (docs/live-tv.md), so Vesper lists none of them
+        InApp("app:plex", "Plex", Group.ENTERTAINMENT, listOf(PLEX), listOf("Plex"), null, "Plex", 3,
+            link = "https://watch.plex.tv/live-tv"),
     )
 
     /** Samsung TV Plus's free channels Vesper offers, by group (the mirror's DRM ones never: Samsung.channels drops them). */
@@ -163,6 +196,8 @@ object LiveCatalog {
         Picked("ES33000058B", Group.FILM), Picked("ESBC400001QQ", Group.FILM), Picked("ES2300005G7", Group.FILM),
         Picked("ES2800001G7", Group.FILM), Picked("ES3000008O8", Group.FILM), Picked("ESBD80000288", Group.FILM),
         Picked("ESBD8000033W", Group.FILM),
+        // Runtime's channels (Runtime, Acción and Comedia above): its app plays them only with an account, Samsung freely
+        Picked("ESBD800004KU", Group.FILM), Picked("ES2200003DA", Group.FILM),
         Picked("ES400002P5", Group.SERIES), Picked("ES3300006QL", Group.SERIES), Picked("ES500005BP", Group.SERIES),
         Picked("ESBA3300029UG", Group.SERIES), Picked("ES80000246", Group.SERIES), Picked("ES45000012U", Group.SERIES),
         Picked("ES300029LP", Group.ANIME), Picked("ES3000288I", Group.ANIME), Picked("ES2100003VE", Group.ANIME),
@@ -223,20 +258,23 @@ object LiveCatalog {
         "tdt:24h", "tdt:3catinfo",
         "tdt:tv3", "tdt:33", "tdt:apunt", "tdt:canalsur", "tdt:etb1", "tdt:etb2", "tdt:tvg", "tdt:tvg2", "app:telemadrid",
         "app:aragontv",
-        "app:neox", "app:nova", "app:atreseries", "app:fdf",
+        "tdt:somoscine",
+        "app:neox", "app:nova", "app:atreseries", "app:fdf", "tdt:cuentame", "tdt:lapromesa", "app:infinityseries",
         "tdt:3catanime",
         "tdt:clan", "tdt:sx3", "app:boing",
         "tdt:teledeporte", "tdt:esport3",
-        "app:mega", "app:divinity", "app:energy", "app:bemad",
+        "tdt:conciertosr3",
+        "app:mega", "app:divinity", "app:energy", "app:bemad", "app:infinitycomedia", "app:infinitycalle", "app:infinityviajes",
+        "app:mtmad", "tdt:rtvecocina", "tdt:larevuelta", "app:plex",
     )
 
-    /** Each guide's ids to the channels' keys, for the channels above (Pluto's and Samsung's go by their own ids). */
+    /** Each guide's ids to the channels' keys, for the channels above (Pluto's, Samsung's and Rakuten's go by their own ids). */
     fun guideIds(source: GuideSource): Map<String, String> = when (source) {
         GuideSource.TDT -> BROADCASTERS.mapNotNull { b -> b.guide?.let { it to b.key } }.toMap() +
             APPS.mapNotNull { a -> a.guide?.takeIf { it.first == GuideSource.TDT }?.let { it.second to a.key } }.toMap()
         GuideSource.DOBLEM -> APPS.mapNotNull { a -> a.guide?.takeIf { it.first == GuideSource.DOBLEM }?.let { it.second to a.key } }.toMap()
         GuideSource.SAMSUNG -> SAMSUNG.associate { it.id to Samsung.key(it.id) }
-        GuideSource.PLUTO -> emptyMap()
+        GuideSource.PLUTO, GuideSource.RAKUTEN -> emptyMap()
     }
 
     /** A few letters for a channel's mark: its first letters, or each word's first where it is long. */

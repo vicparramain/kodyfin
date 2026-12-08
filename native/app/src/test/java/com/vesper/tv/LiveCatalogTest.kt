@@ -20,7 +20,8 @@ class LiveCatalogTest {
     fun everyChannelIsChosenOnceAndInAGroup() {
         val keys = LiveCatalog.BROADCASTERS.map { it.key } + LiveCatalog.APPS.map { it.key }
         assertEquals("a key twice", keys.size, keys.toSet().size)
-        assertEquals("a TDTChannels name twice", LiveCatalog.BROADCASTERS.size, LiveCatalog.BROADCASTERS.map { it.name }.toSet().size)
+        assertEquals("a TDTChannels name twice", LiveCatalog.BROADCASTERS.size, LiveCatalog.BROADCASTERS.map { it.listed }.toSet().size)
+        assertEquals("a name twice", LiveCatalog.BROADCASTERS.size, LiveCatalog.BROADCASTERS.map { it.name }.toSet().size)
         assertTrue(LiveCatalog.BROADCASTERS.all { it.key.startsWith("tdt:") && it.hosts.isNotEmpty() })
         assertTrue(LiveCatalog.APPS.all { it.key.startsWith("app:") && (it.packages.isNotEmpty() || it.labels.isNotEmpty()) })
         val samsung = LiveCatalog.SAMSUNG.map { it.id }

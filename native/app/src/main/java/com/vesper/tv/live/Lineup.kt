@@ -1,9 +1,10 @@
 package com.vesper.tv.live
 
+import com.vesper.tv.services.Services
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** The channels Vesper plays itself, as the keeper last made them (LiveKeeper): the broadcasters', Samsung's, Pluto's. */
+/** The channels Vesper plays itself, as the keeper last made them (LiveKeeper): the broadcasters', Samsung's, Pluto's, Rakuten's. */
 class Lineup(val made: Long, val channels: List<Channel>) {
     fun find(key: String): Channel? = channels.firstOrNull { it.key == key }
 
@@ -43,15 +44,16 @@ class Lineup(val made: Long, val channels: List<Channel>) {
 
         /**
          * The lineup from today's sources: the broadcasters TDTChannels lists today ([streams], key to address), then
-         * Samsung's and Pluto's channels as their parsers made them.
+         * Samsung's, Pluto's and Rakuten's channels as their parsers made them.
          */
-        fun of(made: Long, streams: Map<String, String>, samsung: List<Channel>, pluto: List<Channel>): Lineup {
+        fun of(made: Long, streams: Map<String, String>, samsung: List<Channel>, pluto: List<Channel>,
+               rakuten: List<Channel> = emptyList()): Lineup {
             val broadcasters = LiveCatalog.BROADCASTERS.mapNotNull { b ->
                 val stream = streams[b.key] ?: return@mapNotNull null
                 // Spain's broadcasters send 25 or 50 frames a second: the display goes to 50 Hz before the first frame
                 Channel(b.key, b.name, b.group, Origin.BROADCASTER, stream = stream, short = b.short, tone = b.tone, fps = 50f)
             }
-            return Lineup(made, broadcasters + samsung + pluto)
+            return Lineup(made, broadcasters + samsung + pluto + rakuten)
         }
     }
 }
@@ -61,8 +63,10 @@ object LiveChannels {
     /**
      * The channels offered: the lineup's, and every app channel, opening its app where it is on the TV ([installed]:
      * package to name) and its Play Store page where it is not (the user, 8 December 2026: Telecinco's were missing),
-     * group by group in Directo's order, the broadcasters' and the apps' first ([LiveCatalog.ORDER]), then Samsung's and
-     * Pluto's in their own order.
+     * group by group in Directo's order, the broadcasters' and the apps' first ([LiveCatalog.ORDER]), then Rakuten's,
+     * Samsung's and Pluto's in their own order. A channel two sources carry ([sameChannel]: RTVE's Somos Cine on Samsung,
+     * Rakuten's Comedia there too) is offered once, from the first of them in that order: the broadcaster's own, else
+     * Rakuten's, whose streams need no redirect the household's DNS may block.
      */
     fun offered(lineup: Lineup?, installed: Map<String, String>): List<Channel> {
         val apps = LiveCatalog.APPS.map { app ->
@@ -71,15 +75,29 @@ object LiveChannels {
                 storeName = if (pkg == null) LiveCatalog.storeName(app) else null,
                 storeLink = if (pkg == null) LiveCatalog.storeLink(app) else null)
         }
-        val all = lineup?.channels.orEmpty() + apps
+        val all = (lineup?.channels.orEmpty() + apps).withIndex()
+            .sortedWith(compareBy({ ORIGINS.getValue(it.value.origin) }, { it.index }))
+            .distinctBy { it.value.key }.distinctBy { sameChannel(it.value) }
         val order = LiveCatalog.ORDER.withIndex().associate { it.value to it.index }
-        val origin = mapOf(Origin.BROADCASTER to 0, Origin.APP to 0, Origin.LIBRARY to 0, Origin.SAMSUNG to 1, Origin.PLUTO to 2)
-        return all.withIndex().sortedWith(compareBy(
+        return all.sortedWith(compareBy(
             { it.value.group.ordinal },
-            { origin.getValue(it.value.origin) },
+            { ORIGINS.getValue(it.value.origin) },
             { order[it.value.key] ?: Int.MAX_VALUE },
             { it.index },
-        )).map { it.value }.distinctBy { it.key }
+        )).map { it.value }
+    }
+
+    /** Where each source's channels come in a group, and which source keeps a channel two of them carry. */
+    private val ORIGINS = mapOf(Origin.BROADCASTER to 0, Origin.APP to 0, Origin.LIBRARY to 0, Origin.RAKUTEN to 1,
+        Origin.SAMSUNG to 2, Origin.PLUTO to 3)
+
+    /**
+     * A channel by its name, whichever source carries it: no case, accents or signs, without Rakuten's tail ("Comedia -
+     * Rakuten TV") or RTVE's head ("RTVE Somos Cine"), which the sources add to the same channel.
+     */
+    fun sameChannel(channel: Channel): String {
+        val plain = Services.plain(channel.name).removeSuffix("rakutentv")
+        return if (plain.startsWith("rtve") && plain.length > 6) plain.removePrefix("rtve") else plain
     }
 
     /** Directo's rows: Favoritos first while any is marked (Los que marcaste, primero), then each group that has channels. */

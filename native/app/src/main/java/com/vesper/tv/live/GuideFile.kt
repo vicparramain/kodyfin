@@ -13,6 +13,7 @@ object GuideFile {
     const val DOBLEM = "doblem"
     const val SAMSUNG = "samsung"
     const val PLUTO = "pluto"
+    const val RAKUTEN = "rakuten"
 
     class Kept(val guide: Guide, val sources: Map<String, Long>)
 
