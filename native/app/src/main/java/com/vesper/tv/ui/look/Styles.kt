@@ -110,6 +110,12 @@ class Styles(look: Look) {
     val bio = inter(22, 420, look.body, line = 31)
     val metaBody = inter(21, 520, look.body, line = 28, tabular = true)
     val knownFor = inter(21, 620, look.text, line = 28)
+    /** A row of a settings list (.srow, 600 23 px) and the value at its right (500, meta). */
+    val settingsRow = inter(23, 600, look.text)
+    val settingsValue = inter(23, 500, look.meta)
+    /** A choice dialog's title and what it decides (AjustesDetalle: 700 34/42, 500 20/28). */
+    val dialogTitle = inter(34, 700, look.text, line = 42)
+    val dialogSub = inter(20, 500, look.meta, line = 28)
     /** A row of Mis servicios (.svc b, .svc small). */
     val serviceName = inter(22, 620, look.text, line = 26)
     val serviceNote = inter(18, 500, look.meta, line = 22)

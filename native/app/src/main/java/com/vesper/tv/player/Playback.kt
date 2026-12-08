@@ -75,6 +75,7 @@ import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.serializer.toUUID
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.util.UUID
 
 /** What a player run is asked to do (the intent's extras: tools/tvspike.py player and live). */
@@ -216,11 +217,21 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     private val scope = MainScope()
 
     /** Subtítulos traducidos con IA: offered in the panel, started by the rule where Spanish is missing. */
-    val aiSubs = AiSubtitles(app, scope, position = { exo?.currentPosition?.div(1000.0) }, turnOn = { aiSubtitlesOn() })
+    val aiSubs = AiSubtitles(app, scope, position = { exo?.currentPosition?.div(1000.0) }, turnOn = { aiSubtitlesOn(picked = false) })
     /** Where the translation's lines show: a subtitle view of its own over the player's, in the picture's frame. */
     private var aiView: SubtitleView? = null
     private var aiShowing: Job? = null
-    private var aiTracksKnown = false
+    /** The file's tracks were chosen as they became known (once a file). */
+    private var tracksChosen = false
+    /** The subtitles were picked in the panel in this file: another audio no longer changes them. */
+    private var subsPicked = false
+
+    /** Ajustes › Reproducción, read as each choice is made. */
+    val settings = PlaySettings(activity)
+    /** The skips' memory: each series' binge and its last episode that ended. */
+    val skips = SkipMemory(activity)
+    /** What each series was watched with (Recordar audio y subtítulos por serie). */
+    private val seriesTracks = SeriesTracks(File(activity.filesDir, SERIES_FILE))
     private val t0 = SystemClock.elapsedRealtime()
     private val events = JSONArray()
     private val report = JSONObject()
@@ -289,7 +300,10 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     // toUUID takes both forms (every player run failed so on the TV, 8 December 2026)
     private suspend fun jellyfinSource(id: UUID = (args.item ?: error("no item")).toUUID()): Source {
         val server = app.server() ?: error("no server configured")
-        val item = withContext(Dispatchers.IO) { server.item(id) }
+        val item = withContext(Dispatchers.IO) {
+            seriesTracks.load()
+            server.item(id)
+        }
         val source = item.mediaSources?.firstOrNull() ?: error("no media source")
         val streams = source.mediaStreams.orEmpty()
         val video = streams.firstOrNull { it.type == MediaStreamType.VIDEO }
@@ -299,7 +313,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         nowPlaying = server.nowPlaying(item)
         hideAi()
         aiSubs.reset(nowPlaying)
-        aiTracksKnown = false
+        tracksChosen = false
+        subsPicked = false
         next = null
         if (item.type == BaseItemKind.EPISODE) scope.launch {
             next = runCatching { withContext(Dispatchers.IO) { server.nextEpisode(item) } }
@@ -543,11 +558,10 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             }
             report.put("selected_tracks", selected)
             if (args.subs == "ass" && !textSelected) selectAss(tracks)
-            if (args.subs == "auto" && !textSelected) chooseSubtitles(tracks)
-            // Once a file: whether to offer the translation, and the rule's start where Spanish is missing
-            if (!aiTracksKnown && tracks.groups.any { it.type == C.TRACK_TYPE_AUDIO }) {
-                aiTracksKnown = true
-                aiSubs.tracksKnown(selectedAudio(tracks)?.let { TrackRules.language(it) }, args.subs == "auto")
+            // Once a file, as its tracks are known: its audio, its subtitles and whether the translation starts
+            if (!tracksChosen && tracks.groups.any { it.type == C.TRACK_TYPE_AUDIO }) {
+                tracksChosen = true
+                chooseTracks(tracks)
             }
             trackChanges++
         }
@@ -577,23 +591,99 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     }
 
     /**
-     * The subtitles that set themselves, once the tracks are known (Kodyfin's rule: Spanish when the audio
-     * is in another language, with Spanish audio only the forced ones). The panel's choices come after.
+     * A file's tracks as they become known (Ajustes › Reproducción): the audio its series was last watched
+     * with, else Ajustes' language; the subtitles the series was watched with, else Ajustes' mode (the rule by
+     * default, Kodyfin's: Spanish when the audio is in another language, with Spanish audio only the forced
+     * ones); and, where they want Spanish and the file has none, the translation by itself (Traducir con IA si
+     * faltan). The panel's choices come after.
      */
-    private fun chooseSubtitles(tracks: Tracks) {
+    private fun chooseTracks(tracks: Tracks) {
         val player = exo ?: return
-        val audio = selectedAudio(tracks)
-        if (tracks.groups.none { it.type == C.TRACK_TYPE_AUDIO }) return
+        val remembered = seriesChoice()
+        val audios = trackChoices(tracks, C.TRACK_TYPE_AUDIO)
+        val infos = audios.map { it.info }
+        val wanted = (remembered?.audio?.let { SeriesMemory.audioIn(it, infos) }
+            ?: TrackRules.audioFor(settings.audio.language, infos))?.let { audios[it] }
+        if (wanted != null && !wanted.selected) {
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setOverrideForType(TrackSelectionOverride(wanted.group.mediaTrackGroup, wanted.index)).build()
+            mark("audio", "${TrackRules.language(wanted.info) ?: "?"}, ${if (remembered?.audio != null) "the series'" else "ajustes"}")
+        }
+        val audio = wanted?.info ?: selectedAudio(tracks)
+        val language = audio?.let { TrackRules.language(it) }
+        if (args.subs != "auto") {
+            aiSubs.tracksKnown(language, false)
+            return
+        }
         val texts = trackChoices(tracks, C.TRACK_TYPE_TEXT)
+        val wantsSpanish = when (val pick = remembered?.subtitles?.let { SeriesMemory.subtitleIn(it, texts.map { t -> t.info }) }) {
+            SubtitlePick.Off -> {
+                setSubtitles(null, "the series'")
+                false
+            }
+            is SubtitlePick.Track -> {
+                setSubtitles(texts[pick.index], "the series'")
+                false
+            }
+            // The translation the series was watched with, where the file has no full Spanish track
+            SubtitlePick.Ai -> {
+                bySettings(audio, texts)
+                true
+            }
+            null -> bySettings(audio, texts)
+        }
+        aiSubs.tracksKnown(language, wantsSpanish && settings.aiSubtitles)
+    }
+
+    /** The subtitles Ajustes' mode gives [audio]; whether the mode wants Spanish (the rule and Español siempre). */
+    private fun bySettings(audio: TrackInfo?, texts: List<TrackChoice>): Boolean {
+        val mode = settings.subtitles
+        setSubtitles(TrackRules.subtitleFor(mode, audio, texts.map { it.info })?.let { texts[it] }, mode.name.lowercase())
+        return mode == SubtitleMode.RULE || mode == SubtitleMode.ALWAYS
+    }
+
+    /** These subtitles on screen, or none. */
+    private fun setSubtitles(choice: TrackChoice?, why: String) {
+        val player = exo ?: return
         textSelected = true
-        val chosen = TrackRules.subtitleFor(audio, texts.map { it.info })?.let { texts[it] }
-        player.trackSelectionParameters = if (chosen == null) {
-            player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+        player.trackSelectionParameters = if (choice == null) {
+            player.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
         } else {
             player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                .setOverrideForType(TrackSelectionOverride(chosen.group.mediaTrackGroup, chosen.index)).build()
+                .setOverrideForType(TrackSelectionOverride(choice.group.mediaTrackGroup, choice.index)).build()
         }
-        mark("subtitles", chosen?.let { "${it.info.language ?: ""} ${if (TrackRules.forced(it.info)) "forced" else "full"}".trim() } ?: "none")
+        val what = choice?.let { "${it.info.language ?: ""} ${if (TrackRules.forced(it.info)) "forced" else "full"}".trim() } ?: "none"
+        mark("subtitles", "$what, $why")
+    }
+
+    /**
+     * Another audio picked in the panel while the subtitles are still the ones that set themselves: they follow
+     * the new language (Spanish ones come with Japanese audio, only the forced ones with Spanish audio), and the
+     * translation with them.
+     */
+    private fun audioPicked(audio: TrackInfo) {
+        if (args.subs != "auto" || subsPicked || seriesChoice()?.subtitles != null) return
+        val tracks = exo?.currentTracks ?: return
+        val language = TrackRules.language(audio)
+        val mode = settings.subtitles
+        val wants = (mode == SubtitleMode.RULE || mode == SubtitleMode.ALWAYS) && settings.aiSubtitles
+        // The translation on screen still suits audio that is not Spanish
+        if (aiSubs.row.on && wants && AiSubs.startsByItself(language)) return
+        aiOff()
+        bySettings(audio, trackChoices(tracks, C.TRACK_TYPE_TEXT))
+        aiSubs.tracksKnown(language, wants)
+    }
+
+    /** The series' choices, while Ajustes keeps them and an episode plays. */
+    private fun seriesChoice(): SeriesChoice? =
+        if (settings.rememberSeries) nowPlaying?.seriesId?.let { seriesTracks.get(it.toString()) } else null
+
+    /** A pick in the panel, kept for the series while Ajustes says so. */
+    private fun rememberPick(change: (SeriesChoice?) -> SeriesChoice) {
+        if (!settings.rememberSeries) return
+        val series = nowPlaying?.seriesId?.toString() ?: return
+        scope.launch(Dispatchers.IO) { seriesTracks.change(series, change) }
     }
 
     /** The audio track playing, as the rules read it. */
@@ -624,7 +714,22 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             .setOverrideForType(TrackSelectionOverride(choice.group.mediaTrackGroup, choice.index))
             .build()
         mark("track chosen", "${trackType(choice.group.type)} ${choice.info.language ?: ""}".trim())
-        if (choice.group.type == C.TRACK_TYPE_TEXT) aiOff()
+        val at = System.currentTimeMillis()
+        when (choice.group.type) {
+            C.TRACK_TYPE_TEXT -> {
+                subsPicked = true
+                aiOff()
+                val mark = SubtitleMark(off = false, language = TrackRules.language(choice.info), forced = TrackRules.forced(choice.info))
+                rememberPick { SeriesChoice(it?.audio, mark, at) }
+            }
+            C.TRACK_TYPE_AUDIO -> {
+                val audios = trackChoices(C.TRACK_TYPE_AUDIO)
+                val place = audios.indexOfFirst { it.group.mediaTrackGroup == choice.group.mediaTrackGroup && it.index == choice.index }
+                val mark = SeriesMemory.mark(choice.info, place, audios.size)
+                rememberPick { SeriesChoice(mark, it?.subtitles, at) }
+                audioPicked(choice.info)
+            }
+        }
     }
 
     /** Subtitles off (the panel's Desactivados). */
@@ -635,20 +740,28 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             .clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
         mark("subtitles off")
         aiOff()
+        subsPicked = true
+        val at = System.currentTimeMillis()
+        rememberPick { SeriesChoice(it?.audio, SubtitleMark(off = true, language = null, forced = false), at) }
     }
 
     /**
-     * The translated subtitles on screen (the panel's row, or the rule's start): the player's own lines go,
-     * and the translation's show at the player's position, from the first one done.
+     * The translated subtitles on screen (the panel's row, [picked], or the rule's start): the player's own
+     * lines go, and the translation's show at the player's position, from the first one done.
      */
-    fun aiSubtitlesOn() {
+    fun aiSubtitlesOn(picked: Boolean = true) {
         val player = exo ?: return
         textSelected = true
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
         aiSubs.start()
         showAi()
-        mark("ai subtitles on")
+        mark("ai subtitles on", if (picked) "picked" else "by itself")
+        if (picked) {
+            subsPicked = true
+            val at = System.currentTimeMillis()
+            rememberPick { SeriesChoice(it?.audio, SubtitleMark(off = false, language = AiSubs.LANGUAGE, forced = false, ai = true), at) }
+        }
     }
 
     /** Another track picked, or none: the translation stops asking and its lines go. */
@@ -989,6 +1102,8 @@ private const val AI_LOOK_MS = 250L
 private const val AI_MIN_MS = 10L
 /** The subtitles' size at 1080p (Kodi's 42 drew Inter at about 44 px for Kodyfin). */
 private const val SUBTITLE_PX = 44f
+/** What each series was watched with, in the app's files. */
+private const val SERIES_FILE = "series_tracks.json"
 internal const val SLEEP_FADE_MS = 1_500L
 /** How often "al terminar" looks at where playback is. */
 private const val SLEEP_POLL_MS = 500L

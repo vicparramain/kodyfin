@@ -624,8 +624,42 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   the picture's frame, the player's own subtitles off meanwhile, each line changed as a cue starts or
   ends. Another pick, or Desactivados, stops the requests. The player's subtitles and these take
   Kodyfin's look: white Inter with a thin outline, no band (Media3's default draws one), 44 px at 1080p.
-  Left for later: Ajustes' Traducir con IA si faltan (on, as Kodyfin's default) and remembering it for a
-  series.
+  Ajustes' Traducir con IA si faltan turns that start off, and a series remembers it (below).
+- **Ajustes › Reproducción** (the board AjustesDetalle, Kodyfin's Reproducción; `player/PlaySettings.kt`
+  pure where it can be and tested in `PlaySettingsTest`, `ui/AjustesReproduccion.kt`). The first section of
+  Ajustes, as on the board: its rows of glass on the right, Idiomas and Saltos, each value opening the
+  centred choice dialog (the page dimmed, a pane of glass with what it decides, the value in use checked
+  and focused, a line of help), each switch flipped with OK; the device keeps them. Kodyfin's defaults
+  and wording:
+  - *Audio:* Original (the file's own), Español, Inglés, Japonés: the first track in it that is no
+    commentary or description, its title's words counting where it has no code; a title without it
+    plays its own.
+  - *Subtítulos:* Español si el audio es otro (the rule, as before), Solo forzados (the Spanish ones,
+    else the audio language's), Español siempre (a full track, else the forced one) or Ninguno. Another
+    audio picked in the panel brings the rule's subtitles for it (Spanish ones with Japanese audio)
+    while none were picked by hand in that file.
+  - *Recordar audio y subtítulos por serie* (on): the panel's picks in an episode are kept for its
+    series (`series_tracks.json`, the newest 300) and come back as its next episodes start, before the
+    settings: audio by language, then title, layout and format (by place where it has no language and
+    the episode as many tracks); subtitles by language and kind, or off; the translation as Spanish, a
+    full Spanish track first.
+  - *Traducir con IA si faltan* (on, shown with a Gemini key): the translation's start by itself, where
+    the rule or Español siempre wants Spanish.
+  - *Intro:* Preguntar, y sola al ver seguidos (once Saltar intro is pressed in a series, its intros skip
+    by themselves for six hours; a seek back into it within 30 s takes that back), Preguntar siempre,
+    Saltar sola, No avisar. *Resumen:* Solo si acabas de ver el anterior (skipped by itself when the
+    series' episode before ended, at its credits or 90 %, under 12 hours ago), Preguntar siempre, Saltar
+    sola, No avisar. A part is skipped by itself only as playback reaches it (a seek into one offers its
+    button), with what follows at once and would skip too (a recap, then the intro), and then «Intro
+    saltada» and Ver la intro, focused, in the skip's place for 5 s of playback: OK goes back to its
+    start with no button for it, and the series' intros ask again; Back lets it go. The binge and the
+    episodes ended are kept a day (`skips`).
+  - *Siguiente episodio:* En 5, 10 or 15 s, or Sin cuenta atrás: the card says «Siguiente episodio»
+    with no line and waits for a choice, and at the episode's end playback stops. *¿Sigues ahí?* (on):
+    off, episodes go on following by themselves.
+
+  Not drawn yet, as what they set is not built: Al acabar una película (the end panel) and Saltar
+  episodios de relleno (the filler marks), nor Kodyfin's per-series delays.
 - **Still to come:** the delays, the soundbar's switches, the quick panel, Versión, and the film's end
   panel (its ratings write to Jellyfin: they wait for the user's OK).
 

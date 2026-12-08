@@ -79,8 +79,9 @@ import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
 import kotlinx.coroutines.android.awaitFrame
 
-private enum class Section(val icon: ImageVector, val label: Int) {
-    SERVICES(Icons.layers, R.string.section_services),
+private enum class Section(val icon: ImageVector, val label: Int, val panel: Boolean = false) {
+    PLAYBACK(Icons.play, R.string.section_playback, panel = true),
+    SERVICES(Icons.layers, R.string.section_services, panel = true),
     LOOK(Icons.palette, R.string.section_look),
     ANDROID(Icons.gear, R.string.section_android),
     ABOUT(Icons.info, R.string.section_about),
@@ -108,7 +109,8 @@ private fun Accent.color(mode: Mode) = Color(if (mode == Mode.CLARO) light else 
 
 /**
  * Ajustes (docs/redesign: Ajustes): its sections down the left, the focused one told on the right. Built so
- * far: Mis servicios (its rows on the right, entered with OK or Right), Pantalla y aspecto (the board
+ * far: Reproducción (AjustesDetalle: languages and skips, each value in a centred choice dialog), Mis
+ * servicios (both with their rows on the right, entered with OK or Right), Pantalla y aspecto (the board
  * Acentos: the mode and the accent, which every screen follows at once and the device keeps), Android's own
  * settings, and what Vesper is. The others come with what they set.
  */
@@ -120,8 +122,10 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     val focusManager = LocalFocusManager.current
     val covered = LocalCovered.current
     var shown by remember { mutableStateOf(Section.entries.first()) }
-    /** Mis servicios' rows have the focus: Back and Left go back to its section. */
+    /** A section's rows have the focus (Reproducción's, Mis servicios'): Back and Left go back to its section. */
     var inPanel by remember { mutableStateOf(false) }
+    /** Reproducción's choice dialog, while it is open: it takes the keys. */
+    var asking by remember { mutableStateOf<Asking?>(null) }
     val panelFirst = remember { FocusRequester() }
     var aspect by remember { mutableStateOf(false) }
     var railOpen by remember { mutableStateOf(false) }
@@ -152,7 +156,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || railOpen || aspect) return@onPreviewKeyEvent false
+            if (event.type != KeyEventType.KeyDown || railOpen || aspect || asking != null) return@onPreviewKeyEvent false
             when (event.key) {
                 Key.Back -> {
                     if (inPanel) focusBack() else onBack()
@@ -164,10 +168,10 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     }
                     true
                 }
-                // The sections take the focus, and Mis servicios' rows once entered
+                // The sections take the focus, and a section's rows once entered
                 Key.DirectionRight -> when {
                     inPanel -> false
-                    shown == Section.SERVICES -> {
+                    shown.panel -> {
                         runCatching { panelFirst.requestFocus() }
                         true
                     }
@@ -192,7 +196,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     },
                     onFocused = { shown = section }) {
                     when (section) {
-                        Section.SERVICES -> runCatching { panelFirst.requestFocus() }
+                        Section.PLAYBACK, Section.SERVICES -> runCatching { panelFirst.requestFocus() }
                         Section.LOOK -> aspect = true
                         Section.ANDROID -> runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
                             .onFailure { Out.i("ajustes: no settings activity (${it.javaClass.simpleName})") }
@@ -204,14 +208,19 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         val heading = styles.title.copy(fontSize = styles.title.fontSize * 40f / 60f, lineHeight = styles.title.lineHeight * 48f / 66f)
         BasicText(stringResource(shown.label), style = heading, modifier = Modifier.offset(640.dp, 96.dp))
         val note = when (shown) {
+            // Its rows begin where a note would be (AjustesDetalle)
+            Section.PLAYBACK -> null
             Section.SERVICES -> stringResource(R.string.section_services_note)
             Section.LOOK -> stringResource(R.string.section_look_note, stringResource(look.mode.label()),
                 stringResource(look.accentName.label()))
             Section.ANDROID -> stringResource(R.string.section_android_note)
             Section.ABOUT -> stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME)
         }
-        BasicText(note, style = styles.bio, modifier = Modifier.offset(640.dp, 152.dp).width(1000.dp))
+        if (note != null) BasicText(note, style = styles.bio, modifier = Modifier.offset(640.dp, 152.dp).width(1000.dp))
 
+        if (shown == Section.PLAYBACK) {
+            PlaybackPanel(panelFirst, rows.getValue(Section.PLAYBACK), onFocusIn = { inPanel = it }, onAsk = { asking = it })
+        }
         if (shown == Section.SERVICES) ServicesPanel(panelFirst, rows.getValue(Section.SERVICES)) { inPanel = it }
         if (aspect) AspectPage(onLook, onClose = { aspect = false })
 
@@ -226,6 +235,13 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 railOpen = false
                 focusBack()
             })
+        // Over everything, the clock and the rail too (AjustesDetalle); closed, the focus goes back to its row
+        asking?.let { open ->
+            ChoiceDialog(open, onClose = {
+                asking = null
+                runCatching { open.from.requestFocus() }
+            })
+        }
     }
 }
 

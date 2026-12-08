@@ -91,6 +91,7 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.size.Scale
+import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
 import com.vesper.tv.ai.AiSubsWhy
@@ -124,8 +125,6 @@ private const val IDLE_MS = 5_000L
 private const val STEP_MS = 10_000L
 /** The knob runs ahead while the keys come; playback goes there this long after the last one. */
 private const val SETTLE_MS = 650L
-/** The next episode's card counts this many seconds of playback down (Kodyfin's next_countdown). */
-private const val COUNTDOWN_S = 10
 /** Movimiento: the controls fade in 180 ms; Saltar intro and the next episode rise 16 px in 220 ms; side panels 260 ms. */
 private const val OSD_MS = 180
 private const val RISE_MS = 220
@@ -166,9 +165,20 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
     var cardDue by mutableStateOf(false)
     /** Back or Ver créditos put the card away for this episode. */
     var cardAway by mutableStateOf(false)
-    var countdown by mutableIntStateOf(COUNTDOWN_S)
-    /** The skips Back put away, in this episode. */
+    /** The card's seconds (Ajustes' Siguiente episodio: 0 is Sin cuenta atrás), and those left. */
+    var countdownTotal by mutableIntStateOf(playback.settings.countdown.seconds)
+    var countdown by mutableIntStateOf(countdownTotal)
+    /** A part just skipped by itself: "Intro saltada" offers it back for 5 s of playback. */
+    var undo by mutableStateOf<Segment?>(null)
+    private var undoUntil = 0L
+    /** The skips Back put away, in this episode (Ver la intro's part too: no button for it). */
     private val putAway = mutableSetOf<Segment>()
+    /** The parts skipped by themselves in this episode: a seek back into one offers only its button. */
+    private val skippedAlone = mutableSetOf<Segment>()
+    /** Saltar intro, pressed with the binge rule: a seek back into it within 30 s takes the binge back. */
+    private var pressed: Pair<Segment, Long>? = null
+    /** The episode's end was noted for the next one's recap. */
+    private var endedNoted = false
     private var settle: Job? = null
 
     fun read() {
@@ -178,13 +188,76 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
         clock = System.currentTimeMillis()
     }
 
-    /** Where playback is: the skip and the card follow it. */
+    /**
+     * Where playback is: the skips and the card follow it. A part reached as it plays is skipped by itself
+     * where Ajustes' Saltos say so (the binge rule, the recap right after the episode before), else offers
+     * its button; one reached by a seek only offers it.
+     */
     fun follow() {
         read()
         val now = playback.nowPlaying ?: return
-        skip = Segments.skippable(now.segments, position)?.takeIf { it !in putAway }
+        val series = now.seriesId?.toString()
+        val clockNow = System.currentTimeMillis()
+        // A seek back into the intro just skipped: a slip, and the series' intros keep asking
+        pressed?.let { (part, at) ->
+            if (clockNow - at >= SkipRules.REGRET_MS) pressed = null
+            else if (position in part && series != null) {
+                playback.skips.endBinge(series)
+                pressed = null
+            }
+        }
+        undo?.let { if (position >= undoUntil || position < it.startMs) undo = null }
+        val part = Segments.skippable(now.segments, position)
+        skip = if (part == null || part in putAway) null else when (wayOf(part, now, series, clockNow)) {
+            SkipWay.NONE -> null
+            SkipWay.ALONE -> if (part !in skippedAlone && position - part.startMs <= SkipRules.REACHED_MS) {
+                skipAlone(part, now, series, clockNow)
+                null
+            } else part
+            SkipWay.ASK -> part
+        }
         cardDue = now.title.kind == Kind.EPISODE && playback.next != null && duration > 0 &&
             position >= Segments.cardAt(now.segments, duration) && !playback.sleepsAfter(now.title.id)
+        // The episode reached its credits or 90 %: the next one's recap may skip by itself
+        if (!endedNoted && now.title.kind == Kind.EPISODE && series != null && duration > 0 &&
+            (position >= Segments.cardAt(now.segments, duration) || position >= duration / 10 * 9)) {
+            endedNoted = true
+            val season = now.title.season
+            val number = now.title.episode
+            if (season != null && number != null) playback.skips.ended(series, EndedEpisode(season, number, clockNow))
+        }
+    }
+
+    private fun wayOf(part: Segment, now: NowPlaying, series: String?, clockNow: Long): SkipWay {
+        val settings = playback.settings
+        val binge = part.kind == SegmentKind.INTRO && series != null && SkipRules.binge(playback.skips.bingeSince(series), clockNow)
+        val afterRecent = part.kind == SegmentKind.RECAP && series != null &&
+            SkipRules.afterRecent(playback.skips.lastEnded(series), now.title.season, now.title.episode, clockNow)
+        return SkipRules.way(part.kind, settings.intro, settings.recap, binge, afterRecent)
+    }
+
+    /** [part] skipped by itself, with what follows it at once and would too; "Intro saltada" offers it back. */
+    private fun skipAlone(part: Segment, now: NowPlaying, series: String?, clockNow: Long) {
+        val parts = SkipRules.chain(part, now.segments) { it !in putAway && wayOf(it, now, series, clockNow) == SkipWay.ALONE }
+        skippedAlone += parts
+        val end = parts.last().endMs
+        settle?.cancel()
+        settle = null
+        target = null
+        playback.player?.seekTo(end)
+        position = end
+        undo = part
+        undoUntil = end + SkipRules.UNDO_MS
+        Out.i("player: ${parts.joinToString("+") { it.kind.name.lowercase() }} skipped by itself")
+    }
+
+    /** Ver la intro: back to the part's start, with no button for it; the series' intros ask again. */
+    fun takeBack() {
+        val part = undo ?: return
+        undo = null
+        putAway += part
+        if (part.kind == SegmentKind.INTRO) playback.nowPlaying?.seriesId?.let { playback.skips.endBinge(it.toString()) }
+        jump(part.startMs)
     }
 
     /** A key: the controls stay a while longer, and someone is there (no ¿Sigues ahí?). */
@@ -222,6 +295,14 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
         position = segment.endMs
         putAway += segment
         skip = null
+        // Saltar intro pressed: the series' intros skip by themselves for six hours (the binge rule)
+        if (segment.kind == SegmentKind.INTRO && playback.settings.intro == IntroMode.BINGE) {
+            playback.nowPlaying?.seriesId?.let { series ->
+                val at = System.currentTimeMillis()
+                playback.skips.binge(series.toString(), at)
+                pressed = segment to at
+            }
+        }
     }
 
     fun putSkipAway() {
@@ -241,10 +322,15 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
     /** A new episode in the same player: nothing put away yet. */
     fun newEpisode() {
         putAway.clear()
+        skippedAlone.clear()
+        pressed = null
+        undo = null
+        endedNoted = false
         skip = null
         cardDue = false
         cardAway = false
-        countdown = COUNTDOWN_S
+        countdownTotal = playback.settings.countdown.seconds
+        countdown = countdownTotal
         target = null
     }
 
@@ -289,6 +375,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     val scenesPill = remember { FocusRequester() }
     val skipInOsd = remember { FocusRequester() }
     val skipAloneButton = remember { FocusRequester() }
+    val undoButton = remember { FocusRequester() }
     val cardFirst = remember { FocusRequester() }
     var onBar by remember { mutableStateOf(false) }
     var onRest by remember { mutableStateOf(false) }
@@ -298,12 +385,15 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     // What shows with no controls up: an opening's skip, the next episode's card
     val bare = playback.started && !controls.shown && controls.panel == null && !controls.pauseScreen
     val cardShown = bare && controls.cardDue && !controls.cardAway
-    val skipAlone = bare && !cardShown && controls.skip != null
-    // ¿Sigues ahí? is asked as the card comes, when two episodes have followed by themselves with no key
-    val asking = remember(cardShown) { playback.chain >= 2 }
+    val undoAlone = bare && !cardShown && controls.undo != null
+    val skipAlone = bare && !cardShown && !undoAlone && controls.skip != null
+    // ¿Sigues ahí? (Ajustes) is asked as the card comes, when two episodes have followed by themselves with no key
+    val asking = remember(cardShown) { playback.settings.stillThere && playback.chain >= 2 }
     // The last skip shown, so it can fade out once playback has left its part (not state: read as it fades)
     val lastSkip = remember { arrayOfNulls<Segment>(1) }
     controls.skip?.let { lastSkip[0] = it }
+    val lastUndo = remember { arrayOfNulls<Segment>(1) }
+    controls.undo?.let { lastUndo[0] = it }
     val rise = with(LocalDensity.current) { 16.dp.roundToPx() }
 
     fun show(at: FocusRequester? = null) {
@@ -444,11 +534,15 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         }
     }
     // The skip and the card take the focus as they come; as everything goes, the focus rests
-    LaunchedEffect(cardShown, skipAlone, bare) {
+    LaunchedEffect(cardShown, skipAlone, undoAlone, bare) {
         when {
             cardShown -> {
                 awaitFrame()
                 runCatching { cardFirst.requestFocus() }
+            }
+            undoAlone -> {
+                awaitFrame()
+                runCatching { undoButton.requestFocus() }
             }
             skipAlone -> {
                 awaitFrame()
@@ -466,20 +560,26 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         if (controls.shown) hide()
         if (playback.paused) controls.pauseScreen = true
     }
-    // The card counts its seconds of playback down (a pause holds it), then the next episode plays
+    // The card counts its seconds of playback down (a pause holds it), then the next episode plays; Sin cuenta
+    // atrás (Ajustes) waits for a choice
     LaunchedEffect(cardShown, asking) {
-        if (!cardShown || asking) return@LaunchedEffect
-        controls.countdown = COUNTDOWN_S
+        if (!cardShown || asking || controls.countdownTotal <= 0) return@LaunchedEffect
+        controls.countdown = controls.countdownTotal
         while (controls.countdown > 0) {
             delay(1000)
             if (!playback.paused) controls.countdown--
         }
         playback.playNext(auto = true)
     }
-    // The end of an episode with one after it: the next one, unless ¿Sigues ahí? had no answer
+    // The end of an episode with one after it: the next one, unless ¿Sigues ahí? had no answer or Ajustes
+    // says Sin cuenta atrás (nothing starts by itself)
     LaunchedEffect(playback.ended) {
         if (!playback.ended) return@LaunchedEffect
-        if (playback.chain < 2) playback.playNext(auto = true) else playback.stop("still there")
+        when {
+            controls.countdownTotal <= 0 -> playback.stop("ended")
+            playback.chain >= 2 && playback.settings.stillThere -> playback.stop("still there")
+            else -> playback.playNext(auto = true)
+        }
     }
 
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
@@ -500,7 +600,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         val first = event.nativeKeyEvent.repeatCount == 0
         // With nothing on screen Back leaves the player (its BackHandler)
         if (code == KeyEvent.KEYCODE_BACK && !controls.shown && controls.panel == null && !controls.pauseScreen && !cardShown &&
-            !skipAlone) {
+            !skipAlone && !undoAlone) {
             return@onPreviewKeyEvent false
         }
         if (!playback.started) return@onPreviewKeyEvent true
@@ -542,6 +642,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
                 when {
                     controls.shown -> hide()
                     cardShown -> controls.cardAway = true
+                    undoAlone -> controls.undo = null
                     skipAlone -> controls.putSkipAway()
                 }
                 swallow[0] = code
@@ -553,7 +654,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
                 true
             } else false
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER ->
-                if ((alone && !cardShown && !skipAlone) || onBar || onRest) {
+                if ((alone && !cardShown && !skipAlone && !undoAlone) || onBar || onRest) {
                     if (first) {
                         controls.toggle()
                         if (!controls.shown) show(bar)
@@ -588,6 +689,17 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
                         .padding(top = 764.dp, end = 120.dp)
                         .animateEnterExit(enter = slideInVertically(tween(RISE_MS, easing = SOFT)) { rise }, exit = ExitTransition.None),
                         onSkip = { controls.skipPast(segment) })
+                }
+            }
+        }
+        // After a skip by itself: Intro saltada and Ver la intro, where Saltar intro shows
+        AnimatedVisibility(undoAlone, enter = fadeIn(tween(RISE_MS, easing = SOFT)), exit = fadeOut(tween(160))) {
+            Box(Modifier.fillMaxSize()) {
+                (controls.undo ?: lastUndo[0])?.let { part ->
+                    TakeBackButton(part, undoButton, Modifier.align(Alignment.TopEnd)
+                        .padding(top = 764.dp, end = 120.dp)
+                        .animateEnterExit(enter = slideInVertically(tween(RISE_MS, easing = SOFT)) { rise }, exit = ExitTransition.None),
+                        onTakeBack = { controls.takeBack() })
                 }
             }
         }
@@ -913,6 +1025,26 @@ private fun SkipButton(segment: Segment, position: Long, focus: FocusRequester, 
 }
 
 /**
+ * After a part skipped by itself (Kodyfin's): "Intro saltada" and Ver la intro, focused as it comes, in Saltar
+ * intro's place and look.
+ */
+@Composable
+private fun TakeBackButton(part: Segment, focus: FocusRequester, modifier: Modifier, onTakeBack: () -> Unit) {
+    val intro = part.kind == SegmentKind.INTRO
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        BasicText(stringResource(if (intro) R.string.player_intro_skipped else R.string.player_recap_skipped),
+            style = PlayerStyles.skipNote, maxLines = 1)
+        PlayerButton(stringResource(if (intro) R.string.player_watch_intro else R.string.player_watch_recap), Icons.restart,
+            onClick = onTakeBack, modifier = Modifier.focusRequester(focus).focusProperties {
+                left = FocusRequester.Cancel
+                right = FocusRequester.Cancel
+                up = FocusRequester.Cancel
+                down = FocusRequester.Cancel
+            })
+    }
+}
+
+/**
  * The next episode's card (docs/redesign: ReproductorSiguiente) as the credits begin: its still, a count
  * of the seconds left, its name and number, Ver ahora and Ver créditos, and a line that grows a second at a
  * time (a pause holds it). The third episode in a row with no key asks ¿Sigues ahí? instead: no count,
@@ -960,8 +1092,12 @@ private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playb
                             modifier = Modifier.fillMaxSize())
                     }
                 }
-                val eyebrow = if (asking) stringResource(R.string.player_still_there)
-                else stringResource(R.string.player_next_in, controls.countdown)
+                val eyebrow = when {
+                    asking -> stringResource(R.string.player_still_there)
+                    // Sin cuenta atrás: the card only says what comes
+                    controls.countdownTotal <= 0 -> stringResource(R.string.player_next_episode)
+                    else -> stringResource(R.string.player_next_in, controls.countdown)
+                }
                 BasicText(eyebrow.uppercase(), style = PlayerStyles.cardEyebrow, maxLines = 1,
                     modifier = Modifier.offset(346.dp, 24.dp).width(426.dp))
                 val name = listOfNotNull(episode.number?.toString(), episode.name).joinToString(" · ")
@@ -985,9 +1121,10 @@ private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playb
                         small = true, onClick = if (asking) onLeave else onCredits,
                         modifier = Modifier.focusProperties { right = FocusRequester.Cancel })
                 }
-                if (!asking) {
+                if (!asking && controls.countdownTotal > 0) {
                     // A second at a time, as the count goes (only scale: Motion)
-                    val done by animateFloatAsState((COUNTDOWN_S - controls.countdown).toFloat() / COUNTDOWN_S, tween(300),
+                    val total = controls.countdownTotal
+                    val done by animateFloatAsState((total - controls.countdown).toFloat() / total, tween(300),
                         label = "count")
                     Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp)
                         .graphicsLayer {

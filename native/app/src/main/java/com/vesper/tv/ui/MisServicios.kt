@@ -259,7 +259,7 @@ private fun ServiceLogo(service: Service, logo: String?) {
  * ink (Claro's focused rows are dark: the accent's bright shade there) and a grey. The knob slides in 200 ms.
  */
 @Composable
-private fun Switch(on: Boolean, lift: Float) {
+internal fun Switch(on: Boolean, lift: Float) {
     val look = LocalLook.current
     val claro = look.mode == Mode.CLARO
     val slide by animateFloatAsState(if (on) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "switch")

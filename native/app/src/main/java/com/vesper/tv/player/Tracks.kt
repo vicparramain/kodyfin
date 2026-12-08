@@ -159,4 +159,34 @@ object TrackRules {
         return if (audio != null && language(audio) == HOUSEHOLD) forcedOnes.firstOrNull()
         else ours.firstOrNull { it !in forcedOnes } ?: forcedOnes.firstOrNull()
     }
+
+    /**
+     * Ajustes' Subtítulos: the rule; Solo forzados (the Spanish forced ones, else the audio language's);
+     * Español siempre (a full Spanish track, else the forced one); Ninguno. The index in [texts], or null.
+     */
+    fun subtitleFor(mode: SubtitleMode, audio: TrackInfo?, texts: List<TrackInfo>): Int? {
+        val forcedOnes = texts.indices.filter { forced(texts[it]) }
+        return when (mode) {
+            SubtitleMode.RULE -> subtitleFor(audio, texts)
+            SubtitleMode.FORCED -> forcedOnes.firstOrNull { language(texts[it]) == HOUSEHOLD }
+                ?: audio?.let { language(it) }?.let { heard -> forcedOnes.firstOrNull { language(texts[it]) == heard } }
+            SubtitleMode.ALWAYS -> texts.indices.filter { language(texts[it]) == HOUSEHOLD }.let { ours ->
+                ours.firstOrNull { it !in forcedOnes } ?: ours.firstOrNull()
+            }
+            SubtitleMode.NONE -> null
+        }
+    }
+
+    /** What an audio track holds besides the film: a commentary, or a description for the blind. */
+    private val ASIDE = whole("comentarios?|commentary|commentaries|audiodescripci[oó]n|descripci[oó]n|description|described|ad")
+
+    /**
+     * Ajustes' Audio: the first track in [language] that is not a commentary or a description (else the first
+     * in it); null for Original, or when the file has none in it, and the file's own plays.
+     */
+    fun audioFor(language: String?, audios: List<TrackInfo>): Int? {
+        if (language == null) return null
+        val heard = audios.indices.filter { language(audios[it]) == language }
+        return heard.firstOrNull { !ASIDE.containsMatchIn(audios[it].label.orEmpty()) } ?: heard.firstOrNull()
+    }
 }
