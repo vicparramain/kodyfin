@@ -109,6 +109,13 @@ object LiveChannels {
             Group.entries.filter { it != Group.FAVOURITES }.mapNotNull { group -> groups[group]?.let { group to it } }
     }
 
+    /**
+     * The channels whose programmes the guide keeps: the lineup's, every app's (offered with their app or not) and the
+     * broadcasters' on YouTube live (La Séptima, whose programmes the merge dropped until 9 December 2026).
+     */
+    fun guided(lineup: Lineup?): Set<String> =
+        (lineup?.channels.orEmpty().map { it.key } + LiveCatalog.APPS.map { it.key } + LiveCatalog.ON_YOUTUBE.map { it.key }).toSet()
+
     /** The guide's and the player's list order: the favourites first, then the rest as Directo lists them. */
     fun favouritesFirst(channels: List<Channel>, favourites: Favourites): List<Channel> =
         favourites.of(channels) + channels.filter { it.key !in favourites }

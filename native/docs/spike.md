@@ -1729,6 +1729,14 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   half ahead, in the app's files (`live-guide.json`, `live-lineup.json`). The first lineup is made as Directo
   first opens ("Preparando los canales…"). Logs carry counts and times only; Pluto's session token and boot's
   answer are never kept nor logged.
+  - **A channel new to its guide** (9 December 2026; `live/GuideFile.kt`'s `GuideDue`, tested in `GuideDueTest`): La
+    Séptima's guide showed only "En directo" on the TV. Its key became `yt:laseptima` that day, and the guide kept only
+    the lineup's and the apps' channels, so its programmes were dropped at every read. Now the guide keeps every channel
+    offered (`LiveChannels.guided`: the broadcasters' on YouTube live too), and the file remembers which channels each
+    source was read for. A source is read again within the hour, at most once an hour, when a channel offered from it was
+    not among those and has nothing kept for the next three hours: a channel newly offered (Rakuten TV's, a new pick, an
+    app installed) or one whose key changed. A channel the source was read for and gave nothing waits for the next day's
+    read, so a guide that lacks a channel is never read every hour for it.
 - **Favourites** (`live/Favourites.kt`): on the device only (the app's preferences), never sent anywhere.
 - **Tu biblioteca: Vesper's own channels** (the user's wish, 8 December 2026; `live/Library.kt`,
   `live/LibraryKeeper.kt`): channels made of the household's library, to have on in the background, a group of their
@@ -1907,6 +1915,8 @@ its way: [live-tv.md §6](live-tv.md#6-rakuten-tv-plex-and-runtime-live-and-the-
   4. Mediaset Infinity (`tv.accedo.mitele_xdk`): that its filter takes `mediasetinfinity.es/directo/mitele-comedia/` and the
      other channels' live pages.
 - **To see on the TV, in order.**
+  0. Within the hour of the update (the keeper looks two minutes after the start), the log's "live: tdt guide, …" and La
+     Séptima's programmes in Directo and the guide, no longer "En directo" alone; the same for each new channel below.
   1. The live keeper's lineup (the log: "live: lineup of … channels (… Rakuten) in … ms") and Directo's rows with
      Rakuten's channels among the others, their logos; one Rakuten channel of its own (Pelis Top) and one partner's
      (AnimeVisión): picture, sound, the display at 25 Hz or 50 Hz as the stream says, its ad breaks; the guide's Rakuten
