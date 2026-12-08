@@ -1,12 +1,9 @@
 package com.vesper.tv.player
 
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.graphics.Typeface
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Surface
@@ -32,21 +29,13 @@ import androidx.media3.common.text.Cue as ScreenCue
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
-import androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
 import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.DecoderReuseEvaluation
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.ForwardingRenderer
-import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
-import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.hls.HlsManifest
-import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -95,12 +84,25 @@ data class PlayerArgs(
     val subs: String,
     val muted: Boolean,
     val channel: String?,
+    /** canvas: libass on a canvas; gl: libass on a TextureView; text: no libass, Media3's own SSA parser (plain lines). */
     val ass: String,
+    /** on: tunneled playback, the SoC syncing the picture to the sound itself (as Netflix and YouTube play here),
+     *  back to off by itself if the decoders refuse it; off: Media3 follows AudioTrack's position (the TV's runs
+     *  of 8 December 2026, the sound out of step with the picture). */
+    val tunnel: String = "on",
+    /** auto, hevc, media3 or dolby: how Dolby Vision profile 8 plays ([DvPlay]). */
+    val dv: String = "auto",
+    /** passthrough: what the soundbar takes leaves encoded (Media3's verdict); pcm: everything decoded here. */
+    val audio: String = "passthrough",
 ) {
     val live get() = case == "live"
 
+    /** A measured run (tools/tvspike.py), not something watched: nothing of it is ever reported to Jellyfin. */
+    val bench get() = case != "free"
+
     fun json(): JSONObject = JSONObject().put("case", case).put("start_s", startS).put("seconds", seconds)
         .put("refresh", refresh).put("overlay", overlay).put("subs", subs).put("muted", muted).put("ass", ass)
+        .put("tunnel", tunnel).put("dv", dv).put("audio", audio)
 
     companion object {
         fun from(intent: Intent) = PlayerArgs(
@@ -116,68 +118,15 @@ data class PlayerArgs(
             // libass on a canvas: its lines show in the TV's screencaps (8 December 2026), where the GL overlay's
             // never did; "gl" stays for a comparison
             ass = intent.getStringExtra("ass") ?: "canvas",
+            tunnel = intent.getStringExtra("tunnel") ?: "on",
+            dv = intent.getStringExtra("dv") ?: "auto",
+            audio = intent.getStringExtra("audio") ?: "passthrough",
         )
 
         /** OK on a card or a page: the file as it is, the display switched first, the controls over it, no auto-stop. */
         fun play(id: UUID, startS: Int = 0) = PlayerArgs(id.toString(), "free", startS, 0, "mode", "osd", "auto", false,
             null, "canvas")
     }
-}
-
-/**
- * The platform's decoders first (and passthrough, which Media3 decides from the HDMI sink's
- * capabilities), then FFmpeg for what neither takes: DTS for a soundbar without DTS. Named here, not
- * found by reflection, so R8 keeps it.
- */
-@OptIn(UnstableApi::class)
-class VesperRenderers(context: Context) : DefaultRenderersFactory(context) {
-    /** Retraso del audio (Sincronización), in µs: positive, the sound comes later than the picture. */
-    @Volatile
-    var audioDelayUs = 0L
-    /** Retraso de los subtítulos, in µs: positive, the lines come later. */
-    @Volatile
-    var subtitleDelayUs = 0L
-
-    // The player's clock is the sound's: told the sound is further on than it is, the picture goes ahead of it
-    override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? =
-        super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)?.let { DelayedSink(it) { audioDelayUs } }
-
-    // The lines are worked out at a moment earlier or later than the picture's (libass's ASS draws with the frames)
-    override fun buildTextRenderers(context: Context, output: TextOutput, outputLooper: Looper, extensionRendererMode: Int,
-                                    out: ArrayList<Renderer>) {
-        val built = ArrayList<Renderer>()
-        super.buildTextRenderers(context, output, outputLooper, extensionRendererMode, built)
-        built.mapTo(out) { DelayedText(it) { subtitleDelayUs } }
-    }
-
-    override fun buildAudioRenderers(
-        context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector,
-        enableDecoderFallback: Boolean, audioSink: AudioSink, eventHandler: Handler,
-        eventListener: AudioRendererEventListener, out: ArrayList<Renderer>,
-    ) {
-        super.buildAudioRenderers(context, EXTENSION_RENDERER_MODE_OFF, mediaCodecSelector, enableDecoderFallback,
-            audioSink, eventHandler, eventListener, out)
-        out.add(FfmpegAudioRenderer(eventHandler, eventListener, audioSink))
-    }
-}
-
-/** The sound's position told [delayUs] further on: the picture, which follows it, shows that much ahead of it. */
-@OptIn(UnstableApi::class)
-private class DelayedSink(sink: AudioSink, private val delayUs: () -> Long) : ForwardingAudioSink(sink) {
-    override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
-        val position = super.getCurrentPositionUs(sourceEnded)
-        val delay = delayUs()
-        return if (position == AudioSink.CURRENT_POSITION_NOT_SET || delay == 0L) position else (position + delay).coerceAtLeast(0L)
-    }
-}
-
-/** A subtitle renderer working out its lines [delayUs] before playback's moment: positive, they come later. */
-@OptIn(UnstableApi::class)
-private class DelayedText(renderer: Renderer, private val delayUs: () -> Long) : ForwardingRenderer(renderer) {
-    override fun render(positionUs: Long, elapsedRealtimeUs: Long) = super.render(positionUs - delayUs(), elapsedRealtimeUs)
-
-    override fun getDurationToProgressUs(positionUs: Long, elapsedRealtimeUs: Long): Long =
-        super.getDurationToProgressUs(positionUs - delayUs(), elapsedRealtimeUs)
 }
 
 /**
@@ -255,6 +204,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     var subtitleDelayMs by mutableIntStateOf(0)
         private set
     private var renderers: VesperRenderers? = null
+    private var selector: DefaultTrackSelector? = null
+    /** How Dolby Vision plays in this player (PlayerArgs.dv, the display's own HDR types read). */
+    private var dv = DvPlay.HEVC
+    /** The error that turned tunneling off, once (it played on without it). */
+    private var tunnelDropped: String? = null
 
     /** The sound leaves encoded, for the soundbar to decode (Media3's verdict as the track opened). */
     var passthrough by mutableStateOf(false)
@@ -443,25 +397,38 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             .setUserAgent(source.headers["User-Agent"] ?: USER_AGENT)
             .setDefaultRequestProperties(headers)
         val dataSources = DefaultDataSource.Factory(activity, http)
-        val renderType = if (args.ass == "canvas") AssRenderType.OVERLAY_CANVAS else AssRenderType.OVERLAY_OPEN_GL
-        val assHandler = AssHandler(renderType)
-        val parsers = AssSubtitleParserFactory(assHandler)
-        val mediaSources = DefaultMediaSourceFactory(dataSources, DefaultExtractorsFactory().withAssMkvSupport(parsers, assHandler))
-        mediaSources.setSubtitleParserFactory(parsers)
-        val renderers = VesperRenderers(activity).also { factory ->
+        // libass draws ASS on a canvas (its lines show on the TV; the GL overlay's never did), or with ass=text
+        // Media3's own parser reads it as plain lines
+        val assHandler = when (args.ass) {
+            "text" -> null
+            "gl" -> AssHandler(AssRenderType.OVERLAY_OPEN_GL)
+            else -> AssHandler(AssRenderType.OVERLAY_CANVAS)
+        }
+        val mediaSources = if (assHandler == null) DefaultMediaSourceFactory(dataSources) else {
+            val parsers = AssSubtitleParserFactory(assHandler)
+            DefaultMediaSourceFactory(dataSources, DefaultExtractorsFactory().withAssMkvSupport(parsers, assHandler))
+                .setSubtitleParserFactory(parsers)
+        }
+        dv = DvPlay.of(args.dv, DeviceReport.dolbyVision(activity))
+        val renderers = VesperRenderers(activity, dv, pcmOnly = args.audio == "pcm", ass = assHandler).also { factory ->
             factory.setEnableDecoderFallback(true)
             factory.audioDelayUs = audioDelayMs * 1000L
             factory.subtitleDelayUs = subtitleDelayMs * 1000L
             this.renderers = factory
         }
+        // Tunneled where the decoders take it (the track selector checks both): the SoC shows each frame as the
+        // sound reaches it, its own latency counted
+        val tracks = DefaultTrackSelector(activity, DefaultTrackSelector.Parameters.Builder(activity)
+            .setTunnelingEnabled(args.tunnel == "on").build())
+        selector = tracks
         val player = ExoPlayer.Builder(activity)
             .setMediaSourceFactory(mediaSources)
-            .setRenderersFactory(renderers.withAssSupport(assHandler))
-            .setTrackSelector(DefaultTrackSelector(activity))
+            .setRenderersFactory(renderers)
+            .setTrackSelector(tracks)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             .build()
-        view.subtitleView?.withAssSupport(assHandler)
+        assHandler?.let { view.subtitleView?.withAssSupport(it) }
         view.subtitleView?.let(::styleSubtitles)
         aiView = SubtitleView(activity).also { lines ->
             styleSubtitles(lines)
@@ -469,7 +436,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             val frame: ViewGroup = view.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame) ?: view
             frame.addView(lines, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
-        assHandler.init(player)
+        assHandler?.init(player)
         ass = assHandler
         exo = player
         player.setVideoChangeFrameRateStrategy(if (args.refresh == "seamless")
@@ -588,6 +555,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             if (args.live && error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 exo?.seekToDefaultPosition()
                 exo?.prepare()
+            } else if (untunnel(error)) {
+                mark("tunneling off", error.errorCodeName)
             } else {
                 stop("error")
             }
@@ -624,6 +593,19 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             }
             trackChanges++
         }
+    }
+
+    /**
+     * A decoder or the sound's track that would not start tunneled: tunneling goes, once, and playback goes on
+     * where it was (ExoPlayer keeps its position through an error). False when that was not the case.
+     */
+    private fun untunnel(error: PlaybackException): Boolean {
+        val tracks = selector ?: return false
+        if (tunnelDropped != null || !tracks.parameters.tunnelingEnabled || error.errorCode !in TUNNEL_SUSPECTS) return false
+        tunnelDropped = error.errorCodeName
+        tracks.setParameters(tracks.buildUponParameters().setTunnelingEnabled(false))
+        exo?.prepare()
+        return true
     }
 
     /**
@@ -894,11 +876,6 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         lines.setFixedTextSize(TypedValue.COMPLEX_UNIT_PX, SUBTITLE_PX * activity.resources.displayMetrics.heightPixels / 1080f)
     }
 
-    /** The subtitles on screen are ASS, which libass draws with each frame: no delay moves them. */
-    fun assOnScreen(): Boolean = exo?.currentTracks?.groups.orEmpty().any { group ->
-        group.type == C.TRACK_TYPE_TEXT && (0 until group.length).any { group.isTrackSelected(it) && isSsa(group.getTrackFormat(it)) }
-    }
-
     /** Whether any subtitles show. */
     fun subtitlesOn(): Boolean = exo?.currentTracks?.groups.orEmpty().any { it.type == C.TRACK_TYPE_TEXT && it.isSelected }
 
@@ -1112,6 +1089,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 player.videoDecoderCounters?.let { report.put("video_counters", counters(it)) }
                 player.audioDecoderCounters?.let { report.put("audio_counters", counters(it)) }
                 report.put("video_size", "${player.videoSize.width}x${player.videoSize.height}")
+                // What the decoder put out (HDR10 is BT.2020 with PQ: standard 6, transfer 6), and how it was set up
+                report.put("video_output", renderers?.videoOutput ?: JSONObject().put("dv", dv.name.lowercase()))
+                report.put("tunnel", JSONObject().put("asked", args.tunnel == "on")
+                    .put("on", selector?.parameters?.tunnelingEnabled == true)
+                    .put("dropped_after", tunnelDropped ?: ""))
                 ass?.let { handler ->
                     report.put("ass", JSONObject().put("tracks", handler.hasTracks())
                         .put("renderer", handler.render != null).put("track", handler.track != null)
@@ -1182,6 +1164,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         private val FORCED_WORDS = Regex("forzad|forced|signs|carteles|letreros", RegexOption.IGNORE_CASE)
         private val PCM = setOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_24BIT, C.ENCODING_PCM_32BIT,
             C.ENCODING_PCM_8BIT)
+        /** Errors a tunneled start may cause: the decoders' and the sound track's. */
+        private val TUNNEL_SUSPECTS = setOf(PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED, PlaybackException.ERROR_CODE_DECODING_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED, PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
+            PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED)
     }
 }
 
