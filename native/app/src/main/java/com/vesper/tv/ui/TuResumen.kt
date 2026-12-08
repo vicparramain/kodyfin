@@ -169,20 +169,8 @@ private fun duration(minutes: Int): String = when {
 @Composable
 fun TuResumenScreen(key: String, onOpen: (Title) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
-    val covered = LocalCovered.current
-    val scale = LocalDensity.current.density
-    val accent = LocalLook.current.accentName
-    val dark = remember(accent) { Look(Mode.OSCURO, accent) }
     var summary by remember { mutableStateOf<Summary?>(null) }
     var titles by remember { mutableStateOf<Map<UUID, Title>>(emptyMap()) }
-    var blurred by remember { mutableStateOf<ImageBitmap?>(null) }
-    val focus = remember { FocusRequester() }
-    var shown by remember { mutableIntStateOf(0) }
-    var target by remember { mutableIntStateOf(0) }
-    var picked by remember { mutableIntStateOf(0) }
-    val fade = remember { Animatable(0f) }
-    val shift = remember { Animatable(0f) }
-
     LaunchedEffect(key) {
         val found = withContext(Dispatchers.IO) { ResumenKeeper.summary(context, key) }
         if (found == null) {
@@ -202,6 +190,27 @@ fun TuResumenScreen(key: String, onOpen: (Title) -> Unit, onBack: () -> Unit) {
             }
         }
     }
+    TuResumenContent(summary, titles, onOpen, onBack)
+}
+
+/**
+ * The cards of [summary] once it has come (null: the ground alone, which already takes Back), with [titles]' pictures
+ * and the pages OK opens: what [TuResumenScreen] draws, and the PC's shots with an invented month.
+ */
+@Composable
+internal fun TuResumenContent(summary: Summary?, titles: Map<UUID, Title>, onOpen: (Title) -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val covered = LocalCovered.current
+    val scale = LocalDensity.current.density
+    val accent = LocalLook.current.accentName
+    val dark = remember(accent) { Look(Mode.OSCURO, accent) }
+    var blurred by remember { mutableStateOf<ImageBitmap?>(null) }
+    val focus = remember { FocusRequester() }
+    var shown by remember { mutableIntStateOf(0) }
+    var target by remember { mutableIntStateOf(0) }
+    var picked by remember { mutableIntStateOf(0) }
+    val fade = remember { Animatable(0f) }
+    val shift = remember { Animatable(0f) }
     val current = summary
     val cards = remember(current) { current?.let(Resumen::cards).orEmpty() }
     fun backdropOf(card: String): String? = current?.let { s ->

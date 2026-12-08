@@ -75,4 +75,9 @@ class Suite : ShotTest() {
     /** The end panel over a series' last episode: the series' rating alone, Me encanta focused. */
     @Test
     fun finSerie() = play(Screens.named("fin-serie"), "shot:ultimo-capitulo")
+
+    /** Tu resumen de noviembre card by card, Down along Tu top 5's titles and Tus favoritos', to the close. */
+    @Test
+    fun resumen() = play(Screens.named("resumen"), "shot:tiempo right shot:top down*2 shot:top-tercero right " +
+        "shot:favoritos down shot:favoritos-pelicula right shot:generos right shot:dias right shot:anime right shot:cierre")
 }

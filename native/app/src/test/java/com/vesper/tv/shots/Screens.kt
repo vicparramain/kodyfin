@@ -27,6 +27,7 @@ import com.vesper.tv.ui.MiListaContent
 import com.vesper.tv.ui.PersonaContent
 import com.vesper.tv.ui.Place
 import com.vesper.tv.ui.RejillaContent
+import com.vesper.tv.ui.TuResumenContent
 import com.vesper.tv.ui.VesperTheme
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Board
@@ -64,6 +65,10 @@ internal object Screens {
         Screen("osd", Place.HOME, "the player's controls over a painted frame") { PlayerShot() },
         Screen("fin", Place.HOME, "the end panel over a film's end: its ratings and Más como esta") { EndShot(series = false) },
         Screen("fin-serie", Place.HOME, "the end panel over a series' last episode: the rating alone") { EndShot(series = true) },
+        Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre, card by card (Ajustes > Inicio opens it)") {
+            val (summary, titles) = remember { Fakes.resumen() }
+            TuResumenContent(summary, titles, onOpen = {}, onBack = {})
+        },
     )
 
     fun named(name: String): Screen = all.firstOrNull { it.name == name }
