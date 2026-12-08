@@ -139,6 +139,15 @@
     <string name="search_people">Personas</string>
     <string name="search_none">Nada con «%1$s» en Vesper</string>
     <string name="search_letters">abc</string>
+    <string name="section_services">Mis servicios</string>
+    <string name="section_services_note">Las filas te proponen, después de lo tuyo, lo que tienen tus servicios. Se activan solos si su app está en la tele; aquí puedes cambiarlo.</string>
+    <string name="service_app">App en la tele</string>
+    <string name="service_app_new">App en la tele · nueva</string>
+    <string name="service_no_app">Sin app en la tele</string>
+    <string name="service_turn_on">%1$s · OK lo activa</string>
+    <string name="services_rentals">Mostrar alquiler y compra</string>
+    <string name="services_rentals_note">También lo que puedes alquilar o comprar en tus servicios</string>
+    <string name="services_source">Dónde está cada título lo dice JustWatch, a través de TMDb</string>
     <string name="section_look">Pantalla y aspecto</string>
     <string name="section_look_note">El modo de Vesper y su color de acento. Ahora: %1$s con %2$s.</string>
     <string name="section_android">Ajustes de Android</string>

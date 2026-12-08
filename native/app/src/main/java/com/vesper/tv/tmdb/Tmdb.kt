@@ -2,6 +2,7 @@ package com.vesper.tv.tmdb
 
 import com.vesper.tv.Out
 import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.services.Services
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,6 +47,18 @@ object TmdbRead {
         null
     }
 
+    /** TMDb's list of providers in a country: each one's logo path, by its id. */
+    fun providers(body: String): Map<Int, String>? = try {
+        val results = JSONObject(body).getJSONArray("results")
+        (0 until results.length()).mapNotNull { position ->
+            val provider = results.optJSONObject(position) ?: return@mapNotNull null
+            val id = provider.optInt("provider_id", 0).takeIf { it > 0 } ?: return@mapNotNull null
+            provider.optString("logo_path").takeIf { it.startsWith("/") }?.let { id to it }
+        }.toMap()
+    } catch (_: JSONException) {
+        null
+    }
+
     /** A page of trending/all: its films and series (people left out) and the number of pages. */
     fun trending(body: String): Trending? = try {
         val data = JSONObject(body)
@@ -82,6 +95,10 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
     suspend fun movieCollection(film: String): String? = get("movie/$film", null)?.let { body ->
         if (body == GONE) "" else TmdbRead.movieCollection(body)
     }
+
+    /** The providers in Spain of films ("movie") or series ("tv"), each one's logo; null when TMDb did not answer. */
+    suspend fun providers(kind: String): Map<Int, String>? =
+        get("watch/providers/$kind", "watch_region=${Services.REGION}")?.takeIf { it != GONE }?.let(TmdbRead::providers)
 
     /** A collection's name and films, none for one TMDb no longer has; null when TMDb did not answer. */
     suspend fun collection(id: String): TmdbCollection? = get("collection/$id", null)?.let { body ->

@@ -80,6 +80,7 @@ import com.vesper.tv.ui.look.glass
 import kotlinx.coroutines.android.awaitFrame
 
 private enum class Section(val icon: ImageVector, val label: Int) {
+    SERVICES(Icons.layers, R.string.section_services),
     LOOK(Icons.palette, R.string.section_look),
     ANDROID(Icons.gear, R.string.section_android),
     ABOUT(Icons.info, R.string.section_about),
@@ -107,8 +108,9 @@ private fun Accent.color(mode: Mode) = Color(if (mode == Mode.CLARO) light else 
 
 /**
  * Ajustes (docs/redesign: Ajustes): its sections down the left, the focused one told on the right. Built so
- * far: Pantalla y aspecto (the board Acentos: the mode and the accent, which every screen follows at once
- * and the device keeps), Android's own settings, and what Vesper is. The others come with what they set.
+ * far: Mis servicios (its rows on the right, entered with OK or Right), Pantalla y aspecto (the board
+ * Acentos: the mode and the accent, which every screen follows at once and the device keeps), Android's own
+ * settings, and what Vesper is. The others come with what they set.
  */
 @Composable
 fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
@@ -117,7 +119,10 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val covered = LocalCovered.current
-    var shown by remember { mutableStateOf(Section.LOOK) }
+    var shown by remember { mutableStateOf(Section.entries.first()) }
+    /** Mis servicios' rows have the focus: Back and Left go back to its section. */
+    var inPanel by remember { mutableStateOf(false) }
+    val panelFirst = remember { FocusRequester() }
     var aspect by remember { mutableStateOf(false) }
     var railOpen by remember { mutableStateOf(false) }
     val rows = remember { Section.entries.associateWith { FocusRequester() } }
@@ -150,15 +155,24 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             if (event.type != KeyEventType.KeyDown || railOpen || aspect) return@onPreviewKeyEvent false
             when (event.key) {
                 Key.Back -> {
-                    onBack()
+                    if (inPanel) focusBack() else onBack()
                     true
                 }
                 Key.DirectionLeft -> {
-                    if (!focusManager.moveFocus(FocusDirection.Left)) railOpen = true
+                    if (!focusManager.moveFocus(FocusDirection.Left)) {
+                        if (inPanel) focusBack() else railOpen = true
+                    }
                     true
                 }
-                // Only the sections take the focus here
-                Key.DirectionRight -> true
+                // The sections take the focus, and Mis servicios' rows once entered
+                Key.DirectionRight -> when {
+                    inPanel -> false
+                    shown == Section.SERVICES -> {
+                        runCatching { panelFirst.requestFocus() }
+                        true
+                    }
+                    else -> true
+                }
                 else -> false
             }
         }
@@ -169,10 +183,16 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             for (section in Section.entries) {
                 SettingsRow(stringResource(section.label), section.icon, on = section == shown,
                     trailing = if (section == Section.ANDROID) Icons.chevron else null,
-                    // Under Pantalla y aspecto the rows are out of reach: Up from a mode card found them
-                    modifier = Modifier.focusRequester(rows.getValue(section)).focusProperties { canFocus = !aspect },
+                    // Under Pantalla y aspecto the rows are out of reach: Up from a mode card found them. Up and
+                    // Down stay in the column, which Mis servicios' rows lie below and beside
+                    modifier = Modifier.focusRequester(rows.getValue(section)).focusProperties {
+                        canFocus = !aspect
+                        if (section == Section.entries.first()) up = FocusRequester.Cancel
+                        if (section == Section.entries.last()) down = FocusRequester.Cancel
+                    },
                     onFocused = { shown = section }) {
                     when (section) {
+                        Section.SERVICES -> runCatching { panelFirst.requestFocus() }
                         Section.LOOK -> aspect = true
                         Section.ANDROID -> runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
                             .onFailure { Out.i("ajustes: no settings activity (${it.javaClass.simpleName})") }
@@ -184,6 +204,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         val heading = styles.title.copy(fontSize = styles.title.fontSize * 40f / 60f, lineHeight = styles.title.lineHeight * 48f / 66f)
         BasicText(stringResource(shown.label), style = heading, modifier = Modifier.offset(640.dp, 96.dp))
         val note = when (shown) {
+            Section.SERVICES -> stringResource(R.string.section_services_note)
             Section.LOOK -> stringResource(R.string.section_look_note, stringResource(look.mode.label()),
                 stringResource(look.accentName.label()))
             Section.ANDROID -> stringResource(R.string.section_android_note)
@@ -191,6 +212,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         }
         BasicText(note, style = styles.bio, modifier = Modifier.offset(640.dp, 152.dp).width(1000.dp))
 
+        if (shown == Section.SERVICES) ServicesPanel(panelFirst, rows.getValue(Section.SERVICES)) { inPanel = it }
         if (aspect) AspectPage(onLook, onClose = { aspect = false })
 
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))

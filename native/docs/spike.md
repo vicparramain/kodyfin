@@ -286,8 +286,26 @@ still to be checked against the boards.
     accents under them. OK applies one at once to every screen, and the device keeps it
     (SharedPreferences `look`). The panel under them shows what the focused accent marks: a switch, a
     new episode, progress.
-  - **Not built yet:** the other sections of the board (Jellyfin, Reproducción, Mis servicios...), each
-    with what it sets.
+  - **Mis servicios** (`services/`, `ui/MisServicios.kt`, the board Ajustes; Kodyfin's
+    `providers`). It is Ajustes' first section, and OK or Right enters its rows. Each service Vesper
+    knows has TMDb's logo, whether its app is on the TV ("nueva" for a week after it was installed)
+    and its switch.
+    - **Which are the household's.** A service is on by itself while its app is on the TV, and a
+      switch wins over that. Mostrar alquiler y compra counts a service's rentals and purchases too.
+      Both are kept on the device. JustWatch is credited under them.
+    - **The services.** The board's twelve, then RTVE Play, Pluto TV, Plex, FlixOlé, WOW Presents
+      Plus and Runtime, with TMDb's providers in Spain and their apps' packages (the TV's were read
+      on 8 December). An app named as its service counts too, or with a tail such as TV, but Plexamp
+      is not Plex.
+    - **The order.** Those with their app on the TV come first. The order holds for the visit, so a
+      switch never moves the rows. Six lines show at once, and the rest move up under the focus.
+    - **The logos.** TMDb's list of providers in Spain (two requests) is kept for a month.
+    - **The TV, 8 December 2026:** the apps of Netflix, atresplayer, RTVE Play, Pluto TV and Plex
+      are there, so those five are on.
+    - **Nothing reads it yet.** The services' titles in the rows, Buscar, Mi lista and someone's
+      page come next.
+  - **Not built yet:** the other sections of the board (Cuentas, Reproducción, Inicio...), each with
+    what it sets.
   - **Claro's logos.** A title's logo on Inicio and on a title's page now draws dark in Claro, as the
     boards do (`.claro .hlogo`). Most logos are white, so they would vanish on Claro's light ground.
 - **Mi lista** (`ui/MiLista.kt`, the board MiLista). It opens from the rail.

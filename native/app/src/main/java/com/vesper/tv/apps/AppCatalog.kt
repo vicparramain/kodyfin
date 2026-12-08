@@ -17,6 +17,9 @@ import androidx.compose.ui.graphics.asImageBitmap
  */
 data class AppTile(val packageName: String, val label: String, val banner: ImageBitmap?, val lastOpened: Long = 0)
 
+/** An app on the TV as Mis servicios knows it: its name and when it was first installed (ms). */
+data class InstalledApp(val label: String, val installedAt: Long)
+
 /**
  * The installed TV apps with their banners, as the companion reads them (companion/, Apps.kt): the
  * LEANBACK_LAUNCHER entries, each banner taken at the highest density the app ships so it stays
@@ -50,6 +53,20 @@ object AppCatalog {
             .sortedWith(compareByDescending<AppTile> { it.lastOpened }
                 .thenBy { it.packageName in SYSTEM }
                 .thenBy { it.label.lowercase() })
+    }
+
+    /** The TV's apps by package, with no banners drawn: what Mis servicios finds the services' apps among. */
+    fun installed(context: Context): Map<String, InstalledApp> {
+        val pm = context.packageManager
+        val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+        return pm.queryIntentActivities(main, 0)
+            .filter { it.activityInfo.packageName != context.packageName }
+            .distinctBy { it.activityInfo.packageName }
+            .associate { info ->
+                val name = info.activityInfo.packageName
+                val installedAt = runCatching { pm.getPackageInfo(name, 0).firstInstallTime }.getOrDefault(0L)
+                name to InstalledApp(info.loadLabel(pm).toString(), installedAt)
+            }
     }
 
     fun launch(context: Context, packageName: String): Boolean {

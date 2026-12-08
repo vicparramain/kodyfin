@@ -113,6 +113,10 @@ TMDB_ROUTES = [
     ("/3/movie/{movie_id}", ["language"], ["belongs_to_collection.id"], "app: a film's saga, where the server names none"),
     ("/3/collection/{collection_id}", ["language"], ["name", "parts.id", "parts.release_date"],
      "app: a film's saga, its name and films (tmdb/Sagas.kt)"),
+    ("/3/watch/providers/movie", ["language", "watch_region"], ["results.provider_id", "results.logo_path"],
+     "app: Mis servicios' logos (services/ProviderLogos.kt)"),
+    ("/3/watch/providers/tv", ["language", "watch_region"], ["results.provider_id", "results.logo_path"],
+     "app: Mis servicios' logos (services/ProviderLogos.kt)"),
 ]
 TMDB_UNDOCUMENTED = {("/3/trending/all/{time_window}", "page")}
 

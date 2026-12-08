@@ -102,6 +102,9 @@ class Styles(look: Look) {
     val bio = inter(22, 420, look.body, line = 31)
     val metaBody = inter(21, 520, look.body, line = 28, tabular = true)
     val knownFor = inter(21, 620, look.text, line = 28)
+    /** A row of Mis servicios (.svc b, .svc small). */
+    val serviceName = inter(22, 620, look.text, line = 26)
+    val serviceNote = inter(18, 500, look.meta, line = 22)
 
     /** On artwork with its dark shade: the same in every mode. */
     val chip = inter(15, 650, Look.Dark.text, tracking = 0.06f)
