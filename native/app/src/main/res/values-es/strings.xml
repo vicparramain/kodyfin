@@ -257,6 +257,11 @@
     <string name="shelf_movies">%1$s películas</string>
     <string name="shelf_series">%1$s series</string>
     <string name="shelf_mixed">películas y series</string>
+    <string name="shelf_free_count">%1$s gratis en tus servicios</string>
+    <string name="only_vesper">Solo en Vesper</string>
+    <string name="only_vesper_note">solo en Vesper</string>
+    <string name="free_block">Gratis en tus servicios</string>
+    <string name="free_block_note">%1$s títulos · según JustWatch · OK la abre en su app</string>
     <string name="kind_movies_note">películas</string>
     <string name="kind_series_note">series</string>
     <string name="shelf_empty">Nada con estos filtros</string>
