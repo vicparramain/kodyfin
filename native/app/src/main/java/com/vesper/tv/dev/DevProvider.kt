@@ -9,16 +9,20 @@ import android.net.Uri
 import android.os.Binder
 import android.os.Bundle
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import com.vesper.tv.Out
 import com.vesper.tv.VesperApp
+import com.vesper.tv.services.KodyfinImport
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The computer's way in over adb, for tools/tvspike.py. It answers the shell and root users only
@@ -26,10 +30,20 @@ import java.util.concurrent.TimeUnit
  *
  * - `content write --uri content://com.vesper.tv.dev/config < config.json`: the Jellyfin config, read
  *   from adb's stdin, so the token is never in a command line or a log;
+ * - `content write --uri content://com.vesper.tv.dev/import/<name> < <name>`: one of Kodyfin's records
+ *   (mylist.json, elsewhere.json, ratings.json, dismissed.json, approw.json) as Kodi stops being
+ *   used, for tools/vesper_import.py ([KodyfinImport]);
  * - `content call --uri content://com.vesper.tv.dev --method <m> [--arg <a>]`: status, home on|off
- *   (the HOME alias), run <plan> (a bench on the screen on show), mark start|stop, clear (the config).
+ *   (the HOME alias), run <plan> (a bench on the screen on show), mark start|stop, clear (the config),
+ *   imports (what Vesper holds of Kodyfin's records, counts only).
  */
 class DevProvider : ContentProvider() {
+
+    /** Kodyfin's records written and not yet taken: "imports" waits for them. */
+    private val importing = AtomicInteger()
+
+    /** Where those records are taken, off the main thread. */
+    private val importer: Handler by lazy { Handler(HandlerThread("kodyfin-import").apply { start() }.looper) }
 
     override fun onCreate(): Boolean = true
 
@@ -43,13 +57,13 @@ class DevProvider : ContentProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         requireShell()
         val context = context ?: throw FileNotFoundException("no context")
+        val segments = uri.pathSegments
+        if (segments.size == 2 && segments[0] == "import" && mode.contains('w')) return importFile(context, segments[1])
         if (uri.lastPathSegment != "config" || !mode.contains('w')) throw FileNotFoundException("config only, written")
         val target = ConfigStore.file(context)
         val incoming = File(target.parentFile, target.name + ".new")
-        val flags = ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or
-            ParcelFileDescriptor.MODE_TRUNCATE
         // Taken only once whole and valid: a broken write leaves the old config in place
-        return ParcelFileDescriptor.open(incoming, flags, Handler(Looper.getMainLooper())) { error ->
+        return ParcelFileDescriptor.open(incoming, WRITE, Handler(Looper.getMainLooper())) { error ->
             val text = runCatching { incoming.readText() }.getOrDefault("")
             val config = Config.parse(text)
             if (error == null && config != null && incoming.renameTo(target)) {
@@ -58,6 +72,30 @@ class DevProvider : ContentProvider() {
                 incoming.delete()
                 Out.w("config: refused (incomplete or not JSON)")
             }
+        }
+    }
+
+    /**
+     * One of Kodyfin's records, written whole before it is taken, as the config is: a write cut short, or a
+     * file not in Kodyfin's format, changes nothing ([KodyfinImport.receive]). The log counts its entries.
+     */
+    private fun importFile(context: android.content.Context, name: String): ParcelFileDescriptor {
+        if (name !in KodyfinImport.NAMES) throw FileNotFoundException("not one of Kodyfin's records")
+        val incoming = KodyfinImport.incoming(context, name)
+        importing.incrementAndGet()
+        return try {
+            ParcelFileDescriptor.open(incoming, WRITE, importer) { error ->
+                try {
+                    val outcome = if (error == null) KodyfinImport.receive(context, name, incoming)
+                        else KodyfinImport.brokenOff(context, name, incoming)
+                    Out.i("kodyfin import: $outcome")
+                } finally {
+                    importing.decrementAndGet()
+                }
+            }
+        } catch (failed: Exception) {
+            importing.decrementAndGet()
+            throw failed
         }
     }
 
@@ -88,6 +126,19 @@ class DevProvider : ContentProvider() {
             "run" -> out.putString("run", onMain { app.bench.host?.run(arg.orEmpty())?.let { if (it) "started" else "busy" } ?: "no screen" })
             "mark" -> out.putString("mark", onMain { app.bench.host?.mark(arg.orEmpty()) ?: "no screen" })
             "clear" -> out.putBoolean("cleared", ConfigStore.clear(context))
+            "imports" -> {
+                // A record adb has just written is taken a moment after it closes: wait for it first
+                val until = SystemClock.uptimeMillis() + IMPORT_WAIT_MS
+                while (importing.get() > 0 && SystemClock.uptimeMillis() < until) Thread.sleep(50)
+                out.putInt("pending", importing.get())
+                for ((key, value) in KodyfinImport.counts(context)) {
+                    when (value) {
+                        is Int -> out.putInt(key, value)
+                        is Long -> out.putLong(key, value)
+                        else -> out.putString(key, value.toString())
+                    }
+                }
+            }
             else -> out.putString("error", "unknown method $method")
         }
         return out
@@ -116,6 +167,9 @@ class DevProvider : ContentProvider() {
 
     companion object {
         const val HOME_ALIAS = "com.vesper.tv.HomeAlias"
+        private val WRITE = ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or
+            ParcelFileDescriptor.MODE_TRUNCATE
+        private const val IMPORT_WAIT_MS = 5000L
         const val KEY_SERVICE = "com.vesper.tv/com.vesper.tv.keys.KeyService"
 
         fun homeEnabled(pm: PackageManager, pkg: String): Boolean =
