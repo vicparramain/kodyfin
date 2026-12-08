@@ -1568,7 +1568,8 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
     mednafen_vb, pokemini, fbneo, stella, prosystem, vecx), fetched from libretro's buildbot the first time a console
     is played (all checked there on 8 December 2026, 33 KB to 16 MB zipped; FinalBurn Neo the big one), kept in the
     app's files (`cores/`), read only once written (Android 14's rule for loaded code). The hero says how far it is
-    ("Preparando el emulador de Game Boy Advance · 45 %") and why it failed. No core is in the repository or the
+    ("Preparando el emulador de Game Boy Advance · 45 %", with Vesper's loading mark past its first 400 ms) and why it
+    failed; the game's name shows over a dark ground, the mark under it, until its first frame. No core is in the repository or the
     APK. LibretroDroid itself (`com.github.Swordfish90:LibretroDroid:0.14.0`, JitPack, GPL-3.0 as the cores) is the
     one new library.
   - **The game's file**: a zip's one game unpacked into the cache first (one at a time), as the cartridge cores read

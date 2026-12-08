@@ -97,6 +97,8 @@ import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LiftCard
+import com.vesper.tv.ui.look.LoadingMark
+import com.vesper.tv.ui.look.MarkSize
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -570,7 +572,14 @@ private fun HeroLine(game: Game, data: JuegosData, starting: String?, problem: P
             where + " · " + stringResource(R.string.games_pause_hint)
         }
     }
-    BasicText(text, style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.width(1400.dp))
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        // Vesper's loading mark while the game is prepared (its core on its way), past its first 400 ms
+        if (starting == game.key) {
+            LoadingMark(true, size = MarkSize.SMALL)
+            Spacer(Modifier.width(12.dp))
+        }
+        BasicText(text, style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(1400.dp))
+    }
 }
 
 /** "hoy a las 21:14", "ayer a las 21:14", "el martes a las 21:14", "el 4 de diciembre": when a moment was saved. */

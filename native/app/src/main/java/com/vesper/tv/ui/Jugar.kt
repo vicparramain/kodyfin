@@ -89,6 +89,7 @@ import com.vesper.tv.player.PanelHead
 import com.vesper.tv.player.PanelRow
 import com.vesper.tv.ui.look.Board
 import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.focusLift
@@ -457,6 +458,9 @@ private fun Opening(launch: Launch) {
             Spacer(Modifier.height(14.dp))
             BasicText(stringResource(if (launch.from == StartFrom.Beginning) R.string.game_opening_fresh else R.string.game_opening),
                 style = PlayerStyles.hint, maxLines = 1)
+            // Vesper's loading mark (the loading agent's), should the core take its time
+            Spacer(Modifier.height(28.dp))
+            LoadingMark(true, color = Look.Dark.text)
         }
     }
 }
