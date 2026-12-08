@@ -204,7 +204,15 @@ data class Ficha(
     val lastPlayed: java.time.LocalDate?,
     /** A film's saga: the library's films of its collection in order, this one among them. */
     val saga: Saga? = null,
+    /** What the household marked on it, as Jellyfin says (the page's heart, Valorar and Marcar como vista). */
+    val marks: TitleMarks = TitleMarks(),
 )
+
+/**
+ * A title's marks in Jellyfin's user data: a favourite (Mi lista), watched (a series: every episode) and the
+ * like or dislike, null when it is not rated (Kodyfin's ratings.likes_of: Likes, else Rating of 6.5 or more).
+ */
+data class TitleMarks(val favourite: Boolean = false, val played: Boolean = false, val likes: Boolean? = null)
 
 /** La saga «Dune» (docs/redesign: PeliculaFilas): its films in the library in release order, [here] the page's. */
 data class Saga(val name: String, val titles: List<Title>, val here: UUID)

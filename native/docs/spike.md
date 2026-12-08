@@ -767,8 +767,27 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   watched mark (`/UserPlayedItems/{itemId}`, dated by the server) and a like or a dislike
   (`/UserItems/{itemId}/Rating?likes=`, DELETE to take it back), through the SDK's `UserDataApi` and the
   reports' client. No user is named: the server takes the token's. Not yet tried on the TV.
-- **Still to come:** the soundbar's switches, the quick panel, Versión, and the film's end
-  panel (its ratings write to Jellyfin: they wait for the user's OK).
+- **The page's marks** (`ui/PageMarks.kt`, `services/Ratings.kt`; `RatingsTest`; docs/redesign: Pelicula,
+  Serie, the three of ReproductorFinal). Round glass buttons after the page's own, once Jellyfin has said
+  them: Mi lista (the heart, solid while saved), Valorar (the rating on show in the accent) and Marcar como
+  vista (the check in the accent while watched). A press shows its outcome at once, the server is told
+  meanwhile, one write at a time in the order pressed and app-wide, so leaving the page does not cancel
+  it; should Jellyfin say no, the look goes back and a quiet line at the top says so. Kodyfin's rules
+  (`kodyfin.ratings`, `kodyfin.mylist`): No me gusta and Me gusta set the likes; Me encanta likes the
+  title and saves it in Mi lista unless it is there already; pressing the rating on show takes it back;
+  leaving Me encanta takes the favourite out only when Me encanta put it in. Vesper's record of what it
+  rated (`ratings.json` in the app's files, Kodyfin's format) tells Me gusta from Me encanta on a title
+  saved anyway and remembers who saved it; until Vesper writes one it reads Kodyfin's as it came from the
+  TV (`KodyfinImport`'s copy), and its first write starts from it. The heart and Me encanta's favourite
+  note their dates in `MyListDates`, so Mi lista puts them first. Valorar opens its three in a tray over
+  itself (Left and Right light one, OK picks it as it is let go, Back, Up or Down close it), the rating's
+  name under it. A film's Marcar como vista switches in place, the page as it is (Jellyfin resets the
+  resume point either way); a series' asks what to mark, the whole series or the season on show
+  (Kodyfin's `seen_menu`), and the page reads itself again once Jellyfin has it. The page acts on the
+  copy it opened: another copy of the same film keeps its own marks. Not yet tried on the TV.
+- **Still to come:** the soundbar's switches, the quick panel, Versión, the item menu's marks (no
+  board draws Vesper's menu yet), and the film's end panel (its three ratings, approved, can go through
+  `services/Ratings.kt` and `PageMarks.rate` as Valorar's do).
 
 ## Salvapantallas (phase 1, 8 December 2026: built, not yet seen on the TV)
 

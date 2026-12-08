@@ -25,6 +25,7 @@ import com.vesper.tv.player.Segments
 import com.vesper.tv.player.TrackInfo
 import com.vesper.tv.player.TrackRules
 import com.vesper.tv.services.MyListDates
+import com.vesper.tv.services.Ratings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -404,6 +405,10 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             next = next?.await(),
             lastPlayed = item.userData?.lastPlayedDate?.atZone(ZoneId.of("UTC"))?.withZoneSameInstant(zone)?.toLocalDate(),
             saga = sagaShown,
+            marks = item.userData.let { data ->
+                TitleMarks(favourite = data?.isFavorite == true, played = data?.played == true,
+                    likes = Ratings.likesOf(data?.likes, data?.rating))
+            },
         )
     }
 
