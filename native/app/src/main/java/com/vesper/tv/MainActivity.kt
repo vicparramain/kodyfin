@@ -64,6 +64,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.vesper.tv.weather.WeatherKeeper
 import com.vesper.tv.daily.DailyKeeper
+import com.vesper.tv.live.Channel
+import com.vesper.tv.live.LiveKeeper
+import com.vesper.tv.ui.DirectoScreen
+import com.vesper.tv.ui.GuiaScreen
 import androidx.compose.runtime.snapshotFlow
 import android.view.KeyEvent
 import org.json.JSONObject
@@ -138,6 +142,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                 launch { WeatherKeeper.run(applicationContext) }
                 // The library's index and Top 10, once a day, while nobody presses a key and nothing plays
                 launch { DailyKeeper.run(applicationContext) }
+                // En directo's channels and guide, by the same rules
+                launch { LiveKeeper.run(applicationContext) }
             }
         }
         // The background work waits while something plays
@@ -210,6 +216,13 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                             onBack = { pages = pages.dropLast(1) })
                                                         Layer.Search -> BuscarScreen(onOpen = ::open,
                                                             onPerson = { person -> pages = pages + Layer.People(person, null) },
+                                                            onPlace = ::goTo,
+                                                            onBack = { pages = pages.dropLast(1) })
+                                                        Layer.Live -> DirectoScreen(onWatch = ::watchLive,
+                                                            onGuide = { channel -> pages = pages + Layer.Guide(channel?.key) },
+                                                            onPlace = ::goTo,
+                                                            onBack = { pages = pages.dropLast(1) })
+                                                        is Layer.Guide -> GuiaScreen(page.start, onWatch = ::watchLive,
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
                                                     }
@@ -322,6 +335,11 @@ class MainActivity : ComponentActivity(), BenchHost {
         playing = PlayerArgs.play(id, start)
     }
 
+    /** A channel of En directo put on (one of a broadcaster's app opens in it before this: ui/LiveParts.kt's openApp). */
+    private fun watchLive(channel: Channel) {
+        playing = PlayerArgs.live(channel.key)
+    }
+
     /** The player closes: Inicio and the pages load again (progress, Seguir viendo). */
     private fun leavePlayer() {
         playerPerson = null
@@ -336,6 +354,7 @@ class MainActivity : ComponentActivity(), BenchHost {
         Layer.MyList -> Place.MY_LIST
         Layer.Settings -> Place.SETTINGS
         is Layer.Grid -> layer.shelf.place()
+        Layer.Live, is Layer.Guide -> Place.LIVE
         is Layer.Page, is Layer.People -> Place.HOME
     }
 
@@ -356,6 +375,7 @@ class MainActivity : ComponentActivity(), BenchHost {
             Place.SEARCH -> Layer.Search
             Place.MY_LIST -> Layer.MyList
             Place.SETTINGS -> Layer.Settings
+            Place.LIVE -> Layer.Live
             else -> place.shelf()?.let { Layer.Grid(it) } ?: return false
         }
         pages = listOf(layer)
@@ -370,6 +390,9 @@ class MainActivity : ComponentActivity(), BenchHost {
         data class Grid(val shelf: Shelf) : Layer
         data class Page(val title: Title) : Layer
         data class People(val person: Person, val from: Title?) : Layer
+        /** En directo, and its guide over it, opened on a channel ([start]: its key). */
+        data object Live : Layer
+        data class Guide(val start: String?) : Layer
     }
 
     override fun onStart() {
