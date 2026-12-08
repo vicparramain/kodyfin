@@ -7,6 +7,10 @@ import com.vesper.tv.Quiet
 import com.vesper.tv.VesperApp
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.services.CareerKeeper
+import com.vesper.tv.services.CareerPick
+import com.vesper.tv.services.Elsewhere
+import com.vesper.tv.services.SavedTitles
 import com.vesper.tv.tmdb.SagaCache
 import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.tmdb.TmdbRef
@@ -23,8 +27,8 @@ import java.util.UUID
 
 /**
  * The work done once a day while Vesper is in front (Kodyfin's dailyrows): the library's index by TMDb
- * id, then Top 10 de la semana from TMDb's trending titles and Termina la saga from the films finished and
- * their TMDb collections. One request at a time, each after a pause and
+ * id, then Top 10 de la semana from TMDb's trending titles, Termina la saga from the films finished and
+ * their TMDb collections, and where Mi lista's titles from elsewhere are. One request at a time, each after a pause and
  * only while nobody presses a key and nothing plays ([Quiet]); what it makes stays in the app's files, so
  * Inicio only reads it. MainActivity runs [run] while it is started: nothing while the TV sleeps.
  */
@@ -86,6 +90,38 @@ object DailyKeeper {
         val today = today()
         if (read(context, TOP10_FILE)?.let(Top10::read)?.first != today) makeTop10(context, server, tmdb, index, today)
         if (read(context, SAGAS_FILE)?.let(FinishSagas::read)?.day != today) makeSagas(context, server, tmdb, index, today)
+        lookElsewhere(context, tmdb, index, today)
+    }
+
+    /**
+     * Where Mi lista's titles from elsewhere are (Mi lista para todo; Kodyfin's providers): each saved title
+     * not looked at today, the library's by the index, the others by TMDb's details with watch/providers
+     * appended, a request a title after a pause, each look kept as it comes. One that came to Vesper or a
+     * service of theirs from nowhere is news for Inicio.
+     */
+    private suspend fun lookElsewhere(context: Context, tmdb: Tmdb, index: ServerIndex, today: Long) {
+        val saved = withContext(Dispatchers.IO) { SavedTitles.all(context) }
+        if (saved.isEmpty()) return
+        val refs = saved.map { it.ref }.toSet()
+        val kept = withContext(Dispatchers.IO) { Elsewhere.read(context) }
+        val due = saved.filter { kept[it.ref]?.day != today }
+        if (due.isEmpty()) return
+        val (chosen, rentals) = withContext(Dispatchers.IO) { CareerKeeper.mine(context) }
+        var asked = 0
+        var arrived = 0
+        for (title in due) {
+            val old = kept[title.ref]
+            val look = if (index.find(title.ref) != null) Elsewhere.next(old, Elsewhere.VESPER, today, null) else {
+                pause()
+                asked++
+                // TMDb not answering: the rest at the next look, within the hour
+                val found = tmdb.detailsAndOffers(title.ref) ?: return
+                Elsewhere.next(old, CareerPick.serviceOf(found.offers, chosen, rentals)?.key ?: "", today, found.details)
+            }
+            if (look.news && old?.news != true) arrived++
+            withContext(Dispatchers.IO) { Elsewhere.change(context, refs, mapOf(title.ref to look)) }
+        }
+        Out.i("daily: Mi lista's ${due.size} titles from elsewhere looked at, $asked TMDb requests, $arrived arrived")
     }
 
     /** The index as kept while it is good, brought up to date once a day, read whole when it must be. */

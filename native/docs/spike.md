@@ -292,8 +292,8 @@ still to be checked against the boards.
     - Ver tráiler when TMDb has one on YouTube (Spanish first, then English), in YouTube's TV app;
     - the note on what Mi lista does with it, and "Datos de TMDb".
 
-    Back closes it and the focus goes back to its poster. **Not built yet:** Mi lista showing such a title
-    once Vesper or a service of theirs has it, and Inicio saying so (Mi lista para todo).
+    Back closes it and the focus goes back to its poster. Mi lista shows such a title once Vesper or a
+    service of theirs has it, and Inicio says so (Mi lista para todo, under Mi lista).
 - **The grids** (`ui/Rejilla.kt`, `jellyfin/Shelves.kt`; the boards Rejilla, RejillaSeries,
   RejillaAnime, RejillaDocumentales). Películas, Series, Anime and Documentales open from the rail
   wherever it is. Each grid replaces whatever was open over Inicio, and Back goes back to Inicio.
@@ -342,8 +342,8 @@ still to be checked against the boards.
     - **The logos.** TMDb's list of providers in Spain (two requests) is kept for a month.
     - **The TV, 8 December 2026:** the apps of Netflix, atresplayer, RTVE Play, Pluto TV and Plex
       are there, so those five are on.
-    - **Who reads it.** Someone's page, for their titles on the services. The services' titles in the
-      rows, Buscar and Mi lista come next.
+    - **Who reads it.** Someone's page, for their titles on the services, and Mi lista para todo. The
+      services' titles in the rows and Buscar come next.
   - **Not built yet:** the other sections of the board (Cuentas, Reproducción, Inicio...), each with
     what it sets.
   - **Claro's logos.** A title's logo on Inicio and on a title's page now draws dark in Claro, as the
@@ -359,7 +359,22 @@ still to be checked against the boards.
   - **Read only.** The heart that adds and removes titles writes to Jellyfin, so it waits for the
     user's OK. With it come the dates the board shows ("En tu lista desde el martes", "lo último que
     guardaste, primero"), kept by Vesper as Kodyfin's `mylist.json` did.
-  - **Not built yet:** the services' titles (Mi lista para todo).
+  - **Mi lista para todo** (`services/SavedTitles.kt`, `services/Elsewhere.kt`; Kodyfin's elsewhere). A
+    title of no one's saved from its sheet (PersonaFicha) is kept on the device, never in Jellyfin.
+    - **The daily look** (DailyKeeper, after Termina la saga): each saved title not looked at today, the
+      library's by the index, the others by TMDb's details with `watch/providers` appended, one request
+      a title after a pause, where it is among Mis servicios (a subscription's, free or with ads first;
+      rentals and purchases only with Mostrar alquiler y compra).
+    - **In Mi lista**, after every favourite, the last saved first: one the library has since as its own
+      card; one a service of theirs has as that service's, TMDb's poster with the service's logo where
+      the V goes; the others unseen until one has them. Its hero names the service ("En Netflix", its
+      logo first), has TMDb's backdrop, facts and a line of plot, then "OK la abre en Netflix · Dónde
+      verla, según JustWatch". OK opens the service's app, on a search where it has one.
+    - **Inicio tells an arrival** once, 1.2 s after it shows: "«Título» ya está en Netflix", "ya está en
+      Vesper", or "«Título» y 2 más de tu lista ya se pueden ver", for six seconds. An arrival is a title
+      that was nowhere at the last look; it is news until Inicio tells it.
+    - **Not built yet:** taking such a title out of Mi lista once it shows there (its sheet opens only
+      from someone's page), and saving a service's title (someone's Para ver, Buscar).
 - **The weather beside the clock** (`weather/`, the boards' `.clock .wx`). It follows Kodyfin's
   kodyfin.weather, with the names its `tools/check_server.py` checks against Open-Meteo's document.
   - **What it shows.** The sky's icon (a moon at night, by today's sunrise and sunset) and the

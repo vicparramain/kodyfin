@@ -32,8 +32,15 @@ data class CareerCredit(val ref: TmdbRef, val name: String, val date: String, va
 /** A page of discover's answer: its titles' ids, and how many pages there are. */
 data class Discovered(val ids: List<Int>, val pages: Int)
 
-/** A title's details for its sheet: its genres' names, length, plot and a trailer on YouTube (its video key). */
-data class TitleDetails(val genres: List<String>, val minutes: Int?, val overview: String, val trailer: String?)
+/**
+ * A title's details for its sheet and Mi lista's hero: its genres' names, length, plot, a trailer on YouTube
+ * (its video key), its backdrop's path and TMDb's rating (0 to 10, none without votes).
+ */
+data class TitleDetails(val genres: List<String>, val minutes: Int?, val overview: String, val trailer: String?,
+                        val backdrop: String? = null, val rating: Float? = null)
+
+/** A title's details with where it is in Spain (watch/providers appended): Mi lista's daily look. */
+data class DetailsAndOffers(val details: TitleDetails, val offers: List<Pair<String, Int>>)
 
 /** TMDb's answers as Vesper reads them (the fields native/tools/check_routes.py checks). Pure. */
 object TmdbRead {
@@ -104,13 +111,25 @@ object TmdbRead {
 
     /** Where a title is in [region]: each offer's kind (flatrate, free, ads, rent, buy) and provider, in that order. */
     fun watchOffers(body: String, region: String): List<Pair<String, Int>>? = try {
-        val country = JSONObject(body).optJSONObject("results")?.optJSONObject(region)
-        listOf("flatrate", "free", "ads", "rent", "buy").flatMap { kind ->
+        offersIn(JSONObject(body), region)
+    } catch (_: JSONException) {
+        null
+    }
+
+    private fun offersIn(data: JSONObject, region: String): List<Pair<String, Int>> {
+        val country = data.optJSONObject("results")?.optJSONObject(region)
+        return listOf("flatrate", "free", "ads", "rent", "buy").flatMap { kind ->
             val offers = country?.optJSONArray(kind)
             (0 until (offers?.length() ?: 0)).mapNotNull { position ->
                 offers!!.optJSONObject(position)?.optInt("provider_id", 0)?.takeIf { it > 0 }?.let { kind to it }
             }
         }
+    }
+
+    /** A title's details with its offers in [region], appended as "watch/providers". */
+    fun detailsAndOffers(body: String, region: String): DetailsAndOffers? = try {
+        val data = JSONObject(body)
+        details(body)?.let { found -> DetailsAndOffers(found, data.optJSONObject("watch/providers")?.let { offersIn(it, region) }.orEmpty()) }
     } catch (_: JSONException) {
         null
     }
@@ -127,7 +146,9 @@ object TmdbRead {
         val trailers = (0 until (videos?.length() ?: 0)).mapNotNull { videos!!.optJSONObject(it) }
             .filter { it.optString("site") == "YouTube" && it.optString("type") == "Trailer" && it.optString("key").isNotEmpty() }
         val trailer = (trailers.firstOrNull { it.optString("iso_639_1") == "es" } ?: trailers.firstOrNull())?.optString("key")
-        TitleDetails(genres, minutes, data.optString("overview").trim(), trailer)
+        val rating = data.optDouble("vote_average", 0.0).takeIf { it > 0 && data.optInt("vote_count", 0) > 0 }?.toFloat()
+        TitleDetails(genres, minutes, data.optString("overview").trim(), trailer,
+            data.optString("backdrop_path").takeIf { it.startsWith("/") }, rating)
     } catch (_: JSONException) {
         null
     }
@@ -206,6 +227,16 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
     /** A film's or series' details and trailer, for its sheet; null when TMDb did not answer. */
     suspend fun details(ref: TmdbRef): TitleDetails? =
         get(route(ref), "append_to_response=videos&include_video_language=es,en")?.takeIf { it != GONE }?.let(TmdbRead::details)
+
+    /**
+     * A title's details and where it is in Spain, in one request: nothing and nowhere for one TMDb no longer
+     * has (an answer, so it never holds the daily look back); null when TMDb did not answer.
+     */
+    suspend fun detailsAndOffers(ref: TmdbRef): DetailsAndOffers? =
+        get(route(ref), "append_to_response=watch/providers")?.let { body ->
+            if (body == GONE) DetailsAndOffers(TitleDetails(emptyList(), null, "", null), emptyList())
+            else TmdbRead.detailsAndOffers(body, Services.REGION)
+        }
 
     private fun route(ref: TmdbRef) = (if (ref.kind == Kind.MOVIE) "movie/" else "tv/") + ref.id
 

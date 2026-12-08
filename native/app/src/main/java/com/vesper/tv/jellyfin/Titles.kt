@@ -1,5 +1,6 @@
 package com.vesper.tv.jellyfin
 
+import com.vesper.tv.tmdb.TmdbRef
 import java.util.UUID
 
 enum class Kind { MOVIE, SERIES, EPISODE, OTHER }
@@ -50,7 +51,15 @@ data class Title(
     val blurred: String? = null,
     /** Watched to the end (a series: every episode). */
     val played: Boolean = false,
+    /** Mi lista's title from elsewhere, on a service of the household's: no Jellyfin item (its id is made up). */
+    val elsewhere: ElsewhereMark? = null,
 )
+
+/**
+ * Where a title of Mi lista from elsewhere is (Mi lista para todo): its TMDb id, the service of the
+ * household's that has it (its key and name) and the service's logo (TMDb's path).
+ */
+data class ElsewhereMark(val ref: TmdbRef, val service: String, val serviceName: String, val logo: String?)
 
 /** Two versions of one film (4K and 1080p, two cuts) are one entry (Kodyfin's rule): its name and year. */
 fun Title.sameTitle(): String = name.lowercase().trim() + "|" + (year ?: 0)

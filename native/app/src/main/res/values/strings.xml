@@ -117,6 +117,14 @@
     <string name="saved_elsewhere_note">It stays in My list unseen. When it comes to Vesper or to one of your services, it will show there and Home will tell you.</string>
     <string name="saved_elsewhere_kept">In My list, unseen until it comes to Vesper or to one of your services: Home will tell you.</string>
     <string name="tmdb_source">Data from TMDB</string>
+    <string name="arrived_vesper">“%1$s” is now in Vesper</string>
+    <string name="arrived_service">“%1$s” is now on %2$s</string>
+    <plurals name="arrived_many">
+        <item quantity="one">“%1$s” and %2$d more from your list are here to watch</item>
+        <item quantity="other">“%1$s” and %2$d more from your list are here to watch</item>
+    </plurals>
+    <string name="on_service">On %1$s</string>
+    <string name="elsewhere_ok">OK opens it on %1$s · Where to watch, per JustWatch</string>
     <string name="sort_label">Sort: %1$s</string>
     <string name="sort_added">Recently added</string>
     <string name="sort_title">Title</string>

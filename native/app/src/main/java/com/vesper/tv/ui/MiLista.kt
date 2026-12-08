@@ -1,5 +1,6 @@
 package com.vesper.tv.ui
 
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -34,6 +35,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,9 +64,23 @@ import androidx.compose.ui.unit.sp
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
+import com.vesper.tv.apps.AppCatalog
+import com.vesper.tv.daily.DailyKeeper
+import com.vesper.tv.jellyfin.ElsewhereMark
+import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.MyList
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.jellyfin.sameTitle
+import com.vesper.tv.services.CareerKeeper
+import com.vesper.tv.services.Elsewhere
+import com.vesper.tv.services.ProviderLogos
+import com.vesper.tv.services.SavedTitle
+import com.vesper.tv.services.SavedTitles
+import com.vesper.tv.services.Service
+import com.vesper.tv.services.Services
+import com.vesper.tv.services.Whereabouts
+import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Inter
@@ -77,7 +93,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 // Mi lista's places, in board pixels (docs/redesign: MiLista)
 /** The first row's title, under the hero; the focused row's title settles here. */
@@ -106,9 +124,10 @@ private class ListRow(val key: String, @StringRes val label: Int, val titles: Li
 
 /**
  * Mi lista (docs/redesign: MiLista): the household's favourites, Películas and then Series, under a hero
- * that tells the focused title once it rests, as Inicio's. Down to Series brings it up to Películas'
- * place, Películas fading away. Read only: the heart that adds and takes away comes with the user's OK to
- * write to Jellyfin, and with it the dates of what was saved.
+ * that tells the focused title once it rests, as Inicio's; after them, its titles from elsewhere that
+ * Vesper or a service of theirs has (Mi lista para todo). Down to Series brings it up to Películas'
+ * place, Películas fading away. The favourites are read only: the heart that adds and takes away comes
+ * with the user's OK to write to Jellyfin, and with it the dates of what was saved.
  */
 @Composable
 fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
@@ -120,9 +139,10 @@ fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlace: (Place) -> Boo
             return@produceState
         }
         val started = System.nanoTime()
-        val heard = withContext(Dispatchers.IO) { runCatching { server.myList() } }
+        val heard = withContext(Dispatchers.IO) { runCatching { withElsewhere(context, server, server.myList()) } }
         heard.onSuccess { list ->
-            Out.i("milista: ${list.movies.size} films, ${list.series.size} series in " +
+            val elsewhere = (list.movies + list.series).count { it.elsewhere != null }
+            Out.i("milista: ${list.movies.size} films, ${list.series.size} series ($elsewhere on services) in " +
                 "${(System.nanoTime() - started) / 1_000_000} ms")
             MyListCache.last = list
             value = ListLoad.Ready(list)
@@ -137,9 +157,45 @@ fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlace: (Place) -> Boo
     MiListaContent(load, onOpen, onPlace, onBack)
 }
 
+/**
+ * Mi lista's titles from elsewhere (Mi lista para todo) after the household's favourites, the last saved
+ * first: one the library has since as its own card; one a service of theirs has (the daily look,
+ * [Elsewhere]) as that service's, TMDb's poster with its logo; the others unseen until one has them. One
+ * entry a title.
+ */
+private suspend fun withElsewhere(context: Context, server: Server, list: MyList): MyList {
+    val saved = SavedTitles.all(context)
+    if (saved.isEmpty()) return list
+    val index = DailyKeeper.index(context)
+    val where = Elsewhere.read(context)
+    val chosen = CareerKeeper.mine(context).first
+    val logos = ProviderLogos.kept(context)
+    val ids = saved.mapNotNull { title -> index?.find(title.ref)?.let { title.ref to it } }.toMap()
+    val library = runCatching { server.titles(ids.values.distinct()) }.getOrDefault(emptyList()).associateBy { it.id }
+    val seen = (list.movies + list.series).mapTo(HashSet()) { it.sameTitle() }
+    val more = saved.mapNotNull { title ->
+        ids[title.ref]?.let { library[it] } ?: run {
+            val at = where[title.ref] ?: return@mapNotNull null
+            val service = chosen.firstOrNull { it.key == at.where } ?: return@mapNotNull null
+            elsewhereTitle(title, at, service, logos)
+        }
+    }.filter { seen.add(it.sameTitle()) }
+    return MyList(list.movies + more.filter { it.kind == Kind.MOVIE }, list.series + more.filter { it.kind == Kind.SERIES })
+}
+
+/** A title from elsewhere as Mi lista draws it: TMDb's poster, backdrop and facts, and where it is. */
+private fun elsewhereTitle(saved: SavedTitle, at: Whereabouts, service: Service, logos: Map<Int, String>) = Title(
+    id = UUID.nameUUIDFromBytes("tmdb:${saved.ref.kind}:${saved.ref.id}".toByteArray()),
+    kind = saved.ref.kind, name = saved.name, year = saved.date.take(4).toIntOrNull(), minutes = at.minutes,
+    rating = at.rating, genres = at.genres.take(2), overview = at.overview.takeIf { it.isNotEmpty() },
+    backdrop = at.backdrop?.let { Tmdb.picture(it, 1280) }, art = saved.poster?.let { Tmdb.picture(it, 342) },
+    elsewhere = ElsewhereMark(saved.ref, service.key, service.name, Services.logoOf(service, logos)))
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val look = LocalLook.current
     val styles = LocalStyles.current
     val density = LocalDensity.current
@@ -248,7 +304,15 @@ private fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (Pl
                             focusedTitle = title
                             atEdge = card == 0
                         },
-                        onClick = onOpen)
+                        onClick = { title ->
+                            val mark = title.elsewhere
+                            val service = mark?.let { Services.of(it.service) }
+                            if (service == null) onOpen(title)
+                            else scope.launch {
+                                // OK on a title from elsewhere opens its service's app (Kodyfin's elsewhere)
+                                if (!AppCatalog.openService(context, service, title.name)) Out.i("milista: ${service.key}'s app did not open")
+                            }
+                        })
                 }
             }
         }
@@ -275,14 +339,28 @@ private fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (Pl
 private fun ListHero(subject: Title?) {
     val styles = LocalStyles.current
     FadeSwap(subject) { title ->
+        val mark = title.elsewhere
         Box(Modifier.fillMaxWidth().height(LIST_TOP.dp)) {
-            BasicText(stringResource(R.string.mylist_in_list).uppercase(), style = styles.eyebrow, maxLines = 1,
-                modifier = Modifier.offset(GUTTER.dp, 96.dp))
+            if (mark == null) {
+                BasicText(stringResource(R.string.mylist_in_list).uppercase(), style = styles.eyebrow, maxLines = 1,
+                    modifier = Modifier.offset(GUTTER.dp, 96.dp))
+            } else {
+                // Where it is, its service's logo first (Kodyfin's hero of a title from elsewhere)
+                Row(Modifier.offset(GUTTER.dp, 90.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ServiceMark(mark.logo, mark.serviceName)
+                    Spacer(Modifier.width(14.dp))
+                    BasicText(stringResource(R.string.on_service, mark.serviceName).uppercase(), style = styles.eyebrow, maxLines = 1)
+                }
+            }
             Box(Modifier.offset(GUTTER.dp, 128.dp)) { HeroLogo(title, 520, 96) }
             Box(Modifier.offset(GUTTER.dp, 244.dp)) { HeroFacts(title) }
             title.overview?.let {
-                BasicText(it, style = styles.body, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                BasicText(it, style = styles.body, maxLines = if (mark == null) 2 else 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.offset(GUTTER.dp, 286.dp).width(760.dp))
+            }
+            if (mark != null) {
+                BasicText(stringResource(R.string.elsewhere_ok, mark.serviceName), style = styles.caption, maxLines = 1,
+                    modifier = Modifier.offset(GUTTER.dp, 332.dp))
             }
         }
     }
@@ -319,8 +397,8 @@ private fun ListRowView(row: ListRow, pivot: BringIntoViewSpec, focus: RowFocus,
 }
 
 /**
- * A poster of Mi lista (docs/redesign: MiLista): the V that says Vesper has it, as the list will mix in
- * the services' titles, and the bar of a film begun, drawn by one node.
+ * A poster of Mi lista (docs/redesign: MiLista): the V that says Vesper has it, or a service's logo on a
+ * title from elsewhere, and the bar of a film begun, drawn by one node.
  */
 @Composable
 private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
@@ -332,8 +410,9 @@ private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, 
     LiftCard(CardShape.SMALL_POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused,
         art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
         overlay = {
+            val elsewhere = title.elsewhere
             Spacer(Modifier.matchParentSize().drawBehind {
-                drawImage(mark, topLeft = Offset(12.dp.toPx(), 12.dp.toPx()))
+                if (elsewhere == null) drawImage(mark, topLeft = Offset(12.dp.toPx(), 12.dp.toPx()))
                 if (progress != null) {
                     val bar = 6.dp.toPx()
                     drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))
@@ -341,6 +420,8 @@ private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, 
                         size = Size(size.width * progress.coerceIn(0f, 1f), bar))
                 }
             })
+            // A title from elsewhere carries its service's logo where the V goes (docs/redesign: MiLista)
+            elsewhere?.let { ServiceMark(it.logo, it.serviceName, Modifier.padding(start = 12.dp, top = 12.dp)) }
             Freshness.series[title.id]?.let {
                 FreshChip(it, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 56.dp))
             }

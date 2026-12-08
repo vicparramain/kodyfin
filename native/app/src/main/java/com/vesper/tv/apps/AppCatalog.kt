@@ -99,6 +99,17 @@ object AppCatalog {
         return launch(context, packageName)
     }
 
+    /**
+     * A title of a service's in its app on the TV (Kodyfin's elsewhere): on its search where the app has
+     * one, else at its home; false without its app. The apps are listed off the main thread.
+     */
+    suspend fun openService(context: Context, service: com.vesper.tv.services.Service, title: String): Boolean {
+        val app = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.vesper.tv.services.Services.packageOnTv(service, installed(context).mapValues { it.value.label })
+        } ?: return false
+        return open(context, app, com.vesper.tv.services.Services.searchUri(service, title))
+    }
+
     /** A video on YouTube's TV app (a trailer), else on whatever opens YouTube's links. */
     fun openYouTube(context: Context, video: String): Boolean {
         val uri = android.net.Uri.parse("https://www.youtube.com/watch?v=" + android.net.Uri.encode(video))

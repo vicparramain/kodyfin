@@ -56,6 +56,7 @@ import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.jellyfin.Part
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.services.CareerKeeper
+import com.vesper.tv.services.Elsewhere
 import com.vesper.tv.services.SavedTitle
 import com.vesper.tv.services.SavedTitles
 import com.vesper.tv.tmdb.CareerCredit
@@ -187,6 +188,9 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
                                 if (keep) SavedTitles.add(context, SavedTitle(credit.ref, credit.name, credit.poster, credit.date,
                                     System.currentTimeMillis()))
                                 else SavedTitles.remove(context, credit.ref)
+                                val saved = SavedTitles.all(context).map { it.ref }.toSet()
+                                if (keep) Elsewhere.savedNowhere(context, credit.ref, LocalDate.now().toEpochDay(), details, saved)
+                                else Elsewhere.change(context, saved, emptyMap())
                                 Out.i("persona: a title of no one's ${if (keep) "saved in" else "taken from"} Mi lista")
                             }
                         },

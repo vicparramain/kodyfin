@@ -119,6 +119,15 @@
     <string name="saved_elsewhere_note">Se queda en Mi lista sin verse. Cuando llegue a Vesper o a uno de tus servicios, aparecerá allí y te lo diremos en Inicio.</string>
     <string name="saved_elsewhere_kept">En Mi lista, sin verse hasta que llegue a Vesper o a uno de tus servicios: te lo diremos en Inicio.</string>
     <string name="tmdb_source">Datos de TMDb</string>
+    <string name="arrived_vesper">«%1$s» ya está en Vesper</string>
+    <string name="arrived_service">«%1$s» ya está en %2$s</string>
+    <plurals name="arrived_many">
+        <item quantity="one">«%1$s» y %2$d más de tu lista ya se pueden ver</item>
+        <item quantity="many">«%1$s» y %2$d más de tu lista ya se pueden ver</item>
+        <item quantity="other">«%1$s» y %2$d más de tu lista ya se pueden ver</item>
+    </plurals>
+    <string name="on_service">En %1$s</string>
+    <string name="elsewhere_ok">OK la abre en %1$s · Dónde verla, según JustWatch</string>
     <string name="sort_label">Ordenar: %1$s</string>
     <string name="sort_added">Recién añadidas</string>
     <string name="sort_title">Título</string>

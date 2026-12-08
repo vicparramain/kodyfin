@@ -133,10 +133,12 @@ TMDB_ROUTES = [
      ["results.ES.flatrate.provider_id", "results.ES.free.provider_id", "results.ES.ads.provider_id",
       "results.ES.rent.provider_id", "results.ES.buy.provider_id"],
      "app: a title of someone's career, where it is"),
-    ("/3/movie/{movie_id}", ["language", "append_to_response"], ["genres.name", "runtime", "overview"],
-     "app: the sheet of a title of someone's career (with its videos appended)"),
-    ("/3/tv/{series_id}", ["language", "append_to_response"], ["genres.name", "episode_run_time", "overview"],
-     "app: the sheet of a series of someone's career (with its videos appended)"),
+    ("/3/movie/{movie_id}", ["language", "append_to_response"],
+     ["genres.name", "runtime", "overview", "backdrop_path", "vote_average", "vote_count"],
+     "app: a title of someone's career (videos appended); Mi lista's daily look (watch/providers appended)"),
+    ("/3/tv/{series_id}", ["language", "append_to_response"],
+     ["genres.name", "episode_run_time", "overview", "backdrop_path", "vote_average", "vote_count"],
+     "app: a series of someone's career (videos appended); Mi lista's daily look (watch/providers appended)"),
     ("/3/movie/{movie_id}/videos", ["language", "include_video_language"],
      ["results.key", "results.site", "results.type", "results.iso_639_1"], "app: a film's trailer, appended to its details"),
     ("/3/tv/{series_id}/videos", ["language", "include_video_language"],
@@ -243,6 +245,11 @@ def check_tmdb_career(key, token):
             print("ok      TMDb {}: Spain's offers by kind {}".format(route.replace("550", "{id}").replace("1399", "{id}"),
                                                                          ", ".join(kinds) or "none"))
         for route in ("movie/550", "tv/1399"):
+            appended = get(route, append_to_response="watch/providers").get("watch/providers", {}).get("results", {})
+            ok = "ES" in appended
+            print("ok     " if ok else "CHECK  ", "TMDb {} with watch/providers appended: {} countries, Spain {}".format(
+                route.split("/")[0] + "/{id}", len(appended), "in it" if ok else "missing"))
+            failures += not ok
             details = get(route, append_to_response="videos", include_video_language="es,en")
             videos = details.get("videos", {}).get("results", [])
             languages = sorted({v.get("iso_639_1") for v in videos})

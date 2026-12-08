@@ -245,11 +245,7 @@ private fun PersonaContent(person: Person, from: Title?, page: PersonPage?, care
     /** OK on a service's title: its app on the TV, on the title's search where it has one (Kodyfin's elsewhere). */
     fun openOutside(on: OnService) {
         scope.launch {
-            val app = withContext(Dispatchers.IO) {
-                Services.packageOnTv(on.service, AppCatalog.installed(context).mapValues { it.value.label })
-            }
-            if (app == null) Out.i("persona: ${on.service.key} has no app on the TV")
-            else if (!AppCatalog.open(context, app, Services.searchUri(on.service, on.credit.name))) Out.i("persona: ${on.service.key} did not open")
+            if (!AppCatalog.openService(context, on.service, on.credit.name)) Out.i("persona: ${on.service.key}'s app did not open")
         }
     }
     // The page takes the focus as it opens, so no key reaches the page under it, then its first title
