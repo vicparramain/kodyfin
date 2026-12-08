@@ -61,6 +61,8 @@ import com.vesper.tv.ui.Marked
 import com.vesper.tv.trailer.LocalTrailers
 import com.vesper.tv.trailer.TrailerAsk
 import com.vesper.tv.trailer.TrailerScreen
+import com.vesper.tv.music.MusicHub
+import com.vesper.tv.ui.MusicaScreen
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import androidx.lifecycle.Lifecycle
@@ -236,6 +238,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                         is Layer.Guide -> GuiaScreen(page.start, onWatch = ::watchLive,
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
+                                                        is Layer.Music -> MusicaScreen(page.nowPlaying, onPlace = ::goTo,
+                                                            onBack = { pages = pages.dropLast(1) })
                                                     }
                                                 }
                                             }
@@ -345,17 +349,21 @@ class MainActivity : ComponentActivity(), BenchHost {
 
     /** A trailer over whatever shows; music that plays gives way to it (its own audio focus). */
     private fun openTrailer(ask: TrailerAsk) {
+        MusicHub.pause()
         trailer = ask
     }
 
     private fun play(id: UUID, start: Int) {
         // Its watched mark is Jellyfin's again once it plays, not one a card's menu set before
         Marked.forgetPlayed(id)
+        // Music gives way to a video (its audio focus would stop it; this stops it before the video's first frame)
+        MusicHub.pause()
         playing = PlayerArgs.play(id, start)
     }
 
     /** A channel of En directo put on (one of a broadcaster's app opens in it before this: ui/LiveParts.kt's openApp). */
     private fun watchLive(channel: Channel) {
+        MusicHub.pause()
         playing = PlayerArgs.live(channel.key)
     }
 
@@ -374,6 +382,7 @@ class MainActivity : ComponentActivity(), BenchHost {
         Layer.Settings -> Place.SETTINGS
         is Layer.Grid -> layer.shelf.place()
         Layer.Live, is Layer.Guide -> Place.LIVE
+        is Layer.Music -> Place.MUSIC
         is Layer.Page, is Layer.People -> Place.HOME
         is Layer.Resumen -> Place.SETTINGS
     }
@@ -396,6 +405,7 @@ class MainActivity : ComponentActivity(), BenchHost {
             Place.MY_LIST -> Layer.MyList
             Place.SETTINGS -> Layer.Settings
             Place.LIVE -> Layer.Live
+            Place.MUSIC -> Layer.Music()
             else -> place.shelf()?.let { Layer.Grid(it) } ?: return false
         }
         pages = listOf(layer)
@@ -415,6 +425,8 @@ class MainActivity : ComponentActivity(), BenchHost {
         data class Guide(val start: String?) : Layer
         /** Tu resumen of a month or a year (its key, "2026-11"), opened from Ajustes › Inicio. */
         data class Resumen(val key: String) : Layer
+        /** Música (YouTube Music), opened on Sonando ahora with [nowPlaying]. */
+        data class Music(val nowPlaying: Boolean = false) : Layer
     }
 
     override fun onStart() {

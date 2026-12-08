@@ -678,6 +678,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                 }
             })
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        // The music that plays, under the clock (MusicaParts.kt's mark): nothing while none plays
+        MusicMark(Modifier.align(Alignment.TopEnd).padding(top = 104.dp, end = 96.dp))
         if (Tuning.on("rail")) Rail(Place.HOME, railOpen,
             onPick = { place ->
                 railOpen = false

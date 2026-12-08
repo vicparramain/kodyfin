@@ -81,6 +81,17 @@ internal object Screens {
         Screen("directo-reproductor", Place.LIVE, "a channel playing: its strip, and the channel list Up or Down opens") {
             LivePlayerShot()
         },
+        Screen("trailer", Place.HOME, "a trailer: as it loads, then its controls over a painted frame") { TrailerShot() },
+        Screen("musica", Place.MUSIC, "Música: Para ti's rows, the hero, the tabs, Buscar's keys") { MusicShot() },
+        Screen("musica-album", Place.MUSIC, "an album's page in Música: its cover, its buttons, its songs") {
+            MusicShot(com.vesper.tv.ui.MusicView.Page(MusicFakes.album))
+        },
+        Screen("musica-artista", Place.MUSIC, "an artist's page in Música: the banner, Aleatorio and Mix, their rows") {
+            MusicShot(com.vesper.tv.ui.MusicView.ArtistOpen(com.vesper.tv.music.Artist("UCshotsLaria", "Laria", "", null)))
+        },
+        Screen("sonando", Place.MUSIC, "Sonando ahora: the cover, the controls, synced lyrics, what comes next") {
+            MusicShot(com.vesper.tv.ui.MusicView.Playing)
+        },
         Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre, card by card (Ajustes > Inicio opens it)") {
             val (summary, titles) = remember { Fakes.resumen() }
             TuResumenContent(summary, titles, onOpen = {}, onBack = {})
@@ -97,7 +108,8 @@ internal object Screens {
  */
 @Composable
 internal fun Stage(look: Look, place: Place, content: @Composable () -> Unit) {
-    val menus = remember { CardMenus() }
+    // A menu offers Ver tráiler where MainActivity can open one: the shots' stage opens nothing
+    val menus = remember { CardMenus().apply { trailer = {} } }
     VesperTheme {
         CompositionLocalProvider(LocalLook provides look, LocalCardMenus provides menus) {
             Box(Modifier.fillMaxSize()) {

@@ -1,0 +1,119 @@
+package com.vesper.tv.shots
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import com.vesper.tv.music.Artist
+import com.vesper.tv.music.ArtistPage
+import com.vesper.tv.music.ArtistRef
+import com.vesper.tv.music.AlbumRef
+import com.vesper.tv.music.Collection
+import com.vesper.tv.music.CollectionKind
+import com.vesper.tv.music.CollectionPage
+import com.vesper.tv.music.LyricLine
+import com.vesper.tv.music.Lyrics
+import com.vesper.tv.music.MusicHub
+import com.vesper.tv.music.MusicTube
+import com.vesper.tv.music.Shelf
+import com.vesper.tv.music.Song
+import com.vesper.tv.music.Start
+import com.vesper.tv.trailer.From
+import com.vesper.tv.trailer.TrailerAsk
+import com.vesper.tv.trailer.TrailerControls
+import com.vesper.tv.trailer.TrailerCover
+import com.vesper.tv.trailer.TrailerRef
+import com.vesper.tv.ui.MusicCache
+import com.vesper.tv.ui.MusicView
+import com.vesper.tv.ui.MusicaScreen
+import com.vesper.tv.ui.look.Look
+import kotlinx.coroutines.delay
+
+/** A trailer's screen over a painted frame: as it loads (its backdrop, logo and line), then its controls 1.5 s on. */
+@Composable
+internal fun TrailerShot() {
+    val context = LocalContext.current
+    val title = Fakes.altamar2
+    val ask = remember { TrailerAsk(title.name, title.logo, title.backdrop, titleId = title.id) }
+    var loaded by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(1500)
+        loaded = true
+    }
+    val frame = remember { Pictures.paint(context, Pictures.url(Art.BACKDROP, 77), 1920, 1080).asImageBitmap() }
+    Box(Modifier.fillMaxSize().background(Look.Player.night)) {
+        Image(frame, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (!loaded) TrailerCover(ask, null, Modifier.fillMaxSize())
+        else TrailerControls(ask, TrailerRef.YouTube("altamarDos1", "es", "Tráiler oficial", From.TMDB), paused = false,
+            position = 47_000L, duration = 142_000L, now = 1_765_220_400_000L, modifier = Modifier.fillMaxSize())
+    }
+}
+
+/** The shots' music: invented songs, albums, lists and artists, their covers painted (never a real one). */
+internal object MusicFakes {
+    private fun cover(seed: Int, words: String) = Pictures.url(Art.POSTER, seed, words)
+    private val laria = ArtistRef("UCshotsLaria", "Laria")
+    private val coral = ArtistRef("UCshotsCoral", "Coral")
+    private val faro = AlbumRef("MPREb_shotsFaro", "El faro")
+
+    val songs = listOf(
+        Song("shotsSong01", "Mareas", listOf(laria), faro, 231, cover(61, "Mareas")),
+        Song("shotsSong02", "Brisa de agosto", listOf(laria, coral), faro, 196, cover(62, "Brisa")),
+        Song("shotsSong03", "Puerto viejo", listOf(coral), null, 245, cover(63, "Puerto")),
+        Song("shotsSong04", "Luz de cobalto", listOf(laria), faro, 203, cover(64, "Cobalto")),
+        Song("shotsSong05", "Noche clara", listOf(coral), null, 188, cover(65, "Noche")),
+        Song("shotsSong06", "El último ferry", listOf(laria), faro, 274, cover(66, "Ferry")),
+    )
+    val album = Collection("MPREb_shotsFaro", "OLAK5uy_shots01", "El faro", "Álbum • Laria • 2025", cover(70, "El faro"), CollectionKind.ALBUM)
+    private val lists = listOf(
+        album,
+        Collection("VLRDTMAKshots01", "RDTMAKshots01", "Mi mix 1", "Laria, Coral y más", cover(71, "Mix 1"), CollectionKind.MIX),
+        Collection("VLRDTMAKshots02", "RDTMAKshots02", "Mi mix 2", "Brisa, Puerto y más", cover(72, "Mix 2"), CollectionKind.MIX),
+        Collection("VLPLshots03", "PLshots03", "Noches de agosto", "Lista • 40 canciones", cover(73, "Noches"), CollectionKind.PLAYLIST),
+        Collection("MPREb_shotsBruma", "OLAK5uy_shots02", "Bruma", "Single • Coral • 2026", cover(74, "Bruma"), CollectionKind.SINGLE),
+        Collection("VLPLshots04", "PLshots04", "Para correr", "Lista • 25 canciones", cover(75, "Correr"), CollectionKind.PLAYLIST),
+    )
+    private val artists = listOf(
+        Artist("UCshotsLaria", "Laria", "Artista • 1,2 M usuarios mensuales", Pictures.url(Art.PERSON, 80, "Laria")),
+        Artist("UCshotsCoral", "Coral", "Artista • 830 K usuarios mensuales", Pictures.url(Art.PERSON, 81, "Coral")),
+        Artist("UCshotsBrisa", "Brisa", "Artista • 95 K usuarios mensuales", Pictures.url(Art.PERSON, 82, "Brisa")),
+    )
+    val home = listOf(
+        Shelf("Selección rápida", songs),
+        Shelf("Escuchar de nuevo", lists),
+        Shelf("Tus artistas", artists),
+        Shelf("Mixes para ti", lists.drop(1).take(2) + lists.take(1)),
+    )
+    val albumPage = CollectionPage("MPREb_shotsFaro", "El faro", "Álbum • 2025", "6 canciones • 22 minutos", laria,
+        cover(70, "El faro"), "OLAK5uy_shots01", songs.map { it.copy(cover = cover(70, "El faro"), album = faro) }, null)
+    val lariaPage = ArtistPage("UCshotsLaria", "Laria", Pictures.url(Art.BACKDROP, 83), "1,2 M usuarios mensuales",
+        listOf(Shelf("Canciones", songs), Shelf("Álbumes", lists.take(1) + lists.drop(4).take(1))),
+        Start("shotsSong01", "RDAOshots", null), Start("shotsSong02", "RDEMshots", "wAEB"))
+    val lyrics = Lyrics(listOf(LyricLine(0, ""), LyricLine(18_000, "Por la orilla del faro"), LyricLine(23_700, "camina la marea"),
+        LyricLine(27_400, "y en cada ola vuelve"), LyricLine(31_900, "lo que el puerto se llevó"), LyricLine(36_200, ""),
+        LyricLine(40_800, "Brisa de agosto"), LyricLine(45_100, "en la luz de cobalto")), synced = true, source = "Fuente: Inventada")
+
+    /** Música's caches and the player's queue as the shots show them: no request, nothing played. */
+    fun preset() {
+        MusicCache.preset(home, listOf(albumPage), listOf(lariaPage))
+        MusicHub.preset(songs, 1)
+        MusicTube.presetLyrics(songs[1].id, lyrics)
+    }
+}
+
+/** Música as it opens ([view]: over its tabs, a page or Sonando ahora), its data the shots' own. */
+@Composable
+internal fun MusicShot(view: MusicView? = null) {
+    remember { MusicFakes.preset() }
+    MusicaScreen(nowPlaying = false, onPlace = { false }, onBack = {}, opening = view)
+}

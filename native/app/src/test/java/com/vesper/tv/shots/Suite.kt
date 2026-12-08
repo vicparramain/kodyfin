@@ -138,6 +138,30 @@ class Suite : ShotTest() {
     fun directoReproductor() = play(Screens.named("directo-reproductor"), "shot:tira down@0,60,120,220 shot:lista " +
         "down*3 shot:lista-abajo right shot:corazon left up*9 shot:filtro ok shot:favoritos ok shot:grupo back shot:cerrada")
 
+    /** A trailer as it loads (its backdrop, logo and line), then its controls. */
+    @Test
+    fun trailer() = play(Screens.named("trailer"), "shot:cargando wait:2s shot:controles")
+
+    /**
+     * Música: Para ti as it opens (the tabs focused), down its rows (the hero tells the card), along a row, Back to the
+     * tabs and Right to Biblioteca (signed out: its line) and Buscar's keys.
+     */
+    @Test
+    fun musica() = play(Screens.named("musica"), "shot:pestanas down shot:seleccion right*2 shot:seleccion-derecha " +
+        "down shot:escuchar down shot:artistas back right shot:biblioteca right shot:buscar")
+
+    /** An album's page: Reproducir focused, then Right into its songs and down them. */
+    @Test
+    fun musicaAlbum() = play(Screens.named("musica-album"), "shot:pagina right*3 shot:canciones down*2 shot:canciones-abajo")
+
+    /** An artist's page: Aleatorio focused, then down their rows. */
+    @Test
+    fun musicaArtista() = play(Screens.named("musica-artista"), "shot:artista down shot:canciones down shot:albumes")
+
+    /** Sonando ahora: the cover and the controls (Pausa focused), the synced lyrics, then A continuación. */
+    @Test
+    fun sonando() = play(Screens.named("sonando"), "shot:letra up shot:pestanas right shot:a-continuacion down shot:cola")
+
     /** Tu resumen de noviembre card by card, Down along Tu top 5's titles and Tus favoritos', to the close. */
     @Test
     fun resumen() = play(Screens.named("resumen"), "shot:tiempo right shot:top down*2 shot:top-tercero right " +

@@ -40,6 +40,8 @@ class GoogleVideoSource(private val http: OkHttpClient) : BaseDataSource(true) {
     /** What is left of the piece open now. */
     private var pieceLeft = 0L
     private var requests = 0
+    /** Pieces in a row that ended before giving a byte: a second one is an error, never a loop. */
+    private var emptyPieces = 0
 
     override fun open(dataSpec: DataSpec): Long {
         spec = dataSpec
@@ -105,8 +107,14 @@ class GoogleVideoSource(private val http: OkHttpClient) : BaseDataSource(true) {
             // A piece that ended early: the next one goes on from here, unless the file's end is unknown
             if (last < 0) return C.RESULT_END_OF_INPUT
             pieceLeft = 0
-            return if (next > last) C.RESULT_END_OF_INPUT else read(buffer, offset, length)
+            if (next > last) return C.RESULT_END_OF_INPUT
+            if (++emptyPieces >= 2) {
+                throw HttpDataSource.HttpDataSourceException("googlevideo gave nothing", dataSpec,
+                    androidx.media3.common.PlaybackException.ERROR_CODE_IO_UNSPECIFIED, HttpDataSource.HttpDataSourceException.TYPE_READ)
+            }
+            return read(buffer, offset, length)
         }
+        if (read > 0) emptyPieces = 0
         next += read
         pieceLeft -= read
         bytesTransferred(read)

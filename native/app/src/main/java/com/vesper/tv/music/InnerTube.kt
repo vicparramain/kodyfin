@@ -1,0 +1,190 @@
+package com.vesper.tv.music
+
+import com.vesper.tv.Out
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.io.IOException
+import java.security.MessageDigest
+
+/** A request YouTube Music refused or could not answer; [signedOut] when it no longer takes the household's cookies. */
+class MusicException(val code: Int, val signedOut: Boolean = false) : IOException("youtube music answered $code")
+
+/**
+ * YouTube Music's internal API (InnerTube), as its web app asks it (the WEB_REMIX client), signed in with the
+ * household's cookies when there are some ([MusicAuth]): Para ti, the library, a page, a search, a queue, a song's lyrics
+ * and its history's ping. Reads alone: the Guard lets only these routes through (jellyfin/Guard.kt's YouTube reads), and
+ * nothing here likes, saves or changes anything of the account. Not YouTube's public API: it may change without notice
+ * (the household's choice, 8 December 2026). The log names routes and codes, never a query, an id or a cookie.
+ */
+class InnerTube(private val http: OkHttpClient, private val account: () -> MusicAccount?) {
+
+    /** The visitor's id YouTube gives an anonymous session, kept for this process (continuations need the same one). */
+    @Volatile
+    private var visitor: String? = null
+
+    suspend fun home(): JSONObject = post("browse", JSONObject().put("browseId", "FEmusic_home"))
+
+    suspend fun browse(browseId: String, params: String? = null): JSONObject =
+        post("browse", JSONObject().put("browseId", browseId).apply { params?.let { put("params", it) } })
+
+    /** More of a browse answer (Para ti's rows, a playlist's songs, a library page). */
+    suspend fun more(token: String): JSONObject = post("browse", JSONObject().put("continuation", token))
+
+    suspend fun search(query: String, params: String?): JSONObject =
+        post("search", JSONObject().put("query", query).apply { params?.let { put("params", it) } })
+
+    /** What plays after [videoId] (a song's radio with [playlistId] "RDAMVM…"), or a playlist's songs from one of them. */
+    suspend fun next(videoId: String?, playlistId: String?, params: String? = null): JSONObject =
+        post("next", JSONObject().put("isAudioOnly", true).put("enablePersistentPlaylistPanel", true)
+            .put("tunerSettingValue", "AUTOMIX_SETTING_NORMAL").apply {
+                videoId?.let { put("videoId", it) }
+                playlistId?.let { put("playlistId", it) }
+                params?.let { put("params", it) }
+            })
+
+    /** More of a queue (a radio goes on as long as it is asked). */
+    suspend fun nextMore(token: String, playlistId: String?): JSONObject =
+        post("next", JSONObject().put("continuation", token).put("isAudioOnly", true).put("enablePersistentPlaylistPanel", true)
+            .apply { playlistId?.let { put("playlistId", it) } })
+
+    /** A song's lyrics' page: with [timed], as YouTube Music's Android app asks it, which gets them line by line in time. */
+    suspend fun lyrics(browseId: String, timed: Boolean): JSONObject =
+        post("browse", JSONObject().put("browseId", browseId), client = if (timed) ANDROID else WEB)
+
+    /**
+     * A song's player answer as the account's, for its history's ping alone (its streams come from NewPipe's): [sts] is
+     * the player code's signature timestamp, without which YouTube Music answers that it cannot be played.
+     */
+    suspend fun player(videoId: String, playlistId: String?, sts: Int?): JSONObject =
+        post("player", JSONObject().put("videoId", videoId).apply {
+            playlistId?.let { put("playlistId", it) }
+            sts?.let { put("playbackContext", JSONObject().put("contentPlaybackContext", JSONObject().put("signatureTimestamp", it))) }
+        })
+
+    /**
+     * A play in the account's history: the player answer's ping, asked by GET on YouTube Music's host as its web app does
+     * (Metrolist's registerPlayback), with the play's own [cpn].
+     */
+    suspend fun ping(url: String, cpn: String, playlistId: String?) = withContext(Dispatchers.IO) {
+        val parsed = url.replace("https://s.youtube.com", "https://music.youtube.com").toHttpUrl().newBuilder()
+            .addQueryParameter("ver", "2").addQueryParameter("c", WEB.name).addQueryParameter("cpn", cpn)
+            .apply { playlistId?.let { addQueryParameter("list", it) } }.build()
+        val request = Request.Builder().url(parsed).get().apply { headers(this, WEB) }.build()
+        http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) Out.i("music: the history's ping answered ${response.code}")
+        }
+    }
+
+    private suspend fun post(endpoint: String, body: JSONObject, client: Client = WEB): JSONObject = withContext(Dispatchers.IO) {
+        val signed = account()
+        val context = JSONObject().put("client", JSONObject()
+            .put("clientName", client.name).put("clientVersion", client.version).put("hl", "es").put("gl", "ES")
+            .apply {
+                (signed?.visitorData ?: visitor)?.let { put("visitorData", it) }
+                if (client == ANDROID) put("androidSdkVersion", 30).put("osName", "Android").put("osVersion", "11")
+            })
+            .put("user", JSONObject().put("lockedSafetyMode", false).apply {
+                // The account (or its brand page) speaks as itself: the data sync id's first part (Metrolist's onBehalfOfUser)
+                signed?.dataSyncId?.substringBefore("||")?.takeIf { it.isNotEmpty() }?.let { put("onBehalfOfUser", it) }
+            })
+        body.put("context", context)
+        val request = Request.Builder()
+            .url("https://music.youtube.com/youtubei/v1/$endpoint?prettyPrint=false")
+            .post(body.toString().toRequestBody(JSON))
+            .apply { headers(this, client) }
+            .build()
+        try {
+            http.newCall(request).execute().use { response ->
+                val text = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    Out.i("music: $endpoint answered ${response.code}")
+                    throw MusicException(response.code, signedOut = signed != null && (response.code == 401 || response.code == 403))
+                }
+                val answer = JSONObject(text)
+                if (signed == null) answer.optJSONObject("responseContext")?.optString("visitorData")?.takeIf { it.isNotEmpty() }?.let { visitor = it }
+                answer
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: MusicException) {
+            throw e
+        } catch (e: Exception) {
+            Out.i("music: $endpoint failed (${e.javaClass.simpleName})")
+            throw MusicException(0)
+        }
+    }
+
+    /** The headers of YouTube Music's web app, with the account's cookies and their hash where it is signed in. */
+    private fun headers(builder: Request.Builder, client: Client) {
+        builder.header("User-Agent", client.agent)
+            .header("Origin", ORIGIN).header("Referer", "$ORIGIN/")
+            .header("X-YouTube-Client-Name", client.id).header("X-YouTube-Client-Version", client.version)
+            .header("Accept-Language", "es-ES,es;q=0.9")
+        val signed = account()
+        val visitorId = signed?.visitorData ?: visitor
+        visitorId?.let { builder.header("X-Goog-Visitor-Id", it) }
+        if (signed != null) {
+            builder.header("Cookie", signed.cookie).header("X-Goog-AuthUser", "0").header("X-Origin", ORIGIN)
+            MusicAuth.authorization(signed.cookie, ORIGIN, System.currentTimeMillis() / 1000)?.let { builder.header("Authorization", it) }
+        }
+    }
+
+    /** An InnerTube client: its name and number, version and agent. */
+    private class Client(val name: String, val id: String, val version: String, val agent: String)
+
+    companion object {
+        const val ORIGIN = "https://music.youtube.com"
+        private val JSON = "application/json".toMediaType()
+
+        /** YouTube Music's web app, the version NewPipe Extractor 0.27.1 names (November 2026). */
+        private val WEB = Client("WEB_REMIX", "67", "1.20260804.16.00",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0")
+        /** YouTube Music's Android app, for lyrics line by line in time (ytmusicapi's get_lyrics with timestamps). */
+        private val ANDROID = Client("ANDROID_MUSIC", "21", "7.21.50",
+            "com.google.android.apps.youtube.music/7.21.50 (Linux; U; Android 11) gzip")
+
+        /** A play's own id (cpn): 16 characters of YouTube's 64. */
+        fun cpn(random: java.util.Random = java.util.Random()): String {
+            val alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
+            return (1..16).map { alphabet[random.nextInt(64)] }.joinToString("")
+        }
+    }
+}
+
+/**
+ * The household's YouTube Music session: the cookies Google set as they signed in on the TV (never shown, never logged),
+ * the visitor's data and data sync id the page named, and the account's name where it said it.
+ */
+data class MusicAccount(val cookie: String, val visitorData: String?, val dataSyncId: String?, val name: String? = null) {
+    override fun toString(): String = "MusicAccount(${cookie.length} chars of cookies, named=${name != null})"
+}
+
+/** How a signed-in request proves the session (SAPISIDHASH, as YouTube's web apps send it). Pure, tested. */
+object MusicAuth {
+    /** The cookie that signs the hash: SAPISID, else its secure twins. */
+    fun sapisid(cookie: String): String? {
+        val parts = cookie.split(';').map { it.trim() }.mapNotNull { part ->
+            val at = part.indexOf('=')
+            if (at <= 0) null else part.substring(0, at) to part.substring(at + 1)
+        }.toMap()
+        return parts["SAPISID"] ?: parts["__Secure-3PAPISID"] ?: parts["__Secure-1PAPISID"]
+    }
+
+    /** "SAPISIDHASH <time>_<sha1 of time, SAPISID and origin>", or null where the cookies have no SAPISID (signed out). */
+    fun authorization(cookie: String, origin: String, now: Long): String? {
+        val sapisid = sapisid(cookie) ?: return null
+        val digest = MessageDigest.getInstance("SHA-1").digest("$now $sapisid $origin".toByteArray())
+        return "SAPISIDHASH ${now}_" + digest.joinToString("") { "%02x".format(it) }
+    }
+
+    /** Whether cookies are a signed-in session's: SAPISID and one of Google's session ids. */
+    fun signedIn(cookie: String?): Boolean =
+        cookie != null && sapisid(cookie) != null && Regex("(^|;\\s*)(__Secure-3PSID|SID)=").containsMatchIn(cookie)
+}

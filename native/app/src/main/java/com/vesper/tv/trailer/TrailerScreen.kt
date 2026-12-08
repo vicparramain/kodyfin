@@ -274,7 +274,7 @@ fun TrailerScreen(ask: TrailerAsk, onClose: () -> Unit) {
 
 /** While the trailer loads, or when none could be opened: the title's backdrop dimmed, its logo and what happens. */
 @Composable
-private fun TrailerCover(ask: TrailerAsk, failure: NoTrailer?, modifier: Modifier) {
+internal fun TrailerCover(ask: TrailerAsk, failure: NoTrailer?, modifier: Modifier) {
     val context = LocalPlatformContext.current
     Box(modifier.background(Look.Player.night)) {
         ask.backdrop?.let { url ->
@@ -282,7 +282,8 @@ private fun TrailerCover(ask: TrailerAsk, failure: NoTrailer?, modifier: Modifie
             AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = .42f })
         }
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(Look.Player.recapDim)))
+        // Flat, as it fades away over the video's first frames
+        Box(Modifier.fillMaxSize().background(Look.Player.recapDim.last()))
         TrailerLine(null, Modifier.offset(120.dp, 640.dp))
         PlayerLogo(ask.logo, ask.name, 480, 110, Modifier.offset(120.dp, 684.dp))
         val words = when {
@@ -314,7 +315,7 @@ private fun TrailerLine(ref: TrailerRef?, modifier: Modifier) {
 
 /** The controls over the trailer (the player's, Reproductor's places): what it is, the clock, the logo, the bar, the times. */
 @Composable
-private fun TrailerControls(ask: TrailerAsk, ref: TrailerRef?, paused: Boolean, position: Long, duration: Long, now: Long,
+internal fun TrailerControls(ask: TrailerAsk, ref: TrailerRef?, paused: Boolean, position: Long, duration: Long, now: Long,
                             modifier: Modifier) {
     val look = LocalLook.current
     Box(modifier) {

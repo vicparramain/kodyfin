@@ -1453,7 +1453,7 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   a reminder for a programme to come; a channel number to type; pictures for the broadcasters' programmes
   (TDTChannels' guide has none Vesper draws).
 
-## Trailers (8 December 2026: built, not yet seen on the TV)
+## Trailers (phase 1, 8 December 2026: built, not yet seen on the TV)
 
 The household took trailers for granted ("lo de los tráilers realmente contaba con ello"): they play inside Vesper, in
 Media3, never in YouTube's app (`trailer/`, `youtube/`; tested in `TrailersTest`).
@@ -1514,6 +1514,108 @@ Media3, never in YouTube's app (`trailer/`, `youtube/`; tested in `TrailersTest`
 - **If YouTube changes things.** NewPipe Extractor's maintainers follow YouTube within days: a new version in
   `build.gradle.kts` is the fix. Until then the screen says the trailer could not be opened; nothing else in Vesper
   depends on it.
+
+## YouTube Music: Música on the rail (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The household has YouTube Music Premium and no music in Jellyfin, and chose to have it play inside Vesper (their option
+"A"), knowing it goes through YouTube's internal API (InnerTube, as Metrolist and InnerTune do), not the official one,
+that it may break whenever YouTube changes something, and that it goes against YouTube's terms (`music/`,
+`ui/Musica.kt`, `ui/MusicaParts.kt`, `ui/Sonando.kt`; tested in `MusicTest`).
+
+- **Música** opens from the rail, after En directo. No board draws it, so it is drawn as Vesper's other places: the
+  focused cover's light behind (asked at 24 px and drawn large, which blurs it for nothing) under Mi lista's scrims,
+  the hero telling the card that rests, rows of square covers (240) with two lines under each, every mode. Its tabs:
+  - **Para ti**: YouTube Music's own home (`browse FEmusic_home`, then two pages more), signed in the household's: its
+    Selección rápida, Escuchar de nuevo, their mixes and suggestions. Signed out, YouTube Music's home for anyone in
+    Spain.
+  - **Biblioteca** (signed in): Tus listas (`FEmusic_liked_playlists`), Álbumes (`FEmusic_liked_albums`), Artistas
+    (`FEmusic_library_corpus_track_artists`) and Canciones que te gustan (the `LM` list), asked at once.
+  - **Buscar**: Buscar's keys (letters, digits and signs, space, delete, clear, and the TV's voice) and, half a second
+    after the typing rests, four searches at once with YouTube Music's own filters: songs, albums, artists, lists; each
+    kind a row at the right, kept by its words.
+  - **Sonando ahora** while something is queued, and Iniciar sesión, or the round Cerrar sesión (asked first).
+  An album, a playlist or a mix opens its page: the cover, the name, who made it and its length, Reproducir, Aleatorio
+  and the artist, its songs at the right (more as the list nears its end; OK plays the list from that song). An artist
+  opens theirs: the banner as the page's light, Aleatorio and Mix, their rows (songs, albums, singles, videos...). A song
+  on a card plays with its radio after it (`next` with `RDAMVM<id>`).
+- **Sonando ahora** (dark in every mode, as the player): the cover on the song's own light, its name, artist and album,
+  the bar and its times, Anterior, Pausa, Siguiente and Detener; at the right the lyrics or what comes next (OK plays
+  it). Synced lyrics follow the song, the line that plays lit and kept a third of the way down; plain ones go along with
+  Up and Down; whose they are at the foot. Back goes back where it was opened, and the music goes on. Inicio shows a
+  small "Sonando · <canción>" under the clock while something plays (`MusicMark`).
+- **Lyrics** (`MusicLyrics`): YouTube Music's own first, line by line in time where it has them (its Android app's
+  answer, `ANDROID_MUSIC` 7.21.50, `timedLyricsModel`: LyricFind's, seen on 8 December 2026), else LRCLIB's synced lines
+  by the song's name, artist, album and length (`lrclib.net/api/get`, then its search, nearest in length), else YouTube
+  Music's plain text, else LRCLIB's. Kept for the app's life, 60 songs.
+- **Playback** (`MusicService`, `MusicHub`, `SongStreams`): Media3's ExoPlayer in a MediaSessionService, so the music
+  keeps playing while Vesper is browsed, Android keeps it alive and the remote's media keys reach it; the screens talk to
+  it through a MediaController. Each song is resolved as it is opened (NewPipe Extractor's streams, the best sound:
+  Opus about 160 kbit/s, or AAC; YouTube Music Premium's 256 kbit/s formats need a signed-in player and are not asked),
+  its next one ahead, kept 4 hours; a radio grows as it nears its end. The sound goes out as the video player's does
+  (HDMI to the soundbar). A video, a channel or a trailer stops it (each takes the audio focus, and MainActivity pauses
+  it before their first frame); it does not come back by itself.
+- **History.** A song that has played 5 s goes into the account's YouTube Music history, as its own apps send it: the
+  song's player answer as the account's (YouTube's player code's signature timestamp from NewPipe), then its
+  `videostatsPlaybackUrl` asked by GET with the play's own id (Metrolist's registerPlayback). Signed in only. Nothing else
+  is ever written to the account: no like, no playlist, no subscription (the Guard refuses them).
+- **For Inicio's Seguir escuchando** (the lead's row): `MusicRecent.kept(context)` (no request) or
+  `MusicRecent.load(context)` (asks Para ti every half hour at most) give the household's recent albums, playlists and
+  mixes, newest first: what Vesper played (kept on the device, 40) and then YouTube Music's own Escuchar de nuevo, one
+  entry each, with what a card needs (`RecentMusic`: id, title, subtitle, artwork at 544, its playlist, its kind, when);
+  `MusicRecent.play(context, item)` plays one from its start. "Is music playing now": `MusicHub.playing` and
+  `MusicHub.current` (Compose state; `MusicMark` reads them).
+
+### Signing in (the household does it on the TV, never anyone else)
+
+YouTube Music's library answers only a browser's session: its internal API has refused every OAuth token since
+29 August 2025 (ytmusicapi's issue #813, its maintainer: "oauth doesn't even work anymore"), a TV's device code
+("Ve a google.com/device") included, and a Google Cloud client of their own would not change that. So the sign-in is
+Google's own page on the TV, as Metrolist does on phones (`MusicSignIn`):
+
+1. Música › **Iniciar sesión** (the pill beside the tabs). Google's sign-in page opens over Música.
+2. With the remote: OK on the address field opens the TV's keyboard; type the address (or say it), Siguiente; the same
+   for the password. Google may ask to confirm on the phone ("¿Eres tú?"): confirm there.
+3. Once the page reaches YouTube Music signed in, Vesper takes the session and closes the page by itself; Para ti and
+   Biblioteca are then the household's. Back cancels at any step.
+
+What it needs: nothing from them first (no Google Cloud client, no key); only Android System WebView on the TV, which
+Google TV ships (without it the page says so). The session (Google's cookies, YouTube's visitor data and data sync id)
+is kept only on the TV, encrypted with AES-GCM under a key Android's keystore keeps (it never leaves the device;
+`allowBackup` is off), never logged, shown or sent anywhere but YouTube Music; the web view's own copy is wiped as the
+sign-in ends. Cerrar sesión forgets the file and the key. Google's session lasts about two years unless the household
+signs out elsewhere or changes the password; then Música says "YouTube Music ha cerrado la sesión: vuelve a iniciarla".
+
+### What breaks when YouTube changes things
+
+- **The streams** (songs and trailers alike): NewPipe Extractor's; a new release fixes them, usually within days
+  (`build.gradle.kts`). Meanwhile a song that cannot be had is skipped, and a trailer says it could not be opened.
+- **The pages** (`MusicParse`): read by the renderers' names wherever they sit, so a wrapper moved or added is no
+  trouble; a renderer renamed leaves its rows out (Para ti, a search, an album) until `MusicParse` learns the new name
+  from one answer. The search's filters are YouTube Music's own chips' (December 2026).
+- **The client's version** (`InnerTube`'s WEB_REMIX 1.20260804.16.00, NewPipe's of November 2026): YouTube accepts old
+  versions for a long time; a newer one is a line.
+- **Timed lyrics** come from the Android app's client; if it stops answering, LRCLIB's synced ones stand in.
+- **The sign-in**: if Google stops letting its page sign in inside a web view ("Este navegador o esta aplicación
+  pueden no ser seguros"), the way left is a session copied from a browser (ytmusicapi's browser authentication), not
+  built.
+
+### To see on the TV, in order
+
+1. Música from the rail, signed out: Para ti from YouTube Music, a song's card plays (Sonando ahora opens), the sound on
+   the soundbar, the time to the first sound; Back, and the music goes on while Inicio, a page and Ajustes are walked;
+   Inicio's mark under the clock.
+2. A film from a page: the music stops before its first frame and does not come back by itself; the same for a
+   trailer and a channel.
+3. Iniciar sesión (the household, on the TV): the keyboard and the phone's check; the page closing by itself. Para ti
+   becomes theirs (their mixes); Biblioteca's four rows.
+4. An album and a playlist from Biblioteca: Reproducir, Aleatorio, a song from the middle; a long list's songs coming
+   as it scrolls (Canciones que te gustan).
+5. Buscar: typing and voice, the four rows; an artist's page, Aleatorio and Mix.
+6. Sonando ahora: synced lyrics following the song (and LRCLIB's where YouTube Music has only plain text), plain ones
+   with Up and Down, A continuación's OK; the remote's media keys; a radio going on past its first 50 songs.
+7. The history: a song played 5 s shows in YouTube Music's history on the phone.
+8. Cerrar sesión, and Música back to anyone's.
+9. The log: `music:` lines say counts and kinds, never a song, a query or a cookie.
 
 ## Limits worth knowing
 

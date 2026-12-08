@@ -36,6 +36,11 @@ enum class CardShape(val w: Int, val h: Int, val radius: Int) {
     AI_POSTER(200, 300, 16),
     /** An app in Ajustes › Aplicaciones, at 55 % of Inicio's tile (Kodyfin's 176x99). */
     APP_SMALL(176, 99, 14),
+    /** Música's square covers (Inicio's posters' width) and its round artists; Buscar of Música's smaller ones. */
+    MUSIC(240, 240, 16),
+    MUSIC_ARTIST(240, 240, 120),
+    MUSIC_SMALL(168, 168, 14),
+    MUSIC_SMALL_ARTIST(168, 168, 84),
 }
 
 /** One CSS box-shadow: its offset down, blur, spread and colour, in board pixels. */
