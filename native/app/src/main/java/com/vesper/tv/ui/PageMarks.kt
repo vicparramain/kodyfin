@@ -355,6 +355,7 @@ fun MarkButtons(marks: PageMarks, season: Season?, onFocused: () -> Unit = {}) {
             alpha = shown.value
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }
+        .underTray(marks)
         .onFocusChanged { if (it.hasFocus) onFocused() }
     PillButton(stringResource(R.string.mark_my_list), if (marks.favourite) Icons.heartFull else Icons.heart,
         onClick = marks::toggleFavourite, modifier = fade, round = true)
@@ -369,6 +370,22 @@ fun MarkButtons(marks: PageMarks, season: Season?, onFocused: () -> Unit = {}) {
             onClick = { if (marks.series) marks.openSeen(season) else marks.togglePlayed() }, modifier = fade, round = true,
             iconColor = if (marks.played) look.accent else null)
         Tray(marks, TrayOf.SEEN)
+    }
+}
+
+/**
+ * A button of the page's row fades away while a tray shows over the row, as the tray takes the keys: a series'
+ * Marcar como vista, two choices in words, covered half the play button and left "▶ Seg" showing at its left
+ * (the PC's shots, 8 December 2026). [MarkButtons] fades its own; the page gives it to the others of the row.
+ */
+@Composable
+fun Modifier.underTray(marks: PageMarks): Modifier {
+    val open = marks.tray != null
+    val shown by animateFloatAsState(if (open) 0f else 1f, tween(if (open) TRAY_IN_MS else TRAY_OUT_MS,
+        easing = FastOutSlowInEasing), label = "under tray")
+    return graphicsLayer {
+        alpha = shown
+        compositingStrategy = CompositingStrategy.ModulateAlpha
     }
 }
 

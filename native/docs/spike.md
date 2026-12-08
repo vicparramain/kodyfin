@@ -739,7 +739,9 @@ still to be checked against the boards.
   - **The themed rows** (row keys `themed:0` to `themed:2`, by place whatever the day's names; one switch,
     `themed`): with 20 candidates or more, Gemini proposes 2 or 3, each a name and 12 to 15 numbers. A
     name goes when it is too short or long, praises, names someone, somewhere or a title watched, says
-    only a genre or a kind, says how long or how many episodes (nothing sent tells), or was said in the
+    only a genre or a kind, says how long or how many episodes (nothing sent tells), says its titles were
+    seen or loved ("Dramas y misterios que viste", the TV's first day, 8 December 2026: they are titles the
+    household has not seen; a set kept from before drops such a theme as it shows), or was said in the
     last days. What a name claims (series, films, anime, a genre, a decade, classic, recent) keeps only the
     titles the data says so of; a theme needs 10, none of Elegidas para ti's nor another theme's. On
     Inicio they come after Porque viste, after the new series and after Próximamente, the library's titles
@@ -1006,7 +1008,9 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   name under it. A film's Marcar como vista switches in place, the page as it is (Jellyfin resets the
   resume point either way); a series' asks what to mark, the whole series or the season on show
   (Kodyfin's `seen_menu`), and the page reads itself again once Jellyfin has it. The page acts on the
-  copy it opened: another copy of the same film keeps its own marks. Not yet tried on the TV.
+  copy it opened: another copy of the same film keeps its own marks. Not yet tried on the TV. While a
+  tray shows, the row's other buttons fade away (`underTray`): the series' tray, two choices in words,
+  covered half the play button and left "▶ Seg" showing (the PC's shots).
 - **A dark logo** (`player/PlayerLogo.kt`, `PlayerLogoTest`): a title's clear logo in black all but vanished
   on the player's dark layers (the TV, 8 December 2026). The controls, the Info panel, the pause screen,
   Ponme al día and the end panel draw it through `PlayerLogo`, which reads its pixels off the main thread
@@ -1129,6 +1133,13 @@ Kodyfin's two Gemini recaps, ported (`ai/`, the board PonmeAlDia, tested in `Rec
 
 
 ## Limits worth knowing
+
+- **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's
+  zoom and shadow can spill left of the gutter (168). The card before it rests at the gutter less the
+  gap (136 to 148), and showed its last 16 to 28 px between the rail (120) and the focused card. It
+  now fades as it slides out (`leavingFade` in `ui/Inicio.kt`, every row but Buscar's), going by the
+  row's own layout, so the cards before a row's end, where the focus walks on with no scroll, stay
+  whole (cut by the rail, as Kodyfin's lists cut them at their edge).
 
 - **The autopilot.** It injects keys inside the app, skipping Android's input dispatcher.
   `fluidity remote` covers the whole path.

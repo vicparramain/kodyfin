@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -106,6 +107,8 @@ private const val LIST_TOP = 392
 private const val LIST_ROW = 398
 /** From a row's title to its posters (392 to 454). */
 private const val LIST_TITLE_TO_CARDS = 62
+/** The gap between a row's posters. */
+private const val LIST_GAP = 24
 /** The backdrop's height: the page's rows start over its lower part. */
 private const val LIST_BACKDROP = 760
 
@@ -115,7 +118,7 @@ private object MyListCache {
     var last: MyList? = null
 }
 
-private sealed interface ListLoad {
+internal sealed interface ListLoad {
     data object Loading : ListLoad
     data object NotConfigured : ListLoad
     data class Failed(val why: String) : ListLoad
@@ -215,7 +218,7 @@ private fun elsewhereTitle(saved: SavedTitle, at: Whereabouts, service: Service,
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val look = LocalLook.current
@@ -403,15 +406,17 @@ private fun ListRowView(row: ListRow, pivot: BringIntoViewSpec, focus: RowFocus,
                 style = styles.rowTitle.copy(fontSize = styles.rowTitle.fontSize * 20f / 30f, fontWeight = FontWeight(500),
                     color = look.quiet, letterSpacing = 0.sp))
         }
+        val rowState = rememberLazyListState()
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-            LazyRow(
+            LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
                     .offset(y = (LIST_TITLE_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row()),
                 contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                horizontalArrangement = Arrangement.spacedBy(LIST_GAP.dp),
             ) {
                 itemsIndexed(row.titles, key = { _, title -> title.id }) { index, title ->
-                    ListPoster(title, focus.card(index, row.titles.size), { onFocused(index, title) }, { onClick(title) })
+                    ListPoster(title, focus.card(index, row.titles.size).leavingFade(rowState, index, LIST_GAP.dp),
+                        { onFocused(index, title) }, { onClick(title) })
                 }
             }
         }

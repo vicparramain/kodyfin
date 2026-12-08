@@ -89,6 +89,7 @@ import com.vesper.tv.ai.SceneState
 import com.vesper.tv.ai.Scenes
 import com.vesper.tv.ai.XrayState
 import com.vesper.tv.jellyfin.Episode
+import com.vesper.tv.jellyfin.Roles
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Person
@@ -598,7 +599,7 @@ internal fun AnimatedVisibilityScope.CastPanel(playback: Playback, covered: Bool
  */
 @Composable
 private fun PanelPerson(person: Person, onClick: () -> Unit, modifier: Modifier, name: String = person.name,
-                        note: String? = person.role, large: Boolean = false) {
+                        note: String? = Roles.characterName(person.role).ifEmpty { null }, large: Boolean = false) {
     val scale = LocalDensity.current.density
     val context = LocalPlatformContext.current
     var focused by remember { mutableStateOf(false) }
