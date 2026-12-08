@@ -183,6 +183,29 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.runtime.derivedStateOf
 import android.content.Context
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.res.pluralStringResource
+import com.vesper.tv.ai.Plain
+import com.vesper.tv.jellyfin.InicioRows
+import com.vesper.tv.jellyfin.Libraries
+import com.vesper.tv.jellyfin.Library
+import com.vesper.tv.jellyfin.LibraryPrefs
+import com.vesper.tv.jellyfin.LibraryShelf
+import com.vesper.tv.jellyfin.LiveMark
+import com.vesper.tv.jellyfin.Shelf
+import com.vesper.tv.jellyfin.ShelfMark
+import com.vesper.tv.jellyfin.Shelves
+import com.vesper.tv.jellyfin.TileMark
+import com.vesper.tv.live.Channel
+import com.vesper.tv.live.Favourites
+import com.vesper.tv.live.Guide
+import com.vesper.tv.live.LiveChannels
+import com.vesper.tv.live.LiveFavourites
+import com.vesper.tv.live.LiveKeeper
+import com.vesper.tv.live.Origin
+import com.vesper.tv.live.Schedule
+import java.time.LocalDateTime
 
 /** Where every row and the hero start on the left (docs/redesign: left 168, beside the rail). */
 internal const val GUTTER = 168
@@ -226,14 +249,22 @@ private sealed interface Load {
     data class Ready(val data: InicioData, val apps: List<AppTile>, val scrims: ImageBitmap) : Load
 }
 
-/** A row from its title to the next one's (InicioSeguir: 436 to 770; InicioTop10: 396 to 860). */
+/**
+ * A row from its title to the next one's (InicioSeguir: 436 to 770; InicioTop10: 396 to 860); a row of tiles as the
+ * apps' (Bibliotecas, Explorar por género).
+ */
 internal fun rowHeight(shape: RowShape) = when (shape) {
     RowShape.LANDSCAPE -> titleToCards(shape) + CardShape.LAND.h + 14 + 24 + 40
     RowShape.POSTER -> titleToCards(shape) + CardShape.POSTER.h + 42
+    RowShape.TILE -> titleToCards(shape) + CardShape.TILE.h + 42
 }
 
-/** A row with a caption under its cards (Próximamente's) takes a little more (InicioProximamente: 52 to the next title). */
-internal fun rowHeight(row: MediaRowData) = rowHeight(row.shape) + if (row.caption != null) CAPTION_ROOM else 0
+/**
+ * A row with a caption under its cards (Próximamente's) takes a little more (InicioProximamente: 52 to the next title);
+ * one still waiting to be filled, none.
+ */
+internal fun rowHeight(row: MediaRowData) =
+    if (row.pending) 0 else rowHeight(row.shape) + if (row.caption != null) CAPTION_ROOM else 0
 private const val CAPTION_ROOM = 10
 /** The caption's line under the cards (docs/redesign: .cap, 14 px under them). */
 private const val CAPTION_BELOW = 14
@@ -248,7 +279,7 @@ private const val UPCOMING = "upcoming"
  */
 @Composable
 fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
-                onPlace: (Place) -> Boolean, onReady: () -> Unit) {
+                onPlace: (Place) -> Boolean, onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {}) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
@@ -256,7 +287,11 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
         stringResource(R.string.row_new_episodes), stringResource(R.string.row_because), stringResource(R.string.row_top10),
         stringResource(R.string.row_top10_note), stringResource(R.string.row_finish_saga), stringResource(R.string.row_upcoming),
         stringResource(R.string.row_upcoming_note), stringResource(R.string.upcoming_caption), stringResource(R.string.row_chosen),
-        stringResource(R.string.row_ai_note))
+        stringResource(R.string.row_ai_note), recommended = stringResource(R.string.row_recommended),
+        unwatched = stringResource(R.string.row_unwatched), genres = stringResource(R.string.row_genres),
+        libraries = stringResource(R.string.row_libraries), live = stringResource(R.string.row_live),
+        liveNote = stringResource(R.string.row_live_note), listening = stringResource(R.string.row_listening),
+        games = stringResource(R.string.row_games))
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // A refresh (after the player) keeps the rows on show until the new ones come, so nothing moves meanwhile.
     // A failure tries again, more slowly each time, while Vesper is in front: as Android's home Vesper starts
@@ -266,7 +301,9 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
     val rowsVersion = InicioPrefs.version
     // Ajustes › Aplicaciones: an app moved, taken off or added lists the row again
     val appsVersion = AppRowStore.version
-    val load by produceState<Load>(Load.Loading, refresh, rowsVersion, appsVersion) {
+    // Ajustes › Inicio › Bibliotecas de Jellyfin: a library switched off or on (or its titles read) lists every row again
+    val librariesVersion = LibraryPrefs.version
+    val load by produceState<Load>(Load.Loading, refresh, rowsVersion, appsVersion, librariesVersion) {
         val server = VesperApp.of(context).server()
         if (server == null) {
             value = Load.NotConfigured
@@ -289,11 +326,16 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
                         // What the cards' menus took off or put aside, read before the rows first draw
                         ContinueHidden.load(context)
                         PutAside.refs(context)
+                        // Recomendado para ti, De tus géneros and Explorar por género: the day's discovery (DailyKeeper)
+                        val discovery = async { runCatching { DailyKeeper.discovery(context) }.getOrNull() }
+                        // Bibliotecas: the libraries as last heard; asked for only the first time ever
+                        val libraries = LibraryPrefs.known(context).ifEmpty { runCatching { server.libraries() }.getOrDefault(emptyList()) }
                         // A row hidden in Ajustes asks for nothing
                         val hidden = InicioPrefs.hidden(context)
                         val made = server.inicio(titles, if ("top10" in hidden) emptyList() else DailyKeeper.top10(context),
                             DailyKeeper.sagas(context).takeIf { "saga" !in hidden },
-                            DailyKeeper.upcoming(context).takeIf { "upcoming" !in hidden }, outside.await(), hidden, ai.await())
+                            DailyKeeper.upcoming(context).takeIf { "upcoming" !in hidden }, outside.await(), hidden, ai.await(),
+                            discovery.await(), libraries)
                         // In the household's order (Ajustes › Inicio's Mover)
                         val data = made.copy(rows = RowOrder.sort(made.rows, InicioPrefs.order(context)) { it.key })
                         DreamStore.keepInicio(context, data)
@@ -331,7 +373,8 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
             Load.Loading -> Unit
             Load.NotConfigured -> Message(stringResource(R.string.not_configured))
             is Load.Failed -> Message(stringResource(R.string.load_failed, state.why))
-            is Load.Ready -> InicioContent(state.data, state.apps, state.scrims, focusStart, onPlay, onOpen, onPlace, onReady)
+            is Load.Ready -> InicioContent(state.data, state.apps, state.scrims, focusStart, onPlay, onOpen, onPlace, onReady,
+                onGrid, onWatch)
         }
     }
 }
@@ -347,7 +390,8 @@ fun Message(text: String) {
 @Composable
 internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBitmap, focusStart: FocusRequester,
                           onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
-                          onReady: () -> Unit) {
+                          onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {},
+                          liveClock: Long? = null, momentAt: LocalDateTime? = null) {
     val look = LocalLook.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -360,10 +404,33 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     val menus = LocalCardMenus.current
     /** The apps as the row shows them: an app moved or taken off with its menu changes them here at once. */
     var tiles by remember(apps) { mutableStateOf(apps) }
-    /** The rows as the cards' menus left them: taken off, marked watched, put aside ([shownRows]). */
+    /**
+     * What Inicio filled itself of its rows that wait (near the focus or while nobody presses a key, never as it loads):
+     * each library's tile and row, Ahora en directo's channels, the other parts' items. Kept across reloads.
+     */
+    val shelves = remember { mutableStateMapOf<UUID, LibraryShelf>() }
+    var liveNow by remember { mutableStateOf<LiveNow?>(null) }
+    val shelfItems = remember { mutableStateMapOf<String, List<ShelfItem>>() }
+    /** The moment Inicio según la hora orders the rows by: read again only while the focus is at the top, never under it. */
+    var moment by remember { mutableStateOf(HourOrder.moment(momentAt ?: LocalDateTime.now())) }
+    var listening by remember { mutableStateOf(InicioShelves.listening?.active() == true) }
+    val byHour = InicioPrefs.byHour(context)
+    val pinned = InicioPrefs.pinned(context)
+    /** The rows as filled, in the hour's order, and as the cards' menus left them: taken off, marked watched, put aside ([shownRows]). */
     val putAside = PutAside.version
     val takenOff = ContinueHidden.version
-    val rows by remember(data, putAside, takenOff) { derivedStateOf { shownRows(context, data.rows) } }
+    val rows by remember(data, putAside, takenOff, moment, listening, byHour, pinned) {
+        derivedStateOf {
+            val filled = data.rows.map { row -> filledRow(row, shelves, liveNow, shelfItems) }
+            val family = familyLibraries(data.libraries)
+            val ordered = if (!byHour) filled else HourOrder.arrange(filled, { it.key }, pinned, moment, listening) { row ->
+                row.key.startsWith("${Libraries.ROWS_KEY}:") && row.key.substringAfter(':') in family
+            }
+            shownRows(context, ordered)
+        }
+    }
+    // What is on is read at this time, again every half minute (the shots hold it still)
+    val liveTime = liveClock ?: rememberLiveNow()
     /** The app Mover carries along the row, and the row as it was, for Back. */
     var moving by remember { mutableStateOf<String?>(null) }
     var before by remember { mutableStateOf<List<AppTile>>(emptyList()) }
@@ -428,6 +495,64 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         focusBack(comingBack)
         comingBack = -1
     }
+    // Inicio según la hora: the moment is read again while the focus is at the top (the carousel, the apps), never while it
+    // is in the rows, so no row moves where the household is looking; while music plays, Seguir escuchando rises
+    LaunchedEffect(top, covered) {
+        while (top && !covered) {
+            moment = HourOrder.moment(momentAt ?: LocalDateTime.now())
+            listening = InicioShelves.listening?.active() == true
+            delay(MOMENT_EVERY_MS)
+        }
+    }
+    // Inicio's own rows (Ahora en directo, Seguir escuchando and jugando, each library's tile and row), filled one at a
+    // time as the focus comes within two rows of them or while nobody presses a key, never as Inicio loads: one light
+    // request a library, none for the channels (what En directo keeps) or the other parts' items (theirs)
+    val coveredNow by rememberUpdatedState(covered)
+    LaunchedEffect(data) {
+        val shownAt = SystemClock.uptimeMillis()
+        val app = context.applicationContext
+        // Only a row below the focus fills: one above it, growing, would push the focused row down
+        suspend fun turn(anchor: String) {
+            while (true) {
+                val at = rows.indexOfFirst { it.key == anchor }
+                val focusRow = focusedItem - firstRowItem
+                val ahead = at < 0 || at > focusRow
+                val near = at >= 0 && at - focusRow <= FILL_NEAR_ROWS
+                val now = SystemClock.uptimeMillis()
+                val idle = now - lastKey >= FILL_IDLE_MS && now - shownAt >= FILL_AFTER_MS
+                if (!coveredNow && ahead && (near || idle)) return
+                delay(FILL_POLL_MS)
+            }
+        }
+        val started = SystemClock.uptimeMillis()
+        var asked = 0
+        for (fill in fills(data, shelves.keys)) {
+            turn(fill.anchor)
+            try {
+                when (fill) {
+                    is RowFill.Live -> liveNow = withContext(Dispatchers.IO) {
+                        LiveKeeper.load(app)
+                        LiveFavourites.load(app)
+                        val tv = LiveApps.last ?: LiveApps.read(app)
+                        LiveNow(LiveChannels.offered(LiveKeeper.lineup, tv.labels), LiveKeeper.guide, tv)
+                    }
+                    is RowFill.Items -> InicioShelves.of(fill.row)?.let { provider ->
+                        shelfItems[fill.row] = withContext(Dispatchers.IO) { provider.recent(app) }
+                    }
+                    is RowFill.Lib -> VesperApp.of(app).server()?.let { server ->
+                        asked++
+                        shelves[fill.library.id] = withContext(Dispatchers.IO) { server.libraryShelf(fill.library) }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                Out.failure("inicio: a row of its own failed", failed)
+            }
+            delay(FILL_STEP_MS)
+        }
+        if (asked > 0) Out.i("inicio: $asked libraries' tiles and rows in ${SystemClock.uptimeMillis() - started} ms")
+    }
     // Unless Ajustes › Inicio stops it. The pager's pill fills over the wait, as Disney+'s and Max's do (the
     // user's wish, 8 December 2026: Kodyfin dropped its fill, which Kodi drew badly). A key starts the wait again,
     // the fill going back first; a new pick starts empty, and the pill it leaves keeps its fill as it shrinks
@@ -484,6 +609,22 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         scope.launch {
             if (!AppCatalog.openService(context, service, name)) Out.i("inicio: ${service.key}'s app did not open")
         }
+    }
+
+    /** OK on a channel of Ahora en directo: it plays, or an app's channel opens its app (Directo's rule). */
+    fun watchChannel(key: String) {
+        val live = liveNow ?: return
+        val channel = live.channel(key) ?: return
+        if (channel.origin != Origin.APP) return onWatch(channel)
+        if (!openApp(context, channel)) {
+            notice = context.getString(R.string.live_app_missing, channel.app?.let { live.apps.labels[it] } ?: channel.name)
+        }
+    }
+
+    /** OK on an item of another part of Vesper's (Seguir escuchando, Seguir jugando): that part opens it. */
+    fun openItem(mark: ShelfMark) {
+        val item = shelfItems[mark.row]?.firstOrNull { it.key == mark.key } ?: return
+        InicioShelves.of(mark.row)?.open(context, item)
     }
 
     /** What the cards' menus do here: a page over Inicio, the player, a service's app. */
@@ -593,13 +734,19 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         }
     ) {
         if (Tuning.on("hero")) {
-            Box(Modifier.fillMaxWidth().height(800.dp)) { HeroBackdrop(subject?.backdrop) }
+            Box(Modifier.fillMaxWidth().height(800.dp)) {
+                // A channel of Ahora en directo: what is on, else the channel's tone, as Directo's hero
+                val channel = (subject?.special as? LiveMark)?.let { liveNow?.channel(it.channel) }
+                if (channel != null && !top) {
+                    LiveBackdrop(Schedule.now(liveNow?.guide?.get(channel.key).orEmpty(), liveTime)?.art, channel.tone, 800)
+                } else HeroBackdrop(subject?.backdrop)
+            }
         }
         if (Tuning.on("scrims")) {
             Image(scrims, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height(804.dp))
         }
-        if (Tuning.on("heroinfo")) HeroInfo(subject, top, subjectRank)
+        if (Tuning.on("heroinfo")) HeroInfo(subject, top, subjectRank, liveNow, liveTime)
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
             LazyColumn(state = listState, userScrollEnabled = false,
@@ -626,6 +773,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                 rows.forEachIndexed { rowIndex, row ->
                     val itemIndex = firstRowItem + rowIndex
                     item(key = row.key) {
+                        // A row still waiting to be filled holds its place and takes no room
+                        if (row.pending) return@item
                         Faded(shown = focusedItem <= itemIndex) {
                             MediaRow(row, pivotSpec, if (tiles.isEmpty() && rowIndex == 0) focusStart else null,
                                 rowFocus.getOrPut(row.key) { RowFocus() },
@@ -636,16 +785,23 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                                     focusedRank = if (row.ranked && title.elsewhere == null) index + 1 else null
                                     atEdge = index == 0
                                 },
-                                // Seguir viendo plays at once, as Netflix's; every other card opens its page, and a
-                                // title of the household's services its app
+                                // Seguir viendo plays at once, as Netflix's; every other card opens its page, a title
+                                // of the household's services its app, a tile its grid, a channel the channel, an item
+                                // of another part of Vesper's what that part does with it
                                 onClick = { title ->
                                     val mark = title.elsewhere
-                                    when {
-                                        mark != null -> openOutside(mark, title.name)
-                                        row.key == "continue" -> play(title)
-                                        else -> onOpen(title)
+                                    when (val special = title.special) {
+                                        is TileMark -> onGrid(special.shelf)
+                                        is LiveMark -> watchChannel(special.channel)
+                                        is ShelfMark -> openItem(special)
+                                        null -> when {
+                                            mark != null -> openOutside(mark, title.name)
+                                            row.key == "continue" -> play(title)
+                                            else -> onOpen(title)
+                                        }
                                     }
                                 },
+                                live = liveNow, now = liveTime,
                                 // OK held: the card's menu (CardMenu), its focus back on the card as it closes
                                 onLongClick = { title ->
                                     menus.title(context, title, if (row.key == InicioPrefs.CONTINUE) MenuAt.CONTINUE else MenuAt.ROW,
@@ -720,18 +876,20 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
 }
 
 /** Inicio's rows of suggestions: a title marked watched here leaves them at once (Kodyfin's rule: never one watched). */
-private val SUGGESTED = setOf("top10", AiRows.CHOSEN_KEY, "because", "saga")
+private val SUGGESTED = setOf("top10", AiRows.CHOSEN_KEY, "because", "saga", InicioRows.RECOMMENDED, InicioRows.UNWATCHED)
 
 /**
  * Inicio's rows as the cards' menus left them since they were listed: Seguir viendo without the cards taken off
  * ([ContinueHidden]) or marked watched here, the suggestions without what was marked watched here ([Marked]), and no
- * row but Seguir viendo with a title of the services put aside ([PutAside]); a row left empty goes. Inicio reads it
- * through derivedStateOf, so a menu's pick changes the rows on show at once, and nothing else moves.
+ * row but Seguir viendo with a title of the services put aside ([PutAside]); a row left empty goes. A row still waiting
+ * to be filled ([MediaRowData.pending]) keeps its place, taking no room. Inicio reads it through derivedStateOf, so a
+ * menu's pick changes the rows on show at once, and nothing else moves.
  */
 internal fun shownRows(context: Context, rows: List<MediaRowData>): List<MediaRowData> {
     val putAside = PutAside.refs(context)
     val hidden = ContinueHidden.load(context)
     return rows.mapNotNull { row ->
+        if (row.pending) return@mapNotNull row
         val kept = row.titles.filter { title -> keeps(row.key, title, hidden, putAside) }
         when {
             kept.isEmpty() -> null
@@ -751,6 +909,142 @@ internal fun keeps(row: String, title: Title, hidden: List<ContinueHidden.Mark>,
     if (title.elsewhere?.ref in putAside) return false
     val suggested = row in SUGGESTED || row.startsWith(AiRows.THEMED_KEY)
     return !suggested || Marked.played(title.id) != true
+}
+
+/** Inicio's own rows are filled as the focus comes within this many rows of them... */
+private const val FILL_NEAR_ROWS = 2
+/** ...or once nobody has pressed a key for this long, after Inicio's first seconds (its own rows and pictures go first). */
+private const val FILL_IDLE_MS = 2_500L
+private const val FILL_AFTER_MS = 4_000L
+private const val FILL_POLL_MS = 200L
+/** Between two of them, so that a key in the meantime is heard first. */
+private const val FILL_STEP_MS = 250L
+/** Inicio según la hora reads the moment again every minute while the focus is at the top. */
+private const val MOMENT_EVERY_MS = 60_000L
+
+/**
+ * What Ahora en directo draws, as En directo keeps it (read as the row fills, never as Inicio loads): the channels offered,
+ * the guide and the TV's apps. Its cards are the household's favourite channels among them, in Directo's order, then
+ * Vesper's own channels made of the library ([liveRowChannels]).
+ */
+internal class LiveNow(val offered: List<Channel>, val guide: Guide, val apps: LiveApps) {
+    private val byKey = offered.associateBy { it.key }
+
+    fun channel(key: String): Channel? = byKey[key]
+}
+
+/** One of Inicio's own rows to fill, and the row whose nearness to the focus fills it. */
+private sealed interface RowFill {
+    val anchor: String
+
+    data object Live : RowFill {
+        override val anchor = InicioRows.LIVE
+    }
+
+    data class Items(val row: String) : RowFill {
+        override val anchor get() = row
+    }
+
+    /** A library's tile and row, one request for both: near its row, else Bibliotecas' tiles. */
+    data class Lib(val library: Library, override val anchor: String) : RowFill
+}
+
+/** Inicio's own rows to fill, in the household's order: those of [have] (libraries filled before a reload) left out. */
+private fun fills(data: InicioData, have: Set<UUID>): List<RowFill> {
+    val keys = data.rows.map { it.key }
+    val wanted = buildList<RowFill> {
+        if (InicioRows.LIVE in keys) add(RowFill.Live)
+        listOf(InicioRows.LISTENING, InicioRows.GAMES).filter { it in keys && InicioShelves.of(it) != null }.forEach { add(RowFill.Items(it)) }
+        data.libraries.filter { it.id !in have }.forEach { library ->
+            val own = Libraries.rowKey(library.id)
+            add(RowFill.Lib(library, if (own in keys) own else Libraries.TILES_KEY))
+        }
+    }
+    return wanted.sortedBy { fill -> keys.indexOf(fill.anchor).let { if (it < 0) Int.MAX_VALUE else it } }
+}
+
+/**
+ * A row of Inicio with what Inicio filled itself: Bibliotecas' tiles with their library's count, picture and newest
+ * ([shelves]); a library's row with its newest; Ahora en directo with the household's favourite channels and Vesper's
+ * own library channels ([live], [liveRowChannels]); Seguir
+ * escuchando and jugando with their part's items ([items]). A row still empty stays waiting, taking no room.
+ */
+internal fun filledRow(row: MediaRowData, shelves: Map<UUID, LibraryShelf>, live: LiveNow?,
+                       items: Map<String, List<ShelfItem>>): MediaRowData {
+    if (row.key == Libraries.TILES_KEY) {
+        return row.copy(titles = row.titles.map { tile -> shelves[tile.id]?.let { tileOf(tile, it) } ?: tile })
+    }
+    if (!row.pending) return row
+    val titles = when {
+        row.key.startsWith("${Libraries.ROWS_KEY}:") ->
+            runCatching { UUID.fromString(row.key.substringAfter(':')) }.getOrNull()?.let { shelves[it]?.titles }
+        row.key == InicioRows.LIVE -> live?.let { now -> liveRowChannels(now.offered, LiveFavourites.current, now.guide).map(::channelTitle) }
+        else -> items[row.key]?.map { InicioShelves.title(row.key, it) }
+    }
+    return if (titles.isNullOrEmpty()) row else row.copy(titles = titles, pending = false)
+}
+
+/** A library's tile as its request told it: its newest backdrop, its count of films or series and its newest names. */
+private fun tileOf(tile: Title, shelf: LibraryShelf): Title {
+    val mark = tile.special as? TileMark ?: return tile
+    val series = (mark.shelf as? Shelf.Library)?.series == true
+    return tile.copy(art = shelf.art, backdrop = shelf.backdrop, special = mark.copy(
+        films = if (series) null else shelf.count, series = if (series) shelf.count else null, latest = shelf.latest))
+}
+
+/**
+ * Ahora en directo's channels: the household's favourites in Directo's order, then Vesper's own channels made of the
+ * library (Tu biblioteca) that are not among them, each with its days in the guide.
+ */
+internal fun liveRowChannels(offered: List<Channel>, favourites: Favourites, guide: Guide): List<Channel> =
+    favourites.of(offered) + offered.filter { it.origin == Origin.LIBRARY && it.key !in favourites && guide[it.key].isNotEmpty() }
+
+/** A channel as a card of Ahora en directo: what is on is read as it is drawn. */
+private fun channelTitle(channel: Channel): Title = Title(id = UUID.nameUUIDFromBytes("live:${channel.key}".toByteArray()),
+    kind = Kind.OTHER, name = channel.name, special = LiveMark(channel.key, channel.name))
+
+/** The household's anime and children's libraries (their names say so), whose rows rise on weekend mornings. */
+internal fun familyLibraries(libraries: List<Library>): Set<String> {
+    val anime = Shelves.LIBRARY_WORDS.getValue(Shelf.ANIME)
+    return libraries.filter { library -> AiRows.kids(library.name) || Plain.of(library.name).split(' ').any { it in anime } }
+        .map { it.id.toString() }.toSet()
+}
+
+/**
+ * A tile of Bibliotecas or Explorar por género (docs/redesign: .tile, 320x180, the apps' size): its picture (a library's
+ * newest backdrop, a genre's well-rated title's), else a tone of its own; over its shade its name and how many it holds.
+ */
+@Composable
+internal fun TileCard(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+    val styles = LocalStyles.current
+    val scale = LocalDensity.current.density
+    val shade = remember(scale) { Baked.shade(CardShape.TILE, scale) }
+    val mark = title.special as? TileMark
+    val count = mark?.let { tileCount(it) }
+    LiftCard(CardShape.TILE, onClick = onClick, modifier = modifier, onFocused = onFocused,
+        art = { pictured ->
+            val art = title.art
+            if (art != null) Picture(art, Server.TILE_W, Server.TILE_H, pictured)
+            else {
+                val tone = remember(title.name, scale) {
+                    Baked.liveTone(Math.floorMod(title.name.hashCode(), Look.Live.tones.size), CardShape.TILE.w, CardShape.TILE.h, scale)
+                }
+                Image(tone, contentDescription = null, contentScale = ContentScale.Crop, modifier = pictured)
+            }
+        },
+        overlay = {
+            Spacer(Modifier.matchParentSize().drawBehind {
+                drawImage(shade, dstOffset = IntOffset(0, size.height.roundToInt() - shade.height),
+                    dstSize = IntSize(size.width.roundToInt(), shade.height))
+            })
+            Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 18.dp, bottom = 16.dp)) {
+                BasicText(title.name, style = styles.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                count?.let {
+                    Spacer(Modifier.height(4.dp))
+                    BasicText(it, style = styles.tileNote, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        })
 }
 
 /**
@@ -792,12 +1086,15 @@ private suspend fun preload(context: android.content.Context, data: InicioData) 
     val loader = SingletonImageLoader.get(context)
     val rows = data.rows.map { row ->
         val poster = row.shape == RowShape.POSTER
+        val (w, h) = when (row.shape) {
+            RowShape.POSTER -> Server.POSTER_W to Server.POSTER_H
+            RowShape.LANDSCAPE -> Server.LANDSCAPE_W to Server.LANDSCAPE_H
+            RowShape.TILE -> Server.TILE_W to Server.TILE_H
+        }
         row.titles.flatMap { title ->
             listOfNotNull(
                 title.art?.let {
-                    ImageRequest.Builder(context).data(it).scale(Scale.FILL)
-                        .size(if (poster) Server.POSTER_W else Server.LANDSCAPE_W, if (poster) Server.POSTER_H else Server.LANDSCAPE_H)
-                        .build()
+                    ImageRequest.Builder(context).data(it).scale(Scale.FILL).size(w, h).build()
                 },
                 title.cardLogo?.takeIf { !poster }?.let {
                     ImageRequest.Builder(context).data(it).scale(Scale.FIT).size(Server.CARD_LOGO_W, Server.CARD_LOGO_H).build()
@@ -857,8 +1154,15 @@ internal fun Faded(shown: Boolean, content: @Composable () -> Unit) {
  * change fading over the last (ModulateAlpha, as the backdrop).
  */
 @Composable
-private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?) {
+private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?, live: LiveNow? = null, now: Long = 0L) {
     FadeSwap(subject?.let { Triple(it, top, rank) }) { (title, atTop, place) ->
+        // A tile, a channel on now, another part's item: a hero of its own
+        when (val special = title.special.takeIf { !atTop }) {
+            is TileMark -> return@FadeSwap TileHero(title, special)
+            is LiveMark -> return@FadeSwap ChannelHero(special, live, now)
+            is ShelfMark -> return@FadeSwap ItemHero(title, special)
+            null -> Unit
+        }
         val mark = title.elsewhere.takeIf { !atTop }
         if (!atTop && place != null) RankLine(place, Modifier.padding(start = GUTTER.dp, top = 100.dp))
         if (!atTop) title.coming?.let {
@@ -887,6 +1191,114 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?) {
                 Spacer(Modifier.height(18.dp))
                 ProgressLine(progress, title.remainingMinutes)
             }
+        }
+    }
+}
+
+/**
+ * A tile's hero (docs/spec.md: A tile's hero), never half empty: its name in the display font, how many it holds ("5.214
+ * películas"), its newest titles ("Lo último: …", as many of three as fit on a line) and what OK does, over its picture.
+ */
+@Composable
+private fun TileHero(title: Title, mark: TileMark) {
+    val styles = LocalStyles.current
+    Column(Modifier.padding(start = GUTTER.dp, top = 148.dp).width(HERO_TEXT_W.dp)) {
+        Text(title.name, style = styles.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        tileCount(mark)?.let {
+            Spacer(Modifier.height(18.dp))
+            Text(it, style = styles.metaStrong, maxLines = 1)
+        }
+        latestLine(mark.latest, HERO_TEXT_W)?.let {
+            Spacer(Modifier.height(14.dp))
+            Text(it, style = styles.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.tile_hint), style = styles.caption, maxLines = 1)
+    }
+}
+
+/** How wide a tile's and a channel's hero writes. */
+private const val HERO_TEXT_W = 1000
+
+/** "5.214 películas", "1.204 películas · 310 series": a tile's titles, one per title; null while unknown. */
+@Composable
+internal fun tileCount(mark: TileMark): String? {
+    fun number(n: Int) = String.format(java.util.Locale.getDefault(), "%,d", n)
+    val films = mark.films?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.tile_films, it, number(it)) }
+    val series = mark.series?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.tile_series, it, number(it)) }
+    return if (films != null && series != null) stringResource(R.string.tile_both, films, series) else films ?: series
+}
+
+/** "Lo último: A, B y C.": as many of a tile's newest names as fit on one line [width] wide, one at least. */
+@Composable
+private fun latestLine(names: List<String>, width: Int): String? {
+    if (names.isEmpty()) return null
+    val measurer = rememberTextMeasurer()
+    val style = LocalStyles.current.body
+    val pattern = stringResource(R.string.tile_latest)
+    val and = stringResource(R.string.and_list)
+    val widthPx = with(LocalDensity.current) { width.dp.toPx() }
+    return remember(names, style, widthPx) {
+        fun join(some: List<String>) = if (some.size == 1) some[0] else and.format(some.dropLast(1).joinToString(", "), some.last())
+        (names.size downTo 1).map { n -> pattern.format(join(names.take(n))) }
+            .firstOrNull { measurer.measure(it, style).size.width <= widthPx } ?: pattern.format(names.first())
+    }
+}
+
+/**
+ * A channel of Ahora en directo in the hero, as Directo tells it: the live chip and the channel, what is on (its episode
+ * too), when, how much is left with its bar and its plot; for a channel with no guide, its name and where it opens (or
+ * what to install, an app's channel whose app is not on the TV: inAppLine).
+ */
+@Composable
+private fun ChannelHero(mark: LiveMark, live: LiveNow?, now: Long) {
+    val styles = LocalStyles.current
+    val look = LocalLook.current
+    val apps = live?.apps ?: LiveApps.NONE
+    val channel = live?.channel(mark.channel)
+    val on = if (live == null || channel == null) null else Schedule.now(live.guide[channel.key], now)
+    Row(Modifier.padding(start = GUTTER.dp, top = 100.dp).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+        LiveChip(stringResource(R.string.place_live))
+        Spacer(Modifier.width(12.dp))
+        Text(mark.channelName, style = styles.notice, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    Column(Modifier.padding(start = GUTTER.dp, top = 148.dp).width(HERO_TEXT_W.dp)) {
+        Text(on?.let { fullTitle(it) } ?: mark.channelName, style = styles.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(20.dp))
+        if (on != null) {
+            MetaLine(buildList<@Composable () -> Unit> {
+                add { Text(timesOf(on), style = styles.meta, maxLines = 1) }
+                on.genre?.let { genre -> add { Text(stringResource(genre.label), style = styles.meta, maxLines = 1) } }
+            })
+            on.plot?.let {
+                Spacer(Modifier.height(14.dp))
+                Text(it, style = styles.body, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(700.dp))
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LiveProgress(Schedule.progress(on, now), 300, 6, look.line, look.accent)
+                Spacer(Modifier.width(16.dp))
+                Text(stringResource(R.string.left, spokenMinutes(Schedule.minutesLeft(on, now))), style = styles.meta, maxLines = 1)
+            }
+        } else if (channel != null && channel.origin == Origin.APP) {
+            Text(inAppLine(channel, apps), style = styles.meta, maxLines = 1)
+        }
+    }
+}
+
+/** Another part of Vesper's item in the hero (Seguir escuchando, Seguir jugando): its name, its line and how far it went. */
+@Composable
+private fun ItemHero(title: Title, mark: ShelfMark) {
+    val styles = LocalStyles.current
+    Column(Modifier.padding(start = GUTTER.dp, top = 148.dp).width(HERO_TEXT_W.dp)) {
+        Text(title.name, style = styles.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        mark.subtitle?.let {
+            Spacer(Modifier.height(20.dp))
+            Text(it, style = styles.metaBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        title.progress?.let {
+            Spacer(Modifier.height(18.dp))
+            ProgressLine(it, null)
         }
     }
 }
@@ -1177,21 +1589,35 @@ private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusR
     }
 }
 
-/** A row of Jellyfin's titles: landscape cards with their captions, or posters. */
+/**
+ * A row of Jellyfin's titles: landscape cards with their captions, posters, or tiles (a library's, a genre's); Ahora en
+ * directo's channels as Directo draws them ([live], what En directo keeps, at [now]), and the other parts' items as
+ * landscape cards. Only Jellyfin's titles have a card's menu.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusRequester?, focus: RowFocus,
-                     onFocused: (Int, Title) -> Unit, onClick: (Title) -> Unit, onLongClick: ((Title) -> Unit)? = null) {
+                     onFocused: (Int, Title) -> Unit, onClick: (Title) -> Unit, onLongClick: ((Title) -> Unit)? = null,
+                     live: LiveNow? = null, now: Long = 0L) {
     Box(Modifier.fillMaxWidth().height(rowHeight(row).dp)) {
         RowTitle(row.title, note = row.note, spark = row.spark)
-        val shape = if (row.shape == RowShape.LANDSCAPE) CardShape.LAND else CardShape.POSTER
+        val shape = when (row.shape) {
+            RowShape.LANDSCAPE -> CardShape.LAND
+            RowShape.POSTER -> CardShape.POSTER
+            RowShape.TILE -> CardShape.TILE
+        }
+        val livePrefix = stringResource(R.string.live_now_caption)
         // Top 10's focused card settles with its figure at the gutter, the poster 124 px after it
         val density = LocalDensity.current
         val spec = if (!row.ranked || pivot !is PivotSpec) pivot else remember(pivot, density) {
             PivotSpec(pivot.leadingPx + with(density) { RANK_CARD_X.dp.toPx() })
         }
         val rowState = rememberLazyListState()
-        val gap = if (shape == CardShape.LAND) 32.dp else 24.dp
+        val gap = when (shape) {
+            CardShape.LAND -> 32.dp
+            CardShape.TILE -> 28.dp
+            else -> 24.dp
+        }
         CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
             LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
@@ -1203,10 +1629,22 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                     val modifier = focus.card(index, row.titles.size)
                         .then(if (index == 0 && first != null) Modifier.focusRequester(first) else Modifier)
                     val leaving = Modifier.leavingFade(rowState, index, gap)
-                    val held = onLongClick?.let { menu -> { menu(title) } }
+                    // A tile, a channel or another part's item is no title of Jellyfin's: no card's menu
+                    val held = onLongClick?.takeIf { title.special == null }?.let { menu -> { menu(title) } }
+                    val channel = (title.special as? LiveMark)?.let { live?.channel(it.channel) }
                     when {
+                        channel != null && live != null -> Column(Modifier.liftedItem().then(leaving)) {
+                            val on = Schedule.now(live.guide[channel.key], now)
+                            ChannelCard(channel, on, now, live.apps, modifier, { onFocused(index, title) }, { onClick(title) })
+                            Spacer(Modifier.height(14.dp))
+                            ChannelCaption(channel, on, now, live.apps, Modifier.zIndex(2f), prefix = livePrefix)
+                        }
+                        shape == CardShape.TILE -> Box(Modifier.liftedItem().then(leaving)) {
+                            TileCard(title, modifier, { onFocused(index, title) }, { onClick(title) })
+                        }
                         shape == CardShape.LAND -> Column(Modifier.liftedItem().then(leaving)) {
-                            LandCard(title, modifier, { onFocused(index, title) }, { onClick(title) }, onLongClick = held)
+                            LandCard(title, modifier, { onFocused(index, title) }, { onClick(title) }, mark = title.special == null,
+                                onLongClick = held)
                             Spacer(Modifier.height(14.dp))
                             if (Tuning.on("captions")) Caption(title, Modifier.zIndex(2f))
                         }
@@ -1225,7 +1663,7 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
             }
         }
         row.caption?.let { caption ->
-            val cardsH = if (shape == CardShape.LAND) CardShape.LAND.h else CardShape.POSTER.h
+            val cardsH = shape.h
             RowCaption(caption, Modifier.padding(start = GUTTER.dp).offset(y = (titleToCards(row.shape) + cardsH + CAPTION_BELOW).dp))
         }
     }
@@ -1432,6 +1870,12 @@ internal fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, o
 @Composable
 private fun Caption(title: Title, modifier: Modifier = Modifier) {
     val styles = LocalStyles.current
+    // Another part of Vesper's item: its own line (a song's artist, a game's console)
+    (title.special as? ShelfMark)?.let { mark ->
+        BasicText(mark.subtitle.orEmpty(), style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = modifier.width(CardShape.LAND.w.dp))
+        return
+    }
     val episode = if (title.season != null && title.episode != null)
         stringResource(R.string.season_episode, title.season, title.episode) else null
     val left = title.remainingMinutes?.let { stringResource(R.string.left, spokenMinutes(it)) }

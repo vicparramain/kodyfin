@@ -47,6 +47,38 @@ class RowOrderTest {
     }
 
     @Test
+    fun inicioFirstOrderIsTheOneTheHouseholdApproved() {
+        assertEquals(listOf("continue", "top10", "picks", "because", "themed", "live", "recommended", "movies", "series",
+            "listening", "genres", "unwatched", "upcoming", "games", "saga", "libraries", "library"),
+            com.vesper.tv.ui.InicioPrefs.ORDER)
+    }
+
+    @Test
+    fun aNewOrderMovesEveryRowButThoseMovedByHand() {
+        val now = listOf("continue", "top10", "picks", "because", "themed", "live", "recommended", "movies", "series", "upcoming", "saga")
+        // Saved while Inicio's order was the former one, Termina la saga moved up by hand
+        val saved = listOf("continue", "saga", "top10", "picks", "because", "themed", "movies", "series", "upcoming")
+        assertEquals(listOf("continue", "saga", "top10", "picks", "because", "themed", "live", "recommended", "movies", "series",
+            "upcoming"), RowOrder.effective(saved, setOf("saga"), now))
+        // Nothing moved by hand: Inicio's own order, whatever was saved
+        assertEquals(now, RowOrder.effective(saved, emptySet(), now))
+        // Nothing saved
+        assertEquals(now, RowOrder.effective(emptyList(), emptySet(), now))
+    }
+
+    @Test
+    fun theRowsMovedByHandAreTheFewestThatLeaveTheRestInOrder() {
+        val former = listOf("continue", "top10", "picks", "because", "themed", "movies", "series", "upcoming", "saga")
+        assertEquals(setOf("saga"), RowOrder.moved(listOf("saga") + former.dropLast(1), former))
+        assertEquals(setOf("continue"), RowOrder.moved(former.drop(1) + "continue", former))
+        assertEquals(emptySet<String>(), RowOrder.moved(former, former))
+        assertEquals(emptySet<String>(), RowOrder.moved(emptyList(), former))
+        // Two moved: both found
+        assertEquals(setOf("saga", "movies"), RowOrder.moved(listOf("saga", "continue", "top10", "picks", "because", "themed", "series",
+            "upcoming", "movies"), former))
+    }
+
+    @Test
     fun onlyAKindsFirstRowMovesAndTheOthersKeepTheirPlaces() {
         val rows = listOf("continue", "because", "themed:0", "movies", "series", "themed:1", "upcoming", "themed:2")
         val order = listOf("themed", "continue", "because", "movies", "series", "upcoming")
