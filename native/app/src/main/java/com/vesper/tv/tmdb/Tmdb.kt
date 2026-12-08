@@ -17,6 +17,9 @@ data class TmdbRef(val kind: Kind, val id: Int)
 /** This week's trending titles in TMDb's order, and how many pages TMDb has of them. */
 data class Trending(val refs: List<TmdbRef>, val pages: Int)
 
+/** A film or series TMDb's search found (Buscar): its name, year, poster (its path) and how popular it is. */
+data class Found(val ref: TmdbRef, val name: String, val year: Int?, val poster: String?, val popularity: Double)
+
 /** A TMDb collection as a saga row needs it: its name and its films' TMDb ids with their release dates, in order. */
 data class TmdbCollection(val name: String, val parts: List<Pair<String, String>>)
 
@@ -215,6 +218,27 @@ object TmdbRead {
     } catch (_: JSONException) {
         null
     }
+
+    /** search/multi's films and series in its order (people and adult titles left out). */
+    fun search(body: String): List<Found>? = try {
+        val results = JSONObject(body).getJSONArray("results")
+        (0 until results.length()).mapNotNull { position ->
+            val result = results.optJSONObject(position) ?: return@mapNotNull null
+            val kind = when (result.optString("media_type")) {
+                "movie" -> Kind.MOVIE
+                "tv" -> Kind.SERIES
+                else -> return@mapNotNull null
+            }
+            val id = result.optInt("id", 0).takeIf { it > 0 } ?: return@mapNotNull null
+            if (result.optBoolean("adult")) return@mapNotNull null
+            val name = result.text(if (kind == Kind.MOVIE) "title" else "name").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val date = result.text(if (kind == Kind.MOVIE) "release_date" else "first_air_date")
+            Found(TmdbRef(kind, id), name, date.take(4).toIntOrNull(), result.text("poster_path").takeIf { it.startsWith("/") },
+                result.optDouble("popularity", 0.0))
+        }
+    } catch (_: JSONException) {
+        null
+    }
 }
 
 /**
@@ -252,6 +276,11 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
             "&watch_region=${Services.REGION}&with_watch_monetization_types=${kinds.joinToString("|")}" +
             "&sort_by=popularity.desc&include_adult=false&page=$page")
             ?.let { if (it == GONE) Discovered(emptyList(), 1) else TmdbRead.discover(it) }
+
+    /** Films and series for Buscar's words, the first page (TMDb's 20); null when TMDb did not answer. */
+    suspend fun search(query: String): List<Found>? =
+        get("search/multi", "query=" + java.net.URLEncoder.encode(query, "UTF-8") + "&include_adult=false&page=1")
+            ?.let { if (it == GONE) emptyList() else TmdbRead.search(it) }
 
     /** Where a film or series is in Spain; null when TMDb did not answer. */
     suspend fun offers(ref: TmdbRef): List<Pair<String, Int>>? =

@@ -318,7 +318,17 @@ still to be checked against the boards.
     `searchTerm`, one card per title) and for people (`/Persons`), both at once.
   - **Suggestions.** Under the keys: the titles and the person found, each to take whole.
   - **OK** on a title opens its page; on someone, their page.
-  - **Not built yet:** the titles of the user's services, Buscar con IA and the phone's typing.
+  - **The household's services' titles** (`services/OutsideSearch.kt`, tested in `OutsideSearchTest`; the
+    board's "1 en tus servicios", "2024 · HBO Max"). Once Jellyfin's titles show and the typing rests 600 ms
+    more, TMDb's search (`search/multi`, one request) gives films and series. Those the library has go (by
+    TMDb id in the daily index, or by name and year among Jellyfin's), and of the rest the first six with a
+    poster are asked where they are in Spain (a request each). Only those one of Mis servicios has stay
+    (rentals only with Mostrar alquiler y compra), after the library's in the Películas and Series rows,
+    TMDb's poster with the service's logo where the V goes. OK opens the service's app on the title's
+    search, as someone's page does. With no service of theirs, or under three letters, nothing is asked;
+    a search is kept 10 minutes, where a title is 6 hours. The library's cards now carry the board's V and
+    the watched tick, so the two kinds read apart. The suggestions take the services' titles too.
+  - **Not built yet:** Buscar con IA and the phone's typing.
 - **Ajustes** (`ui/Ajustes.kt`, the boards Ajustes and Acentos). It opens from the rail.
   - **The sections** run down the left, and the focused one is told on the right. Three so far:
     Pantalla y aspecto, Ajustes de Android (OK opens the system's settings) and Acerca de.

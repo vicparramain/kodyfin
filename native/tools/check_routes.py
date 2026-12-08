@@ -146,6 +146,10 @@ TMDB_ROUTES = [
      ["status", "next_episode_to_air.air_date", "next_episode_to_air.season_number", "next_episode_to_air.episode_number",
       "last_episode_to_air.season_number", "seasons.season_number", "seasons.air_date"],
      "app: Próximamente, a followed series' next episode or season (DailyKeeper)"),
+    ("/3/search/multi", ["language", "query", "include_adult", "page"],
+     ["results.id", "results.media_type", "results.adult", "results.title", "results.name", "results.release_date",
+      "results.first_air_date", "results.poster_path", "results.popularity"],
+     "app: Buscar's titles of the household's services (services/OutsideSearch.kt)"),
     ("/3/movie/{movie_id}/videos", ["language", "include_video_language"],
      ["results.key", "results.site", "results.type", "results.iso_639_1"], "app: a film's trailer, appended to its details"),
     ("/3/tv/{series_id}/videos", ["language", "include_video_language"],
@@ -165,6 +169,8 @@ TMDB_LIVE = {
     # next_episode_to_air is declared without its fields (TMDb's example has none): a series on the air holds them
     ("/3/tv/{series_id}", "next_episode_to_air.air_date"), ("/3/tv/{series_id}", "next_episode_to_air.season_number"),
     ("/3/tv/{series_id}", "next_episode_to_air.episode_number"),
+    # search/multi is described with a film's fields: its series hold their first_air_date
+    ("/3/search/multi", "results.first_air_date"),
 }
 
 
@@ -267,6 +273,15 @@ def check_tmdb_career(key, token):
             print("ok     " if ok else "CHECK  ", "TMDb {} with videos appended: {} videos, languages {}".format(
                 route.split("/")[0] + "/{id}", len(videos), ", ".join(languages) or "none"))
             failures += not ok
+        # Buscar: a public word's films and series, the series with their name and first_air_date
+        found = get("search/multi", query="dune", include_adult="false", page=1).get("results", [])
+        shows = [r for r in found if r.get("media_type") == "tv"]
+        films = [r for r in found if r.get("media_type") == "movie"]
+        dated = sum(1 for r in shows if r.get("name") and "first_air_date" in r)
+        ok = bool(films) and bool(shows) and dated == len(shows) and all(r.get("title") and "release_date" in r for r in films)
+        print("ok     " if ok else "CHECK  ", "TMDb search/multi of a public word: {} films with title and release_date, "
+              "{} series ({} with name and first_air_date)".format(len(films), len(shows), dated))
+        failures += not ok
         # Próximamente: a series TMDb lists as on the air this week (public) holds its next episode's fields
         tried = 0
         holding = None

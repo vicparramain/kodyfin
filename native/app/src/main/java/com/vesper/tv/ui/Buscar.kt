@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +50,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -69,12 +71,22 @@ import androidx.compose.ui.unit.dp
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
+import com.vesper.tv.apps.AppCatalog
+import com.vesper.tv.daily.DailyKeeper
+import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Person
 import com.vesper.tv.jellyfin.SearchResults
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.services.OnServiceTitle
+import com.vesper.tv.services.OutsideResults
+import com.vesper.tv.services.OutsideSearch
+import com.vesper.tv.services.Services
+import com.vesper.tv.tmdb.Tmdb
+import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.Inter
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
@@ -85,6 +97,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
@@ -95,6 +108,8 @@ private const val KEY_GAP = 8
 private const val RESULTS_X = 744
 /** A pause in the typing before Jellyfin is asked. */
 private const val TYPING_PAUSE = 300L
+/** And a pause more, once Jellyfin's titles show, before TMDb is asked for the services' (as the typing rests). */
+private const val OUTSIDE_PAUSE = 600L
 
 private val LETTERS = listOf("abcdefg", "hijklmn", "ñopqrst", "uvwxyz")
 private val DIGITS = listOf("1234567", "890-'.,", "!?&:()/", "¿¡+#%@")
@@ -126,13 +141,44 @@ fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (
             }
             .onFailure { if (it !is CancellationException) Out.failure("buscar: Jellyfin failed", it) }
     }
-    BuscarContent(query, { query = it }, results, onOpen, onPerson, onPlace, onBack)
+    // The household's services' titles for the same words, once Jellyfin's show and the typing rests a moment
+    // more (OutsideSearch: TMDb's search and where its first few are, kept a while)
+    var outside by remember { mutableStateOf<OutsideResults?>(null) }
+    LaunchedEffect(results) {
+        val found = results
+        if (found == null || outside?.query != found.query) outside = null
+        if (found == null) return@LaunchedEffect
+        delay(OUTSIDE_PAUSE)
+        val app = VesperApp.of(context)
+        val key = app.server()?.config?.tmdbKey ?: return@LaunchedEffect
+        val started = SystemClock.uptimeMillis()
+        runCatching {
+            withContext(Dispatchers.IO) {
+                val index = DailyKeeper.index(context)
+                OutsideSearch.find(context, Tmdb(app.http, key), found.query, { ref -> index?.find(ref) }, found.movies + found.series)
+            }
+        }.onSuccess { heard ->
+            if (heard == null) return@onSuccess
+            outside = heard
+            if (heard.titles.isNotEmpty()) {
+                Out.i("buscar: ${heard.titles.size} on the household's services in ${SystemClock.uptimeMillis() - started} ms")
+            }
+        }.onFailure { if (it !is CancellationException) Out.failure("buscar: TMDb failed", it) }
+    }
+    val scope = rememberCoroutineScope()
+    BuscarContent(query, { query = it }, results, outside, onOpen, onPerson, onPlace, onBack, onOutside = { on ->
+        // Its app on the TV, on the title's search where it has one (as someone's page does)
+        scope.launch {
+            if (!AppCatalog.openService(context, on.service, on.found.name)) Out.i("buscar: ${on.service.key}'s app did not open")
+        }
+    })
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BuscarContent(query: String, onQuery: (String) -> Unit, results: SearchResults?, onOpen: (Title) -> Unit,
-                          onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+private fun BuscarContent(query: String, onQuery: (String) -> Unit, results: SearchResults?, outside: OutsideResults?,
+                          onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit,
+                          onOutside: (OnServiceTitle) -> Unit) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val density = LocalDensity.current
@@ -140,6 +186,8 @@ private fun BuscarContent(query: String, onQuery: (String) -> Unit, results: Sea
     val covered = LocalCovered.current
     var digits by remember { mutableStateOf(false) }
     var railOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val libraryMark = remember(look, density.density) { Baked.libraryMark(look, density.density, Inter.serifTypeface(context)) }
     // Every place the focus can be, by a name of its own, so it comes back there over a closed page
     val requesters = remember { HashMap<String, FocusRequester>() }
     var last by remember { mutableStateOf("key:a") }
@@ -275,9 +323,11 @@ private fun BuscarContent(query: String, onQuery: (String) -> Unit, results: Sea
         }
 
         // Suggestions: the titles and people found, to take whole
+        val extra = outside?.takeIf { results != null && it.query == results.query }
         val suggestions = results?.let { found ->
             val words = found.query.lowercase(Locale.getDefault())
-            (found.movies + found.series).map { it.name }.filter { it.lowercase(Locale.getDefault()) != words }.distinct().take(3)
+            ((found.movies + found.series).map { it.name } + extra?.titles.orEmpty().map { it.found.name })
+                .filter { it.lowercase(Locale.getDefault()) != words }.distinct().take(3)
                 .map { it to false } + found.people.take(1).map { it.name to true }
         }.orEmpty()
         if (suggestions.isNotEmpty()) {
@@ -292,31 +342,61 @@ private fun BuscarContent(query: String, onQuery: (String) -> Unit, results: Sea
             }
         }
 
-        // What Jellyfin has
+        // What Jellyfin has, then what the household's services have (the board Buscar: "1 en tus servicios")
         results?.let { found ->
+            val outsideMovies = extra?.titles.orEmpty().filter { it.found.ref.kind == Kind.MOVIE }
+            val outsideSeries = extra?.titles.orEmpty().filter { it.found.ref.kind == Kind.SERIES }
             Column(Modifier.offset(x = (RESULTS_X - 24).dp, y = 92.dp).width((1920 - RESULTS_X + 24).dp)) {
-                if (found.empty) {
+                if (found.empty && outsideMovies.isEmpty() && outsideSeries.isEmpty()) {
                     BasicText(stringResource(R.string.search_none, found.query), style = styles.body,
                         modifier = Modifier.padding(start = 24.dp))
                 }
                 val pivot = remember(density) { PivotSpec(with(density) { 24.dp.toPx() }) }
                 CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-                    for ((name, titles) in listOf(stringResource(R.string.place_movies) to found.movies,
-                            stringResource(R.string.place_series) to found.series)) {
-                        if (titles.isEmpty()) continue
+                    for ((name, titles, others) in listOf(Triple(stringResource(R.string.place_movies), found.movies, outsideMovies),
+                            Triple(stringResource(R.string.place_series), found.series, outsideSeries))) {
+                        if (titles.isEmpty() && others.isEmpty()) continue
                         key(name) {
-                            ResultsTitle(name, stringResource(R.string.in_vesper, titles.size))
+                            ResultsTitle(name, when {
+                                others.isEmpty() -> stringResource(R.string.in_vesper, titles.size)
+                                titles.isEmpty() -> stringResource(R.string.in_services, others.size)
+                                else -> stringResource(R.string.in_vesper_and_services, titles.size, others.size)
+                            })
                             // A row and its name every 360 (docs/redesign: Buscar), the cards 12 under the name
                             LazyRow(Modifier.fillMaxWidth().height((360 - 36).dp).offset(y = (12 - LIFT_ROOM_TOP).dp),
                                 contentPadding = PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
                                 horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                                 itemsIndexed(titles, key = { _, title -> title.id }) { _, title ->
                                     Column(Modifier.liftedItem()) {
+                                        // The V that says Vesper has it, and a tick when watched (the board's .vm and .seen)
                                         LiftCard(CardShape.SEARCH_POSTER, onClick = { onOpen(title) },
                                             modifier = place("title:${title.id}"),
-                                            art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) })
+                                            art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
+                                            overlay = {
+                                                Spacer(Modifier.matchParentSize().drawBehind {
+                                                    drawImage(libraryMark, topLeft = Offset(12.dp.toPx(), 12.dp.toPx()))
+                                                    if (title.played) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
+                                                })
+                                            })
                                         Spacer(Modifier.height(10.dp))
                                         title.year?.let { BasicText(it.toString(), style = styles.caption, maxLines = 1) }
+                                    }
+                                }
+                                // A service's title: TMDb's poster with the service's logo where the V goes, "2024 · HBO Max"
+                                itemsIndexed(others, key = { _, on -> "out:${on.found.ref.kind}:${on.found.ref.id}" }) { _, on ->
+                                    Column(Modifier.liftedItem()) {
+                                        LiftCard(CardShape.SEARCH_POSTER, onClick = { onOutside(on) },
+                                            modifier = place("out:${on.found.ref.kind}:${on.found.ref.id}"),
+                                            art = { Picture(on.found.poster?.let { path -> Tmdb.picture(path, 342) }, Server.POSTER_W,
+                                                Server.POSTER_H, it) },
+                                            overlay = {
+                                                ServiceMark(Services.logoOf(on.service, extra?.logos.orEmpty()), on.service.name,
+                                                    Modifier.padding(start = 12.dp, top = 12.dp))
+                                            })
+                                        Spacer(Modifier.height(10.dp))
+                                        BasicText(listOfNotNull(on.found.year?.toString(), on.service.name).joinToString(" · "),
+                                            style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.width(CardShape.SEARCH_POSTER.w.dp))
                                     }
                                 }
                             }
