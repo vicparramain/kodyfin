@@ -8,6 +8,7 @@ import com.vesper.tv.VesperApp
 import com.vesper.tv.ai.AiEntry
 import com.vesper.tv.ai.AiError
 import com.vesper.tv.ai.AiKind
+import com.vesper.tv.ai.AskPool
 import com.vesper.tv.ai.DailyAi
 import com.vesper.tv.ai.LibraryTitle
 import com.vesper.tv.ai.Taste
@@ -39,7 +40,8 @@ import java.util.UUID
  * id, then Top 10 de la semana from TMDb's trending titles, Termina la saga from the films finished and
  * their TMDb collections, Próximamente from the followed series' next episodes, where Mi lista's titles
  * from elsewhere are, the titles of the household's services for Top 10 and Porque viste ([Outside]), and
- * with a Gemini key Elegidas para ti, the carousel's reasons and the themed rows ([AiRows]).
+ * with a Gemini key Elegidas para ti, the carousel's reasons and the themed rows ([AiRows]), and the titles
+ * Buscar's AI row chooses from ([AskPool]).
  * One request at a time, each after a pause and
  * only while nobody presses a key and nothing plays ([Quiet]); what it makes stays in the app's files, so
  * Inicio only reads it. MainActivity runs [run] while it is started: nothing while the TV sleeps.
@@ -61,6 +63,8 @@ object DailyKeeper {
     private const val OUTSIDE_FILE = "outside-rows.json"
     /** TMDb's answers about the rows' candidates, kept a week. */
     private const val LOOKS_FILE = "outside-looks.json"
+    /** What Buscar's AI row chooses from, made with the AI rows (Kodyfin's prepared search pool). */
+    private const val POOL_FILE = "search-pool.json"
     private val KINDS = listOf(Kind.MOVIE, Kind.SERIES)
 
     suspend fun run(context: Context) {
@@ -121,6 +125,35 @@ object DailyKeeper {
         val made = AiRows.current(read(context, AiRows.FILE)?.let(AiRows::read), today()) ?: return null
         val (chosen, rentals) = CareerKeeper.mine(context)
         return AiRows.shown(made, chosen, rentals, ProviderLogos.kept(context), AiRows.putAside(kodyfin(context, KodyfinImport.DISMISSED)))
+    }
+
+    @Volatile
+    private var pool: Pair<Long, AskPool>? = null
+
+    /**
+     * What Buscar's AI row chooses from, as the last pass made it: read from its file once and again only
+     * when the file changes; null before the first (made with a Gemini key only).
+     */
+    fun searchPool(context: Context): AskPool? {
+        val file = File(context.filesDir, POOL_FILE)
+        val stamp = if (file.isFile) file.lastModified() else return null
+        pool?.let { (seen, kept) -> if (seen == stamp) return kept }
+        val read = read(context, POOL_FILE)?.let(AskPool::read) ?: return null
+        pool = stamp to read
+        return read
+    }
+
+    /**
+     * The titles of the household's services the day's rows hold (Top 10's, Porque viste's, Termina la saga's
+     * and the themed rows' candidates), of the services theirs now and none Kodyfin put aside: Buscar's AI row
+     * offers these, with no request to TMDb of its own.
+     */
+    fun serviceCards(context: Context): List<OutsideCard> {
+        val rows = Outside.current(read(context, OUTSIDE_FILE)?.let(Outside::readRows), today()) ?: return emptyList()
+        val (chosen, rentals) = CareerKeeper.mine(context)
+        val putAside = AiRows.putAside(kodyfin(context, KodyfinImport.DISMISSED))
+        val cards = rows.top10 + rows.because.values.flatten() + rows.saga + rows.themes
+        return Outside.kept(cards, chosen.map { it.key }.toSet(), rentals).filter { it.ref !in putAside }
     }
 
     /** The series whose day is today that Inicio has not named yet, and a note that it named them. */
@@ -431,7 +464,9 @@ object DailyKeeper {
         val recaps = VesperApp.of(context).recaps
         if (recaps.key() == null) return
         val record = withContext(Dispatchers.IO) { read(context, AiRows.FILE)?.let(AiRows::read) }
-        if (!AiRows.due(record, today)) return
+        val rowsDue = AiRows.due(record, today)
+        val poolDue = withContext(Dispatchers.IO) { searchPool(context)?.day != today }
+        if (!rowsDue && !poolDue) return
         val started = SystemClock.uptimeMillis()
         var requests = 0
         suspend fun <T> ask(block: suspend () -> T): T {
@@ -470,6 +505,14 @@ object DailyKeeper {
             library += page
             if (page.size < AiRows.LIBRARY_PAGE) break
         }
+        if (poolDue) {
+            // Buscar's AI row: the same reads, kept whole for any request (its file about 200 KB for 2,000 titles)
+            val made = AskPool.of(today, history, library, kids, episodes + begun)
+            withContext(Dispatchers.IO) { write(context, POOL_FILE, AskPool.write(made)) }
+            Out.i("daily: Buscar's AI pool, ${made.titles.size} titles (${made.kids.size} of the children's), " +
+                "${made.history.size} of the history, ${made.watching.size} series under way")
+        }
+        if (!rowsDue) return
         val picks = ask { server.carouselPicks(today) }
         val skip = HashSet<UUID>(kids)
         skip += top10(context)
