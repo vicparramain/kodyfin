@@ -9,6 +9,7 @@
 
     <string name="row_new_movies">Películas nuevas</string>
     <string name="row_new_episodes">Series con capítulos nuevos</string>
+    <string name="row_because">Porque viste «%1$s»</string>
 
     <string name="place_search">Buscar</string>
     <string name="place_my_list">Mi lista</string>

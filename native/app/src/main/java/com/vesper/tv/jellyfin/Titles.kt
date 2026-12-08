@@ -133,7 +133,8 @@ data class Ficha(
     val lastPlayed: java.time.LocalDate?,
 )
 
-data class RowTitles(val resume: String, val newMovies: String, val newEpisodes: String)
+/** Inicio's row names; [because] holds the title watched as %1$s ("Porque viste «%1$s»"). */
+data class RowTitles(val resume: String, val newMovies: String, val newEpisodes: String, val because: String)
 
 /** Ages as Spain writes them: "ES-12" and "12" are 12; the US's few become the nearest Spanish ones. */
 fun spanishAge(official: String?): String? {
@@ -173,4 +174,43 @@ fun dailyPicks(candidates: List<Title>, day: Long, count: Int = 8): List<Title> 
     val complete = candidates.filter { it.backdrop != null && it.logo != null }.shuffled(random)
     val rest = candidates.filter { it.backdrop != null && it.logo == null }.shuffled(random)
     return (complete + rest).take(count)
+}
+
+/** A title the household watched lately, which Porque viste may follow: a film, or the series of an episode. */
+data class Watched(val id: UUID, val name: String)
+
+/**
+ * Porque viste «…» (Kodyfin's discovery.because): Jellyfin's titles like one watched lately, another of
+ * the last [SOURCES] each day, so Inicio changes each day but not on each visit; only titles not begun,
+ * none rated under [WEAK], one card per title.
+ */
+object Because {
+    const val SOURCES = 8
+    const val LIMIT = 20
+    /** Kodyfin's WEAK: a suggestion rated below this is left out (one with no rating stays). */
+    const val WEAK = 5f
+    /** A source whose suggestions come to fewer than this gives way to the next, [TRIES] at most. */
+    const val FEWEST = 4
+    const val TRIES = 3
+
+    /** The last [SOURCES] titles watched, one per film or series, today's first and the rest in turn. */
+    fun sources(watched: List<Watched>, day: Long): List<Watched> {
+        val recent = watched.distinctBy { it.id }.take(SOURCES)
+        if (recent.isEmpty()) return emptyList()
+        val start = Math.floorMod(day, recent.size.toLong()).toInt()
+        return recent.drop(start) + recent.take(start)
+    }
+
+    /**
+     * What the row shows of a source's suggestions, in Jellyfin's order: films and series not begun
+     * ([begun]: their ids), never the source again (another copy of it is the same title), [LIMIT] at most.
+     */
+    fun suggestions(source: Watched, similar: List<Title>, begun: Set<UUID>): List<Title> =
+        similar.asSequence()
+            .filter { it.kind == Kind.MOVIE || it.kind == Kind.SERIES }
+            .filter { it.id != source.id && it.id !in begun && !it.name.equals(source.name, ignoreCase = true) }
+            .filter { (it.rating ?: WEAK) >= WEAK }
+            .distinctBy { it.sameTitle() }
+            .take(LIMIT)
+            .toList()
 }

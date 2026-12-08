@@ -24,7 +24,7 @@ ROUTES = [
                                           "imageTypeLimit"], "app: a series' first episode, a season's episodes"),
     ("get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableImages", "enableUserData"],
      "app: a series' page, its season tabs"),
-    ("get", "/Items/{itemId}/Similar", ["userId", "limit", "fields"], "app: a page's Más como esta"),
+    ("get", "/Items/{itemId}/Similar", ["userId", "limit", "fields"], "app: a page's Más como esta, Inicio's Porque viste"),
     ("get", "/Items/Latest", ["userId", "includeItemTypes", "limit", "fields", "enableImageTypes", "imageTypeLimit"],
      "app: Películas añadidas, the glass backdrop"),
     ("get", "/Items", ["userId", "includeItemTypes", "recursive", "sortBy", "sortOrder", "limit", "fields",
@@ -32,7 +32,8 @@ ROUTES = [
                        "startIndex", "enableImages", "enableUserData", "isPlayed", "minCommunityRating", "ids",
                        "personIds", "genres", "searchTerm", "isFavorite"],
      "app: Series, the carousel's candidates and their streams, someone's titles, the rail's grids and what is "
-     "4K in them, Buscar's titles, Mi lista's favourites, the episode a series was last watched at; tvspike: items"),
+     "4K in them, Buscar's titles, Mi lista's favourites, the episode a series was last watched at, "
+     "what was watched lately (Porque viste); tvspike: items"),
     ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
      "app: Buscar's people"),
     ("get", "/Items/{itemId}", ["userId"], "app: the player, a title's page, a person's; tvspike: items, history"),

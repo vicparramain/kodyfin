@@ -10,6 +10,7 @@
 
     <string name="row_new_movies">New movies</string>
     <string name="row_new_episodes">Series with new episodes</string>
+    <string name="row_because">Because you watched “%1$s”</string>
 
     <string name="place_search">Search</string>
     <string name="place_my_list">My list</string>

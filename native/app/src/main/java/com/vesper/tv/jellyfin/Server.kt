@@ -109,6 +109,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             ).content.items
         }
         val day = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
+        val because = async { runCatching { because(user, day) }.getOrNull() }
         val chosen = dailyPicks(candidates.await().map { title(it) }, day)
         // The picks' video streams, for their 4K and HDR badges: asked for the eight alone
         val streams = runCatching {
@@ -122,10 +123,44 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val next = nextUp.await().filter { it.seriesId !in startedSeries }
         val rows = listOf(
             Row("continue", titles.resume, RowShape.LANDSCAPE, (started + next).take(20).map { title(it, landscape = true) }),
+            because.await()?.let { (source, suggested) ->
+                Row("because", titles.because.format(source.name), RowShape.POSTER, suggested)
+            },
             Row("movies", titles.newMovies, RowShape.POSTER, movies.await().map { title(it) }.distinctBy { it.sameTitle() }),
             Row("series", titles.newEpisodes, RowShape.POSTER, series.await().map { title(it) }.distinctBy { it.sameTitle() }),
-        ).filter { it.titles.isNotEmpty() }
+        ).filterNotNull().filter { it.titles.isNotEmpty() }
         InicioData(picks, rows)
+    }
+
+    /**
+     * Porque viste «…»: the titles watched lately (films, and the series of episodes), today's source among
+     * them ([Because.sources]) and Jellyfin's titles like it, those not begun. A source with too few gives way
+     * to the next. Null when nothing was watched or no source gives a row.
+     */
+    private suspend fun because(user: UUID, day: Long): Pair<Watched, List<Title>>? {
+        val played = api.libraryApi.getItems(
+            userId = user, includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.EPISODE), recursive = true,
+            isPlayed = true, sortBy = listOf(ItemSortBy.DATE_PLAYED), sortOrder = listOf(SortOrder.DESCENDING),
+            limit = PLAYED_LIMIT, enableImages = false, enableUserData = false, enableTotalRecordCount = false,
+        ).content.items
+        val watched = played.mapNotNull { item ->
+            if (item.type == BaseItemKind.EPISODE) item.seriesId?.let { Watched(it, item.seriesName.orEmpty()) }
+            else Watched(item.id, item.name.orEmpty())
+        }.filter { it.name.isNotBlank() }
+        for (source in Because.sources(watched, day).take(Because.TRIES)) {
+            val similar = api.libraryApi.getSimilarItems(itemId = source.id, userId = user, limit = SIMILAR_LIMIT,
+                fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT)).content.items
+            val begun = similar.filter { begun(it) }.map { it.id }.toSet()
+            val shown = Because.suggestions(source, similar.map { title(it) }, begun)
+            if (shown.size >= Because.FEWEST) return source to shown
+        }
+        return null
+    }
+
+    /** Watched, or started: a film or episode part played, a series with an episode played. */
+    private fun begun(item: BaseItemDto): Boolean {
+        val data = item.userData ?: return false
+        return data.played || data.playbackPositionTicks > 0 || (data.playedPercentage ?: 0.0) > 0.0
     }
 
     /** What OK on a series plays: its next episode, else its first. */
@@ -533,6 +568,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     }
 
     companion object {
+        /** Porque viste: the films and episodes played lately it reads, and the suggestions it asks of each source. */
+        const val PLAYED_LIMIT = 100
+        const val SIMILAR_LIMIT = 40
         // Drawn sizes at 1080p with the focus's zoom (docs/redesign: .land 352x198, .poster 240x360, 1.08)
         const val LANDSCAPE_W = 380
         const val LANDSCAPE_H = 214

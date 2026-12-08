@@ -190,7 +190,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val titles = RowTitles(stringResource(R.string.row_continue), stringResource(R.string.row_new_movies),
-        stringResource(R.string.row_new_episodes))
+        stringResource(R.string.row_new_episodes), stringResource(R.string.row_because))
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // A refresh (after the player) keeps the rows on show until the new ones come, so nothing moves meanwhile.
     // A failure tries again, more slowly each time, while Vesper is in front: as Android's home Vesper starts

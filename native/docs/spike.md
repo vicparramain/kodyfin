@@ -328,6 +328,22 @@ still to be checked against the boards.
     is heard, and never holds a row back.
   - **The server, 8 December 2026:** NextUp listed 11 series. One had a next episode from the last two
     weeks, but it came before the episode watched last, so no chip shows today.
+- **Porque viste «…»** (the board InicioTop10; Kodyfin's `discovery.because`). Inicio's row after
+  Seguir viendo, as the spec orders them (Top 10 and Elegidas para ti will come before it).
+  - **The source.** The last 100 films and episodes played (`/Items`, `isPlayed`, sorted by
+    `DatePlayed`) give the last 8 titles watched, an episode counting as its series. Each day another
+    of them leads, by the date (`Because.sources`, tested).
+  - **The row.** Jellyfin's titles like it (`/Items/{itemId}/Similar`, 40), in its order: films and
+    series not begun, none rated under 5, never the source again, one card per title, 20 at most. A
+    source with fewer than 4 gives way to the next, 3 tries at most. It loads with Inicio's other rows,
+    in parallel; when it fails, Inicio shows without it.
+  - **The server, 8 December 2026:** the last plays gave 8 sources (7 films, a series), and each
+    filled the row with 20 titles.
+  - **Not like Kodyfin yet:** it reads no ratings (No me gusta never led the row there), and the
+    children's libraries are not left out.
+- **Inicio tries again.** As Android's home, Vesper may start before the network: a failure now
+  retries after 2 s, doubling to 30 s, while Vesper is in front, and a reload that fails keeps the
+  rows on show.
 
 ## Limits worth knowing
 
