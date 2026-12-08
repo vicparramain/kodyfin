@@ -56,14 +56,15 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -735,20 +736,25 @@ private fun EpisodeCard(episode: Episode, modifier: Modifier, onFocused: () -> U
         })
 }
 
-/** A watched title's tick on dark glass (docs/redesign: .seen, 32 px; 26 on the player's episodes). */
+/**
+ * A watched title's tick on dark glass (docs/redesign: .seen, 32 px; 26 on the player's episodes): Iconos' check at
+ * 18 px with a stroke of 3 of its 24, on a disc of .66 inside a rim of .18. Drawn, not composed: one node a card.
+ */
 internal fun androidx.compose.ui.graphics.drawscope.DrawScope.seenMark(at: Offset, size: androidx.compose.ui.unit.Dp = 32.dp) {
     val side = size.toPx()
     val center = Offset(at.x + side / 2, at.y + side / 2)
-    drawCircle(Color(0xA80A0B0E), radius = side / 2, center = center)
-    drawCircle(Color(0x33FFFFFF), radius = side / 2 - .5.dp.toPx(), center = center, style = Stroke(1.dp.toPx()))
-    val unit = side / 32f
-    val tick = Path().apply {
-        moveTo(at.x + 10f * unit, at.y + 16.5f * unit)
-        lineTo(at.x + 14f * unit, at.y + 20.5f * unit)
-        lineTo(at.x + 22f * unit, at.y + 12f * unit)
+    drawCircle(Look.Mark.seen, radius = side / 2, center = center)
+    drawCircle(Look.Mark.seenRim, radius = side / 2 - .5.dp.toPx(), center = center, style = Stroke(1.dp.toPx()))
+    val icon = 18.dp.toPx()
+    translate(center.x - icon / 2, center.y - icon / 2) {
+        scale(icon / 24f, pivot = Offset.Zero) {
+            drawPath(SEEN_TICK, Look.Mark.seenTick, style = Stroke(3f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
     }
-    drawPath(tick, Color.White, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
+
+/** Iconos' check in its 24 grid, for [seenMark]. */
+private val SEEN_TICK = PathParser().parsePathString(Icons.CHECK).toPath()
 
 /** "4 · Por favor, no me sueltes la mano" and "47 min · quedan 21 min" (docs/redesign: Serie). */
 @Composable

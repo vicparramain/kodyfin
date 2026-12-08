@@ -36,7 +36,6 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -540,14 +539,8 @@ private fun Marks(each: ShelfTitle) {
     val marked = Marked.played(each.title.id)
     val played = marked ?: each.played
     Box(Modifier.fillMaxSize()) {
-        if (played) {
-            val check = rememberVectorPainter(Icons.check)
-            Box(Modifier.offset(12.dp, 12.dp).size(32.dp).clip(CircleShape).background(Look.Dark.chip)
-                .drawBehind { drawCircle(Look.Dark.chipEdge, style = Stroke(1.dp.toPx())) },
-                contentAlignment = Alignment.Center) {
-                Image(check, contentDescription = null, modifier = Modifier.size(18.dp))
-            }
-        }
+        // The watched tick as every card draws it (Ficha's seenMark: docs/redesign's .seen)
+        if (played) Spacer(Modifier.offset(12.dp, 12.dp).size(32.dp).drawBehind { seenMark(Offset.Zero) })
         if (each.is4k) {
             Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).height(24.dp)
                 .clip(RoundedCornerShape(8.dp)).background(Look.Dark.chip).padding(horizontal = 7.dp),

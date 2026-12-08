@@ -81,7 +81,7 @@ private enum class Section(val icon: ImageVector, val label: Int, val panel: Boo
     PLAYBACK(Icons.play, R.string.section_playback, panel = true),
     HOME(Icons.home, R.string.section_home, panel = true),
     SERVICES(Icons.layers, R.string.section_services, panel = true),
-    APPS(Icons.tv, R.string.section_apps, panel = true),
+    APPS(Icons.grid, R.string.section_apps, panel = true),
     LOOK(Icons.palette, R.string.section_look, panel = true),
     ANDROID(Icons.gear, R.string.section_android, panel = true),
     ABOUT(Icons.info, R.string.section_about),
@@ -214,7 +214,9 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         BasicText(stringResource(R.string.place_settings), style = styles.title, modifier = Modifier.offset(GUTTER.dp, 76.dp))
         Column(Modifier.offset(GUTTER.dp, 170.dp).width(400.dp).focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (section in Section.entries) {
-                SettingsRow(stringResource(section.label), section.icon, on = section == shown, trailing = null,
+                // Ajustes de Android leaves for Android's own pages: its chevron says so (docs/redesign: Ajustes' .go)
+                SettingsRow(stringResource(section.label), section.icon, on = section == shown,
+                    trailing = if (section == Section.ANDROID) Icons.chevron else null,
                     // Up and Down stay in the column, which the sections' rows lie beside
                     modifier = Modifier.focusRequester(rows.getValue(section)).focusProperties {
                         canFocus = !subtitleLook
@@ -315,13 +317,13 @@ private fun SettingsRow(label: String, icon: ImageVector, on: Boolean, trailing:
         .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
         val color = lerp(look.text, look.ink, lift.value)
         Image(rememberVectorPainter(icon), contentDescription = null, colorFilter = ColorFilter.tint(color),
-            modifier = Modifier.size(24.dp).graphicsLayer { alpha = .85f })
+            modifier = Modifier.size(28.dp).graphicsLayer { alpha = .85f })
         Spacer(Modifier.width(18.dp))
         BasicText(label, style = styles.pill.copy(color = color, fontSize = styles.pill.fontSize * 23f / 20f), maxLines = 1,
             modifier = Modifier.weight(1f))
         trailing?.let {
             Image(rememberVectorPainter(it), contentDescription = null, colorFilter = ColorFilter.tint(color),
-                modifier = Modifier.size(20.dp).graphicsLayer { alpha = .6f })
+                modifier = Modifier.size(22.dp).graphicsLayer { alpha = .6f })
         }
     }
 }

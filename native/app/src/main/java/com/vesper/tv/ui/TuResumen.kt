@@ -77,6 +77,8 @@ import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.resumen.Resumen
 import com.vesper.tv.resumen.Resumen.Summary
 import com.vesper.tv.resumen.ResumenKeeper
+import com.vesper.tv.ui.look.Icon
+import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.Inter
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
@@ -327,7 +329,11 @@ private fun Segments(count: Int, shown: Int) {
 @Composable
 private fun Spark(text: String?, y: Int) {
     if (text.isNullOrEmpty()) return
-    Placed(text, 120, y, inter(26, 520, ResumenColors.spark, 37), width = 860, lines = 2)
+    Row(Modifier.offset(120.dp, y.dp).width(860.dp)) {
+        Icon(Icons.spark, LocalLook.current.accentOnArt, modifier = Modifier.padding(top = 5.dp))
+        Spacer(Modifier.width(14.dp))
+        BasicText(text, style = inter(26, 520, ResumenColors.spark, 37), maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable
@@ -406,30 +412,10 @@ private fun GlassTile(number: Int, label: String, flame: Boolean, x: Int, y: Int
             BasicText("$number", style = inter(54, 760, ResumenColors.number, 60, tabular = true))
             if (flame) {
                 Spacer(Modifier.width(10.dp))
-                Flame(34)
+                Icon(Icons.flame, ResumenColors.flame, size = 34.dp)
             }
         }
         BasicText(label, style = inter(21, 560, Look.Dark.body, 26), maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** The streak's flame (the board's #FFC15C, 34 px): a drop with a lighter heart, drawn. */
-@Composable
-private fun Flame(side: Int) {
-    Canvas(Modifier.size((side * .75f).dp, side.dp)) {
-        val w = size.width
-        val h = size.height
-        val path = androidx.compose.ui.graphics.Path().apply {
-            moveTo(w * .5f, 0f)
-            cubicTo(w * .95f, h * .38f, w, h * .62f, w * .86f, h * .8f)
-            cubicTo(w * .7f, h, w * .3f, h, w * .14f, h * .8f)
-            cubicTo(0f, h * .62f, w * .1f, h * .42f, w * .3f, h * .3f)
-            cubicTo(w * .32f, h * .45f, w * .4f, h * .52f, w * .46f, h * .5f)
-            cubicTo(w * .4f, h * .3f, w * .42f, h * .14f, w * .5f, 0f)
-            close()
-        }
-        drawPath(path, ResumenColors.flame)
-        drawCircle(ResumenColors.star, radius = w * .2f, center = Offset(w * .5f, h * .74f))
     }
 }
 
@@ -529,7 +515,7 @@ private fun DaysCard(s: Summary, hint: String) {
             modifier = Modifier.offset(x.dp, 712.dp).width(64.dp))
     }
     Row(Modifier.offset(120.dp, 774.dp), verticalAlignment = Alignment.CenterVertically) {
-        Flame(30)
+        Icon(Icons.flame, ResumenColors.flame, size = 30.dp)
         Spacer(Modifier.width(14.dp))
         BasicText(pluralStringResource(R.plurals.resumen_streak_line, s.streak, s.streak), style = inter(30, 650, Look.Dark.text, 36))
     }

@@ -68,6 +68,42 @@ class Look(val mode: Mode, val accentName: Accent) {
     val glassEdge = if (light) Color(0x1C111318) else Color(0x12FFFFFF)
     val glassTopLine = if (light) Color(0xFFFFFFFF) else Color(0x3DFFFFFF)
 
+    /**
+     * Vesper's own colours (docs/redesign: Marca, "Colores de la marca (no son los acentos)"), the same in every mode:
+     * the evening sky of its icon, banner and splash, Noche to Horizonte (native/tools/brand.py draws them; the splash's
+     * Noche is res/values/colors.xml's brand_night); the evening star beside the name, its glow and the warm light low
+     * on the horizon; and the star on Claro's light ground, a darker amber without glow (Marca's light sample).
+     */
+    object Brand {
+        val night = Color(0xFF0C1028)
+        val indigo = Color(0xFF26214F)
+        val mauve = Color(0xFF6A3F78)
+        val horizon = Color(0xFFE08C58)
+        val star = Color(0xFFFFE3B0)
+        val starGlow = Color(0xFFFFD696)
+        val horizonGlow = Color(0xFFFFC478)
+        val starOnLight = Color(0xFFB17A04)
+    }
+
+    /**
+     * The library's mark on its titles, La V en lo tuyo (docs/redesign: .vm): dark glass (rgba(12,13,18,.58)) under a
+     * sheen (.22 to .04), its light top edge (.32) and rim (.12), its shadow (.4) and the white V. The same in every
+     * mode, as it lies on artwork; its star is the accent's ([Look.accentOnArt]).
+     */
+    object Mark {
+        val ground = Color(0x940C0D12)
+        val sheenTop = Color(0x38FFFFFF)
+        val sheenBottom = Color(0x0AFFFFFF)
+        val topLine = Color(0x52FFFFFF)
+        val rim = Color(0x1FFFFFFF)
+        val shadow = Color(0x66000000)
+        val letter = Color(0xFFFFFFFF)
+        /** A watched title's disc (.seen: rgba(10,11,14,.66) inside a rim of .18) and its white tick. */
+        val seen = Color(0xA80A0B0E)
+        val seenRim = Color(0x2EFFFFFF)
+        val seenTick = Color(0xFFFFFFFF)
+    }
+
     /** Text and marks over artwork with its dark scrim: dark in every mode. */
     object Dark {
         val text = Color(0xFFF4F5F7)

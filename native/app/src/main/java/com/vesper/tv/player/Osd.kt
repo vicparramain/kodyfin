@@ -867,12 +867,12 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
                 down = bar
             }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pills.xray?.let { xray ->
-                    OsdPill(stringResource(R.string.xray_title), Icons.spark, onClick = { onPanel(PanelKind.XRAY) },
+                    // Iconos' ¿Quién es este? (someone, and a lens on someone else), not IA's spark: nothing of it goes to Gemini
+                    OsdPill(stringResource(R.string.xray_title), Icons.who, onClick = { onPanel(PanelKind.XRAY) },
                         Modifier.focusRequester(xray).focusProperties {
                             left = FocusRequester.Cancel
                             if (pills.scenes == null) right = FocusRequester.Cancel
-                        },
-                        iconColor = LocalLook.current.accentOnArt)
+                        })
                 }
                 pills.scenes?.let { scenes ->
                     OsdPill(stringResource(R.string.scenes_title), Icons.search, onClick = { onPanel(PanelKind.SCENES) },
