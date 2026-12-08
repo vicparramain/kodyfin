@@ -487,6 +487,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             likes = data?.likes ?: data?.rating?.let { it >= LIKE_FROM },
             favourite = data?.isFavorite == true,
             seriesId = item.seriesId,
+            minutes = item.runTimeTicks?.let { (it / 600_000_000L).toInt() }?.takeIf { it > 0 },
         )
     }
 
