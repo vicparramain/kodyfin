@@ -474,8 +474,8 @@ still to be checked against the boards.
     the watched tick, so the two kinds read apart. The suggestions take the services' titles too.
   - **Not built yet:** Buscar con IA and the phone's typing.
 - **Ajustes** (`ui/Ajustes.kt`, the boards Ajustes and Acentos). It opens from the rail.
-  - **The sections** run down the left, and the focused one is told on the right. Three so far:
-    Pantalla y aspecto, Ajustes de Android (OK opens the system's settings) and Acerca de.
+  - **The sections** run down the left, and the focused one is told on the right. The first were
+    Pantalla y aspecto, Ajustes de Android and Acerca de; the others follow below.
   - **Pantalla y aspecto.** The three modes are each drawn small in their own colours, with the eight
     accents under them. OK applies one at once to every screen, and the device keeps it
     (SharedPreferences `look`). The panel under them shows what the focused accent marks: a switch, a
@@ -913,8 +913,9 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   episodios de relleno (the filler marks).
 - **Ajustes › Inicio** (Kodyfin's Inicio section: its row switches and the carousel's; no board draws it,
   so it takes Reproducción's rows of glass; `ui/AjustesInicio.kt`). After Reproducción, as on the board's
-  list. *Filas:* every row in the household's order, a switch for Top 10 de la semana, Porque viste «…»,
-  Películas nuevas, Series con capítulos nuevos, Próximamente and Termina la saga; Seguir viendo says
+  list. *Filas:* every row in the household's order, a switch for Top 10 de la semana, Elegidas para ti,
+  Porque viste «…», Filas temáticas, Películas nuevas, Series con capítulos nuevos, Próximamente and
+  Termina la saga; Seguir viendo says
   Siempre. A row switched off asks for nothing (no request to Jellyfin, nor its daily list read), and
   Próximamente's notice goes with its row. *Mover* (Vesper's own, the user's wish of 8 December 2026:
   Kodyfin had no order), a round button at each row's right (Right from the row): OK lifts the row, ringed
@@ -934,6 +935,21 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   the Play Store never leaves); Añadir app lists the TV's apps that are not on the row. Kodyfin's
   `approw.json`, once `tools/vesper_import.py` put it in Vesper's files, is taken over whole the first
   time it is newer than the last taken. The device keeps the row in `app-row.json`.
+- **Ajustes › Ajustes de Android** (`ui/AjustesAndroid.kt`; Google TV's settings panel, which only
+  launcherx answers: docs/launcher.md). A row for each of Android's pages the household reaches for: Red e
+  Internet, Pantalla y sonido, Emparejar un mando o accesorio, Energía, Aplicaciones de Android, Fecha y
+  hora, Información del dispositivo and Todos los ajustes de Android. Each opens the first of its actions
+  this TV answers (`SystemPages`), and a page it answers none of is left out: the Streamer has no standard
+  page for Bluetooth, the display alone or the screensaver, so the pairing and Energía are Google TV's own.
+  OK opens the page over Vesper, in Vesper's own task, and Back there comes back to the row: in a task of
+  its own, Back from Red e Internet went to Android's settings as last left (Todas las aplicaciones). Seen
+  on the TV on 8 December 2026: the eight answer (6 ms to look), Red e Internet and Todos los ajustes open
+  and Back comes back, the row still focused. Until then the section's OK opened Android's whole settings.
+- **The check at start** (`apps/HomeCheck.kt`, tested in `HomeCheckTest`). Once Vesper is Android's home,
+  Inicio's first showing after a start looks whether an update turned Google TV's launcher or setupwraith
+  on again, and says so in its notice with the computer's command: «Google TV ha vuelto a activarse…»
+  (`tvspike.py home check`), or, for setupwraith without the launcher, which crash-loops the system,
+  «Ojo: parte de Google TV ha vuelto…» (`home restore --yes`). Before the switch it says nothing.
 - **Sincronización** (the board ReproductorAudio's Más, Kodyfin's mockup 56; `Delays` tested in
   `PlaySettingsTest`). Its row says both delays ("0 s · 0 s") and opens, in the panel's place, Retraso
   del audio and Retraso de los subtítulos: Left and Right move each in Kodi's steps (25 ms and 100 ms,

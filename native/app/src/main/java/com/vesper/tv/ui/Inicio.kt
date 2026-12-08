@@ -110,6 +110,7 @@ import androidx.compose.ui.res.stringArrayResource
 import com.vesper.tv.Tuning
 import com.vesper.tv.VesperApp
 import com.vesper.tv.apps.AppCatalog
+import com.vesper.tv.apps.HomeCheck
 import com.vesper.tv.apps.AppRowStore
 import com.vesper.tv.apps.AppTile
 import com.vesper.tv.jellyfin.InicioData
@@ -150,6 +151,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalTime
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import androidx.compose.foundation.text.BasicText
 import coil3.compose.rememberAsyncImagePainter
 import androidx.compose.ui.geometry.isSpecified
@@ -571,10 +573,12 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
         Notice(notice, onGone = { notice = null }, holdMs = if (notice == arrival) ARRIVAL_HOLD_MS else NOTICE_HOLD_MS)
     }
 
-    // What came from Mi lista's titles from elsewhere (the daily look), told once as Inicio shows
+    // What came from Mi lista's titles from elsewhere (the daily look), told once as Inicio shows; before
+    // it, once a start, Google TV turned on again by an update (docs/launcher.md)
     LaunchedEffect(covered) {
         if (covered) return@LaunchedEffect
-        val told = withContext(Dispatchers.IO) { arrivals(context) ?: todays(context, data) } ?: return@LaunchedEffect
+        val told = withContext(Dispatchers.IO) { homeBack(context) ?: arrivals(context) ?: todays(context, data) }
+            ?: return@LaunchedEffect
         delay(ARRIVAL_AFTER_MS)
         arrival = told
         notice = told
@@ -1299,6 +1303,20 @@ private const val NOTICE_HOLD_MS = 2600L
 private const val ARRIVAL_HOLD_MS = 6000L
 /** After Inicio's first frames and its rows. */
 private const val ARRIVAL_AFTER_MS = 1200L
+
+/** Whether this start has looked at Google TV's packages yet. */
+private val homeChecked = AtomicBoolean(false)
+
+/**
+ * Once a start, as Vesper is Android's home: Google TV's launcher or its setup turned on again (an update
+ * may), told with the computer's command that puts it right (HomeCheck). Null when all is well.
+ */
+private fun homeBack(context: android.content.Context): String? {
+    if (!homeChecked.compareAndSet(false, true)) return null
+    val problem = HomeCheck.check(context) ?: return null
+    Out.i("home: ${problem.name.lowercase()}")
+    return context.getString(if (problem == HomeCheck.Problem.SETUP_BACK) R.string.home_setup_back else R.string.home_launcher_back)
+}
 
 /**
  * What came to Vesper or the household's services from Mi lista's titles from elsewhere, said once:

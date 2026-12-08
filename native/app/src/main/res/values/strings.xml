@@ -265,6 +265,16 @@
     <string name="section_look_note">"Vesper's mode and accent colour. Now: %1$s with %2$s."</string>
     <string name="section_android">Android settings</string>
     <string name="section_android_note">"The system's network, remotes, display and sound. OK opens them."</string>
+    <string name="android_network">Network &amp; Internet</string>
+    <string name="android_display_sound">Display &amp; Sound</string>
+    <string name="android_remotes">Pair a remote or accessory</string>
+    <string name="android_energy">Energy</string>
+    <string name="android_apps">"Android's apps"</string>
+    <string name="android_date">Date &amp; time</string>
+    <string name="android_about">About this device</string>
+    <string name="android_all">"All of Android's settings"</string>
+    <string name="home_launcher_back">"Google TV is on again. On the computer: tvspike.py home check"</string>
+    <string name="home_setup_back">"Careful: part of Google TV came back. On the computer: tvspike.py home restore --yes"</string>
     <string name="section_about">About</string>
     <string name="section_about_note">Vesper %1$s, made to watch Jellyfin on the TV. Weather data by Open-Meteo.com (CC BY 4.0). Top 10 and the sagas with data from TMDB: this product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="section_playback">Playback</string>

@@ -267,6 +267,16 @@
     <string name="section_look_note">El modo de Vesper y su color de acento. Ahora: %1$s con %2$s.</string>
     <string name="section_android">Ajustes de Android</string>
     <string name="section_android_note">La red, los mandos, la pantalla y el sonido del sistema. OK los abre.</string>
+    <string name="android_network">Red e Internet</string>
+    <string name="android_display_sound">Pantalla y sonido</string>
+    <string name="android_remotes">Emparejar un mando o accesorio</string>
+    <string name="android_energy">Energía</string>
+    <string name="android_apps">Aplicaciones de Android</string>
+    <string name="android_date">Fecha y hora</string>
+    <string name="android_about">Información del dispositivo</string>
+    <string name="android_all">Todos los ajustes de Android</string>
+    <string name="home_launcher_back">Google TV ha vuelto a activarse. En el ordenador: tvspike.py home check</string>
+    <string name="home_setup_back">Ojo: parte de Google TV ha vuelto. En el ordenador: tvspike.py home restore --yes</string>
     <string name="section_about">Acerca de</string>
     <string name="section_about_note">Vesper %1$s, hecho para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.</string>
     <string name="section_playback">Reproducción</string>

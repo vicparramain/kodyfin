@@ -43,7 +43,7 @@ pick Vesper. `tvspike.py home check` prints the candidates and which one would w
 | Area | Without launcherx and setupwraith | What Vesper does about it |
 |---|---|---|
 | **Home** | Native, no flash, no redirect. At boot Android starts Vesper | That is the point |
-| **Settings panel** (hold Home, the quick-settings dashboard) | Gone: only launcherx's `DashboardHandler` answers `TOGGLE_NOTIFICATION_HANDLER_PANEL`. The system resolves it among system apps only, so a sideloaded app cannot take it | Vesper's own panel: Wi-Fi, Bluetooth, display, sound and the screensaver by their `Settings.ACTION_*` intents (the companion's `SystemTargets`), plus Android's full Settings (`com.android.tv.settings` stays) |
+| **Settings panel** (hold Home, the quick-settings dashboard) | Gone: only launcherx's `DashboardHandler` answers `TOGGLE_NOTIFICATION_HANDLER_PANEL`. The system resolves it among system apps only, so a sideloaded app cannot take it | Vesper's own panel, Ajustes › Ajustes de Android: network, display and sound, a remote's or an accessory's pairing, Energía, Android's apps, date and time, the device's information and all of Android's settings (`com.android.tv.settings` stays), each by the first of its actions this TV answers (`SystemPages`). The Streamer answers no standard action for Bluetooth, the display alone or the screensaver: the pairing and Energía are Google TV's own pages, and display and sound are one page there |
 | **Profiles and accounts** | Settings › Accounts & Profiles and Apps only mode are launcherx slices. With setupwraith off, "Apps & services" and "Apps only mode" show *Unavailable* [R1] | Adding or removing a Google account needs a `home restore` window. The household uses one profile |
 | **The remote's buttons** | YouTube (190), Netflix (191) and the star (313) are global keys sent to launcherx's receivers (`GLOBAL_BUTTON`): silent without it [C1] | `KeyService`, a key-filtering accessibility service, catches the three and opens the app. **Risk:** key filtering stopped held volume from repeating after about six steps on cleanyourtv's unit [C1]. `home keys` measures it with launcherx still on |
 | **Voice** | The mic still reaches the Assistant (Katniss). Its media searches show their results in launcherx, so they fail; app commands ("abre Netflix") still work | Buscar's own mic: `SpeechRecognizer` (`com.google.android.tts`, kept). KeyService could also take the mic key into Buscar |
@@ -51,7 +51,7 @@ pick Vesper. `tvspike.py home check` prints the candidates and which one would w
 | **Cast** | setupwraith holds Cast's device credentials, in memory only. Without it, casting fails ("No private key, hence empty signature") after every reboot or receiver restart [C1] | `home cast --yes`: launcherx back on first (so a Home press lands on Google TV, never on RecoveryActivity), setupwraith on until `ClientAuthSigner` appears in the log (7–30 s), then both off. Only adb can do it: the PC, or later a self-adb helper (Shizuku-style), the user's call |
 | **audioproxy** | Persistent. Without setupwraith it cannot get the credentials and crash-loops in Settings › Display & Sound, and RescueParty then resets settings and finally offers a factory reset [C1] | Disabled before setupwraith. Cost: Nest speakers as TV sound; the household uses the Sonos on eARC |
 | **Wi-Fi** | A saved network created during setup belongs to setupwraith. Disabling it can drop that network, and the TV goes off the network and off adb [C1] | `home apply` refuses while any saved network's creator (`cname`) is setupwraith. Re-join the network in Settings (it becomes `android.uid.system:1000`) or use Ethernet first |
-| **System updates** | setupwraith hosts `SystemUpdateService` on this build [C1], so updates may not arrive. On a Chromecast, updates still installed but re-enabled packages [R1] | Update window: `home restore`, update, `home apply` again. Vesper should check at every start that launcherx and setupwraith are still off and warn if not |
+| **System updates** | setupwraith hosts `SystemUpdateService` on this build [C1], so updates may not arrive. On a Chromecast, updates still installed but re-enabled packages [R1] | Update window: `home restore`, update, `home apply` again. Once a start, as Inicio first shows, Vesper checks that launcherx and setupwraith are still off and says so with the computer's command if not (`HomeCheck`, logged as `home: launcher_back` or `setup_back`) |
 | **OTA re-enabling** | Updates can re-enable packages [R1]. If setupwraith comes back while launcherx stays off, RecoveryActivity wins Home and crash-loops the system every ~47 s, then RescueParty steps in [C1] | Never enable setupwraith without launcherx: `home restore` and `home cast` enable launcherx first. Vesper's boot check catches the half state. The panic command from the PC is `home restore --yes`, which retries between restarts |
 | **Notifications** | Google TV shows notifications in launcherx's panel: none any more | Later: a NotificationListenerService in Vesper, granted from adb |
 | **Watch Next and channels** | Apps write them to TvProvider (`com.android.providers.tv`, kept), so Vesper can read them with READ_TV_LISTINGS (the companion does). Plex's Watch Next posters did not load in Projectivy [R1] | Check the Netflix and YouTube rows after apply |
@@ -110,12 +110,12 @@ If the household accepts those, the order is:
 3. `home apply`, then a reboot, then `home cast`, on an evening with the user at the TV.
 4. Live with it for a few days. `home restore` stays one command away.
 
-Vesper itself must then grow:
+Vesper itself needed:
 
-- a quick panel;
-- the boot-time check for re-enabled packages;
-- the button handling;
-- Buscar's own voice.
+- a quick panel: Ajustes › Ajustes de Android (built);
+- the check at every start for re-enabled packages: Inicio's notice (built);
+- the button handling: `KeyService` (built; `home keys` measures its risk);
+- Buscar's own voice: its mic key asks the system's recogniser (`RecognizerIntent`), to be checked without launcherx.
 
 If Cast or updates matter more than the flash, the redirect is the alternative. It costs the flash,
 and the user has turned it down.
