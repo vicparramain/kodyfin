@@ -4,9 +4,13 @@ import androidx.annotation.StringRes
 import com.vesper.tv.R
 import com.vesper.tv.services.Services
 
-/** En directo's groups, in their order on the page (docs/redesign: Directo's pills); Favoritos is the household's own. */
+/**
+ * En directo's groups, in their order on the page (docs/redesign: Directo's pills); Favoritos is the household's own, and
+ * Tu biblioteca the channels Vesper makes of what they have seen (live/Library.kt), right after it.
+ */
 enum class Group(@StringRes val label: Int) {
     FAVOURITES(R.string.live_group_favourites),
+    LIBRARY(R.string.live_group_library),
     GENERAL(R.string.live_group_general),
     NEWS(R.string.live_group_news),
     REGIONAL(R.string.live_group_regional),
@@ -22,9 +26,10 @@ enum class Group(@StringRes val label: Int) {
 
 /**
  * Where a channel plays (the user's rule, docs/live-tv.md): in Vesper from the broadcaster's own open stream, from
- * Pluto TV's anonymous session or Samsung TV Plus's free channels; or in the broadcaster's app, which OK opens.
+ * Pluto TV's anonymous session or Samsung TV Plus's free channels; or in the broadcaster's app, which OK opens. LIBRARY:
+ * Vesper's own, made of the household's library and played from Jellyfin (live/Library.kt).
  */
-enum class Origin { BROADCASTER, PLUTO, SAMSUNG, APP }
+enum class Origin { BROADCASTER, PLUTO, SAMSUNG, APP, LIBRARY }
 
 /** A channel En directo offers. */
 data class Channel(

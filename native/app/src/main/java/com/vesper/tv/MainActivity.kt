@@ -67,6 +67,13 @@ import com.vesper.tv.weather.WeatherKeeper
 import com.vesper.tv.daily.DailyKeeper
 import com.vesper.tv.live.Channel
 import com.vesper.tv.live.LiveKeeper
+import com.vesper.tv.live.Origin
+import com.vesper.tv.live.ReminderTargets
+import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.ui.ReminderHost
+import com.vesper.tv.ui.openApp
+import com.vesper.tv.ui.reminderChannel
+import com.vesper.tv.ui.reminderEpisode
 import com.vesper.tv.ui.DirectoScreen
 import com.vesper.tv.games.GamesKeeper
 import com.vesper.tv.games.Launch
@@ -312,6 +319,9 @@ class MainActivity : ComponentActivity(), BenchHost {
                             }
                             // A card's menu over whatever it was opened on, the player and a person's page over it too
                             Board { CardMenuHost(menus) }
+                            // A reminder's notice (Avísame cuando empiece) over all of it, in a window of its own
+                            ReminderHost(onVideo = playing != null || gaming != null, watching = { playback?.channel?.key },
+                                onWatch = { answer(ReminderTargets.of(it)) })
                         }
                         }
                     }
@@ -366,6 +376,34 @@ class MainActivity : ComponentActivity(), BenchHost {
         intent?.getIntExtra("rows", 0)?.takeIf { it > 0 }?.let { rows = it }
         Out.i("screen: ${route.name}${if (openedAsHome) " (home)" else ""}" +
             if (Tuning.off.isEmpty()) "" else " without ${Tuning.off.sorted().joinToString(",")}")
+        // Ver ahora on Android's notification of a reminder
+        ReminderTargets.of(intent)?.let { answer(it) }
+    }
+
+    /**
+     * Ver ahora on a reminder: its channel on (or its app opened), or the series' next episode for the household; a game
+     * playing writes where it was left and closes first.
+     */
+    private fun answer(target: ReminderTargets.Target) {
+        if (gaming != null) GameKeys.leave()
+        lifecycleScope.launch {
+            when (target) {
+                is ReminderTargets.Target.Watch -> {
+                    val channel = reminderChannel(this@MainActivity, target.channel) ?: return@launch
+                    val live = playback?.takeIf { it.args.live }
+                    when {
+                        channel.origin == Origin.APP -> openApp(this@MainActivity, channel)
+                        live != null -> live.tune(channel)
+                        else -> watchLive(channel)
+                    }
+                }
+                is ReminderTargets.Target.Series -> {
+                    val episode = reminderEpisode(this@MainActivity, target.id)
+                    if (episode != null) play(episode.id, episode.resumeSeconds)
+                    else runCatching { UUID.fromString(target.id) }.getOrNull()?.let { open(Title(it, Kind.SERIES, target.name)) }
+                }
+            }
+        }
     }
 
     private fun play(id: UUID, start: Int) {

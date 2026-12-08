@@ -113,6 +113,8 @@ private const val ROOM = 12
 private const val STRIP_W = 620
 /** The strip goes this long after the last key, the list closed. */
 private const val STRIP_MS = 8_000L
+/** The lines keep left of the strip: its width, its 96 px from the right and 40 between. */
+private const val STRIP_ASIDE = STRIP_W + 96f + 40f
 
 private val ROW_LIFT = listOf(Shadow(16f, 30f, -12f, Look.Player.focusShadow))
 private val HEADER = inter(36, 700, Look.Dark.text, line = 44)
@@ -217,6 +219,9 @@ internal fun LiveControls(playback: Playback, rest: FocusRequester) {
 
     val dim by animateFloatAsState(if (open) 1f else 0f, tween(220), label = "list")
     val strip by animateFloatAsState(if (stripShown || open) 1f else 0f, tween(220), label = "strip")
+    // A library channel's lines (an anime's, a film's in another language; the broadcasters' have none): under the list's
+    // dim, away while it is open, and left of the strip while it shows
+    Subtitles(playback, aside = if (stripShown && !open) STRIP_ASIDE else 0f, hidden = open)
     Box(Modifier
         .fillMaxSize()
         .onPreviewKeyEvent { event ->

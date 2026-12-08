@@ -2,6 +2,7 @@ package com.vesper.tv.live
 
 import android.content.Context
 import android.os.Process
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -59,10 +60,23 @@ object LiveKeeper {
     /** The requests' user agent: a plain client name. */
     private const val AGENT = "Vesper"
 
-    var lineup by mutableStateOf<Lineup?>(null)
-        private set
-    var guide by mutableStateOf(Guide.EMPTY)
-        private set
+    /** The lineup and the guide as the sources gave them (the files'): the library's channels are not theirs. */
+    private var sourced by mutableStateOf<Lineup?>(null)
+    private var fetched by mutableStateOf(Guide.EMPTY)
+
+    /** The channels Vesper plays itself: the sources' lineup, then the channels made of the library (LibraryKeeper). */
+    val lineup: Lineup? by derivedStateOf {
+        val library = LibraryKeeper.channels
+        sourced?.let { if (library.isEmpty()) it else Lineup(it.made, it.channels + library) }
+            ?: library.takeIf { it.isNotEmpty() }?.let { Lineup(0, it) }
+    }
+
+    /** What is on every channel: the sources' guide, and the library channels' days. */
+    val guide: Guide by derivedStateOf {
+        val library = LibraryKeeper.guide
+        if (library.channels.isEmpty()) fetched else Guide(fetched.made, fetched.channels + library.channels)
+    }
+
     /** The first lineup is being made, as Directo opened with none kept. */
     var preparing by mutableStateOf(false)
         private set
@@ -82,15 +96,17 @@ object LiveKeeper {
         withContext(Dispatchers.IO) {
             if (loaded) return@withContext
             val started = System.nanoTime()
-            Lineup.read(read(context, LINEUP_FILE))?.let { lineup = it }
+            Lineup.read(read(context, LINEUP_FILE))?.let { sourced = it }
             GuideFile.read(read(context, GUIDE_FILE))?.let {
-                guide = it.guide
+                fetched = it.guide
                 sources = it.sources
             }
             loaded = true
-            Out.i("live: kept ${lineup?.channels?.size ?: 0} channels, ${guide.channels.values.sumOf { it.size }} programmes " +
+            Out.i("live: kept ${sourced?.channels?.size ?: 0} channels, ${fetched.channels.values.sumOf { it.size }} programmes " +
                 "read in ${(System.nanoTime() - started) / 1_000_000} ms")
         }
+        // The library's channels with them: their days as kept, those missing made
+        LibraryKeeper.load(context)
     }
 
     /**
@@ -99,7 +115,7 @@ object LiveKeeper {
      */
     suspend fun ensure(context: Context) {
         load(context)
-        val kept = lineup
+        val kept = sourced
         if (kept != null && epoch() - kept.made < 2 * DAY_S) return
         // Not behind the background pass, which may be waiting for a quiet moment that the household's keys put off
         if (preparing) return
@@ -133,8 +149,21 @@ object LiveKeeper {
 
     private suspend fun step(context: Context) {
         load(context)
-        if (lineup.let { it == null || epoch() - it.made > DAY_S }) makeLineup(context, quiet = true)
-        val kept = lineup ?: return
+        sources(context)
+        // The library's channels (LibraryKeeper): their days rolled on, and once a day what they air made again
+        try {
+            LibraryKeeper.step(context) { quiet() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            Out.failure("live: the library's channels failed", failed)
+        }
+    }
+
+    /** The lineup and the guide's sources, each when it is due. */
+    private suspend fun sources(context: Context) {
+        if (sourced.let { it == null || epoch() - it.made > DAY_S }) makeLineup(context, quiet = true)
+        val kept = sourced ?: return
         val now = epoch()
         val app = VesperApp.of(context)
         // TDTChannels' guide: the broadcasters' and most apps' channels
@@ -170,7 +199,7 @@ object LiveKeeper {
     /** Whether a source was read over a day ago, or what is kept of its channels ends within [SHORT_S]. */
     private fun runsShort(source: String, channels: List<Channel>, now: Long): Boolean {
         if (now - (sources[source] ?: 0L) > DAY_S) return true
-        val ends = channels.mapNotNull { channel -> guide.channels[channel.key]?.let { Schedule.until(it) } }
+        val ends = channels.mapNotNull { channel -> fetched.channels[channel.key]?.let { Schedule.until(it) } }
         return ends.isEmpty() || ends.min() - now < SHORT_S
     }
 
@@ -188,11 +217,11 @@ object LiveKeeper {
             return
         }
         val now = epoch()
-        val offered = (lineup?.channels.orEmpty().map { it.key } + LiveCatalog.APPS.map { it.key }).toSet()
-        val merged = GuideFile.merged(guide, fresh, now - BEHIND_S, now + AHEAD_S, offered, now)
+        val offered = (sourced?.channels.orEmpty().map { it.key } + LiveCatalog.APPS.map { it.key }).toSet()
+        val merged = GuideFile.merged(fetched, fresh, now - BEHIND_S, now + AHEAD_S, offered, now)
         val kept = sources + (name to now)
         withContext(Dispatchers.IO) { write(context, GUIDE_FILE, GuideFile.write(GuideFile.Kept(merged, kept))) }
-        guide = merged
+        fetched = merged
         sources = kept
         Out.i("live: $name guide, ${fresh.size} channels, ${fresh.values.sumOf { it.size }} programmes " +
             "in ${(System.nanoTime() - started) / 1_000_000} ms")
@@ -207,13 +236,13 @@ object LiveKeeper {
         val http = VesperApp.of(context).http
         val started = System.nanoTime()
         val now = epoch()
-        val old = lineup
+        val old = sourced
         if (quiet) quiet()
         val streams = runPart("tdt") { withContext(Dispatchers.IO) { TdtList.streams(JSONObject(text(http, TdtList.URL))) } }
             ?: return
         var made = Lineup.of(now, streams, old?.channels.orEmpty().filter { it.origin == Origin.SAMSUNG },
             old?.channels.orEmpty().filter { it.origin == Origin.PLUTO })
-        lineup = made
+        sourced = made
         if (quiet) quiet()
         val samsung = runPart("samsung") {
             withContext(Dispatchers.IO) {
@@ -226,7 +255,7 @@ object LiveKeeper {
         }
         if (samsung != null) {
             made = Lineup.of(now, streams, samsung, made.channels.filter { it.origin == Origin.PLUTO })
-            lineup = made
+            sourced = made
         }
         if (quiet) quiet()
         val pluto = runPart("pluto") {
@@ -234,7 +263,7 @@ object LiveKeeper {
             PlutoGuide.lineup(Pluto.channelsJson(http, session), Pluto.categories(http, session))
         }
         if (pluto != null) made = Lineup.of(now, streams, made.channels.filter { it.origin == Origin.SAMSUNG }, pluto)
-        lineup = made
+        sourced = made
         withContext(Dispatchers.IO) { write(context, LINEUP_FILE, made.write()) }
         val counts = made.channels.groupingBy { it.origin }.eachCount()
         Out.i("live: lineup of ${made.channels.size} channels (${counts[Origin.BROADCASTER] ?: 0} broadcasters, " +
@@ -306,8 +335,8 @@ object LiveKeeper {
 
     /** The shots' household: a lineup and a guide set by hand, never written. */
     fun standIn(lineup: Lineup, guide: Guide) {
-        this.lineup = lineup
-        this.guide = guide
+        sourced = lineup
+        fetched = guide
         loaded = true
     }
 
