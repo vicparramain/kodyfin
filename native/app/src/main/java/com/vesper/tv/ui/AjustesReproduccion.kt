@@ -212,6 +212,16 @@ internal fun ValueRow(label: String, value: String, modifier: Modifier, onClick:
     }
 }
 
+/** A row that OK takes to another screen (Ajustes de Android's pages): its name, and a chevron at its right. */
+@Composable
+internal fun LinkRow(label: String, modifier: Modifier, onClick: () -> Unit) {
+    val look = LocalLook.current
+    GlassRow(label, modifier, onClick = onClick) { lift ->
+        Image(rememberVectorPainter(Icons.chevron), contentDescription = null,
+            colorFilter = ColorFilter.tint(lerp(look.meta, look.ink.copy(alpha = .7f), lift)), modifier = Modifier.size(22.dp))
+    }
+}
+
 /** A row with a switch at its right, flipped with OK. */
 @Composable
 internal fun SwitchRow(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {

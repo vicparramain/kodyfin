@@ -1,7 +1,5 @@
 package com.vesper.tv.ui
 
-import android.content.Intent
-import android.provider.Settings
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -60,13 +58,11 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.BuildConfig
-import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.ui.look.Accent
 import com.vesper.tv.ui.look.Icons
@@ -85,7 +81,7 @@ private enum class Section(val icon: ImageVector, val label: Int, val panel: Boo
     SERVICES(Icons.layers, R.string.section_services, panel = true),
     APPS(Icons.tv, R.string.section_apps, panel = true),
     LOOK(Icons.palette, R.string.section_look),
-    ANDROID(Icons.gear, R.string.section_android),
+    ANDROID(Icons.gear, R.string.section_android, panel = true),
     ABOUT(Icons.info, R.string.section_about),
 }
 
@@ -116,13 +112,13 @@ private fun Accent.color(mode: Mode) = Color(if (mode == Mode.CLARO) light else 
  * Right), Aplicaciones (Inicio's apps in the household's order: Mover, Quitar de Inicio, Añadir app), Pantalla
  * y aspecto (the board
  * Acentos: the mode and the accent, which every screen follows at once and the device keeps), Android's own
- * settings, and what Vesper is. The others come with what they set.
+ * pages (AjustesAndroid: Vesper's stand-in for Google TV's settings panel), and what Vesper is. The others come
+ * with what they set.
  */
 @Composable
 fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
     val look = LocalLook.current
     val styles = LocalStyles.current
-    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val covered = LocalCovered.current
     var shown by remember { mutableStateOf(Section.entries.first()) }
@@ -193,8 +189,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         BasicText(stringResource(R.string.place_settings), style = styles.title, modifier = Modifier.offset(GUTTER.dp, 76.dp))
         Column(Modifier.offset(GUTTER.dp, 170.dp).width(400.dp).focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (section in Section.entries) {
-                SettingsRow(stringResource(section.label), section.icon, on = section == shown,
-                    trailing = if (section == Section.ANDROID) Icons.chevron else null,
+                SettingsRow(stringResource(section.label), section.icon, on = section == shown, trailing = null,
                     // Under Pantalla y aspecto the rows are out of reach: Up from a mode card found them. Up and
                     // Down stay in the column, which Mis servicios' rows lie below and beside
                     modifier = Modifier.focusRequester(rows.getValue(section)).focusProperties {
@@ -204,10 +199,9 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     },
                     onFocused = { shown = section }) {
                     when (section) {
-                        Section.PLAYBACK, Section.HOME, Section.SERVICES, Section.APPS -> runCatching { panelFirst.requestFocus() }
+                        Section.PLAYBACK, Section.HOME, Section.SERVICES, Section.APPS, Section.ANDROID ->
+                            runCatching { panelFirst.requestFocus() }
                         Section.LOOK -> aspect = true
-                        Section.ANDROID -> runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
-                            .onFailure { Out.i("ajustes: no settings activity (${it.javaClass.simpleName})") }
                         Section.ABOUT -> Unit
                     }
                 }
@@ -239,6 +233,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             AppsPanel(panelFirst, rows.getValue(Section.APPS), onFocusIn = { inPanel = it }, onMoving = { panelMoving = it },
                 onAsk = { asking = it })
         }
+        if (shown == Section.ANDROID) AndroidPanel(panelFirst, rows.getValue(Section.ANDROID)) { inPanel = it }
         if (aspect) AspectPage(onLook, onClose = { aspect = false })
 
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
