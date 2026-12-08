@@ -1243,7 +1243,9 @@ como ampliación" (8 December 2026). `dream/` now alternates ten scenes, Ajustes
   until it has nothing more (the music stopped), and the next comes in once its first picture is ready (8 s at most),
   crossfading in 600 ms (opacity alone, as Inicio's carousel): a video scene lies under the others, so the scene before
   it fades out over its video. A scene switched off, or without what it shows (a clip not downloaded, no photos, no
-  music), is passed over; with nothing that can show, Cielo Vesper.
+  music), is passed over; with nothing that can show, Cielo Vesper. The first turn reads no file when Sonando ahora
+  or Cielo Vesper opens it, so the screensaver shows at once; the other scenes' readiness (Tu biblioteca may ask Mi
+  lista, 5 s at most) is looked at while it shows.
 - **The night version.** From the hour Ajustes chose (23:00 until changed; never, 22:00, 00:00 or 01:00) until 7:00, a
   black veil leaves 45 % of the light over every scene, faded in over 3 s, and no sound plays.
 - **Tu biblioteca** (phase 1's, `LibraryScene.kt`): the titles of Seguir viendo, Mi lista, the Top 10 and the new
@@ -1329,9 +1331,12 @@ como ampliación" (8 December 2026). `dream/` now alternates ten scenes, Ajustes
   archivos", "Cuando suena música"), Cambiar de escena (2, 5, 10, 30 minutes), the sound, Más oscuro de noche, Espacio
   para vídeos (1, 2, 4 GB), Apagar la tele (by its energy settings) and Ver ahora. Acerca de credits NASA, Pexels,
   Freesound, Wikimedia Commons, the two museums and GeoNames (CC BY 4.0, the one licence here that asks for credit).
-- **Shots**: `python native/tools/shots.py cieloAtardecer cieloNoche cieloMediodia cieloAmanecer dreamBiblioteca
-  dreamChimenea dreamAereas dreamNaturaleza dreamFotos dreamMosaico dreamCuadros dreamAgenda dreamSonando
-  ajustesSalvapantallas` (video scenes over a painted frame where the clip plays).
+- **Shots**: `python native/tools/shots.py cielo-atardecer cielo-noche cielo-mediodia cielo-amanecer
+  salvapantallas-biblioteca salvapantallas-chimenea salvapantallas-aereas salvapantallas-naturaleza salvapantallas-fotos
+  salvapantallas-mosaico salvapantallas-cuadros salvapantallas-agenda salvapantallas-sonando ajustes-salvapantallas
+  salvapantallas` (the video scenes over a painted frame where the clip plays; `salvapantallas` the whole screensaver
+  as Android hosts it, opening on Cielo Vesper). The mark is the brand's Wordmark, the sky's brand colours
+  `Look.Brand`'s (a test holds the palette to them).
 
 ### TV checks, in order (each with the household's OK: the TV is shared)
 

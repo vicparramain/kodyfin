@@ -143,7 +143,12 @@ private fun Stage(context: Context, video: DreamVideo) {
         var made = 0
         var passed = 0
         while (true) {
-            val shown = withContext(Dispatchers.IO) { scenes.shown() }
+            // The first turn needs no file read when Sonando ahora or Cielo Vesper opens it: the screensaver shows at once,
+            // the other scenes' readiness (Tu biblioteca may ask Mi lista, 5 s at most) looked at while it shows
+            val quick = if (last != null) emptySet() else setOfNotNull(
+                Scene.NOW_PLAYING.takeIf { NowPlaying.playing && DreamSettings.on(context, it) },
+                Scene.SKY.takeIf { scenes[it] != null && DreamSettings.on(context, it) })
+            val shown = quick.ifEmpty { withContext(Dispatchers.IO) { scenes.shown() } }
             val pick = if (last == null) SceneRotation.first(shown, start) else SceneRotation.next(shown, last, position)
             // With nothing switched on that can show, Cielo Vesper: it needs nothing
             val scene = (pick?.scene ?: Scene.SKY).let { scenes[it] }
