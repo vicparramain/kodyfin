@@ -290,6 +290,8 @@ data class Ficha(
     val copies: List<Copies.Copy> = emptyList(),
     /** The copy whose resume point the page shows, when it is another than the one opened (Ponme al día reads that one). */
     val resumedFrom: UUID? = null,
+    /** Its trailers as Jellyfin's item says (local ones, YouTube links, its TMDb id): the page's Ver tráiler. */
+    val trailers: com.vesper.tv.trailer.TrailerInfo = com.vesper.tv.trailer.TrailerInfo(),
 )
 
 /**

@@ -41,6 +41,11 @@ enum class CardShape(val w: Int, val h: Int, val radius: Int) {
     APP_SMALL(176, 99, 14),
     /** A game of Juegos (docs/redesign: Juegos, 220 square). */
     GAME(220, 220, 20),
+    /** Música's square covers (Inicio's posters' width) and its round artists; Buscar of Música's smaller ones. */
+    MUSIC(240, 240, 16),
+    MUSIC_ARTIST(240, 240, 120),
+    MUSIC_SMALL(168, 168, 14),
+    MUSIC_SMALL_ARTIST(168, 168, 84),
 }
 
 /** One CSS box-shadow: its offset down, blur, spread and colour, in board pixels. */

@@ -310,6 +310,8 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
         }
         if (!wasCovered) return@LaunchedEffect
         wasCovered = false
+        // A sheet over the page (a trailer opened from it) gives its own focus back
+        if (sheet != null) return@LaunchedEffect
         awaitFrame()
         focusBack()
     }

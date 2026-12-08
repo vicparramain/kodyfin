@@ -175,6 +175,24 @@ object TmdbRead {
         null
     }
 
+    /**
+     * A film's or a series' videos (movie/{id}/videos, tv/{id}/videos): each one's key, site, kind, language, country,
+     * whether it is the studio's own, its height and when it came out; null when unreadable.
+     */
+    fun videos(body: String): List<com.vesper.tv.trailer.TmdbVideo>? = try {
+        val results = JSONObject(body).getJSONArray("results")
+        (0 until results.length()).mapNotNull { position ->
+            val video = results.optJSONObject(position) ?: return@mapNotNull null
+            val key = video.text("key").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            com.vesper.tv.trailer.TmdbVideo(key, video.text("site"), video.text("type"),
+                video.text("iso_639_1").lowercase().takeIf { it.isNotEmpty() },
+                video.text("iso_3166_1").uppercase().takeIf { it.isNotEmpty() }, video.optBoolean("official"),
+                video.optInt("size", 0), video.text("published_at"), video.text("name"))
+        }
+    } catch (_: JSONException) {
+        null
+    }
+
     /** A series' next episode, its last and its seasons (tv/{id}); null when unreadable. */
     fun seriesNext(body: String): SeriesNext? = try {
         val data = JSONObject(body)
@@ -335,6 +353,13 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
     /** Where a film or series is in Spain; null when TMDb did not answer. */
     suspend fun offers(ref: TmdbRef): List<Pair<String, Int>>? =
         get("${route(ref)}/watch/providers", null)?.let { if (it == GONE) emptyList() else TmdbRead.watchOffers(it, Services.REGION) }
+
+    /**
+     * A film's or series' videos in Spanish and English, and those with no language (trailer/Trailers.kt orders them);
+     * none for one TMDb no longer has; null when TMDb did not answer.
+     */
+    suspend fun videos(ref: TmdbRef): List<com.vesper.tv.trailer.TmdbVideo>? =
+        get("${route(ref)}/videos", "include_video_language=es,en,null")?.let { if (it == GONE) emptyList() else TmdbRead.videos(it) }
 
     /** A film's or series' details and trailer, for its sheet; null when TMDb did not answer. */
     suspend fun details(ref: TmdbRef): TitleDetails? =

@@ -112,6 +112,17 @@ internal object Screens {
             JuegosShot(com.vesper.tv.games.Access.MISSING)
         },
         Screen("juegos-pausa", Place.GAMES, "a game's pause over its frozen frame, and Cargar partida") { JuegosPauseShot() },
+        Screen("trailer", Place.HOME, "a trailer: as it loads, then its controls over a painted frame") { TrailerShot() },
+        Screen("musica", Place.MUSIC, "Música: Para ti's rows, the hero, the tabs, Buscar's keys") { MusicShot() },
+        Screen("musica-album", Place.MUSIC, "an album's page in Música: its cover, its buttons, its songs") {
+            MusicShot(com.vesper.tv.ui.MusicView.Page(MusicFakes.album))
+        },
+        Screen("musica-artista", Place.MUSIC, "an artist's page in Música: the banner, Aleatorio and Mix, their rows") {
+            MusicShot(com.vesper.tv.ui.MusicView.ArtistOpen(com.vesper.tv.music.Artist("UCshotsLaria", "Laria", "", null)))
+        },
+        Screen("sonando", Place.MUSIC, "Sonando ahora: the cover, the controls, synced lyrics, what comes next") {
+            MusicShot(com.vesper.tv.ui.MusicView.Playing)
+        },
         // The screensaver's scenes (dream/), dark in every mode: Cielo Vesper at four moments of a December day in Madrid
         Screen("cielo-atardecer", Place.HOME, "Cielo Vesper at dusk: the brand's gradient, the evening star") {
             DreamShots.Sky(DreamShots.dusk, SkyKind.PARTLY_CLOUDY)
@@ -184,7 +195,10 @@ internal object Screens {
  */
 @Composable
 internal fun Stage(look: Look, place: Place, content: @Composable () -> Unit) {
-    val menus = remember { CardMenus() }
+    // A menu offers Ver tráiler where MainActivity can open one: the shots' stage opens nothing
+    val menus = remember { CardMenus().apply { trailer = {} } }
+    // Nothing plays as a screen is staged (Inicio's mark): Música's shots queue their songs after this
+    remember { com.vesper.tv.music.MusicHub.preset(emptyList(), -1) }
     VesperTheme {
         CompositionLocalProvider(LocalLook provides look, LocalCardMenus provides menus) {
             Box(Modifier.fillMaxSize()) {
