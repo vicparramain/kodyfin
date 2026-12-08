@@ -28,13 +28,14 @@ enum class Group(@StringRes val label: Int) {
  * Where a channel plays (the user's rule, docs/live-tv.md): in Vesper from the broadcaster's own open stream, from
  * Pluto TV's anonymous session, Samsung TV Plus's free channels or Rakuten TV's, as its web player asks for them with no
  * account; or in the broadcaster's app, which OK opens. LIBRARY: Vesper's own, made of the household's library and played
- * from Jellyfin (live/Library.kt).
+ * from Jellyfin (live/Library.kt). YOUTUBE: a broadcaster that airs on YouTube live (La Séptima), played in Vesper from its
+ * live's HLS (youtube/YouTube.kt's live), YouTube's app with its live page the fallback where that cannot be had.
  */
-enum class Origin { BROADCASTER, PLUTO, SAMSUNG, APP, LIBRARY, RAKUTEN }
+enum class Origin { BROADCASTER, PLUTO, SAMSUNG, APP, LIBRARY, YOUTUBE, RAKUTEN }
 
 /** A channel En directo offers. */
 data class Channel(
-    /** "tdt:la1", "app:antena3", "samsung:<id>", "pluto:<id>": the guide, the favourites and the player name it so. */
+    /** "tdt:la1", "app:antena3", "yt:laseptima", "samsung:<id>", "pluto:<id>": the guide, the favourites and the player name it so. */
     val key: String,
     val name: String,
     val group: Group,
@@ -87,6 +88,13 @@ object LiveCatalog {
      */
     class InApp(val key: String, val name: String, val group: Group, val packages: List<String>, val labels: List<String>,
                 val guide: Pair<GuideSource, String>?, val short: String, val tone: Int, val link: String? = null)
+
+    /**
+     * A broadcaster on YouTube live: its channel's live page ([link], "https://www.youtube.com/channel/<id>/live"), whose
+     * video Vesper plays itself; offered with no app needed, YouTube's app ([YOUTUBE]) only its fallback.
+     */
+    class OnYouTube(val key: String, val name: String, val group: Group, val link: String, val guide: Pair<GuideSource, String>?,
+                    val short: String, val tone: Int)
 
     /** A Samsung TV Plus channel, by its id in the mirror's Spanish line-up. */
     class Picked(val id: String, val group: Group)
@@ -151,9 +159,6 @@ object LiveCatalog {
             GuideSource.TDT to "Telemadrid.TV", "TM", 0),
         InApp("app:aragontv", "Aragón TV", Group.REGIONAL, emptyList(), listOf("Aragón TV", "Aragón Play"),
             GuideSource.TDT to "AragonTV.TV", "ATV", 3),
-        // La Séptima broadcasts on YouTube live (docs/live-tv.md): its channel's live page, in YouTube's app
-        InApp("app:laseptima", "La Séptima", Group.GENERAL, listOf(YOUTUBE), emptyList(), GuideSource.TDT to "LaSeptima.TV",
-            "7", 7, link = "https://www.youtube.com/channel/UCOCGPFW1UqPP9zdol7vEK1A/live"),
         InApp("app:neox", "Neox", Group.SERIES, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Neox", "Neox", 7,
             link = "https://www.atresplayer.com/directos/neox/"),
         InApp("app:nova", "Nova", Group.SERIES, ATRESPLAYER, ATRES_LABELS, GuideSource.DOBLEM to "Nova", "Nova", 6,
@@ -189,6 +194,17 @@ object LiveCatalog {
         InApp("app:plex", "Plex", Group.ENTERTAINMENT, listOf(PLEX), listOf("Plex"), null, "Plex", 3,
             link = "https://watch.plex.tv/live-tv"),
     )
+
+    /** The broadcasters that air on YouTube live (docs/live-tv.md): La Séptima's own channel. */
+    val ON_YOUTUBE = listOf(
+        OnYouTube("yt:laseptima", "La Séptima", Group.GENERAL, "https://www.youtube.com/channel/UCOCGPFW1UqPP9zdol7vEK1A/live",
+            GuideSource.TDT to "LaSeptima.TV", "7", 7),
+    )
+
+    /** [ON_YOUTUBE] as channels: Vesper plays them, and opens YouTube's app on their live page where it cannot. */
+    fun onYouTube(): List<Channel> = ON_YOUTUBE.map {
+        Channel(it.key, it.name, it.group, Origin.YOUTUBE, app = YOUTUBE, link = it.link, short = it.short, tone = it.tone)
+    }
 
     /** Samsung TV Plus's free channels Vesper offers, by group (the mirror's DRM ones never: Samsung.channels drops them). */
     val SAMSUNG = listOf(
@@ -254,7 +270,7 @@ object LiveCatalog {
      * Pluto's follow them in their group, in their own order.
      */
     val ORDER = listOf(
-        "tdt:la1", "tdt:la2", "app:antena3", "app:cuatro", "app:telecinco", "app:lasexta", "app:laseptima", "tdt:trece",
+        "tdt:la1", "tdt:la2", "app:antena3", "app:cuatro", "app:telecinco", "app:lasexta", "yt:laseptima", "tdt:trece",
         "tdt:24h", "tdt:3catinfo",
         "tdt:tv3", "tdt:33", "tdt:apunt", "tdt:canalsur", "tdt:etb1", "tdt:etb2", "tdt:tvg", "tdt:tvg2", "app:telemadrid",
         "app:aragontv",
@@ -271,7 +287,8 @@ object LiveCatalog {
     /** Each guide's ids to the channels' keys, for the channels above (Pluto's, Samsung's and Rakuten's go by their own ids). */
     fun guideIds(source: GuideSource): Map<String, String> = when (source) {
         GuideSource.TDT -> BROADCASTERS.mapNotNull { b -> b.guide?.let { it to b.key } }.toMap() +
-            APPS.mapNotNull { a -> a.guide?.takeIf { it.first == GuideSource.TDT }?.let { it.second to a.key } }.toMap()
+            APPS.mapNotNull { a -> a.guide?.takeIf { it.first == GuideSource.TDT }?.let { it.second to a.key } }.toMap() +
+            ON_YOUTUBE.mapNotNull { y -> y.guide?.takeIf { it.first == GuideSource.TDT }?.let { it.second to y.key } }.toMap()
         GuideSource.DOBLEM -> APPS.mapNotNull { a -> a.guide?.takeIf { it.first == GuideSource.DOBLEM }?.let { it.second to a.key } }.toMap()
         GuideSource.SAMSUNG -> SAMSUNG.associate { it.id to Samsung.key(it.id) }
         GuideSource.PLUTO, GuideSource.RAKUTEN -> emptyMap()

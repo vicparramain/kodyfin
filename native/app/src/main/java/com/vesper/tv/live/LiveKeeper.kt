@@ -297,7 +297,8 @@ object LiveKeeper {
     }
 
     /** A channel of the lineup or of the apps' by its key (the player's). */
-    fun find(key: String): Channel? = lineup?.find(key)
+    /** A channel the player can put on: the lineup's, or a broadcaster's on YouTube live (La Séptima), which needs none. */
+    fun find(key: String): Channel? = lineup?.find(key) ?: LiveCatalog.onYouTube().firstOrNull { it.key == key }
 
     /** The guide's XMLTV from [url], gzipped or not, read as a stream at a low priority: the wanted channels alone. */
     private suspend fun readGuide(http: OkHttpClient, url: String, wanted: Map<String, String>, stopEarly: Boolean,

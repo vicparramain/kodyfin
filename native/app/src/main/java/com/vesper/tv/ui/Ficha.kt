@@ -117,6 +117,10 @@ import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
+import com.vesper.tv.trailer.TrailerAsk
+import com.vesper.tv.trailer.TrailerButton
+import com.vesper.tv.trailer.TrailerRef
+import com.vesper.tv.trailer.pageTrailers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -204,6 +208,9 @@ private class PageFocus {
     val cast = RowFocus()
     val saga = RowFocus()
     val similar = RowFocus()
+    /** Ver tráiler, and whether the focus goes back to it as the trailer over the page closes. */
+    val trailer = FocusRequester()
+    var trailerBack = false
 }
 
 /** The page; [loading] while Jellyfin's first answer for it has not come (the loading mark where the rest will). */
@@ -283,8 +290,28 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         }
         if (delta != 0f) listState.animateScrollBy(delta, tween(MOVE_MS, easing = FastOutSlowInEasing))
     }
+    // Ver tráiler: the title's trailers, found once the page has read it and rested (TrailerKeeper), the button at the
+    // row's end so nothing before it moves as it comes
+    var trailers by remember(start.id) { mutableStateOf<List<TrailerRef>?>(null) }
+    val trailerAsk = ficha?.let { TrailerAsk.of(it.title, it.trailers, trailers) }
+    LaunchedEffect(ficha?.title?.id) {
+        val page = ficha ?: return@LaunchedEffect
+        trailers = runCatching { pageTrailers(context, TrailerAsk.of(page.title, page.trailers)) }
+            .onFailure { if (it is CancellationException) throw it }.getOrNull()
+    }
+    val trailerButton: (@Composable () -> Unit)? = trailerAsk?.takeIf { !trailers.isNullOrEmpty() }?.let { ask ->
+        {
+            TrailerButton(ask, Modifier.focusRequester(focus.trailer).onFocusChanged { if (it.hasFocus) focus.headPart = 0 }
+                .underTray(marks), onOpen = { focus.trailerBack = true })
+        }
+    }
+
     /** The focus back where it was, the first button failing all else. */
     fun focusBack() {
+        if (focus.trailerBack) {
+            focus.trailerBack = false
+            if (runCatching { focus.trailer.requestFocus() }.getOrDefault(false)) return
+        }
         if (focusedRow >= 0) {
             val rows = listOfNotNull(focus.cast.takeIf { cast.isNotEmpty() }, focus.saga.takeIf { saga != null },
                 focus.similar.takeIf { similar.isNotEmpty() })
@@ -379,8 +406,8 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                 onEpisodeMenu = { episode ->
                                     menus.title(context, episodeTitle(title, episode), MenuAt.SERIES_PAGE, actions,
                                         focusBack = { focusBack() })
-                                })
-                            else FilmHead(title, ficha, focus.button, onPlay, onCatchUp, catchUpButton, marks)
+                                }, trailer = trailerButton)
+                            else FilmHead(title, ficha, focus.button, onPlay, onCatchUp, catchUpButton, marks, trailerButton)
                         }
                     }
                 }
@@ -447,7 +474,8 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
 /** A film's head (docs/redesign: Pelicula): kind, logo, facts, plot, credits, progress, buttons, when it was begun. */
 @Composable
 private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, onPlay: (UUID, Int) -> Unit,
-                     onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester, marks: PageMarks) {
+                     onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester, marks: PageMarks,
+                     trailer: (@Composable () -> Unit)? = null) {
     val styles = LocalStyles.current
     val resumable = title.progress != null && title.resumeSeconds > 0
     Box(Modifier.fillMaxWidth().height(FILM_HEAD.dp)) {
@@ -475,6 +503,7 @@ private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, o
                     modifier = Modifier.focusRequester(catchUpButton).underTray(marks), iconColor = LocalLook.current.accent)
             }
             MarkButtons(marks, season = null)
+            trailer?.let { FadedIn(it) }
         }
         // "Lo empezaste el sábado · Ponme al día te cuenta hasta el minuto 94, sin destripes" (Pelicula)
         val hint = if (onCatchUp != null) stringResource(R.string.catch_up_hint, title.resumeSeconds / 60) else null
@@ -491,7 +520,7 @@ private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, o
 private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (UUID, Int) -> Unit,
                        pivot: BringIntoViewSpec, onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester, marks: PageMarks,
                        known: Map<UUID, List<Episode>> = emptyMap(), loading: Boolean = false,
-                       onEpisodeMenu: (Episode) -> Unit = {}) {
+                       onEpisodeMenu: (Episode) -> Unit = {}, trailer: (@Composable () -> Unit)? = null) {
     val styles = LocalStyles.current
     val context = LocalContext.current
     val seasons = ficha?.seasons.orEmpty()
@@ -551,6 +580,7 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
                     iconColor = LocalLook.current.accent)
             }
             MarkButtons(marks, season = shownSeason, onFocused = { focus.headPart = 0 })
+            trailer?.let { FadedIn(it) }
         }
         if (seasons.isNotEmpty()) {
             Row(Modifier.offset(GUTTER.dp, 466.dp), verticalAlignment = Alignment.CenterVertically,
@@ -808,6 +838,17 @@ private fun EpisodeCaption(episode: Episode, lit: Boolean, modifier: Modifier) {
 }
 
 // ----- the head's parts -------------------------------------------------------------------------------
+
+/** What comes into a page's row after it showed (Ver tráiler): it fades in over 200 ms where it stands. */
+@Composable
+private fun FadedIn(content: @Composable () -> Unit) {
+    val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
+    Box(Modifier.graphicsLayer {
+        alpha = shown.value
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }) { content() }
+}
 
 @Composable
 private fun Eyebrow(text: String, modifier: Modifier) {

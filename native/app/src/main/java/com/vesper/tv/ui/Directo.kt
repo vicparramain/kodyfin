@@ -78,6 +78,9 @@ import com.vesper.tv.live.LiveChannels
 import com.vesper.tv.live.LiveFavourites
 import com.vesper.tv.live.LiveKeeper
 import com.vesper.tv.live.Origin
+import com.vesper.tv.VesperApp
+import com.vesper.tv.youtube.YouTube
+import kotlinx.coroutines.CancellationException
 import com.vesper.tv.live.Programme
 import com.vesper.tv.live.Schedule
 import com.vesper.tv.ui.look.Baked
@@ -156,7 +159,12 @@ fun DirectoScreen(onWatch: (Channel) -> Unit, onGuide: (Channel?) -> Unit, onPla
         },
         onGuide = onGuide,
         onFavourite = { LiveFavourites.toggle(context, it.key) },
-        onPlace = onPlace, onBack = onBack)
+        onPlace = onPlace, onBack = onBack,
+        onRest = { channel ->
+            // A broadcaster on YouTube live (La Séptima): its live found as the focus rests on it, ready for OK (kept 20 min)
+            val link = channel.link?.takeIf { channel.origin == Origin.YOUTUBE } ?: return@DirectoContent
+            runCatching { YouTube.live(VesperApp.of(context).http, link) }.onFailure { if (it is CancellationException) throw it }
+        })
 }
 
 /**
@@ -169,7 +177,7 @@ fun DirectoScreen(onWatch: (Channel) -> Unit, onGuide: (Channel?) -> Unit, onPla
 internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: Favourites, now: Long, settled: Boolean,
                             preparing: Boolean, apps: LiveApps, notice: String?, onNoticeGone: () -> Unit,
                             onWatch: (Channel) -> Unit, onGuide: (Channel?) -> Unit, onFavourite: (Channel) -> Unit,
-                            onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+                            onPlace: (Place) -> Boolean, onBack: () -> Unit, onRest: suspend (Channel) -> Unit = {}) {
     val look = LocalLook.current
     val density = LocalDensity.current
     val covered = LocalCovered.current
@@ -255,6 +263,7 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
         if (restedChannel != null) delay(HERO_REST_MS)
         restedChannel = focusedChannel
     }
+    LaunchedEffect(restedChannel?.key) { restedChannel?.let { onRest(it) } }
     val rested = restedChannel ?: focusedChannel
     val subject = rested?.let { wanted -> channels.firstOrNull { it.key == wanted.key } } ?: rows.firstOrNull()?.second?.firstOrNull()
     val scrims by produceState<ImageBitmap?>(null, look, density.density) {
@@ -542,7 +551,7 @@ internal fun ChannelCard(channel: Channel, on: Programme?, now: Long, apps: Live
 @Composable
 private fun CornerMark(channel: Channel, apps: LiveApps, modifier: Modifier) {
     val shown = when (channel.origin) {
-        Origin.BROADCASTER -> false
+        Origin.BROADCASTER, Origin.YOUTUBE -> false
         Origin.APP -> channel.app?.let { apps.icons[it] } != null
         Origin.PLUTO, Origin.SAMSUNG, Origin.RAKUTEN -> channel.logo != null
         Origin.LIBRARY -> true

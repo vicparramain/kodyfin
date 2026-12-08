@@ -1,0 +1,106 @@
+package com.vesper.tv.music
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import com.vesper.tv.MainActivity
+import com.vesper.tv.Out
+import com.vesper.tv.VesperApp
+import com.vesper.tv.youtube.GoogleVideoSource
+import com.vesper.tv.youtube.YouTube
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import java.io.IOException
+
+/**
+ * Music that keeps playing while the household browses Vesper (the household's wish, 8 December 2026): Media3's
+ * ExoPlayer in a MediaSessionService, so Android keeps it alive with its session and the remote's media keys reach it.
+ * Its items are songs by id ("ytm://<videoId>"), each turned into its sound's address as it is opened ([SongStreams]:
+ * NewPipe's, kept some hours), its bytes asked as YouTube's apps ask them ([GoogleVideoSource]). The sound goes out as
+ * the video player's does (HDMI, the soundbar); a video or a trailer takes the audio focus and the music stops for it.
+ */
+@OptIn(UnstableApi::class)
+class MusicService : MediaSessionService() {
+    private var session: MediaSession? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val http = VesperApp.of(this).http
+        val sources = ResolvingDataSource.Factory(GoogleVideoSource.Factory(http)) { spec ->
+            val uri = spec.uri
+            if (uri.scheme != SongStreams.SCHEME) spec else spec.withUri(Uri.parse(SongStreams.urlBlocking(http, uri.host.orEmpty())))
+        }
+        val player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(sources))
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .build()
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        session = MediaSession.Builder(this, player).setSessionActivity(open).build()
+        Out.i("music: the service started")
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+
+    /** Vesper gone from the recent apps: music that does not play goes with it. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val player = session?.player
+        if (player == null || !player.playWhenReady || player.mediaItemCount == 0) stopSelf()
+    }
+
+    override fun onDestroy() {
+        session?.run {
+            player.release()
+            release()
+        }
+        session = null
+        Out.i("music: the service stopped")
+        super.onDestroy()
+    }
+}
+
+/**
+ * A song's sound for the player: its id in, the address of its best sound out (NewPipe's streams, [YouTube.streams]),
+ * kept 4 hours (YouTube's addresses last about six) and asked once for each song however often the player opens it.
+ */
+object SongStreams {
+    const val SCHEME = "ytm"
+    private const val KEEP_MS = 4 * 3600_000L
+    private val kept = object : LinkedHashMap<String, Pair<Long, String>>(32, .75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, String>>?) = size > 200
+    }
+
+    fun uri(videoId: String): Uri = Uri.parse("$SCHEME://$videoId")
+
+    /** Kept, or asked now: the player's loading thread waits for it (a second or two, once a song). */
+    fun urlBlocking(http: OkHttpClient, videoId: String): String {
+        known(videoId)?.let { return it }
+        return try {
+            runBlocking { url(http, videoId) }
+        } catch (e: Exception) {
+            throw IOException("no stream for this song", e)
+        }
+    }
+
+    suspend fun url(http: OkHttpClient, videoId: String): String {
+        known(videoId)?.let { return it }
+        val chosen = YouTube.streams(http, videoId, picture = false, language = null)
+        synchronized(kept) { kept[videoId] = System.currentTimeMillis() to chosen.audio.url }
+        return chosen.audio.url
+    }
+
+    private fun known(videoId: String): String? = synchronized(kept) {
+        kept[videoId]?.takeIf { System.currentTimeMillis() - it.first < KEEP_MS }?.second
+    }
+}

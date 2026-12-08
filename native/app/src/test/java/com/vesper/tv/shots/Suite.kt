@@ -86,7 +86,53 @@ class Suite : ShotTest() {
     /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device), and Acerca de. */
     @Test
     fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios " +
-        "down shot:aplicaciones down shot:aspecto down shot:juegos down shot:android down shot:acerca-de")
+        "down shot:aplicaciones down shot:aspecto down shot:salvapantallas down shot:juegos down shot:android down shot:acerca-de")
+
+    /** Ajustes › Salvapantallas: its section, entered (Cielo Vesper focused), down to Cómo and to Ver ahora. */
+    @Test
+    fun ajustesSalvapantallas() = play(Screens.named("ajustes-salvapantallas"), "down*5 shot:seccion right shot:escenas down*10 shot:como " +
+        "down*5 shot:ver-ahora")
+
+    /** Cielo Vesper at dusk, at night, at midday and at dawn, each a few seconds on (clouds drift, stars twinkle). */
+    @Test
+    fun cieloAtardecer() = play(Screens.named("cielo-atardecer"), "wait:3s shot:cielo")
+
+    @Test
+    fun cieloNoche() = play(Screens.named("cielo-noche"), "wait:3s shot:cielo")
+
+    @Test
+    fun cieloMediodia() = play(Screens.named("cielo-mediodia"), "wait:3s shot:cielo")
+
+    @Test
+    fun cieloAmanecer() = play(Screens.named("cielo-amanecer"), "wait:3s shot:cielo")
+
+    /** The other scenes, each once its pictures are made (the photos' and the paintings' after their first fade). */
+    @Test
+    fun salvapantallasBiblioteca() = play(Screens.named("salvapantallas-biblioteca"), "wait:3s shot:escena")
+
+    @Test
+    fun salvapantallasChimenea() = play(Screens.named("salvapantallas-chimenea"), "wait:2s shot:escena")
+
+    @Test
+    fun salvapantallasAereas() = play(Screens.named("salvapantallas-aereas"), "wait:2s shot:escena")
+
+    @Test
+    fun salvapantallasNaturaleza() = play(Screens.named("salvapantallas-naturaleza"), "wait:2s shot:escena")
+
+    @Test
+    fun salvapantallasFotos() = play(Screens.named("salvapantallas-fotos"), "wait:4s shot:escena wait:13s shot:siguiente")
+
+    @Test
+    fun salvapantallasMosaico() = play(Screens.named("salvapantallas-mosaico"), "wait:3s shot:escena wait:9s shot:cambios")
+
+    @Test
+    fun salvapantallasCuadros() = play(Screens.named("salvapantallas-cuadros"), "wait:3s shot:escena")
+
+    @Test
+    fun salvapantallasAgenda() = play(Screens.named("salvapantallas-agenda"), "wait:2s shot:escena")
+
+    @Test
+    fun salvapantallasSonando() = play(Screens.named("salvapantallas-sonando"), "wait:2s shot:escena")
 
     /**
      * Reproducción's rows down to Aspecto de los subtítulos, and its page: Kodyfin's look, then each row's other choices
@@ -203,6 +249,30 @@ class Suite : ShotTest() {
     /** A game's pause over its frozen frame, Cargar partida's moments (OK opens them, Back goes back to the menu). */
     @Test
     fun juegosPausa() = play(Screens.named("juegos-pausa"), "shot:pausa down*2 ok shot:cargar back shot:menu")
+
+    /** A trailer as it loads (its backdrop, logo, line and the loading mark, which comes after 400 ms), then its controls. */
+    @Test
+    fun trailer() = play(Screens.named("trailer"), "shot:cargando ok shot:controles")
+
+    /**
+     * Música: Para ti as it opens (the tabs focused), down its rows (the hero tells the card), along a row, Back to the
+     * tabs and Right to Biblioteca (signed out: its line) and Buscar's keys.
+     */
+    @Test
+    fun musica() = play(Screens.named("musica"), "shot:pestanas down shot:seleccion right*2 shot:seleccion-derecha " +
+        "down shot:escuchar down shot:artistas back right shot:biblioteca right shot:buscar")
+
+    /** An album's page: Reproducir focused, then Right into its songs and down them. */
+    @Test
+    fun musicaAlbum() = play(Screens.named("musica-album"), "shot:pagina right*3 shot:canciones down*2 shot:canciones-abajo")
+
+    /** An artist's page: Aleatorio focused, then down their rows. */
+    @Test
+    fun musicaArtista() = play(Screens.named("musica-artista"), "shot:artista down shot:canciones down shot:albumes")
+
+    /** Sonando ahora: the cover and the controls (Pausa focused), the synced lyrics, then A continuación. */
+    @Test
+    fun sonando() = play(Screens.named("sonando"), "shot:letra up shot:pestanas right shot:a-continuacion down shot:cola")
 
     /** Tu resumen de noviembre card by card, Down along Tu top 5's titles and Tus favoritos', to the close. */
     @Test

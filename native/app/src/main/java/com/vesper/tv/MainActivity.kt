@@ -58,6 +58,11 @@ import com.vesper.tv.ui.LocalCardMenus
 import com.vesper.tv.ui.CardMenus
 import com.vesper.tv.ui.CardMenuHost
 import com.vesper.tv.ui.Marked
+import com.vesper.tv.trailer.LocalTrailers
+import com.vesper.tv.trailer.TrailerAsk
+import com.vesper.tv.trailer.TrailerScreen
+import com.vesper.tv.music.MusicHub
+import com.vesper.tv.ui.MusicaScreen
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import androidx.lifecycle.Lifecycle
@@ -136,6 +141,8 @@ class MainActivity : ComponentActivity(), BenchHost {
     private var playing by mutableStateOf<PlayerArgs?>(null)
     /** Someone's page over the player, opened from its Reparto: the video waits under it, paused. */
     private var playerPerson by mutableStateOf<Layer.People?>(null)
+    /** A trailer over everything but the cards' menus (trailer/TrailerScreen.kt); what it covers waits as it was. */
+    private var trailer by mutableStateOf<TrailerAsk?>(null)
     /** One more after each playback: Inicio and the pages load again (progress, Seguir viendo). */
     private var refresh by mutableIntStateOf(0)
     /** The game playing over everything (Juegos), if any, and one more each time one ends: Juegos reads its saves again. */
@@ -170,10 +177,22 @@ class MainActivity : ComponentActivity(), BenchHost {
                 launch { GamesKeeper.run(applicationContext) }
                 // Cast's credentials while Vesper is the home without Google TV: the boot's run, then a look every few minutes
                 launch { com.vesper.tv.apps.CastKeeper.watch(applicationContext) }
+                // The screensaver's clips, paintings and photos, by the same rules
+                launch { com.vesper.tv.dream.DreamKeeper.run(applicationContext) }
             }
         }
         // The background work waits while something plays
-        lifecycleScope.launch { snapshotFlow { playing != null || gaming != null }.collect { Quiet.playing = it } }
+        lifecycleScope.launch {
+            snapshotFlow { playing != null || gaming != null || trailer != null }.collect { busy ->
+                Quiet.playing = busy
+                // Music gives way to whatever plays, however it started (Seguir jugando's game too)
+                if (busy) MusicHub.pause()
+            }
+        }
+        // A card's menu offers its title's trailer
+        menus.trailer = { title -> openTrailer(TrailerAsk.of(title)) }
+        // Inicio's Seguir escuchando: YouTube Music's last played, OK playing (music/MusicShelf.kt)
+        InicioShelves.listening = com.vesper.tv.music.MusicShelf
         // Inicio's Seguir jugando: Juegos' games left last, OK going on where each was left (InicioShelves)
         InicioShelves.games = object : InicioShelf {
             override suspend fun recent(context: android.content.Context): List<ShelfItem> =
@@ -213,11 +232,11 @@ class MainActivity : ComponentActivity(), BenchHost {
                         BackHandler(enabled = openedAsHome) {}
                         // Inicio stays composed under the pages and the player, drawn only when on top, so
                         // Back finds it as it was left; the player draws outside the board, at the device's size
-                        CompositionLocalProvider(LocalCardMenus provides menus) {
+                        CompositionLocalProvider(LocalCardMenus provides menus, LocalTrailers provides ::openTrailer) {
                         Box(Modifier.fillMaxSize()) {
                             Board {
                                 Box(Modifier.fillMaxSize()) {
-                                    val inicioCovered = pages.isNotEmpty() || playing != null || gaming != null
+                                    val inicioCovered = pages.isNotEmpty() || playing != null || gaming != null || trailer != null
                                     Box(Modifier.fillMaxSize().coverable(inicioCovered)) {
                                         CompositionLocalProvider(LocalCovered provides inicioCovered) {
                                             InicioScreen(focusStart, refresh, onPlay = ::play, onOpen = ::open,
@@ -229,7 +248,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     }
                                     pages.forEachIndexed { index, page ->
                                         key(index, page) {
-                                            val covered = index != pages.lastIndex || playing != null || gaming != null
+                                            val covered = index != pages.lastIndex || playing != null || gaming != null || trailer != null
                                             Box(Modifier.fillMaxSize().coverable(covered)) {
                                                 CompositionLocalProvider(LocalCovered provides covered, LocalPlace provides placeOf(pages.first())) {
                                                     when (page) {
@@ -274,7 +293,13 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                         is Layer.Guide -> GuiaScreen(page.start, onWatch = ::watchLive,
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
-                                                        Layer.Games -> JuegosScreen(gamesRefresh, onPlay = { gaming = it },
+                                                        is Layer.Music -> MusicaScreen(page.nowPlaying, onPlace = ::goTo,
+                                                            onBack = { pages = pages.dropLast(1) })
+                                                        Layer.Games -> JuegosScreen(gamesRefresh, onPlay = {
+                                                                // Music gives way to a game as to a video
+                                                                MusicHub.pause()
+                                                                gaming = it
+                                                            },
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
                                                     }
@@ -289,7 +314,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     // The player takes the focus as it opens, on its controls' resting place
                                     // (PlayerScreen asks for it): left on the page under it, Back closed the
                                     // page and the film went on playing
-                                    val personShown = playerPerson != null
+                                    val personShown = playerPerson != null || trailer != null
                                     Box(Modifier.fillMaxSize().coverable(personShown)) {
                                         PlayerScreen(this@MainActivity, args, playerStart,
                                             onPlayback = { playback = it },
@@ -309,8 +334,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                             // itself; a title or a place picked there leaves the player for it
                             playerPerson?.let { layer ->
                                 key(layer) {
-                                    Board {
-                                        CompositionLocalProvider(LocalCovered provides false,
+                                    Board { Box(Modifier.fillMaxSize().coverable(trailer != null)) {
+                                        CompositionLocalProvider(LocalCovered provides (trailer != null),
                                             LocalPlace provides (pages.firstOrNull()?.let { placeOf(it) } ?: Place.HOME)) {
                                             PersonaScreen(layer.person, layer.from, refresh,
                                                 onOpen = { title ->
@@ -330,7 +355,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                 },
                                                 onBack = { playerPerson = null })
                                         }
-                                    }
+                                    } }
                                 }
                             }
                             // A game over everything, at the device's size: LibretroDroid's picture, Vesper's pause over it
@@ -342,10 +367,12 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     })
                                 }
                             }
+                            // A trailer over all of it: Back closes it, and the screen under it gives its focus back
+                            trailer?.let { ask -> key(ask) { Board { TrailerScreen(ask, onClose = { trailer = null }) } } }
                             // A card's menu over whatever it was opened on, the player and a person's page over it too
                             Board { CardMenuHost(menus) }
                             // A reminder's notice (Avísame cuando empiece) over all of it, in a window of its own
-                            ReminderHost(onVideo = playing != null || gaming != null, watching = { playback?.channel?.key },
+                            ReminderHost(onVideo = playing != null || gaming != null || trailer != null, watching = { playback?.channel?.key },
                                 onWatch = { answer(ReminderTargets.of(it)) })
                         }
                         }
@@ -395,6 +422,7 @@ class MainActivity : ComponentActivity(), BenchHost {
             pages = emptyList()
             playing = null
             playerPerson = null
+            trailer = null
             // A game playing writes where it was left first, then closes (JugarScreen's leave)
             if (gaming != null) GameKeys.leave()
         }
@@ -431,14 +459,26 @@ class MainActivity : ComponentActivity(), BenchHost {
         }
     }
 
+    /** A trailer over whatever shows; music that plays gives way to it (its own audio focus). */
+    private fun openTrailer(ask: TrailerAsk) {
+        MusicHub.pause()
+        trailer = ask
+    }
+
     private fun play(id: UUID, start: Int) {
         // Its watched mark is Jellyfin's again once it plays, not one a card's menu set before
         Marked.forgetPlayed(id)
+        // Music gives way to a video (its audio focus would stop it; this stops it before the video's first frame), and
+        // a trailer (a reminder's Ver ahora over it)
+        MusicHub.pause()
+        trailer = null
         playing = PlayerArgs.play(id, start)
     }
 
     /** A channel of En directo put on (one of a broadcaster's app opens in it before this: ui/LiveParts.kt's openApp). */
     private fun watchLive(channel: Channel) {
+        MusicHub.pause()
+        trailer = null
         playing = PlayerArgs.live(channel.key)
     }
 
@@ -457,6 +497,7 @@ class MainActivity : ComponentActivity(), BenchHost {
         Layer.Settings -> Place.SETTINGS
         is Layer.Grid -> layer.shelf.place()
         Layer.Live, is Layer.Guide -> Place.LIVE
+        is Layer.Music -> Place.MUSIC
         Layer.Games -> Place.GAMES
         is Layer.Page, is Layer.People -> Place.HOME
         is Layer.Resumen -> Place.SETTINGS
@@ -480,6 +521,7 @@ class MainActivity : ComponentActivity(), BenchHost {
             Place.MY_LIST -> Layer.MyList
             Place.SETTINGS -> Layer.Settings
             Place.LIVE -> Layer.Live
+            Place.MUSIC -> Layer.Music()
             Place.GAMES -> Layer.Games
             else -> place.shelf()?.let { Layer.Grid(it) } ?: return false
         }
@@ -502,6 +544,8 @@ class MainActivity : ComponentActivity(), BenchHost {
         data class Guide(val start: String?) : Layer
         /** Tu resumen of a month or a year (its key, "2026-11"), opened from Ajustes › Inicio. */
         data class Resumen(val key: String) : Layer
+        /** Música (YouTube Music), opened on Sonando ahora with [nowPlaying]. */
+        data class Music(val nowPlaying: Boolean = false) : Layer
     }
 
     override fun onStart() {

@@ -5,6 +5,7 @@ import com.vesper.tv.Out
 import com.vesper.tv.jellyfin.InicioData
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.MyList
+import com.vesper.tv.jellyfin.RowShape
 import com.vesper.tv.jellyfin.Title
 import org.json.JSONArray
 import org.json.JSONObject
@@ -26,6 +27,8 @@ object DreamStore {
 
     /** Inicio's rows the screensaver shows, by their keys (Server.inicio). */
     private val ROWS = listOf("continue", "top10", "movies", "series")
+    /** The most posters Mosaico keeps. */
+    private const val POSTERS = 80
 
     fun keepInicio(context: Context, data: InicioData) {
         val rows = JSONObject()
@@ -33,19 +36,40 @@ object DreamStore {
             // The library's titles alone: the screensaver shows what Vesper has
             rows.put(key, JSONArray(row.titles.filter { it.elsewhere == null }.take(KEEP).map(TitleJson::write)))
         }
-        write(File(context.filesDir, INICIO), JSONObject().put("version", VERSION).put("saved", System.currentTimeMillis()).put("rows", rows))
+        // Mosaico's posters: every row of posters, each title once
+        val posters = data.rows.filter { it.shape == RowShape.POSTER }.flatMap { it.titles }
+        // Reloj y agenda's Próximamente: what comes of the followed series, with its day
+        val upcoming = data.rows.firstOrNull { it.key == "upcoming" }?.titles.orEmpty().mapNotNull { title ->
+            title.coming?.let { coming ->
+                JSONObject().put("name", title.name).put("season", coming.season).put("episode", coming.episode)
+                    .put("day", coming.day ?: -1L)
+            }
+        }
+        write(File(context.filesDir, INICIO), JSONObject().put("version", VERSION).put("saved", System.currentTimeMillis())
+            .put("rows", rows).put("posters", posterJson(posters)).put("upcoming", JSONArray(upcoming)))
     }
 
     fun keepMyList(context: Context, list: MyList) {
         val titles = DreamOrder.alternate(list.movies, list.series).filter { it.elsewhere == null }.take(KEEP)
         write(File(context.filesDir, LIST), JSONObject().put("version", VERSION).put("saved", System.currentTimeMillis())
-            .put("titles", JSONArray(titles.map(TitleJson::write))))
+            .put("titles", JSONArray(titles.map(TitleJson::write))).put("posters", posterJson(list.movies + list.series)))
     }
 
+    /** The library's titles' posters, each title once, at most [POSTERS]. */
+    private fun posterJson(titles: List<Title>): JSONArray = JSONArray(titles.filter { it.elsewhere == null && it.art != null }
+        .distinctBy { DreamOrder.key(it) }.take(POSTERS).map { JSONObject().put("name", it.name).put("art", it.art) })
+
+    private fun posters(array: JSONArray?): List<KeptPoster> = if (array == null) emptyList() else
+        (0 until array.length()).mapNotNull { at ->
+            array.optJSONObject(at)?.let { item -> item.optString("art").takeIf { it.isNotEmpty() }?.let { KeptPoster(item.optString("name"), it) } }
+        }
+
     fun read(context: Context): DreamRows {
-        val inicio = readJson(File(context.filesDir, INICIO))?.optJSONObject("rows")
+        val kept = readJson(File(context.filesDir, INICIO))
+        val inicio = kept?.optJSONObject("rows")
         val list = readJson(File(context.filesDir, LIST))
         fun row(key: String) = TitleJson.list(inicio?.optJSONArray(key))
+        val upcoming = kept?.optJSONArray("upcoming")
         return DreamRows(
             resume = row("continue"),
             myList = TitleJson.list(list?.optJSONArray("titles")),
@@ -53,6 +77,13 @@ object DreamStore {
             top10 = row("top10"),
             movies = row("movies"),
             series = row("series"),
+            posters = (posters(kept?.optJSONArray("posters")) + posters(list?.optJSONArray("posters"))).distinctBy { it.art },
+            upcoming = if (upcoming == null) emptyList() else (0 until upcoming.length()).mapNotNull { at ->
+                upcoming.optJSONObject(at)?.let { item ->
+                    KeptComing(item.optString("name"), item.optInt("season"), item.optInt("episode"),
+                        item.optLong("day", -1L).takeIf { it >= 0 })
+                }
+            },
         )
     }
 

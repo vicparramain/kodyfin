@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
-import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.jellyfin.Part
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.services.CareerKeeper
@@ -62,6 +61,9 @@ import com.vesper.tv.services.SavedTitles
 import com.vesper.tv.tmdb.CareerCredit
 import com.vesper.tv.tmdb.TitleDetails
 import com.vesper.tv.tmdb.Tmdb
+import com.vesper.tv.trailer.TrailerAsk
+import com.vesper.tv.trailer.TrailerButton
+import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
@@ -108,6 +110,16 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
     var closing by remember { mutableStateOf(false) }
     val first = remember { FocusRequester() }
     var details by remember { mutableStateOf<TitleDetails?>(null) }
+    // A trailer over the page: the focus leaves the sheet for it, and comes back to its button as it closes
+    val trailerButton = remember { FocusRequester() }
+    var toTrailer by remember { mutableStateOf(false) }
+    val covered = LocalCovered.current
+    LaunchedEffect(covered) {
+        if (covered || !toTrailer) return@LaunchedEffect
+        awaitFrame()
+        toTrailer = false
+        if (!runCatching { trailerButton.requestFocus() }.getOrDefault(false)) runCatching { first.requestFocus() }
+    }
     // TMDb asked for its details: the small loading mark where Ver tráiler comes, until they do
     var asking by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
@@ -168,7 +180,8 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
                 translationY = 12.dp.toPx() * (1f - shown.value)
             }
             .drawBehind { glass(look, SHEET_RADIUS.dp.toPx()) }
-            .focusProperties { onExit = { cancelFocusChange() } }
+            // The focus stays in the sheet, but for a trailer opened from it, which takes it over the page
+            .focusProperties { onExit = { if (!toTrailer) cancelFocusChange() } }
             .focusGroup()
         ) {
             SheetPoster(credit.poster, scale, Modifier.offset(40.dp, 40.dp))
@@ -201,11 +214,11 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
                             }
                         },
                         modifier = Modifier.focusRequester(first))
-                    val trailer = details?.trailer
-                    if (trailer != null) {
-                        PillButton(stringResource(R.string.watch_trailer), Icons.clap, onClick = {
-                            if (!AppCatalog.openYouTube(context, trailer)) Out.i("persona: no app opened the trailer")
-                        })
+                    // Its trailer in Vesper (TMDb's videos, Spanish first), where TMDb has one
+                    if (details?.trailer != null) {
+                        TrailerButton(TrailerAsk(credit.name, backdrop = details?.backdrop?.let { Tmdb.picture(it, 1280) },
+                            kind = credit.ref.kind, tmdb = credit.ref), Modifier.focusRequester(trailerButton),
+                            onOpen = { toTrailer = true })
                     } else {
                         LoadingMark(asking, Modifier.size(64.dp), MarkSize.SMALL)
                     }

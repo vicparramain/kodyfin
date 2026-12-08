@@ -61,8 +61,9 @@ class Lineup(val made: Long, val channels: List<Channel>) {
 /** What Directo, the guide and the player's list offer: the lineup and the apps' channels, by group. */
 object LiveChannels {
     /**
-     * The channels offered: the lineup's, and every app channel, opening its app where it is on the TV ([installed]:
+     * The channels offered: the lineup's, every app channel, opening its app where it is on the TV ([installed]:
      * package to name) and its Play Store page where it is not (the user, 8 December 2026: Telecinco's were missing),
+     * and the broadcasters on YouTube live Vesper plays itself (La Séptima: LiveCatalog.ON_YOUTUBE, no app needed),
      * group by group in Directo's order, the broadcasters' and the apps' first ([LiveCatalog.ORDER]), then Rakuten's,
      * Samsung's and Pluto's in their own order. A channel two sources carry ([sameChannel]: RTVE's Somos Cine on Samsung,
      * Rakuten's Comedia there too) is offered once, from the first of them in that order: the broadcaster's own, else
@@ -75,7 +76,7 @@ object LiveChannels {
                 storeName = if (pkg == null) LiveCatalog.storeName(app) else null,
                 storeLink = if (pkg == null) LiveCatalog.storeLink(app) else null)
         }
-        val all = (lineup?.channels.orEmpty() + apps).withIndex()
+        val all = (lineup?.channels.orEmpty() + LiveCatalog.onYouTube() + apps).withIndex()
             .sortedWith(compareBy({ ORIGINS.getValue(it.value.origin) }, { it.index }))
             .distinctBy { it.value.key }.distinctBy { sameChannel(it.value) }
         val order = LiveCatalog.ORDER.withIndex().associate { it.value to it.index }
@@ -88,8 +89,8 @@ object LiveChannels {
     }
 
     /** Where each source's channels come in a group, and which source keeps a channel two of them carry. */
-    private val ORIGINS = mapOf(Origin.BROADCASTER to 0, Origin.APP to 0, Origin.LIBRARY to 0, Origin.RAKUTEN to 1,
-        Origin.SAMSUNG to 2, Origin.PLUTO to 3)
+    private val ORIGINS = mapOf(Origin.BROADCASTER to 0, Origin.APP to 0, Origin.YOUTUBE to 0, Origin.LIBRARY to 0,
+        Origin.RAKUTEN to 1, Origin.SAMSUNG to 2, Origin.PLUTO to 3)
 
     /**
      * A channel by its name, whichever source carries it: no case, accents or signs, without Rakuten's tail ("Comedia -
