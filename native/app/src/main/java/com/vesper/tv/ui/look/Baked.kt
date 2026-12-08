@@ -73,6 +73,71 @@ object Baked {
     /** Mi lista's scrims (docs/redesign: MiLista, its backdrop 760 high and the bottom scrim from 240). */
     fun listScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 760, 240)
 
+    /** En directo's scrims (docs/redesign: Directo, its backdrop 720 high and the bottom scrim from 200). */
+    fun liveScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 720, 200)
+
+    /**
+     * A channel's tone where no picture of what is on is drawn (docs/redesign: Directo's .neutral): CSS's
+     * radial-gradient(120% 140% at 85% 10%, light 0%, middle 42%, dark 100%) over [w] x [h] board pixels, square-cornered
+     * (a card clips it to its own corners). Directo's hero draws it 1920 x 720 under its scrims.
+     */
+    fun liveTone(tone: Int, w: Int, h: Int, scale: Float): ImageBitmap = cached("livetone-$tone-$w-$h-$scale") {
+        val width = size(w.toFloat(), scale)
+        val height = size(h.toFloat(), scale)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val stops = Look.Live.tone(tone)
+        val cx = width * .85f
+        val cy = height * .10f
+        val rx = width * 1.2f
+        val ry = height * 1.4f
+        val gradient = android.graphics.RadialGradient(cx, cy, rx, stops.map { it.toArgb() }.toIntArray(),
+            floatArrayOf(0f, .42f, 1f), Shader.TileMode.CLAMP)
+        gradient.setLocalMatrix(android.graphics.Matrix().apply { setScale(1f, ry / rx, cx, cy) })
+        Canvas(bitmap).drawRect(0f, 0f, width.toFloat(), height.toFloat(), Paint(Paint.DITHER_FLAG).apply { shader = gradient })
+        bitmap
+    }
+
+    /**
+     * A channel's mark where it has no logo (docs/redesign: Guia's and DirectoReproductor's .lg): its tone's light and
+     * middle stops at 140 degrees, [side] board pixels square with [radius] corners.
+     */
+    fun liveMark(tone: Int, side: Int, radius: Int, scale: Float): ImageBitmap = cached("livemark-$tone-$side-$radius-$scale") {
+        val px = size(side.toFloat(), scale)
+        val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val stops = Look.Live.tone(tone)
+        // CSS's 140 degrees: towards the bottom right, a little more down than across
+        val rad = Math.toRadians(140.0)
+        val dx = sin(rad).toFloat()
+        val dy = -cos(rad).toFloat()
+        val length = kotlin.math.abs(px * dx) + kotlin.math.abs(px * dy)
+        val c = px / 2f
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+        paint.shader = LinearGradient(c - dx * length / 2, c - dy * length / 2, c + dx * length / 2, c + dy * length / 2,
+            stops[0].toArgb(), stops[1].toArgb(), Shader.TileMode.CLAMP)
+        val r = radius * scale
+        Canvas(bitmap).drawRoundRect(RectF(0f, 0f, px.toFloat(), px.toFloat()), r, r, paint)
+        bitmap
+    }
+
+    /** How far the live dot's picture reaches past the dot on each side, in board pixels: its glow. */
+    const val LIVE_DOT_PAD = 8
+
+    /** The live chip's red dot, 8 px, with its glow (docs/redesign: .live i, box-shadow 0 0 8px), [LIVE_DOT_PAD] round it. */
+    fun liveDot(scale: Float): ImageBitmap = cached("livedot-$scale") {
+        val side = size(8f + 2 * LIVE_DOT_PAD, scale)
+        val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val c = side / 2f
+        val glow = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+        glow.color = Look.Live.dot.toArgb()
+        // CSS blur 8 is a sigma of 4 (Baked.shadow's conversion)
+        val sigma = 4f * scale
+        if (sigma > .5f) glow.maskFilter = BlurMaskFilter((sigma - .5f) / .57735f, BlurMaskFilter.Blur.NORMAL)
+        canvas.drawCircle(c, c, 4f * scale, glow)
+        canvas.drawCircle(c, c, 4f * scale, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Look.Live.dot.toArgb() })
+        bitmap
+    }
+
     /** The left scrim over [backdrop] board pixels, the bottom one from [bottomFrom] to 4 px past it. */
     private fun scrims(look: Look, scale: Float, backdrop: Int, bottomFrom: Int): ImageBitmap =
         cached("scrims-${look.mode}-$scale-$backdrop-$bottomFrom") {

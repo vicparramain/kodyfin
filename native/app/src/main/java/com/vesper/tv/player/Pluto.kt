@@ -16,7 +16,7 @@ import java.util.UUID
 
 /**
  * Pluto TV's own endpoints, anonymous, as Kodyfin's En directo used them (kodyfin/livetv.py, git
- * 47b5d6d): boot's session token, the channels service it names, and a channel's stitched HLS with
+ * 14a29e9b): boot's session token, the channels service it names, and a channel's stitched HLS with
  * the token alone in its address. Boot also answers with the network's city and rough coordinates:
  * never kept, never logged; nor the token, nor a stream's address. Pluto refuses a user agent naming
  * Kodi: Vesper's is "vesper".
@@ -66,8 +66,52 @@ object Pluto {
         }
     }
 
-    fun stream(channel: Channel, session: Session): String =
-        STREAM.format(URLEncoder.encode(channel.id, "UTF-8"), URLEncoder.encode(session.token, "UTF-8"))
+    fun stream(channel: Channel, session: Session): String = stream(channel.id, session)
+
+    /** A channel's stitched HLS by its id: the token alone in the address, never logged. */
+    fun stream(id: String, session: Session): String =
+        STREAM.format(URLEncoder.encode(id, "UTF-8"), URLEncoder.encode(session.token, "UTF-8"))
+
+    /** The channels' answer as it comes (live/PlutoGuide.kt reads it): ids, names, numbers, images. */
+    suspend fun channelsJson(http: OkHttpClient, session: Session): JSONObject = withContext(Dispatchers.IO) {
+        get(http, session.channels + "/v2/guide/channels?channelIds=&offset=0&limit=1000&sort=number%3Aasc", "Bearer " + session.token)
+    }
+
+    /** The categories and the channels in each (Kodyfin's livetv.py asked the same). */
+    suspend fun categories(http: OkHttpClient, session: Session): JSONObject = withContext(Dispatchers.IO) {
+        get(http, session.channels + "/v2/guide/categories", "Bearer " + session.token)
+    }
+
+    /**
+     * What [ids] show from [startS] (seconds since the epoch) for [minutes]: Pluto's timelines, a few channels a
+     * request (Kodyfin asked 40 at most).
+     */
+    suspend fun timelines(http: OkHttpClient, session: Session, ids: List<String>, startS: Long, minutes: Int): JSONObject =
+        withContext(Dispatchers.IO) {
+            val start = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.000'Z'", Locale.ROOT)
+                .apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(startS * 1000))
+            val url = (session.channels + "/v2/guide/timelines").toHttpUrl().newBuilder()
+                .addQueryParameter("start", start)
+                .addQueryParameter("channelIds", ids.joinToString(","))
+                .addQueryParameter("duration", minutes.toString())
+                .build()
+            get(http, url.toString(), "Bearer " + session.token)
+        }
+
+    @Volatile
+    private var kept: Pair<Long, Session>? = null
+
+    /**
+     * A session for the player and the guide, booted once and kept in memory alone for [SESSION_MS]; [fresh] boots
+     * another (a stream refused with the old one).
+     */
+    suspend fun session(http: OkHttpClient, fresh: Boolean = false): Session {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!fresh) kept?.let { (at, session) -> if (now - at < SESSION_MS) return session }
+        return boot(http).also { kept = now to it }
+    }
+
+    private const val SESSION_MS = 2 * 3_600_000L
 
     private fun get(http: OkHttpClient, url: String, authorization: String?): JSONObject {
         val request = Request.Builder().url(url).header("User-Agent", AGENT).header("Accept", "application/json")

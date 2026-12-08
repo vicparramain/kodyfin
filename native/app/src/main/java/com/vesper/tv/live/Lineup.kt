@@ -1,0 +1,93 @@
+package com.vesper.tv.live
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** The channels Vesper plays itself, as the keeper last made them (LiveKeeper): the broadcasters', Samsung's, Pluto's. */
+class Lineup(val made: Long, val channels: List<Channel>) {
+    fun find(key: String): Channel? = channels.firstOrNull { it.key == key }
+
+    fun write(): String = JSONObject().put("made", made).put("channels", JSONArray().apply {
+        for (channel in channels) put(JSONObject()
+            .put("key", channel.key).put("name", channel.name).put("group", channel.group.name)
+            .put("origin", channel.origin.name).put("short", channel.short).put("tone", channel.tone)
+            .put("fps", channel.fps.toDouble())
+            .apply {
+                channel.stream?.let { put("stream", it) }
+                channel.agent?.let { put("agent", it) }
+                channel.logo?.let { put("logo", it) }
+            })
+    }).toString()
+
+    companion object {
+        /** As [write] wrote it; null for anything else. A channel of a group or origin this Vesper lacks is left out. */
+        fun read(text: String?): Lineup? {
+            val json = runCatching { JSONObject(text ?: return null) }.getOrNull() ?: return null
+            val array = json.optJSONArray("channels") ?: return null
+            val channels = (0 until array.length()).mapNotNull { index ->
+                val o = array.optJSONObject(index) ?: return@mapNotNull null
+                val group = Group.entries.firstOrNull { it.name == o.optString("group") } ?: return@mapNotNull null
+                val origin = Origin.entries.firstOrNull { it.name == o.optString("origin") } ?: return@mapNotNull null
+                val key = o.optString("key").takeIf { ':' in it } ?: return@mapNotNull null
+                val name = o.optString("name").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                Channel(key, name, group, origin,
+                    stream = o.optString("stream").takeIf { it.isNotEmpty() },
+                    agent = o.optString("agent").takeIf { it.isNotEmpty() },
+                    logo = o.optString("logo").takeIf { it.isNotEmpty() },
+                    short = o.optString("short").ifEmpty { LiveCatalog.letters(name) },
+                    tone = o.optInt("tone", 0).coerceIn(0, LiveCatalog.TONES - 1),
+                    fps = o.optDouble("fps", 0.0).toFloat())
+            }
+            return Lineup(json.optLong("made"), channels)
+        }
+
+        /**
+         * The lineup from today's sources: the broadcasters TDTChannels lists today ([streams], key to address), then
+         * Samsung's and Pluto's channels as their parsers made them.
+         */
+        fun of(made: Long, streams: Map<String, String>, samsung: List<Channel>, pluto: List<Channel>): Lineup {
+            val broadcasters = LiveCatalog.BROADCASTERS.mapNotNull { b ->
+                val stream = streams[b.key] ?: return@mapNotNull null
+                // Spain's broadcasters send 25 or 50 frames a second: the display goes to 50 Hz before the first frame
+                Channel(b.key, b.name, b.group, Origin.BROADCASTER, stream = stream, short = b.short, tone = b.tone, fps = 50f)
+            }
+            return Lineup(made, broadcasters + samsung + pluto)
+        }
+    }
+}
+
+/** What Directo, the guide and the player's list offer: the lineup and the apps' channels, by group. */
+object LiveChannels {
+    /**
+     * The channels offered: the lineup's, and each app channel whose app is on the TV ([installed]: package to name),
+     * group by group in Directo's order, the broadcasters' and the apps' first ([LiveCatalog.ORDER]), then Samsung's and
+     * Pluto's in their own order.
+     */
+    fun offered(lineup: Lineup?, installed: Map<String, String>): List<Channel> {
+        val apps = LiveCatalog.APPS.mapNotNull { app ->
+            val pkg = LiveCatalog.appOnTv(app, installed) ?: return@mapNotNull null
+            Channel(app.key, app.name, app.group, Origin.APP, app = pkg, link = app.link, short = app.short, tone = app.tone)
+        }
+        val all = lineup?.channels.orEmpty() + apps
+        val order = LiveCatalog.ORDER.withIndex().associate { it.value to it.index }
+        val origin = mapOf(Origin.BROADCASTER to 0, Origin.APP to 0, Origin.SAMSUNG to 1, Origin.PLUTO to 2)
+        return all.withIndex().sortedWith(compareBy(
+            { it.value.group.ordinal },
+            { origin.getValue(it.value.origin) },
+            { order[it.value.key] ?: Int.MAX_VALUE },
+            { it.index },
+        )).map { it.value }.distinctBy { it.key }
+    }
+
+    /** Directo's rows: Favoritos first while any is marked (Los que marcaste, primero), then each group that has channels. */
+    fun rows(channels: List<Channel>, favourites: Favourites): List<Pair<Group, List<Channel>>> {
+        val marked = favourites.of(channels)
+        val groups = channels.groupBy { it.group }
+        return listOfNotNull(if (marked.isEmpty()) null else Group.FAVOURITES to marked) +
+            Group.entries.filter { it != Group.FAVOURITES }.mapNotNull { group -> groups[group]?.let { group to it } }
+    }
+
+    /** The guide's and the player's list order: the favourites first, then the rest as Directo lists them. */
+    fun favouritesFirst(channels: List<Channel>, favourites: Favourites): List<Channel> =
+        favourites.of(channels) + channels.filter { it.key !in favourites }
+}

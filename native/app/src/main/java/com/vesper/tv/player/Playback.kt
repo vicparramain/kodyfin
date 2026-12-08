@@ -63,6 +63,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.vesper.tv.live.Channel
+import com.vesper.tv.live.LiveKeeper
+import com.vesper.tv.live.Origin
+import com.vesper.tv.live.PlutoGuide
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
@@ -139,6 +143,12 @@ data class PlayerArgs(
          */
         fun play(id: UUID, startS: Int = 0) = PlayerArgs(id.toString(), "free", startS, 0, "mode", "osd", "auto", false,
             null, "canvas", page = true)
+
+        /**
+         * OK on a channel of En directo ([key]: LiveKeeper's): its stream from the live edge, the display switched first
+         * to suit its rate (Spain's 25 and 50), the channel list over it, no subtitles, and nothing ever told to Jellyfin.
+         */
+        fun live(key: String) = PlayerArgs(null, "live", 0, 0, "mode", "live", "none", false, key, "text", page = true)
     }
 }
 
@@ -201,6 +211,23 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     /** The episode after this one, once the server has said (null for a film, the last one, or not yet). */
     var next by mutableStateOf<Episode?>(null)
         private set
+
+    /** En directo: the channel on (LiveKeeper's), null for a file and for the spike's Pluto runs. */
+    var channel by mutableStateOf<Channel?>(null)
+        private set
+
+    /** The key of a channel that could not be put on (no stream, an error, no picture): the list opens and says so. */
+    var channelFailed by mutableStateOf<String?>(null)
+        private set
+    /** When the channel on was asked for, and whether its picture has come since (the ticks' watch). */
+    private var tunedAt = 0L
+    private var tunePictured = false
+    /** Pluto's session was asked for again once for this channel (a stale one is refused). */
+    private var plutoRetried = false
+    /** Live TV stopped as the activity went to the background: it comes back at its live edge. */
+    private var liveStopped = false
+    /** The streams' data source, kept so that another channel's user agent can take over. */
+    private var httpSource: OkHttpDataSource.Factory? = null
 
     /** The server answered that look-up: with none after it, the episode is its series' last there (the end panel). */
     var nextKnown by mutableStateOf(false)
@@ -332,7 +359,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         report.put("audio_route", AudioReport.json(activity))
         display?.current()?.let { report.put("mode_before", it.json()) }
         val source = if (args.live) liveSource() else jellyfinSource()
-        fps = source.fps
+        fps = source?.fps ?: 0f
         if (args.refresh == "mode" && fps > 0f) switchFirst(fps)
         build(source)
         ticks()
@@ -482,7 +509,26 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         .put("range", stream.videoRange?.toString() ?: "").put("range_type", stream.videoRangeType?.toString() ?: "")
         .put("title", stream.title ?: "")
 
-    private suspend fun liveSource(): Source {
+    private suspend fun liveSource(): Source? {
+        // En directo names its channel by LiveKeeper's key ("tdt:la1", "pluto:<id>"); the spike's runs by a name
+        args.channel?.takeIf { ':' in it }?.let { key ->
+            LiveKeeper.load(activity.applicationContext)
+            val wanted = LiveKeeper.find(key) ?: error("no such channel")
+            channel = wanted
+            tunedAt = now()
+            report.put("live", JSONObject().put("service", wanted.origin.name.lowercase()))
+            mark("channel", wanted.origin.name.lowercase())
+            return try {
+                channelSource(wanted)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                // Its list opens and says so; another channel plays in this same player
+                Out.failure("player: the channel's stream", failed)
+                channelFailed = wanted.key
+                null
+            }
+        }
         val started = SystemClock.elapsedRealtime()
         val session = Pluto.boot(app.http)
         val channels = Pluto.channels(app.http, session)
@@ -494,6 +540,59 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             .put("boot_and_list_ms", SystemClock.elapsedRealtime() - started))
         mark("pluto channel", "${channel.number} ${channel.name}")
         return Source(Pluto.stream(channel, session), MimeTypes.APPLICATION_M3U8, mapOf("User-Agent" to Pluto.AGENT), 0f)
+    }
+
+    /**
+     * A channel's stream: the broadcaster's own and Samsung TV Plus's as listed (with the user agent Samsung's mirror
+     * names), Pluto TV's from its anonymous session ([fresh]: asked for again). Never logged: the addresses carry
+     * Pluto's session.
+     */
+    private suspend fun channelSource(channel: Channel, fresh: Boolean = false): Source = when (channel.origin) {
+        Origin.PLUTO -> {
+            val id = PlutoGuide.idOf(channel.key) ?: error("not Pluto's")
+            Source(Pluto.stream(id, Pluto.session(app.http, fresh)), MimeTypes.APPLICATION_M3U8,
+                mapOf("User-Agent" to Pluto.AGENT), channel.fps)
+        }
+        Origin.BROADCASTER, Origin.SAMSUNG -> Source(channel.stream ?: error("no stream"), MimeTypes.APPLICATION_M3U8,
+            mapOf("User-Agent" to (channel.agent ?: USER_AGENT)), channel.fps)
+        Origin.APP -> error("an app's channel opens in its app")
+    }
+
+    /**
+     * Another channel in this same player (the list's OK): from its live edge, the display switched first only where its
+     * rate differs. One that cannot be put on stays named in [channelFailed], the player on.
+     */
+    fun tune(next: Channel, fresh: Boolean = false) {
+        if (stopped || !args.live) return
+        if (!fresh) plutoRetried = false
+        channel = next
+        channelFailed = null
+        tunedAt = now()
+        tunePictured = false
+        mark("tune", next.origin.name.lowercase())
+        scope.launch {
+            val source = try {
+                channelSource(next, fresh)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                Out.failure("player: the channel's stream", failed)
+                if (channel == next) {
+                    channelFailed = next.key
+                    exo?.stop()
+                }
+                return@launch
+            }
+            if (channel != next || stopped) return@launch
+            if (args.refresh == "mode" && source.fps > 0f && kotlin.math.abs(source.fps - fps) > .01f) switchFirst(source.fps)
+            if (source.fps > 0f) fps = source.fps
+            if (channel != next || stopped) return@launch
+            val player = exo ?: return@launch
+            httpSource?.setUserAgent(source.headers["User-Agent"] ?: USER_AGENT)
+            player.setMediaItem(MediaItem.Builder().setUri(source.uri).setMimeType(source.mime).build())
+            player.prepare()
+            player.playWhenReady = true
+        }
     }
 
     /** Kodi's way: the display switched before the first frame, and its change awaited. */
@@ -512,11 +611,13 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         mark(if (reached) "mode reached" else "mode not reached in 8 s")
     }
 
-    private fun build(source: Source) {
-        val headers = source.headers.filterKeys { it != "User-Agent" }
+    /** The player made and, given a [source], put on it (a channel that could not be put on leaves it empty). */
+    private fun build(source: Source?) {
+        val headers = source?.headers.orEmpty().filterKeys { it != "User-Agent" }
         val http = OkHttpDataSource.Factory(app.http)
-            .setUserAgent(source.headers["User-Agent"] ?: USER_AGENT)
+            .setUserAgent(source?.headers?.get("User-Agent") ?: USER_AGENT)
             .setDefaultRequestProperties(headers)
+        httpSource = http
         val dataSources = DefaultDataSource.Factory(activity, http)
         // libass draws ASS on a canvas (its lines show on the TV; the GL overlay's never did), or with ass=text
         // Media3's own parser reads it as plain lines
@@ -564,11 +665,13 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             .build()
         player.addAnalyticsListener(listener)
         view.player = player
+        if (source == null) return
         val item = MediaItem.Builder().setUri(source.uri)
             .apply { source.mime?.let { setMimeType(it) } }
             .setSubtitleConfigurations(source.subtitles)
             .build()
-        player.setMediaItem(item, args.startS * 1000L)
+        // A live stream starts at its live edge (a position of 0 is its window's oldest segment)
+        if (args.live) player.setMediaItem(item) else player.setMediaItem(item, args.startS * 1000L)
         player.prepare()
         player.playWhenReady = true
         mark("prepare", if (args.live) "hls" else "static file")
@@ -637,6 +740,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 report.put("first_frame_ms", firstFrameAt)
             }
             started = true
+            tunePictured = true
             mark("first frame", firstFrames)
         }
 
@@ -691,11 +795,19 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             errors.put(error.errorCodeName)
             mark("error", error.errorCodeName)
             Out.failure("player: error ${error.errorCodeName}", error)
+            val on = channel
             if (args.live && error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                 exo?.seekToDefaultPosition()
                 exo?.prepare()
             } else if (untunnel(error)) {
                 mark("tunneling off", error.errorCodeName)
+            } else if (on != null && on.origin == Origin.PLUTO && !plutoRetried) {
+                // Pluto's session may have gone stale: asked for once more
+                plutoRetried = true
+                tune(on, fresh = true)
+            } else if (on != null) {
+                // En directo: this channel cannot be put on now; the player stays for another
+                channelFailed = on.key
             } else {
                 stop("error")
             }
@@ -1052,7 +1164,15 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             val player = exo ?: continue
             if (args.live) trackDiscontinuities(player)
             if (!stopped) reported { reporter?.tick(moment(player)) }
-            if (firstFrameAt < 0 && now() > 45_000) {
+            val on = channel
+            if (on != null) {
+                // En directo: a channel with no picture in 20 s cannot be put on now; the player stays for another
+                if (!tunePictured && !liveStopped && channelFailed == null && now() - tunedAt > LIVE_PICTURE_MS) {
+                    mark("no picture", on.origin.name.lowercase())
+                    channelFailed = on.key
+                    player.stop()
+                }
+            } else if (firstFrameAt < 0 && now() > 45_000) {
                 stop("no picture in 45 s")
             } else if (args.seconds > 0 && firstFrameAt >= 0 && now() - firstFrameAt >= args.seconds * 1000L) {
                 stop("time")
@@ -1266,7 +1386,15 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
      */
     fun background() {
         val player = exo ?: return
-        if (stopped || reporter == null) return
+        if (stopped) return
+        // Live TV has no place to come back to: it stops, and plays again from its live edge
+        if (channel != null) {
+            liveStopped = true
+            player.stop()
+            mark("background", "live stopped")
+            return
+        }
+        if (reporter == null) return
         reported { reporter.end(moment(player), failed = false) }
         player.pause()
         mark("background", "paused")
@@ -1274,7 +1402,20 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     /** Back in front: the title's next play starts for Jellyfin as it plays again. */
     fun foreground() {
-        if (!stopped) reported { reporter?.again() }
+        if (stopped) return
+        if (liveStopped) {
+            liveStopped = false
+            tunedAt = now()
+            tunePictured = false
+            exo?.let { player ->
+                player.seekToDefaultPosition()
+                player.prepare()
+                player.playWhenReady = true
+            }
+            mark("foreground", "live again")
+            return
+        }
+        reported { reporter?.again() }
     }
 
     fun stop(reason: String) {
@@ -1361,6 +1502,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     companion object {
         const val USER_AGENT = "Vesper/0.0.1 (spike)"
+        /** A channel whose picture has not come this long after it was put on cannot be put on now. */
+        private const val LIVE_PICTURE_MS = 20_000L
         /** A track of only the signs on screen, named so (Kodyfin's kodyfin.tracks reads the same words). */
         private val FORCED_WORDS = Regex("forzad|forced|signs|carteles|letreros", RegexOption.IGNORE_CASE)
         private val PCM = setOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_24BIT, C.ENCODING_PCM_32BIT,

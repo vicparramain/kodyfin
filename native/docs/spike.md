@@ -1350,6 +1350,71 @@ opened by OK held on a card:
 - **Not built.** Ver tráiler; Elegir versión (to come, from Copies' Versión); Kodyfin's Ya la he visto,
   which wrote to Trakt's history; a menu on También en su carrera's posters (OK opens their sheet).
 
+## En directo (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The rail's En directo, from the boards Directo, Guía and DirectoReproductor (docs/redesign). The user brought
+live TV back on 7 December 2026; the risk check, the sources and their limits are in [live-tv.md](live-tv.md).
+
+- **What plays in Vesper.** The broadcasters' own open streams, as TDTChannels' list gives them each day, and
+  only on the hosts the catalog names (`live/Channels.kt`, `LiveCatalog.BROADCASTERS`; a channel renamed or
+  moved there quietly leaves Directo until the table follows): La 1, La 2, 24h, Clan and Teledeporte (RTVE),
+  TRECE, 3CatInfo, TV3, 33, 3Cat Anime, SX3 and Esport3 (3Cat), À Punt, Canal Sur Andalucía, ETB 1 and 2,
+  TVG and TVG 2. Pluto TV's channels from its anonymous session (`player/Pluto.kt`, as Kodyfin's livetv.py),
+  by a rule over its categories; Samsung TV Plus's free channels picked by hand (`LiveCatalog.SAMSUNG`), from
+  the community mirror on GitHub, none with DRM. Where the household's DNS does not resolve Samsung's redirect
+  host (jmp2.uk), Samsung's channels are simply not offered; a channel that shows no picture in 20 s is told as
+  "Este canal no se puede ver ahora".
+- **What opens an app.** Atresmedia's channels (Antena 3, laSexta, Neox, Nova, Atreseries, Mega) in
+  atresplayer, Mediaset's (Telecinco, Cuatro, FDF, Boing, Divinity, Energy, Be Mad) in Mediaset Infinity,
+  Telemadrid and Aragón TV in theirs, La Séptima in YouTube's app at its channel's live page: each only while
+  its app is on the TV, with the app's own icon as its mark (`ui/LiveParts.kt`'s `LiveApps`). A channel's deep
+  link goes in its `LiveCatalog.APPS` entry (`link`): only La Séptima's is known; the others open their app's
+  TV entry until the TV's APKs tell theirs (`tvspike.py apks`, live-tv.md). An app that does not open says
+  so at the top ("atresplayer no se ha abierto").
+- **Directo** (`ui/Directo.kt`): the channel the focus rests on (350 ms, Inicio's rule) as the hero, over
+  what is on where the guide gives a picture (Pluto's, Samsung's), else the channel's tone; Ahora with its
+  bar, "quedan N min · después, …"; Ver ahora, Guía and the heart (Canal favorito); the groups' pills, then a
+  row per group, Favoritos first while any is marked ("Los que marcaste, primero"). Up and Down go between
+  buttons, pills and rows by hand; Left at an edge opens the rail. Only the rows near the focus are composed.
+- **Guía** (`ui/Guia.kt`): two and a half hours in view, each programme a block as long as it lasts on a
+  time ruler, the now line with its time, the day's name ("Hoy · martes 8"); the focused block told above with
+  its picture or its channel's mark, Ver ahora and Canal favorito. Left and Right walk the blocks (the grid
+  slides with the focus), Up and Down the channels at the same time; OK plays the channel. The favourites
+  come first, in the order the guide opened with, so a heart marked there moves nothing under the focus.
+- **The channel player** (`player/LiveOverlay.kt`, the player's live mode in `Playback`): the strip at the
+  bottom right ("Ahora · title · quedan N min", the bar, "Después · 22:30 · title"), gone 8 s after the last
+  key. Up and Down open the channel list on the channel playing and walk it without changing anything; OK puts
+  the focused channel on (an app's opens its app), Back closes the list; Right reaches a row's heart; the list's
+  pill picks Todos, Favoritos or a group. The remote's channel keys go to the next and previous channel. A
+  channel plays at its live edge: no seeking, no pause, never reported to Jellyfin. The display goes to the
+  channel's own rate first (the broadcasters 50 Hz, for their 25 and 50 fps); Pluto's session is asked again
+  once when its stream fails; leaving Vesper stops the channel, and coming back starts it at the edge again.
+- **The guide's daily run** (`live/LiveKeeper.kt`, started by MainActivity): two minutes after the start, then
+  every hour it looks whether anything is due, one request at a time, each after a pause and only while nobody
+  presses a key and nothing plays, never at Inicio's load. The lineup and TDTChannels' XMLTV once a day,
+  dobleM's (for Atresmedia, only while atresplayer is on the TV; read until its channels have passed, about a
+  third of its 95 MB), Samsung's and Pluto's own again as what is kept of them runs short. Every guide is read
+  as a stream (`live/Xmltv.kt`), keeping only the offered channels' programmes from an hour ago to a day and a
+  half ahead, in the app's files (`live-guide.json`, `live-lineup.json`). The first lineup is made as Directo
+  first opens ("Preparando los canales…"). Logs carry counts and times only; Pluto's session token and boot's
+  answer are never kept nor logged.
+- **Favourites** (`live/Favourites.kt`): on the device only (the app's preferences), never sent anywhere.
+- **Hosts added**: www.tdtchannels.com (the list and the XMLTV), raw.githubusercontent.com (dobleM's guide,
+  Samsung's mirror and its guide), jmp2.uk and Samsung's partners behind it, Samsung's logos, boot.pluto.tv,
+  service-channels.clusters.pluto.tv, the stitcher Pluto's boot names, images.pluto.tv, and the broadcasters'
+  stream hosts (rtvelivestream.rtve.es, ztnr.rtve.es, play.cdn.enetres.net, fastly.live.brightcove.com,
+  directes-tv-es, directes-tv-int and directes-tv-int-dev.3catdirectes.cat, live-24-canalsur.interactvty.pro,
+  cdn1.etbon.eus, crtvg-europa.flumotion.cloud, crtvg-tvg2.flumotion.cloud). No Jellyfin route.
+- **To see on the TV, in order.** A broadcaster's channel (La 1) with the 50 Hz switch: picture, no black
+  screen after the switch, sound in step; each broadcaster's stream from the home network (3Cat's -es streams
+  answer only in Spain); Samsung's channels behind the household's DNS (offered or quietly absent); a Pluto
+  channel and its ad breaks; each app channel's app opening, and the TV's APKs for their deep links; the heart
+  on Directo, the guide and the list, and Favoritos first; the guide's first daily run (the log's counts and
+  times) and its memory while dobleM's file streams.
+- **Not built.** The list's pill as a dropdown (OK cycles it now); the deep links into each app's channel;
+  a reminder for a programme to come; a channel number to type; pictures for the broadcasters' programmes
+  (TDTChannels' guide has none Vesper draws).
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's
