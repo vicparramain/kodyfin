@@ -543,4 +543,81 @@
     <string name="mark_specials_watched">Marcar los especiales como vistos</string>
     <string name="mark_specials_unwatched">Marcar los especiales como no vistos</string>
     <string name="mark_not_saved">No se ha podido guardar en Jellyfin</string>
+    <!-- Tu resumen (ui/TuResumen.kt, resumen/) -->
+    <string name="resumen_group">Tu resumen</string>
+    <string name="resumen_month_title">Tu resumen de %1$s</string>
+    <string name="resumen_year_title">Tu resumen de %1$d</string>
+    <string name="resumen_notice_month">Ya está tu resumen de %1$s · Ajustes › Inicio</string>
+    <string name="resumen_notice_year">Ya está tu resumen de %1$d · Ajustes › Inicio</string>
+    <string name="resumen_eyebrow">%1$s · %2$d de %3$d</string>
+    <string name="resumen_time">Tu tiempo</string>
+    <string name="resumen_hours">%1$d h</string>
+    <string name="resumen_hours_minutes">%1$d h %2$d min</string>
+    <string name="resumen_days_of">en %1$d de los %2$d días</string>
+    <plurals name="resumen_films_label">
+        <item quantity="one">película</item>
+        <item quantity="many">películas</item>
+        <item quantity="other">películas</item>
+    </plurals>
+    <plurals name="resumen_episodes_label">
+        <item quantity="one">episodio</item>
+        <item quantity="many">episodios</item>
+        <item quantity="other">episodios</item>
+    </plurals>
+    <plurals name="resumen_streak_label">
+        <item quantity="one">día seguido</item>
+        <item quantity="many">días seguidos</item>
+        <item quantity="other">días seguidos</item>
+    </plurals>
+    <plurals name="resumen_films_count">
+        <item quantity="one">%d película</item>
+        <item quantity="many">%d películas</item>
+        <item quantity="other">%d películas</item>
+    </plurals>
+    <plurals name="resumen_episodes_count">
+        <item quantity="one">%d episodio</item>
+        <item quantity="many">%d episodios</item>
+        <item quantity="other">%d episodios</item>
+    </plurals>
+    <string name="resumen_row_value">%1$d h · %2$s · %3$s</string>
+    <string name="resumen_series_month">Tu serie del mes</string>
+    <string name="resumen_series_year">Tu serie del año</string>
+    <string name="resumen_film_month">Tu película del mes</string>
+    <string name="resumen_film_year">Tu película del año</string>
+    <string name="resumen_open">OK abre su ficha</string>
+    <string name="resumen_next">Derecha, %1$s</string>
+    <string name="resumen_leave">Atrás para salir</string>
+    <string name="resumen_top">Tu top 5</string>
+    <string name="resumen_top_sub">Lo que más horas se llevó</string>
+    <string name="resumen_favourites">Tus favoritos</string>
+    <string name="resumen_film_again">La viste %1$d veces</string>
+    <string name="resumen_film_loved">Te encantó</string>
+    <string name="resumen_film_liked">Te gustó</string>
+    <string name="resumen_genres">Tus géneros</string>
+    <string name="resumen_share">%1$d %%</string>
+    <string name="resumen_days">Tus días</string>
+    <string name="resumen_day_is">es tu día de tele</string>
+    <string name="resumen_share_hours">%1$d %% de tus horas</string>
+    <plurals name="resumen_streak_line">
+        <item quantity="one">%1$d día seguido, tu racha más larga</item>
+        <item quantity="many">%1$d días seguidos, tu racha más larga</item>
+        <item quantity="other">%1$d días seguidos, tu racha más larga</item>
+    </plurals>
+    <string-array name="resumen_weekday_letters">
+        <item>L</item>
+        <item>M</item>
+        <item>X</item>
+        <item>J</item>
+        <item>V</item>
+        <item>S</item>
+        <item>D</item>
+    </string-array>
+    <string name="resumen_anime">Anime</string>
+    <string name="resumen_anime_share">de tus horas fueron anime</string>
+    <string name="resumen_anime_rest">%1$d %% todo lo demás</string>
+    <string name="resumen_closing">Y hasta aquí</string>
+    <string name="resumen_closing_line">Así fue tu %1$s</string>
+    <string name="resumen_see_you">Nos vemos en %1$s</string>
+    <string name="resumen_minutes">%1$d min</string>
+    <string name="resumen_next_closing">Derecha, para cerrar</string>
 </resources>
