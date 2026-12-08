@@ -16,7 +16,7 @@ import java.util.UUID
 
 /**
  * Pluto TV's own endpoints, anonymous, as Kodyfin's En directo used them (kodyfin/livetv.py, git
- * 47b5d6d): boot's session token, the channels service it names, and a channel's stitched HLS with
+ * 14a29e9b): boot's session token, the channels service it names, and a channel's stitched HLS with
  * the token alone in its address. Boot also answers with the network's city and rough coordinates:
  * never kept, never logged; nor the token, nor a stream's address. Pluto refuses a user agent naming
  * Kodi: Vesper's is "vesper".
