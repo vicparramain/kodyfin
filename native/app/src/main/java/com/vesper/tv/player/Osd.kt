@@ -7,6 +7,7 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -36,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -45,11 +47,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import com.vesper.tv.VesperApp
-import com.vesper.tv.ai.Xray
-import com.vesper.tv.ai.SubtitleText
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,7 +78,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -93,6 +92,9 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.size.Scale
 import com.vesper.tv.R
+import com.vesper.tv.VesperApp
+import com.vesper.tv.ai.SubtitleText
+import com.vesper.tv.ai.Xray
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Server
@@ -111,6 +113,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -180,7 +183,7 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
         val now = playback.nowPlaying ?: return
         skip = Segments.skippable(now.segments, position)?.takeIf { it !in putAway }
         cardDue = now.title.kind == Kind.EPISODE && playback.next != null && duration > 0 &&
-            position >= Segments.cardAt(now.segments, duration)
+            position >= Segments.cardAt(now.segments, duration) && !playback.sleepsAfter(now.title.id)
     }
 
     /** A key: the controls stay a while longer, and someone is there (no ¿Sigues ahí?). */
@@ -488,6 +491,11 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             return@onPreviewKeyEvent false
         }
         controls.touch()
+        if (playback.sleepWarning || playback.sleeping) {
+            playback.keepWatching()
+            swallow[0] = code
+            return@onPreviewKeyEvent true
+        }
         val first = event.nativeKeyEvent.repeatCount == 0
         // With nothing on screen Back leaves the player (its BackHandler)
         if (code == KeyEvent.KEYCODE_BACK && !controls.shown && controls.panel == null && !controls.pauseScreen && !cardShown &&
@@ -593,7 +601,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         }
         AnimatedVisibility(controls.panel == PanelKind.TRACKS, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
             exit = fadeOut(tween(FADE_MS))) {
-            TracksPanel(playback)
+            TracksPanel(controls, playback)
         }
         AnimatedVisibility(controls.panel == PanelKind.EPISODES, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
             exit = fadeOut(tween(FADE_MS))) {
@@ -621,6 +629,16 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             exit = fadeOut(tween(FADE_MS))) {
             ScenesPanel(controls, playback, PausedPills(canXray, canFindScenes), onJump = { jumpTo(it) })
         }
+        // The Temporizador's last minute (Kodyfin's toast): over whatever shows, until a key or the end; at the top's
+        // middle, level with the controls' status, where nothing of theirs is
+        AnimatedVisibility(playback.sleepWarning, Modifier.align(Alignment.TopCenter).padding(top = 53.dp),
+            enter = fadeIn(tween(RISE_MS, easing = SOFT)), exit = fadeOut(tween(160))) {
+            SleepWarning()
+        }
+        // Its end: the picture fades to black, slowly on purpose, before playback stops
+        val night by animateFloatAsState(if (playback.sleeping) 1f else 0f,
+            tween(if (playback.sleeping) SLEEP_FADE_MS.toInt() else 200, easing = LinearEasing), label = "night")
+        if (night > 0f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = night }.background(Look.Player.night))
     }
 }
 
@@ -685,9 +703,19 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
             }
         }
         if (duration > 0) {
-            val ends = stringResource(R.string.player_ends_at, PlayerTime.endsAt(controls.clock, position, duration))
+            // The Temporizador at the end of this one: "y se apaga" (Kodyfin's)
+            val ends = stringResource(if (playback.sleepsAfter(now?.title?.id)) R.string.player_ends_at_sleep else R.string.player_ends_at,
+                PlayerTime.endsAt(controls.clock, position, duration))
             BasicText(stringResource(R.string.player_status, ends, PlayerTime.clock(controls.clock)), style = PlayerStyles.clock,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 64.dp, end = 120.dp))
+        }
+        // Kodyfin's moon under the end time while the Temporizador is set: its minutes left, or "al terminar"
+        playback.sleep?.let { sleep ->
+            Row(Modifier.align(Alignment.TopEnd).padding(top = 100.dp, end = 120.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.moon, Look.Dark.body, size = 18.dp)
+                BasicText(sleepLeft(sleep, controls.clock), style = PlayerStyles.clock, maxLines = 1)
+            }
         }
         if (now != null) {
             PlayingLogo(now, 320, 80, Modifier.offset(120.dp, 676.dp))
@@ -1180,8 +1208,24 @@ private fun PauseFacts(now: NowPlaying, modifier: Modifier) {
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
-private fun AnimatedVisibilityScope.TracksPanel(playback: Playback) {
+private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Playback) {
     val changes = playback.trackChanges
+    // Más › Temporizador lists its choices in the panel's place (as Episodios its seasons), Back going back
+    var timer by remember { mutableStateOf(false) }
+    // The way back from them focuses the Temporizador's row, not the audio playing
+    var backFromTimer by remember { mutableStateOf(false) }
+    val timerRow = remember { FocusRequester() }
+    DisposableEffect(Unit) {
+        val back = {
+            if (timer) {
+                backFromTimer = true
+                timer = false
+                true
+            } else false
+        }
+        controls.panelBack = back
+        onDispose { if (controls.panelBack === back) controls.panelBack = null }
+    }
     val audios = remember(changes) { playback.trackChoices(C.TRACK_TYPE_AUDIO) }
     val texts = remember(changes) { playback.trackChoices(C.TRACK_TYPE_TEXT) }
     val subtitlesOn = remember(changes) { playback.subtitlesOn() }
@@ -1190,6 +1234,13 @@ private fun AnimatedVisibilityScope.TracksPanel(playback: Playback) {
     val first = remember { FocusRequester() }
     val startAudio = audios.indexOfFirst { it.selected }.takeIf { it >= 0 } ?: 0
     SidePanel(playback, paused = true) {
+        if (timer) {
+            SleepChoices(playback, onPicked = {
+                backFromTimer = true
+                timer = false
+            })
+            return@SidePanel
+        }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             BasicText(stringResource(R.string.player_audio_subtitles), style = PlayerStyles.panelTitle,
                 modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
@@ -1209,13 +1260,90 @@ private fun AnimatedVisibilityScope.TracksPanel(playback: Playback) {
                 PanelRow(name.name, name.note, choice.selected, onClick = { playback.choose(choice) })
             }
             PanelRow(stringResource(R.string.player_subtitles_off), null, !subtitlesOn, onClick = { playback.subtitlesOff() },
-                modifier = Modifier.focusProperties { down = FocusRequester.Cancel }
-                    .then(if (audios.isEmpty()) Modifier.focusRequester(first) else Modifier))
+                modifier = if (audios.isEmpty()) Modifier.focusRequester(first) else Modifier)
+            // Más (ReproductorAudio): the Temporizador, with what it is set to
+            PanelHead(stringResource(R.string.player_more))
+            PanelRow(stringResource(R.string.sleep_title), null, false, onClick = { timer = true },
+                modifier = Modifier.focusRequester(timerRow).focusProperties { down = FocusRequester.Cancel },
+                icon = Icons.moon, value = sleepValue(playback.sleep, controls.clock))
+        }
+        // As the list shows: on the audio playing, or back on the Temporizador's row
+        LaunchedEffect(Unit) {
+            awaitFrame()
+            runCatching { (if (backFromTimer) timerRow else first).requestFocus() }
+        }
+    }
+}
+
+/**
+ * The Temporizador's choices (Kodyfin's): off, at the end of what plays, or in 15, 30, 60 or 90 minutes; the
+ * one set is ticked. A pick sets it and goes back to the tracks.
+ */
+@Composable
+private fun SleepChoices(playback: Playback, onPicked: () -> Unit) {
+    val now = playback.nowPlaying ?: return
+    val sleep = playback.sleep
+    // The focus starts on the choice set (Desactivado while off)
+    val first = remember { FocusRequester() }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        BasicText(stringResource(R.string.sleep_title), style = PlayerStyles.panelTitle,
+            modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+        BasicText(stringResource(R.string.sleep_note), style = PlayerStyles.panelNote,
+            modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp))
+        PanelRow(stringResource(R.string.sleep_off), null, sleep == null, onClick = {
+            playback.setSleepTimer(null)
+            onPicked()
+        }, modifier = Modifier.focusProperties { up = FocusRequester.Cancel }.then(if (sleep == null) Modifier.focusRequester(first) else Modifier))
+        val atEnd = sleep is Sleep.AtEnd
+        PanelRow(stringResource(if (now.title.kind == Kind.EPISODE) R.string.sleep_end_episode else R.string.sleep_end_film), null, atEnd,
+            onClick = {
+                playback.setSleepTimer(Sleep.AtEnd(now.title.id))
+                onPicked()
+            }, modifier = if (atEnd) Modifier.focusRequester(first) else Modifier)
+        SLEEP_MINUTES.forEachIndexed { index, minutes ->
+            val set = (sleep as? Sleep.At)?.minutes == minutes
+            PanelRow(pluralStringResource(R.plurals.sleep_minutes, minutes, minutes), null, set, onClick = {
+                playback.setSleepTimer(Sleep.At(SystemClock.elapsedRealtime() + minutes * 60_000L, minutes))
+                onPicked()
+            }, modifier = (if (set) Modifier.focusRequester(first) else Modifier)
+                .then(if (index == SLEEP_MINUTES.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
         }
     }
     LaunchedEffect(Unit) {
         awaitFrame()
         runCatching { first.requestFocus() }
+    }
+}
+
+/** The Temporizador's minutes to choose from (Kodyfin's). */
+private val SLEEP_MINUTES = listOf(15, 30, 60, 90)
+
+/** Minutes left of the Temporizador, rounded up: 1 in its last minute. */
+private fun sleepMinutesLeft(sleep: Sleep.At): Int =
+    ((sleep.atMs - SystemClock.elapsedRealtime() + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+
+/** What Más says of the Temporizador: Desactivado, Al terminar, Quedan 25 min. [tick] recomposes it. */
+@Composable
+private fun sleepValue(sleep: Sleep?, @Suppress("UNUSED_PARAMETER") tick: Long): String = when (sleep) {
+    null -> stringResource(R.string.sleep_off)
+    is Sleep.AtEnd -> stringResource(R.string.sleep_at_end)
+    is Sleep.At -> stringResource(R.string.sleep_left, sleepMinutesLeft(sleep))
+}
+
+/** The controls' line under the end time: "25 min", "al terminar". [tick] recomposes it. */
+@Composable
+private fun sleepLeft(sleep: Sleep, @Suppress("UNUSED_PARAMETER") tick: Long): String = when (sleep) {
+    is Sleep.AtEnd -> stringResource(R.string.sleep_osd_end)
+    is Sleep.At -> stringResource(R.string.sleep_osd_left, sleepMinutesLeft(sleep))
+}
+
+/** The Temporizador's last minute (Kodyfin's toast), in the player's tint: any key keeps watching. */
+@Composable
+private fun SleepWarning() {
+    Row(Modifier.height(52.dp).drawBehind { tint(size.height / 2) }.padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(Icons.moon, Look.Dark.text, size = 22.dp)
+        BasicText(stringResource(R.string.sleep_warning), style = PlayerStyles.pill, maxLines = 1)
     }
 }
 
@@ -1230,7 +1358,8 @@ internal fun PanelHead(text: String, top: Int = 16) {
  * one in use; focused, light and 2 % larger.
  */
 @Composable
-internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
+                      icon: ImageVector? = null, value: String? = null) {
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
@@ -1264,6 +1393,7 @@ internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: ()
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
+        if (icon != null) Icon(icon, lerp(Look.Dark.text, Look.Dark.ink, p), size = 22.dp)
         Column(Modifier.weight(1f)) {
             BasicText(name, style = PlayerStyles.row.copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
@@ -1271,6 +1401,9 @@ internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: ()
                 BasicText(note, style = PlayerStyles.rowNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
             }
+        }
+        if (value != null) {
+            BasicText(value, style = PlayerStyles.rowValue.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1)
         }
         if (checked) Icon(Icons.check, lerp(look.accentOnArt, Look.Dark.ink, p), size = 28.dp)
     }

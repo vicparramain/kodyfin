@@ -118,6 +118,8 @@ class Look(val mode: Mode, val accentName: Accent) {
         val sideLine = Color(0x1AFFFFFF)
         /** The age rating's rim over the video (ReproductorInfo's .badge). */
         val badgeRing = Color(0xFF5A5F69)
+        /** The Temporizador's end: the picture fades to this black before playback stops. */
+        val night = Color(0xFF000000)
         /** The pill whose panel is open (QuienEsEste): a veil of .16 inside a ring of .55. */
         val pillActive = Color(0x29FFFFFF)
         val pillActiveRing = Color(0x8CFFFFFF)

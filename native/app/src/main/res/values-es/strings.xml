@@ -91,6 +91,7 @@
     <!-- The player's controls (docs/redesign: Reproductor, ReproductorPausa, ReproductorAudio) -->
     <string name="player_direct">Reproducción directa</string>
     <string name="player_ends_at">Termina a las %1$s</string>
+    <string name="player_ends_at_sleep">Termina a las %1$s y se apaga</string>
     <string name="player_audio_subtitles">Audio y subtítulos</string>
     <string name="player_watching">Estás viendo</string>
     <string name="player_progress_of">%1$s de %2$s</string>
@@ -302,6 +303,22 @@
     <string name="xray_ago_minutes">hace %d min</string>
     <string name="xray_note">Según los subtítulos de lo que acabas de ver, nunca de lo que viene. OK abre la página del actor; el vídeo sigue en pausa.</string>
     <string name="xray_working">Buscando nombres en los subtítulos…</string>
+    <!-- Temporizador -->
+    <string name="player_more">Más</string>
+    <string name="sleep_title">Temporizador</string>
+    <string name="sleep_note">Al llegar la hora, la imagen se funde a negro, el vídeo se para y la tele se apaga.</string>
+    <string name="sleep_off">Desactivado</string>
+    <string name="sleep_end_episode">Al terminar este episodio</string>
+    <string name="sleep_end_film">Al terminar la película</string>
+    <plurals name="sleep_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
+    <string name="sleep_at_end">Al terminar</string>
+    <string name="sleep_left">Quedan %d min</string>
+    <string name="sleep_osd_end">al terminar</string>
+    <string name="sleep_osd_left">%d min</string>
+    <string name="sleep_warning">Se apagará en 1 minuto · OK para seguir viendo</string>
     <!-- Buscar una escena -->
     <string name="scenes_title">Buscar una escena</string>
     <string name="scenes_prompt">¿Qué escena buscas?</string>

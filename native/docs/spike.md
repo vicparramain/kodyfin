@@ -578,8 +578,18 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   each with its time and its own subtitle line in quotes («más adelante» past where the video waits),
   never a word of the model's. OK plays from 2 s before the line, the bar focused; Buscar otra listens
   again. A recogniser that covered the app whole has the paused frame drawn again as it goes.
-- **Still to come:** the delays, the soundbar's switches, the timer, the quick panel, Versión, and the
-  film's end panel (its ratings write to Jellyfin: they wait for the user's OK).
+- **Temporizador** (the board ReproductorAudio's Más, Kodyfin's sleeptimer). Its row in Audio y
+  subtítulos says what it is set to and lists, in the panel's place, Desactivado, Al terminar este
+  episodio (or la película), and 15, 30, 60 or 90 minutos. The minutes go on into an episode that follows
+  by itself; the end goes with its title, and no next episode's card comes. Set, the controls show a moon
+  and the minutes left (or «al terminar») under the end time, which ends «y se apaga» for the end. A
+  minute before, a line at the top: «Se apagará en 1 minuto · OK para seguir viendo»; any key from then
+  turns it off and does nothing else. As it goes off the picture fades to black over 1.5 s (on purpose
+  slower than the UI's motion), playback stops and the companion (`com.kodyfin.home`'s LaunchActivity,
+  target=sleep, now=1) puts the device to sleep, and the TV and the soundbar with it over HDMI-CEC; that
+  needs the companion's accessibility service on, and without the companion playback only stops.
+- **Still to come:** the delays, the soundbar's switches, the quick panel, Versión, and the film's end
+  panel (its ratings write to Jellyfin: they wait for the user's OK).
 
 ## Ponme al día (phase 1, 8 December 2026: built, not yet seen on the TV)
 

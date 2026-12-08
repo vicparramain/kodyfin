@@ -1,5 +1,6 @@
 package com.vesper.tv.player
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Handler
@@ -52,6 +53,7 @@ import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory
 import io.github.peerless2012.ass.media.type.AssRenderType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -132,6 +134,14 @@ class VesperRenderers(context: Context) : DefaultRenderersFactory(context) {
  * drops, stalls, errors. Nothing is ever reported to Jellyfin: no session, no progress, no mark (and
  * jellyfin/Guard.kt would refuse it). At the end one VESPER_RESULT "player" for tools/tvspike.py.
  */
+/** The Temporizador (Kodyfin's): at the end of what plays, or at a moment. */
+sealed interface Sleep {
+    /** At the end of [item]: the next episode does not follow. */
+    data class AtEnd(val item: UUID) : Sleep
+    /** At [atMs] (SystemClock.elapsedRealtime), [minutes] after it was set: episodes that follow go on meanwhile. */
+    data class At(val atMs: Long, val minutes: Int) : Sleep
+}
+
 @OptIn(UnstableApi::class)
 class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     val view: PlayerView = PlayerView(activity).apply {
@@ -171,6 +181,20 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     /** Episodes that followed by themselves, with no key since: the third asks ¿Sigues ahí? (Kodyfin's). */
     var chain by mutableIntStateOf(0)
+
+    /** The Temporizador, null while off. It lives as long as this player. */
+    var sleep by mutableStateOf<Sleep?>(null)
+        private set
+
+    /** A minute is left of the Temporizador's minutes: any key keeps watching. */
+    var sleepWarning by mutableStateOf(false)
+        private set
+
+    /** The Temporizador went off: the picture fades to black, then playback stops and the device sleeps. */
+    var sleeping by mutableStateOf(false)
+        private set
+
+    private var sleepJob: Job? = null
 
     /** The sound leaves encoded, for the soundbar to decode (Media3's verdict as the track opened). */
     var passthrough by mutableStateOf(false)
@@ -446,7 +470,12 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                     if (!wasReady) mark("ready")
                     wasReady = true
                 }
-                Player.STATE_ENDED -> if (args.overlay == "osd" && next != null) ended = true else stop("ended")
+                Player.STATE_ENDED -> when {
+                    // The Temporizador at the end of this one: no next episode, the device to sleep
+                    sleepsAfter(nowPlaying?.title?.id) -> goToSleep("the end")
+                    args.overlay == "osd" && next != null -> ended = true
+                    else -> stop("ended")
+                }
             }
         }
 
@@ -661,6 +690,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     private suspend fun swap(id: UUID, startMs: Long) {
         val player = exo ?: return
         mark("next episode", if (chain > 0) "by itself, $chain in a row" else "asked")
+        // At the end of the one that played: it goes with it (its minutes go on)
+        if (sleep is Sleep.AtEnd) setSleepTimer(null)
         ended = false
         started = false
         textSelected = false
@@ -670,6 +701,88 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         player.setMediaItem(MediaItem.Builder().setUri(source.uri).setSubtitleConfigurations(source.subtitles).build(), startMs)
         player.prepare()
         player.playWhenReady = true
+    }
+
+    /** Sets the Temporizador (null turns it off); the minutes count from now, a warning a minute before. */
+    fun setSleepTimer(value: Sleep?) {
+        sleepJob?.cancel()
+        sleepJob = null
+        sleepWarning = false
+        sleep = value
+        mark("sleep timer", when (value) {
+            null -> "off"
+            is Sleep.AtEnd -> "at the end"
+            is Sleep.At -> "${value.minutes} min"
+        })
+        sleepJob = when (value) {
+            null -> null
+            is Sleep.At -> scope.launch {
+                val warnIn = value.atMs - SLEEP_WARN_MS - SystemClock.elapsedRealtime()
+                if (warnIn > 0) delay(warnIn)
+                sleepWarning = true
+                // The fade ends as the minutes do
+                delay((value.atMs - SLEEP_FADE_MS - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
+                goToSleep("the minutes")
+            }
+            // The title's last minute warns too, and the fade ends with it (Kodyfin's sleeptimer.left)
+            is Sleep.AtEnd -> scope.launch {
+                while (true) {
+                    val player = exo
+                    val duration = player?.duration ?: C.TIME_UNSET
+                    if (player != null && duration != C.TIME_UNSET && duration > 0 && nowPlaying?.title?.id == value.item) {
+                        val left = duration - player.currentPosition
+                        if (left <= SLEEP_FADE_MS) {
+                            goToSleep("the end")
+                            return@launch
+                        }
+                        if (left <= SLEEP_WARN_MS) sleepWarning = true
+                    }
+                    delay(SLEEP_POLL_MS)
+                }
+            }
+        }
+    }
+
+    /** Whether the Temporizador goes off at the end of [id] (so no next episode follows it). */
+    fun sleepsAfter(id: UUID?): Boolean = id != null && (sleep as? Sleep.AtEnd)?.item == id
+
+    /** A key in the last minute, or while the picture fades to black: the Temporizador goes and playback goes on. */
+    fun keepWatching() {
+        if (sleeping && !stopped) sleeping = false
+        setSleepTimer(null)
+    }
+
+    /**
+     * The Temporizador's end: the picture fades to black ([SLEEP_FADE_MS]), then playback stops and the
+     * companion (com.kodyfin.home, its accessibility service) puts the device to sleep, and the TV and the
+     * soundbar with it over HDMI-CEC. Without the companion, playback only stops.
+     */
+    private fun goToSleep(why: String) {
+        if (sleeping || stopped) return
+        sleeping = true
+        sleepWarning = false
+        scope.launch {
+            delay(SLEEP_FADE_MS)
+            // A key during the fade kept watching
+            if (!sleeping) return@launch
+            exo?.pause()
+            sleepDevice()
+            stop("sleep timer: $why")
+        }
+    }
+
+    private fun sleepDevice() {
+        val intent = Intent().setClassName(COMPANION, "$COMPANION.LaunchActivity")
+            .putExtra("target", "sleep").putExtra("now", "1")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            activity.startActivity(intent)
+            mark("sleep", "asked the companion")
+        } catch (e: ActivityNotFoundException) {
+            mark("sleep", "no companion")
+        } catch (e: SecurityException) {
+            mark("sleep", "the companion refused")
+        }
     }
 
     /** The series' seasons, for Episodios (kept for the session: nothing the player does changes them). */
@@ -771,3 +884,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             C.ENCODING_PCM_8BIT)
     }
 }
+
+/** The Temporizador's warning comes a minute before, and its picture fades to black over 1.5 s (Kodyfin's). */
+private const val SLEEP_WARN_MS = 60_000L
+internal const val SLEEP_FADE_MS = 1_500L
+/** How often "al terminar" looks at where playback is. */
+private const val SLEEP_POLL_MS = 500L
+/** The companion that puts the device to sleep (companion/: com.kodyfin.home's LaunchActivity, target=sleep). */
+private const val COMPANION = "com.kodyfin.home"

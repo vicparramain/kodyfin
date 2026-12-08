@@ -199,14 +199,16 @@ internal fun AnimatedVisibilityScope.EpisodesPanel(controls: Controls, playback:
     }
     // Back while the seasons show goes back to the episodes, not out of the panel
     DisposableEffect(Unit) {
-        controls.panelBack = {
+        val back = {
             if (picking) {
                 runCatching { pill.requestFocus() }
                 picking = false
                 true
             } else false
         }
-        onDispose { controls.panelBack = null }
+        controls.panelBack = back
+        // Only its own: a panel opened while this one fades out has set its Back already
+        onDispose { if (controls.panelBack === back) controls.panelBack = null }
     }
     SidePanel(playback, paused = true) {
         Column(Modifier.fillMaxSize()) {
