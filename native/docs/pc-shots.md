@@ -43,6 +43,7 @@ first look takes a third of the screens' part.
 | `Fakes.kt` | The household of the shots: films, series, episodes, people, rows, Mi lista, a search, a career, a grid. All invented: never a title, id, name or picture of the server's. |
 | `Pictures.kt` | Coil's loader for the shots: every web address is painted (a landscape for backdrops, cards and stills, a poster with its title, a logo cut to its words, a silhouette for people, a banner for apps) at the size the screen asks for. Nothing is downloaded. |
 | `PlayerShot.kt` | The player's controls (`PlayerControls`) over a painted frame: a `Playback` never started, its film set by hand, and a stand-in for ExoPlayer that tells a place and a length. |
+| `EndShot.kt` | The end panel (`EndPanel`) over a painted frame, its state set by hand as its read ahead sets it from Jellyfin: a film rated Me gusta with Más como esta (`fin`), and a series' last episode, the rating alone (`fin-serie`). |
 | `Device.kt` | Ajustes' device, through Robolectric's PackageManager: invented apps with a TV entry and a painted banner (Aplicaciones; Filmin's package, so Mis servicios finds that service's app on), and Android's settings pages answering as the Streamer's do (Ajustes de Android). |
 | `Suite.kt` | The suite: each screen at rest and after the keys that show its other parts. |
 | `Keys.kt` | One screen and the keys from the command line. |

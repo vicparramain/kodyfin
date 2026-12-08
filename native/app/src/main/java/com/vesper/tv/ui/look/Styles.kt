@@ -190,6 +190,17 @@ object PlayerStyles {
     val recapLine = inter(22, 560, Look.Dark.meta, line = 28)
     val recapText = inter(26, 420, Look.Dark.recap, line = 38)
     val recapNote = inter(18, 500, Look.Dark.quiet, line = 26)
+    /**
+     * The end panel (ReproductorFinal): its eyebrow, its question, a rating's name (the focused one's as .pbtn.f's),
+     * the line under them and the hint, Más como esta and the cards' lines.
+     */
+    val endEyebrow = inter(17, 650, Look.Dark.meta, line = 22, tracking = 0.12f)
+    val endQuestion = inter(26, 620, Look.Dark.text, line = 32)
+    val endLabel = inter(19, 560, Look.Dark.body, line = 19)
+    val endLabelOn = inter(19, 640, Look.Dark.text, line = 19)
+    val endNote = inter(18, 500, Look.Dark.quiet, line = 24)
+    val endRow = inter(28, 640, Look.Dark.text, line = 34)
+    val endCaption = inter(19, 520, Look.Dark.meta, line = 24, tabular = true)
 }
 
 val LocalStyles = staticCompositionLocalOf { Styles(Look(Mode.OSCURO, Accent.MENTA)) }

@@ -56,11 +56,23 @@ class Suite : ShotTest() {
         "down shot:aplicaciones down shot:aspecto down shot:android")
 
     /**
-     * The player at rest over its frame, its controls (Down: the seek bar), the pills (Down lands on Información,
-     * the one nearest the bar's middle), Audio y subtítulos and Información. OK here only opens panels: the
-     * stand-in plays nothing and reaches no server.
+     * The player at rest over its frame, its controls (Down: the seek bar), the pills (Down lands on the first,
+     * play and pause), Audio y subtítulos and Información. OK here only opens panels: the stand-in plays nothing
+     * and reaches no server.
      */
     @Test
     fun osd() = play(Screens.named("osd"), "shot:reposo down shot:controles down shot:pildoras " +
-        "left ok shot:audio-subtitulos back right ok shot:informacion")
+        "right ok shot:audio-subtitulos back right ok shot:informacion")
+
+    /**
+     * The end panel over a film's end, focused on its rating (Me gusta), then Me encanta, Más como esta's first
+     * card and its third, and Left back to the ratings. OK is pressed on nothing: a rating would go to Jellyfin.
+     */
+    @Test
+    fun fin() = play(Screens.named("fin"), "shot:valorada right shot:me-encanta right shot:mas-como-esta " +
+        "right*2 shot:tercera left*3 shot:vuelta")
+
+    /** The end panel over a series' last episode: the series' rating alone, Me encanta focused. */
+    @Test
+    fun finSerie() = play(Screens.named("fin-serie"), "shot:ultimo-capitulo")
 }

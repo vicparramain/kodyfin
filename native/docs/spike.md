@@ -770,7 +770,9 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
 - **Keys, as Netflix's and Kodyfin's.** With nothing on screen, Left and Right step 10 s and bring the
   bar; the steps add up, a held key's too, and playback goes where the knob is 0.65 s after the last one.
   OK pauses or plays, Up and Down bring the controls, Back leaves. With the controls up, the focus
-  starts on the bar, where Left, Right and OK do the same; Down goes to the pills. Back hides them,
+  starts on the bar, where Left, Right and OK do the same; Down goes to the first pill (until 8 December
+  2026 to the nearest one below the bar's middle, ¿Qué me he perdido?, and an OK after it asked Gemini).
+  Back hides them,
   and they go by themselves 5 s after the last key. The remote's media keys work too.
 - **The controls.** The V and "Reproducción directa · 4K · Dolby Vision" (Vesper never converts) top
   left; when it ends and the clock top right; the logo, or the name, and an episode's line; the bar,
@@ -908,11 +910,11 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
     start with no button for it, and the series' intros ask again; Back lets it go. The binge and the
     episodes ended are kept a day (`skips`).
   - *Siguiente episodio:* En 5, 10 or 15 s, or Sin cuenta atrás: the card says «Siguiente episodio»
-    with no line and waits for a choice, and at the episode's end playback stops. *¿Sigues ahí?* (on):
-    off, episodes go on following by themselves.
+    with no line and waits for a choice, and at the episode's end playback stops. *Al acabar una
+    película:* Mostrar (the end panel, below) or No mostrar, for films and a series' last episode alike.
+    *¿Sigues ahí?* (on): off, episodes go on following by themselves.
 
-  Not drawn yet, as what they set is not built: Al acabar una película (the end panel) and Saltar
-  episodios de relleno (the filler marks).
+  Not drawn yet, as what it sets is not built: Saltar episodios de relleno (the filler marks).
 - **Ajustes › Inicio** (Kodyfin's Inicio section: its row switches and the carousel's; no board draws it,
   so it takes Reproducción's rows of glass; `ui/AjustesInicio.kt`). After Reproducción, as on the board's
   list. *Filas:* every row in the household's order, a switch for Top 10 de la semana, Elegidas para ti,
@@ -1009,9 +1011,58 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   copy it opened: another copy of the same film keeps its own marks. Not yet tried on the TV. While a
   tray shows, the row's other buttons fade away (`underTray`): the series' tray, two choices in words,
   covered half the play button and left "▶ Seg" showing (the PC's shots).
+- **A dark logo** (`player/PlayerLogo.kt`, `PlayerLogoTest`): a title's clear logo in black all but vanished
+  on the player's dark layers (the TV, 8 December 2026). The controls, the Info panel, the pause screen,
+  Ponme al día and the end panel draw it through `PlayerLogo`, which reads its pixels off the main thread
+  as the title starts (the screensaver's rule, `LogoTone.dark`) and draws the title's name instead of a
+  dark one; nothing shows while it is read, so a dark logo never flashes first, and the verdicts of the
+  newest 64 pictures are kept for the app's life. Not yet tried on the TV.
+- **The end panel** (`player/EndPanel.kt`, `player/EndCredits.kt`, `EndCreditsTest`; the board
+  ReproductorFinal; Kodyfin's, spec: When a film ends). As a film's credits start, a panel rises over them
+  (a fade and 16 px, 220 ms), the credits rolling on above its scrim. On the left HAS TERMINADO, the logo
+  (the name for a dark one), ¿Qué te ha parecido? and No me gusta, Me gusta and Me encanta, round buttons
+  with their names under them, the rating on show in the open pill's veil and ring with its icon in the
+  accent; under them «Se guarda en Jellyfin; Me encanta la añade a tus favoritas», «Es tu valoración · OK
+  la quita» on the rating on show, or for 3 s a refusal. On the right Más como esta, landscape cards with
+  their line («2016 · 1 h 56 min · Vista»), and «Atrás oculta el panel y deja correr los créditos». The
+  ratings go through `PageMarks.rate`, as the page's Valorar: Jellyfin hears them only on a press. The
+  focus starts on the rating given, else Me encanta; Left and Right go along the ratings and the cards
+  (Right from Me encanta to the card last left, Left from the first card back to it), the focused card
+  settling where the first starts, as on Inicio and in Kodyfin's. OK on a card stops playback (Jellyfin
+  hears where) and opens its page over where the film was started from, so Back returns there. Back
+  hides the panel and the credits run on; a seek back before them brings it again. Up and Down bring the
+  controls, which it makes way for and comes back after, where its focus was. The subtitles keep away
+  while it shows.
+  - *Where the credits start* (Kodyfin's `kodyfin.endcredits`, ported with its tests' cases): the file's
+    own credits chapter in its last 12 %; else 5 s after the last line of dialogue, read 45 s into
+    playback from the best full text track with ¿Qué me he perdido?'s own fetch (kept on the device, one
+    request for both, as the server's first reading of a file is slow), leaving out sounds, lyrics, signs
+    in capitals («FlN» too), the title card and the subtitles' and the dub's own credits; else 7 % of the
+    film's length before its end, at least 3 minutes (early rather than late). Lines after a silence of
+    2 minutes that end in the file's last minute are a scene after the credits, which the panel steps
+    aside for (from 10 s before it to 5 s after it), as for 20 s or more of picture after a credits
+    chapter: at most two windows, until a second past the end. A chapter or a last line further than
+    12 % from the end is not believed. Where the dialogue can be read the panel waits for it, so a title
+    resumed near its end is not covered by the length's guess.
+  - *Read ahead, never at the credits:* half way through (or at once when playback starts later), the
+    title's marks (`GET /Items/{itemId}`, with the ratings' record) and Jellyfin's similar titles
+    (`/Items/{itemId}/Similar`, as the page asks for them), without the film or its other copies, nor what
+    Jellyfin or the record says is No me gusta: one card a title, those not watched first, eight at most.
+    Watched ones keep their tick and «Vista», as the board draws them (Kodyfin left them out), and TMDb's
+    recommendations are not merged in (Kodyfin's were). The logo's and the first four cards' pictures load
+    a minute and a half before it opens. A read that fails is tried again a minute later, three times at
+    most; without it the panel does not come. The log says kinds, counts and times only.
+  - *A series' last episode* (the look-up for the episode after it found none: the series' last on the
+    server) gets the rating alone, the series' (Kodyfin's mockup 39): «T3 · E6 · ÚLTIMO CAPÍTULO» and «Has
+    terminado la serie. ¿Qué te ha parecido?» for a series Jellyfin says has ended, «ÚLTIMO DISPONIBLE»
+    and «Estás al día. ¿Qué te está pareciendo?» for one still going, the hint under the ratings. Its
+    credits by the same rules, the episode's last minute without a chapter or lines. Other episodes keep
+    the next episode's card.
+  - *Al acabar una película* (Ajustes › Reproducción): No mostrar turns it off, for films and series
+    alike. Drawn on the PC (the shots `fin` and `fin-serie`, `EndShot`: the board's places, dark in Claro
+    too, Left and Right along the ratings and the cards); not yet tried on the TV.
 - **Still to come:** the soundbar's switches, the quick panel, Versión, the item menu's marks (no
-  board draws Vesper's menu yet), and the film's end panel (its three ratings, approved, can go through
-  `services/Ratings.kt` and `PageMarks.rate` as Valorar's do).
+  board draws Vesper's menu yet), and TMDb's recommendations in the end panel's Más como esta.
 
 ## Salvapantallas (phase 1, 8 December 2026: built, not yet seen on the TV)
 

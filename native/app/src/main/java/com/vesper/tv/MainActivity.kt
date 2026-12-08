@@ -210,7 +210,12 @@ class MainActivity : ComponentActivity(), BenchHost {
                                             onBack = ::leavePlayer,
                                             onReady = { Out.ready(it) },
                                             covered = personShown,
-                                            onPerson = { person, from -> playerPerson = Layer.People(person, from) })
+                                            onPerson = { person, from -> playerPerson = Layer.People(person, from) },
+                                            // The end panel's card: its page over where the film was started from
+                                            onOpen = { title ->
+                                                leavePlayer()
+                                                open(title)
+                                            })
                                     }
                                 }
                             }

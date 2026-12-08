@@ -58,6 +58,8 @@ fun PlayerScreen(
     covered: Boolean = false,
     /** Reparto's OK: someone's page over the player, with the title it plays. */
     onPerson: ((Person, Title) -> Unit)? = null,
+    /** A card's OK in the end panel: playback has stopped, the title's page opens in its place. */
+    onOpen: ((Title) -> Unit)? = null,
 ) {
     val playback = remember(args) { Playback(activity, args) }
     DisposableEffect(playback) {
@@ -76,7 +78,8 @@ fun PlayerScreen(
         if (args.overlay == "tint") OsdPanel(focusStart, Modifier.align(Alignment.BottomCenter))
         if (args.overlay == "osd") Board {
             PlayerControls(playback, focusStart, covered,
-                onPerson = onPerson?.let { open -> { person -> playback.nowPlaying?.let { open(person, it.title) } } })
+                onPerson = onPerson?.let { open -> { person -> playback.nowPlaying?.let { open(person, it.title) } } },
+                onOpen = onOpen)
         }
         playback.finished?.takeIf { args.overlay != "osd" }?.let { verdict ->
             Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {

@@ -62,6 +62,8 @@ internal object Screens {
         },
         Screen("ajustes", Place.SETTINGS, "Ajustes, with invented apps and Android's pages") { Ajustes() },
         Screen("osd", Place.HOME, "the player's controls over a painted frame") { PlayerShot() },
+        Screen("fin", Place.HOME, "the end panel over a film's end: its ratings and Más como esta") { EndShot(series = false) },
+        Screen("fin-serie", Place.HOME, "the end panel over a series' last episode: the rating alone") { EndShot(series = true) },
     )
 
     fun named(name: String): Screen = all.firstOrNull { it.name == name }

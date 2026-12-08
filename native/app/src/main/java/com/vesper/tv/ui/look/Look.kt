@@ -125,6 +125,8 @@ class Look(val mode: Mode, val accentName: Accent) {
         val pillActiveRing = Color(0x8CFFFFFF)
         /** Ponme al día's dim over the paused frame or the title's backdrop, from the left: .94, .90, .72. */
         val recapDim = listOf(Color(0xF0050608), Color(0xE6050608), Color(0xB8050608))
+        /** The end panel's scrim over the credits (ReproductorFinal), from its top: clear, .92 at 38 %, .96 at the foot. */
+        val endScrim = listOf(Color(0x000E0F14), Color(0xEB0E0F14), Color(0xF50E0F14))
     }
 }
 

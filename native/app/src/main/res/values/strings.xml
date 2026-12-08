@@ -311,6 +311,21 @@
     <string name="play_recap_note">It skips by itself if you watched the episode before less than 12 hours ago.</string>
     <string name="play_next_sub">When the credits of an episode begin</string>
     <string name="play_next_note">With no countdown nothing starts by itself: the next one waits for you.</string>
+    <string name="play_film_end">When a film ends</string>
+    <string name="play_film_end_sub">"When a film's credits begin"</string>
+    <string name="play_film_end_note">"Your rating and More like this, over the credits. After a series' last episode, the rating alone."</string>
+    <string name="film_end_show">Show</string>
+    <string name="film_end_hide">"Don't show"</string>
+    <!-- The end panel over the credits (player/EndPanel.kt; docs/redesign: ReproductorFinal) -->
+    <string name="end_finished">"You've finished"</string>
+    <string name="end_question">What did you think?</string>
+    <string name="end_question_series">"You've finished the series. What did you think?"</string>
+    <string name="end_question_current">"You're all caught up. What do you think so far?"</string>
+    <string name="end_note">"It's saved in Jellyfin; Love this! adds it to your favourites"</string>
+    <string name="end_yours">Your rating · OK takes it back</string>
+    <string name="end_hint">Back hides the panel and lets the credits roll</string>
+    <string name="end_last_episode">Last episode</string>
+    <string name="end_last_available">Latest available</string>
     <string name="mode_label">Mode</string>
     <string name="mode_oscuro">Dark</string>
     <string name="mode_negro">Black</string>

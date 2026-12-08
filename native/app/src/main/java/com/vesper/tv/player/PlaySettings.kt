@@ -26,7 +26,7 @@ enum class NextCountdown(val seconds: Int) { FIVE(5), TEN(10), FIFTEEN(15), NONE
  * Ajustes › Reproducción (docs/redesign: AjustesDetalle), kept on the device with Kodyfin's defaults: the
  * file's audio, the rule's subtitles, choices remembered per series, the translation where Spanish is
  * missing, the binge rule for intros, recaps skipped right after the episode before, 10 s to the next
- * episode, and ¿Sigues ahí?.
+ * episode, the end panel over a film's credits, and ¿Sigues ahí?.
  */
 class PlaySettings(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -55,6 +55,10 @@ class PlaySettings(context: Context) {
     var stillThere: Boolean
         get() = prefs.getBoolean(STILL_THERE, true)
         set(value) = prefs.edit().putBoolean(STILL_THERE, value).apply()
+    /** Al acabar una película: the end panel over a film's credits and a series' last episode's (Mostrar), or not. */
+    var filmEnd: Boolean
+        get() = prefs.getBoolean(FILM_END, true)
+        set(value) = prefs.edit().putBoolean(FILM_END, value).apply()
 
     private inline fun <reified E : Enum<E>> read(key: String, default: E): E =
         prefs.getString(key, null)?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
@@ -71,6 +75,7 @@ class PlaySettings(context: Context) {
         const val RECAP = "recap_skip"
         const val COUNTDOWN = "next_countdown"
         const val STILL_THERE = "still_there"
+        const val FILM_END = "film_end"
     }
 }
 

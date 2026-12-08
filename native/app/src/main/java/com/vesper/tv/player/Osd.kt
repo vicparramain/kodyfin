@@ -92,7 +92,6 @@ import androidx.media3.common.C
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
-import coil3.size.Scale
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
@@ -130,9 +129,12 @@ private const val IDLE_MS = 5_000L
 private const val STEP_MS = 10_000L
 /** The knob runs ahead while the keys come; playback goes there this long after the last one. */
 private const val SETTLE_MS = 650L
-/** Movimiento: the controls fade in 180 ms; Saltar intro and the next episode rise 16 px in 220 ms; side panels 260 ms. */
+/**
+ * Movimiento: the controls fade in 180 ms; Saltar intro, the next episode and the end panel rise 16 px in 220 ms; side
+ * panels 260 ms.
+ */
 private const val OSD_MS = 180
-private const val RISE_MS = 220
+internal const val RISE_MS = 220
 internal const val PANEL_MS = 260
 private const val FADE_MS = 220
 /** Vesper's ease-out (Movimiento: salida suave, cubic-bezier(.2, .8, .2, 1)): it arrives quickly and settles. */
@@ -361,16 +363,20 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
  * the last key, and a pause left 5 s becomes the pause screen, which any key closes (doing nothing else).
  * Audio y subtítulos pauses while its panel is open and plays again as it closes. An opening or a recap
  * offers its skip by itself, and an episode's credits the next episode's card, which plays it after 10 s
- * of playback; the third in a row with no key asks ¿Sigues ahí? instead, and stops at the end unanswered.
- * [rest] holds the focus while nothing shows.
+ * of playback; the third in a row with no key asks ¿Sigues ahí? instead, and stops at the end unanswered. A
+ * film's credits, and those of a series' last episode, bring the end panel ([EndPanel]), whose cards open a
+ * title's page in place of the player ([onOpen]). [rest] holds the focus while nothing shows.
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: Boolean = false,
-                            onPerson: ((com.vesper.tv.jellyfin.Person) -> Unit)? = null) {
+                            onPerson: ((com.vesper.tv.jellyfin.Person) -> Unit)? = null,
+                            onOpen: ((com.vesper.tv.jellyfin.Title) -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     val controls = remember(playback) { Controls(playback, scope) }
+    val end = rememberEndState(playback, scope)
     val bar = remember { FocusRequester() }
+    val playPill = remember { FocusRequester() }
     val audioPill = remember { FocusRequester() }
     val episodesPill = remember { FocusRequester() }
     val infoPill = remember { FocusRequester() }
@@ -390,8 +396,10 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     // What shows with no controls up: an opening's skip, the next episode's card
     val bare = playback.started && !controls.shown && controls.panel == null && !controls.pauseScreen
     val cardShown = bare && controls.cardDue && !controls.cardAway
-    val undoAlone = bare && !cardShown && controls.undo != null
-    val skipAlone = bare && !cardShown && !undoAlone && controls.skip != null
+    // The end panel over a film's credits (Al acabar una película); the card is an episode's with one after it
+    val endShown = bare && end.due && !cardShown
+    val undoAlone = bare && !cardShown && !endShown && controls.undo != null
+    val skipAlone = bare && !cardShown && !endShown && !undoAlone && controls.skip != null
     // ¿Sigues ahí? (Ajustes) is asked as the card comes, when two episodes have followed by themselves with no key
     val asking = remember(cardShown) { playback.settings.stillThere && playback.chain >= 2 }
     // The last skip shown, so it can fade out once playback has left its part (not state: read as it fades)
@@ -482,6 +490,11 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     }
     // A new episode in the same player starts clean
     LaunchedEffect(playback.nowPlaying) { controls.newEpisode() }
+    // Its logo is read as it starts, so the controls show it, or the name for a dark one, at once (PlayerLogo)
+    val context = LocalContext.current
+    LaunchedEffect(playback.nowPlaying) {
+        playback.nowPlaying?.title?.logo?.let { readLogoTone(context, it) }
+    }
     // ¿Qué me he perdido? reads the dialogue: with a Gemini key and a text track, read ahead 45 s into it
     // (Kodyfin's PREFETCH), so the question is asked at once; the server's first reading of a file is slow
     val app = VesperApp.of(LocalContext.current)
@@ -531,19 +544,31 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         controls.pausedByPanel = false
         runCatching { rest.requestFocus() }
     }
-    // Where playback is, all along: the skip and the card follow it; the times and the clock while they show
+    // Where playback is, all along: the skip, the card and the end panel follow it; the times and the clock while
+    // they show
     LaunchedEffect(playback) {
         while (true) {
-            if (playback.started) controls.follow()
+            if (playback.started) {
+                controls.follow()
+                end.follow(controls.position, controls.duration)
+            }
             delay(250)
         }
     }
-    // The skip and the card take the focus as they come; as everything goes, the focus rests
-    LaunchedEffect(cardShown, skipAlone, undoAlone, bare) {
+    // The skip, the card and the end panel take the focus as they come; as everything goes, the focus rests
+    LaunchedEffect(cardShown, skipAlone, undoAlone, bare, endShown) {
         when {
             cardShown -> {
                 awaitFrame()
                 runCatching { cardFirst.requestFocus() }
+            }
+            endShown -> {
+                // Where it was left, once its rows are drawn (its row of cards lays out a frame later)
+                val shown = end.marks?.rating.orEmpty()
+                repeat(3) {
+                    awaitFrame()
+                    if (end.focus.restore(shown)) return@LaunchedEffect
+                }
             }
             undoAlone -> {
                 awaitFrame()
@@ -605,7 +630,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         val first = event.nativeKeyEvent.repeatCount == 0
         // With nothing on screen Back leaves the player (its BackHandler)
         if (code == KeyEvent.KEYCODE_BACK && !controls.shown && controls.panel == null && !controls.pauseScreen && !cardShown &&
-            !skipAlone && !undoAlone) {
+            !endShown && !skipAlone && !undoAlone) {
             return@onPreviewKeyEvent false
         }
         if (!playback.started) return@onPreviewKeyEvent true
@@ -647,19 +672,21 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
                 when {
                     controls.shown -> hide()
                     cardShown -> controls.cardAway = true
+                    // The credits run on without it
+                    endShown -> end.hide()
                     undoAlone -> controls.undo = null
                     skipAlone -> controls.putSkipAway()
                 }
                 swallow[0] = code
                 true
             }
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> if ((alone && !cardShown) || onBar || onRest) {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> if ((alone && !cardShown && !endShown) || onBar || onRest) {
                 if (!controls.shown) show(bar)
                 controls.step(if (code == KeyEvent.KEYCODE_DPAD_RIGHT) STEP_MS else -STEP_MS)
                 true
             } else false
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER ->
-                if ((alone && !cardShown && !skipAlone && !undoAlone) || onBar || onRest) {
+                if ((alone && !cardShown && !endShown && !skipAlone && !undoAlone) || onBar || onRest) {
                     if (first) {
                         controls.toggle()
                         if (!controls.shown) show(bar)
@@ -678,7 +705,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         // Where the focus rests while nothing shows; the controls' edges cancel the moves that would reach it
         Box(Modifier.size(1.dp).focusRequester(rest).onFocusChanged { onRest = it.isFocused }.focusable())
         AnimatedVisibility(controls.shown && playback.started, enter = fadeIn(tween(OSD_MS)), exit = fadeOut(tween(OSD_MS))) {
-            Osd(controls, playback, bar, OsdPills(audioPill, episodesPill, infoPill, castPill.takeIf { onPerson != null },
+            Osd(controls, playback, bar, OsdPills(playPill, audioPill, episodesPill, infoPill, castPill.takeIf { onPerson != null },
                 missedPill.takeIf { canAskMissed }, xrayPill.takeIf { canXray }, scenesPill.takeIf { canFindScenes }),
                 skipInOsd, lastSkip, rise,
                 onBar = { onBar = it }, onPanel = { openPanel(it) },
@@ -714,6 +741,16 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
                 onCredits = { controls.cardAway = true },
                 onLeave = { playback.stop("left") })
         }
+        AnimatedVisibility(endShown, enter = fadeIn(tween(RISE_MS, easing = SOFT)), exit = fadeOut(tween(160))) {
+            // A card's OK: playback stops (Jellyfin hears where) and its page opens where the film was started from
+            EndPanel(end, playback, rise, onOpen?.let { open ->
+                { title ->
+                    Out.i("end: a card opened")
+                    playback.stop("opened")
+                    open(title)
+                }
+            })
+        }
         AnimatedVisibility(controls.pauseScreen, enter = fadeIn(tween(300)), exit = fadeOut(tween(200))) {
             PauseScreen(controls, playback)
         }
@@ -748,10 +785,10 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             ScenesPanel(controls, playback, PausedPills(canXray, canFindScenes), onJump = { jumpTo(it) })
         }
         // The subtitles over the dims and the panels: above the controls while they show, left of a side panel, away
-        // while a screen covers the picture (the pause screen, ¿Qué me he perdido?)
+        // while a screen covers the picture (the pause screen, ¿Qué me he perdido?) and under the end panel
         Subtitles(playback, lift = controls.shown && playback.started,
             panel = controls.panel != null && controls.panel != PanelKind.MISSED,
-            hidden = controls.pauseScreen || controls.panel == PanelKind.MISSED)
+            hidden = controls.pauseScreen || controls.panel == PanelKind.MISSED || endShown)
         // The Temporizador's last minute (Kodyfin's toast): over whatever shows, until a key or the end; at the top's
         // middle, level with the controls' status, where nothing of theirs is
         AnimatedVisibility(playback.sleepWarning, Modifier.align(Alignment.TopCenter).padding(top = 53.dp),
@@ -768,8 +805,8 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
 /** How far into a title the dialogue is read ahead for ¿Qué me he perdido? (Kodyfin's recaps.PREFETCH). */
 private const val PREFETCH_MS = 45_000L
 
-/** The pills a closing panel gives the focus back to. */
-internal class OsdPills(val audio: FocusRequester, val episodes: FocusRequester, val info: FocusRequester,
+/** The pills a closing panel gives the focus back to, and the first one, which Down from the bar takes. */
+internal class OsdPills(val play: FocusRequester, val audio: FocusRequester, val episodes: FocusRequester, val info: FocusRequester,
                         val cast: FocusRequester?, val missed: FocusRequester?, val xray: FocusRequester?,
                         val scenes: FocusRequester?)
 
@@ -858,7 +895,7 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
         }
         if (duration > 0) SegmentLabels(now?.segments.orEmpty(), duration, Modifier.offset(120.dp, 842.dp))
         SeekBar(position, duration, now?.chapters.orEmpty(), now?.segments.orEmpty(), bar,
-            if (skip != null) skipButton else pausedFirst, onBar, Modifier.offset(108.dp, 858.dp))
+            if (skip != null) skipButton else pausedFirst, pills.play, onBar, Modifier.offset(108.dp, 858.dp))
         BasicText(PlayerTime.of(position), style = PlayerStyles.time, modifier = Modifier.offset(120.dp, 896.dp))
         BasicText(PlayerTime.left(position, duration), style = PlayerStyles.timeLeft,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 896.dp, end = 120.dp))
@@ -869,7 +906,7 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
         Row(Modifier.offset(120.dp, 952.dp).focusProperties { down = FocusRequester.Cancel },
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             OsdPill(null, if (playback.paused) Icons.play else Icons.pause, onClick = { controls.toggle() },
-                Modifier.focusProperties { left = FocusRequester.Cancel })
+                Modifier.focusRequester(pills.play).focusProperties { left = FocusRequester.Cancel })
             OsdPill(stringResource(R.string.player_audio_subtitles), Icons.subs, onClick = { onPanel(PanelKind.TRACKS) },
                 Modifier.focusRequester(pills.audio))
             if (episodes) {
@@ -930,33 +967,21 @@ internal fun episodeLine(now: NowPlaying): String? {
     return listOfNotNull(numbers, title.episodeName).joinToString(" · ").ifEmpty { null }
 }
 
-/** The title's logo kept whole from the left within [width]x[height]; its name where it has none. */
+/** The title's logo kept whole from the left within [width]x[height]; its name where it has none, or a dark one. */
 @Composable
-internal fun PlayingLogo(now: NowPlaying, width: Int, height: Int, modifier: Modifier) {
-    val logo = now.title.logo
-    if (logo == null) {
-        Box(modifier.height(height.dp), contentAlignment = Alignment.CenterStart) {
-            BasicText(now.title.name, style = PlayerStyles.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width(1100.dp))
-        }
-        return
-    }
-    val context = LocalPlatformContext.current
-    val request = remember(logo) {
-        ImageRequest.Builder(context).data(logo).size(Server.LOGO_W, Server.LOGO_H).scale(Scale.FIT).build()
-    }
-    AsyncImage(model = request, contentDescription = now.title.name, contentScale = ContentScale.Fit,
-        alignment = Alignment.CenterStart, modifier = modifier.width(width.dp).height(height.dp))
-}
+internal fun PlayingLogo(now: NowPlaying, width: Int, height: Int, modifier: Modifier) =
+    PlayerLogo(now.title.logo, now.title.name, width, height, modifier)
 
 /**
  * The seek bar (docs/redesign: .seek): the track, the parts the chapters name (.seg) under what has played
  * in the accent, the other chapters' ticks and the knob, which grows while the bar has the focus. 12 px of
- * room each side for the knob at the ends. Up goes to the skip when it shows.
+ * room each side for the knob at the ends. Up goes to the skip when it shows; Down to the first pill, play and
+ * pause: left to Compose's search, the 1704 px bar's centre found the last pill nearest (on the TV a stray OK
+ * then opened ¿Qué me he perdido? and spent a Gemini request).
  */
 @Composable
 private fun SeekBar(position: Long, duration: Long, chapters: List<Chapter>, segments: List<Segment>, bar: FocusRequester,
-                    skip: FocusRequester?, onBar: (Boolean) -> Unit, modifier: Modifier) {
+                    skip: FocusRequester?, firstPill: FocusRequester, onBar: (Boolean) -> Unit, modifier: Modifier) {
     val look = LocalLook.current
     var focused by remember { mutableStateOf(false) }
     val grow by animateFloatAsState(if (focused) 1f else 0f, tween(FADE_MS), label = "knob")
@@ -971,7 +996,10 @@ private fun SeekBar(position: Long, duration: Long, chapters: List<Chapter>, seg
             focused = it.isFocused
             onBar(it.isFocused)
         }
-        .focusProperties { up = skip ?: FocusRequester.Cancel }
+        .focusProperties {
+            up = skip ?: FocusRequester.Cancel
+            down = firstPill
+        }
         .focusable()
         .drawBehind {
             val unit = 1.dp.toPx()
@@ -1252,7 +1280,7 @@ internal fun OsdPill(label: String?, icon: ImageVector, onClick: () -> Unit, mod
 }
 
 /** The player's tint (docs/redesign: .tint-s): a dark gradient, a faint rim and a light top edge. */
-private fun DrawScope.tint(radius: Float) {
+internal fun DrawScope.tint(radius: Float) {
     val corner = CornerRadius(radius)
     val line = 1.dp.toPx()
     drawRoundRect(Brush.verticalGradient(listOf(Look.Player.tintTop, Look.Player.tintBottom)), cornerRadius = corner)

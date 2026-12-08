@@ -486,8 +486,8 @@ fun BoxScope.MarkNote(marks: PageMarks) {
     }
 }
 
-/** The ratings' icons (docs/redesign: Iconos' i-thumb, i-thumbdown, i-love) and names. */
-private object RatingIcons {
+/** The ratings' icons (docs/redesign: Iconos' i-thumb, i-thumbdown, i-love) and names: the page's Valorar and the end panel's. */
+internal object RatingIcons {
     private val up = stroke("M7 10v11M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z")
     private val down = stroke("M17 14V3M9 18.1 10 14H4.2a2 2 0 0 1-1.9-2.6l2.3-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.8a2 2 0 0 0-1.8 1.1L12 22a3.1 3.1 0 0 1-3-3.9Z")
     private val love = stroke("M5 11.5v9M10.6 7.3 10 10h3.6a1.6 1.6 0 0 1 1.5 2l-1.7 6a1.6 1.6 0 0 1-1.5 1.2H3.5A1.5 1.5 0 0 1 2 17.7V13a1.5 1.5 0 0 1 1.5-1.5h1.6a1.5 1.5 0 0 0 1.3-.8L9 5.5a2.2 2.2 0 0 1 1.6 1.8Z",
