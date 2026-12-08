@@ -479,7 +479,7 @@
     <string name="dream_new_episodes">New episodes this week</string>
     <!-- Ajustes › Inicio -->
     <string name="section_home">Home</string>
-    <string name="section_home_note">"Inicio's rows, in this order. OK on one shows or hides it; Move, at its right, changes its place."</string>
+    <string name="section_home_note">"Inicio's rows, in this order. OK shows or hides one; Move changes its place."</string>
     <string name="home_rows">Rows</string>
     <string name="home_carousel">Carousel</string>
     <string name="home_carousel_advance">Moves on by itself every 15 s</string>
