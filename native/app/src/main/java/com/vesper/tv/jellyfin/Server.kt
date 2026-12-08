@@ -20,6 +20,7 @@ import com.vesper.tv.ai.RecapItem
 import com.vesper.tv.ai.SubtitleText
 import com.vesper.tv.ai.TextTrack
 import com.vesper.tv.player.Chapter
+import com.vesper.tv.player.PlayReport
 import com.vesper.tv.player.Segments
 import com.vesper.tv.player.TrackInfo
 import com.vesper.tv.player.TrackRules
@@ -34,6 +35,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import okhttp3.OkHttpClient
 import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.HttpClientOptions
 import org.jellyfin.sdk.api.client.extensions.imageApi
 import org.jellyfin.sdk.api.client.extensions.libraryApi
 import org.jellyfin.sdk.api.client.extensions.personApi
@@ -62,10 +64,12 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Jellyfin through the official SDK (1.9.4, the server's API 12.4.0): documented routes only, each
- * checked by native/tools/check_routes.py; reads only (every request goes through [Guard]).
+ * checked by native/tools/check_routes.py; reads, and the playback reports ([report]): every request goes
+ * through [Guard], which lets no other write reach the server.
  */
 class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     private val context: Context = appContext.applicationContext
@@ -90,6 +94,18 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     }
 
     val api: ApiClient = jellyfin.createApi(baseUrl = config.server, accessToken = config.token)
+
+    /**
+     * The playback reports' own client (player/PlayReports.kt): a short timeout, so a report never waits long, and no
+     * redirect, so a report goes to the configured server alone (the Guard sees only the first request).
+     */
+    private val reportsApi: ApiClient by lazy {
+        jellyfin.createApi(baseUrl = config.server, accessToken = config.token, httpClientOptions = HttpClientOptions(
+            followRedirects = false, requestTimeout = REPORT_TIMEOUT, connectTimeout = REPORT_CONNECT, socketTimeout = REPORT_TIMEOUT))
+    }
+
+    /** One playback report (player/PlayReports.kt, jellyfin/PlayState.kt). Throws when the server does not take it. */
+    suspend fun report(report: PlayReport) = PlayState.send(reportsApi, report)
 
     /** The header Media3 sends with a stream (the token stays out of every address). */
     val authorization: String
@@ -765,7 +781,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         return list.drop(1).firstOrNull { it.id != item.id }?.let { episode(it) }
     }
 
-    /** The file as it is (static: no transcoding, nothing reported). */
+    /** The file as it is (static: no remux, no transcoding; the reports say DirectPlay). */
     fun streamUrl(item: BaseItemDto, source: MediaSourceInfo): String =
         api.videoApi.getVideoStreamUrl(
             itemId = item.id, container = source.container, static = true, mediaSourceId = source.id,
@@ -871,6 +887,10 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     }
 
     companion object {
+        /** A playback report's whole call, and its connection: the server answers one in a fraction of a second. */
+        val REPORT_TIMEOUT = 5.seconds
+        val REPORT_CONNECT = 4.seconds
+
         /**
          * How long a film's page waits for its saga once the rest is here: on a first opening TMDb's two answers
          * (0.1 to 0.3 s each from the PC) and the films' cards come after Más como esta (0.4 s) at times.

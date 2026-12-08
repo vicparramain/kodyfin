@@ -96,8 +96,17 @@ data class PlayerArgs(
     val muted: Boolean,
     val channel: String?,
     val ass: String,
+    /** Opened from a page or a card (OK on Reproducir, Seguir viendo...), never by the computer's intent. */
+    val page: Boolean = false,
 ) {
     val live get() = case == "live"
+
+    /**
+     * Whether Jellyfin hears this play (player/PlayReports.kt): only real playback, the player opened from a page
+     * ("free"). Never the spike's runs from the computer (tvspike.py player hdr|ass|dts|film24, the glass's video, live
+     * TV): they play the household's titles from minute 5 to test decoders, and must leave their history untouched.
+     */
+    val reports get() = page && case == "free"
 
     fun json(): JSONObject = JSONObject().put("case", case).put("start_s", startS).put("seconds", seconds)
         .put("refresh", refresh).put("overlay", overlay).put("subs", subs).put("muted", muted).put("ass", ass)
@@ -118,9 +127,12 @@ data class PlayerArgs(
             ass = intent.getStringExtra("ass") ?: "canvas",
         )
 
-        /** OK on a card or a page: the file as it is, the display switched first, the controls over it, no auto-stop. */
+        /**
+         * OK on a card or a page: the file as it is, the display switched first, the controls over it, no auto-stop,
+         * and Jellyfin hears it play.
+         */
         fun play(id: UUID, startS: Int = 0) = PlayerArgs(id.toString(), "free", startS, 0, "mode", "osd", "auto", false,
-            null, "canvas")
+            null, "canvas", page = true)
     }
 }
 
@@ -180,13 +192,6 @@ private class DelayedText(renderer: Renderer, private val delayUs: () -> Long) :
         super.getDurationToProgressUs(positionUs - delayUs(), elapsedRealtimeUs)
 }
 
-/**
- * One measured player run: a Jellyfin file played as it is (or a Pluto TV channel), with everything
- * the risks turn on written down: the decoders, the HDR format, whether the sound passes through or is
- * decoded and into what, the display's mode changes and the frames around them, the ASS renderer,
- * drops, stalls, errors. Nothing is ever reported to Jellyfin: no session, no progress, no mark (and
- * jellyfin/Guard.kt would refuse it). At the end one VESPER_RESULT "player" for tools/tvspike.py.
- */
 /** The Temporizador (Kodyfin's): at the end of what plays, or at a moment. */
 sealed interface Sleep {
     /** At the end of [item]: the next episode does not follow. */
@@ -195,6 +200,13 @@ sealed interface Sleep {
     data class At(val atMs: Long, val minutes: Int) : Sleep
 }
 
+/**
+ * One player run: a Jellyfin file played as it is (or a Pluto TV channel), with everything the risks turn on written
+ * down: the decoders, the HDR format, whether the sound passes through or is decoded and into what, the display's mode
+ * changes and the frames around them, the ASS renderer, drops, stalls, errors. At the end one VESPER_RESULT "player"
+ * for tools/tvspike.py. Jellyfin hears the app's own plays ([PlayerArgs.reports]: Start, Progress, Stopped, through
+ * [PlayReporter]); the spike's runs and live TV never reach it.
+ */
 @OptIn(UnstableApi::class)
 class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     val view: PlayerView = PlayerView(activity).apply {
@@ -264,6 +276,13 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     private val app = VesperApp.of(activity)
     private val scope = MainScope()
+
+    /** Jellyfin hears this play (Start, Progress, Stopped): the app's own plays alone, never the spike's runs. */
+    private val reporter: PlayReporter? =
+        if (args.reports) PlayReporter(offer = { app.reports.offer(it) }, clock = SystemClock::elapsedRealtime) else null
+    /** The file's own audio and subtitle streams as Jellyfin lists them: the reports say their indexes. */
+    private var serverAudio: List<StreamIndexes.ServerTrack> = emptyList()
+    private var serverSubtitles: List<StreamIndexes.ServerTrack> = emptyList()
 
     /** Subtítulos traducidos con IA: offered in the panel, started by the rule where Spanish is missing. */
     val aiSubs = AiSubtitles(app, scope, position = { exo?.currentPosition?.div(1000.0) }, turnOn = { aiSubtitlesOn(picked = false) })
@@ -359,7 +378,15 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         val audios = streams.filter { it.type == MediaStreamType.AUDIO }
         val audio = audios.firstOrNull { it.index == source.defaultAudioStreamIndex } ?: audios.firstOrNull()
         val texts = streams.filter { it.type == MediaStreamType.SUBTITLE }
-        nowPlaying = server.nowPlaying(item)
+        // The reports' indexes: the file's own streams (an external subtitle file is none of the file's)
+        serverAudio = audios.filter { !it.isExternal }.map(::serverTrack)
+        serverSubtitles = texts.filter { !it.isExternal }.map(::serverTrack)
+        val now = server.nowPlaying(item)
+        nowPlaying = now
+        reported {
+            reporter?.begin(ReportedTitle(item.id, source.id, source.runTimeTicks ?: item.runTimeTicks,
+                Segments.creditsAt(now.segments, (item.runTimeTicks ?: 0L) / 10_000L)))
+        }
         hideAi()
         aiSubs.reset(nowPlaying)
         tracksChosen = false
@@ -397,6 +424,42 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     }
 
     private fun isAss(stream: MediaStream) = (stream.codec ?: "").lowercase() in setOf("ass", "ssa")
+
+    private fun serverTrack(stream: MediaStream) = StreamIndexes.ServerTrack(stream.index, stream.language, stream.title, stream.codec)
+
+    /** Where playback is, as the reports say it: the position, the length, a pause, Jellyfin's indexes of the tracks. */
+    private fun moment(player: ExoPlayer, tracks: Tracks = player.currentTracks) = Moment(
+        positionMs = player.currentPosition.coerceAtLeast(0L),
+        durationMs = player.duration.takeIf { it != C.TIME_UNSET }?.coerceAtLeast(0L) ?: 0L,
+        paused = !player.playWhenReady,
+        audio = streamIndex(tracks, C.TRACK_TYPE_AUDIO, serverAudio),
+        subtitle = streamIndex(tracks, C.TRACK_TYPE_TEXT, serverSubtitles),
+    )
+
+    /** Jellyfin's index of the track of [type] that plays: -1 for none (the translation's lines too), null when unknown. */
+    private fun streamIndex(tracks: Tracks, type: Int, server: List<StreamIndexes.ServerTrack>): Int? {
+        if (tracks.groups.isEmpty()) return null
+        val groups = tracks.groups.filter { it.type == type }
+        val played = groups.mapNotNull { group ->
+            StreamIndexes.orderOf(group.mediaTrackGroup.id)?.let { order ->
+                val format = group.getTrackFormat(0)
+                StreamIndexes.PlayerTrack(order, format.language, format.label, format.sampleMimeType, format.codecs)
+            }
+        }
+        val selected = groups.firstOrNull { it.isSelected }
+        return StreamIndexes.reported(server, played, selected?.let { StreamIndexes.orderOf(it.mediaTrackGroup.id) }, selected != null)
+    }
+
+    /** A report made: a fault in making one is logged, and playback goes on. */
+    private inline fun reported(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Out.failure("report: not made", e)
+        }
+    }
 
     private fun streamJson(stream: MediaStream): JSONObject = JSONObject()
         .put("index", stream.index).put("codec", stream.codec ?: "").put("profile", stream.profile ?: "")
@@ -556,6 +619,17 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
         override fun onPlayWhenReadyChanged(eventTime: AnalyticsListener.EventTime, playWhenReady: Boolean, reason: Int) {
             paused = !playWhenReady
+            exo?.let { player -> reported { reporter?.changed(moment(player), if (playWhenReady) "resume" else "pause") } }
+        }
+
+        // The play starts for Jellyfin as it first plays: a file that never does counts no play
+        override fun onIsPlayingChanged(eventTime: AnalyticsListener.EventTime, isPlaying: Boolean) {
+            if (isPlaying && !stopped) exo?.let { player -> reported { reporter?.playing(moment(player)) } }
+        }
+
+        override fun onPositionDiscontinuity(eventTime: AnalyticsListener.EventTime, oldPosition: Player.PositionInfo,
+                                             newPosition: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) exo?.let { player -> reported { reporter?.changed(moment(player), "seek") } }
         }
 
         override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
@@ -623,6 +697,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 chooseTracks(tracks)
             }
             trackChanges++
+            // Another audio or subtitles (the panel, the translation, the rules as the file opened): Jellyfin hears it
+            exo?.let { player -> reported { reporter?.tracks(moment(player, tracks)) } }
         }
     }
 
@@ -941,6 +1017,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             delay(1000)
             val player = exo ?: continue
             if (args.live) trackDiscontinuities(player)
+            if (!stopped) reported { reporter?.tick(moment(player)) }
             if (firstFrameAt < 0 && now() > 45_000) {
                 stop("no picture in 45 s")
             } else if (args.seconds > 0 && firstFrameAt >= 0 && now() - firstFrameAt >= args.seconds * 1000L) {
@@ -989,6 +1066,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     private suspend fun swap(id: UUID, startMs: Long) {
         val player = exo ?: return
+        // The one that played ends for Jellyfin before the next one starts
+        reported { reporter?.end(moment(player), failed = false) }
         mark("next episode", if (chain > 0) "by itself, $chain in a row" else "asked")
         // At the end of the one that played: it goes with it (its minutes go on)
         if (sleep is Sleep.AtEnd) setSleepTimer(null)
@@ -1101,9 +1180,28 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         return withContext(Dispatchers.IO) { server.episodes(series, seasonId) }.also { episodesKept[seasonId] = it }
     }
 
+    /**
+     * The activity stopped (the TV sleeps, another app comes in front): Jellyfin hears the play end there, and the video
+     * waits paused. Only the app's own plays: the spike's runs go on as they always did.
+     */
+    fun background() {
+        val player = exo ?: return
+        if (stopped || reporter == null) return
+        reported { reporter.end(moment(player), failed = false) }
+        player.pause()
+        mark("background", "paused")
+    }
+
+    /** Back in front: the title's next play starts for Jellyfin as it plays again. */
+    fun foreground() {
+        if (!stopped) reported { reporter?.again() }
+    }
+
     fun stop(reason: String) {
         if (stopped) return
         stopped = true
+        // Jellyfin hears the play end where it is, before the player goes; a broken play leaves its user data alone
+        exo?.let { player -> reported { reporter?.end(moment(player), failed = reason in FAILED) } }
         scope.launch {
             mark("stop", reason)
             val player = exo
@@ -1182,6 +1280,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         private val FORCED_WORDS = Regex("forzad|forced|signs|carteles|letreros", RegexOption.IGNORE_CASE)
         private val PCM = setOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_24BIT, C.ENCODING_PCM_32BIT,
             C.ENCODING_PCM_8BIT)
+        /** The stops of a play that broke: its Stopped report says Failed. */
+        private val FAILED = setOf("error", "failed", "no picture in 45 s")
     }
 }
 

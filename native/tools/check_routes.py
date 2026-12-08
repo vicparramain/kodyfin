@@ -5,7 +5,9 @@ Usage: python -I native/tools/check_routes.py <path to kodyfin's .env>
 Reads JELLYFIN_URL from that file and downloads /api-docs/openapi.json (one GET, no token). Prints only
 route names and verdicts, never the address. Keep ROUTES in step with the app's jellyfin/Server.kt,
 player/Playback.kt and ui/Glass.kt (through the SDK 1.9.4) and with native/tools/tvspike.py (items,
-history). Every route here is a read: the spike writes nothing to Jellyfin (jellyfin/Guard.kt).
+history). ROUTES are reads. WRITES are the writes jellyfin/Guard.kt lets through to the configured server
+alone (the playback reports), each checked in the document only, its body's schema and fields too:
+nothing is ever sent to them from here.
 
 Then TMDb's routes (tmdb/Tmdb.kt) against TMDb's public API document, and with TMDB_API_KEY one live page
 of each: counts only, never the key (it goes in the address).
@@ -57,6 +59,23 @@ FIELDS = ["Overview", "MediaSources", "MediaStreams", "Genres", "ChildCount", "P
           "DateLastMediaAdded", "ProviderIds"]
 LEGACY = "/Users/{userId}/"
 
+# The writes Vesper sends, which jellyfin/Guard.kt's WRITES lets through to the configured server alone: (method, path,
+# query parameters sent, body schema, body fields sent, who). The bodies' fields as jellyfin/PlayState.kt fills them
+# (the SDK leaves the nulls out; PlayReportsTest checks the names it writes against these lists).
+REPORT_FIELDS = ["CanSeek", "ItemId", "MediaSourceId", "AudioStreamIndex", "SubtitleStreamIndex", "IsPaused", "IsMuted",
+                 "PositionTicks", "PlayMethod", "PlaySessionId", "RepeatMode", "PlaybackOrder"]
+STOP_FIELDS = ["ItemId", "MediaSourceId", "PositionTicks", "PlaySessionId", "Failed"]
+WRITES = [
+    ("post", "/Sessions/Playing", [], "PlaybackStartInfo", REPORT_FIELDS,
+     "app: a play starts (player/PlayReports.kt)"),
+    ("post", "/Sessions/Playing/Progress", [], "PlaybackProgressInfo", REPORT_FIELDS,
+     "app: every 10 s while it plays, a pause, a resume, a seek, another track"),
+    ("post", "/Sessions/Playing/Stopped", [], "PlaybackStopInfo", STOP_FIELDS,
+     "app: a play ends (its end, Back, the next episode, the sleep timer, an error, the activity stopping)"),
+]
+# The values the reports' enums take: Vesper plays the file as it is, repeats nothing and plays in order
+ENUM_VALUES = {"PlayMethod": "DirectPlay", "RepeatMode": "RepeatNone", "PlaybackOrder": "Default"}
+
 
 def read_env(path):
     values = {}
@@ -102,8 +121,59 @@ def main():
     missing = [f for f in FIELDS if f not in fields]
     print("fields  ok" if not missing else "fields MISSING: " + ", ".join(missing))
     failures += bool(missing)
+    failures += check_writes(spec)
     failures += check_tmdb(read_env(sys.argv[1]).get("TMDB_API_KEY", "").strip().strip('"'))
     sys.exit(1 if failures else 0)
+
+
+def _refs(node):
+    """The names of the schemas a schema refers to ($ref), however deep."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "$ref" and isinstance(value, str):
+                yield value.rsplit("/", 1)[-1]
+            else:
+                yield from _refs(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _refs(value)
+
+
+def check_writes(spec):
+    """
+    The writes against the document alone (none is sent): the route, not legacy nor deprecated, its query parameters,
+    its body's schema, each field the app fills and the enums' values it gives.
+    """
+    print("writes, in the document only:")
+    schemas = spec.get("components", {}).get("schemas", {})
+    failures = 0
+    for method, path, params, body, fields, who in WRITES:
+        if path.startswith(LEGACY):
+            print("LEGACY ", method.upper(), path)
+            failures += 1
+            continue
+        operation = spec.get("paths", {}).get(path, {}).get(method)
+        if operation is None:
+            print("MISSING", method.upper(), path)
+            failures += 1
+            continue
+        notes = ["deprecated"] if operation.get("deprecated") else []
+        declared = {p.get("name") for p in operation.get("parameters", []) if p.get("in") == "query"}
+        notes += ["no query " + p for p in params if p not in declared]
+        if body:
+            content = operation.get("requestBody", {}).get("content", {}).get("application/json", {})
+            if body not in set(_refs(content.get("schema", {}))):
+                notes.append("its body is no " + body)
+            properties = schemas.get(body, {}).get("properties", {})
+            notes += ["no field " + f for f in fields if f not in properties]
+            notes += ["no {} {}".format(name, value) for name, value in ENUM_VALUES.items()
+                      if name in fields and value not in schemas.get(name, {}).get("enum", [])]
+        elif operation.get("requestBody"):
+            notes.append("it takes a body")
+        print("ok     " if not notes else "CHECK  ", method.upper(), path, ("(" + ", ".join(notes) + ")") if notes else "",
+              "·", who)
+        failures += bool(notes)
+    return failures
 
 
 # TMDb, with the household's key (app: tmdb/Tmdb.kt): (path in TMDb's API document, query parameters sent,

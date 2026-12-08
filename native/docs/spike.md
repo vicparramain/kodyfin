@@ -14,7 +14,7 @@ lives alongside Kodi and the companion during the transition.
 | Inicio | `ui/Inicio.kt` | Compose for TV on the Streamer: a full-bleed hero (the focused card's backdrop, crossfaded after the focus rests), the apps row with the TV's banners, four Jellyfin rows (Seguir viendo, Siguientes episodios, Películas añadidas, Series) with focus lift and scale. Focused cards stay at the row's start, the focused row near the top third. |
 | Glass | `ui/Glass.kt` | Six panels over a backdrop: plain tint, RenderEffect blur over a still backdrop, the same over a drifting backdrop, a CPU blur made once, Jellyfin's server-side blur. And a tinted panel over playing video (`player/PlayerScreen.kt`). |
 | Player | `player/Playback.kt` | Media3 1.11.1 on Jellyfin's files as they are: platform decoders and passthrough first, Jellyfin's FFmpeg decoder (1.9.0+1) for DTS, libass through ass-media 0.5.1 (MKV fonts included), display-mode switching three ways, Pluto TV's stitched HLS. Every run writes one report. |
-| Jellyfin | `jellyfin/Server.kt`, `Guard.kt` | The official SDK 1.9.4 (the first for the server's API 12.4.0). `Guard` refuses any request that is not a GET or HEAD, and the routes that report playback, mark titles or open a session socket. The spike cannot change the watch history. The one POST that leaves is a question to Gemini's `generateContent` route (the recaps), which holds nothing of Jellyfin's. |
+| Jellyfin | `jellyfin/Server.kt`, `Guard.kt` | The official SDK 1.9.4 (the first for the server's API 12.4.0). `Guard` lets reads (GET, HEAD) through, but not the routes that mark titles, set favourites or user data, or open a session socket; and of the writes only an allowlist, each to one host. Jellyfin's playback reports (POST `/Sessions/Playing`, `/Sessions/Playing/Progress` and `/Sessions/Playing/Stopped`, approved by the household on 8 December 2026) go to the configured server's host and port alone, with no query. A question to Gemini's `generateContent` route (the recaps) holds nothing of Jellyfin's. Everything else fails there: marks, favourites, ratings, capabilities, the socket, any other POST, PUT or DELETE. The spike's own runs from the computer are never reported. |
 | Benches | `bench/` | Frame timings from FrameMetrics (UI thread, render thread, GPU, deadline) and an autopilot that presses the D-pad at a set pace, tapped or held. |
 | The computer's way in | `dev/DevProvider.kt` | `content write` takes the config from adb's stdin, so the token is never in a command line or log. `content call` runs a bench or turns the HOME alias on or off. It answers the shell and root users only. |
 | HOME | `AndroidManifest.xml` | A HOME activity-alias that stays disabled until `tvspike.py home apply` asks the app to enable it. |
@@ -721,6 +721,26 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   translation's lines follow it too. ASS, which libass draws with each frame, cannot be moved: its row
   says so. Each title starts at 0, or with what its series was watched with: the delays left as the page
   closes are kept with its tracks. Not yet tried on the TV.
+- **Playback reports to Jellyfin** (`player/PlayReports.kt`, `jellyfin/PlayState.kt`, `player/StreamIndexes.kt`;
+  `PlayReportsTest`; approved by the household on 8 December 2026). What the app plays from a page or a
+  card is reported as Jellyfin's own apps report it, so Seguir viendo, the resume points and the watched
+  marks follow what is watched in Vesper. `POST /Sessions/Playing` as the title first plays: a file that
+  never plays counts no play. `/Sessions/Playing/Progress` every 10 s while it plays, every 60 s while it
+  waits paused (Jellyfin ends by itself a play it has not heard from in five minutes), and at once on a
+  pause, a resume, a seek or another audio or subtitle track. `/Sessions/Playing/Stopped` once as the
+  play ends: at its end, on Back, as the next episode takes over (the old one's Stopped before the new
+  one's Start), at the Temporizador, on an error (with `Failed`, so Jellyfin leaves its user data alone)
+  and as the activity stops (the TV asleep, another app in front): the video then waits paused, and
+  playing it again is a new play. Each report says the item, its media source, a PlaySessionId of the
+  play's own (Vesper asks for no PlaybackInfo), the position in ticks, the pause, `DirectPlay`, and
+  Jellyfin's indexes of the audio and the subtitles: −1 for none (the translation's lines included), left
+  out where Media3's track cannot be matched to the file's stream, so Jellyfin keeps no wrong choice.
+  Past a credits chapter in the file's last 40 %, Stopped says the title's end, and Jellyfin marks it
+  watched (Kodyfin's rule). The reports go one at a time, in order, off the main thread, through a client
+  of their own (5 s, no redirect). Piled-up progress folds into the latest, a failed Stopped is tried
+  once more after 2 s, and none goes twice. The log says kinds, counts and times only ("report: start in
+  140 ms"). Never reported: the spike's runs from the computer and live TV (`PlayerArgs.reports`). Not yet
+  tried on the TV.
 - **Still to come:** the soundbar's switches, the quick panel, Versión, and the film's end
   panel (its ratings write to Jellyfin: they wait for the user's OK).
 

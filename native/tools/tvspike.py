@@ -6,8 +6,9 @@ TV without --yes: without it a step reads what it needs and prints each command 
 restore-<step>.sh in the session folder, %LOCALAPPDATA%\\kodyfin-tv-backups\\<date>_<time>, never the
 repo), and "restore --yes" or "home restore --yes" puts it back, newest change first. Jellyfin's
 address and token come from .env and reach the app through adb's stdin, never a command line; nothing
-here prints them, nor the TV's address. The spike never reports playback to Jellyfin (the app's
-jellyfin/Guard.kt refuses any request but a read), and "history" proves it from this computer.
+here prints them, nor the TV's address. The spike's runs are never reported to Jellyfin: the app reports
+only what it plays from a page (PlayerArgs.reports), never a run this script starts, and "history"
+proves it from this computer.
 
 In this order (ask before each step):
   1  check                       read only: the device, its display modes and HDR, the sound chain, the home

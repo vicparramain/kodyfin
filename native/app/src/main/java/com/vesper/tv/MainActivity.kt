@@ -335,6 +335,17 @@ class MainActivity : ComponentActivity(), BenchHost {
         data class People(val person: Person, val from: Title?) : Layer
     }
 
+    override fun onStart() {
+        super.onStart()
+        playback?.foreground()
+    }
+
+    /** The TV sleeps or another app comes in front: what plays ends for Jellyfin and waits paused. */
+    override fun onStop() {
+        playback?.background()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         VesperApp.of(this).bench.host = this
