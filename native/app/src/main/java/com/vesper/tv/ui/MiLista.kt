@@ -76,6 +76,7 @@ import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.sameTitle
 import com.vesper.tv.services.CareerKeeper
 import com.vesper.tv.services.Elsewhere
+import com.vesper.tv.services.MyListDates
 import com.vesper.tv.services.ProviderLogos
 import com.vesper.tv.services.SavedTitle
 import com.vesper.tv.services.SavedTitles
@@ -124,11 +125,12 @@ private sealed interface ListLoad {
 private class ListRow(val key: String, @StringRes val label: Int, val titles: List<Title>)
 
 /**
- * Mi lista (docs/redesign: MiLista): the household's favourites, Películas and then Series, under a hero
+ * Mi lista (docs/redesign: MiLista): the household's favourites, Películas and then Series, the last saved
+ * first by the dates Vesper keeps ([MyListDates]: Kodyfin's, brought over, then the heart's), under a hero
  * that tells the focused title once it rests, as Inicio's; after them, its titles from elsewhere that
  * Vesper or a service of theirs has (Mi lista para todo). Down to Series brings it up to Películas'
  * place, Películas fading away. The favourites are read only: the heart that adds and takes away comes
- * with the user's OK to write to Jellyfin, and with it the dates of what was saved.
+ * with the user's OK to write to Jellyfin.
  */
 @Composable
 fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
@@ -140,9 +142,15 @@ fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlace: (Place) -> Boo
             return@produceState
         }
         val started = System.nanoTime()
-        // Jellyfin's titles are kept for the screensaver too, which so asks for none of its own
         val heard = withContext(Dispatchers.IO) {
-            runCatching { withElsewhere(context, server, server.myList().also { DreamStore.keepMyList(context, it) }) }
+            runCatching {
+                val list = server.myList(MyListDates.read(context))
+                // A listing that saw every favourite: the record learns which ones there are (Kodyfin's synced)
+                val dates = if (list.whole) MyListDates.synced(context, list.ids) else MyListDates.read(context)
+                // Jellyfin's titles are kept for the screensaver too, which so asks for none of its own
+                DreamStore.keepMyList(context, list)
+                withElsewhere(context, server, list, dates)
+            }
         }
         heard.onSuccess { list ->
             val elsewhere = (list.movies + list.series).count { it.elsewhere != null }
@@ -162,12 +170,13 @@ fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlace: (Place) -> Boo
 }
 
 /**
- * Mi lista's titles from elsewhere (Mi lista para todo) after the household's favourites, the last saved
- * first: one the library has since as its own card; one a service of theirs has (the daily look,
- * [Elsewhere]) as that service's, TMDb's poster with its logo; the others unseen until one has them. One
- * entry a title.
+ * Mi lista's titles from elsewhere (Mi lista para todo) mixed in as Kodyfin's mylist.mixed did, Jellyfin's
+ * first: one the library has since joins the favourites as its own card, at the date it was saved where no
+ * date of the favourites' record ([dates]) says otherwise, the last saved first; after the library's, one a
+ * service of theirs has (the daily look, [Elsewhere]) as that service's, TMDb's poster with its logo, the
+ * last saved first; the others unseen until one has them. One entry a title.
  */
-private suspend fun withElsewhere(context: Context, server: Server, list: MyList): MyList {
+private suspend fun withElsewhere(context: Context, server: Server, list: MyList, dates: Map<String, Long>): MyList {
     val saved = SavedTitles.all(context)
     if (saved.isEmpty()) return list
     val index = DailyKeeper.index(context)
@@ -176,15 +185,24 @@ private suspend fun withElsewhere(context: Context, server: Server, list: MyList
     val logos = ProviderLogos.kept(context)
     val ids = saved.mapNotNull { title -> index?.find(title.ref)?.let { title.ref to it } }.toMap()
     val library = runCatching { server.titles(ids.values.distinct()) }.getOrDefault(emptyList()).associateBy { it.id }
-    val seen = (list.movies + list.series).mapTo(HashSet()) { it.sameTitle() }
-    val more = saved.mapNotNull { title ->
-        ids[title.ref]?.let { library[it] } ?: run {
-            val at = where[title.ref] ?: return@mapNotNull null
-            val service = chosen.firstOrNull { it.key == at.where } ?: return@mapNotNull null
-            elsewhereTitle(title, at, service, logos)
-        }
+    val since = saved.mapNotNull { title -> ids[title.ref]?.let { library[it] }?.let { it to title.savedAt / 1000 } }
+    val known = HashMap(dates)
+    for ((title, at) in since) {
+        val id = MyListDates.key(title.id.toString())
+        if ((known[id] ?: 0L) == 0L) known[id] = at
+    }
+    fun libraryRow(kind: Kind, favourites: List<Title>) =
+        MyListDates.ordered(favourites + since.map { it.first }.filter { it.kind == kind }, known) { it.id.toString() }
+            .distinctBy { it.sameTitle() }
+    val movies = libraryRow(Kind.MOVIE, list.movies)
+    val series = libraryRow(Kind.SERIES, list.series)
+    val seen = (movies + series).mapTo(HashSet()) { it.sameTitle() }
+    val more = saved.filter { title -> ids[title.ref]?.let { library[it] } == null }.mapNotNull { title ->
+        val at = where[title.ref] ?: return@mapNotNull null
+        val service = chosen.firstOrNull { it.key == at.where } ?: return@mapNotNull null
+        elsewhereTitle(title, at, service, logos)
     }.filter { seen.add(it.sameTitle()) }
-    return MyList(list.movies + more.filter { it.kind == Kind.MOVIE }, list.series + more.filter { it.kind == Kind.SERIES })
+    return list.copy(movies = movies + more.filter { it.kind == Kind.MOVIE }, series = series + more.filter { it.kind == Kind.SERIES })
 }
 
 /** A title from elsewhere as Mi lista draws it: TMDb's poster, backdrop and facts, and where it is. */

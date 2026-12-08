@@ -103,6 +103,7 @@ It is feasible, with real costs:
 
 If the household accepts those, the order is:
 
+0. Before Kodi stops being used, bring Kodyfin's Mi lista into Vesper ([below](#before-kodi-goes-kodyfins-mi-lista)).
 1. `home keys` with launcherx on: if held volume and arrows still repeat normally, the button risk is
    gone.
 2. Re-join the Wi-Fi in Settings, or plug in Ethernet.
@@ -118,6 +119,40 @@ Vesper itself must then grow:
 
 If Cast or updates matter more than the flash, the redirect is the alternative. It costs the flash,
 and the user has turned it down.
+
+## Before Kodi goes: Kodyfin's Mi lista
+
+Kodyfin keeps what Jellyfin cannot in its plugin's profile on the TV
+(`Android/data/org.xbmc.kodi/files/.kodi/userdata/addon_data/plugin.video.kodyfin/`). Once Kodi is no
+longer used, nothing reads it again, so it comes to Vesper first:
+
+| File | What it holds | In Vesper |
+|---|---|---|
+| `mylist.json` | When each favourite was saved. Jellyfin keeps no date for one | `MyListDates` (`mylist-dates.json`, the same format): Mi lista puts the last saved first, then the rest in the server's order. A date Vesper already has stays |
+| `elsewhere.json` | Mi lista's titles the library lacks. **They exist only here** | `SavedTitles` (Mi lista para todo), at the dates Kodyfin saved them, in its order. Kodyfin kept the year, not the full date |
+| `ratings.json` | What Kodyfin rated, No me gusta included, which Jellyfin cannot list | Kept as it came in `files/kodyfin/`, for the ratings record that comes later |
+| `dismissed.json` | The services' titles put aside (No me interesa, Ya la he visto) | Kept as it came in `files/kodyfin/`, for the store that comes later |
+| `approw.json` | Inicio's Aplicaciones as the household arranged them: the order, the apps taken off, the new ones, the last opened | Kept as it came, at `files/kodyfin/approw.json`. The apps row (`apps/AppRow.kt`) takes it over when the file is newer than what it took last. The same file taken again keeps its time |
+
+`python tools/vesper_import.py` does it in two steps:
+
+1. **Without `--yes`, read only.** adb copies the five files into
+   `%LOCALAPPDATA%\kodyfin-tv-backups\<date>_<time>_mylist` and the tool prints what each holds,
+   counted by Kodyfin's own readers. adb reading files does not show on the TV.
+2. **With `--yes`, after `tvspike.py install --yes`.** It copies them again and writes each into
+   Vesper through the dev provider, the file on adb's stdin
+   (`content write --uri content://com.vesper.tv.dev/import/<name>`). Then it reads back Vesper's
+   counts (`content call --method imports`) and says, for each file, taken, unchanged or refused.
+
+The rules (`services/KodyfinImport.kt`, tested in `KodyfinImportTest` and `tests/test_vesper_import.py`):
+
+- A file is taken only whole and in Kodyfin's shape. A write cut short changes nothing.
+- The same file taken again changes nothing. A title taken out of Mi lista since does not come back.
+- Logs and the tool's output count. They never name a title, and never print the TV's address.
+- There is no undo. The copies stay in the backups folder, and Vesper's own files hold what it took.
+
+The first look of the day (`DailyKeeper`) then finds where each title from elsewhere is now. A title is
+no news on Inicio until it moves from nowhere to a service of theirs.
 
 ## Sources
 
