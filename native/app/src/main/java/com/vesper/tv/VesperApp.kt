@@ -45,6 +45,12 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
         System.setProperty("kotlin-logging-to-android-native", "true")
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        // The PC's emulator: writes to Jellyfin answered here, never sent (dev/DryRun.kt); off on the TV
+        com.vesper.tv.dev.DryRun.load(this)
+    }
+
     val http: OkHttpClient by lazy {
         OkHttpClient.Builder()
             // The playback reports may reach the configured server alone: the Guard asks which it is

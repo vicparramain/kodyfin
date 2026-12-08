@@ -77,7 +77,7 @@ class LiveCatalogTest {
         val telecinco = offered.first { it.key == "app:telecinco" }
         assertNull(telecinco.app)
         assertEquals("Mediaset Infinity", telecinco.storeName)
-        assertEquals("market://search?q=Mediaset%20Infinity&c=apps", telecinco.storeLink)
+        assertEquals("market://details?id=tv.accedo.mitele_xdk", telecinco.storeLink)
         val septima = offered.first { it.key == "app:laseptima" }
         assertEquals(Group.GENERAL, septima.group)
         assertEquals("market://details?id=com.google.android.youtube.tv", septima.storeLink)
@@ -85,7 +85,8 @@ class LiveCatalogTest {
         val atres = offered.first { it.key == "app:antena3" }
         assertEquals(Origin.APP, atres.origin)
         assertEquals("com.antena3.atresplayer.tv", atres.app)
-        assertNull(atres.link)
+        // Atresplayer opens on the channel's live page (its /directos/ links)
+        assertEquals("https://www.atresplayer.com/directos/antena3/", atres.link)
         assertNull(atres.storeLink)
         // The broadcasters go to 50 Hz before their first frame
         assertEquals(50f, offered.first { it.key == "tdt:la1" }.fps)
