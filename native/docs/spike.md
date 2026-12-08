@@ -301,8 +301,19 @@ still to be checked against the boards.
   - **Read only.** The heart that adds and removes titles writes to Jellyfin, so it waits for the
     user's OK. With it come the dates the board shows ("En tu lista desde el martes", "lo último que
     guardaste, primero"), kept by Vesper as Kodyfin's `mylist.json` did.
-  - **Not built yet:** the services' titles (Mi lista para todo), and the Nuevo episodio and Nueva
-    temporada chips (Kodyfin's `following.label`, which needs a record of what was watched when).
+  - **Not built yet:** the services' titles (Mi lista para todo).
+- **Nuevo episodio and Nueva temporada** (the boards MiLista, RejillaSeries, InicioTop10). The chips sit
+  on series posters in Inicio's rows, the Series and Anime grids and Mi lista.
+  - **The rule** is Kodyfin's (`following.label`), read from Jellyfin alone (`FreshRule`, tested). A
+    series gets a chip when its next episode for the household came in the last 14 days, after the
+    last episode they watched. NextUp gives the next episodes (`/Shows/NextUp`). For each that is
+    recent, the last episode played (`/Items`, `isPlayed`, sorted by `DatePlayed`) gives the date.
+    Nueva temporada is for a next episode in a later season than that one.
+  - **When.** Inicio asks 1.5 s after it shows, so its own requests go first, and again after
+    something plays. The grids and Mi lista use what was heard, kept 10 minutes. A chip shows once it
+    is heard, and never holds a row back.
+  - **The server, 8 December 2026:** NextUp listed 11 series. One had a next episode from the last two
+    weeks, but it came before the episode watched last, so no chip shows today.
 
 ## Limits worth knowing
 

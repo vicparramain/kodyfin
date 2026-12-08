@@ -133,6 +133,8 @@ import androidx.compose.ui.draw.drawWithContent
 /** Where every row and the hero start on the left (docs/redesign: left 168, beside the rail). */
 internal const val GUTTER = 168
 internal const val HERO_REST_MS = 350L
+/** The series' chips are asked for this long after Inicio, so its own requests go first. */
+private const val FRESH_AFTER_MS = 1500L
 /** The carousel moves on after this long with no key (Kodyfin's one exception to "nothing moves by itself"). */
 private const val CAROUSEL_MS = 15_000L
 
@@ -195,6 +197,12 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
             }
         }
         value = if (next is Load.Failed && shown is Load.Ready) shown else next
+    }
+    // What is new in the series the household watches: heard once Inicio shows, and again after playback
+    LaunchedEffect(refresh) {
+        val server = VesperApp.of(context).server() ?: return@LaunchedEffect
+        delay(FRESH_AFTER_MS)
+        Freshness.refresh(server, force = refresh > 0)
     }
     Box(Modifier.fillMaxSize().background(look.ground)) {
         when (val state = load) {
@@ -733,7 +741,12 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                     } else {
                         LiftCard(CardShape.POSTER, onClick = { onClick(title) }, modifier = modifier,
                             onFocused = { onFocused(index, title) },
-                            art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) })
+                            art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
+                            overlay = {
+                                Freshness.series[title.id]?.let {
+                                    FreshChip(it, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 10.dp))
+                                }
+                            })
                     }
                 }
             }

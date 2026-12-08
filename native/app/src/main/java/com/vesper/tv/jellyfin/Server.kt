@@ -5,6 +5,7 @@ import com.vesper.tv.dev.Config
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import okhttp3.OkHttpClient
 import org.jellyfin.sdk.api.client.ApiClient
@@ -32,6 +33,7 @@ import org.jellyfin.sdk.model.api.MediaStreamType
 import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.SortOrder
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
@@ -313,6 +315,34 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         MyList(movies.await(), series.await())
     }
 
+    /**
+     * The series with something new for the household ([FreshRule]): Jellyfin's NextUp gives each series
+     * they watch with its next episode (one under way left out; one never begun finds no episode watched).
+     * For each whose next episode came in the last [FreshRule.DAYS] days, the episode they watched last
+     * says whether it came after it. One request, and one for each series with a recent episode.
+     */
+    suspend fun fresh(): Map<UUID, Fresh> = coroutineScope {
+        val user = userId()
+        val now = LocalDateTime.now(ZoneOffset.UTC)
+        val since = now.minusDays(FreshRule.DAYS)
+        val next = api.showApi.getNextUp(
+            userId = user, limit = NEXT_LIMIT, fields = listOf(ItemFields.DATE_CREATED), enableImages = false,
+            enableUserData = false, enableTotalRecordCount = false, enableResumable = false,
+        ).content.items
+        next.filter { it.seriesId != null && it.dateCreated?.isAfter(since) == true }.map { episode ->
+            async {
+                val series = episode.seriesId ?: return@async null
+                val last = api.libraryApi.getItems(
+                    userId = user, parentId = series, includeItemTypes = listOf(BaseItemKind.EPISODE), recursive = true,
+                    isPlayed = true, sortBy = listOf(ItemSortBy.DATE_PLAYED), sortOrder = listOf(SortOrder.DESCENDING),
+                    limit = 1, enableImages = false, enableUserData = true, enableTotalRecordCount = false,
+                ).content.items.firstOrNull()
+                FreshRule.of(episode.dateCreated, episode.parentIndexNumber, last?.userData?.lastPlayedDate,
+                    last?.parentIndexNumber, now)?.let { series to it }
+            }
+        }.awaitAll().filterNotNull().toMap()
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun fourKNow(fourK: Deferred<Set<UUID>>): Set<UUID> = if (fourK.isCompleted) fourK.getCompleted() else emptySet()
 
@@ -536,5 +566,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val SHELF_PAGE = 1000
         /** Titles a row of Mi lista holds, so a long list still opens at once (Kodyfin's mylist.LIMIT). */
         const val LIST_LIMIT = 100
+        /** The series NextUp is asked for when looking for what is new: every series the household watches. */
+        const val NEXT_LIMIT = 300
     }
 }

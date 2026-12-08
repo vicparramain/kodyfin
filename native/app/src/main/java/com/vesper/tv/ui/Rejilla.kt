@@ -157,6 +157,9 @@ fun Place.shelf(): Shelf? = when (this) {
 fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     var data by remember(shelf) { mutableStateOf(ShelfCache.shelves[shelf]) }
+    LaunchedEffect(shelf) {
+        if (shelf != Shelf.MOVIES) VesperApp.of(context).server()?.let { Freshness.refresh(it) }
+    }
     LaunchedEffect(shelf, refresh) {
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         val started = SystemClock.uptimeMillis()
@@ -540,6 +543,9 @@ private fun Marks(each: ShelfTitle) {
                 contentAlignment = Alignment.Center) {
                 BasicText("4K", style = styles.chip.copy(fontSize = styles.chip.fontSize * 13f / 15f), maxLines = 1)
             }
+        }
+        Freshness.series[each.title.id]?.let {
+            FreshChip(it, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 10.dp))
         }
         val progress = each.title.progress
         if (progress != null && !each.played) {

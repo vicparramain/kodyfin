@@ -133,6 +133,7 @@ fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlace: (Place) -> Boo
             if (value !is ListLoad.Ready) value = ListLoad.Failed(it.javaClass.simpleName)
         }
     }
+    LaunchedEffect(Unit) { VesperApp.of(context).server()?.let { Freshness.refresh(it) } }
     MiListaContent(load, onOpen, onPlace, onBack)
 }
 
@@ -340,5 +341,8 @@ private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, 
                         size = Size(size.width * progress.coerceIn(0f, 1f), bar))
                 }
             })
+            Freshness.series[title.id]?.let {
+                FreshChip(it, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 56.dp))
+            }
         })
 }

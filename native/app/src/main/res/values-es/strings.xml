@@ -154,4 +154,5 @@
     <string name="mylist_in_list">En tu lista</string>
     <string name="mylist_empty">Tu lista está vacía</string>
     <string name="mylist_empty_note">Los títulos que marques como favoritos en Jellyfin aparecen aquí.</string>
+    <string name="chip_new_season">Nueva temporada</string>
 </resources>

@@ -152,4 +152,5 @@
     <string name="mylist_in_list">In your list</string>
     <string name="mylist_empty">Your list is empty</string>
     <string name="mylist_empty_note">Titles marked as favourites in Jellyfin show here.</string>
+    <string name="chip_new_season">New season</string>
 </resources>

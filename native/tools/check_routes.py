@@ -18,7 +18,8 @@ ROUTES = [
     ("get", "/UserItems/Resume", ["userId", "limit", "mediaTypes", "fields", "enableImageTypes", "imageTypeLimit",
                                   "enableUserData"], "app: Seguir viendo"),
     ("get", "/Shows/NextUp", ["userId", "limit", "fields", "enableImageTypes", "imageTypeLimit", "enableUserData",
-                              "seriesId"], "app: Seguir viendo, what a series' Reproducir plays"),
+                              "seriesId", "enableImages", "enableTotalRecordCount", "enableResumable"],
+     "app: Seguir viendo, what a series' Reproducir plays, the series with something new"),
     ("get", "/Shows/{seriesId}/Episodes", ["userId", "limit", "enableUserData", "seasonId", "fields", "enableImageTypes",
                                           "imageTypeLimit"], "app: a series' first episode, a season's episodes"),
     ("get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableImages", "enableUserData"],
@@ -31,7 +32,7 @@ ROUTES = [
                        "startIndex", "enableImages", "enableUserData", "isPlayed", "minCommunityRating", "ids",
                        "personIds", "genres", "searchTerm", "isFavorite"],
      "app: Series, the carousel's candidates and their streams, someone's titles, the rail's grids and what is "
-     "4K in them, Buscar's titles, Mi lista's favourites; tvspike: items"),
+     "4K in them, Buscar's titles, Mi lista's favourites, the episode a series was last watched at; tvspike: items"),
     ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
      "app: Buscar's people"),
     ("get", "/Items/{itemId}", ["userId"], "app: the player, a title's page, a person's; tvspike: items, history"),
