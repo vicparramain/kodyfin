@@ -11,9 +11,14 @@ import com.vesper.tv.player.SeriesChoice
 import com.vesper.tv.player.SeriesMemory
 import com.vesper.tv.player.SkipRules
 import com.vesper.tv.player.SkipWay
+import com.vesper.tv.player.SubtitleColor
+import com.vesper.tv.player.SubtitleEdge
+import com.vesper.tv.player.SubtitleLook
 import com.vesper.tv.player.SubtitleMark
 import com.vesper.tv.player.SubtitleMode
 import com.vesper.tv.player.SubtitlePick
+import com.vesper.tv.player.SubtitlePlace
+import com.vesper.tv.player.SubtitleSize
 import com.vesper.tv.player.TrackInfo
 import com.vesper.tv.player.TrackRules
 import org.junit.Assert.assertEquals
@@ -182,5 +187,39 @@ class PlaySettingsTest {
         assertEquals(listOf(recap, intro), SkipRules.chain(recap, all) { true })
         // The intro only asks: the jump ends at the recap's end
         assertEquals(listOf(recap), SkipRules.chain(recap, all) { it.kind != SegmentKind.INTRO })
+    }
+
+    @Test
+    fun theSubtitlesLookAsKodyfinsUntilChosen() {
+        val look = SubtitleLook()
+        assertEquals(SubtitleSize.NORMAL, look.size)
+        assertEquals(SubtitleColor.WHITE, look.color)
+        assertEquals(SubtitleEdge.OUTLINE, look.edge)
+        // 44 px for 1080p, Media3's 8 % over the picture's foot, libass's own sizes
+        assertEquals(44f, look.px(1080), 0f)
+        assertEquals(88f, look.px(2160), 0f)
+        assertEquals(.08f, look.place.bottom, 0f)
+        assertEquals(1f, look.assScale, 0f)
+    }
+
+    @Test
+    fun aSizeIsItsPixelsAt1080pAndLibassGrowsAlike() {
+        assertEquals(36f, SubtitleLook(size = SubtitleSize.SMALL).px(1080), 0f)
+        assertEquals(52f, SubtitleLook(size = SubtitleSize.LARGE).px(1080), 0f)
+        assertEquals(60f, SubtitleLook(size = SubtitleSize.HUGE).px(1080), 0f)
+        assertEquals(52f / 44f, SubtitleLook(size = SubtitleSize.LARGE).assScale, 1e-6f)
+    }
+
+    @Test
+    fun higherRaisesPicturesAtTheFootAndLeavesSignsAtTheTop() {
+        val higher = SubtitleLook(place = SubtitlePlace.HIGHER)
+        // A PGS line at the foot rises as far as the text does: 8 % of the picture
+        assertEquals(.77f, higher.raised(.85f, .1f), 1e-6f)
+        // A sign at the top stays where the file puts it
+        assertEquals(.05f, higher.raised(.05f, .1f), 0f)
+        // Never above the picture's top
+        assertEquals(0f, higher.raised(.05f, .6f), 0f)
+        // Normal moves nothing
+        assertEquals(.85f, SubtitleLook().raised(.85f, .1f), 0f)
     }
 }

@@ -205,7 +205,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                     enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
                 ).content.items.associateBy { it.id }
                 val next = sagas.next.mapNotNull { found[it] }.filter { !begun(it) }.take(FinishSagas.SHOWN).map { title(it) }
-                Outside.mix(next, outside?.saga.orEmpty(), FinishSagas.SHOWN, ranked = false)
+                Outside.mix(next, outside?.saga.orEmpty(), FinishSagas.SHOWN, ranked = false, tmdbOf = tmdbKeys())
             }.getOrNull()
         }
         // Próximamente: the day's followed series (DailyKeeper) as they are now, each with what comes
@@ -236,15 +236,19 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             .map { pick -> ai?.reasons?.get(pick.id)?.let { pick.copy(reason = it) } ?: pick }
         // The AI rows' titles neither begun nor rated since, none of today's picks
         val found = suggested?.await()
-        val pickNames = picks.map { it.sameTitle() }.toSet()
-        fun stillSuggested(ids: List<UUID>) = ids.mapNotNull { found?.get(it) }
-            .filter { !begun(it) && it.userData?.likes == null }.map { title(it) }
-            .filter { it.sameTitle() !in pickNames }.distinctBy { it.sameTitle() }
+        val keys = tmdbKeys()
+        fun stillSuggested(ids: List<UUID>): List<Title> {
+            val seen = OneEach(keys).apply { picks.forEach { add(it) } }
+            return ids.mapNotNull { found?.get(it) }
+                .filter { !begun(it) && it.userData?.likes == null }.map { title(it) }
+                .filter { seen.add(it) }
+        }
         val reasons = ai?.chosen?.toMap().orEmpty()
         val elegidas = stillSuggested(chosenIds).map { it.copy(reason = reasons[it.id]) }.take(DailyAi.CHOSEN)
         val themed = themes.mapIndexed { n, theme ->
             Row(AiRows.themedKey(n), theme.name, RowShape.POSTER,
-                Outside.mix(stillSuggested(theme.ids), theme.outside, Themes.MOST, ranked = false), note = titles.aiNote, spark = true)
+                Outside.mix(stillSuggested(theme.ids), theme.outside, Themes.MOST, ranked = false, tmdbOf = keys), note = titles.aiNote,
+                spark = true)
         }
 
         val started = resume.await().sortedByDescending { it.userData?.lastPlayedDate }
@@ -253,17 +257,17 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val rows = listOf(
             Row("continue", titles.resume, RowShape.LANDSCAPE, (started + next).take(20).map { title(it, landscape = true) }),
             ranked?.await()?.let {
-                Row("top10", titles.top10, RowShape.POSTER, Outside.mix(it, outside?.top10.orEmpty(), Top10.SHOWN, ranked = true),
+                Row("top10", titles.top10, RowShape.POSTER, Outside.mix(it, outside?.top10.orEmpty(), Top10.SHOWN, ranked = true, tmdbOf = keys),
                     note = titles.top10Note, ranked = true)
             },
             Row(AiRows.CHOSEN_KEY, titles.chosen, RowShape.POSTER, elegidas, note = titles.aiNote, spark = true),
             because?.await()?.let { (source, like) ->
                 Row("because", titles.because.format(source.name), RowShape.POSTER,
-                    Outside.mix(like, outside?.because?.get(source.id).orEmpty(), Because.LIMIT, ranked = false))
+                    Outside.mix(like, outside?.because?.get(source.id).orEmpty(), Because.LIMIT, ranked = false, tmdbOf = keys))
             },
             themed.getOrNull(0),
-            movies?.let { latest -> Row("movies", titles.newMovies, RowShape.POSTER, latest.await().map { title(it) }.distinctBy { it.sameTitle() }) },
-            series?.let { latest -> Row("series", titles.newEpisodes, RowShape.POSTER, latest.await().map { title(it) }.distinctBy { it.sameTitle() }) },
+            movies?.let { latest -> Row("movies", titles.newMovies, RowShape.POSTER, latest.await().map { title(it) }.oneEach(keys)) },
+            series?.let { latest -> Row("series", titles.newEpisodes, RowShape.POSTER, latest.await().map { title(it) }.oneEach(keys)) },
             themed.getOrNull(1),
             coming?.await()?.let { Row("upcoming", titles.upcoming, RowShape.POSTER, it, note = titles.upcomingNote,
                 caption = titles.upcomingCaption) },
@@ -271,7 +275,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             finishing?.await()?.let { Row("saga", titles.finishSaga, RowShape.POSTER, it) },
         ).filterNotNull().filter { it.titles.isNotEmpty() }
         // One place for each suggestion: the AI rows leave out what Top 10 and Porque viste show
-        InicioData(picks, AiRows.withoutShown(rows))
+        InicioData(picks, AiRows.withoutShown(rows, keys))
     }
 
     /**
@@ -284,7 +288,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             val similar = api.libraryApi.getSimilarItems(itemId = source.id, userId = user, limit = SIMILAR_LIMIT,
                 fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT)).content.items
             val begun = similar.filter { begun(it) }.map { it.id }.toSet()
-            val shown = Because.suggestions(source, similar.map { title(it) }, begun + skip)
+            // Another copy of the source (a 4K beside the HD) is the source too
+            val copies = DailyKeeper.index(context)?.copies(source.id).orEmpty()
+            val shown = Because.suggestions(source, similar.map { title(it) }, begun + skip + copies, tmdbKeys())
             if (shown.size >= Because.FEWEST) return source to shown
         }
         return null
@@ -559,6 +565,12 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         )
     }
 
+    /** A title's TMDb key as the daily index knows the library now, for one entry per title ([OneEach]). */
+    private fun tmdbKeys(): (Title) -> String? {
+        val index = DailyKeeper.index(context)
+        return { title -> ServerIndex.tmdbKey(index, title) }
+    }
+
     /** What OK on a series plays: its next episode, else its first. */
     suspend fun episodeToPlay(series: UUID): Title? {
         val user = userId()
@@ -621,13 +633,13 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             directors = directors.mapNotNull { it.name },
             cast = (actors.take(15).map { person(it, director = false) } + directors.take(1).map { person(it, director = true) })
                 .distinctBy { it.id to it.director },
-            // Another copy of this very title (a 4K beside the HD) is the same entry: never like itself
-            similar = like.filter { it.id != id }.map { title(it) }
-                .filter { it.sameTitle() != shown.sameTitle() }.distinctBy { it.sameTitle() }.let { found ->
-                    // Nor the films the saga row shows right above it
-                    val inSaga = sagaShown?.titles?.map { it.sameTitle() }.orEmpty().toSet()
-                    found.filter { it.sameTitle() !in inSaga }
-                },
+            // Another copy of this very title (a 4K beside the HD) is the same entry: never like itself, nor the films the
+            // saga row shows right above it
+            similar = OneEach(tmdbKeys()).let { seen ->
+                seen.add(shown)
+                sagaShown?.titles?.forEach { seen.add(it) }
+                like.filter { it.id != id }.map { title(it) }.filter { seen.add(it) }
+            },
             seasons = seasons?.await().orEmpty().map { season(it) },
             next = next?.await(),
             lastPlayed = (resumed ?: item).userData?.lastPlayedDate?.atZone(ZoneId.of("UTC"))?.withZoneSameInstant(zone)
@@ -696,8 +708,10 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             died = item.endDate?.year,
             place = item.productionLocations?.firstOrNull()?.substringBefore(',')?.trim()?.takeIf { it.isNotEmpty() },
             overview = item.overview?.trim()?.takeIf { it.isNotEmpty() },
-            credits = entries.map { (title, person) -> Credit(title(title), person?.role?.trim()?.takeIf { it.isNotEmpty() }) }
-                .distinctBy { it.title.sameTitle() },
+            credits = OneEach(tmdbKeys()).let { seen ->
+                entries.map { (title, person) -> Credit(title(title), person?.role?.trim()?.takeIf { it.isNotEmpty() }) }
+                    .filter { seen.add(it.title) }
+            },
             tmdb = ServerIndex.tmdbOf(item.providerIds?.get("Tmdb")),
         )
     }
@@ -780,7 +794,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             enableImageTypes = listOf(ImageType.PRIMARY, ImageType.BACKDROP), imageTypeLimit = 1, enableUserData = true,
             enableTotalRecordCount = false,
         ).content.items
-        val titles = items.map { title(it) }.distinctBy { it.sameTitle() }
+        val titles = items.map { title(it) }.oneEach(tmdbKeys())
         SearchResults(
             query = query,
             movies = titles.filter { it.kind == Kind.MOVIE },
@@ -818,7 +832,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val series = async { favourites(BaseItemKind.SERIES) }
         val (films, shows) = movies.await() to series.await()
         fun row(titles: List<Title>) =
-            MyListDates.ordered(titles, dates) { it.id.toString() }.distinctBy { it.sameTitle() }.take(LIST_LIMIT)
+            MyListDates.ordered(titles, dates) { it.id.toString() }.oneEach(tmdbKeys()).take(LIST_LIMIT)
         MyList(row(films), row(shows), ids = (films + shows).map { MyListDates.key(it.id.toString()) },
             whole = films.size < LIST_FETCH && shows.size < LIST_FETCH)
     }
@@ -876,7 +890,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val added = (if (item.type == BaseItemKind.SERIES) item.dateLastMediaAdded else null) ?: item.dateCreated
         ShelfTitle(title = title(item), order = order, letter = Shelves.letterOf(order), played = item.userData?.played == true,
             is4k = item.id in fourK, genres = item.genres.orEmpty(), added = added?.toEpochSecond(ZoneOffset.UTC) ?: 0L)
-    })
+    }, tmdbKeys())
 
     private fun part(kind: PersonKind): Part = when (kind) {
         PersonKind.ACTOR, PersonKind.GUEST_STAR -> Part.ACTING

@@ -1,5 +1,6 @@
 package com.vesper.tv.ui
 
+import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -82,9 +83,31 @@ private const val GROWTH = 8
 /** An app installed this recently is "nueva". */
 private const val NEW_FOR_MS = 7 * 86_400_000L
 
-/** What Mis servicios shows, read off the main thread: the TV's apps, the switches and the logos kept. */
-private class ServicesData(val installed: Map<String, InstalledApp>, val order: List<Service>, val choices: Map<String, Boolean>,
-                           val rentals: Boolean, val logos: Map<Int, String>)
+/** What Mis servicios shows, read off the main thread: the TV's apps, the services in their order, the logos kept. */
+private class ServicesData(val installed: Map<String, InstalledApp>, val order: List<Service>, val logos: Map<Int, String>)
+
+/**
+ * What Mis servicios read last: Ajustes reads it as it opens ([prefetchServices]), so the section shows its rows at once
+ * however often the focus passes it, in an order that holds for the visit (the TV, 8 December 2026: each pass read the
+ * TV's apps again and the rows came late, faded in anew).
+ */
+private object ServicesKept {
+    @Volatile
+    var data: ServicesData? = null
+}
+
+/** Reads the TV's apps and the logos kept: the services with their app on the TV first. */
+private suspend fun readServices(context: Context): ServicesData = withContext(Dispatchers.IO) {
+    val installed = AppCatalog.installed(context)
+    val labels = installed.mapValues { it.value.label }
+    val onTv = Services.ALL.filter { Services.packageOnTv(it, labels) != null }
+    ServicesData(installed, onTv + (Services.ALL - onTv.toSet()), ProviderLogos.kept(context))
+}
+
+/** Mis servicios' rows read ahead, as Ajustes opens. */
+internal suspend fun prefetchServices(context: Context) {
+    ServicesKept.data = readServices(context)
+}
 
 /**
  * Mis servicios (docs/redesign: Ajustes): every service Vesper knows with TMDb's logo, whether its app is on
@@ -98,22 +121,20 @@ fun ServicesPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
     val context = LocalContext.current
     val styles = LocalStyles.current
     val my = remember { MyServices(context) }
-    var data by remember { mutableStateOf<ServicesData?>(null) }
+    var data by remember { mutableStateOf(ServicesKept.data) }
     LaunchedEffect(Unit) {
-        data = withContext(Dispatchers.IO) {
-            val installed = AppCatalog.installed(context)
-            val labels = installed.mapValues { it.value.label }
-            val onTv = Services.ALL.filter { Services.packageOnTv(it, labels) != null }
-            ServicesData(installed, onTv + (Services.ALL - onTv.toSet()), my.choices(), my.rentals, ProviderLogos.kept(context))
-        }
+        if (data == null) data = readServices(context).also { ServicesKept.data = it }
+        // TMDb's logos, asked again only once those kept are a month old
         val app = VesperApp.of(context)
         val tmdb = app.server()?.config?.tmdbKey?.let { Tmdb(app.http, it) }
         val logos = ProviderLogos.fresh(context, tmdb)
-        data = data?.let { ServicesData(it.installed, it.order, it.choices, it.rentals, logos) }
+        data = data?.takeIf { it.logos != logos }?.let { ServicesData(it.installed, it.order, logos).also { kept -> ServicesKept.data = kept } }
+            ?: data
     }
     val shown = data ?: return
-    var choices by remember(shown.order) { mutableStateOf(shown.choices) }
-    var rentals by remember(shown.order) { mutableStateOf(shown.rentals) }
+    // The switches as the device keeps them, read as the section shows (a switch flipped last time stays flipped)
+    var choices by remember { mutableStateOf(my.choices()) }
+    var rentals by remember { mutableStateOf(my.rentals) }
     val labels = remember(shown.installed) { shown.installed.mapValues { it.value.label } }
     val now = remember { System.currentTimeMillis() }
     val appear = remember { Animatable(0f) }

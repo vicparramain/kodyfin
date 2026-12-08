@@ -10,7 +10,8 @@ import com.vesper.tv.daily.OutsideCard
 import com.vesper.tv.jellyfin.SearchResults
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Title
-import com.vesper.tv.jellyfin.sameTitle
+import com.vesper.tv.daily.ServerIndex
+import com.vesper.tv.jellyfin.OneEach
 import com.vesper.tv.services.CareerKeeper
 import com.vesper.tv.services.OutsideSearch
 import com.vesper.tv.services.ProviderLogos
@@ -239,12 +240,13 @@ object BuscarAsk {
         }
         val (chosen, _) = withContext(Dispatchers.IO) { CareerKeeper.mine(context) }
         val logos = withContext(Dispatchers.IO) { ProviderLogos.kept(context) }
-        // A title the library has is the library's, by its name and year too (one entry, Jellyfin's)
-        val names = (before?.library.orEmpty() + library).mapTo(HashSet()) { it.title.sameTitle() }
+        // A title the library has is the library's, by its name and year or its TMDb id too (one entry, Jellyfin's)
+        val index = withContext(Dispatchers.IO) { DailyKeeper.index(context) }
+        val seen = OneEach { ServerIndex.tmdbKey(index, it) }.apply { (before?.library.orEmpty() + library).forEach { add(it.title) } }
         val services = answer.theirs.mapNotNull { (card, reason) ->
             Services.of(card.service)?.takeIf { service -> chosen.any { it.key == service.key } }
                 ?.let { AskCard(Outside.title(card, it, logos), reason) }
-        }.filter { it.title.id !in shownBefore && names.add(it.title.sameTitle()) }
+        }.filter { it.title.id !in shownBefore && seen.add(it.title) }
         // Each answer's share: the household's services never more than a third, nor more than half the library's
         val (fromLibrary, fromServices) = Outside.share(library.size, services.size, library.size + services.size, ranked = false)
         val allLibrary = before?.library.orEmpty() + library.take(fromLibrary)

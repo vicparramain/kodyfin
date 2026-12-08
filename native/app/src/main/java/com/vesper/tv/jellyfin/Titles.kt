@@ -119,6 +119,33 @@ fun elsewhereId(ref: TmdbRef): UUID = UUID.nameUUIDFromBytes("tmdb:${ref.kind}:$
 fun Title.sameTitle(): String = name.lowercase().trim() + "|" + (year ?: 0)
 
 /**
+ * One entry per title (Kodyfin's rule) by every key a title goes by: its name and year ([sameTitle]), and its kind and
+ * TMDb id where [tmdbOf] knows them (ServerIndex.tmdbKey: the daily index's for the library's titles, which every copy
+ * of a film shares whatever each copy is called, and its own for a title from elsewhere). Two titles are one entry
+ * when any of their keys meet: a copy named in English beside the Spanish one, a year that differs between two
+ * libraries, a title of the household's services that the library has under another name. The first met stays.
+ */
+class OneEach(private val tmdbOf: (Title) -> String? = { null }) {
+    private val seen = HashSet<String>()
+
+    private fun keys(title: Title): List<String> = listOfNotNull(title.sameTitle(), tmdbOf(title))
+
+    /** Whether [title] was met before, by any of its keys. */
+    fun met(title: Title): Boolean = keys(title).any { it in seen }
+
+    /** Notes [title]'s keys; true the first time it is met by any of them. */
+    fun add(title: Title): Boolean {
+        val keys = keys(title)
+        val first = keys.none { it in seen }
+        seen += keys
+        return first
+    }
+}
+
+/** These titles with one entry per title, the first of each ([OneEach]). */
+fun List<Title>.oneEach(tmdbOf: (Title) -> String? = { null }): List<Title> = OneEach(tmdbOf).let { seen -> filter { seen.add(it) } }
+
+/**
  * A row of Inicio or a page: [note] a quiet word after its name, [ranked] its cards numbered (Top 10),
  * [caption] a line under its cards (Próximamente's), [spark] the AI's mark before its name (Elegidas para ti,
  * the themed rows).
@@ -315,14 +342,16 @@ object Because {
      * What the row shows of a source's suggestions, in Jellyfin's order: films and series not begun
      * ([begun]: their ids), never the source again (another copy of it is the same title), [LIMIT] at most.
      */
-    fun suggestions(source: Watched, similar: List<Title>, begun: Set<UUID>): List<Title> =
-        similar.asSequence()
+    fun suggestions(source: Watched, similar: List<Title>, begun: Set<UUID>, tmdbOf: (Title) -> String? = { null }): List<Title> {
+        val seen = OneEach(tmdbOf)
+        return similar.asSequence()
             .filter { it.kind == Kind.MOVIE || it.kind == Kind.SERIES }
             .filter { it.id != source.id && it.id !in begun && !it.name.equals(source.name, ignoreCase = true) }
             .filter { (it.rating ?: WEAK) >= WEAK }
-            .distinctBy { it.sameTitle() }
+            .filter { seen.add(it) }
             .take(LIMIT)
             .toList()
+    }
 }
 
 /** The picture's kind for the player's top line: "4K · Dolby Vision", "1080p", "720p · HDR". */

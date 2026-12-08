@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,6 +59,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -80,7 +82,7 @@ private enum class Section(val icon: ImageVector, val label: Int, val panel: Boo
     HOME(Icons.home, R.string.section_home, panel = true),
     SERVICES(Icons.layers, R.string.section_services, panel = true),
     APPS(Icons.tv, R.string.section_apps, panel = true),
-    LOOK(Icons.palette, R.string.section_look),
+    LOOK(Icons.palette, R.string.section_look, panel = true),
     ANDROID(Icons.gear, R.string.section_android, panel = true),
     ABOUT(Icons.info, R.string.section_about),
 }
@@ -139,7 +141,11 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     /** Reproducción's choice dialog, while it is open: it takes the keys. */
     var asking by remember { mutableStateOf<Asking?>(null) }
     val panelFirst = remember { FocusRequester() }
-    var aspect by remember { mutableStateOf(false) }
+    /** Aspecto de los subtítulos, opened from Reproducción's row over the whole page. */
+    var subtitleLook by remember { mutableStateOf(false) }
+    // Each closing reads the look again for its row, and the focus goes back to that row
+    var lookVersion by remember { mutableIntStateOf(0) }
+    val lookRow = remember { FocusRequester() }
     var railOpen by remember { mutableStateOf(false) }
     /** A row of Inicio or an app of Aplicaciones being moved: the panel takes every key until OK or Back. */
     var panelMoving by remember { mutableStateOf(false) }
@@ -147,11 +153,18 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     fun focusBack() {
         runCatching { rows.getValue(shown).requestFocus() }
     }
-    // At first, and back from Pantalla y aspecto: the section's row, a frame on, once the rows can take the focus
-    LaunchedEffect(aspect) {
-        if (aspect) return@LaunchedEffect
+    // At first: the section's row, a frame on, once the rows can take the focus
+    LaunchedEffect(Unit) {
         awaitFrame()
         focusBack()
+    }
+    // Mis servicios' apps and logos read as Ajustes opens, so the section shows them at once
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { prefetchServices(context) }
+    LaunchedEffect(subtitleLook) {
+        if (subtitleLook || lookVersion == 0) return@LaunchedEffect
+        awaitFrame()
+        runCatching { lookRow.requestFocus() }
     }
     var wasCovered by remember { mutableStateOf(false) }
     LaunchedEffect(covered) {
@@ -170,7 +183,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || railOpen || aspect || asking != null || panelMoving) {
+            if (event.type != KeyEventType.KeyDown || railOpen || subtitleLook || asking != null || panelMoving) {
                 return@onPreviewKeyEvent false
             }
             when (event.key) {
@@ -202,18 +215,16 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         Column(Modifier.offset(GUTTER.dp, 170.dp).width(400.dp).focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (section in Section.entries) {
                 SettingsRow(stringResource(section.label), section.icon, on = section == shown, trailing = null,
-                    // Under Pantalla y aspecto the rows are out of reach: Up from a mode card found them. Up and
-                    // Down stay in the column, which Mis servicios' rows lie below and beside
+                    // Up and Down stay in the column, which the sections' rows lie beside
                     modifier = Modifier.focusRequester(rows.getValue(section)).focusProperties {
-                        canFocus = !aspect
+                        canFocus = !subtitleLook
                         if (section == Section.entries.first()) up = FocusRequester.Cancel
                         if (section == Section.entries.last()) down = FocusRequester.Cancel
                     },
                     onFocused = { shown = section }) {
                     when (section) {
-                        Section.PLAYBACK, Section.HOME, Section.SERVICES, Section.APPS, Section.ANDROID ->
+                        Section.PLAYBACK, Section.HOME, Section.SERVICES, Section.APPS, Section.LOOK, Section.ANDROID ->
                             runCatching { panelFirst.requestFocus() }
-                        Section.LOOK -> aspect = true
                         Section.ABOUT -> Unit
                     }
                 }
@@ -235,7 +246,8 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         if (note != null) BasicText(note, style = styles.bio, modifier = Modifier.offset(640.dp, 152.dp).width(1000.dp))
 
         if (shown == Section.PLAYBACK) {
-            PlaybackPanel(panelFirst, rows.getValue(Section.PLAYBACK), onFocusIn = { inPanel = it }, onAsk = { asking = it })
+            PlaybackPanel(panelFirst, rows.getValue(Section.PLAYBACK), onFocusIn = { inPanel = it }, onAsk = { asking = it },
+                lookRow = lookRow, lookVersion = lookVersion, onLook = { subtitleLook = true })
         }
         if (shown == Section.HOME) {
             HomePanel(panelFirst, rows.getValue(Section.HOME), onFocusIn = { inPanel = it }, onMoving = { panelMoving = it },
@@ -247,7 +259,11 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 onAsk = { asking = it })
         }
         if (shown == Section.ANDROID) AndroidPanel(panelFirst, rows.getValue(Section.ANDROID)) { inPanel = it }
-        if (aspect) AspectPage(onLook, onClose = { aspect = false })
+        if (shown == Section.LOOK) AspectPanel(onLook, panelFirst, rows.getValue(Section.LOOK)) { inPanel = it }
+        if (subtitleLook) SubtitleLookPage(onClose = {
+            subtitleLook = false
+            lookVersion++
+        })
 
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
         Rail(Place.SETTINGS, railOpen,
@@ -311,64 +327,52 @@ private fun SettingsRow(label: String, icon: ImageVector, on: Boolean, trailing:
 }
 
 /**
- * Pantalla y aspecto (docs/redesign: Acentos): the three modes, each drawn small in its own colours, and the
- * eight accents; OK chooses, and the whole of Vesper turns at once. What the focused accent marks shows
- * under them. Back goes back to the sections.
+ * Pantalla y aspecto (docs/redesign: Acentos) on the right, as every section shows its rows: the three modes, each
+ * drawn small in its own colours, and the eight accents; OK or Right from the section enters, OK chooses, and the
+ * whole of Vesper turns at once. What the focused accent marks shows under them. Left from the first card and
+ * Back go back to [section]. Shown while the section has the focus, before it is entered (the TV, 8 December
+ * 2026: it showed nothing until OK opened a page of its own).
  */
 @Composable
-private fun AspectPage(onLook: (Look) -> Unit, onClose: () -> Unit) {
+private fun AspectPanel(onLook: (Look) -> Unit, first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit) {
     val look = LocalLook.current
     val styles = LocalStyles.current
-    val chosenMode = remember(look) { FocusRequester() }
     var previewed by remember { mutableStateOf<Accent?>(null) }
     var opened by remember { mutableStateOf(false) }
-    val alpha by animateFloatAsState(if (opened) 1f else 0f, tween(240, easing = FastOutSlowInEasing), label = "aspect")
-    LaunchedEffect(Unit) {
-        opened = true
-        awaitFrame()
-        runCatching { chosenMode.requestFocus() }
-    }
+    val alpha by animateFloatAsState(if (opened) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "aspect")
+    LaunchedEffect(Unit) { opened = true }
     Box(Modifier
-        .fillMaxSize()
-        .graphicsLayer {
-            this.alpha = alpha
-            compositingStrategy = CompositingStrategy.ModulateAlpha
-        }
-        .background(look.ground)
-        .onPreviewKeyEvent { event ->
-            when {
-                event.key == Key.Back && event.type == KeyEventType.KeyDown -> {
-                    onClose()
-                    true
-                }
-                else -> false
-            }
-        }
+        .graphicsLayer { this.alpha = alpha }
+        .onFocusChanged { onFocusIn(it.hasFocus) }
         .focusGroup()
     ) {
-        BasicText(stringResource(R.string.section_look), style = styles.title, modifier = Modifier.offset(GUTTER.dp, 76.dp))
-
-        BasicText(stringResource(R.string.mode_label).uppercase(), style = styles.eyebrow, modifier = Modifier.offset(188.dp, 178.dp))
-        Row(Modifier.offset(GUTTER.dp, 210.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            for (mode in Mode.entries) {
+        BasicText(stringResource(R.string.mode_label).uppercase(), style = styles.eyebrow, modifier = Modifier.offset(640.dp, 226.dp))
+        Row(Modifier.offset(640.dp, 258.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Mode.entries.forEachIndexed { index, mode ->
                 ModeCard(mode, look.accentName, chosen = mode == look.mode,
-                    modifier = if (mode == look.mode) Modifier.focusRequester(chosenMode) else Modifier) {
+                    modifier = Modifier
+                        .then(if (mode == look.mode) Modifier.focusRequester(first) else Modifier)
+                        .focusProperties {
+                            if (index == 0) left = section
+                            up = FocusRequester.Cancel
+                        }) {
                     onLook(Look(mode, look.accentName))
                 }
             }
         }
 
-        BasicText(stringResource(R.string.accent_label).uppercase(), style = styles.eyebrow, modifier = Modifier.offset(188.dp, 470.dp))
-        Row(Modifier.offset(GUTTER.dp, 504.dp).onFocusChanged { if (!it.hasFocus) previewed = null },
+        BasicText(stringResource(R.string.accent_label).uppercase(), style = styles.eyebrow, modifier = Modifier.offset(640.dp, 518.dp))
+        Row(Modifier.offset(640.dp, 550.dp).onFocusChanged { if (!it.hasFocus) previewed = null },
             horizontalArrangement = Arrangement.spacedBy(30.dp)) {
-            for (accent in Accent.entries) {
-                Swatch(accent, look.mode, chosen = accent == look.accentName, onFocused = { previewed = accent }) {
+            Accent.entries.forEachIndexed { index, accent ->
+                Swatch(accent, look.mode, chosen = accent == look.accentName, onFocused = { previewed = accent },
+                    modifier = Modifier.focusProperties { if (index == 0) left = section }) {
                     onLook(Look(look.mode, accent))
                 }
             }
         }
 
-        AccentPreview(previewed ?: look.accentName, Modifier.offset(GUTTER.dp, 672.dp))
+        AccentPreview(previewed ?: look.accentName, Modifier.offset(640.dp, 700.dp))
     }
 }
 
@@ -435,13 +439,14 @@ private fun DrawScope.miniScreen(mode: Mode, accent: Accent) {
 
 /** An accent's swatch (docs/redesign: Acentos): its colour round, its name under it, ringed and ticked when chosen. */
 @Composable
-private fun Swatch(accent: Accent, mode: Mode, chosen: Boolean, onFocused: () -> Unit, onClick: () -> Unit) {
+private fun Swatch(accent: Accent, mode: Mode, chosen: Boolean, onFocused: () -> Unit, modifier: Modifier = Modifier,
+                   onClick: () -> Unit) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
     val tone = accent.color(mode)
-    Column(Modifier
+    Column(modifier
         .width(96.dp)
         .onFocusChanged {
             focused = it.isFocused

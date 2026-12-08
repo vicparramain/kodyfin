@@ -65,12 +65,22 @@ internal object Screens {
             RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {})
         },
         Screen("ajustes", Place.SETTINGS, "Ajustes, with invented apps and Android's pages") { Ajustes() },
-        Screen("osd", Place.HOME, "the player's controls over a painted frame") { PlayerShot() },
+        Screen("ajustes-subtitulos", Place.SETTINGS, "Ajustes › Reproducción › Aspecto de los subtítulos: its sample and choices") {
+            Ajustes()
+        },
+        Screen("osd", Place.HOME, "the player's controls over a painted frame, its lines and invented tracks") { PlayerShot() },
+        Screen("osd-pausa", Place.HOME, "the player waiting paused: its pause screen and its paused pills") { PlayerShot(PlayerCase.PAUSED) },
+        Screen("osd-serie", Place.HOME, "an episode at its credits: the next episode's card, Episodios") { PlayerShot(PlayerCase.EPISODE) },
         Screen("fin", Place.HOME, "the end panel over a film's end: its ratings and Más como esta") { EndShot(series = false) },
         Screen("fin-serie", Place.HOME, "the end panel over a series' last episode: the rating alone") { EndShot(series = true) },
         Screen("menu", Place.HOME, "the cards' menus over Inicio (OK held): an app, an episode, a service's card, a film") { Inicio() },
         Screen("menu-serie", Place.HOME, "an episode's menu on its series' page") { Page(Fakes.seriesPage, Fakes.seriesEpisodes) },
         Screen("menu-ficha", Place.HOME, "the menus of a film's saga and of Más como esta") { Page(Fakes.filmPage) },
+        Screen("directo", Place.LIVE, "Directo: the hero of what is on, Favoritos first, a row per group") { DirectoShot() },
+        Screen("guia", Place.LIVE, "Guía: the channels' programmes on a time ruler, the focused one told above") { GuiaShot() },
+        Screen("directo-reproductor", Place.LIVE, "a channel playing: its strip, and the channel list Up or Down opens") {
+            LivePlayerShot()
+        },
         Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre, card by card (Ajustes > Inicio opens it)") {
             val (summary, titles) = remember { Fakes.resumen() }
             TuResumenContent(summary, titles, onOpen = {}, onBack = {})

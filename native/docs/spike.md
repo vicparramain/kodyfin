@@ -245,7 +245,9 @@ Playing from a page takes the defaults.
 - `--audio pcm`: everything is decoded in the device. It is the sync's comparison arm and loses Atmos.
 - Subtitles have their own layer (SubtitleLayer), drawn over the video and over the controls' and panels'
   dims.
-  - It rises 340 px above the controls while they show.
+  - It fades out while the controls show, paused or playing (180 ms), and comes back as they go. Until
+    8 December 2026 it rose 340 px above them, to the middle of the picture: «en pausa, los subtítulos se ven en el
+    centro».
   - It keeps left of a side panel, libass's lines too.
   - It fades out under the pause screen and ¿Qué me he perdido?.
   - Kodyfin's look: white Inter Medium at 44 px for 1080p, a thin black outline, a light shadow, no band.
@@ -332,7 +334,7 @@ python native/tools/tvspike.py player ass --yes --session 2026-12-07_2325 --ass 
 - **The first run:** the anime's dialogue lines in their own ASS style, from libass's canvas.
 - **The second run plays as from a page:** the rules' subtitles and the real controls. With Japanese
   audio, full Spanish should come on by itself; with Spanish audio, only forced Spanish (the rule).
-  - Press Up: the controls show, and the lines rise above them.
+  - Press Up: the controls show, and the lines fade out; they come back as the controls go.
   - Open the Audio y subtítulos pill: the lines stay left of the panel, not darkened.
   - Pause and wait 5 s: the pause screen comes and hides the lines.
 - **The third run:** the same dialogue as plain lines in Kodyfin's look.
@@ -863,11 +865,31 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   language ("Castellano", "Latino", "SDH"). It opens on the audio playing. A pick plays at once and the
   panel stays. It pauses the video while it is open and plays it again as it closes, only when it
   paused it (the board's "En pausa mientras eliges · sigue al cerrar").
+- **The panels' groups** (the user, 8 December 2026: «el menú de audio y subtítulos y en general los menús de durante la
+  reproducción son messy»; «no hay secciones bien definidas, con muchas opciones es difícil leer a qué pertenece cada
+  cosa»). Audio y subtítulos lists its options in three groups, Audio, Subtítulos (the translation with them) and Más,
+  each under its heading on a faint card of its own (`PanelGroup`), the groups 30 px apart; the choice in use has a
+  veil within its group besides its tick, and the translation's spark follows its name, so the group's names keep one
+  column. Info's Reproducción rows take the same card, and the Temporizador's, Sincronización's and Versión's choices
+  one card each. The subtitles keep left of the next episode's card, which they crossed (an anime's ending sings its
+  lines over the credits). Drawn on the PC with invented tracks (`osd`, `osd-pausa`, `osd-serie`); not yet seen on
+  the TV.
 - **Subtitles that set themselves** (Kodyfin's rule, `TrackRules`, tested): Spanish when the audio is in
   another language, a full track before a forced one; with Spanish audio only the forced ones. A track's
   language is its code, else its title's words, as many files have none. The user had seen no
   subtitles on the TV: Media3 picks only a track the file marks as default.
 - **The player closes itself** when the film ends or cannot play, back to the page it came from.
+- **The subtitles keep away from the controls.** While the controls show, paused or playing, the lines (Media3's,
+  libass's and the translation's) fade out in 180 ms and come back as the controls go; until 8 December 2026 they rose
+  340 px over the bar, to the middle of the picture. Beside a side panel they stay at their height, left of it, so a
+  choice made there can be judged; the pause screen, ¿Qué me he perdido? and the end panel hide them as before.
+- **The picture's shape on Android 14** (the user, 8 December 2026: «los vídeos tienen una relación de aspecto extraña
+  hasta que pauso y reanudo»). PlayerView fits its SurfaceView to the video's aspect once Media3 tells the video's size.
+  Android 14, the Streamer's, moves a resized SurfaceView's picture only with the app's next frame, and inside Compose
+  that frame never came while nothing else drew (b/334901521, androidx/media#1237): a 2.39:1 film stayed stretched over
+  the whole screen until a pause brought the controls and their frames. Media3's opt-in workaround for a PlayerView in
+  Compose (`setEnableComposeSurfaceSyncWorkaround`) syncs the resize with a frame PlayerView draws for it; it does
+  nothing on other versions. Not seen on the TV yet: a 2.39:1 film and a 4:3 one must start in their shape.
 - **Saltar intro** (the board Reproductor). The friend's server has no media segments (no
   intro-skipper plugin: none in 110 items), but the files' chapters name their parts: 49 of the 80
   newest episodes name their credits (ED, Ending, Credits) and 19 their opening (8 December 2026,
@@ -954,7 +976,8 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   reloaded a growing SRT, Vesper draws the lines itself: a subtitle view of its own over the player's, in
   the picture's frame, the player's own subtitles off meanwhile, each line changed as a cue starts or
   ends. Another pick, or Desactivados, stops the requests. The player's subtitles and these take
-  Kodyfin's look: white Inter with a thin outline, no band (Media3's default draws one), 44 px at 1080p.
+  Kodyfin's look by default: white Inter with a thin outline, no band (Media3's default draws one), 44 px at 1080p;
+  Ajustes' Aspecto de los subtítulos changes it (below).
   Ajustes' Traducir con IA si faltan turns that start off, and a series remembers it (below).
 - **Ajustes › Reproducción** (the board AjustesDetalle, Kodyfin's Reproducción; `player/PlaySettings.kt`
   pure where it can be and tested in `PlaySettingsTest`, `ui/AjustesReproduccion.kt`). The first section of
@@ -991,6 +1014,20 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
     *¿Sigues ahí?* (on): off, episodes go on following by themselves.
 
   *Saltar episodios de relleno* (off), after Siguiente episodio: see Filler and recap episodes below.
+  *Aspecto de los subtítulos* (Idiomas, after Subtítulos; the user, 8 December 2026: «no hay configuración de
+  subtítulos, tipo como lucen»; `ui/AjustesSubtitulos.kt`, `SubtitleLook` tested in `PlaySettingsTest`): its row says the
+  look («Normal · Blanco · Contorno y sombra») and OK opens its page, over Ajustes as Pantalla y aspecto: two lines of
+  dialogue over a still frame (a bright sky over a dark sea), drawn by the player's own subtitles' layer at their true
+  size on a 1080p screen, and four rows of pills, Tamaño (Pequeño 36 px, Normal 44, Grande 52, Muy grande 60), Color
+  (Blanco, Amarillo), Estilo (Contorno y sombra, Kodyfin's; Sombra, darker and alone; Fondo, a translucent band;
+  Contorno grueso, Media3's outline two and a half times as wide, drawn by a view whose context counts more pixels to
+  a dp) and Posición (Normal, Media3's 8 % over the picture's foot; Más alta, 16 %). The focus along a row shows its
+  choice in the sample at once; OK keeps it, ticked; Up and Down go to the next row's kept choice; Back closes it, on
+  its row. The player reads it as each title starts: its text lines and the translation's take all of it; pictures
+  (PGS, VobSub) only the height, those in the picture's lower half moved up as far as the text; libass's lines keep
+  their own fonts, colours and places (an anime's signs) and take the size alone, as libass's font scale (ass-media's
+  renderer, scaled as each file's comes), which the page's note says. Reproducción's rows now scroll under the focus
+  where they outgrow the screen (with a Gemini key they are twelve).
 - **Ajustes › Inicio** (Kodyfin's Inicio section: its row switches and the carousel's; no board draws it,
   so it takes Reproducción's rows of glass; `ui/AjustesInicio.kt`). After Reproducción, as on the board's
   list. *Filas:* every row in the household's order, a switch for Top 10 de la semana, Elegidas para ti,
@@ -1371,7 +1408,7 @@ is off), nor while a screen waited for its data.
     at 40 % over black (the page's own picture, mostly in memory already), its logo and the episode's line, once the
     server has said what plays (black before);
   - mid-play, the mark alone while Media3 buffers with playWhenReady (`Playback.buffering`: a seek, a track switch, a
-    slow network);
+    slow network, and En directo's channel being put on, under its list and strip);
   - never while paused: a paused player is not loading.
 - **The pages** show it where their content will come, under it as it comes, never over what already shows:
   - a film's page, under its head (Reparto and the rows), until Jellyfin's first answer;
@@ -1402,6 +1439,71 @@ is off), nor while a screen waited for its data.
   request in Buscar with the Gemini key, Mi lista and Películas the first time after the app starts, Inicio as the TV
   wakes: the mark only where something waits more than 0.4 s.
 - The mark's look upscaled to 4K (its round ends, the shadow over a bright picture), and no drop in fps while it turns.
+
+## En directo (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The rail's En directo, from the boards Directo, Guía and DirectoReproductor (docs/redesign). The user brought
+live TV back on 7 December 2026; the risk check, the sources and their limits are in [live-tv.md](live-tv.md).
+
+- **What plays in Vesper.** The broadcasters' own open streams, as TDTChannels' list gives them each day, and
+  only on the hosts the catalog names (`live/Channels.kt`, `LiveCatalog.BROADCASTERS`; a channel renamed or
+  moved there quietly leaves Directo until the table follows): La 1, La 2, 24h, Clan and Teledeporte (RTVE),
+  TRECE, 3CatInfo, TV3, 33, 3Cat Anime, SX3 and Esport3 (3Cat), À Punt, Canal Sur Andalucía, ETB 1 and 2,
+  TVG and TVG 2. Pluto TV's channels from its anonymous session (`player/Pluto.kt`, as Kodyfin's livetv.py),
+  by a rule over its categories; Samsung TV Plus's free channels picked by hand (`LiveCatalog.SAMSUNG`), from
+  the community mirror on GitHub, none with DRM. Where the household's DNS does not resolve Samsung's redirect
+  host (jmp2.uk), Samsung's channels are simply not offered; a channel that shows no picture in 20 s is told as
+  "Este canal no se puede ver ahora".
+- **What opens an app.** Atresmedia's channels (Antena 3, laSexta, Neox, Nova, Atreseries, Mega) in
+  atresplayer, Mediaset's (Telecinco, Cuatro, FDF, Boing, Divinity, Energy, Be Mad) in Mediaset Infinity,
+  Telemadrid and Aragón TV in theirs, La Séptima in YouTube's app at its channel's live page: each only while
+  its app is on the TV, with the app's own icon as its mark (`ui/LiveParts.kt`'s `LiveApps`). A channel's deep
+  link goes in its `LiveCatalog.APPS` entry (`link`): only La Séptima's is known; the others open their app's
+  TV entry until the TV's APKs tell theirs (`tvspike.py apks`, live-tv.md). An app that does not open says
+  so at the top ("atresplayer no se ha abierto").
+- **Directo** (`ui/Directo.kt`): the channel the focus rests on (350 ms, Inicio's rule) as the hero, over
+  what is on where the guide gives a picture (Pluto's, Samsung's), else the channel's tone; Ahora with its
+  bar, "quedan N min · después, …"; Ver ahora, Guía and the heart (Canal favorito); the groups' pills, then a
+  row per group, Favoritos first while any is marked ("Los que marcaste, primero"). Up and Down go between
+  buttons, pills and rows by hand; Left at an edge opens the rail. Only the rows near the focus are composed.
+- **Guía** (`ui/Guia.kt`): two and a half hours in view, each programme a block as long as it lasts on a
+  time ruler, the now line with its time, the day's name ("Hoy · martes 8"); the focused block told above with
+  its picture or its channel's mark, Ver ahora and Canal favorito. Left and Right walk the blocks (the grid
+  slides with the focus), Up and Down the channels at the same time; OK plays the channel. The favourites
+  come first, in the order the guide opened with, so a heart marked there moves nothing under the focus.
+- **The channel player** (`player/LiveOverlay.kt`, the player's live mode in `Playback`): the strip at the
+  bottom right ("Ahora · title · quedan N min", the bar, "Después · 22:30 · title"), gone 8 s after the last
+  key. Up and Down open the channel list on the channel playing and walk it without changing anything; OK puts
+  the focused channel on (an app's opens its app), Back closes the list; Right reaches a row's heart; the list's
+  pill picks Todos, Favoritos or a group. The remote's channel keys go to the next and previous channel. A
+  channel plays at its live edge: no seeking, no pause, never reported to Jellyfin. The display goes to the
+  channel's own rate first (the broadcasters 50 Hz, for their 25 and 50 fps); Pluto's session is asked again
+  once when its stream fails; leaving Vesper stops the channel, and coming back starts it at the edge again.
+- **The guide's daily run** (`live/LiveKeeper.kt`, started by MainActivity): two minutes after the start, then
+  every hour it looks whether anything is due, one request at a time, each after a pause and only while nobody
+  presses a key and nothing plays, never at Inicio's load. The lineup and TDTChannels' XMLTV once a day,
+  dobleM's (for Atresmedia, only while atresplayer is on the TV; read until its channels have passed, about a
+  third of its 95 MB), Samsung's and Pluto's own again as what is kept of them runs short. Every guide is read
+  as a stream (`live/Xmltv.kt`), keeping only the offered channels' programmes from an hour ago to a day and a
+  half ahead, in the app's files (`live-guide.json`, `live-lineup.json`). The first lineup is made as Directo
+  first opens ("Preparando los canales…"). Logs carry counts and times only; Pluto's session token and boot's
+  answer are never kept nor logged.
+- **Favourites** (`live/Favourites.kt`): on the device only (the app's preferences), never sent anywhere.
+- **Hosts added**: www.tdtchannels.com (the list and the XMLTV), raw.githubusercontent.com (dobleM's guide,
+  Samsung's mirror and its guide), jmp2.uk and Samsung's partners behind it, Samsung's logos, boot.pluto.tv,
+  service-channels.clusters.pluto.tv, the stitcher Pluto's boot names, images.pluto.tv, and the broadcasters'
+  stream hosts (rtvelivestream.rtve.es, ztnr.rtve.es, play.cdn.enetres.net, fastly.live.brightcove.com,
+  directes-tv-es, directes-tv-int and directes-tv-int-dev.3catdirectes.cat, live-24-canalsur.interactvty.pro,
+  cdn1.etbon.eus, crtvg-europa.flumotion.cloud, crtvg-tvg2.flumotion.cloud). No Jellyfin route.
+- **To see on the TV, in order.** A broadcaster's channel (La 1) with the 50 Hz switch: picture, no black
+  screen after the switch, sound in step; each broadcaster's stream from the home network (3Cat's -es streams
+  answer only in Spain); Samsung's channels behind the household's DNS (offered or quietly absent); a Pluto
+  channel and its ad breaks; each app channel's app opening, and the TV's APKs for their deep links; the heart
+  on Directo, the guide and the list, and Favoritos first; the guide's first daily run (the log's counts and
+  times) and its memory while dobleM's file streams.
+- **Not built.** The list's pill as a dropdown (OK cycles it now); the deep links into each app's channel;
+  a reminder for a programme to come; a channel number to type; pictures for the broadcasters' programmes
+  (TDTChannels' guide has none Vesper draws).
 
 ## Limits worth knowing
 

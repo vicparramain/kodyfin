@@ -90,11 +90,18 @@ object Shelves {
         return if (first in 'a'..'z') first.uppercaseChar() else OTHER
     }
 
-    /** One card per title (its name and year): the 4K version shown when there is one, 4K if any is. */
-    fun merge(titles: List<ShelfTitle>): List<ShelfTitle> {
+    /**
+     * One card per title (its name and year, or its TMDb id by [tmdbOf]): the 4K version shown when there is one, 4K if
+     * any is.
+     */
+    fun merge(titles: List<ShelfTitle>, tmdbOf: (Title) -> String? = { null }): List<ShelfTitle> {
         val groups = LinkedHashMap<String, ShelfTitle>()
+        // Each key a title goes by, to its group's: a copy named otherwise joins the group by its TMDb id
+        val groupOf = HashMap<String, String>()
         for (each in titles) {
-            val key = each.title.sameTitle()
+            val keys = listOfNotNull(each.title.sameTitle(), tmdbOf(each.title))
+            val key = keys.firstNotNullOfOrNull { groupOf[it] } ?: keys.first()
+            keys.forEach { groupOf.putIfAbsent(it, key) }
             val kept = groups[key]
             groups[key] = when {
                 kept == null -> each

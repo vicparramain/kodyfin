@@ -123,6 +123,14 @@ object AppCatalog {
         return open(context, app, com.vesper.tv.services.Services.searchUri(service, title))
     }
 
+    /**
+     * An app's icon drawn [size] pixels square, its whole shape kept (En directo's channels in their broadcasters' apps
+     * carry their app's mark); null when the app is not on the TV. Off the main thread.
+     */
+    fun icon(context: Context, packageName: String, size: Int): ImageBitmap? = runCatching {
+        render(context.packageManager.getApplicationIcon(packageName), size, size).asImageBitmap()
+    }.getOrNull()
+
     /** A video on YouTube's TV app (a trailer), else on whatever opens YouTube's links. */
     fun openYouTube(context: Context, video: String): Boolean {
         val uri = android.net.Uri.parse("https://www.youtube.com/watch?v=" + android.net.Uri.encode(video))

@@ -75,28 +75,30 @@ fun PlayerScreen(
         AndroidView(factory = { playback.view }, modifier = Modifier.fillMaxSize())
         // While it waits (its opening, a stall, the next episode): the loading mark over the video, under the controls
         Board { PlayerWait(playback) }
-        // The subtitles' layer: with the controls, theirs places it over their dims
-        if (args.overlay != "osd") Subtitles(playback)
+        // The subtitles' layer: with the controls, theirs places it over their dims; live TV has none
+        if (args.overlay != "osd" && args.overlay != "live") Subtitles(playback)
         if (args.overlay == "tint") OsdPanel(focusStart, Modifier.align(Alignment.BottomCenter))
         if (args.overlay == "osd") Board {
             PlayerControls(playback, focusStart, covered,
                 onPerson = onPerson?.let { open -> { person -> playback.nowPlaying?.let { open(person, it.title) } } },
                 onOpen = onOpen)
         }
-        playback.finished?.takeIf { args.overlay != "osd" }?.let { verdict ->
+        // En directo's channel list and strip (LiveOverlay.kt)
+        if (args.overlay == "live") Board { LiveControls(playback, focusStart) }
+        playback.finished?.takeIf { args.overlay != "osd" && args.overlay != "live" }?.let { verdict ->
             Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
                 Text(verdict, style = Type.heroBody)
             }
         }
     }
-    if (args.overlay == "osd") {
+    if (args.overlay == "osd" || args.overlay == "live") {
         LaunchedEffect(playback.finished) {
             if (playback.finished != null) onBack()
         }
     }
     LaunchedEffect(playback) {
         awaitFrame()
-        if (args.overlay == "tint" || args.overlay == "osd") runCatching { focusStart.requestFocus() }
+        if (args.overlay == "tint" || args.overlay == "osd" || args.overlay == "live") runCatching { focusStart.requestFocus() }
         delay(1500)
         onReady("player/${args.case}")
     }

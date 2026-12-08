@@ -56,13 +56,36 @@ class Suite : ShotTest() {
         "down shot:aplicaciones down shot:aspecto down shot:android")
 
     /**
-     * The player at rest over its frame, its controls (Down: the seek bar), the pills (Down lands on the first,
-     * play and pause), Audio y subtítulos and Información. OK here only opens panels: the stand-in plays nothing
-     * and reaches no server.
+     * Reproducción's rows down to Aspecto de los subtítulos, and its page: Kodyfin's look, then each row's other choices
+     * tried in the sample as the focus reaches them (Grande, Muy grande, Amarillo, Sombra, Fondo, Contorno grueso, Más
+     * alta), and Back to the row. OK is pressed on none, so every mode starts from Kodyfin's look.
      */
     @Test
-    fun osd() = play(Screens.named("osd"), "shot:reposo down shot:controles down shot:pildoras " +
-        "right ok shot:audio-subtitulos back right ok shot:informacion")
+    fun ajustesSubtitulos() = play(Screens.named("ajustes-subtitulos"), "right down down shot:fila ok shot:kodyfin " +
+        "right shot:grande right shot:muy-grande down right shot:amarillo down right shot:sombra right shot:fondo " +
+        "right shot:grueso down right shot:alta back shot:vuelta")
+
+    /**
+     * The player at rest over its frame with two lines of dialogue, its controls (Down: the seek bar; the lines go),
+     * the pills (Down lands on the first, play and pause), Audio y subtítulos (the lines left of it) down to the
+     * translation's row, its Sincronización and Temporizador, Información with Versión's copies, and Reparto. OK here
+     * only opens panels and pages: the stand-in plays nothing and reaches no server.
+     */
+    @Test
+    fun osd() = play(Screens.named("osd"), "shot:reposo down@0,90,180 shot:controles down shot:pildoras " +
+        "right ok shot:audio-subtitulos down*8 shot:audio-subtitulos-abajo down ok shot:sincronizacion back " +
+        "down ok shot:temporizador back back right ok shot:informacion down*3 ok shot:version back back " +
+        "right ok shot:reparto")
+
+    /** The player waiting paused: the controls, the pause screen 5 s on, then Up to Buscar una escena's pill and its panel. */
+    @Test
+    fun osdPausa() = play(Screens.named("osd-pausa"), "down shot:controles wait:6s shot:pausa ok up shot:pildoras-pausa " +
+        "ok shot:escenas")
+
+    /** An episode at its credits: the next episode's card by itself, then the controls, Episodios and Información. */
+    @Test
+    fun osdSerie() = play(Screens.named("osd-serie"), "shot:siguiente down down right right ok shot:episodios " +
+        "back right ok shot:informacion")
 
     /**
      * The end panel over a film's end, focused on its rating (Me gusta), then Me encanta, Más como esta's first
@@ -92,6 +115,28 @@ class Suite : ShotTest() {
     /** A film's page: the menus of another film of its saga and of one of Más como esta. */
     @Test
     fun menuFicha() = play(Screens.named("menu-ficha"), "down*2 hold shot:saga back down hold shot:similar back")
+
+    /**
+     * Directo on Favoritos' first channel (the hero tells it), along the row, down the groups' rows, up to the pills and
+     * the buttons, the heart marking the hero's channel (in the shot only), and the rail.
+     */
+    @Test
+    fun directo() = play(Screens.named("directo"), "shot:favoritos right*2 shot:favoritos-derecha down shot:generalistas " +
+        "down*4 shot:abajo up*6 shot:grupos up shot:botones right*2 ok shot:corazon left*2 left shot:rail")
+
+    /** Guía on the first favourite's programme on now, along its row, down the channels and a page further, the buttons. */
+    @Test
+    fun guia() = play(Screens.named("guia"), "shot:ahora right shot:despues right*2 shot:mas-tarde down*2 shot:abajo " +
+        "down*6 shot:pagina up*8 up shot:botones right shot:favorito")
+
+    /**
+     * A channel playing with its strip; Down opens the list on it (frame by frame), Down walks it, Right reaches a row's
+     * heart, Up the pill, OK lists Favoritos and then a group, Back closes the list. OK is never pressed on a channel
+     * here: it would tune it.
+     */
+    @Test
+    fun directoReproductor() = play(Screens.named("directo-reproductor"), "shot:tira down@0,60,120,220 shot:lista " +
+        "down*3 shot:lista-abajo right shot:corazon left up*9 shot:filtro ok shot:favoritos ok shot:grupo back shot:cerrada")
 
     /** Tu resumen de noviembre card by card, Down along Tu top 5's titles and Tus favoritos', to the close. */
     @Test

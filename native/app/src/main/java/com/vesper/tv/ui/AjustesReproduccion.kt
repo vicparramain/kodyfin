@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,8 +58,12 @@ import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
 
-/** Reproducción's rows (docs/redesign: AjustesDetalle, .srow glass): 1160 wide, 64 tall, 10 apart. */
+/**
+ * Reproducción's rows (docs/redesign: AjustesDetalle, .srow glass): 1160 wide, 64 tall, 10 apart, in a column that ends
+ * 40 px over the screen's foot and scrolls under the focus beyond it (Aspecto de los subtítulos is one row more).
+ */
 private const val ROWS_W = 1160
+private const val ROWS_H = 880
 private const val ROW_H = 64
 private const val ROW_GAP = 10
 
@@ -70,18 +76,21 @@ class Asking(val title: String, val sub: String, val note: String?, val options:
              val pick: (Int) -> Unit, val from: FocusRequester)
 
 /**
- * Ajustes › Reproducción (docs/redesign: AjustesDetalle): Idiomas (Audio, Subtítulos, Recordar audio y
- * subtítulos por serie, and Traducir con IA si faltan with a Gemini key) and Saltos (Intro, Resumen,
+ * Ajustes › Reproducción (docs/redesign: AjustesDetalle): Idiomas (Audio, Subtítulos, Aspecto de los subtítulos,
+ * Recordar audio y subtítulos por serie, and Traducir con IA si faltan with a Gemini key) and Saltos (Intro, Resumen,
  * Siguiente episodio, Al acabar una película, ¿Sigues ahí?), as Kodyfin's. A value opens the choice dialog
- * ([onAsk]); OK flips a switch; the device keeps them ([PlaySettings]) and the player reads them as each title
- * starts. [first] takes the focus as the section is entered; Left from a row, and Back, go to [section].
- * Saltar episodios de relleno comes with the filler marks.
+ * ([onAsk]); OK flips a switch; Aspecto de los subtítulos opens its page ([onLook], its row [lookRow], read again
+ * for each [lookVersion]); the device keeps them ([PlaySettings]) and the player reads them as each title
+ * starts. [first] takes the focus as the section is entered; Left from a row, and Back, go to [section]. The rows
+ * scroll under the focus where they outgrow the screen. Saltar episodios de relleno comes with the filler marks.
  */
 @Composable
-fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit, onAsk: (Asking) -> Unit) {
+fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit, onAsk: (Asking) -> Unit,
+                  lookRow: FocusRequester, lookVersion: Int, onLook: () -> Unit) {
     val context = LocalContext.current
     val styles = LocalStyles.current
     val settings = remember { PlaySettings(context) }
+    val subtitleLook = remember(lookVersion) { settings.subtitleLook }
     val hasKey = remember { VesperApp.of(context).recaps.key() != null }
     var audio by remember { mutableStateOf(settings.audio) }
     var subtitles by remember { mutableStateOf(settings.subtitles) }
@@ -123,9 +132,12 @@ fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
     Column(Modifier
         .offset(640.dp, 160.dp)
         .width(ROWS_W.dp)
+        .height(ROWS_H.dp)
         .graphicsLayer { alpha = appear.value }
         .onFocusChanged { onFocusIn(it.hasFocus) }
-        .focusGroup(),
+        .focusGroup()
+        .verticalScroll(rememberScrollState())
+        .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(ROW_GAP.dp)) {
         BasicText(stringResource(R.string.play_languages).uppercase(), style = styles.eyebrow,
             modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 2.dp))
@@ -139,6 +151,8 @@ fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
             subtitles = it
             settings.subtitles = it
         }
+        ValueRow(stringResource(R.string.play_subtitle_look), subtitleLookValue(subtitleLook),
+            Modifier.focusRequester(lookRow).then(edge()), onClick = onLook)
         SwitchRow(stringResource(R.string.play_remember), keepSeries, edge()) {
             keepSeries = !keepSeries
             settings.rememberSeries = keepSeries

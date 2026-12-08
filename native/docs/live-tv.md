@@ -15,7 +15,7 @@ Kodi's Kodyfin dropped Pluto TV and Samsung TV Plus on 2 December 2026, for thre
 
 `python native/tools/tvspike.py live --yes [--channel NAME] [--seconds 120] [--refresh surface|mode|off]`
 
-1. The app boots an anonymous Pluto session as Kodyfin's old `livetv.py` did (git 47b5d6d), with the
+1. The app boots an anonymous Pluto session as Kodyfin's old `livetv.py` did (git 14a29e9b), with the
    same web-player parameters and the user agent `vesper` (Pluto refuses one naming Kodi).
 2. It lists the channels and plays one's stitched HLS (`…/stitch/hls/channel/<id>/master.m3u8?jwt=…`)
    in Media3's HLS player.
@@ -52,6 +52,13 @@ A native app has two ways round the household's DNS, neither touching the TV's s
 
 Samsung's own apps and web player use private endpoints, undocumented and liable to change without
 notice. Reverse-engineering them is not recommended.
+
+**Built (8 December 2026).** Vesper reads the mirror's Spanish line-up and guide from GitHub and offers only
+the free channels picked by hand (`LiveCatalog.SAMSUNG`), never one the mirror marks with a licence URL
+(Widevine). Their streams still go through `jmp2.uk`: before offering them, the keeper resolves that host,
+and where the household's DNS answers nothing, or a loopback or private address, Samsung's channels are
+quietly left out (`Samsung.reachable`). Samsung's own guide in the mirror runs only 8 to 11 hours ahead, so
+it is read again whenever what is kept of it ends within three hours.
 
 ## 3. Spanish TDT channels: in Vesper or in their app
 
@@ -99,14 +106,19 @@ known yet. A filter that exists can then be tried with `adb shell am start -a an
 | Guide | Covers | Size | Updates |
 |---|---|---|---|
 | TDTChannels, `https://www.tdtchannels.com/epg/TV.xml.gz` | 189 channels, about 4 days; RTVE, Mediaset, À Punt, Telemadrid, TV3, Canal Sur, ETB, TVG, La Séptima (`LaSeptima.TV`)… **not Atresmedia** | 650 KB gzipped | daily (Last-Modified 7 Dec 2026, 20:00 UTC) |
-| dobleM, `https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv.xml.gz` | 627 channels, **Atresmedia included** (Antena 3, laSexta, Neox, Nova, Mega, Atreseries), RTVE, Mediaset, regionals | 8 MB gzipped (35 MB of XML) | daily commits (last 7 Dec 2026, 19:53 UTC) |
+| dobleM, `https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv.xml.gz` | 627 channels, **Atresmedia included** (Antena 3, laSexta, Neox, Nova, Mega, Atreseries), RTVE, Mediaset, regionals; a week ahead | 8 MB gzipped (about 95 MB of XML) | daily commits (last 7 Dec 2026, 19:53 UTC) |
 
-For Vesper:
+What Vesper does (`live/LiveKeeper.kt`, `live/Xmltv.kt`, 8 December 2026):
 
-- TDTChannels' guide for the channels it has.
-- dobleM's for Atresmedia.
-- The service streams the XML once a day and keeps only the household's channels: never the whole
-  35 MB in memory, never at Inicio's load.
+- TDTChannels' guide for the broadcasters and most apps' channels; dobleM's for Atresmedia's alone, and
+  only while atresplayer is on the TV; Samsung's and Pluto's own for theirs (Pluto's timelines, ten
+  channels a request, with the anonymous session).
+- Each guide is read once a day as a stream, gunzipped on the way, keeping only the offered channels'
+  programmes from an hour ago to a day and a half ahead: never a whole file in memory, never at Inicio's
+  load, never while something plays or a key was just pressed. dobleM's file lists its channels in blocks,
+  so the read stops once Atresmedia's have passed, about a third of the file in.
+- 3Cat's `directes-tv-es` streams answer 403 outside Spain (the PC's checks went out in the UK): the
+  catalog takes them first, and the `-int` stream where TDTChannels lists one.
 
 ## 5. Free on-demand services in Vesper's rows
 
@@ -147,4 +159,4 @@ What this means for the rows:
 - Mediaset España's streaming platform (end-to-end DRM): https://agiletv.com/building-a-flexible-ott-platform-for-mediaset-espana/
 - La Séptima's live page: https://laseptima.com/la-septima-tv-directo/
 - TMDb's watch providers (ES), read with the household's TMDb key, nothing written.
-- Kodyfin's `livetv.py` and its check in `tools/check_server.py`, git 47b5d6d and 6c71e7ac.
+- Kodyfin's `livetv.py` (git 14a29e9b, removed in 66b5bff9) and its check in `tools/check_server.py` (cb998dd7).
