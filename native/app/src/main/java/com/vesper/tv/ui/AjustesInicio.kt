@@ -152,13 +152,16 @@ object RowOrder {
 
     /**
      * [rows], in Inicio's first order, as [order] puts their keys. A key of several rows of a day
-     * ("themed:2") goes by its part before the colon; a row whose key [order] lacks stays right after
-     * the row it follows.
+     * ("themed:2") goes by its part before the colon, and only its first row moves with it: the others keep
+     * their places among the rows, as Inicio spreads them (the themed rows after Porque viste, Series and
+     * Próximamente). A row whose key [order] lacks stays right after the row it follows.
      */
     fun <T> sort(rows: List<T>, order: List<String>, key: (T) -> String): List<T> {
         var last = -1.0
+        val placed = HashSet<String>()
         val ranked = rows.map { row ->
-            val at = order.indexOf(key(row).substringBefore(':'))
+            val stem = key(row).substringBefore(':')
+            val at = if (placed.add(stem)) order.indexOf(stem) else -1
             last = if (at >= 0) at.toDouble() else last + .001
             row to last
         }

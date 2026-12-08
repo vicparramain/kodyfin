@@ -45,4 +45,12 @@ class RowOrderTest {
         assertEquals(listOf("movies", "top10", "mystery", "continue", "themed:0", "themed:1"),
             RowOrder.sort(rows, order) { it })
     }
+
+    @Test
+    fun onlyAKindsFirstRowMovesAndTheOthersKeepTheirPlaces() {
+        val rows = listOf("continue", "because", "themed:0", "movies", "series", "themed:1", "upcoming", "themed:2")
+        val order = listOf("themed", "continue", "because", "movies", "series", "upcoming")
+        assertEquals(listOf("themed:0", "continue", "because", "movies", "series", "themed:1", "upcoming", "themed:2"),
+            RowOrder.sort(rows, order) { it })
+    }
 }
