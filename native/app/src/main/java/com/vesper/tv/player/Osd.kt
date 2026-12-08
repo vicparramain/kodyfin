@@ -857,7 +857,7 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
             .background(Brush.verticalGradient(0f to Color.Transparent, .55f to Look.Player.bottomMid, 1f to Look.Player.bottomShade)))
         Row(Modifier.offset(120.dp, 64.dp).height(30.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            VMark(side = 30, style = PlayerStyles.markV)
+            VMark(side = 30, letter = 23)
             BasicText(listOfNotNull(stringResource(R.string.player_direct), now?.video).joinToString(" · "),
                 style = PlayerStyles.status, maxLines = 1)
         }

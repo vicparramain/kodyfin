@@ -73,6 +73,8 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Mode
+import com.vesper.tv.ui.look.StarGlow
+import com.vesper.tv.ui.look.Wordmark
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
 import kotlinx.coroutines.android.awaitFrame
@@ -245,7 +247,14 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             Section.ANDROID -> stringResource(R.string.section_android_note)
             Section.ABOUT -> stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME)
         }
-        if (note != null) BasicText(note, style = styles.bio, modifier = Modifier.offset(640.dp, 152.dp).width(1000.dp))
+        // Acerca de: Vesper's name as its brand sets it (docs/redesign: Marca), over what it is and whose data and art it shows
+        val about = shown == Section.ABOUT
+        if (about) {
+            Wordmark(64, 10, 15f, 8, look.text, Modifier.offset(640.dp, 156.dp), glow = StarGlow(10f, 2f, .75f), light = look.light)
+        }
+        if (note != null) {
+            BasicText(note, style = styles.bio, modifier = Modifier.offset(640.dp, if (about) 248.dp else 152.dp).width(1000.dp))
+        }
 
         if (shown == Section.PLAYBACK) {
             PlaybackPanel(panelFirst, rows.getValue(Section.PLAYBACK), onFocusIn = { inPanel = it }, onAsk = { asking = it },

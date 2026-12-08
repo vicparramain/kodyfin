@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import com.vesper.tv.dream.DreamScreen
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Ficha
 import com.vesper.tv.jellyfin.Kind
@@ -84,6 +85,9 @@ internal object Screens {
         Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre, card by card (Ajustes > Inicio opens it)") {
             val (summary, titles) = remember { Fakes.resumen() }
             TuResumenContent(summary, titles, onOpen = {}, onBack = {})
+        },
+        Screen("salvapantallas", Place.HOME, "the screensaver with no title kept: the clock, the date and Vesper's name") {
+            DreamScreen()
         },
     )
 

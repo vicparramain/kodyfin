@@ -50,10 +50,10 @@ class Suite : ShotTest() {
     @Test
     fun rejilla() = play(Screens.named("rejilla"), "shot:rejilla right*2 down shot:segunda-fila")
 
-    /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device). */
+    /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device), and Acerca de. */
     @Test
     fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios " +
-        "down shot:aplicaciones down shot:aspecto down shot:android")
+        "down shot:aplicaciones down shot:aspecto down shot:android down shot:acerca-de")
 
     /**
      * Reproducción's rows down to Aspecto de los subtítulos, and its page: Kodyfin's look, then each row's other choices
@@ -142,4 +142,8 @@ class Suite : ShotTest() {
     @Test
     fun resumen() = play(Screens.named("resumen"), "shot:tiempo right shot:top down*2 shot:top-tercero right " +
         "shot:favoritos down shot:favoritos-pelicula right shot:generos right shot:dias right shot:anime right shot:cierre")
+
+    /** The screensaver once its window has faded in, with no title kept (the shots' device has none): Vesper's name bottom right. */
+    @Test
+    fun salvapantallas() = play(Screens.named("salvapantallas"), "wait:2s shot:reloj")
 }

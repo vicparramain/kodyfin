@@ -86,6 +86,7 @@ import com.vesper.tv.services.Services
 import com.vesper.tv.services.Whereabouts
 import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.ui.look.Baked
+import com.vesper.tv.ui.look.drawLibraryMark
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Inter
 import com.vesper.tv.ui.look.LiftCard
@@ -468,7 +469,7 @@ private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, 
         overlay = {
             val elsewhere = title.elsewhere
             Spacer(Modifier.matchParentSize().drawBehind {
-                if (elsewhere == null) drawImage(mark, topLeft = Offset(12.dp.toPx(), 12.dp.toPx()))
+                if (elsewhere == null) drawLibraryMark(mark)
                 if (progress != null) {
                     val bar = 6.dp.toPx()
                     drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))

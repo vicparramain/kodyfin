@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -63,7 +62,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -79,12 +77,12 @@ import com.vesper.tv.resumen.Resumen.Summary
 import com.vesper.tv.resumen.ResumenKeeper
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
-import com.vesper.tv.ui.look.Inter
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Mode
 import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.Wordmark
 import com.vesper.tv.ui.look.inter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -100,8 +98,6 @@ private object ResumenColors {
     val number = Color(0xFFFFFFFF)
     val heading = Color(0xFFDADDE3)
     val spark = Color(0xFFE6E8EC)
-    /** Vesper's evening star beside its name (the screensaver's dot). */
-    val star = Color(0xFFFFE3B0)
     val flame = Color(0xFFFFC15C)
     /** The scrim over the art from the left: .90, .78 at 40 %, .25 at 75 %, .15 at the right. */
     val scrim = intArrayOf(0xE6050608.toInt(), 0xC7050608.toInt(), 0x40050608, 0x26050608)
@@ -270,9 +266,8 @@ internal fun TuResumenContent(summary: Summary?, titles: Map<UUID, Title>, onOpe
         Image(remember(scale) { scrim(scale) }, contentDescription = null, contentScale = ContentScale.FillBounds,
             modifier = Modifier.fillMaxSize())
         Segments(cards.size, shown)
-        Row(Modifier.offset(120.dp, 104.dp), verticalAlignment = Alignment.CenterVertically) {
-            BasicText("Vesper", style = TextStyle(fontFamily = Inter.serif, fontSize = 34.sp, color = ResumenColors.number))
-            Box(Modifier.offset(y = (-10).dp).padding(start = 3.dp).size(6.dp).background(ResumenColors.star, CircleShape))
+        Row(Modifier.offset(120.dp, 110.dp), verticalAlignment = Alignment.CenterVertically) {
+            Wordmark(34, 6, 8f, 8, ResumenColors.number)
             Spacer(Modifier.width(22.dp))
             BasicText(stringResource(R.string.resumen_eyebrow, ResumenKeeper.title(context, current), shown + 1, cards.size).uppercase(),
                 style = inter(17, 650, Look.Dark.body, 22, tracking = .12f))
