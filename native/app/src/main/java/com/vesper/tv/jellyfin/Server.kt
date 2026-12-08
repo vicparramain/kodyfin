@@ -2,6 +2,9 @@ package com.vesper.tv.jellyfin
 
 import android.content.Context
 import com.vesper.tv.daily.DailyKeeper
+import com.vesper.tv.daily.FinishSagas
+import com.vesper.tv.daily.FinishedFilm
+import com.vesper.tv.daily.SagaPicks
 import com.vesper.tv.daily.ServerIndex
 import com.vesper.tv.tmdb.Sagas
 import com.vesper.tv.tmdb.Tmdb
@@ -81,7 +84,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      * Inicio: the carousel's picks of the day and the rows, asked at once. Seguir viendo puts what is
      * in progress first, by when it was last played, then the next episodes of series not already in it.
      */
-    suspend fun inicio(titles: RowTitles, top10: List<UUID> = emptyList()): InicioData = coroutineScope {
+    suspend fun inicio(titles: RowTitles, top10: List<UUID> = emptyList(), sagas: SagaPicks? = null): InicioData = coroutineScope {
         val user = userId()
         val images = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO)
         val fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)
@@ -120,7 +123,18 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             ).content.items
         }
         val day = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
-        val because = async { runCatching { because(user, day) }.getOrNull() }
+        // A saga's films come in order: Porque viste offers none of them, Termina la saga the next
+        val sagaFilms = sagas?.let { it.next.toSet() + it.rest }.orEmpty()
+        val because = async { runCatching { because(user, day, skip = sagaFilms) }.getOrNull() }
+        // Termina la saga: the day's next films (DailyKeeper) as they are now, those begun or finished since left out
+        val finishing = if (sagas == null || sagas.next.isEmpty()) null else async {
+            runCatching {
+                val found = api.libraryApi.getItems(userId = user, ids = sagas.next, fields = fields,
+                    enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
+                ).content.items.associateBy { it.id }
+                sagas.next.mapNotNull { found[it] }.filter { !begun(it) }.take(FinishSagas.SHOWN).map { title(it) }
+            }.getOrNull()
+        }
         // Top 10 de la semana: the day's ranking (DailyKeeper), its titles as they are now, those finished since left out
         val ranked = if (top10.isEmpty()) null else async {
             runCatching {
@@ -149,6 +163,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             },
             Row("movies", titles.newMovies, RowShape.POSTER, movies.await().map { title(it) }.distinctBy { it.sameTitle() }),
             Row("series", titles.newEpisodes, RowShape.POSTER, series.await().map { title(it) }.distinctBy { it.sameTitle() }),
+            finishing?.await()?.let { Row("saga", titles.finishSaga, RowShape.POSTER, it) },
         ).filterNotNull().filter { it.titles.isNotEmpty() }
         InicioData(picks, rows)
     }
@@ -158,7 +173,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      * them ([Because.sources]) and Jellyfin's titles like it, those not begun. A source with too few gives way
      * to the next. Null when nothing was watched or no source gives a row.
      */
-    private suspend fun because(user: UUID, day: Long): Pair<Watched, List<Title>>? {
+    private suspend fun because(user: UUID, day: Long, skip: Set<UUID>): Pair<Watched, List<Title>>? {
         val played = api.libraryApi.getItems(
             userId = user, includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.EPISODE), recursive = true,
             isPlayed = true, sortBy = listOf(ItemSortBy.DATE_PLAYED), sortOrder = listOf(SortOrder.DESCENDING),
@@ -172,7 +187,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             val similar = api.libraryApi.getSimilarItems(itemId = source.id, userId = user, limit = SIMILAR_LIMIT,
                 fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT)).content.items
             val begun = similar.filter { begun(it) }.map { it.id }.toSet()
-            val shown = Because.suggestions(source, similar.map { title(it) }, begun)
+            val shown = Because.suggestions(source, similar.map { title(it) }, begun + skip)
             if (shown.size >= Because.FEWEST) return source to shown
         }
         return null
@@ -188,6 +203,19 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             sortBy = listOf(ItemSortBy.SORT_NAME), fields = listOf(ItemFields.PROVIDER_IDS), enableImages = false,
             enableUserData = false, startIndex = start, limit = limit, enableTotalRecordCount = false,
         ).content.items.map { it.id to ServerIndex.tmdbOf(it.providerIds?.get("Tmdb")) }
+
+    /**
+     * The films the household finished, the latest first, with their TMDb ids and the collection the server
+     * names for each when it can be trusted (Termina la saga, DailyKeeper).
+     */
+    suspend fun finishedFilms(limit: Int): List<FinishedFilm> =
+        api.libraryApi.getItems(
+            userId = userId(), includeItemTypes = listOf(BaseItemKind.MOVIE), recursive = true, isPlayed = true,
+            sortBy = listOf(ItemSortBy.DATE_PLAYED), sortOrder = listOf(SortOrder.DESCENDING), limit = limit,
+            fields = listOf(ItemFields.PROVIDER_IDS), enableImages = false, enableUserData = false, enableTotalRecordCount = false,
+        ).content.items.mapNotNull { item ->
+            ServerIndex.tmdbOf(item.providerIds?.get("Tmdb"))?.let { FinishedFilm(it, Sagas.ownCollection(item.providerIds)) }
+        }
 
     /** How many films or series the library holds, as the index compares its own count with it. */
     suspend fun countOf(kind: Kind): Int =

@@ -7,6 +7,7 @@ import com.vesper.tv.Quiet
 import com.vesper.tv.VesperApp
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.tmdb.SagaCache
 import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.tmdb.TmdbRef
 import kotlinx.coroutines.CancellationException
@@ -22,7 +23,8 @@ import java.util.UUID
 
 /**
  * The work done once a day while Vesper is in front (Kodyfin's dailyrows): the library's index by TMDb
- * id, then Top 10 de la semana from TMDb's trending titles. One request at a time, each after a pause and
+ * id, then Top 10 de la semana from TMDb's trending titles and Termina la saga from the films finished and
+ * their TMDb collections. One request at a time, each after a pause and
  * only while nobody presses a key and nothing plays ([Quiet]); what it makes stays in the app's files, so
  * Inicio only reads it. MainActivity runs [run] while it is started: nothing while the TV sleeps.
  */
@@ -36,6 +38,7 @@ object DailyKeeper {
     private const val PAGE = 1000
     private const val INDEX_FILE = "server-index.txt"
     private const val TOP10_FILE = "top10.txt"
+    private const val SAGAS_FILE = "finish-sagas.txt"
     private val KINDS = listOf(Kind.MOVIE, Kind.SERIES)
 
     suspend fun run(context: Context) {
@@ -71,14 +74,18 @@ object DailyKeeper {
     /** Today's Top 10 for Inicio, best first: the list kept, while it is recent; none before the first. */
     fun top10(context: Context): List<UUID> = Top10.current(read(context, TOP10_FILE)?.let(Top10::read), today())
 
+    /** Today's Termina la saga for Inicio: the picks kept, while they are recent; none before the first. */
+    fun sagas(context: Context): SagaPicks? = FinishSagas.current(read(context, SAGAS_FILE)?.let(FinishSagas::read), today())
+
     private suspend fun step(context: Context) {
         val app = VesperApp.of(context)
         val server = app.server() ?: return
         val index = keepIndex(context, server, System.currentTimeMillis() / 1000)
         val key = server.config.tmdbKey ?: return
+        val tmdb = Tmdb(app.http, key)
         val today = today()
-        if (read(context, TOP10_FILE)?.let(Top10::read)?.first == today) return
-        makeTop10(context, server, Tmdb(app.http, key), index, today)
+        if (read(context, TOP10_FILE)?.let(Top10::read)?.first != today) makeTop10(context, server, tmdb, index, today)
+        if (read(context, SAGAS_FILE)?.let(FinishSagas::read)?.day != today) makeSagas(context, server, tmdb, index, today)
     }
 
     /** The index as kept while it is good, brought up to date once a day, read whole when it must be. */
@@ -166,6 +173,47 @@ object DailyKeeper {
         }
         write(context, TOP10_FILE, Top10.write(today, ranked))
         Out.i("daily: Top 10, ${ranked.size} of the library's titles among ${trending.size} trending (${finished.size} finished)")
+    }
+
+    /**
+     * Termina la saga: the films finished (one request), each one's collection as the server names it or as
+     * kept, else asked of TMDb ([FinishSagas.FILMS_A_DAY] a day, the latest finished first, so the rest come
+     * over the next days), then each collection's films, kept a month. TMDb not answering leaves the day's
+     * picks for within the hour, what it said kept.
+     */
+    private suspend fun makeSagas(context: Context, server: Server, tmdb: Tmdb, index: ServerIndex, today: Long) {
+        pause()
+        val finished = withContext(Dispatchers.IO) { server.finishedFilms(FinishSagas.FINISHED_LIMIT) }
+        val cache = SagaCache.of(context)
+        val collectionOf = HashMap<String, String>()
+        var asked = 0
+        for (film in finished) {
+            if (film.tmdb in collectionOf) continue
+            val known = film.collection ?: cache.film(film.tmdb)
+            if (known != null) {
+                collectionOf[film.tmdb] = known
+                continue
+            }
+            if (asked >= FinishSagas.FILMS_A_DAY) continue
+            pause()
+            asked++
+            val answer = tmdb.movieCollection(film.tmdb) ?: return
+            cache.putFilm(film.tmdb, answer)
+            collectionOf[film.tmdb] = answer
+        }
+        val parts = HashMap<String, List<Pair<String, String>>>()
+        for (collection in collectionOf.values.filter { it.isNotEmpty() }.distinct()) {
+            parts[collection] = cache.collection(collection)?.parts ?: run {
+                pause()
+                val answer = tmdb.collection(collection) ?: return
+                cache.putCollection(collection, answer)
+                answer.parts
+            }
+        }
+        val picks = FinishSagas.pick(finished, collectionOf, parts, today, index)
+        write(context, SAGAS_FILE, FinishSagas.write(picks))
+        Out.i("daily: Termina la saga, ${picks.next.size} next films of ${parts.size} sagas begun among ${finished.size} films " +
+            "finished ($asked asked of TMDb, ${picks.rest.size} films left for later)")
     }
 
     private suspend fun pause() {

@@ -396,7 +396,24 @@ still to be checked against the boards.
       in all, and 59 of the 444 films watched are among them.
     - TMDb gives the rest at the page's first opening. From the PC, TMDb answered in 0.1 to 0.3 s,
       and Similar in 0.4 s.
-  - **Not like Kodyfin yet:** Inicio's Termina la saga.
+- **Termina la saga** (Kodyfin's `discovery.sagas`; no board draws it, so it is a poster row like
+  Porque viste). It is Inicio's last row for now, after the new series, as in Kodyfin's order.
+  - **Made once a day** (`FinishSagas`, tested; `DailyKeeper`, after Top 10, never as Inicio loads).
+    It reads the films finished in one request (`/Items`, `isPlayed`, the latest first). It finds
+    each one's collection as the film page does: the server's when trusted, else Sagas' cache, else
+    TMDb. TMDb is asked about 100 films a day at most, the latest finished first, so the rest come
+    over the next days. Each collection's films come from the cache or TMDb.
+  - **The next film** is the first not finished after the last one finished, else one left out
+    before it. A film missing from the library is never skipped to offer a later one, and a film
+    not out yet is no next film. The sagas continued most lately come first. 20 show, and 6 more
+    are kept to stand in.
+  - **On Inicio.** The day's films are read as they are now, and those begun or finished since are
+    left out. Porque viste offers no film of a saga begun: neither the next ones nor those after
+    them, which would come out of order.
+  - **The server and TMDb, 8 December 2026** (read only, counts only): of the 444 films finished, 87
+    name their collection on the server. TMDb was asked about 100 more, as on the first day. That gave
+    67 sagas begun: 22 have their next film in the library, 41 are finished, and in 4 the next film
+    is missing. 28 later films wait their turn.
 
 ## Limits worth knowing
 

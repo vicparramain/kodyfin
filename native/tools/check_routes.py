@@ -38,7 +38,8 @@ ROUTES = [
      "app: Series, the carousel's candidates and their streams, the daily index by TMDb id and what of Top 10 "
      "is finished, someone's titles, the rail's grids and what is "
      "4K in them, Buscar's titles, Mi lista's favourites, the episode a series was last watched at, "
-     "what was watched lately (Porque viste); tvspike: items"),
+     "what was watched lately (Porque viste), the films finished and the next of their sagas (Termina la saga); "
+     "tvspike: items"),
     ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
      "app: Buscar's people"),
     ("get", "/Items/{itemId}", ["userId"], "app: the player, a title's page, a person's; tvspike: items, history"),

@@ -73,13 +73,20 @@ object TmdbRead {
 class Tmdb(private val http: OkHttpClient, private val key: String) {
 
     /** This week's trending films and series, a page of 20. Null when TMDb did not answer. */
-    suspend fun trending(page: Int): Trending? = get("trending/all/week", "page=$page")?.let(TmdbRead::trending)
+    suspend fun trending(page: Int): Trending? = get("trending/all/week", "page=$page")?.takeIf { it != GONE }?.let(TmdbRead::trending)
 
-    /** The collection a film belongs to, "" for none; null when TMDb did not answer. */
-    suspend fun movieCollection(film: String): String? = get("movie/$film", null)?.let(TmdbRead::movieCollection)
+    /**
+     * The collection a film belongs to, "" for none or for a film TMDb no longer has (its answer kept, so one
+     * film never holds the daily work back); null when TMDb did not answer.
+     */
+    suspend fun movieCollection(film: String): String? = get("movie/$film", null)?.let { body ->
+        if (body == GONE) "" else TmdbRead.movieCollection(body)
+    }
 
-    /** A collection's name and films; null when TMDb did not answer. */
-    suspend fun collection(id: String): TmdbCollection? = get("collection/$id", null)?.let(TmdbRead::collection)
+    /** A collection's name and films, none for one TMDb no longer has; null when TMDb did not answer. */
+    suspend fun collection(id: String): TmdbCollection? = get("collection/$id", null)?.let { body ->
+        if (body == GONE) TmdbCollection("", emptyList()) else TmdbRead.collection(body)
+    }
 
     private suspend fun get(route: String, query: String?): String? = withContext(Dispatchers.IO) {
         val token = isToken(key)
@@ -88,7 +95,7 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
             .apply { if (token) header("Authorization", "Bearer $key") }.build()
         try {
             http.newCall(request).execute().use { response ->
-                if (response.isSuccessful) response.body?.string() else {
+                if (response.isSuccessful) response.body?.string() else if (response.code == 404) GONE else {
                     Out.i("tmdb: ${route.substringBefore('/')} answered ${response.code}")
                     null
                 }
@@ -105,6 +112,8 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
         const val BASE = "https://api.themoviedb.org/3/"
         const val LANGUAGE = "es-ES"
         const val AGENT = "vesper (Android TV)"
+        /** What [get] gives for an id TMDb does not have (404): an answer, unlike a failure. */
+        private const val GONE = ""
 
         /** A v4 read access token (a JWT: three dotted parts) rather than a v3 API key. */
         fun isToken(key: String): Boolean = key.count { it == '.' } == 2 && key.length > 60

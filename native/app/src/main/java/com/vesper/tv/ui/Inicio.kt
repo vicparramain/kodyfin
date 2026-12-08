@@ -202,7 +202,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
     val scale = LocalDensity.current.density
     val titles = RowTitles(stringResource(R.string.row_continue), stringResource(R.string.row_new_movies),
         stringResource(R.string.row_new_episodes), stringResource(R.string.row_because), stringResource(R.string.row_top10),
-        stringResource(R.string.row_top10_note))
+        stringResource(R.string.row_top10_note), stringResource(R.string.row_finish_saga))
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // A refresh (after the player) keeps the rows on show until the new ones come, so nothing moves meanwhile.
     // A failure tries again, more slowly each time, while Vesper is in front: as Android's home Vesper starts
@@ -224,7 +224,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
                     try {
                         val scrims = async(Dispatchers.Default) { Baked.heroScrims(look, scale) }
                         val apps = AppCatalog.tvApps(context)
-                        val data = server.inicio(titles, DailyKeeper.top10(context))
+                        val data = server.inicio(titles, DailyKeeper.top10(context), DailyKeeper.sagas(context))
                         Out.i("inicio: ${data.picks.size} picks, ${data.rows.size} rows, ${data.rows.sumOf { it.titles.size }} cards, " +
                             "${apps.size} apps in ${(System.nanoTime() - started) / 1_000_000} ms")
                         Load.Ready(data, apps, scrims.await())

@@ -144,7 +144,7 @@ data class Saga(val name: String, val titles: List<Title>, val here: UUID)
 
 /** Inicio's row names; [because] holds the title watched as %1$s ("Porque viste «%1$s»"). */
 data class RowTitles(val resume: String, val newMovies: String, val newEpisodes: String, val because: String,
-                     val top10: String = "", val top10Note: String = "")
+                     val top10: String = "", val top10Note: String = "", val finishSaga: String = "")
 
 /** Ages as Spain writes them: "ES-12" and "12" are 12; the US's few become the nearest Spanish ones. */
 fun spanishAge(official: String?): String? {

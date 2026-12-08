@@ -12,6 +12,7 @@
     <string name="row_because">Porque viste «%1$s»</string>
     <string name="row_top10">Top 10 de la semana</string>
     <string name="row_top10_note">Películas y series</string>
+    <string name="row_finish_saga">Termina la saga</string>
     <string name="top10_rank">N.º %1$d de la semana</string>
 
     <string name="place_search">Buscar</string>
