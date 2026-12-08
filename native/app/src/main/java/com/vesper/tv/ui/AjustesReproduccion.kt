@@ -3,9 +3,11 @@ package com.vesper.tv.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,15 +60,18 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.rememberKeepRoom
 
 /**
  * Reproducción's rows (docs/redesign: AjustesDetalle, .srow glass): 1160 wide, 64 tall, 10 apart, in a column that ends
- * 40 px over the screen's foot and scrolls under the focus beyond it (Aspecto de los subtítulos is one row more).
+ * 40 px over the screen's foot and scrolls under the focus beyond it (Aspecto de los subtítulos is one row more), the
+ * focused row [ROOM] from its edges.
  */
 private const val ROWS_W = 1160
 private const val ROWS_H = 880
 private const val ROW_H = 64
 private const val ROW_GAP = 10
+private const val ROOM = 16
 
 /**
  * The choice dialog a value opens (docs/redesign: AjustesDetalle): its title, what it decides, the choices
@@ -84,6 +90,7 @@ class Asking(val title: String, val sub: String, val note: String?, val options:
  * starts. [first] takes the focus as the section is entered; Left from a row, and Back, go to [section]. The rows
  * scroll under the focus where they outgrow the screen. Saltar episodios de relleno comes with the filler marks.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit, onAsk: (Asking) -> Unit,
                   lookRow: FocusRequester, lookVersion: Int, onLook: () -> Unit) {
@@ -129,69 +136,72 @@ fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
         if (bottom) down = FocusRequester.Cancel
     }
 
-    Column(Modifier
-        .offset(640.dp, 160.dp)
-        .width(ROWS_W.dp)
-        .height(ROWS_H.dp)
-        .graphicsLayer { alpha = appear.value }
-        .onFocusChanged { onFocusIn(it.hasFocus) }
-        .focusGroup()
-        .verticalScroll(rememberScrollState())
-        .padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(ROW_GAP.dp)) {
-        BasicText(stringResource(R.string.play_languages).uppercase(), style = styles.eyebrow,
-            modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 2.dp))
-        ChoiceRow(stringResource(R.string.play_audio), stringResource(R.string.play_audio_sub), stringResource(R.string.play_audio_note),
-            audioOptions, audio, Modifier.focusRequester(first).then(edge(top = true)), onAsk) {
-            audio = it
-            settings.audio = it
-        }
-        ChoiceRow(stringResource(R.string.play_subtitles), stringResource(R.string.play_subtitles_sub),
-            stringResource(R.string.play_subtitles_note), subtitleOptions, subtitles, edge(), onAsk) {
-            subtitles = it
-            settings.subtitles = it
-        }
-        ValueRow(stringResource(R.string.play_subtitle_look), subtitleLookValue(subtitleLook),
-            Modifier.focusRequester(lookRow).then(edge()), onClick = onLook)
-        SwitchRow(stringResource(R.string.play_remember), keepSeries, edge()) {
-            keepSeries = !keepSeries
-            settings.rememberSeries = keepSeries
-        }
-        if (hasKey) {
-            SwitchRow(stringResource(R.string.play_ai), ai, edge()) {
-                ai = !ai
-                settings.aiSubtitles = ai
+    // The focused row keeps ROOM from the list's edges as it scrolls: grown, it was cut there
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(ROOM.dp)) {
+        Column(Modifier
+            .offset(640.dp, 160.dp)
+            .width(ROWS_W.dp)
+            .height(ROWS_H.dp)
+            .graphicsLayer { alpha = appear.value }
+            .onFocusChanged { onFocusIn(it.hasFocus) }
+            .focusGroup()
+            .verticalScroll(rememberScrollState())
+            .padding(top = 4.dp, bottom = ROOM.dp),
+            verticalArrangement = Arrangement.spacedBy(ROW_GAP.dp)) {
+            BasicText(stringResource(R.string.play_languages).uppercase(), style = styles.eyebrow,
+                modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 2.dp))
+            ChoiceRow(stringResource(R.string.play_audio), stringResource(R.string.play_audio_sub), stringResource(R.string.play_audio_note),
+                audioOptions, audio, Modifier.focusRequester(first).then(edge(top = true)), onAsk) {
+                audio = it
+                settings.audio = it
             }
-        }
-        BasicText(stringResource(R.string.play_skips).uppercase(), style = styles.eyebrow,
-            modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 2.dp))
-        ChoiceRow(stringResource(R.string.play_intro), stringResource(R.string.play_intro_sub), stringResource(R.string.play_intro_note),
-            introOptions, intro, edge(), onAsk) {
-            intro = it
-            settings.intro = it
-        }
-        ChoiceRow(stringResource(R.string.play_recap), stringResource(R.string.play_recap_sub), stringResource(R.string.play_recap_note),
-            recapOptions, recap, edge(), onAsk) {
-            recap = it
-            settings.recap = it
-        }
-        ChoiceRow(stringResource(R.string.player_next_episode), stringResource(R.string.play_next_sub),
-            stringResource(R.string.play_next_note), countdownOptions, countdown, edge(), onAsk) {
-            countdown = it
-            settings.countdown = it
-        }
-        SwitchRow(stringResource(R.string.play_filler), fillerSkip, edge()) {
-            fillerSkip = !fillerSkip
-            settings.fillerSkip = fillerSkip
-        }
-        ChoiceRow(stringResource(R.string.play_film_end), stringResource(R.string.play_film_end_sub),
-            stringResource(R.string.play_film_end_note), filmEndOptions, filmEnd, edge(), onAsk) {
-            filmEnd = it
-            settings.filmEnd = it
-        }
-        SwitchRow(stringResource(R.string.player_still_there), stillThere, edge(bottom = true)) {
-            stillThere = !stillThere
-            settings.stillThere = stillThere
+            ChoiceRow(stringResource(R.string.play_subtitles), stringResource(R.string.play_subtitles_sub),
+                stringResource(R.string.play_subtitles_note), subtitleOptions, subtitles, edge(), onAsk) {
+                subtitles = it
+                settings.subtitles = it
+            }
+            ValueRow(stringResource(R.string.play_subtitle_look), subtitleLookValue(subtitleLook),
+                Modifier.focusRequester(lookRow).then(edge()), onClick = onLook)
+            SwitchRow(stringResource(R.string.play_remember), keepSeries, edge()) {
+                keepSeries = !keepSeries
+                settings.rememberSeries = keepSeries
+            }
+            if (hasKey) {
+                SwitchRow(stringResource(R.string.play_ai), ai, edge()) {
+                    ai = !ai
+                    settings.aiSubtitles = ai
+                }
+            }
+            BasicText(stringResource(R.string.play_skips).uppercase(), style = styles.eyebrow,
+                modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 2.dp))
+            ChoiceRow(stringResource(R.string.play_intro), stringResource(R.string.play_intro_sub), stringResource(R.string.play_intro_note),
+                introOptions, intro, edge(), onAsk) {
+                intro = it
+                settings.intro = it
+            }
+            ChoiceRow(stringResource(R.string.play_recap), stringResource(R.string.play_recap_sub), stringResource(R.string.play_recap_note),
+                recapOptions, recap, edge(), onAsk) {
+                recap = it
+                settings.recap = it
+            }
+            ChoiceRow(stringResource(R.string.player_next_episode), stringResource(R.string.play_next_sub),
+                stringResource(R.string.play_next_note), countdownOptions, countdown, edge(), onAsk) {
+                countdown = it
+                settings.countdown = it
+            }
+            SwitchRow(stringResource(R.string.play_filler), fillerSkip, edge()) {
+                fillerSkip = !fillerSkip
+                settings.fillerSkip = fillerSkip
+            }
+            ChoiceRow(stringResource(R.string.play_film_end), stringResource(R.string.play_film_end_sub),
+                stringResource(R.string.play_film_end_note), filmEndOptions, filmEnd, edge(), onAsk) {
+                filmEnd = it
+                settings.filmEnd = it
+            }
+            SwitchRow(stringResource(R.string.player_still_there), stillThere, edge(bottom = true)) {
+                stillThere = !stillThere
+                settings.stillThere = stillThere
+            }
         }
     }
 }

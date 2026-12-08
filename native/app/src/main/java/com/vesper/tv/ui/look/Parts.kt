@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +54,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -68,6 +70,34 @@ private val FOCUS = tween<Float>(220, easing = FastOutSlowInEasing)
 /** How far a focused card has risen, 0 to 1, animated as the focus comes and goes. */
 @Composable
 fun focusLift(focused: Boolean): State<Float> = animateFloatAsState(if (focused) 1f else 0f, FOCUS, label = "lift")
+
+/**
+ * A list that scrolls as little as it must to show the focused row whole with [room] px round it (Compose's own rule, plus
+ * the room): a focused row grows and lights up, and brought only just into view, its growth was cut at the list's edge
+ * (the user, 8 December 2026). The list's content keeps that room at its two ends too, for its first and last rows.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+class KeepRoom(private val room: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val leading = offset - room
+        val trailing = offset + size + room
+        return when {
+            leading >= 0f && trailing <= containerSize -> 0f
+            // Taller than the list with its room: its top, with the room over it
+            size + 2 * room >= containerSize -> leading
+            leading < 0f -> leading
+            else -> trailing - containerSize
+        }
+    }
+}
+
+/** [KeepRoom] with [room] in the board's pixels, for a list's LocalBringIntoViewSpec. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun rememberKeepRoom(room: Dp): BringIntoViewSpec {
+    val px = with(LocalDensity.current) { room.toPx() }
+    return remember(px) { KeepRoom(px) }
+}
 
 /** Glass with nothing blurred behind it: the tint, a lighter top, the light top edge and a faint rim. */
 fun DrawScope.glass(look: Look, radius: Float) {

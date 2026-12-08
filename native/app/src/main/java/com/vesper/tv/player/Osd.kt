@@ -33,15 +33,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -90,6 +89,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -146,7 +146,6 @@ private const val FADE_MS = 220
 /** Vesper's ease-out (Movimiento: salida suave, cubic-bezier(.2, .8, .2, 1)): it arrives quickly and settles. */
 internal val SOFT = CubicBezierEasing(.2f, .8f, .2f, 1f)
 private val PILL_LIFT = listOf(Shadow(14f, 28f, -10f, Look.Player.focusShadow))
-private val ROW_LIFT = listOf(Shadow(14f, 28f, -12f, Look.Player.focusShadow))
 private val BUTTON_LIFT = listOf(Shadow(18f, 34f, -12f, Look.Player.buttonShadow))
 private val CARD_LIFT = listOf(Shadow(24f, 60f, -18f, Look.Player.focusShadow))
 
@@ -1504,9 +1503,8 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
             SyncChoices(playback)
             return@SidePanel
         }
-        // Three groups, each under its heading on a card of its own (PanelGroup): the sounds, the subtitles with the
-        // translation, and Más
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        // Three groups, each under its heading (PanelGroup): the sounds, the subtitles with the translation, and Más
+        PanelColumn {
             BasicText(stringResource(R.string.player_audio_subtitles), style = PlayerStyles.panelTitle,
                 modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
             if (audios.isNotEmpty()) {
@@ -1571,7 +1569,7 @@ private fun SleepChoices(playback: Playback, onPicked: () -> Unit) {
     val sleep = playback.sleep
     // The focus starts on the choice set (Desactivado while off)
     val first = remember { FocusRequester() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    PanelColumn {
         BasicText(stringResource(R.string.sleep_title), style = PlayerStyles.panelTitle,
             modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
         BasicText(stringResource(R.string.sleep_note), style = PlayerStyles.panelNote,
@@ -1614,7 +1612,7 @@ private fun SyncChoices(playback: Playback) {
     val locale = LocalConfiguration.current.locales[0]
     val decimal = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparator }
     val first = remember { FocusRequester() }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().padding(top = PANEL_TOP.dp)) {
         BasicText(stringResource(R.string.player_sync), style = PlayerStyles.panelTitle,
             modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
         BasicText(stringResource(R.string.sync_note), style = PlayerStyles.panelNote,
@@ -1718,71 +1716,60 @@ internal fun PanelHead(text: String, top: Int = 16) {
 }
 
 /**
- * A group of a panel's rows (ReproductorAudio's .phead over its .rowx): its heading, then its rows on a faint card of
- * their own, the choice in use marked within it, so a long list reads as its groups and every row as part of one (the
- * user, 8 December 2026: «no hay secciones bien definidas, con muchas opciones es difícil leer a qué pertenece cada
- * cosa»). Groups stand [GROUP_GAP] apart; the [first] sits close under the panel's title. With no [title], the card alone:
- * a page of one kind of choice (Temporizador, Sincronización, Versión).
+ * A group of a panel's rows (ReproductorAudio's .phead over its .rowx): its quiet heading, then its rows over nothing, so
+ * a long list reads as its groups (the user, 8 December 2026: «no hay secciones bien definidas, con muchas opciones es
+ * difícil leer a qué pertenece cada cosa»). Groups are told apart by their headings and the room over them ([GROUP_GAP]);
+ * the [first] sits close under the panel's title. For an evening each group lay on a faint card of its own, the choice in
+ * use under a veil: the focused row grew past the card's edges and its light fill lay over the veil (the user: «una caja
+ * extraña que se acopla mal al efecto de selección»). With no [title], the rows alone: a page of one kind of choice
+ * (Temporizador, Sincronización, Versión).
  */
 @Composable
 internal fun PanelGroup(title: String?, first: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     if (title != null) PanelHead(title, top = if (first) GROUP_FIRST else GROUP_GAP)
-    Column(Modifier
-        .fillMaxWidth()
-        .drawBehind {
-            val radius = GROUP_RADIUS.dp.toPx()
-            val line = 1.dp.toPx()
-            drawRoundRect(Look.Player.group, cornerRadius = CornerRadius(radius))
-            drawRoundRect(Look.Player.groupEdge, topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
-                cornerRadius = CornerRadius(radius - line / 2), style = Stroke(line))
-        }
-        .padding(vertical = GROUP_PAD.dp), content = content)
+    Column(Modifier.fillMaxWidth(), content = content)
 }
 
-/** The room above a group's heading (the first group's under the title), the card's corner and the room round its rows. */
+/** The room above a group's heading, and the first group's under the panel's title. */
 private const val GROUP_GAP = 30
 private const val GROUP_FIRST = 14
-private const val GROUP_RADIUS = 18
-private const val GROUP_PAD = 4
 
 /**
- * A panel's row (.rowx): its name, a smaller line under it when it has one, and the accent's tick on the
- * one in use, which a veil marks too within its group; focused, light and 2 % larger. [icon] leads the row, or with
- * [iconAfter] follows its name, so the row's name keeps its group's column (the translation's spark).
+ * A side panel's row as it takes the focus, as Ajustes' rows do (SettingsRow): the light fill comes in with the focus's
+ * lift (220 ms) and the row grows 3 %; at rest nothing is behind it. [radius]: its corners.
+ */
+internal fun Modifier.panelFocus(lift: State<Float>, radius: Dp): Modifier = this
+    .graphicsLayer {
+        val grown = 1f + ROW_GROWTH * lift.value
+        scaleX = grown
+        scaleY = grown
+    }
+    .drawBehind {
+        val shown = lift.value
+        if (shown > .01f) drawRoundRect(Look.Dark.text.copy(alpha = shown), cornerRadius = CornerRadius(radius.toPx()))
+    }
+
+/** What a focused row grows by, as Ajustes' rows (SettingsRow). */
+private const val ROW_GROWTH = .03f
+
+/**
+ * A panel's row (.rowx): its name, a smaller line under it when it has one, and the accent's tick on the one in use, its
+ * name a little bolder: nothing else marks it. Focused, the light fill and 3 % larger ([panelFocus]). [icon] leads the row,
+ * or with [iconAfter] follows its name, so the row's name keeps its group's column (the translation's spark).
  */
 @Composable
 internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
                       icon: ImageVector? = null, value: String? = null, iconTint: Color? = null, iconAfter: Boolean = false) {
     val look = LocalLook.current
-    val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
-    var measured by remember { mutableStateOf(IntSize.Zero) }
-    val shadow = remember(measured, scale) {
-        if (measured == IntSize.Zero) null
-        else Baked.shadow((measured.width / scale).roundToInt(), (measured.height / scale).roundToInt(), 16, ROW_LIFT, scale)
-    }
     val p = lift.value
     Row(modifier
         .fillMaxWidth()
         .height(if (note != null) 68.dp else 56.dp)
-        .onSizeChanged { measured = it }
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val grown = 1f + .02f * lift.value
-            scaleX = grown
-            scaleY = grown
-        }
-        .drawBehind {
-            val shown = lift.value
-            if (shown > .01f && shadow != null) {
-                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = shown)
-            }
-            if (checked && shown < .99f) drawRoundRect(Look.Player.rowOn, alpha = 1f - shown, cornerRadius = CornerRadius(16.dp.toPx()))
-            if (shown > .01f) drawRoundRect(Look.Dark.text.copy(alpha = shown), cornerRadius = CornerRadius(16.dp.toPx()))
-        }
+        .panelFocus(lift, 16.dp)
         .padding(horizontal = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -1790,8 +1777,8 @@ internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: ()
         if (icon != null && !iconAfter) Icon(icon, lerp(iconTint ?: Look.Dark.text, Look.Dark.ink, p), size = 22.dp)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BasicText(name, style = PlayerStyles.row.copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                BasicText(name, style = (if (checked) PlayerStyles.rowOn else PlayerStyles.row).copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (icon != null && iconAfter) Icon(icon, lerp(iconTint ?: Look.Dark.text, Look.Dark.ink, p), size = 20.dp)
             }
             if (note != null) {

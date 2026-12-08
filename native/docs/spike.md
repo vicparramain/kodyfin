@@ -870,12 +870,21 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
 - **The panels' groups** (the user, 8 December 2026: «el menú de audio y subtítulos y en general los menús de durante la
   reproducción son messy»; «no hay secciones bien definidas, con muchas opciones es difícil leer a qué pertenece cada
   cosa»). Audio y subtítulos lists its options in three groups, Audio, Subtítulos (the translation with them) and Más,
-  each under its heading on a faint card of its own (`PanelGroup`), the groups 30 px apart; the choice in use has a
-  veil within its group besides its tick, and the translation's spark follows its name, so the group's names keep one
-  column. Info's Reproducción rows take the same card, and the Temporizador's, Sincronización's and Versión's choices
-  one card each. The subtitles keep left of the next episode's card, which they crossed (an anime's ending sings its
-  lines over the credits). Drawn on the PC with invented tracks (`osd`, `osd-pausa`, `osd-serie`); not yet seen on
-  the TV.
+  each under its quiet heading (`PanelGroup`), the groups 30 px apart, over nothing; the translation's spark follows
+  its name, so the group's names keep one column. Info's Reproducción rows are a group alike. The subtitles keep left
+  of the next episode's card, which they crossed (an anime's ending sings its lines over the credits).
+  - For an evening each group lay on a faint card of its own, the choice in use under a veil. On the TV: «una caja
+    extraña que se acopla mal al efecto de selección»: the focused row grew past the card's edges and its light fill
+    lay over the veil, two rounded shapes one inside the other. Now nothing is behind a row at rest: the choice in use
+    is told by its tick and its name a little bolder (660 where the rest are 560), never a box.
+  - Every row of a side panel (Audio y subtítulos, Info, the Temporizador's, Sincronización's and Versión's choices,
+    Episodios, Reparto, ¿Quién es este?, Buscar una escena, and Juegos' pause menu) takes the focus as Ajustes' rows do
+    (`panelFocus`, after `SettingsRow`): the light fill comes in over 220 ms and the row grows 3 %, no shadow.
+  - The lists run the panel's whole height (`PanelColumn`: 56 px of room at the top, 48 at the foot, as `.side`'s
+    padding) and scroll as little as they must to keep the focused row 24 px from the screen's edges (`KeepRoom`):
+    brought only just into view, a grown row was cut where the list ended. Ajustes › Reproducción's rows keep 16.
+  - Drawn on the PC with invented tracks (`osd`, `osd-pausa`, `osd-serie`, and `osdPaneles`' strips of a move in
+    each panel); not yet seen on the TV.
 - **Subtitles that set themselves** (Kodyfin's rule, `TrackRules`, tested): Spanish when the audio is in
   another language, a full track before a forced one; with Spanish audio only the forced ones. A track's
   language is its code, else its title's words, as many files have none. The user had seen no

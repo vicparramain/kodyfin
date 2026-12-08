@@ -11,13 +11,17 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -37,6 +41,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,16 +67,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -101,14 +102,13 @@ import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.spokenMinutes
 import com.vesper.tv.jellyfin.spokenRating
-import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.PlayerStyles
-import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.focusLift
+import com.vesper.tv.ui.look.rememberKeepRoom
 import com.vesper.tv.ui.seenMark
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -124,13 +124,32 @@ internal enum class PanelKind(val pauses: Boolean) {
 /** The paused video's pills (QuienEsEste): which of ¿Quién es este? and Buscar una escena it offers. */
 internal class PausedPills(val xray: Boolean, val scenes: Boolean)
 
-private val EPISODE_LIFT = listOf(Shadow(16f, 30f, -12f, Look.Player.focusShadow))
-private val INFO_LIFT = listOf(Shadow(14f, 28f, -12f, Look.Player.focusShadow))
+/** A side panel's list begins this far from the top and ends this far over the foot (docs/redesign: .side's padding). */
+internal const val PANEL_TOP = 56
+private const val PANEL_BOTTOM = 48
+/** What a focused row keeps from the screen's edges as its list scrolls: its growth is never cut. */
+private const val PANEL_ROOM = 24
+/** Room over a list under a heading of its own (Episodios' seasons and episodes), for its first row's growth. */
+private const val LIST_TOP = 8
+
+/**
+ * A side panel's list over the panel's whole height, its first line [PANEL_TOP] from the top and its last [PANEL_BOTTOM]
+ * over the foot: it scrolls under the focus, which keeps [PANEL_ROOM] from the screen's edges (the user, 8 December 2026:
+ * a focused row, grown, was cut where the list ended 56 px from the top and 48 from the foot).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun PanelColumn(content: @Composable ColumnScope.() -> Unit) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = PANEL_TOP.dp, bottom = PANEL_BOTTOM.dp),
+            content = content)
+    }
+}
 
 /**
  * A side panel over the video (docs/redesign: .paneldim and .side): the dim, what plays top left and, for
  * a panel that paused it, that it waits; the panel at the right, coming in from its edge as the dim fades
- * in. Left and Right go nowhere from inside it.
+ * in, its list the panel's whole height ([PanelColumn]). Left and Right go nowhere from inside it.
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
@@ -163,7 +182,7 @@ internal fun AnimatedVisibilityScope.SidePanel(playback: Playback, paused: Boole
                     drawRect(Brush.verticalGradient(0f to Color.Transparent, .3f to Look.Player.sideLine, .7f to Look.Player.sideLine,
                         1f to Color.Transparent), topLeft = Offset(edge, 0f), size = Size(1.dp.toPx(), size.height))
                 }
-                .padding(start = 96.dp, end = 64.dp, top = 56.dp, bottom = 48.dp)
+                .padding(start = 96.dp, end = 64.dp)
                 .focusProperties {
                     left = FocusRequester.Cancel
                     right = FocusRequester.Cancel
@@ -220,7 +239,7 @@ internal fun AnimatedVisibilityScope.EpisodesPanel(controls: Controls, playback:
         onDispose { if (controls.panelBack === back) controls.panelBack = null }
     }
     SidePanel(playback, paused = true) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(top = PANEL_TOP.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 BasicText(stringResource(R.string.player_buttons_episodes), style = PlayerStyles.panelTitle,
@@ -245,18 +264,22 @@ internal fun AnimatedVisibilityScope.EpisodesPanel(controls: Controls, playback:
 }
 
 /** The seasons in the panel's place, each with its episodes and how many are watched; OK shows its episodes. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SeasonList(seasons: List<Season>, shown: java.util.UUID?, pill: FocusRequester, onPick: (java.util.UUID) -> Unit) {
     val focus = remember { FocusRequester() }
     val start = seasons.indexOfFirst { it.id == shown }.coerceAtLeast(0)
-    LazyColumn(Modifier.fillMaxSize(), state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0))) {
-        itemsIndexed(seasons, key = { _, it -> it.id }) { index, item ->
-            val note = pluralStringResource(R.plurals.episodes, item.episodes, item.episodes) +
-                if (item.watched > 0) " · " + pluralStringResource(R.plurals.watched, item.watched, item.watched) else ""
-            PanelRow(seasonName(item), note, item.id == shown, onClick = { onPick(item.id) },
-                modifier = (if (index == start) Modifier.focusRequester(focus) else Modifier)
-                    .then(if (index == 0) Modifier.focusProperties { up = pill } else Modifier)
-                    .then(if (index == seasons.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0)),
+            contentPadding = PaddingValues(top = LIST_TOP.dp, bottom = PANEL_BOTTOM.dp)) {
+            itemsIndexed(seasons, key = { _, it -> it.id }) { index, item ->
+                val note = pluralStringResource(R.plurals.episodes, item.episodes, item.episodes) +
+                    if (item.watched > 0) " · " + pluralStringResource(R.plurals.watched, item.watched, item.watched) else ""
+                PanelRow(seasonName(item), note, item.id == shown, onClick = { onPick(item.id) },
+                    modifier = (if (index == start) Modifier.focusRequester(focus) else Modifier)
+                        .then(if (index == 0) Modifier.focusProperties { up = pill } else Modifier)
+                        .then(if (index == seasons.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
+            }
         }
     }
     LaunchedEffect(Unit) {
@@ -266,6 +289,7 @@ private fun SeasonList(seasons: List<Season>, shown: java.util.UUID?, pill: Focu
 }
 
 /** The season's episodes: the one playing second from the top, the focus on the next one. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun EpisodeList(list: List<Episode>, controls: Controls, playback: Playback, playing: java.util.UUID, pill: FocusRequester?,
                         onPick: (Episode) -> Unit) {
@@ -286,18 +310,20 @@ private fun EpisodeList(list: List<Episode>, controls: Controls, playback: Playb
     val state = rememberLazyListState(initialFirstVisibleItemIndex = top.coerceAtLeast(0))
     val focus = remember { FocusRequester() }
     // Up from the first one goes to the season's pill, or nowhere (the resting place is up there too)
-    LazyColumn(Modifier.fillMaxSize(), state = state) {
-        itemsIndexed(list, key = { _, it -> it.id }) { index, episode ->
-            val isPlaying = episode.id == playing
-            val tag = when (marks?.marks?.get(episode.id)) {
-                Filler.Mark.FILLER -> fillerWord
-                Filler.Mark.RECAP -> recapWord
-                null -> null
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(top = LIST_TOP.dp, bottom = PANEL_BOTTOM.dp)) {
+            itemsIndexed(list, key = { _, it -> it.id }) { index, episode ->
+                val isPlaying = episode.id == playing
+                val tag = when (marks?.marks?.get(episode.id)) {
+                    Filler.Mark.FILLER -> fillerWord
+                    Filler.Mark.RECAP -> recapWord
+                    null -> null
+                }
+                PanelEpisode(episode, isPlaying, controls, tag, onClick = { onPick(episode) },
+                    modifier = (if (index == target) Modifier.focusRequester(focus) else Modifier)
+                        .then(if (index == 0) Modifier.focusProperties { up = pill ?: FocusRequester.Cancel } else Modifier)
+                        .then(if (index == list.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
             }
-            PanelEpisode(episode, isPlaying, controls, tag, onClick = { onPick(episode) },
-                modifier = (if (index == target) Modifier.focusRequester(focus) else Modifier)
-                    .then(if (index == 0) Modifier.focusProperties { up = pill ?: FocusRequester.Cancel } else Modifier)
-                    .then(if (index == list.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
         }
     }
     LaunchedEffect(Unit) {
@@ -316,21 +342,15 @@ private fun seasonName(season: Season): String = when (season.number) {
 /**
  * An episode in the panel (docs/redesign: .erow): its still with its bar while begun and its tick once
  * watched, "5 · Resistir y sobrevivir" and how long, or, for the one playing, the accent's bars and what
- * is left of it; focused, light and 2 % larger.
+ * is left of it; focused, the light fill and 3 % larger, as every row of a panel ([panelFocus]).
  */
 @Composable
 private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls, tag: String?, onClick: () -> Unit,
                          modifier: Modifier) {
     val look = LocalLook.current
-    val scale = LocalDensity.current.density
     val context = LocalPlatformContext.current
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
-    var measured by remember { mutableStateOf(IntSize.Zero) }
-    val shadow = remember(measured, scale) {
-        if (measured == IntSize.Zero) null
-        else Baked.shadow((measured.width / scale).roundToInt(), (measured.height / scale).roundToInt(), 18, EPISODE_LIFT, scale)
-    }
     val p = lift.value
     // The one playing shows where playback is, not where the server last heard
     val progress = if (playing && controls.duration > 0) (controls.position.toFloat() / controls.duration).coerceIn(0f, 1f)
@@ -341,22 +361,9 @@ private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls,
     Row(modifier
         .fillMaxWidth()
         .height(110.dp)
-        .onSizeChanged { measured = it }
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val grown = 1f + .02f * lift.value
-            scaleX = grown
-            scaleY = grown
-        }
-        .drawBehind {
-            val shown = lift.value
-            if (shown > .01f && shadow != null) {
-                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = shown)
-            }
-            if (shown > .01f) drawRoundRect(Look.Dark.text.copy(alpha = shown), cornerRadius = CornerRadius(18.dp.toPx()))
-        }
+        .panelFocus(lift, 18.dp)
         .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -461,7 +468,7 @@ internal fun AnimatedVisibilityScope.InfoPanel(controls: Controls, playback: Pla
             VersionChoices(playback, onPick = onCopy)
             return@SidePanel
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PanelColumn {
             if (title.logo != null) {
                 PlayingLogo(now, 420, 70, Modifier.padding(start = 22.dp, top = 6.dp, bottom = 18.dp))
             } else {
@@ -477,7 +484,7 @@ internal fun AnimatedVisibilityScope.InfoPanel(controls: Controls, playback: Pla
                 BasicText(plot, style = PlayerStyles.infoPlot, maxLines = 7, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 22.dp, top = 18.dp))
             }
-            // How it plays, as a group of its own under its heading (PanelGroup), as Audio y subtítulos' groups
+            // How it plays, a group under its heading (PanelGroup), as Audio y subtítulos' groups
             PanelGroup(stringResource(R.string.player_playback)) {
                 InfoRow(Icons.check, stringResource(R.string.player_direct), now.video, accent = true,
                     modifier = Modifier.focusRequester(first).focusProperties { up = FocusRequester.Cancel })
@@ -527,7 +534,7 @@ private fun VersionChoices(playback: Playback, onPick: (java.util.UUID) -> Unit)
     val names = remember(copies) { Copies.names(copies) }
     val at = copies.indexOfFirst { it.id == now.title.id }.coerceAtLeast(0)
     val first = remember { FocusRequester() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    PanelColumn {
         BasicText(stringResource(R.string.player_version), style = PlayerStyles.panelTitle,
             modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
         BasicText(stringResource(R.string.player_version_note), style = PlayerStyles.panelNote,
@@ -589,41 +596,22 @@ private fun InfoFacts(title: Title, modifier: Modifier) {
 }
 
 /**
- * A row of Info's (.rowx with its value): its icon, its name and, at the right, how it is; focused, light
- * and 2 % larger. The check of direct playback is the accent's.
+ * A row of Info's (.rowx with its value): its icon, its name and, at the right, how it is; focused, the light fill and
+ * 3 % larger ([panelFocus]). The check of direct playback is the accent's.
  */
 @Composable
 private fun InfoRow(icon: ImageVector, label: String, value: String?, modifier: Modifier = Modifier, accent: Boolean = false,
                     onClick: () -> Unit = {}) {
     val look = LocalLook.current
-    val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
-    var measured by remember { mutableStateOf(IntSize.Zero) }
-    val shadow = remember(measured, scale) {
-        if (measured == IntSize.Zero) null
-        else Baked.shadow((measured.width / scale).roundToInt(), (measured.height / scale).roundToInt(), 16, INFO_LIFT, scale)
-    }
     val p = lift.value
     Row(modifier
         .fillMaxWidth()
         .height(56.dp)
-        .onSizeChanged { measured = it }
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val grown = 1f + .02f * lift.value
-            scaleX = grown
-            scaleY = grown
-        }
-        .drawBehind {
-            val shown = lift.value
-            if (shown > .01f && shadow != null) {
-                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = shown)
-            }
-            if (shown > .01f) drawRoundRect(Look.Dark.text.copy(alpha = shown), cornerRadius = CornerRadius(16.dp.toPx()))
-        }
+        .panelFocus(lift, 16.dp)
         .padding(horizontal = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -657,7 +645,7 @@ internal fun AnimatedVisibilityScope.CastPanel(playback: Playback, covered: Bool
     val rows = remember(cast) { cast.map { FocusRequester() } }
     var last by remember { mutableStateOf(0) }
     SidePanel(playback, paused = false) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PanelColumn {
             BasicText(stringResource(R.string.row_cast), style = PlayerStyles.panelTitle,
                 modifier = Modifier.padding(start = 22.dp, bottom = 18.dp))
             cast.forEachIndexed { index, person ->
@@ -697,35 +685,16 @@ internal fun AnimatedVisibilityScope.CastPanel(playback: Playback, covered: Bool
 @Composable
 private fun PanelPerson(person: Person, onClick: () -> Unit, modifier: Modifier, name: String = person.name,
                         note: String? = Roles.characterName(person.role).ifEmpty { null }, large: Boolean = false) {
-    val scale = LocalDensity.current.density
     val context = LocalPlatformContext.current
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
-    var measured by remember { mutableStateOf(IntSize.Zero) }
-    val shadow = remember(measured, scale) {
-        if (measured == IntSize.Zero) null
-        else Baked.shadow((measured.width / scale).roundToInt(), (measured.height / scale).roundToInt(), 18, EPISODE_LIFT, scale)
-    }
     val p = lift.value
     Row(modifier
         .fillMaxWidth()
         .height(if (large) 118.dp else 96.dp)
-        .onSizeChanged { measured = it }
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val grown = 1f + .02f * lift.value
-            scaleX = grown
-            scaleY = grown
-        }
-        .drawBehind {
-            val shown = lift.value
-            if (shown > .01f && shadow != null) {
-                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = shown)
-            }
-            if (shown > .01f) drawRoundRect(Look.Dark.text.copy(alpha = shown), cornerRadius = CornerRadius(18.dp.toPx()))
-        }
+        .panelFocus(lift, 18.dp)
         .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -770,7 +739,7 @@ internal fun AnimatedVisibilityScope.XrayPanel(controls: Controls, playback: Pla
     val rows = remember(named) { named.map { FocusRequester() } }
     var last by remember { mutableStateOf(0) }
     SidePanel(playback, paused = false, head = { PausedHead(now, PanelKind.XRAY, pills) }) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(top = PANEL_TOP.dp)) {
             BasicText(stringResource(R.string.xray_title), style = PlayerStyles.panelTitle,
                 modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
             when (val shown = state) {
@@ -920,7 +889,7 @@ internal fun AnimatedVisibilityScope.ScenesPanel(controls: Controls, playback: P
     val moments = (state as? SceneState.Ready)?.moments.orEmpty()
     val rows = remember(moments) { moments.map { FocusRequester() } }
     SidePanel(playback, paused = false, head = { PausedHead(now, PanelKind.SCENES, pills) }) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PanelColumn {
             BasicText(stringResource(R.string.scenes_title), style = PlayerStyles.panelTitle,
                 modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
             val request = when (val shown = state) {
@@ -982,34 +951,15 @@ internal fun AnimatedVisibilityScope.ScenesPanel(controls: Controls, playback: P
 /** A moment found (.erow): its time, «más adelante» past the point, and its own subtitle line in quotes. */
 @Composable
 private fun MomentRow(moment: Moment, onClick: () -> Unit, modifier: Modifier) {
-    val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
-    var measured by remember { mutableStateOf(IntSize.Zero) }
-    val shadow = remember(measured, scale) {
-        if (measured == IntSize.Zero) null
-        else Baked.shadow((measured.width / scale).roundToInt(), (measured.height / scale).roundToInt(), 18, EPISODE_LIFT, scale)
-    }
     val p = lift.value
     Column(modifier
         .fillMaxWidth()
         .padding(vertical = 4.dp)
-        .onSizeChanged { measured = it }
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val grown = 1f + .02f * lift.value
-            scaleX = grown
-            scaleY = grown
-        }
-        .drawBehind {
-            val shown = lift.value
-            if (shown > .01f && shadow != null) {
-                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = shown)
-            }
-            if (shown > .01f) drawRoundRect(Look.Dark.text.copy(alpha = shown), cornerRadius = CornerRadius(18.dp.toPx()))
-        }
+        .panelFocus(lift, 18.dp)
         .padding(horizontal = 22.dp, vertical = 16.dp),
     ) {
         val time = PlayerTime.of((moment.start * 1000).toLong() + (Scenes.LEAD * 1000).toLong())

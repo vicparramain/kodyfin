@@ -55,6 +55,10 @@ class Suite : ShotTest() {
     fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios " +
         "down shot:aplicaciones down shot:aspecto down shot:juegos down shot:android down shot:acerca-de")
 
+    /** Reproducción's rows, the focus coming in and moving down a row frame by frame, then down to the last. */
+    @Test
+    fun ajustesFilas() = play(Screens.named("ajustes"), "right down@0,60,120,220 down*9 shot:ultima")
+
     /**
      * Reproducción's rows down to Aspecto de los subtítulos, and its page: Kodyfin's look, then each row's other choices
      * tried in the sample as the focus reaches them (Grande, Muy grande, Amarillo, Sombra, Fondo, Contorno grueso, Más
@@ -76,6 +80,14 @@ class Suite : ShotTest() {
         "right ok shot:audio-subtitulos down*8 shot:audio-subtitulos-abajo down ok shot:sincronizacion back " +
         "down ok shot:temporizador back back right ok shot:informacion down*3 ok shot:version back back " +
         "right ok shot:reparto")
+
+    /**
+     * A focus move inside each side panel, frame by frame: Audio y subtítulos from the audio playing down a row and to the
+     * foot of its list, Información and Reparto down a row; the rows light up and grow as Ajustes' do, over nothing.
+     */
+    @Test
+    fun osdPaneles() = play(Screens.named("osd"), "down down right ok shot:audio down@0,60,120,220 down*7 " +
+        "down@0,60,120,220 shot:audio-pie back right ok down@0,60,120,220 shot:info back right ok down@0,60,120,220 shot:reparto")
 
     /**
      * The subtitles as the controls come and go, frame by frame: playing, Down (the controls fade in and the lines rise

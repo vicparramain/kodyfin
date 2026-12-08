@@ -158,6 +158,8 @@ object PlayerStyles {
     val panelTitle = inter(38, 700, Look.Dark.text, line = 46, tracking = -0.015f)
     val head = inter(16, 650, Look.Dark.meta, line = 20, tracking = 0.12f)
     val row = inter(22, 560, Look.Dark.text)
+    /** The choice in use: its tick says it, and its name a little bolder. */
+    val rowOn = inter(22, 660, Look.Dark.text)
     val rowNote = inter(17, 500, Look.Dark.meta)
     /** Over a panel, top left: what plays, and that it waits. */
     val playing = inter(24, 600, Look.Dark.text, line = 30)
