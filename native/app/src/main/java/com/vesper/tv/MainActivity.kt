@@ -82,6 +82,9 @@ import com.vesper.tv.ui.reminderEpisode
 import com.vesper.tv.ui.DirectoScreen
 import com.vesper.tv.games.GamesKeeper
 import com.vesper.tv.games.Launch
+import com.vesper.tv.ui.InicioShelf
+import com.vesper.tv.ui.InicioShelves
+import com.vesper.tv.ui.ShelfItem
 import com.vesper.tv.ui.GameKeys
 import com.vesper.tv.ui.JuegosScreen
 import com.vesper.tv.ui.JugarScreen
@@ -175,9 +178,32 @@ class MainActivity : ComponentActivity(), BenchHost {
             }
         }
         // The background work waits while something plays
-        lifecycleScope.launch { snapshotFlow { playing != null || gaming != null || trailer != null }.collect { Quiet.playing = it } }
+        lifecycleScope.launch {
+            snapshotFlow { playing != null || gaming != null || trailer != null }.collect { busy ->
+                Quiet.playing = busy
+                // Music gives way to whatever plays, however it started (Seguir jugando's game too)
+                if (busy) MusicHub.pause()
+            }
+        }
         // A card's menu offers its title's trailer
         menus.trailer = { title -> openTrailer(TrailerAsk.of(title)) }
+        // Inicio's Seguir jugando: Juegos' games left last, OK going on where each was left (InicioShelves)
+        InicioShelves.games = object : InicioShelf {
+            override suspend fun recent(context: android.content.Context): List<ShelfItem> =
+                com.vesper.tv.games.RecentGames.recent(context).map { game ->
+                    ShelfItem(key = game.id, title = game.name, subtitle = game.console, art = game.saved ?: game.cover,
+                        backdrop = game.cover ?: game.saved)
+                }
+
+            override fun open(context: android.content.Context, item: ShelfItem) {
+                lifecycleScope.launch {
+                    val launch = runCatching { com.vesper.tv.games.RecentGames.continueGame(this@MainActivity, item.key) }
+                        .onFailure { Out.w("games: Seguir jugando could not start (${it.javaClass.simpleName})") }
+                        .getOrNull() ?: return@launch
+                    gaming = launch
+                }
+            }
+        }
         // Another copy of a film marked watched once its play ended (jellyfin/Copies.kt): the pages read again
         lifecycleScope.launch {
             val changed = VesperApp.of(this@MainActivity).changed
