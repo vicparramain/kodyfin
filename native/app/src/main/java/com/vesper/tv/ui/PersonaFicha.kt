@@ -64,7 +64,9 @@ import com.vesper.tv.tmdb.TitleDetails
 import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.MarkSize
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.MetaLine
 import com.vesper.tv.ui.look.PillButton
@@ -106,6 +108,8 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
     var closing by remember { mutableStateOf(false) }
     val first = remember { FocusRequester() }
     var details by remember { mutableStateOf<TitleDetails?>(null) }
+    // TMDb asked for its details: the small loading mark where Ver tráiler comes, until they do
+    var asking by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
 
     fun close() {
@@ -125,7 +129,9 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
         saved = withContext(Dispatchers.IO) { SavedTitles.has(context, credit.ref) }
         val app = VesperApp.of(context)
         val key = app.server()?.config?.tmdbKey ?: return@LaunchedEffect
+        asking = true
         details = CareerKeeper.details(Tmdb(app.http, key), credit.ref)
+        asking = false
     }
 
     Box(Modifier
@@ -195,10 +201,13 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
                             }
                         },
                         modifier = Modifier.focusRequester(first))
-                    details?.trailer?.let { video ->
+                    val trailer = details?.trailer
+                    if (trailer != null) {
                         PillButton(stringResource(R.string.watch_trailer), Icons.clap, onClick = {
-                            if (!AppCatalog.openYouTube(context, video)) Out.i("persona: no app opened the trailer")
+                            if (!AppCatalog.openYouTube(context, trailer)) Out.i("persona: no app opened the trailer")
                         })
+                    } else {
+                        LoadingMark(asking, Modifier.size(64.dp), MarkSize.SMALL)
                     }
                 }
                 Spacer(Modifier.height(24.dp))

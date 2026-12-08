@@ -99,6 +99,7 @@ import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LiftCard
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -108,6 +109,7 @@ import com.vesper.tv.ui.look.glass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -159,6 +161,8 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
                   onBack: () -> Unit) {
     val context = LocalContext.current
     var data by remember(shelf) { mutableStateOf(ShelfCache.shelves[shelf]) }
+    // Jellyfin asked for the shelf: until its first titles the loading mark shows where the grid comes
+    var asking by remember(shelf) { mutableStateOf(false) }
     LaunchedEffect(shelf) {
         if (shelf != Shelf.MOVIES) VesperApp.of(context).server()?.let { Freshness.refresh(it) }
     }
@@ -166,6 +170,7 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         val started = SystemClock.uptimeMillis()
         var first = true
+        asking = true
         runCatching {
             withContext(Dispatchers.IO) {
                 server.shelf(shelf) { update ->
@@ -183,14 +188,17 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
         }
             .onSuccess { Out.i("rejilla: $shelf, ${data?.titles?.size} titles in ${SystemClock.uptimeMillis() - started} ms") }
             .onFailure { if (it !is CancellationException) Out.failure("rejilla: Jellyfin failed", it) }
+        // A newer read took over when this one was cancelled: it says when it is done
+        if (isActive) asking = false
     }
-    RejillaContent(shelf, data, onOpen, onPlace, onBack, onPlay)
+    RejillaContent(shelf, data, onOpen, onPlace, onBack, onPlay, loading = asking && data == null)
 }
 
+/** A shelf's grid; [loading] while Jellyfin's first titles for it have not come (the loading mark where they will). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
-                           onBack: () -> Unit, onPlay: (UUID, Int) -> Unit = { _, _ -> }) {
+                           onBack: () -> Unit, onPlay: (UUID, Int) -> Unit = { _, _ -> }, loading: Boolean = false) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val context = LocalContext.current
@@ -296,6 +304,10 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
         .focusable()
     ) {
         data?.ambient?.let { Ambient(it) }
+        // Until Jellyfin's first titles (a shelf heard before shows at once): the loading mark where the grid's first two
+        // rows come, under them as they do
+        LoadingMark(loading, Modifier.offset(GUTTER.dp, FIRST_ROW.dp)
+            .size((COLUMNS * CardShape.POSTER.w + (COLUMNS - 1) * gap).dp, (2 * CardShape.POSTER.h + ROW_GAP).dp))
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides gridSpec) {
             LazyVerticalGrid(

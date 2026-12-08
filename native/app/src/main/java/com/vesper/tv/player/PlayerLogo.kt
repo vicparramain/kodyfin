@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.PlatformContext
@@ -85,23 +86,24 @@ suspend fun readLogoTone(context: PlatformContext, url: String): Boolean? = with
 }
 
 /**
- * A title's clear logo over the player, kept whole from the left within [width]x[height]; its name, in
- * [nameWidth], where it has none or a dark one ([LogoVerdicts]). Nothing shows while the logo is read.
- * The controls, the Info panel, the pause screen, Ponme al día and the end panel draw it.
+ * A title's clear logo over the player, kept whole from the left within [width]x[height] (in its middle when
+ * [centered]); its name, in [nameWidth], where it has none or a dark one ([LogoVerdicts]). Nothing shows while the
+ * logo is read. The controls, the Info panel, the pause screen, Ponme al día, the end panel and the wait's cover draw it.
  */
 @Composable
 internal fun PlayerLogo(logo: String?, name: String, width: Int, height: Int, modifier: Modifier = Modifier,
-                        nameWidth: Int = 1100) {
+                        nameWidth: Int = 1100, centered: Boolean = false) {
     val context = LocalPlatformContext.current
     var shown by remember(logo) { mutableStateOf(LogoVerdicts.shown(logo, logo?.let { LogoVerdicts.verdict(it) })) }
     LaunchedEffect(logo) {
         if (shown != LogoShown.WAIT || logo == null) return@LaunchedEffect
         shown = readLogoTone(context, logo)?.let { LogoVerdicts.shown(logo, it) } ?: LogoShown.NAME
     }
+    val alignment = if (centered) Alignment.Center else Alignment.CenterStart
     when (shown) {
-        LogoShown.NAME -> Box(modifier.height(height.dp), contentAlignment = Alignment.CenterStart) {
-            BasicText(name, style = PlayerStyles.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width(nameWidth.dp))
+        LogoShown.NAME -> Box(modifier.height(height.dp), contentAlignment = alignment) {
+            BasicText(name, style = if (centered) PlayerStyles.name.copy(textAlign = TextAlign.Center) else PlayerStyles.name,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(nameWidth.dp))
         }
         LogoShown.WAIT -> Box(modifier.width(width.dp).height(height.dp))
         LogoShown.PICTURE -> {
@@ -109,7 +111,7 @@ internal fun PlayerLogo(logo: String?, name: String, width: Int, height: Int, mo
                 ImageRequest.Builder(context).data(logo).size(Server.LOGO_W, Server.LOGO_H).scale(Scale.FIT).build()
             }
             AsyncImage(model = request, contentDescription = name, contentScale = ContentScale.Fit,
-                alignment = Alignment.CenterStart, modifier = modifier.width(width.dp).height(height.dp))
+                alignment = alignment, modifier = modifier.width(width.dp).height(height.dp))
         }
     }
 }

@@ -73,6 +73,8 @@ fun PlayerScreen(
     BackHandler(enabled = !covered) { onBack() }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(factory = { playback.view }, modifier = Modifier.fillMaxSize())
+        // While it waits (its opening, a stall, the next episode): the loading mark over the video, under the controls
+        Board { PlayerWait(playback) }
         // The subtitles' layer: with the controls, theirs places it over their dims; live TV has none
         if (args.overlay != "osd" && args.overlay != "live") Subtitles(playback)
         if (args.overlay == "tint") OsdPanel(focusStart, Modifier.align(Alignment.BottomCenter))
