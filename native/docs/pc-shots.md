@@ -23,14 +23,13 @@ Without the script: `cd native && ./gradlew.bat testDebugUnitTest -Pshots` (the 
 ### How long it takes
 
 On this PC (8 December 2026, other agents building at the same time), a run is Gradle's start and checks
-(20 to 70 s), the Kotlin that changed (about 30 s for a change in the app, a few seconds in the tests),
-Robolectric's start and its first screen (15 to 30 s), then the screens: 0.2 to 1 s a key and 0.3 to 1 s
-a shot (Persona's and Rejilla's keys up to 3 s, their frames costing more). The whole suite, 165
-shots in three modes, took 5 min (304 s, 171 s of it in the tests); one or two screens in one mode, with
-Gradle warm and nothing to compile, about a minute (59 and 77 s). The same runs take two or three times as
-long while other agents' builds hold the memory (three screens in three modes: 318 s). Inicio's plan is
-the longest (66 s for its three modes: 25 s of its clock each, the carousel's wait included); `--modes
-oscuro` for a first look takes a third of the screens' part.
+(20 to 70 s), the Kotlin that changed (about 30 s for a change in the app, a few seconds in the tests,
+five minutes after merging a day of main), Robolectric's start and its first screen (10 to 30 s), then
+the screens: 0.1 to 1 s a key and 0.2 to 1 s a shot (Persona's and Rejilla's keys up to 3 s, their frames
+costing more). The whole suite, 180 shots in three modes, took 3 min with the PC quiet (186 s, 160 s of
+it in the tests: Rejilla 49 s, Persona 33 s, Inicio 21 s, the others under 17 s each) and up to 10 min
+while other agents' builds held the memory (573 s); four screens in one mode, Gradle warm, 95 s, and one
+or two about a minute. `--modes oscuro` for a first look takes a third of the screens' part.
 
 ## How it works
 
@@ -47,7 +46,10 @@ oscuro` for a first look takes a third of the screens' part.
 | `Keys.kt` | One screen and the keys from the command line. |
 
 The app's code only had to open its content functions to the tests (`private` to `internal`) and let a
-series' page take its episodes (`FichaContent(..., episodes = ...)`, empty by default).
+series' page take its episodes (`FichaContent(..., episodes = ...)`, empty by default). A page's marks
+(Mi lista, Valorar, Marcar como vista) come as `FichaScreen` makes them (`rememberPageMarks`), from the
+invented page's; Inicio has the day's AI rows as `Server.inicio` places them (Elegidas para ti and a
+themed row, the picks' reasons), written by hand rather than asked of Gemini.
 
 ### Plans
 
@@ -83,10 +85,11 @@ inside the focused element, else "(no words)", and its box on the 1920x1080 scre
 the key, and the PC's seconds since the test began:
 
 ```
-  open serie-oscuro: Seguir con T2 · E4 at 168,370 303x64 (0,2 s)
-  focus serie-01-down-oscuro: Temporada 2 at 340,470 168x44 (0,3 s)
-  focus serie-02-down-oscuro: (no words) at 168,536 352x198 (0,5 s)
-  shot serie-episodios-oscuro.png (0,6 s)
+  open serie-oscuro: Seguir con T2 · E4 at 168,370 303x64 (0,3 s)
+  focus serie-08-left-oscuro: Seguir con T2 · E4 at 168,370 303x64 (1,0 s)
+  focus serie-09-down-oscuro: Temporada 2 at 340,470 168x44 (1,0 s)
+  focus serie-10-down-oscuro: (no words) at 168,536 352x198 (1,3 s)
+  shot serie-episodios-oscuro.png (1,5 s)
   focus persona-02-down-oscuro: (no words) at 168,850 128x192 (the key went nowhere) (5,9 s)
 ```
 
@@ -112,7 +115,8 @@ rings, lifts and fades, with the focus moved by the same keys as on the TV. It c
   focus given back are not drawn (`MainActivity` does those).
 - The server's answers, timing and failures. A screen gets its data at once; loading states and
   Jellyfin's errors are not drawn unless a screen is given them. Nothing reaches the server: there is no
-  config, and every web address is painted.
+  config, and every web address is painted. A pick in a page's trays (Valorar, Marcar como vista) would
+  find no server and show the line that says it was not saved; the suite only opens them.
 - The device: Inicio's apps are invented banners; Ajustes reads Robolectric's device (no display modes,
   no passthrough, no installed apps), so Mis servicios and Aplicaciones show their headings over nothing.
 - Speed. The clock is virtual: an animation lands where its curve says, however long the PC takes, so

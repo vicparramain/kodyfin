@@ -8,22 +8,30 @@ import org.junit.Test
  */
 class Suite : ShotTest() {
     /**
-     * Inicio as it opens (the focus on the apps), the rail open, the rows going down (the first move frame by
-     * frame), then Back to Ver ficha and the carousel's next pick after 15 s with no key, its fill on the way.
+     * Inicio as it opens (the focus on the apps, the first pick's reason over its logo), the rail open, the rows
+     * going down (the first move frame by frame), Elegidas para ti and a themed row with their reasons, then Back
+     * to Ver ficha, Down to the apps and Up again, and the carousel's next pick after 15 s with no key, its fill
+     * on the way.
      */
     @Test
     fun inicio() = play(Screens.named("inicio"), "shot:arriba left shot:rail-abierto right " +
         "down@0,60,120,200,300,500 shot:seguir-viendo right@0,60,120,200,300 shot:seguir-viendo-derecha " +
-        "down shot:top10 down right*3 shot:porque-viste-derecha down*3 shot:proximamente " +
-        "back shot:ver-ficha wait:6s shot:relleno frames:carrusel@7500,7700,7850,8000,8200")
+        "down shot:top10 down shot:elegidas down right*3 shot:porque-viste-derecha down shot:tematica " +
+        "down*3 shot:proximamente back down up shot:ver-ficha wait:6s shot:relleno " +
+        "frames:carrusel@7500,7700,7850,8000,8200")
 
+    /** A film at rest (in Mi lista, rated Me encanta), Valorar's tray (OK opens it; Back closes it), its rows. */
     @Test
-    fun ficha() = play(Screens.named("ficha"), "shot:cabecera down shot:reparto down shot:saga down shot:similares")
+    fun ficha() = play(Screens.named("ficha"), "shot:cabecera right*2 ok shot:valorar back down shot:reparto " +
+        "down shot:saga down shot:similares")
 
-    /** A series at rest, then its seasons, its episodes and Reparto (where the backdrop once went away). */
+    /**
+     * A series at rest, Marcar como vista's tray (the series or the season on show), then its seasons, its
+     * episodes and Reparto (where the backdrop once went away).
+     */
     @Test
-    fun serie() = play(Screens.named("serie"), "shot:cabecera down shot:temporadas down shot:episodios right*2 " +
-        "shot:episodios-derecha down shot:reparto down shot:similares")
+    fun serie() = play(Screens.named("serie"), "shot:cabecera right*3 ok shot:marcar-vista back left*3 " +
+        "down shot:temporadas down shot:episodios right*2 shot:episodios-derecha down shot:reparto down shot:similares")
 
     @Test
     fun milista() = play(Screens.named("milista"), "shot:peliculas right*2 shot:peliculas-derecha down shot:series")

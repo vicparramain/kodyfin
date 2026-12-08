@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.graphics.asImageBitmap
 import com.vesper.tv.R
 import com.vesper.tv.apps.AppTile
+import com.vesper.tv.daily.AiRows
 import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.Credit
 import com.vesper.tv.jellyfin.ElsewhereMark
@@ -23,6 +24,7 @@ import com.vesper.tv.jellyfin.Season
 import com.vesper.tv.jellyfin.ShelfData
 import com.vesper.tv.jellyfin.ShelfTitle
 import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.jellyfin.TitleMarks
 import com.vesper.tv.jellyfin.elsewhereId
 import com.vesper.tv.services.OnService
 import com.vesper.tv.services.OnServiceTitle
@@ -168,15 +170,28 @@ internal object Fakes {
         val upcoming = listOf(ciudad.copy(coming = Coming(2, 1, LocalDate.of(2027, 2, 12).toEpochDay())),
             hoshikaze.copy(coming = Coming(2, 9, LocalDate.of(2026, 12, 14).toEpochDay())),
             mendieta.copy(coming = Coming(6, 1, null)), aurora.copy(coming = Coming(2, 5, LocalDate.of(2026, 12, 10).toEpochDay())))
+        // The day's AI pass (DailyKeeper.ai, with a Gemini key): the picks' reasons, Elegidas para ti and a themed
+        // row, each in its place among the others as Server.inicio puts them, none of Top 10's or Porque viste's
+        val gemini = context.getString(R.string.row_ai_note)
+        val chosen = listOf(cartografia to "Drama de 2021 con un 7,8 en TMDb",
+            jardin to "Si te gustó «La teoría del faro», más fantasía", olivos to "Un 7,7 en TMDb para ver en familia",
+            comillas to "Si te gustó «Hotel Aurora», más drama", irati to "Animación de 2022 para una tarde de aventura",
+            mandarina to "Si te gustó «Los Mendieta», más comedia", academia to "Si te gustó «La última sinfonía de Elena», más música")
+            .map { (title, reason) -> title.copy(reason = reason) }
         return InicioData(
-            picks = listOf(cometa, bruma, retiro, ciudad, sinfonia),
+            picks = listOf(cometa.copy(reason = "Un 8,2 en TMDb para una noche de ciencia ficción"), bruma,
+                retiro.copy(reason = "Si te gustó «Niebla sobre Valdecuervo», más suspense"), ciudad,
+                sinfonia.copy(reason = "Drama de 2024 con un 8,0 en TMDb")),
             rows = listOf(
                 Row("continue", context.getString(R.string.row_continue), RowShape.LANDSCAPE, resume),
                 Row("top10", context.getString(R.string.row_top10), RowShape.POSTER,
                     listOf(cometa, bruma, retiro, ciudad, cobalto, sinfonia, hoshikaze, faro, valdecuervo, cronistas),
                     note = context.getString(R.string.row_top10_note), ranked = true),
+                Row(AiRows.CHOSEN_KEY, context.getString(R.string.row_chosen), RowShape.POSTER, chosen, note = gemini, spark = true),
                 Row("because", context.getString(R.string.row_because, bruma.name), RowShape.POSTER,
-                    listOf(valdecuervo, tanger, retiro, albufera, ciudad, cronistas, cartografia, marea)),
+                    listOf(valdecuervo, tanger, retiro, albufera, ciudad, cronistas, marea)),
+                Row(AiRows.themedKey(0), "Viajes que lo cambian todo", RowShape.POSTER,
+                    listOf(brujula, altamar1, lisboa, pasaporte, altamar3), note = gemini, spark = true),
                 Row("movies", context.getString(R.string.row_new_movies), RowShape.POSTER,
                     listOf(altamar3, retiro, mandarina, cobalto, faro, sinfonia, valdecuervo, olivos, jardin, comillas)),
                 Row("series", context.getString(R.string.row_new_episodes), RowShape.POSTER,
@@ -192,10 +207,11 @@ internal object Fakes {
             AppTile("com.shots.app$index", label, Pictures.banner(context, label, 70 + index).asImageBitmap())
         }
 
-    /** A film's page: its people, the titles like it and its saga. */
+    /** A film's page: its people, the titles like it and its saga; in Mi lista, rated Me encanta (a like and the favourite). */
     val filmPage = Ficha(altamar2, headerLogo = altamar2.logo, directors = listOf("Elvira Monteagudo"), cast = cast,
         similar = listOf(brujula, cometa, irati, cobalto, faro, jardin, marea), seasons = emptyList(), next = null,
-        lastPlayed = LocalDate.of(2026, 11, 22), saga = Saga("Crónicas de Altamar", listOf(altamar1, altamar2, altamar3), altamar2.id))
+        lastPlayed = LocalDate.of(2026, 11, 22), saga = Saga("Crónicas de Altamar", listOf(altamar1, altamar2, altamar3), altamar2.id),
+        marks = TitleMarks(favourite = true, likes = true))
 
     private val brumaSeasons = listOf(Season(id("bruma:s1"), 1, "Temporada 1", 8, 8), Season(id("bruma:s2"), 2, "Temporada 2", 8, 3),
         Season(id("bruma:s3"), 3, "Temporada 3", 6, 0))
