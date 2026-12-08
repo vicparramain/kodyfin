@@ -118,33 +118,43 @@ abstract class ShotTest {
     /**
      * Kotlin's background threads (Dispatchers.IO and Default: Ajustes reading the device, a page's files) work
      * on the PC's time, not the plan's, so a screen at rest waits for them, a frame at a time, up to 5 s of the
-     * PC's, and three frames more for what they bring to show. With none of them running the clock stays where
-     * it is; a key's frames (right@0,60) wait for nothing, so their times stay exact.
+     * PC's, and then lets [AFTER_WORK_MS] of the plan's pass since one was last seen working (pass() looks every
+     * frame), for what they bring to come in: Mis servicios' rows came after a key's 900 ms and were shot
+     * halfway through their fade. With none of them running lately the clock stays where it is; a key's frames
+     * (right@0,60) wait for nothing, so their times stay exact.
      */
     fun settle() {
         val from = System.nanoTime()
         val until = from + 5_000_000_000L
-        var sinceBusy = Int.MAX_VALUE
         var doing: String? = null
         while (System.nanoTime() < until) {
-            val busy = Thread.getAllStackTraces().entries.firstOrNull { (thread, _) ->
-                thread.name.startsWith("DefaultDispatcher-worker") && thread.state == Thread.State.RUNNABLE
-            }
+            val busy = busyWorker()
             if (busy != null) {
-                sinceBusy = 0
                 // What it was doing, the app's own frame first: told when the wait was long
-                doing = busy.value.firstOrNull { it.className.startsWith("com.vesper") }?.toString()
-                    ?: busy.value.firstOrNull()?.toString()
+                val stack = busy.stackTrace
+                doing = stack.firstOrNull { it.className.startsWith("com.vesper") }?.toString() ?: stack.firstOrNull()?.toString()
                 Thread.sleep(5)
-            } else if (sinceBusy >= 3) {
+            } else if (compose.mainClock.currentTime >= lastBusy + AFTER_WORK_MS) {
                 break
-            } else {
-                sinceBusy++
             }
             pass(FRAME_MS)
         }
         val waited = (System.nanoTime() - from) / 1_000_000
         if (waited > 1000) println("waited ${waited} ms for background work: $doing")
+    }
+
+    /** The plan's time when a background thread was last seen working. */
+    private var lastBusy = -AFTER_WORK_MS
+
+    /** A background thread of Kotlin's at work now, if any (only the threads, no stacks: pass() asks every frame). */
+    private fun busyWorker(): Thread? {
+        var group = Thread.currentThread().threadGroup
+        while (group.parent != null) group = group.parent
+        val threads = arrayOfNulls<Thread>(group.activeCount() + 16)
+        val count = group.enumerate(threads, true)
+        return (0 until count).firstNotNullOfOrNull { index ->
+            threads[index]?.takeIf { it.name.startsWith("DefaultDispatcher-worker") && it.state == Thread.State.RUNNABLE }
+        }
     }
 
     private val started = System.nanoTime()
@@ -166,6 +176,7 @@ abstract class ShotTest {
             Snapshot.sendApplyNotifications()
             compose.mainClock.advanceTimeBy(step)
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(step))
+            if (busyWorker() != null) lastBusy = compose.mainClock.currentTime
             left -= step
         }
     }
@@ -290,6 +301,8 @@ abstract class ShotTest {
         const val FRAME_MS = 16L
         /** What a screen gets to compose, paint its pictures and take its focus before the plan starts. */
         const val OPEN_MS = 1500L
+        /** What background work's results get before a shot: their fades and moves (Mis servicios' rows: 200 ms). */
+        const val AFTER_WORK_MS = 600L
         val KEYS = mapOf("up" to KeyEvent.KEYCODE_DPAD_UP, "down" to KeyEvent.KEYCODE_DPAD_DOWN,
             "left" to KeyEvent.KEYCODE_DPAD_LEFT, "right" to KeyEvent.KEYCODE_DPAD_RIGHT, "ok" to KeyEvent.KEYCODE_DPAD_CENTER,
             "back" to KeyEvent.KEYCODE_BACK, "menu" to KeyEvent.KEYCODE_MENU)

@@ -60,7 +60,7 @@ internal object Screens {
         Screen("rejilla", Place.MOVIES, "Películas' grid") {
             RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {})
         },
-        Screen("ajustes", Place.SETTINGS, "Ajustes") { AjustesScreen(onLook = {}, onPlace = { false }, onBack = {}) },
+        Screen("ajustes", Place.SETTINGS, "Ajustes, with invented apps and Android's pages") { Ajustes() },
         Screen("osd", Place.HOME, "the player's controls over a painted frame") { PlayerShot() },
     )
 
@@ -108,6 +108,14 @@ private fun Page(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap()) {
     val marks = rememberPageMarks(page.title.id, page.title.kind == Kind.SERIES, page, elsewhere = false)
     FichaContent(page.title, page, marks, onPlay = { _, _ -> }, onOpen = {}, onPerson = { _, _ -> }, onPlace = { false },
         onHome = {}, onBack = {}, episodes = episodes)
+}
+
+/** Ajustes on a device that has apps and Android's settings pages, as the TV has (Device). */
+@Composable
+private fun Ajustes() {
+    val context = LocalContext.current
+    remember { Device.standIn(context) }
+    AjustesScreen(onLook = {}, onPlace = { false }, onBack = {})
 }
 
 /** Buscar with [start] typed: its results come at once for "faro", none for anything else. */

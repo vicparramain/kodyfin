@@ -50,9 +50,10 @@ class Suite : ShotTest() {
     @Test
     fun rejilla() = play(Screens.named("rejilla"), "shot:rejilla right*2 down shot:segunda-fila")
 
+    /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device). */
     @Test
     fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios " +
-        "down shot:aplicaciones down shot:aspecto")
+        "down shot:aplicaciones down shot:aspecto down shot:android")
 
     /**
      * The player at rest over its frame, its controls (Down: the seek bar), the pills (Down lands on Información,
