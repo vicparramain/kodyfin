@@ -7,8 +7,26 @@ import java.util.UUID
 
 enum class Kind { MOVIE, SERIES, EPISODE, OTHER }
 
-/** How a row draws its cards: 16:9 pictures with captions, or posters. */
-enum class RowShape { LANDSCAPE, POSTER }
+/** How a row draws its cards: 16:9 pictures with captions, posters, or tiles (a library's, a genre's). */
+enum class RowShape { LANDSCAPE, POSTER, TILE }
+
+/**
+ * A card of Inicio that is no title of Jellyfin's: a tile of Bibliotecas or Explorar por género, a channel on now, an
+ * item of another part of Vesper's (Seguir escuchando, Seguir jugando). Its [Title] carries what the hero shows.
+ */
+sealed interface Special
+
+/**
+ * A tile (docs/spec.md: A tile's hero): the grid OK opens, how many films and series it holds (one per title; null
+ * while unknown) and its newest titles' names, which the hero tells ("Lo último: …").
+ */
+data class TileMark(val shelf: Shelf, val films: Int? = null, val series: Int? = null, val latest: List<String> = emptyList()) : Special
+
+/** A favourite channel with what is on it now (Ahora en directo): its key, its name and the programme's start and end. */
+data class LiveMark(val channel: String, val channelName: String, val start: Long? = null, val stop: Long? = null) : Special
+
+/** An item of another part of Vesper's ([com.vesper.tv.ui.InicioShelf]): its row's key, its own and its line. */
+data class ShelfMark(val row: String, val key: String, val subtitle: String? = null) : Special
 
 /**
  * A title as Inicio draws it, on a card and in the hero: what Jellyfin says of it, the pictures already
@@ -64,6 +82,8 @@ data class Title(
     val coming: Coming? = null,
     /** Why the title is suggested, checked against what was sent (Elegidas para ti, the carousel's picks): the hero's line. */
     val reason: String? = null,
+    /** No title of Jellyfin's: a tile, a channel on now, another part of Vesper's item ([Special]). */
+    val special: Special? = null,
 )
 
 /**
@@ -148,12 +168,35 @@ fun List<Title>.oneEach(tmdbOf: (Title) -> String? = { null }): List<Title> = On
 /**
  * A row of Inicio or a page: [note] a quiet word after its name, [ranked] its cards numbered (Top 10),
  * [caption] a line under its cards (Próximamente's), [spark] the AI's mark before its name (Elegidas para ti,
- * the themed rows).
+ * the themed rows). A [pending] row holds its place in the order and shows nothing until Inicio fills it, near the
+ * focus or while nobody presses a key (Ahora en directo, Seguir escuchando and jugando, each library's).
  */
 data class Row(val key: String, val title: String, val shape: RowShape, val titles: List<Title>, val note: String? = null,
-               val ranked: Boolean = false, val caption: String? = null, val spark: Boolean = false)
+               val ranked: Boolean = false, val caption: String? = null, val spark: Boolean = false,
+               val pending: Boolean = false)
 
-data class InicioData(val picks: List<Title>, val rows: List<Row>)
+/** Inicio's rows by their keys, as Ajustes › Inicio switches, moves and orders them (the AI rows' are AiRows'). */
+object InicioRows {
+    const val CONTINUE = "continue"
+    const val TOP10 = "top10"
+    const val BECAUSE = "because"
+    const val LIVE = "live"
+    const val RECOMMENDED = "recommended"
+    const val MOVIES = "movies"
+    const val SERIES = "series"
+    const val LISTENING = "listening"
+    const val GENRES = "genres"
+    const val UNWATCHED = "unwatched"
+    const val UPCOMING = "upcoming"
+    const val GAMES = "games"
+    const val SAGA = "saga"
+}
+
+/** A library's tile and row as its one request told them ([Server.libraryShelf]): its newest titles, count and picture. */
+data class LibraryShelf(val titles: List<Title>, val count: Int, val art: String?, val backdrop: String?, val latest: List<String>)
+
+/** Inicio as listed: the carousel's picks, the rows in the household's order, and the libraries Bibliotecas tells. */
+data class InicioData(val picks: List<Title>, val rows: List<Row>, val libraries: List<Library> = emptyList())
 
 /**
  * Someone in a title's credits, with their photo at the drawn size: the cast row's, and [photoLarge] for
@@ -273,7 +316,9 @@ data class Saga(val name: String, val titles: List<Title>, val here: UUID)
 data class RowTitles(val resume: String, val newMovies: String, val newEpisodes: String, val because: String,
                      val top10: String = "", val top10Note: String = "", val finishSaga: String = "",
                      val upcoming: String = "", val upcomingNote: String = "", val upcomingCaption: String = "",
-                     val chosen: String = "", val aiNote: String = "")
+                     val chosen: String = "", val aiNote: String = "", val recommended: String = "", val unwatched: String = "",
+                     val genres: String = "", val libraries: String = "", val live: String = "", val liveNote: String = "",
+                     val listening: String = "", val games: String = "")
 
 /** Ages as Spain writes them: "ES-12" and "12" are 12; the US's few become the nearest Spanish ones. */
 fun spanishAge(official: String?): String? {

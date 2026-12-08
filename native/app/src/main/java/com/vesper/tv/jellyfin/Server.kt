@@ -2,6 +2,9 @@ package com.vesper.tv.jellyfin
 
 import android.content.Context
 import com.vesper.tv.daily.DailyKeeper
+import com.vesper.tv.daily.Discovery
+import com.vesper.tv.daily.DiscoveryMade
+import com.vesper.tv.daily.IndexEntry
 import com.vesper.tv.daily.FinishSagas
 import com.vesper.tv.daily.FinishedFilm
 import com.vesper.tv.daily.Outside
@@ -60,6 +63,7 @@ import org.jellyfin.sdk.model.ClientInfo
 import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.PersonKind
 import org.jellyfin.sdk.model.api.BaseItemPerson
 import org.jellyfin.sdk.model.api.ImageType
@@ -138,36 +142,97 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     suspend fun userId(): UUID = userId ?: api.userApi.getCurrentUser().content.id.also { userId = it }
 
     /**
-     * Inicio: the carousel's picks of the day and the rows, asked at once. Seguir viendo puts what is
-     * in progress first, by when it was last played, then the next episodes of series not already in it.
-     * Top 10, Porque viste and Termina la saga take the day's titles of the household's services ([outside])
-     * after their own (Outside.mix). Elegidas para ti and the themed rows are the day's AI pass's ([ai]), as the
-     * carousel's reasons: their titles as they are now, those begun or rated since left out. The rows
-     * [hidden] in Ajustes › Inicio (their keys) ask for nothing.
+     * The titles of the libraries switched off in Ajustes › Inicio, as now ([LibraryMembers]): every listing below leaves
+     * them out, so such a library is nowhere in Vesper. [Hidden.NONE] while every library is on.
+     */
+    private fun off(): Hidden = LibraryMembers.hidden(context)
+
+    /** These items but those of a library switched off (an episode or a season by its series). */
+    private fun List<BaseItemDto>.shown(off: Hidden): List<BaseItemDto> =
+        if (off.none) this else filterNot { off.hides(it.id, it.seriesId) }
+
+    /** A daily list's ids as the household sees them: each title's copy in a library on, or none ([Hidden.visible]). */
+    private fun List<UUID>.visible(off: Hidden): List<UUID> =
+        if (off.none) this else DailyKeeper.index(context).let { index -> mapNotNull { off.visible(it, index) }.distinct() }
+
+    /**
+     * The server's libraries of films and series in its order (/UserViews): Bibliotecas' tiles and rows and Ajustes'
+     * switches. Kept on the device, so both show them before asking again.
+     */
+    suspend fun libraries(): List<Library> = api.userViewApi.getUserViews(userId = userId()).content.items
+        .filter { it.collectionType == CollectionType.MOVIES || it.collectionType == CollectionType.TVSHOWS }
+        .map { Library(it.id, it.name.orEmpty(), series = it.collectionType == CollectionType.TVSHOWS) }
+        .also { LibraryPrefs.keep(context, it) }
+
+    /**
+     * A library's tile and row (Bibliotecas, then a row per library), in one request as Inicio asks for it, near the
+     * focus or while nobody presses a key: its newest titles (a series by its newest episode), one card per title, how
+     * many it holds (Jellyfin's count of the library's films or series), its newest backdrop and names.
+     */
+    suspend fun libraryShelf(library: Library): LibraryShelf {
+        val off = off()
+        val answer = api.libraryApi.getItems(
+            userId = userId(), parentId = library.id, includeItemTypes = listOf(if (library.series) BaseItemKind.SERIES else BaseItemKind.MOVIE),
+            recursive = true,
+            sortBy = listOf(if (library.series) ItemSortBy.DATE_LAST_CONTENT_ADDED else ItemSortBy.DATE_CREATED, ItemSortBy.SORT_NAME),
+            sortOrder = listOf(SortOrder.DESCENDING, SortOrder.ASCENDING), limit = LIBRARY_FETCH,
+            fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT, ItemFields.DATE_CREATED,
+                ItemFields.DATE_LAST_MEDIA_ADDED),
+            enableImageTypes = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO), imageTypeLimit = 1,
+            enableUserData = true, enableTotalRecordCount = true,
+        ).content
+        val items = answer.items.shown(off)
+        val titles = items.map { title(it) }.oneEach(tmdbKeys()).take(LIBRARY_ROW)
+        val pictured = items.firstOrNull { !it.backdropImageTags.isNullOrEmpty() }
+        return LibraryShelf(titles, answer.totalRecordCount, pictured?.let { backdrop(it, TILE_W, TILE_H) },
+            pictured?.let { backdrop(it) }, titles.take(Discovery.LATEST).map { it.name })
+    }
+
+    /** Titles' names and their backdrops' tags by ids, in one request: Explorar por género's tiles (the daily pass). */
+    suspend fun tileFacts(ids: List<UUID>): Map<UUID, Pair<String, String?>> {
+        if (ids.isEmpty()) return emptyMap()
+        return api.libraryApi.getItems(userId = userId(), ids = ids, enableImageTypes = listOf(ImageType.BACKDROP), imageTypeLimit = 1,
+            enableUserData = false, enableTotalRecordCount = false).content.items
+            .associate { it.id to (it.name.orEmpty() to it.backdropImageTags?.firstOrNull()) }
+    }
+
+    /**
+     * Inicio: the carousel's picks of the day and the rows, asked at once, in Inicio's own order (the household's comes
+     * after). Seguir viendo puts what is in progress first, by when it was last played, then the next episodes of series
+     * not already in it. Top 10, Porque viste, Recomendado para ti, De tus géneros and Termina la saga take the day's
+     * titles of the household's services ([outside]) after their own (Outside.mix). Elegidas para ti and the themed rows
+     * are the day's AI pass's ([ai]), as the carousel's reasons; Recomendado para ti, De tus géneros and Explorar por
+     * género the day's discovery ([discovery]): their titles as they are now, those begun or rated since left out, in one
+     * request by their ids. Ahora en directo, Seguir escuchando and jugando and a row for each library ([libraries]) hold
+     * their places and are filled by Inicio near the focus or while nobody presses a key; Bibliotecas' tiles show their
+     * names at once. The rows [hidden] in Ajustes › Inicio (their keys) ask for nothing, and nothing of a library switched
+     * off shows anywhere ([off]).
      */
     suspend fun inicio(titles: RowTitles, top10: List<UUID> = emptyList(), sagas: SagaPicks? = null,
                        upcoming: UpcomingList? = null, outside: OutsideTitles? = null,
-                       hidden: Set<String> = emptySet(), ai: AiShown? = null): InicioData = coroutineScope {
+                       hidden: Set<String> = emptySet(), ai: AiShown? = null, discovery: DiscoveryMade? = null,
+                       libraries: List<Library> = emptyList()): InicioData = coroutineScope {
         val user = userId()
+        val off = off()
         val images = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO)
         val fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)
         val resume = async {
             api.libraryApi.getResumeItems(
                 userId = user, limit = 20, mediaTypes = listOf(MediaType.VIDEO), fields = fields,
                 enableImageTypes = images, imageTypeLimit = 1, enableUserData = true,
-            ).content.items
+            ).content.items.shown(off)
         }
         val nextUp = async {
             api.showApi.getNextUp(
                 userId = user, limit = 20, fields = fields, enableImageTypes = images, imageTypeLimit = 1,
                 enableUserData = true,
-            ).content.items
+            ).content.items.shown(off)
         }
         val movies = if ("movies" in hidden) null else async {
             api.libraryApi.getLatestMedia(
                 userId = user, includeItemTypes = listOf(BaseItemKind.MOVIE), limit = 30, fields = fields + ItemFields.DATE_CREATED,
                 enableImageTypes = images, imageTypeLimit = 1,
-            ).content
+            ).content.shown(off)
         }
         val series = if ("series" in hidden) null else async {
             api.libraryApi.getItems(
@@ -176,54 +241,61 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 limit = 30, fields = fields + ItemFields.DATE_CREATED + ItemFields.DATE_LAST_MEDIA_ADDED, enableImageTypes = images,
                 imageTypeLimit = 1,
                 enableTotalRecordCount = false,
-            ).content.items
+            ).content.items.shown(off)
         }
-        val candidates = async { pickCandidates(user) }
+        val candidates = async { pickCandidates(user).shown(off) }
         val day = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
-        // Elegidas para ti and the themed rows (DailyKeeper's AI pass): their titles as they are now, in one request
-        val chosenIds = if (ai == null || AiRows.CHOSEN_KEY in hidden) emptyList() else ai.chosen.map { it.first }
-        val themes = if (ai == null || AiRows.THEMED_KEY in hidden) emptyList() else ai.themes
-        val aiIds = (chosenIds + themes.flatMap { it.ids }).distinct()
-        val suggested = if (aiIds.isEmpty()) null else async {
+        // Elegidas para ti and the themed rows (DailyKeeper's AI pass), Recomendado para ti and De tus géneros (the day's
+        // discovery): their titles as they are now, in one request by their ids, each title's copy in a library on
+        val chosenIds = if (ai == null || AiRows.CHOSEN_KEY in hidden) emptyList() else ai.chosen.map { it.first }.visible(off)
+        val themes = if (ai == null || AiRows.THEMED_KEY in hidden) emptyList()
+            else ai.themes.map { it.copy(ids = it.ids.visible(off)) }
+        val recommendedIds = if (discovery == null || InicioRows.RECOMMENDED in hidden) emptyList() else discovery.recommended.visible(off)
+        val unwatchedIds = if (discovery == null || InicioRows.UNWATCHED in hidden) emptyList() else discovery.unwatched.visible(off)
+        val byIds = (chosenIds + themes.flatMap { it.ids } + recommendedIds + unwatchedIds).distinct()
+        val suggested = if (byIds.isEmpty()) null else async {
             runCatching {
-                aiIds.chunked(AiRows.IDS_A_REQUEST).flatMap { chunk ->
+                byIds.chunked(AiRows.IDS_A_REQUEST).flatMap { chunk ->
                     api.libraryApi.getItems(userId = user, ids = chunk, fields = fields + ItemFields.CHILD_COUNT,
                         enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
                     ).content.items
-                }.associateBy { it.id }
+                }.shown(off).associateBy { it.id }
             }.getOrNull()
         }
         // A saga's films come in order: Porque viste offers none of them, Termina la saga the next; nor Elegidas para ti's
         val sagaFilms = sagas?.let { it.next.toSet() + it.rest }.orEmpty()
         val because = if ("because" in hidden) null else async {
-            runCatching { because(user, day, skip = sagaFilms + chosenIds) }.getOrNull()
+            runCatching { because(user, day, skip = sagaFilms + chosenIds, off = off) }.getOrNull()
         }
         // Termina la saga: the day's next films (DailyKeeper) as they are now, those begun or finished since left out
-        val finishing = if (sagas == null || sagas.next.isEmpty() || "saga" in hidden) null else async {
+        val sagaNext = sagas?.next.orEmpty().visible(off)
+        val finishing = if (sagaNext.isEmpty() || "saga" in hidden) null else async {
             runCatching {
-                val found = api.libraryApi.getItems(userId = user, ids = sagas.next, fields = fields,
+                val found = api.libraryApi.getItems(userId = user, ids = sagaNext, fields = fields,
                     enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
-                ).content.items.associateBy { it.id }
-                val next = sagas.next.mapNotNull { found[it] }.filter { !begun(it) }.take(FinishSagas.SHOWN).map { title(it) }
+                ).content.items.shown(off).associateBy { it.id }
+                val next = sagaNext.mapNotNull { found[it] }.filter { !begun(it) }.take(FinishSagas.SHOWN).map { title(it) }
                 Outside.mix(next, outside?.saga.orEmpty(), FinishSagas.SHOWN, ranked = false, tmdbOf = tmdbKeys())
             }.getOrNull()
         }
         // Próximamente: the day's followed series (DailyKeeper) as they are now, each with what comes
-        val coming = if (upcoming == null || upcoming.series.isEmpty() || "upcoming" in hidden) null else async {
+        val followed = upcoming?.series.orEmpty().mapNotNull { (id, next) -> off.visible(id, DailyKeeper.index(context))?.let { it to next } }
+        val coming = if (followed.isEmpty() || "upcoming" in hidden) null else async {
             runCatching {
-                val found = api.libraryApi.getItems(userId = user, ids = upcoming.series.map { it.first }, fields = fields + ItemFields.CHILD_COUNT,
+                val found = api.libraryApi.getItems(userId = user, ids = followed.map { it.first }, fields = fields + ItemFields.CHILD_COUNT,
                     enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
-                ).content.items.associateBy { it.id }
-                upcoming.series.mapNotNull { (id, next) -> found[id]?.let { title(it).copy(coming = next) } }
+                ).content.items.shown(off).associateBy { it.id }
+                followed.mapNotNull { (id, next) -> found[id]?.let { title(it).copy(coming = next) } }
             }.getOrNull()
         }
         // Top 10 de la semana: the day's ranking (DailyKeeper), its titles as they are now, those finished since left out
-        val ranked = if (top10.isEmpty() || "top10" in hidden) null else async {
+        val top = top10.visible(off)
+        val ranked = if (top.isEmpty() || "top10" in hidden) null else async {
             runCatching {
-                val found = api.libraryApi.getItems(userId = user, ids = top10, fields = fields + ItemFields.CHILD_COUNT,
+                val found = api.libraryApi.getItems(userId = user, ids = top, fields = fields + ItemFields.CHILD_COUNT,
                     enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
-                ).content.items.associateBy { it.id }
-                top10.mapNotNull { found[it] }.filter { it.userData?.played != true }.take(Top10.SHOWN).map { title(it) }
+                ).content.items.shown(off).associateBy { it.id }
+                top.mapNotNull { found[it] }.filter { it.userData?.played != true }.take(Top10.SHOWN).map { title(it) }
             }.getOrNull()?.takeIf { it.size >= Top10.FEWEST }
         }
         val chosen = dailyPicks(candidates.await().map { title(it) }, day)
@@ -254,28 +326,88 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val started = resume.await().sortedByDescending { it.userData?.lastPlayedDate }
         val startedSeries = started.mapNotNull { it.seriesId }.toSet()
         val next = nextUp.await().filter { it.seriesId !in startedSeries }
+        val topRow = ranked?.await()?.let {
+            Row("top10", titles.top10, RowShape.POSTER, Outside.mix(it, outside?.top10.orEmpty(), Top10.SHOWN, ranked = true, tmdbOf = keys),
+                note = titles.top10Note, ranked = true)
+        }
+        val becauseRow = because?.await()?.let { (source, like) ->
+            Row("because", titles.because.format(source.name), RowShape.POSTER,
+                Outside.mix(like, outside?.because?.get(source.id).orEmpty(), Because.LIMIT, ranked = false, tmdbOf = keys))
+        }
+        val moviesRow = movies?.let { latest -> Row("movies", titles.newMovies, RowShape.POSTER, latest.await().map { title(it) }.oneEach(keys)) }
+        val seriesRow = series?.let { latest -> Row("series", titles.newEpisodes, RowShape.POSTER, latest.await().map { title(it) }.oneEach(keys)) }
+        // Recomendado para ti and De tus géneros: one place for each suggestion (Kodyfin's order: Top 10, Porque viste,
+        // then these), none of today's picks nor of what the new films and series show (Kodyfin's rule), each title once
+        val shownBefore = OneEach(keys).apply {
+            (picks + topRow?.titles.orEmpty() + becauseRow?.titles.orEmpty() + moviesRow?.titles.orEmpty() +
+                seriesRow?.titles.orEmpty()).forEach { add(it) }
+        }
+        fun daily(key: String, name: String, ids: List<UUID>, theirs: List<Title>): Row? {
+            val mine = ids.mapNotNull { found?.get(it) }.filter { !begun(it) && it.userData?.likes == null }.map { title(it) }
+                .filter { shownBefore.add(it) }.take(Discovery.SHOWN)
+            if (mine.size < Discovery.FEWEST) return null
+            return Row(key, name, RowShape.POSTER, Outside.mix(mine, theirs, Discovery.SHOWN, ranked = false, tmdbOf = keys))
+        }
+        val recommendedRow = daily(InicioRows.RECOMMENDED, titles.recommended, recommendedIds, outside?.recommended.orEmpty())
+        val unwatchedRow = daily(InicioRows.UNWATCHED, titles.unwatched, unwatchedIds, outside?.unwatched.orEmpty())
+        // Explorar por género: the day's tiles, each counted as the library is now (a library switched off leaves at once)
+        val genresRow = if (discovery == null || InicioRows.GENRES in hidden) null else genreTiles(discovery, off)
+            ?.let { Row(InicioRows.GENRES, titles.genres, RowShape.TILE, it) }
+        // Bibliotecas: a tile per library on, its name at once and its count and picture as Inicio asks for it
+        val switchedOff = LibraryPrefs.off(context)
+        val tiled = if (Libraries.TILES_KEY in hidden) emptyList() else Libraries.tiles(libraries, switchedOff)
+        val rowed = if (Libraries.ROWS_KEY in hidden) emptyList() else Libraries.rows(libraries, switchedOff)
         val rows = listOf(
-            Row("continue", titles.resume, RowShape.LANDSCAPE, (started + next).take(20).map { title(it, landscape = true) }),
-            ranked?.await()?.let {
-                Row("top10", titles.top10, RowShape.POSTER, Outside.mix(it, outside?.top10.orEmpty(), Top10.SHOWN, ranked = true, tmdbOf = keys),
-                    note = titles.top10Note, ranked = true)
-            },
+            Row(InicioRows.CONTINUE, titles.resume, RowShape.LANDSCAPE, (started + next).take(20).map { title(it, landscape = true) }),
+            topRow,
             Row(AiRows.CHOSEN_KEY, titles.chosen, RowShape.POSTER, elegidas, note = titles.aiNote, spark = true),
-            because?.await()?.let { (source, like) ->
-                Row("because", titles.because.format(source.name), RowShape.POSTER,
-                    Outside.mix(like, outside?.because?.get(source.id).orEmpty(), Because.LIMIT, ranked = false, tmdbOf = keys))
-            },
+            becauseRow,
             themed.getOrNull(0),
-            movies?.let { latest -> Row("movies", titles.newMovies, RowShape.POSTER, latest.await().map { title(it) }.oneEach(keys)) },
-            series?.let { latest -> Row("series", titles.newEpisodes, RowShape.POSTER, latest.await().map { title(it) }.oneEach(keys)) },
+            pendingRow(InicioRows.LIVE, titles.live, hidden, note = titles.liveNote),
+            recommendedRow,
+            moviesRow,
+            seriesRow,
+            pendingRow(InicioRows.LISTENING, titles.listening, hidden),
             themed.getOrNull(1),
+            genresRow,
+            unwatchedRow,
             coming?.await()?.let { Row("upcoming", titles.upcoming, RowShape.POSTER, it, note = titles.upcomingNote,
                 caption = titles.upcomingCaption) },
+            pendingRow(InicioRows.GAMES, titles.games, hidden),
             themed.getOrNull(2),
             finishing?.await()?.let { Row("saga", titles.finishSaga, RowShape.POSTER, it) },
-        ).filterNotNull().filter { it.titles.isNotEmpty() }
+            tiled.takeIf { it.isNotEmpty() }?.let { Row(Libraries.TILES_KEY, titles.libraries, RowShape.TILE, it.map(::libraryTile)) },
+        ).filterNotNull().filter { it.titles.isNotEmpty() || it.pending } +
+            rowed.map { Row(Libraries.rowKey(it.id), it.shown, RowShape.POSTER, emptyList(), pending = true) }
         // One place for each suggestion: the AI rows leave out what Top 10 and Porque viste show
-        InicioData(picks, AiRows.withoutShown(rows, keys))
+        InicioData(picks, AiRows.withoutShown(rows, keys), libraries = (tiled + rowed).distinct())
+    }
+
+    /** A row Inicio fills itself (Ahora en directo, Seguir escuchando and jugando): its place, unless hidden in Ajustes. */
+    private fun pendingRow(key: String, name: String, hidden: Set<String>, note: String? = null): Row? =
+        if (key in hidden) null else Row(key, name, RowShape.LANDSCAPE, emptyList(), note = note, pending = true)
+
+    /** A library's tile before its request came: its name, the grid OK opens. */
+    private fun libraryTile(library: Library): Title = Title(id = library.id, kind = Kind.OTHER, name = library.shown,
+        special = TileMark(Shelf.Library(library.id, library.shown, library.series)))
+
+    /**
+     * Explorar por género's tiles as the library is now: the day's (Discovery), each counted again from the index, one per
+     * title, none of a library switched off; a tile left under [Discovery.TILE_MINIMUM] goes, and its backdrop is the first
+     * of its titles still on. None before the index or the day's discovery.
+     */
+    private fun genreTiles(discovery: DiscoveryMade, off: Hidden): List<Title>? {
+        val index = DailyKeeper.index(context)?.takeIf { it.detailed } ?: return null
+        val counts = Discovery.counts(index, off) { off.hides(it) }
+        return discovery.tiles.mapNotNull { tile ->
+            val (films, series) = counts[tile.name] ?: (0 to 0)
+            if (films + series < Discovery.TILE_MINIMUM) return@mapNotNull null
+            val art = tile.backdrops.firstOrNull { !off.hides(it.first) }
+            Title(id = UUID.nameUUIDFromBytes("genre:${tile.name}".toByteArray()), kind = Kind.OTHER, name = tile.name,
+                backdrop = art?.let { imageUrl(it.first, ImageType.BACKDROP, it.second, 1920, 1080) },
+                art = art?.let { imageUrl(it.first, ImageType.BACKDROP, it.second, TILE_W, TILE_H) },
+                special = TileMark(Shelf.Genre(tile.name), films, series, tile.latest.filter { !off.hides(it.first) }.map { it.second }))
+        }.takeIf { it.isNotEmpty() }
     }
 
     /**
@@ -283,10 +415,10 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      * them ([Because.sources]) and Jellyfin's titles like it, those not begun. A source with too few gives way
      * to the next. Null when nothing was watched or no source gives a row.
      */
-    private suspend fun because(user: UUID, day: Long, skip: Set<UUID>): Pair<Watched, List<Title>>? {
+    private suspend fun because(user: UUID, day: Long, skip: Set<UUID>, off: Hidden): Pair<Watched, List<Title>>? {
         for (source in becauseSources(user, day)) {
             val similar = api.libraryApi.getSimilarItems(itemId = source.id, userId = user, limit = SIMILAR_LIMIT,
-                fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT)).content.items
+                fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT)).content.items.shown(off)
             val begun = similar.filter { begun(it) }.map { it.id }.toSet()
             // Another copy of the source (a 4K beside the HD) is the source too
             val copies = DailyKeeper.index(context)?.copies(source.id).orEmpty()
@@ -348,15 +480,21 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     }
 
     /**
-     * A page of the library's films or series for the daily index (DailyKeeper), each item with its TMDb id
-     * when Jellyfin knows one; with [since], only those the server saved after it. Fewer than [limit]: the last.
+     * A page of the library's films or series for the daily index (DailyKeeper), each item with its TMDb id when
+     * Jellyfin knows one, its genres, community rating and the day it came (a series: its newest episode's), for
+     * Explorar por género; with [since], only those the server saved after it. Fewer than [limit]: the last.
      */
-    suspend fun indexPage(kind: Kind, start: Int, limit: Int, since: LocalDateTime? = null): List<Pair<UUID, String?>> =
+    suspend fun indexPage(kind: Kind, start: Int, limit: Int, since: LocalDateTime? = null): List<Pair<UUID, IndexEntry>> =
         api.libraryApi.getItems(
             userId = userId(), includeItemTypes = listOf(itemKind(kind)), recursive = true, minDateLastSaved = since,
-            sortBy = listOf(ItemSortBy.SORT_NAME), fields = listOf(ItemFields.PROVIDER_IDS), enableImages = false,
-            enableUserData = false, startIndex = start, limit = limit, enableTotalRecordCount = false,
-        ).content.items.map { it.id to ServerIndex.tmdbOf(it.providerIds?.get("Tmdb")) }
+            sortBy = listOf(ItemSortBy.SORT_NAME),
+            fields = listOf(ItemFields.PROVIDER_IDS, ItemFields.GENRES, ItemFields.DATE_CREATED, ItemFields.DATE_LAST_MEDIA_ADDED),
+            enableImages = false, enableUserData = false, startIndex = start, limit = limit, enableTotalRecordCount = false,
+        ).content.items.map { item ->
+            val added = (if (kind == Kind.SERIES) item.dateLastMediaAdded else null) ?: item.dateCreated
+            item.id to IndexEntry(kind, ServerIndex.tmdbOf(item.providerIds?.get("Tmdb")), Genres.distinct(item.genres),
+                item.communityRating?.takeIf { it > 0f }, added?.toLocalDate()?.toEpochDay()?.toInt() ?: 0)
+        }
 
     /**
      * The films the household finished, the latest first, with their TMDb ids and the collection the server
@@ -455,7 +593,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             sortBy = listOf(ItemSortBy.COMMUNITY_RATING, ItemSortBy.SORT_NAME),
             sortOrder = listOf(SortOrder.DESCENDING, SortOrder.ASCENDING), startIndex = start, limit = limit,
             fields = listOf(ItemFields.GENRES), enableImages = false, enableUserData = true, enableTotalRecordCount = false,
-        ).content.items.map(::libraryTitle)
+        ).content.items.shown(off()).map(::libraryTitle)
 
     /** The children's libraries (their names say so: Infantil, Niños, Kids), whose titles are no one's AI picks. */
     suspend fun kidsLibraries(): List<UUID> =
@@ -537,7 +675,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     }
 
     /** Today's carousel picks as Inicio makes them, for the reasons the daily pass writes for them. */
-    suspend fun carouselPicks(day: Long): List<Title> = dailyPicks(pickCandidates(userId()).map { title(it) }, day)
+    suspend fun carouselPicks(day: Long): List<Title> = dailyPicks(pickCandidates(userId()).shown(off()).map { title(it) }, day)
 
     private fun libraryTitle(item: BaseItemDto): LibraryTitle {
         val data = item.userData
@@ -589,7 +727,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val similar = async {
             runCatching {
                 api.libraryApi.getSimilarItems(itemId = id, userId = user, limit = 16,
-                    fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)).content.items
+                    fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)).content.items.shown(off())
             }.getOrDefault(emptyList())
         }
         // A film in several libraries (Copies): its other copies' pictures and marks, asked beside the item
@@ -688,8 +826,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val index = DailyKeeper.index(context) ?: return null
         val today = LocalDate.now(ZoneId.systemDefault()).toString()
         val ref = Sagas.lookup(context, tmdb, film, item.providerIds, today).await() ?: return null
+        val off = off()
         val ids = ref.films.mapNotNull { tmdbId ->
-            if (tmdbId == film) item.id else tmdbId.toIntOrNull()?.let { index.find(TmdbRef(Kind.MOVIE, it)) }
+            if (tmdbId == film) item.id else tmdbId.toIntOrNull()?.let { index.find(TmdbRef(Kind.MOVIE, it)) }?.let { off.visible(it, index) }
         }.distinct()
         if (ids.size < Sagas.MINIMUM) return null
         val others = ids.filter { it != item.id }
@@ -717,7 +856,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.PEOPLE, ItemFields.CHILD_COUNT),
                 enableImageTypes = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.LOGO), imageTypeLimit = 1,
                 enableUserData = true, enableTotalRecordCount = false, limit = 80,
-            ).content.items
+            ).content.items.shown(off())
         }
         val item = api.libraryApi.getItem(itemId = id, userId = user).content
         val items = credits.await()
@@ -749,7 +888,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val found = api.libraryApi.getItems(userId = userId(), ids = ids,
             fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT),
             enableImageTypes = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.LOGO), imageTypeLimit = 1,
-            enableUserData = true, enableTotalRecordCount = false).content.items.associateBy { it.id }
+            enableUserData = true, enableTotalRecordCount = false).content.items.shown(off()).associateBy { it.id }
         return ids.mapNotNull { id -> found[id]?.let { title(it) } }
     }
 
@@ -761,20 +900,29 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      */
     suspend fun shelf(shelf: Shelf, onUpdate: suspend (ShelfData) -> Unit) = coroutineScope {
         val user = userId()
+        val off = off()
         val fourK = async { runCatching { fourK(user, shelf) }.getOrDefault(emptySet()) }
-        val types = when (shelf) {
-            Shelf.MOVIES -> listOf(BaseItemKind.MOVIE)
-            Shelf.SERIES -> listOf(BaseItemKind.SERIES)
+        val seriesOnly = shelf == Shelf.SERIES || (shelf is Shelf.Library && shelf.series)
+        val types = when {
+            shelf == Shelf.MOVIES || (shelf is Shelf.Library && !shelf.series) -> listOf(BaseItemKind.MOVIE)
+            seriesOnly -> listOf(BaseItemKind.SERIES)
             else -> listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES)
         }
         // Jellyfin's newest first, as the grid's own Recién añadidas orders them: the first page needs no moving
-        val newest = if (shelf == Shelf.SERIES) ItemSortBy.DATE_LAST_CONTENT_ADDED else ItemSortBy.DATE_CREATED
-        val sources: List<Pair<UUID?, List<String>?>> = if (!shelf.mixed) listOf(null to null) else {
-            val words = Shelves.LIBRARY_WORDS.getValue(shelf)
-            val libraries = api.userViewApi.getUserViews(userId = user).content.items.filter { view ->
-                view.name.orEmpty().lowercase().split(Regex("[^\\p{L}]+")).any { it in words }
+        val newest = if (seriesOnly) ItemSortBy.DATE_LAST_CONTENT_ADDED else ItemSortBy.DATE_CREATED
+        val sources: List<Pair<UUID?, List<String>?>> = when (shelf) {
+            is Shelf.Library -> listOf(shelf.id to null)
+            // A genre by every name the server may give it, in every library (those switched off left out below)
+            is Shelf.Genre -> listOf(null to Genres.serverNames(shelf.name))
+            Shelf.ANIME, Shelf.DOCUMENTARIES -> {
+                val words = Shelves.LIBRARY_WORDS.getValue(shelf)
+                val switchedOff = LibraryPrefs.off(context)
+                val libraries = api.userViewApi.getUserViews(userId = user).content.items.filter { view ->
+                    view.name.orEmpty().lowercase().split(Regex("[^\\p{L}]+")).any { it in words } && view.id !in switchedOff
+                }
+                libraries.map { it.id to null } + (null to Shelves.GENRES.getValue(shelf))
             }
-            libraries.map { it.id to null } + (null to Shelves.GENRES.getValue(shelf))
+            else -> listOf(null to null)
         }
         val items = LinkedHashMap<UUID, BaseItemDto>()
         var ambient: String? = null
@@ -790,8 +938,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                     fields = listOf(ItemFields.GENRES, ItemFields.DATE_CREATED, ItemFields.DATE_LAST_MEDIA_ADDED),
                     enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
                 ).content.items
-                if (ambient == null) ambient = page.firstNotNullOfOrNull { backdrop(it, BLURRED_W, BLURRED_H, BLUR) }
-                page.forEach { items.putIfAbsent(it.id, it) }
+                val kept = page.shown(off)
+                if (ambient == null) ambient = kept.firstNotNullOfOrNull { backdrop(it, BLURRED_W, BLURRED_H, BLUR) }
+                kept.forEach { items.putIfAbsent(it.id, it) }
                 start += page.size
                 if (page.size < limit) break
                 if (!shelf.mixed) onUpdate(ShelfData(shelfTitles(items.values, fourKNow(fourK)), ambient, done = false))
@@ -817,7 +966,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             recursive = true, limit = 60, fields = listOf(ItemFields.GENRES),
             enableImageTypes = listOf(ImageType.PRIMARY, ImageType.BACKDROP), imageTypeLimit = 1, enableUserData = true,
             enableTotalRecordCount = false,
-        ).content.items
+        ).content.items.shown(off())
         val titles = items.map { title(it) }.oneEach(tmdbKeys())
         SearchResults(
             query = query,
@@ -855,8 +1004,10 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val movies = async { favourites(BaseItemKind.MOVIE) }
         val series = async { favourites(BaseItemKind.SERIES) }
         val (films, shows) = movies.await() to series.await()
+        // A library switched off leaves the rows; its favourites keep their dates, for when it is on again
+        val off = off()
         fun row(titles: List<Title>) =
-            MyListDates.ordered(titles, dates) { it.id.toString() }.oneEach(tmdbKeys()).take(LIST_LIMIT)
+            MyListDates.ordered(titles.filterNot { off.hides(it) }, dates) { it.id.toString() }.oneEach(tmdbKeys()).take(LIST_LIMIT)
         MyList(row(films), row(shows), ids = (films + shows).map { MyListDates.key(it.id.toString()) },
             whole = films.size < LIST_FETCH && shows.size < LIST_FETCH)
     }
@@ -904,8 +1055,12 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 if (page.size < SHELF_PAGE) return found
             }
         }
-        val films = if (shelf != Shelf.SERIES) async { all(BaseItemKind.MOVIE).map { it.id } } else null
-        val series = if (shelf != Shelf.MOVIES) async { all(BaseItemKind.EPISODE).mapNotNull { it.seriesId } } else null
+        val films = if (shelf != Shelf.SERIES && !(shelf is Shelf.Library && shelf.series)) async {
+            all(BaseItemKind.MOVIE).map { it.id }
+        } else null
+        val series = if (shelf != Shelf.MOVIES && !(shelf is Shelf.Library && !shelf.series)) async {
+            all(BaseItemKind.EPISODE).mapNotNull { it.seriesId }
+        } else null
         (films?.await().orEmpty() + series?.await().orEmpty()).toSet()
     }
 
@@ -913,7 +1068,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val order = Shelves.orderKey(item.name.orEmpty())
         val added = (if (item.type == BaseItemKind.SERIES) item.dateLastMediaAdded else null) ?: item.dateCreated
         ShelfTitle(title = title(item), order = order, letter = Shelves.letterOf(order), played = item.userData?.played == true,
-            is4k = item.id in fourK, genres = item.genres.orEmpty(), added = added?.toEpochSecond(ZoneOffset.UTC) ?: 0L)
+            is4k = item.id in fourK, genres = Genres.distinct(item.genres), added = added?.toEpochSecond(ZoneOffset.UTC) ?: 0L)
     }, tmdbKeys())
 
     private fun part(kind: PersonKind): Part = when (kind) {
@@ -1195,7 +1350,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      */
     suspend fun similarCards(id: UUID): List<Title> =
         api.libraryApi.getSimilarItems(itemId = id, userId = userId(), limit = 16,
-            fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)).content.items
+            fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)).content.items.shown(off())
             .filter { Ratings.likesOf(it.userData?.likes, it.userData?.rating) != false }
             .map { title(it, landscape = true) }
 
@@ -1349,6 +1504,12 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val BLUR = 14
         /** A grid's first cards, asked alone so they show at once; then the rest, a page at a time. */
         const val FIRST_PAGE = 60
+        /** A tile's picture (docs/redesign: .tile 320x180) with the focus's zoom. */
+        const val TILE_W = 346
+        const val TILE_H = 195
+        /** A library's row: its newest titles, asked with a few more so that one card a title still leaves twenty. */
+        const val LIBRARY_ROW = 20
+        const val LIBRARY_FETCH = 24
         /** Buscar's round photos, 112 drawn. */
         const val SEARCH_PHOTO = 124
         const val SHELF_PAGE = 1000

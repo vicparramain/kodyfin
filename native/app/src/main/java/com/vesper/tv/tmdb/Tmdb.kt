@@ -326,6 +326,18 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
             "&sort_by=popularity.desc&include_adult=false&page=$page")
             ?.let { if (it == GONE) Discovered(emptyList(), 1) else TmdbRead.discover(it) }
 
+    /**
+     * A page of films or series ([kind]) of any of [genres] that one of [providers] has in Spain as one of [kinds], that
+     * TMDb knows well ([MIN_VOTES] votes), the most popular first (De tus géneros' titles of the household's services,
+     * Kodyfin's discover_titles); null when TMDb did not answer.
+     */
+    suspend fun discover(kind: Kind, genres: List<Int>, providers: List<Int>, kinds: List<String>, page: Int): Discovered? =
+        get(if (kind == Kind.SERIES) "discover/tv" else "discover/movie",
+            "with_genres=${genres.joinToString("|")}&with_watch_providers=${providers.joinToString("|")}" +
+                "&watch_region=${Services.REGION}&with_watch_monetization_types=${kinds.joinToString("|")}" +
+                "&sort_by=popularity.desc&include_adult=false&vote_count.gte=$MIN_VOTES&page=$page")
+            ?.let { if (it == GONE) Discovered(emptyList(), 1) else TmdbRead.discover(it) }
+
     /** Films and series for Buscar's words, the first page (TMDb's 20); null when TMDb did not answer. */
     suspend fun search(query: String): List<Found>? =
         get("search/multi", "query=" + java.net.URLEncoder.encode(query, "UTF-8") + "&include_adult=false&page=1")
@@ -407,6 +419,8 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
         fun picture(path: String, width: Int): String = "https://image.tmdb.org/t/p/w$width$path"
         /** What [get] gives for an id TMDb does not have (404): an answer, unlike a failure. */
         private const val GONE = ""
+        /** Discover's titles TMDb knows well (Kodyfin's min_votes): the library has the best known anyway. */
+        const val MIN_VOTES = 200
 
         /** A v4 read access token (a JWT: three dotted parts) rather than a v3 API key. */
         fun isToken(key: String): Boolean = key.count { it == '.' } == 2 && key.length > 60

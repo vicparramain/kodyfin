@@ -1,11 +1,41 @@
 package com.vesper.tv.jellyfin
 
 import java.text.Normalizer
+import java.util.UUID
 
-/** The rail's grids (docs/redesign: Rejilla, RejillaSeries, RejillaAnime, RejillaDocumentales). */
-enum class Shelf { MOVIES, SERIES, ANIME, DOCUMENTARIES;
-    /** Anime and Documentales hold films and series, from every library: a pill picks one kind. */
-    val mixed get() = this == ANIME || this == DOCUMENTARIES
+/**
+ * A grid's titles: the rail's four (docs/redesign: Rejilla, RejillaSeries, RejillaAnime, RejillaDocumentales), or, from
+ * Inicio's tiles, one library's ([Library]: Bibliotecas) or one genre's across the libraries on ([Genre]: Explorar por
+ * género, Kodyfin's genre grids).
+ */
+sealed class Shelf {
+    data object MOVIES : Shelf()
+    data object SERIES : Shelf()
+    data object ANIME : Shelf()
+    data object DOCUMENTARIES : Shelf()
+
+    /** One library's films or series, its grid named as its tile ([name], its prefix gone). */
+    data class Library(val id: UUID, val name: String, val series: Boolean) : Shelf()
+
+    /** One genre's films and series in every library on, by [com.vesper.tv.ai.Genres]' name ([name]). */
+    data class Genre(val name: String) : Shelf()
+
+    /** Anime, Documentales and a genre hold films and series, from every library: a pill picks one kind. */
+    val mixed get() = this == ANIME || this == DOCUMENTARIES || this is Genre
+
+    /** Opened from Inicio's tiles, not from the rail: Inicio's place stays marked, and Back goes back to it. */
+    val fromInicio get() = this is Library || this is Genre
+
+    /** Its name in the device's preferences (each grid keeps its order): the rail's as they always were. */
+    val key: String
+        get() = when (this) {
+            MOVIES -> "MOVIES"
+            SERIES -> "SERIES"
+            ANIME -> "ANIME"
+            DOCUMENTARIES -> "DOCUMENTARIES"
+            is Library -> "library:$id"
+            is Genre -> "genre:$name"
+        }
 }
 
 /** A grid's order: Recién añadidas (the default), Título, Año, Valoración. */

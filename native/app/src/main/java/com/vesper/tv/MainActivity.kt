@@ -208,7 +208,10 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     Box(Modifier.fillMaxSize().coverable(inicioCovered)) {
                                         CompositionLocalProvider(LocalCovered provides inicioCovered) {
                                             InicioScreen(focusStart, refresh, onPlay = ::play, onOpen = ::open,
-                                                onPlace = ::goTo, onReady = { Out.ready("inicio") })
+                                                onPlace = ::goTo, onReady = { Out.ready("inicio") },
+                                                // A tile's grid (a library's, a genre's) over Inicio; a channel of Ahora en directo
+                                                onGrid = { shelf -> pages = pages + Layer.Grid(shelf) },
+                                                onWatch = ::watchLive)
                                         }
                                     }
                                     pages.forEachIndexed { index, page ->
