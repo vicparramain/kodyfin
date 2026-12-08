@@ -92,6 +92,8 @@ data class NowPlaying(
     val runtimeSeconds: Double = 0.0,
     /** Everyone who acts in it, with their roles: ¿Quién es este? finds the characters the dialogue names. */
     val characters: List<Person> = emptyList(),
+    /** The languages of its image subtitle tracks that are not forced (PGS, VobSub): they count as subtitles there. */
+    val imageLanguages: List<String?> = emptyList(),
 )
 
 /**

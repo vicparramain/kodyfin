@@ -608,6 +608,24 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   slower than the UI's motion), playback stops and the companion (`com.kodyfin.home`'s LaunchActivity,
   target=sleep, now=1) puts the device to sleep, and the TV and the soundbar with it over HDMI-CEC; that
   needs the companion's accessibility service on, and without the companion playback only stops.
+- **Español · traducidos con IA** (the board ReproductorAudio, Kodyfin's aisubs, approved 30 November
+  2026; `ai/AiSubs.kt` pure and tested in `AiSubsTest`, `player/AiSubtitles.kt` on the device). Its row
+  follows Desactivados, the spark in the accent, for a title with no full Spanish subtitles (none on the
+  server, text or image; a lone Spanish text track that may hold only the signs is read first, only when
+  that can change the outcome) and a text track in another language, with a Gemini key. Under it: «Del
+  inglés, con Gemini», «Preparando la traducción…», «Se van traduciendo mientras ves», «Ya estaban en
+  español» (a track of unknown language that reads in Spanish), or «Traducción en pausa: …» with why. It
+  starts by itself where the subtitles that set themselves want Spanish (the audio known in another
+  language). Kodyfin's translation as it was: English first, runs of 30 lines where playback is and 250
+  ahead, never 30 minutes past it, the three lines before with their translation, the title's name and
+  year and nothing else of it, Spain's Spanish at temperature 0.4, one request at a time 5 s apart, the
+  waits after a busy Gemini or a quota, kept per item, track and file length (the newest 40). Where Kodi
+  reloaded a growing SRT, Vesper draws the lines itself: a subtitle view of its own over the player's, in
+  the picture's frame, the player's own subtitles off meanwhile, each line changed as a cue starts or
+  ends. Another pick, or Desactivados, stops the requests. The player's subtitles and these take
+  Kodyfin's look: white Inter with a thin outline, no band (Media3's default draws one), 44 px at 1080p.
+  Left for later: Ajustes' Traducir con IA si faltan (on, as Kodyfin's default) and remembering it for a
+  series.
 - **Still to come:** the delays, the soundbar's switches, the quick panel, Versión, and the film's end
   panel (its ratings write to Jellyfin: they wait for the user's OK).
 

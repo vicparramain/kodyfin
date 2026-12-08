@@ -3,11 +3,15 @@ package com.vesper.tv.player
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color as AndroidColor
+import android.graphics.Typeface
 import android.os.Handler
 import android.os.SystemClock
+import android.util.TypedValue
 import android.view.Surface
 import android.view.SurfaceView
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
 import androidx.compose.runtime.getValue
@@ -23,6 +27,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.text.Cue as ScreenCue
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -40,9 +45,14 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.SubtitleView
 import com.vesper.tv.Out
+import com.vesper.tv.R
 import com.vesper.tv.VesperApp
+import com.vesper.tv.ai.AiSubs
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Season
@@ -204,6 +214,13 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     private val app = VesperApp.of(activity)
     private val scope = MainScope()
+
+    /** Subtítulos traducidos con IA: offered in the panel, started by the rule where Spanish is missing. */
+    val aiSubs = AiSubtitles(app, scope, position = { exo?.currentPosition?.div(1000.0) }, turnOn = { aiSubtitlesOn() })
+    /** Where the translation's lines show: a subtitle view of its own over the player's, in the picture's frame. */
+    private var aiView: SubtitleView? = null
+    private var aiShowing: Job? = null
+    private var aiTracksKnown = false
     private val t0 = SystemClock.elapsedRealtime()
     private val events = JSONArray()
     private val report = JSONObject()
@@ -280,6 +297,9 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         val audio = audios.firstOrNull { it.index == source.defaultAudioStreamIndex } ?: audios.firstOrNull()
         val texts = streams.filter { it.type == MediaStreamType.SUBTITLE }
         nowPlaying = server.nowPlaying(item)
+        hideAi()
+        aiSubs.reset(nowPlaying)
+        aiTracksKnown = false
         next = null
         if (item.type == BaseItemKind.EPISODE) scope.launch {
             next = runCatching { withContext(Dispatchers.IO) { server.nextEpisode(item) } }
@@ -368,6 +388,13 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             .build()
         view.subtitleView?.withAssSupport(assHandler)
+        view.subtitleView?.let(::styleSubtitles)
+        aiView = SubtitleView(activity).also { lines ->
+            styleSubtitles(lines)
+            // Placed as the player's own lines are, in the picture's frame, over them
+            val frame: ViewGroup = view.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame) ?: view
+            frame.addView(lines, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
         assHandler.init(player)
         ass = assHandler
         exo = player
@@ -517,6 +544,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             report.put("selected_tracks", selected)
             if (args.subs == "ass" && !textSelected) selectAss(tracks)
             if (args.subs == "auto" && !textSelected) chooseSubtitles(tracks)
+            // Once a file: whether to offer the translation, and the rule's start where Spanish is missing
+            if (!aiTracksKnown && tracks.groups.any { it.type == C.TRACK_TYPE_AUDIO }) {
+                aiTracksKnown = true
+                aiSubs.tracksKnown(selectedAudio(tracks)?.let { TrackRules.language(it) }, args.subs == "auto")
+            }
             trackChanges++
         }
     }
@@ -550,9 +582,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
      */
     private fun chooseSubtitles(tracks: Tracks) {
         val player = exo ?: return
-        val audio = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }?.let { group ->
-            (0 until group.length).firstOrNull { group.isTrackSelected(it) }?.let { infoOf(group.getTrackFormat(it)) }
-        }
+        val audio = selectedAudio(tracks)
         if (tracks.groups.none { it.type == C.TRACK_TYPE_AUDIO }) return
         val texts = trackChoices(tracks, C.TRACK_TYPE_TEXT)
         textSelected = true
@@ -565,6 +595,12 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         }
         mark("subtitles", chosen?.let { "${it.info.language ?: ""} ${if (TrackRules.forced(it.info)) "forced" else "full"}".trim() } ?: "none")
     }
+
+    /** The audio track playing, as the rules read it. */
+    private fun selectedAudio(tracks: Tracks): TrackInfo? =
+        tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }?.let { group ->
+            (0 until group.length).firstOrNull { group.isTrackSelected(it) }?.let { infoOf(group.getTrackFormat(it)) }
+        }
 
     /** A track the panel lists: what it is, where Media3 keeps it, and whether it plays. */
     class TrackChoice(val info: TrackInfo, val group: Tracks.Group, val index: Int, val selected: Boolean)
@@ -588,6 +624,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             .setOverrideForType(TrackSelectionOverride(choice.group.mediaTrackGroup, choice.index))
             .build()
         mark("track chosen", "${trackType(choice.group.type)} ${choice.info.language ?: ""}".trim())
+        if (choice.group.type == C.TRACK_TYPE_TEXT) aiOff()
     }
 
     /** Subtitles off (the panel's Desactivados). */
@@ -597,6 +634,66 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
         mark("subtitles off")
+        aiOff()
+    }
+
+    /**
+     * The translated subtitles on screen (the panel's row, or the rule's start): the player's own lines go,
+     * and the translation's show at the player's position, from the first one done.
+     */
+    fun aiSubtitlesOn() {
+        val player = exo ?: return
+        textSelected = true
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+        aiSubs.start()
+        showAi()
+        mark("ai subtitles on")
+    }
+
+    /** Another track picked, or none: the translation stops asking and its lines go. */
+    private fun aiOff() {
+        if (!aiSubs.row.on) return
+        aiSubs.stop()
+        hideAi()
+        mark("ai subtitles off")
+    }
+
+    /**
+     * The translation's lines at the player's position: changed as a cue starts or ends, and looked at every
+     * quarter of a second at most (a seek, a pause, lines newly translated).
+     */
+    private fun showAi() {
+        aiShowing?.cancel()
+        aiShowing = scope.launch {
+            var last: String? = null
+            while (true) {
+                val player = exo ?: break
+                val at = player.currentPosition / 1000.0
+                val cues = aiSubs.cues
+                val text = AiSubs.textAt(cues, aiSubs.shown, at)
+                if (text != last) {
+                    last = text
+                    aiView?.setCues(text?.let { listOf(ScreenCue.Builder().setText(it).build()) } ?: emptyList())
+                }
+                val next = if (player.isPlaying) AiSubs.nextChange(cues, at)?.let { (it * 1000).toLong() } else null
+                delay((next ?: AI_LOOK_MS).coerceIn(AI_MIN_MS, AI_LOOK_MS))
+            }
+        }
+    }
+
+    private fun hideAi() {
+        aiShowing?.cancel()
+        aiShowing = null
+        aiView?.setCues(emptyList())
+    }
+
+    /** The household's subtitles (Kodyfin's): white Inter with a thin outline and no band, 44 px at 1080p. */
+    private fun styleSubtitles(lines: SubtitleView) {
+        val face = runCatching { Typeface.create(activity.resources.getFont(R.font.inter_variable), 500, false) }.getOrNull()
+        lines.setStyle(CaptionStyleCompat(AndroidColor.WHITE, AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT,
+            CaptionStyleCompat.EDGE_TYPE_OUTLINE, AndroidColor.BLACK, face))
+        lines.setFixedTextSize(TypedValue.COMPLEX_UNIT_PX, SUBTITLE_PX * activity.resources.displayMetrics.heightPixels / 1080f)
     }
 
     /** Whether any subtitles show. */
@@ -887,6 +984,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
 /** The Temporizador's warning comes a minute before, and its picture fades to black over 1.5 s (Kodyfin's). */
 private const val SLEEP_WARN_MS = 60_000L
+/** The translated lines are looked at this often at most, and at least this long apart. */
+private const val AI_LOOK_MS = 250L
+private const val AI_MIN_MS = 10L
+/** The subtitles' size at 1080p (Kodi's 42 drew Inter at about 44 px for Kodyfin). */
+private const val SUBTITLE_PX = 44f
 internal const val SLEEP_FADE_MS = 1_500L
 /** How often "al terminar" looks at where playback is. */
 private const val SLEEP_POLL_MS = 500L

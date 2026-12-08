@@ -677,7 +677,17 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             seasonId = item.seasonId.takeIf { item.type == BaseItemKind.EPISODE },
             sourceId = sourceId, texts = texts,
             runtimeSeconds = (item.runTimeTicks ?: 0L) / 10_000_000.0,
-            characters = actors)
+            characters = actors,
+            imageLanguages = imageLanguages(item))
+    }
+
+    /** The languages of the playing source's image subtitle tracks that are not forced (they cannot be read, but they are there). */
+    private fun imageLanguages(item: BaseItemDto): List<String?> {
+        val streams = item.mediaSources?.firstOrNull()?.mediaStreams ?: item.mediaStreams.orEmpty()
+        return streams.filter { it.type == MediaStreamType.SUBTITLE && !SubtitleText.isText(it.codec, it.isTextSubtitleStream) }
+            .map { TrackInfo(it.language, it.title, forcedFlag = it.isForced == true) }
+            .filter { !TrackRules.forced(it) }
+            .map { TrackRules.language(it) }
     }
 
     /** The media source that plays (the first) and its text subtitle tracks, as the recaps read them. */

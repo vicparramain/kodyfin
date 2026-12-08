@@ -101,6 +101,23 @@
     <string name="player_audio">Audio</string>
     <string name="player_subtitles">Subtitles</string>
     <string name="player_subtitles_off">Off</string>
+    <!-- Subtítulos traducidos con IA: the panel's row and the line under it -->
+    <string name="ai_subs_row">Spanish · translated with AI</string>
+    <string name="ai_subs_from">From %1$s, with Gemini</string>
+    <string name="ai_subs_from_unknown">From the original language, with Gemini</string>
+    <string name="ai_subs_preparing">Preparing the translation…</string>
+    <string name="ai_subs_going">Translated as you watch</string>
+    <string name="ai_subs_original">They were in Spanish already</string>
+    <string name="ai_subs_paused">Translation paused: %1$s</string>
+    <string name="ai_subs_why_busy">Gemini is not answering</string>
+    <string name="ai_subs_why_network">no connection to Gemini</string>
+    <string name="ai_subs_why_quota">Gemini asks to wait</string>
+    <string name="ai_subs_why_daily">no Gemini quota left today</string>
+    <string name="ai_subs_why_key">Google refuses the key</string>
+    <string name="ai_subs_why_region">Gemini is not offered here</string>
+    <string name="ai_subs_why_refused">Gemini does not accept it</string>
+    <string name="ai_subs_why_source">the originals do not arrive</string>
+    <string name="ai_subs_why_thin">no full subtitles</string>
     <string name="track_mono">Mono</string>
     <string name="track_stereo">Stereo</string>
     <string name="track_forced">(forced)</string>

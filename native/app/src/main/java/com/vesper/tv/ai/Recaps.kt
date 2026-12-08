@@ -57,6 +57,12 @@ sealed interface SceneState {
 /** Ponme al día's view: where its text stops and when the title was last played, as soon as they are known. */
 data class CatchUpView(val last: Last? = null, val lastPlayed: String = "", val state: RecapState = RecapState.Working())
 
+/** What [Recaps.firstFull] found: a track and its cues, or none, [thin] when only tracks of signs were read. */
+sealed interface FullTrack {
+    data class Found(val track: TextTrack, val cues: List<Cue>) : FullTrack
+    data class None(val thin: Boolean) : FullTrack
+}
+
 /** What the recaps read of a film or an episode: where it was left, its length and its source's text tracks. */
 class RecapItem(
     val id: UUID,
@@ -82,6 +88,8 @@ class Recaps(private val app: VesperApp) {
     private val kept = RecapStore(File(app.filesDir, "recaps"))
     private val fetches = HashMap<String, Deferred<List<Cue>?>>()
     private val fetchLock = Mutex()
+    /** One subtitle request to the server at a time (the recaps' dialogue and the AI subtitles' source alike). */
+    private val serverTurn = Mutex()
     private val turn = Mutex()
     @Volatile
     private var lastAsk = 0L
@@ -115,28 +123,48 @@ class Recaps(private val app: VesperApp) {
     }
 
     private suspend fun fetchFull(server: Server, itemId: UUID, sourceId: String, order: List<TextTrack>,
-                                  minutes: Double): List<Cue>? {
-        val started = SystemClock.elapsedRealtime()
-        for ((tried, track) in order.withIndex()) {
+                                  minutes: Double): List<Cue>? = (firstFull(server, itemId, sourceId, order, minutes) as? FullTrack.Found)?.cues
+
+    /**
+     * A track's cues, kept or asked of the server, one request at a time (the first for a file makes the
+     * server extract every text track of it, up to a couple of minutes; each next one takes a moment); null
+     * when the server gave none. Throws IOException when the server did not answer.
+     */
+    suspend fun track(server: Server, itemId: UUID, sourceId: String, track: TextTrack): List<Cue>? {
+        subtitles.get(itemId.toString(), sourceId, track.index)?.let { return it }
+        return serverTurn.withLock {
+            subtitles.get(itemId.toString(), sourceId, track.index)?.let { return@withLock it }
             val format = SubtitleText.fetchFormat(track)
-            val bytes = try {
-                server.subtitleFile(itemId, sourceId, track.index, format)
+            val bytes = server.subtitleFile(itemId, sourceId, track.index, format) ?: return@withLock null
+            val text = SubtitleText.decode(bytes)
+            SubtitleText.parse(text, format).also { if (it.isNotEmpty()) subtitles.put(itemId.toString(), sourceId, track.index, format, text) }
+        }
+    }
+
+    /**
+     * The first of [order] whose cues are a whole dialogue, not only the signs on screen, kept or fetched in
+     * turn; or why none is: only tracks of signs ([FullTrack.None.thin]) or the server gave none.
+     */
+    suspend fun firstFull(server: Server, itemId: UUID, sourceId: String, order: List<TextTrack>, minutes: Double): FullTrack {
+        val started = SystemClock.elapsedRealtime()
+        var thin = false
+        for ((tried, track) in order.withIndex()) {
+            val cues = try {
+                track(server, itemId, sourceId, track)
             } catch (e: IOException) {
                 // The server did not answer: the next track would wait as long
                 Out.i("recaps: no subtitles from the server after ${SystemClock.elapsedRealtime() - started} ms (${e.javaClass.simpleName})")
-                return null
-            } ?: continue
-            val text = SubtitleText.decode(bytes)
-            val cues = SubtitleText.parse(text, format)
-            if (cues.isEmpty()) continue
-            subtitles.put(itemId.toString(), sourceId, track.index, format, text)
-            if (SubtitleText.full(cues, minutes)) {
-                Out.i("recaps: dialogue read, track ${tried + 1} of ${order.size}, ${cues.size} cues in ${SystemClock.elapsedRealtime() - started} ms")
-                return cues
+                return FullTrack.None(thin)
             }
+            if (cues.isNullOrEmpty()) continue
+            if (SubtitleText.full(cues, minutes)) {
+                Out.i("recaps: text read, track ${tried + 1} of ${order.size}, ${cues.size} cues in ${SystemClock.elapsedRealtime() - started} ms")
+                return FullTrack.Found(track, cues)
+            }
+            thin = true
         }
         Out.i("recaps: no full text track among ${order.size}")
-        return null
+        return FullTrack.None(thin)
     }
 
     /** The dialogue read ahead, as Kodyfin did 45 s into a title: ¿Qué me he perdido? then answers at once. */

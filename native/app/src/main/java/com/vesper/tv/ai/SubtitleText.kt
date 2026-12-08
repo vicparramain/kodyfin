@@ -75,6 +75,63 @@ object SubtitleText {
     /** How to ask the server for a track: ASS and SSA as they are (their styles tell signs apart), the rest as SRT. */
     fun fetchFormat(track: TextTrack): String = if (track.codec.lowercase() in setOf("ass", "ssa")) "ass" else "srt"
 
+    /** The index of the first cue that ends after [position] (seconds): the one on screen, or the next to come; the count past the last. */
+    fun indexAt(cues: List<Cue>, position: Double): Int {
+        var low = 0
+        var high = cues.size
+        while (low < high) {
+            val middle = (low + high) ushr 1
+            if (cues[middle].end <= position) low = middle + 1 else high = middle
+        }
+        return low
+    }
+
+    /** Common words of the languages a track of unknown language may be in here (Kodyfin's), two-letter codes. */
+    private val STOPWORDS: Map<String, Set<String>> = mapOf(
+        "es" to "que de no el la y a en lo los las un una por qué es se con para pero yo eso está esto muy ya " +
+            "sí aquí ahora tengo vamos bien hay nada usted también cómo dónde porque señor gracias quiero " +
+            "puedo estoy eres soy sé bueno siempre nunca algo todo del al le me te mi tu su",
+        "en" to "the you i to and it of that is what this we don't i'm it's your have be are know for on do " +
+            "not with he was can just get all my me so there here right well oh yeah go come like want " +
+            "now out up if think she they but him her will about how who why where got good",
+        "ca" to "que de no el la i en els les un una per és amb això aquí ara tinc molt doncs perquè gràcies " +
+            "senyor vull puc estic ets sóc també com on res tot del al em et meu teu seu som són",
+        "gl" to "que de non o a e en os as un unha por é con para pero eu iso isto moi xa si aquí agora teño " +
+            "imos ben hai nada vostede tamén como onde porque señor grazas quero podo estou es son sei " +
+            "bo sempre nunca algo todo do da ao me te meu",
+        "pt" to "que de não o a e em os as um uma por é com para mas eu isso isto muito já sim aqui agora " +
+            "tenho vamos bem há nada você também como onde porque senhor obrigado quero posso estou " +
+            "sou sei bom sempre nunca algo tudo do da ao me te meu",
+        "fr" to "que de ne pas le la et en les un une pour est c'est avec mais je ça ici maintenant très oui " +
+            "non bien rien vous aussi comment où parce merci veux peux suis es sais bon toujours jamais " +
+            "quelque tout du au me te mon ton son",
+        "it" to "che di non il la e in lo gli le un una per è con ma io questo qui adesso molto già sì bene " +
+            "niente lei anche come dove perché signore grazie voglio posso sono sei so buono sempre mai " +
+            "qualcosa tutto del al mi ti mio tuo suo",
+        "de" to "der die das und ist nicht ich du er sie es wir ihr was wie wo warum ein eine zu mit auf für " +
+            "aber ja nein hier jetzt sehr gut nichts auch danke bin bist kann will weiß immer nie etwas " +
+            "alles mein dein sein",
+        "eu" to "eta da ez bai zer hau hori ni zu gu bat dago egin naiz zara duzu nire zure baina orain hemen " +
+            "oso ondo ezer eskerrik asko nahi dut daki beti inoiz",
+    ).mapValues { (_, words) -> words.split(" ").toSet() }
+    private val TOKENS = Regex("""\p{L}+(?:'\p{L}+)?""")
+
+    /**
+     * The language cues read in, two letters, or null when none stands out (too little text, or a language
+     * this does not know: Japanese, Korean...). A track of unknown language that reads in Spanish is shown as
+     * it is (the AI subtitles).
+     */
+    fun detectLanguage(cues: List<Cue>, sample: Int = 400): String? {
+        val words = cues.take(sample).flatMap { cue -> TOKENS.findAll(cue.text).map { it.value.lowercase() }.toList() }
+        if (words.size < 30) return null
+        val scores = STOPWORDS.map { (language, set) -> words.count { it in set }.toDouble() / words.size to language }
+            .sortedByDescending { it.first }
+        val (best, language) = scores[0]
+        val second = scores[1].first
+        if (best < 0.15 || best < second * 1.25) return null
+        return language
+    }
+
     // ----- parsing --------------------------------------------------------------------------------------
 
     private const val TIME = """(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[,.](\d{1,3}))?"""

@@ -93,6 +93,7 @@ import coil3.request.ImageRequest
 import coil3.size.Scale
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
+import com.vesper.tv.ai.AiSubsWhy
 import com.vesper.tv.ai.SubtitleText
 import com.vesper.tv.ai.Xray
 import com.vesper.tv.jellyfin.Kind
@@ -1255,12 +1256,19 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
             }
             PanelHead(stringResource(R.string.player_subtitles))
             val infos = texts.map { it.info }
+            // The translation on screen is the subtitles: no other row is checked then
+            val ai = playback.aiSubs.row
             texts.forEach { choice ->
                 val name = TrackRules.subtitleName(choice.info, infos, locale, words)
-                PanelRow(name.name, name.note, choice.selected, onClick = { playback.choose(choice) })
+                PanelRow(name.name, name.note, choice.selected && !ai.on, onClick = { playback.choose(choice) })
             }
-            PanelRow(stringResource(R.string.player_subtitles_off), null, !subtitlesOn, onClick = { playback.subtitlesOff() },
+            PanelRow(stringResource(R.string.player_subtitles_off), null, !subtitlesOn && !ai.on, onClick = { playback.subtitlesOff() },
                 modifier = if (audios.isEmpty()) Modifier.focusRequester(first) else Modifier)
+            // Español · traducidos con IA (ReproductorAudio), with what the translation is doing under it
+            if (ai.offered) {
+                PanelRow(stringResource(R.string.ai_subs_row), aiSubsNote(ai, locale), ai.on, onClick = { playback.aiSubtitlesOn() },
+                    icon = Icons.spark, iconTint = LocalLook.current.accentOnArt)
+            }
             // Más (ReproductorAudio): the Temporizador, with what it is set to
             PanelHead(stringResource(R.string.player_more))
             PanelRow(stringResource(R.string.sleep_title), null, false, onClick = { timer = true },
@@ -1315,6 +1323,31 @@ private fun SleepChoices(playback: Playback, onPicked: () -> Unit) {
     }
 }
 
+/**
+ * The translation's line under its row (Kodyfin's): where it comes from while idle or done, "Preparando la
+ * traducción…", "Se van traduciendo mientras ves", "Ya estaban en español", or why it is paused.
+ */
+@Composable
+private fun aiSubsNote(row: AiSubsRow, locale: java.util.Locale): String = when (row.phase) {
+    AiPhase.PREPARING -> stringResource(R.string.ai_subs_preparing)
+    AiPhase.TRANSLATING -> stringResource(R.string.ai_subs_going)
+    AiPhase.ORIGINAL -> stringResource(R.string.ai_subs_original)
+    AiPhase.PAUSED -> stringResource(R.string.ai_subs_paused, stringResource(when (row.why) {
+        AiSubsWhy.BUSY -> R.string.ai_subs_why_busy
+        AiSubsWhy.NETWORK -> R.string.ai_subs_why_network
+        AiSubsWhy.QUOTA -> R.string.ai_subs_why_quota
+        AiSubsWhy.DAILY -> R.string.ai_subs_why_daily
+        AiSubsWhy.KEY -> R.string.ai_subs_why_key
+        AiSubsWhy.REGION -> R.string.ai_subs_why_region
+        AiSubsWhy.SOURCE -> R.string.ai_subs_why_source
+        AiSubsWhy.THIN -> R.string.ai_subs_why_thin
+        AiSubsWhy.REFUSED, null -> R.string.ai_subs_why_refused
+    }))
+    AiPhase.IDLE, AiPhase.DONE -> row.source?.let { code ->
+        java.util.Locale.forLanguageTag(code).getDisplayLanguage(locale).takeIf { it.isNotEmpty() && it != code }
+    }?.let { stringResource(R.string.ai_subs_from, it) } ?: stringResource(R.string.ai_subs_from_unknown)
+}
+
 /** The Temporizador's minutes to choose from (Kodyfin's). */
 private val SLEEP_MINUTES = listOf(15, 30, 60, 90)
 
@@ -1359,7 +1392,7 @@ internal fun PanelHead(text: String, top: Int = 16) {
  */
 @Composable
 internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
-                      icon: ImageVector? = null, value: String? = null) {
+                      icon: ImageVector? = null, value: String? = null, iconTint: Color? = null) {
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
@@ -1393,7 +1426,7 @@ internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: ()
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        if (icon != null) Icon(icon, lerp(Look.Dark.text, Look.Dark.ink, p), size = 22.dp)
+        if (icon != null) Icon(icon, lerp(iconTint ?: Look.Dark.text, Look.Dark.ink, p), size = 22.dp)
         Column(Modifier.weight(1f)) {
             BasicText(name, style = PlayerStyles.row.copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
