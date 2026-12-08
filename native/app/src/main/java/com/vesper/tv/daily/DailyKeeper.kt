@@ -133,9 +133,10 @@ object DailyKeeper {
 
     /**
      * The titles of the household's services for Inicio's rows ([Outside]; Kodyfin's outside, spec: Outside
-     * titles): for each of Porque viste's sources today (Because.TRIES, as Inicio may take any of them),
-     * TMDb's recommendations for it, a request each; then Top 10's, this week's trending titles the library
-     * lacks ([trending] as Top 10 read them, else their first page), none a source's row took. A candidate
+     * titles), a title in one row only, in Kodyfin's order: Termina la saga's, the next film of each saga begun
+     * that the library lacks (today's picks); for each of Porque viste's sources today (Because.TRIES, as
+     * Inicio may take any of them), TMDb's recommendations for it, a request each; then Top 10's, this week's
+     * trending titles the library lacks ([trending] as Top 10 read them, else their first page). A candidate
      * counts once TMDb's details with where to watch appended say a service of theirs has it: a request a
      * title, kept a week, [Outside.LOOKUPS] a day at most, so the rows fill over a few days. Made each day,
      * and again within the hour of a service switched on (or rentals); nothing is asked with no service of
@@ -156,6 +157,9 @@ object DailyKeeper {
             tmdb.detailsAndOffers(ref)
         }
         try {
+            val gaps = sagas(context)?.gaps.orEmpty().map { TmdbRef(Kind.MOVIE, it) }.filter { index.find(it) == null }
+            val saga = gatherer.take(gaps, Outside.PER_ROW, ranked = false, tries = Outside.TRIES)
+            if (gatherer.failed) return
             pause()
             val sources = withContext(Dispatchers.IO) { server.becauseSources(today) }
             val because = LinkedHashMap<UUID, List<OutsideCard>>()
@@ -165,20 +169,21 @@ object DailyKeeper {
                 pause()
                 val recommended = tmdb.recommendations(TmdbRef(entry.kind, id)) ?: return
                 val candidates = recommended.filter { it.poster != null && index.find(it.ref) == null }.map { it.ref }
-                because[source.id] = gatherer.take(candidates, Outside.PER_ROW, ranked = false, tries = Outside.TRIES)
+                because[source.id] = gatherer.take(candidates, Outside.PER_ROW, ranked = false, tries = Outside.TRIES,
+                    skip = saga.map { it.ref }.toSet())
                 if (gatherer.failed) return
             }
             val ranking = trending ?: run {
                 pause()
                 tmdb.trending(1)?.refs
             } ?: return
-            val taken = because.values.flatten().map { it.ref }.toSet()
+            val taken = (saga + because.values.flatten()).map { it.ref }.toSet()
             val top10 = gatherer.take(ranking.filter { index.find(it) == null }, Outside.TOP_PER_ROW, ranked = true,
                 tries = Outside.TOP_TRIES, skip = taken)
             if (gatherer.failed) return
-            write(context, OUTSIDE_FILE, Outside.writeRows(OutsideRows(today, keys, rentals, top10, because)))
-            Out.i("daily: the services' titles, ${top10.size} for Top 10 and ${because.values.sumOf { it.size }} for " +
-                "${because.size} of Porque viste's sources, ${gatherer.asked} asked of TMDb")
+            write(context, OUTSIDE_FILE, Outside.writeRows(OutsideRows(today, keys, rentals, top10, because, saga)))
+            Out.i("daily: the services' titles, ${saga.size} for Termina la saga, ${top10.size} for Top 10 and " +
+                "${because.values.sumOf { it.size }} for ${because.size} of Porque viste's sources, ${gatherer.asked} asked of TMDb")
         } finally {
             withContext(Dispatchers.IO) { write(context, LOOKS_FILE, Outside.writeLooks(looks, today)) }
         }

@@ -8,8 +8,12 @@ import java.util.UUID
 /** A film the household finished: its TMDb id and the collection the server names for it, when trusted (Sagas.ownCollection). */
 data class FinishedFilm(val tmdb: String, val collection: String?)
 
-/** The day's Termina la saga as kept: the next films in order, and the sagas' other films not seen, which Porque viste leaves out. */
-data class SagaPicks(val day: Long, val next: List<UUID>, val rest: Set<UUID>)
+/**
+ * The day's Termina la saga as kept: the next films in order, and the sagas' other films not seen, which
+ * Porque viste leaves out; and the next films the library lacks (their TMDb ids, the same order), which a
+ * service of the household's may have (daily/Outside.kt).
+ */
+data class SagaPicks(val day: Long, val next: List<UUID>, val rest: Set<UUID>, val gaps: List<Int> = emptyList())
 
 /**
  * Termina la saga (Kodyfin's discovery.sagas): the next film of each saga the household began, the saga
@@ -45,6 +49,18 @@ object FinishSagas {
     }
 
     /**
+     * The film to watch next in a saga when the library lacks it ([nextPart]'s walk, which stops there): its
+     * TMDb id, for the household's services (Kodyfin's outside.gaps); none when the library has the next one.
+     * A film finished is never offered again, whether the library still has it or not.
+     */
+    fun gapPart(parts: List<String>, finished: Set<String>, inLibrary: (String) -> Boolean): String? {
+        val last = parts.indexOfLast { it in finished }
+        if (last < 0) return null
+        val next = (parts.drop(last + 1) + parts.take(last)).firstOrNull { it !in finished } ?: return null
+        return next.takeIf { !inLibrary(it) }
+    }
+
+    /**
      * The next film of each saga begun ([finished]: the latest first, so a saga's place is its latest film's),
      * as the library's ids, and the sagas' other films the household has not seen. [collectionOf] holds each
      * finished film's collection ("" for none); [parts] each collection's films with their release dates, in
@@ -57,20 +73,26 @@ object FinishSagas {
         val find = { film: String -> film.toIntOrNull()?.let { index.find(TmdbRef(Kind.MOVIE, it)) } }
         val next = ArrayList<UUID>()
         val rest = LinkedHashSet<UUID>()
+        val gaps = ArrayList<Int>()
         for (collection in finished.mapNotNull { collectionOf[it.tmdb]?.takeIf(String::isNotEmpty) }.distinct()) {
             val released = parts[collection]?.filter { (_, date) -> date.isNotEmpty() && date <= today }?.map { it.first } ?: continue
             val chosen = nextPart(released, seen) { find(it) != null }
             released.filter { it != chosen && it !in seen }.mapNotNullTo(rest) { find(it) }
             chosen?.let(find)?.takeIf { it !in next }?.let { next += it }
+            gapPart(released, seen) { find(it) != null }?.toIntOrNull()?.takeIf { it !in gaps }?.let { gaps += it }
         }
-        return SagaPicks(day, next.take(SHOWN + SPARE), rest - next.toSet())
+        return SagaPicks(day, next.take(SHOWN + SPARE), rest - next.toSet(), gaps.take(SHOWN))
     }
 
-    /** The day's picks as kept: the day (days since 1970), then "n <id>" for a next film and "r <id>" for the rest. */
+    /**
+     * The day's picks as kept: the day (days since 1970), then "n <id>" for a next film, "r <id>" for the rest
+     * and "g <TMDb id>" for a next film the library lacks.
+     */
     fun write(picks: SagaPicks): String = buildString {
         append(HEAD).append(' ').append(picks.day).append('\n')
         picks.next.forEach { append("n ").append(it).append('\n') }
         picks.rest.forEach { append("r ").append(it).append('\n') }
+        picks.gaps.forEach { append("g ").append(it).append('\n') }
     }
 
     fun read(text: String): SagaPicks? {
@@ -80,14 +102,19 @@ object FinishSagas {
         val day = head.removePrefix("$HEAD ").trim().toLongOrNull() ?: return null
         val next = ArrayList<UUID>()
         val rest = LinkedHashSet<UUID>()
+        val gaps = ArrayList<Int>()
         for (line in lines.drop(1)) {
+            if (line.startsWith("g ")) {
+                line.drop(2).trim().toIntOrNull()?.let { gaps += it }
+                continue
+            }
             val id = runCatching { UUID.fromString(line.drop(2).trim()) }.getOrNull() ?: continue
             when {
                 line.startsWith("n ") -> next += id
                 line.startsWith("r ") -> rest += id
             }
         }
-        return SagaPicks(day, next, rest)
+        return SagaPicks(day, next, rest, gaps)
     }
 
     /** The picks Inicio shows today: those kept, while at most [KEEP_DAYS] old. */

@@ -104,8 +104,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     /**
      * Inicio: the carousel's picks of the day and the rows, asked at once. Seguir viendo puts what is
      * in progress first, by when it was last played, then the next episodes of series not already in it.
-     * Top 10 and Porque viste take the day's titles of the household's services ([outside]) after their
-     * own (Outside.mix). The rows [hidden] in Ajustes › Inicio (their keys) ask for nothing.
+     * Top 10, Porque viste and Termina la saga take the day's titles of the household's services ([outside])
+     * after their own (Outside.mix). The rows [hidden] in Ajustes › Inicio (their keys) ask for nothing.
      */
     suspend fun inicio(titles: RowTitles, top10: List<UUID> = emptyList(), sagas: SagaPicks? = null,
                        upcoming: UpcomingList? = null, outside: OutsideTitles? = null,
@@ -158,7 +158,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 val found = api.libraryApi.getItems(userId = user, ids = sagas.next, fields = fields,
                     enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
                 ).content.items.associateBy { it.id }
-                sagas.next.mapNotNull { found[it] }.filter { !begun(it) }.take(FinishSagas.SHOWN).map { title(it) }
+                val next = sagas.next.mapNotNull { found[it] }.filter { !begun(it) }.take(FinishSagas.SHOWN).map { title(it) }
+                Outside.mix(next, outside?.saga.orEmpty(), FinishSagas.SHOWN, ranked = false)
             }.getOrNull()
         }
         // Próximamente: the day's followed series (DailyKeeper) as they are now, each with what comes

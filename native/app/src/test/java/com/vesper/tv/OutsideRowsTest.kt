@@ -90,8 +90,10 @@ class OutsideRowsTest {
         val cards = listOf(card(1), card(2, "prime"), card(3, "prime", rental = true))
         assertEquals(listOf(1, 2), Outside.kept(cards, setOf("netflix", "prime"), rentals = false).map { it.ref.id })
         assertEquals(listOf(2, 3), Outside.kept(cards, setOf("prime"), rentals = true).map { it.ref.id })
-        val rows = OutsideRows(today, setOf("netflix", "prime"), false, listOf(card(1)), mapOf(UUID(0x5EED, 1) to listOf(card(2, "prime"))))
+        val rows = OutsideRows(today, setOf("netflix", "prime"), false, listOf(card(1)), mapOf(UUID(0x5EED, 1) to listOf(card(2, "prime"))),
+            saga = listOf(card(5), card(6, "prime")))
         val shown = Outside.titles(rows, listOf(netflix), rentals = false, logos = mapOf(8 to "/netflix.png"))!!
+        assertEquals(listOf(elsewhereId(TmdbRef(Kind.MOVIE, 5))), shown.saga.map { it.id })
         assertEquals(listOf(elsewhereId(TmdbRef(Kind.MOVIE, 1))), shown.top10.map { it.id })
         assertEquals("https://image.tmdb.org/t/p/w342/1.jpg", shown.top10[0].art)
         assertEquals("/netflix.png", shown.top10[0].elsewhere?.logo)
@@ -117,7 +119,7 @@ class OutsideRowsTest {
         val source = UUID(0x5EED, 9)
         val rows = OutsideRows(today, setOf("netflix", "prime"), true,
             listOf(card(1), card(2, "prime", rental = true).copy(backdrop = "/b2.jpg", seasons = 3, ref = TmdbRef(Kind.SERIES, 2))),
-            mapOf(source to listOf(card(3).copy(year = null, rating = null))))
+            mapOf(source to listOf(card(3).copy(year = null, rating = null))), saga = listOf(card(4)))
         assertEquals(rows, Outside.readRows(Outside.writeRows(rows)))
         assertNull(Outside.readRows("not json"))
         val looks = mapOf(

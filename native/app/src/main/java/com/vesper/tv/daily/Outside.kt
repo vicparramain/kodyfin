@@ -27,22 +27,25 @@ data class OutsideCard(val ref: TmdbRef, val name: String, val year: Int?, val p
                        val rating: Float?, val service: String, val rental: Boolean)
 
 /**
- * The day's titles of the household's services for Inicio's rows: Top 10's, and Porque viste's for each
- * of the day's sources (by the source's Jellyfin id), with the services and rentals they were made for.
+ * The day's titles of the household's services for Inicio's rows: Top 10's, Porque viste's for each of the
+ * day's sources (by the source's Jellyfin id) and Termina la saga's, with the services and rentals they
+ * were made for.
  */
 data class OutsideRows(val day: Long, val services: Set<String>, val rentals: Boolean,
-                       val top10: List<OutsideCard>, val because: Map<UUID, List<OutsideCard>>)
+                       val top10: List<OutsideCard>, val because: Map<UUID, List<OutsideCard>>,
+                       val saga: List<OutsideCard> = emptyList())
 
 /** A title as TMDb last answered for it on [day]: where it is in Spain and its details. */
 data class OutsideLook(val day: Long, val offers: List<Pair<String, Int>>, val details: TitleDetails)
 
-/** The rows' titles of the household's services ready to draw: Top 10's, and Porque viste's by its source. */
-data class OutsideTitles(val top10: List<Title>, val because: Map<UUID, List<Title>>)
+/** The rows' titles of the household's services ready to draw: Top 10's, Porque viste's by its source, Termina la saga's. */
+data class OutsideTitles(val top10: List<Title>, val because: Map<UUID, List<Title>>, val saga: List<Title> = emptyList())
 
 /**
  * Titles of the household's services in Inicio's rows (Kodyfin's outside; the user's wish of 30 November
- * 2026, "SIEMPRE PRIORIZANDO JELLYFIN"). Only Top 10 de la semana and Porque viste take them for now (Termina
- * la saga's waits); Novedades, Seguir viendo, Próximamente and the carousel stay Jellyfin's alone. A row
+ * 2026, "SIEMPRE PRIORIZANDO JELLYFIN"): Top 10 de la semana, Porque viste and Termina la saga (the next film
+ * of a saga begun, where the library lacks it); Novedades, Seguir viendo, Próximamente and the carousel stay
+ * Jellyfin's alone. A row
  * shows the library's titles first, and the services only fill the places after them, a third of the row
  * at most and half as many as the library's at most: never its first places, never a row of theirs alone.
  * Top 10, a ranking, takes them only where the library's trending titles run out, three at most, numbered
@@ -131,7 +134,8 @@ object Outside {
         }
         val top10 = shown(rows.top10)
         val because = rows.because.mapValues { (_, cards) -> shown(cards) }.filterValues { it.isNotEmpty() }
-        return if (top10.isEmpty() && because.isEmpty()) null else OutsideTitles(top10, because)
+        val saga = shown(rows.saga)
+        return if (top10.isEmpty() && because.isEmpty() && saga.isEmpty()) null else OutsideTitles(top10, because, saga)
     }
 
     /** The rows to make again: none kept, another day, a service of theirs switched on since, or rentals. */
@@ -149,6 +153,7 @@ object Outside {
         .put("version", VERSION).put("day", rows.day).put("services", JSONArray(rows.services.sorted())).put("rentals", rows.rentals)
         .put("top10", JSONArray(rows.top10.map(::writeCard)))
         .put("because", JSONObject().apply { rows.because.forEach { (source, cards) -> put(source.toString(), JSONArray(cards.map(::writeCard))) } })
+        .put("saga", JSONArray(rows.saga.map(::writeCard)))
         .toString()
 
     fun readRows(text: String): OutsideRows? = try {
@@ -159,7 +164,7 @@ object Outside {
                 cards(data.optJSONArray("top10")),
                 because?.keys()?.asSequence()?.mapNotNull { key ->
                     runCatching { UUID.fromString(key) }.getOrNull()?.let { it to cards(because.optJSONArray(key)) }
-                }?.toMap().orEmpty())
+                }?.toMap().orEmpty(), cards(data.optJSONArray("saga")))
         }
     } catch (_: JSONException) {
         null

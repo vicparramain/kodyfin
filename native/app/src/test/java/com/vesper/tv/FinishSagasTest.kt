@@ -38,6 +38,17 @@ class FinishSagasTest {
     }
 
     @Test
+    fun theNextFilmTheLibraryLacksIsOneForTheServices() {
+        val parts = listOf("1", "2", "3")
+        assertEquals("2", FinishSagas.gapPart(parts, setOf("1"), inLibrary = { it != "2" }))
+        // The library has the next one: the row's, not a service's
+        assertNull(FinishSagas.gapPart(parts, setOf("1"), inLibrary = { it != "3" }))
+        assertEquals("3", FinishSagas.gapPart(parts, setOf("1", "2"), inLibrary = { it != "3" }))
+        assertNull(FinishSagas.gapPart(parts, setOf("1", "2", "3"), inLibrary = { false }))
+        assertNull(FinishSagas.gapPart(parts, emptySet(), inLibrary = { false }))
+    }
+
+    @Test
     fun eachSagaBegunGivesItsNextFilmTheLatestFirst() {
         val index = ServerIndex(0, 0, linkedMapOf(
             id(1) to IndexEntry(Kind.MOVIE, "900001"), id(2) to IndexEntry(Kind.MOVIE, "900002"),
@@ -67,12 +78,14 @@ class FinishSagasTest {
         assertEquals(listOf(id(32), id(2)), picks.next)
         // The films after the next one wait, so no other row offers them out of order
         assertEquals(setOf(id(3)), picks.rest)
+        // The saga whose next film the library lacks: that film, for the household's services
+        assertEquals(listOf(900022), picks.gaps)
         assertEquals(day, picks.day)
     }
 
     @Test
     fun theDaysPicksAreKeptForAFewDays() {
-        val picks = SagaPicks(20430, listOf(id(3), id(1)), setOf(id(7)))
+        val picks = SagaPicks(20430, listOf(id(3), id(1)), setOf(id(7)), gaps = listOf(900022, 900041))
         val kept = FinishSagas.read(FinishSagas.write(picks))
         assertEquals(picks, kept)
         assertEquals(picks, FinishSagas.current(kept, today = 20430L + FinishSagas.KEEP_DAYS))
