@@ -46,7 +46,8 @@ ROUTES = [
      "4K in them, Buscar's titles, Mi lista's favourites, the episode a series was last watched at, "
      "what was watched lately (Porque viste), the films finished and the next of their sagas (Termina la saga), "
      "the series followed and Próximamente's cards; the AI rows' daily pass (what was played, liked and saved, "
-     "the titles never played, a children's library's ids); "
+     "the titles never played, a children's library's ids); Buscar con IA's cards by their ids, and whether "
+     "they were begun or rated since the daily pass (ai/BuscarAsk.kt); "
      "tvspike: items"),
     ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
      "app: Buscar's people"),
@@ -238,8 +239,10 @@ TMDB_ROUTES = [
      "app: Próximamente, a followed series' next episode or season (DailyKeeper)"),
     ("/3/search/multi", ["language", "query", "include_adult", "page"],
      ["results.id", "results.media_type", "results.adult", "results.title", "results.name", "results.release_date",
-      "results.first_air_date", "results.poster_path", "results.popularity"],
-     "app: Buscar's titles of the household's services (services/OutsideSearch.kt)"),
+      "results.first_air_date", "results.poster_path", "results.popularity", "results.vote_count",
+      "results.original_title", "results.original_name"],
+     "app: Buscar's titles of the household's services (services/OutsideSearch.kt), and whether the words "
+     "typed are a title TMDb knows well, its votes and original name, before Buscar con IA asks (ai/Ask.kt)"),
     ("/3/movie/{movie_id}/recommendations", ["language", "page"],
      ["results.id", "results.title", "results.release_date", "results.poster_path", "results.adult", "results.popularity"],
      "app: Porque viste's titles of the household's services (DailyKeeper, daily/Outside.kt)"),
@@ -373,7 +376,8 @@ def check_tmdb_career(key, token):
             print("ok     " if ok else "CHECK  ", "TMDb {} with videos appended: {} videos, languages {}".format(
                 route.split("/")[0] + "/{id}", len(videos), ", ".join(languages) or "none"))
             failures += not ok
-        # Buscar: a public word's films and series, the series with their name and first_air_date
+        # Buscar: a public word's films and series, the series with their name and first_air_date; Buscar con IA:
+        # the votes and original name of each, which tell a title TMDb knows well from a request's words
         found = get("search/multi", query="dune", include_adult="false", page=1).get("results", [])
         shows = [r for r in found if r.get("media_type") == "tv"]
         films = [r for r in found if r.get("media_type") == "movie"]
@@ -381,6 +385,12 @@ def check_tmdb_career(key, token):
         ok = bool(films) and bool(shows) and dated == len(shows) and all(r.get("title") and "release_date" in r for r in films)
         print("ok     " if ok else "CHECK  ", "TMDb search/multi of a public word: {} films with title and release_date, "
               "{} series ({} with name and first_air_date)".format(len(films), len(shows), dated))
+        failures += not ok
+        voted = sum(1 for r in films if isinstance(r.get("vote_count"), int) and r.get("original_title"))
+        voted += sum(1 for r in shows if isinstance(r.get("vote_count"), int) and r.get("original_name"))
+        ok = bool(found) and voted == len(films) + len(shows)
+        print("ok     " if ok else "CHECK  ", "TMDb search/multi of a public word: {} of its {} films and series with "
+              "vote_count and their original name".format(voted, len(films) + len(shows)))
         failures += not ok
         # Porque viste: TMDb's example film's recommendations hold what a card reads of them
         found = get("movie/550/recommendations", page=1).get("results", [])

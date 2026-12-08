@@ -18,7 +18,8 @@ data class TmdbRef(val kind: Kind, val id: Int)
 data class Trending(val refs: List<TmdbRef>, val pages: Int)
 
 /** A film or series TMDb's search found (Buscar): its name, year, poster (its path) and how popular it is. */
-data class Found(val ref: TmdbRef, val name: String, val year: Int?, val poster: String?, val popularity: Double)
+data class Found(val ref: TmdbRef, val name: String, val year: Int?, val poster: String?, val popularity: Double,
+                 val votes: Int = 0, val original: String = "")
 
 /** A TMDb collection as a saga row needs it: its name and its films' TMDb ids with their release dates, in order. */
 data class TmdbCollection(val name: String, val parts: List<Pair<String, String>>)
@@ -261,8 +262,10 @@ object TmdbRead {
             if (result.optBoolean("adult")) return@mapNotNull null
             val name = result.text(if (kind == Kind.MOVIE) "title" else "name").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
             val date = result.text(if (kind == Kind.MOVIE) "release_date" else "first_air_date")
+            // Its votes and original name tell Buscar's AI row a title TMDb knows well from a request's words
             Found(TmdbRef(kind, id), name, date.take(4).toIntOrNull(), result.text("poster_path").takeIf { it.startsWith("/") },
-                result.optDouble("popularity", 0.0))
+                result.optDouble("popularity", 0.0), result.optInt("vote_count", 0),
+                result.text(if (kind == Kind.MOVIE) "original_title" else "original_name"))
         }
     } catch (_: JSONException) {
         null

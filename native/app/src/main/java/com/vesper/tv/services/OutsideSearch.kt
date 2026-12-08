@@ -6,6 +6,7 @@ import com.vesper.tv.jellyfin.sameTitle
 import com.vesper.tv.tmdb.Found
 import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.tmdb.TmdbRef
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -39,7 +40,10 @@ object OutsidePick {
     fun sameTitle(found: Found): String = found.name.lowercase().trim() + "|" + (found.year ?: 0)
 }
 
-/** TMDb's answers kept in memory: a search 10 minutes (typing back and forth asks once), where a title is 6 hours. */
+/**
+ * TMDb's answers kept in memory: a search 10 minutes (typing back and forth asks once), where a title is 6
+ * hours. Buscar's AI row reads the same search ([search]) to tell a title from a request: one request for both.
+ */
 object OutsideSearch {
     private const val SEARCH_KEEP_MS = 10 * 60_000L
     private const val OFFERS_KEEP_MS = 6 * 3_600_000L
@@ -49,6 +53,34 @@ object OutsideSearch {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, List<Found>>>?) = size > SEARCHES
     }
     private val offers = HashMap<TmdbRef, Pair<Long, List<Pair<String, Int>>>>()
+    /** A search under way, which a second asker for the same words waits for. */
+    private val pending = HashMap<String, CompletableDeferred<List<Found>?>>()
+
+    /** TMDb's films and series for [query], kept [SEARCH_KEEP_MS]; null when TMDb did not answer. */
+    suspend fun search(tmdb: Tmdb, query: String): List<Found>? {
+        val key = query.lowercase()
+        val now = System.currentTimeMillis()
+        var mine: CompletableDeferred<List<Found>?>? = null
+        val under = synchronized(searches) {
+            searches[key]?.takeIf { now - it.first in 0 until SEARCH_KEEP_MS }?.let { return it.second }
+            pending[key] ?: CompletableDeferred<List<Found>?>().also {
+                pending[key] = it
+                mine = it
+            }
+        }
+        val asking = mine ?: return under.await()
+        var found: List<Found>? = null
+        try {
+            found = tmdb.search(query)
+        } finally {
+            synchronized(searches) {
+                found?.let { searches[key] = now to it }
+                pending.remove(key)
+            }
+            asking.complete(found)
+        }
+        return found
+    }
 
     /**
      * The household's services' titles for [query]; empty with no service of theirs; null when TMDb did not
@@ -60,10 +92,7 @@ object OutsideSearch {
         val (chosen, rentals) = CareerKeeper.mine(context)
         if (chosen.isEmpty() || query.length < OutsidePick.SHORTEST) return@coroutineScope OutsideResults(query, emptyList(), emptyMap())
         val now = System.currentTimeMillis()
-        val key = query.lowercase()
-        val found = synchronized(searches) { searches[key]?.takeIf { now - it.first in 0 until SEARCH_KEEP_MS }?.second }
-            ?: tmdb.search(query)?.also { synchronized(searches) { searches[key] = now to it } }
-            ?: return@coroutineScope null
+        val found = search(tmdb, query) ?: return@coroutineScope null
         val asked = OutsidePick.toAsk(found, inLibrary, library).map { title ->
             async {
                 val kept = synchronized(offers) { offers[title.ref]?.takeIf { now - it.first in 0 until OFFERS_KEEP_MS }?.second }
