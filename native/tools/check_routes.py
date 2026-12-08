@@ -137,11 +137,15 @@ TMDB_ROUTES = [
       "results.ES.rent.provider_id", "results.ES.buy.provider_id"],
      "app: a title of someone's career, where it is"),
     ("/3/movie/{movie_id}", ["language", "append_to_response"],
-     ["genres.name", "runtime", "overview", "backdrop_path", "vote_average", "vote_count"],
-     "app: a title of someone's career (videos appended); Mi lista's daily look (watch/providers appended)"),
+     ["genres.name", "runtime", "overview", "backdrop_path", "vote_average", "vote_count", "title", "release_date",
+      "poster_path", "adult"],
+     "app: a title of someone's career (videos appended); Mi lista's daily look and Inicio's rows' titles of the "
+     "household's services (watch/providers appended, daily/Outside.kt)"),
     ("/3/tv/{series_id}", ["language", "append_to_response"],
-     ["genres.name", "episode_run_time", "overview", "backdrop_path", "vote_average", "vote_count"],
-     "app: a series of someone's career (videos appended); Mi lista's daily look (watch/providers appended)"),
+     ["genres.name", "episode_run_time", "overview", "backdrop_path", "vote_average", "vote_count", "name", "first_air_date",
+      "poster_path", "adult", "number_of_seasons"],
+     "app: a series of someone's career (videos appended); Mi lista's daily look and Inicio's rows' titles of the "
+     "household's services (watch/providers appended)"),
     ("/3/tv/{series_id}", ["language"],
      ["status", "next_episode_to_air.air_date", "next_episode_to_air.season_number", "next_episode_to_air.episode_number",
       "last_episode_to_air.season_number", "seasons.season_number", "seasons.air_date"],
@@ -150,6 +154,12 @@ TMDB_ROUTES = [
      ["results.id", "results.media_type", "results.adult", "results.title", "results.name", "results.release_date",
       "results.first_air_date", "results.poster_path", "results.popularity"],
      "app: Buscar's titles of the household's services (services/OutsideSearch.kt)"),
+    ("/3/movie/{movie_id}/recommendations", ["language", "page"],
+     ["results.id", "results.title", "results.release_date", "results.poster_path", "results.adult", "results.popularity"],
+     "app: Porque viste's titles of the household's services (DailyKeeper, daily/Outside.kt)"),
+    ("/3/tv/{series_id}/recommendations", ["language", "page"],
+     ["results.id", "results.name", "results.first_air_date", "results.poster_path", "results.adult", "results.popularity"],
+     "app: Porque viste's titles of the household's services, for a series"),
     ("/3/movie/{movie_id}/videos", ["language", "include_video_language"],
      ["results.key", "results.site", "results.type", "results.iso_639_1"], "app: a film's trailer, appended to its details"),
     ("/3/tv/{series_id}/videos", ["language", "include_video_language"],
@@ -171,6 +181,10 @@ TMDB_LIVE = {
     ("/3/tv/{series_id}", "next_episode_to_air.episode_number"),
     # search/multi is described with a film's fields: its series hold their first_air_date
     ("/3/search/multi", "results.first_air_date"),
+    # a film's recommendations are declared with no answer at all: TMDb's own example film holds them
+    ("/3/movie/{movie_id}/recommendations", "results.id"), ("/3/movie/{movie_id}/recommendations", "results.title"),
+    ("/3/movie/{movie_id}/recommendations", "results.release_date"), ("/3/movie/{movie_id}/recommendations", "results.poster_path"),
+    ("/3/movie/{movie_id}/recommendations", "results.adult"), ("/3/movie/{movie_id}/recommendations", "results.popularity"),
 }
 
 
@@ -281,6 +295,14 @@ def check_tmdb_career(key, token):
         ok = bool(films) and bool(shows) and dated == len(shows) and all(r.get("title") and "release_date" in r for r in films)
         print("ok     " if ok else "CHECK  ", "TMDb search/multi of a public word: {} films with title and release_date, "
               "{} series ({} with name and first_air_date)".format(len(films), len(shows), dated))
+        failures += not ok
+        # Porque viste: TMDb's example film's recommendations hold what a card reads of them
+        found = get("movie/550/recommendations", page=1).get("results", [])
+        fields = ("id", "title", "release_date", "poster_path", "adult", "popularity")
+        whole = sum(1 for r in found if all(k in r for k in fields))
+        ok = bool(found) and whole == len(found)
+        print("ok     " if ok else "CHECK  ", "TMDb movie/{{id}}/recommendations: {} films, {} with {}".format(
+            len(found), whole, ", ".join(fields)))
         failures += not ok
         # Próximamente: a series TMDb lists as on the air this week (public) holds its next episode's fields
         tried = 0

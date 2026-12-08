@@ -100,6 +100,7 @@ import com.vesper.tv.services.Services
 import com.vesper.tv.R
 import java.time.LocalDate
 import com.vesper.tv.jellyfin.Coming
+import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.daily.Upcoming
 import com.vesper.tv.daily.ComingDay
 import androidx.compose.ui.res.stringArrayResource
@@ -241,9 +242,11 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
                     val started = System.nanoTime()
                     try {
                         val scrims = async(Dispatchers.Default) { Baked.heroScrims(look, scale) }
+                        // The day's titles of the household's services for Top 10 and Porque viste (DailyKeeper)
+                        val outside = async { runCatching { DailyKeeper.outside(context) }.getOrNull() }
                         val apps = AppCatalog.tvApps(context)
                         val data = server.inicio(titles, DailyKeeper.top10(context), DailyKeeper.sagas(context),
-                            DailyKeeper.upcoming(context))
+                            DailyKeeper.upcoming(context), outside.await())
                         DreamStore.keepInicio(context, data)
                         Out.i("inicio: ${data.picks.size} picks, ${data.rows.size} rows, ${data.rows.sumOf { it.titles.size }} cards, " +
                             "${apps.size} apps in ${(System.nanoTime() - started) / 1_000_000} ms")
@@ -386,6 +389,14 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
         listState.animateScrollBy(delta, tween(280, easing = FastOutSlowInEasing))
     }
 
+    /** OK on a title of the household's services: its app on the TV, on the title's search where it has one. */
+    fun openOutside(mark: ElsewhereMark, name: String) {
+        val service = Services.of(mark.service) ?: return
+        scope.launch {
+            if (!AppCatalog.openService(context, service, name)) Out.i("inicio: ${service.key}'s app did not open")
+        }
+    }
+
     fun play(title: Title) {
         if (title.kind != Kind.SERIES) return onPlay(title.id, title.resumeSeconds)
         scope.launch {
@@ -453,11 +464,20 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
                                 onFocused = { index, title ->
                                     focusedItem = itemIndex
                                     focusedTitle = title
-                                    focusedRank = if (row.ranked) index + 1 else null
+                                    // A service's title in Top 10 has its place, but the hero's rank is the library's alone
+                                    focusedRank = if (row.ranked && title.elsewhere == null) index + 1 else null
                                     atEdge = index == 0
                                 },
-                                // Seguir viendo plays at once, as Netflix's; every other card opens its page
-                                onClick = { if (row.key == "continue") play(it) else onOpen(it) })
+                                // Seguir viendo plays at once, as Netflix's; every other card opens its page, and a
+                                // title of the household's services its app
+                                onClick = { title ->
+                                    val mark = title.elsewhere
+                                    when {
+                                        mark != null -> openOutside(mark, title.name)
+                                        row.key == "continue" -> play(title)
+                                        else -> onOpen(title)
+                                    }
+                                })
                         }
                     }
                 }
@@ -603,22 +623,39 @@ internal fun Faded(shown: Boolean, content: @Composable () -> Unit) {
 @Composable
 private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?) {
     FadeSwap(subject?.let { Triple(it, top, rank) }) { (title, atTop, place) ->
+        val mark = title.elsewhere.takeIf { !atTop }
         if (!atTop && place != null) RankLine(place, Modifier.padding(start = GUTTER.dp, top = 100.dp))
         if (!atTop) title.coming?.let { ComingLine(it, Modifier.padding(start = GUTTER.dp, top = 104.dp)) }
+        mark?.let { ServiceLine(it, Modifier.padding(start = GUTTER.dp, top = 100.dp)) }
         Column(Modifier.padding(start = GUTTER.dp, top = (if (atTop) 152 else 148).dp).width(1000.dp)) {
             HeroLogo(title, if (atTop) 560 else 520, if (atTop) 120 else 104)
             Spacer(Modifier.height(20.dp))
             HeroFacts(title)
             title.overview?.let {
                 Spacer(Modifier.height(14.dp))
-                Text(it, style = LocalStyles.current.body, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                Text(it, style = LocalStyles.current.body, maxLines = if (mark != null) 1 else 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(700.dp))
+            }
+            // What OK does, and whose word it is where the title is (Mi lista's hero of a title from elsewhere)
+            mark?.let {
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.elsewhere_ok, it.serviceName), style = LocalStyles.current.caption, maxLines = 1)
             }
             if (!atTop) title.progress?.let { progress ->
                 Spacer(Modifier.height(18.dp))
                 ProgressLine(progress, title.remainingMinutes)
             }
         }
+    }
+}
+
+/** Where a title of the household's services is, over its logo, as Mi lista's hero says it: the service's logo, "EN NETFLIX". */
+@Composable
+private fun ServiceLine(mark: ElsewhereMark, modifier: Modifier = Modifier) {
+    Row(modifier.height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+        ServiceMark(mark.logo, mark.serviceName)
+        Spacer(Modifier.width(14.dp))
+        Text(stringResource(R.string.on_service, mark.serviceName).uppercase(), style = LocalStyles.current.eyebrow, maxLines = 1)
     }
 }
 
@@ -862,6 +899,7 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                             overlay = {
                                 val coming = title.coming
                                 if (row.key == UPCOMING && coming != null) ComingChip(coming) else PosterChip(title)
+                                ServiceCorner(title)
                             })
                     }
                 }
@@ -942,6 +980,12 @@ private fun comingLine(coming: Coming): String {
     return stringResource(R.string.upcoming_line, kind, day)
 }
 
+/** A title of the household's services carries its service's logo top left (docs/redesign: InicioTop10, .slogo). */
+@Composable
+private fun ServiceCorner(title: Title) {
+    title.elsewhere?.let { ServiceMark(it.logo, it.serviceName, Modifier.padding(start = 12.dp, top = 12.dp)) }
+}
+
 /** A series' Nuevo episodio or Nueva temporada, low on its poster. */
 @Composable
 private fun BoxScope.PosterChip(title: Title) {
@@ -969,7 +1013,10 @@ private fun RankedCard(rank: Int, title: Title, modifier: Modifier, onFocused: (
         Box(Modifier.padding(start = RANK_CARD_X.dp)) {
             LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused,
                 art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
-                overlay = { PosterChip(title) })
+                overlay = {
+                    PosterChip(title)
+                    ServiceCorner(title)
+                })
         }
     }
 }

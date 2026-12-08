@@ -4,6 +4,8 @@ import android.content.Context
 import com.vesper.tv.daily.DailyKeeper
 import com.vesper.tv.daily.FinishSagas
 import com.vesper.tv.daily.FinishedFilm
+import com.vesper.tv.daily.Outside
+import com.vesper.tv.daily.OutsideTitles
 import com.vesper.tv.daily.SagaPicks
 import com.vesper.tv.daily.UpcomingList
 import com.vesper.tv.daily.ServerIndex
@@ -102,9 +104,11 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     /**
      * Inicio: the carousel's picks of the day and the rows, asked at once. Seguir viendo puts what is
      * in progress first, by when it was last played, then the next episodes of series not already in it.
+     * Top 10 and Porque viste take the day's titles of the household's services ([outside]) after their
+     * own (Outside.mix).
      */
     suspend fun inicio(titles: RowTitles, top10: List<UUID> = emptyList(), sagas: SagaPicks? = null,
-                       upcoming: UpcomingList? = null): InicioData = coroutineScope {
+                       upcoming: UpcomingList? = null, outside: OutsideTitles? = null): InicioData = coroutineScope {
         val user = userId()
         val images = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO)
         val fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)
@@ -187,9 +191,13 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val next = nextUp.await().filter { it.seriesId !in startedSeries }
         val rows = listOf(
             Row("continue", titles.resume, RowShape.LANDSCAPE, (started + next).take(20).map { title(it, landscape = true) }),
-            ranked?.await()?.let { Row("top10", titles.top10, RowShape.POSTER, it, note = titles.top10Note, ranked = true) },
+            ranked?.await()?.let {
+                Row("top10", titles.top10, RowShape.POSTER, Outside.mix(it, outside?.top10.orEmpty(), Top10.SHOWN, ranked = true),
+                    note = titles.top10Note, ranked = true)
+            },
             because.await()?.let { (source, suggested) ->
-                Row("because", titles.because.format(source.name), RowShape.POSTER, suggested)
+                Row("because", titles.because.format(source.name), RowShape.POSTER,
+                    Outside.mix(suggested, outside?.because?.get(source.id).orEmpty(), Because.LIMIT, ranked = false))
             },
             Row("movies", titles.newMovies, RowShape.POSTER, movies.await().map { title(it) }.distinctBy { it.sameTitle() }),
             Row("series", titles.newEpisodes, RowShape.POSTER, series.await().map { title(it) }.distinctBy { it.sameTitle() }),
@@ -206,6 +214,24 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      * to the next. Null when nothing was watched or no source gives a row.
      */
     private suspend fun because(user: UUID, day: Long, skip: Set<UUID>): Pair<Watched, List<Title>>? {
+        for (source in becauseSources(user, day)) {
+            val similar = api.libraryApi.getSimilarItems(itemId = source.id, userId = user, limit = SIMILAR_LIMIT,
+                fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT)).content.items
+            val begun = similar.filter { begun(it) }.map { it.id }.toSet()
+            val shown = Because.suggestions(source, similar.map { title(it) }, begun + skip)
+            if (shown.size >= Because.FEWEST) return source to shown
+        }
+        return null
+    }
+
+    /**
+     * Porque viste's sources today, in the order Inicio tries them (Because.sources, [Because.TRIES] at most):
+     * the titles watched lately, films and the series of episodes. One request; the daily work asks it to find
+     * the services' titles for each.
+     */
+    suspend fun becauseSources(day: Long): List<Watched> = becauseSources(userId(), day)
+
+    private suspend fun becauseSources(user: UUID, day: Long): List<Watched> {
         val played = api.libraryApi.getItems(
             userId = user, includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.EPISODE), recursive = true,
             isPlayed = true, sortBy = listOf(ItemSortBy.DATE_PLAYED), sortOrder = listOf(SortOrder.DESCENDING),
@@ -215,14 +241,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             if (item.type == BaseItemKind.EPISODE) item.seriesId?.let { Watched(it, item.seriesName.orEmpty()) }
             else Watched(item.id, item.name.orEmpty())
         }.filter { it.name.isNotBlank() }
-        for (source in Because.sources(watched, day).take(Because.TRIES)) {
-            val similar = api.libraryApi.getSimilarItems(itemId = source.id, userId = user, limit = SIMILAR_LIMIT,
-                fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT)).content.items
-            val begun = similar.filter { begun(it) }.map { it.id }.toSet()
-            val shown = Because.suggestions(source, similar.map { title(it) }, begun + skip)
-            if (shown.size >= Because.FEWEST) return source to shown
-        }
-        return null
+        return Because.sources(watched, day).take(Because.TRIES)
     }
 
     /**

@@ -103,6 +103,12 @@ data class NowPlaying(
  */
 data class ElsewhereMark(val ref: TmdbRef, val service: String, val serviceName: String, val logo: String?)
 
+/**
+ * The id of a title Jellyfin does not have (Mi lista's from elsewhere, a row's of a service of the
+ * household's), made from its TMDb id: the same title has the same id wherever it shows.
+ */
+fun elsewhereId(ref: TmdbRef): UUID = UUID.nameUUIDFromBytes("tmdb:${ref.kind}:${ref.id}".toByteArray())
+
 /** Two versions of one film (4K and 1080p, two cuts) are one entry (Kodyfin's rule): its name and year. */
 fun Title.sameTitle(): String = name.lowercase().trim() + "|" + (year ?: 0)
 

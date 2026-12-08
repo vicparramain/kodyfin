@@ -30,7 +30,8 @@ object DreamStore {
     fun keepInicio(context: Context, data: InicioData) {
         val rows = JSONObject()
         for (key in ROWS) data.rows.firstOrNull { it.key == key }?.let { row ->
-            rows.put(key, JSONArray(row.titles.take(KEEP).map(TitleJson::write)))
+            // The library's titles alone: the screensaver shows what Vesper has
+            rows.put(key, JSONArray(row.titles.filter { it.elsewhere == null }.take(KEEP).map(TitleJson::write)))
         }
         write(File(context.filesDir, INICIO), JSONObject().put("version", VERSION).put("saved", System.currentTimeMillis()).put("rows", rows))
     }

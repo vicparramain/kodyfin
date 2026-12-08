@@ -68,6 +68,7 @@ import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.daily.DailyKeeper
 import com.vesper.tv.dream.DreamStore
 import com.vesper.tv.jellyfin.ElsewhereMark
+import com.vesper.tv.jellyfin.elsewhereId
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.MyList
 import com.vesper.tv.jellyfin.Server
@@ -96,7 +97,6 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.UUID
 
 // Mi lista's places, in board pixels (docs/redesign: MiLista)
 /** The first row's title, under the hero; the focused row's title settles here. */
@@ -189,7 +189,7 @@ private suspend fun withElsewhere(context: Context, server: Server, list: MyList
 
 /** A title from elsewhere as Mi lista draws it: TMDb's poster, backdrop and facts, and where it is. */
 private fun elsewhereTitle(saved: SavedTitle, at: Whereabouts, service: Service, logos: Map<Int, String>) = Title(
-    id = UUID.nameUUIDFromBytes("tmdb:${saved.ref.kind}:${saved.ref.id}".toByteArray()),
+    id = elsewhereId(saved.ref),
     kind = saved.ref.kind, name = saved.name, year = saved.date.take(4).toIntOrNull(), minutes = at.minutes,
     rating = at.rating, genres = at.genres.take(2), overview = at.overview.takeIf { it.isNotEmpty() },
     backdrop = at.backdrop?.let { Tmdb.picture(it, 1280) }, art = saved.poster?.let { Tmdb.picture(it, 342) },

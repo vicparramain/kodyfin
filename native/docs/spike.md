@@ -451,7 +451,37 @@ still to be checked against the boards.
   - **The server and TMDb, 8 December 2026** (read only, counts only): of the 40 titles on TMDb's
     first two pages, the server has 24 (13 films, 11 series), and 9 are finished, so two pages fill
     the ten. `check_routes.py` now checks TMDb's route against TMDb's document, then one live page.
-  - **Not like Kodyfin yet:** no titles of the household's services where the server's run out.
+  - **The household's services' titles** come after the library's, where its ranking runs out (below).
+- **Titles of the household's services in Top 10 and Porque viste** (the board InicioTop10's last poster,
+  Netflix's mark on it; Kodyfin's `outside`, the user's wish of 30 November 2026, "SIEMPRE PRIORIZANDO
+  JELLYFIN"; `daily/Outside.kt`, tested in `OutsideRowsTest`).
+  - **Jellyfin first.** A row shows the library's titles first. The services' fill the places after
+    them, a third of the row and half as many as the library's at most (`Outside.share`: 14 and 6 of a
+    full Porque viste, 10 and 5 of a row of the library's 10), so never its first places and never a row
+    of theirs alone. Top 10, a ranking, takes them only where the library's run out, three at most,
+    numbered after the library's; the hero's "N.º 2 de la semana" is for the library's alone. A title
+    the library has (by TMDb id, or by name and year in the same row) is never a service's.
+  - **Only the household's services** (Mis servicios: a subscription, free or with ads; rentals and
+    purchases with Mostrar alquiler y compra), and only a good suggestion: a poster, never an adult
+    title, rated 6 or more by 50 votes at least (Top 10 aside). A service switched off loses its titles
+    at the next Inicio, and a rental its card once rentals no longer count.
+  - **Made once a day** by `DailyKeeper`, after Mi lista's look, never as Inicio loads. Porque viste's
+    sources today (the 3 Inicio may try, one request to Jellyfin) each get TMDb's recommendations
+    (`/3/movie/{id}/recommendations` or `/3/tv/{id}/recommendations`, a request each); Top 10's are this
+    week's trending titles the library lacks, as Top 10 read them, none a source's row took. A candidate
+    counts once TMDb's details with where to watch appended say a service of theirs has it: a request a
+    title, kept a week (`outside-looks.json`), 50 a day at most, 12 a source and 6 for Top 10, so the
+    rows fill over a few days. Each row keeps 8 (Top 10 4), to stand in for those dropped. Kept in
+    `outside-rows.json` with the services and rentals they were made for: a service switched on, or
+    rentals, makes them again within the hour. With no service of theirs nothing is asked.
+  - **The look.** TMDb's poster with the service's official logo top left, where the board puts it.
+    Focused, the hero shows TMDb's backdrop, the service's logo and "EN NETFLIX" over the name, the
+    facts as the library's, one line of plot, and "OK la abre en Netflix · Dónde verla, según JustWatch".
+    OK opens the service's app, on the title's search where it has one, as Mi lista, Buscar and the
+    person page do. The screensaver keeps the library's titles alone.
+  - **Not like Kodyfin yet:** Termina la saga takes none (the next film of a saga the library lacks),
+    and nothing is put aside (No me interesa, Ya la he visto): Vesper has no item menu for them, nor
+    Trakt's history.
 - **Inicio tries again.** As Android's home, Vesper may start before the network: a failure now
   retries after 2 s, doubling to 30 s, while Vesper is in front, and a reload that fails keeps the
   rows on show.

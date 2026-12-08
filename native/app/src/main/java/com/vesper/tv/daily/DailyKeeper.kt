@@ -11,6 +11,7 @@ import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.services.CareerKeeper
 import com.vesper.tv.services.CareerPick
 import com.vesper.tv.services.Elsewhere
+import com.vesper.tv.services.ProviderLogos
 import com.vesper.tv.services.SavedTitles
 import com.vesper.tv.tmdb.SagaCache
 import com.vesper.tv.tmdb.Tmdb
@@ -29,8 +30,9 @@ import java.util.UUID
 /**
  * The work done once a day while Vesper is in front (Kodyfin's dailyrows): the library's index by TMDb
  * id, then Top 10 de la semana from TMDb's trending titles, Termina la saga from the films finished and
- * their TMDb collections, Próximamente from the followed series' next episodes, and where Mi lista's
- * titles from elsewhere are. One request at a time, each after a pause and
+ * their TMDb collections, Próximamente from the followed series' next episodes, where Mi lista's titles
+ * from elsewhere are, and the titles of the household's services for Top 10 and Porque viste ([Outside]).
+ * One request at a time, each after a pause and
  * only while nobody presses a key and nothing plays ([Quiet]); what it makes stays in the app's files, so
  * Inicio only reads it. MainActivity runs [run] while it is started: nothing while the TV sleeps.
  */
@@ -48,6 +50,9 @@ object DailyKeeper {
     private const val UPCOMING_FILE = "upcoming.txt"
     /** The series Inicio named under the clock today, as their day came. */
     private const val TOLD_FILE = "upcoming-told.txt"
+    private const val OUTSIDE_FILE = "outside-rows.json"
+    /** TMDb's answers about the rows' candidates, kept a week. */
+    private const val LOOKS_FILE = "outside-looks.json"
     private val KINDS = listOf(Kind.MOVIE, Kind.SERIES)
 
     suspend fun run(context: Context) {
@@ -89,6 +94,16 @@ object DailyKeeper {
     /** Today's Próximamente for Inicio: the list kept, while it is recent, without the days passed; none before the first. */
     fun upcoming(context: Context): UpcomingList? = Upcoming.current(read(context, UPCOMING_FILE)?.let(Upcoming::read), today())
 
+    /**
+     * Today's titles of the household's services for Inicio's rows as their services are now (one switched
+     * off since loses its titles at once), ready to draw; none before the first, or with nothing to show.
+     */
+    fun outside(context: Context): OutsideTitles? {
+        val rows = Outside.current(read(context, OUTSIDE_FILE)?.let(Outside::readRows), today()) ?: return null
+        val (chosen, rentals) = CareerKeeper.mine(context)
+        return Outside.titles(rows, chosen, rentals, ProviderLogos.kept(context))
+    }
+
     /** The series whose day is today that Inicio has not named yet, and a note that it named them. */
     fun untold(context: Context, today: Collection<UUID>): List<UUID> {
         val day = today()
@@ -108,10 +123,65 @@ object DailyKeeper {
         val key = server.config.tmdbKey ?: return
         val tmdb = Tmdb(app.http, key)
         val today = today()
-        if (read(context, TOP10_FILE)?.let(Top10::read)?.first != today) makeTop10(context, server, tmdb, index, today)
+        val trending = if (read(context, TOP10_FILE)?.let(Top10::read)?.first == today) null
+        else makeTop10(context, server, tmdb, index, today)
         if (read(context, SAGAS_FILE)?.let(FinishSagas::read)?.day != today) makeSagas(context, server, tmdb, index, today)
         if (read(context, UPCOMING_FILE)?.let(Upcoming::read)?.day != today) makeUpcoming(context, server, tmdb, index, today)
         lookElsewhere(context, tmdb, index, today)
+        makeOutside(context, server, tmdb, index, today, trending)
+    }
+
+    /**
+     * The titles of the household's services for Inicio's rows ([Outside]; Kodyfin's outside, spec: Outside
+     * titles): for each of Porque viste's sources today (Because.TRIES, as Inicio may take any of them),
+     * TMDb's recommendations for it, a request each; then Top 10's, this week's trending titles the library
+     * lacks ([trending] as Top 10 read them, else their first page), none a source's row took. A candidate
+     * counts once TMDb's details with where to watch appended say a service of theirs has it: a request a
+     * title, kept a week, [Outside.LOOKUPS] a day at most, so the rows fill over a few days. Made each day,
+     * and again within the hour of a service switched on (or rentals); nothing is asked with no service of
+     * theirs. TMDb not answering leaves the rows for within the hour, what it said kept.
+     */
+    private suspend fun makeOutside(context: Context, server: Server, tmdb: Tmdb, index: ServerIndex, today: Long,
+                                    trending: List<TmdbRef>?) {
+        val (chosen, rentals) = withContext(Dispatchers.IO) { CareerKeeper.mine(context) }
+        val keys = chosen.map { it.key }.toSet()
+        if (!Outside.remake(read(context, OUTSIDE_FILE)?.let(Outside::readRows), today, keys, rentals)) return
+        if (chosen.isEmpty()) {
+            write(context, OUTSIDE_FILE, Outside.writeRows(OutsideRows(today, keys, rentals, emptyList(), emptyMap())))
+            return
+        }
+        val looks = HashMap(read(context, LOOKS_FILE)?.let(Outside::readLooks).orEmpty())
+        val gatherer = OutsideGatherer(looks, chosen, rentals, today) { ref ->
+            pause()
+            tmdb.detailsAndOffers(ref)
+        }
+        try {
+            pause()
+            val sources = withContext(Dispatchers.IO) { server.becauseSources(today) }
+            val because = LinkedHashMap<UUID, List<OutsideCard>>()
+            for (source in sources) {
+                val entry = index.entries[source.id] ?: continue
+                val id = entry.tmdb?.toIntOrNull() ?: continue
+                pause()
+                val recommended = tmdb.recommendations(TmdbRef(entry.kind, id)) ?: return
+                val candidates = recommended.filter { it.poster != null && index.find(it.ref) == null }.map { it.ref }
+                because[source.id] = gatherer.take(candidates, Outside.PER_ROW, ranked = false, tries = Outside.TRIES)
+                if (gatherer.failed) return
+            }
+            val ranking = trending ?: run {
+                pause()
+                tmdb.trending(1)?.refs
+            } ?: return
+            val taken = because.values.flatten().map { it.ref }.toSet()
+            val top10 = gatherer.take(ranking.filter { index.find(it) == null }, Outside.TOP_PER_ROW, ranked = true,
+                tries = Outside.TOP_TRIES, skip = taken)
+            if (gatherer.failed) return
+            write(context, OUTSIDE_FILE, Outside.writeRows(OutsideRows(today, keys, rentals, top10, because)))
+            Out.i("daily: the services' titles, ${top10.size} for Top 10 and ${because.values.sumOf { it.size }} for " +
+                "${because.size} of Porque viste's sources, ${gatherer.asked} asked of TMDb")
+        } finally {
+            withContext(Dispatchers.IO) { write(context, LOOKS_FILE, Outside.writeLooks(looks, today)) }
+        }
     }
 
     /**
@@ -208,16 +278,17 @@ object DailyKeeper {
 
     /**
      * TMDb's trending titles a page at a time, until the library's not finished make the ten and their
-     * stand-ins: whether a title is finished is asked of Jellyfin for those the index found.
+     * stand-ins: whether a title is finished is asked of Jellyfin for those the index found. The trending
+     * titles read, for the services' titles; null when TMDb did not answer.
      */
-    private suspend fun makeTop10(context: Context, server: Server, tmdb: Tmdb, index: ServerIndex, today: Long) {
+    private suspend fun makeTop10(context: Context, server: Server, tmdb: Tmdb, index: ServerIndex, today: Long): List<TmdbRef>? {
         val trending = ArrayList<TmdbRef>()
         val asked = HashSet<UUID>()
         val finished = HashSet<UUID>()
         var ranked = emptyList<UUID>()
         for (page in 1..Top10.PAGES) {
             pause()
-            val answer = tmdb.trending(page) ?: return  // TMDb did not answer: within the hour again
+            val answer = tmdb.trending(page) ?: return null  // TMDb did not answer: within the hour again
             trending += answer.refs
             val found = trending.mapNotNull { index.find(it) }.distinct().filter { it !in asked }
             if (found.isNotEmpty()) {
@@ -230,6 +301,7 @@ object DailyKeeper {
         }
         write(context, TOP10_FILE, Top10.write(today, ranked))
         Out.i("daily: Top 10, ${ranked.size} of the library's titles among ${trending.size} trending (${finished.size} finished)")
+        return trending
     }
 
     /**

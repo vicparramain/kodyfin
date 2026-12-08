@@ -37,10 +37,13 @@ data class Discovered(val ids: List<Int>, val pages: Int)
 
 /**
  * A title's details for its sheet and Mi lista's hero: its genres' names, length, plot, a trailer on YouTube
- * (its video key), its backdrop's path and TMDb's rating (0 to 10, none without votes).
+ * (its video key), its backdrop's path and TMDb's rating (0 to 10, none without votes); for a card of
+ * Inicio's rows, its name, poster, year, how many voted, whether it is for adults and a series' seasons.
  */
 data class TitleDetails(val genres: List<String>, val minutes: Int?, val overview: String, val trailer: String?,
-                        val backdrop: String? = null, val rating: Float? = null)
+                        val backdrop: String? = null, val rating: Float? = null, val name: String = "",
+                        val poster: String? = null, val year: Int? = null, val votes: Int = 0, val adult: Boolean = false,
+                        val seasons: Int? = null)
 
 /** A title's details with where it is in Spain (watch/providers appended): Mi lista's daily look. */
 data class DetailsAndOffers(val details: TitleDetails, val offers: List<Pair<String, Int>>)
@@ -158,9 +161,15 @@ object TmdbRead {
         val trailers = (0 until (videos?.length() ?: 0)).mapNotNull { videos!!.optJSONObject(it) }
             .filter { it.optString("site") == "YouTube" && it.optString("type") == "Trailer" && it.optString("key").isNotEmpty() }
         val trailer = (trailers.firstOrNull { it.optString("iso_639_1") == "es" } ?: trailers.firstOrNull())?.optString("key")
-        val rating = data.optDouble("vote_average", 0.0).takeIf { it > 0 && data.optInt("vote_count", 0) > 0 }?.toFloat()
+        val votes = data.optInt("vote_count", 0)
+        val rating = data.optDouble("vote_average", 0.0).takeIf { it > 0 && votes > 0 }?.toFloat()
+        // A film has a title and a release date, a series a name and its first air date
+        val date = data.text("release_date").ifEmpty { data.text("first_air_date") }
         TitleDetails(genres, minutes, data.optString("overview").trim(), trailer,
-            data.optString("backdrop_path").takeIf { it.startsWith("/") }, rating)
+            data.optString("backdrop_path").takeIf { it.startsWith("/") }, rating,
+            name = data.text("title").ifEmpty { data.text("name") }, poster = data.text("poster_path").takeIf { it.startsWith("/") },
+            year = date.take(4).toIntOrNull(), votes = votes, adult = data.optBoolean("adult"),
+            seasons = data.optInt("number_of_seasons", 0).takeIf { it > 0 })
     } catch (_: JSONException) {
         null
     }
@@ -215,6 +224,25 @@ object TmdbRead {
             }
         }
         Trending(refs, data.optInt("total_pages", 1).coerceAtLeast(1))
+    } catch (_: JSONException) {
+        null
+    }
+
+    /**
+     * TMDb's recommendations for a film or a series, in its order: titles of the same [kind] (adult ones
+     * left out), with their names, years, posters and how popular they are.
+     */
+    fun recommendations(body: String, kind: Kind): List<Found>? = try {
+        val results = JSONObject(body).getJSONArray("results")
+        (0 until results.length()).mapNotNull { position ->
+            val result = results.optJSONObject(position) ?: return@mapNotNull null
+            val id = result.optInt("id", 0).takeIf { it > 0 } ?: return@mapNotNull null
+            if (result.optBoolean("adult")) return@mapNotNull null
+            val name = result.text(if (kind == Kind.MOVIE) "title" else "name").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val date = result.text(if (kind == Kind.MOVIE) "release_date" else "first_air_date")
+            Found(TmdbRef(kind, id), name, date.take(4).toIntOrNull(), result.text("poster_path").takeIf { it.startsWith("/") },
+                result.optDouble("popularity", 0.0))
+        }
     } catch (_: JSONException) {
         null
     }
@@ -281,6 +309,13 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
     suspend fun search(query: String): List<Found>? =
         get("search/multi", "query=" + java.net.URLEncoder.encode(query, "UTF-8") + "&include_adult=false&page=1")
             ?.let { if (it == GONE) emptyList() else TmdbRead.search(it) }
+
+    /**
+     * TMDb's recommendations for a film or series, the first page (Porque viste's titles of the household's
+     * services): none for one TMDb no longer has; null when TMDb did not answer.
+     */
+    suspend fun recommendations(ref: TmdbRef): List<Found>? =
+        get("${route(ref)}/recommendations", "page=1")?.let { if (it == GONE) emptyList() else TmdbRead.recommendations(it, ref.kind) }
 
     /** Where a film or series is in Spain; null when TMDb did not answer. */
     suspend fun offers(ref: TmdbRef): List<Pair<String, Int>>? =
