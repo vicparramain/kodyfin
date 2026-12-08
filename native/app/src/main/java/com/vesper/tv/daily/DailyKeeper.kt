@@ -22,6 +22,7 @@ import com.vesper.tv.services.Elsewhere
 import com.vesper.tv.services.KodyfinImport
 import com.vesper.tv.services.ProviderLogos
 import com.vesper.tv.services.SavedTitles
+import com.vesper.tv.services.PutAside
 import com.vesper.tv.tmdb.SagaCache
 import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.tmdb.TmdbRef
@@ -114,7 +115,7 @@ object DailyKeeper {
     fun outside(context: Context): OutsideTitles? {
         val rows = Outside.current(read(context, OUTSIDE_FILE)?.let(Outside::readRows), today()) ?: return null
         val (chosen, rentals) = CareerKeeper.mine(context)
-        return Outside.titles(rows, chosen, rentals, ProviderLogos.kept(context))
+        return Outside.titles(rows, chosen, rentals, ProviderLogos.kept(context), PutAside.refs(context))
     }
 
     /**
@@ -125,7 +126,7 @@ object DailyKeeper {
         if (VesperApp.of(context).recaps.key() == null) return null
         val made = AiRows.current(read(context, AiRows.FILE)?.let(AiRows::read), today()) ?: return null
         val (chosen, rentals) = CareerKeeper.mine(context)
-        return AiRows.shown(made, chosen, rentals, ProviderLogos.kept(context), AiRows.putAside(kodyfin(context, KodyfinImport.DISMISSED)))
+        return AiRows.shown(made, chosen, rentals, ProviderLogos.kept(context), PutAside.refs(context))
     }
 
     @Volatile
@@ -146,13 +147,13 @@ object DailyKeeper {
 
     /**
      * The titles of the household's services the day's rows hold (Top 10's, Porque viste's, Termina la saga's
-     * and the themed rows' candidates), of the services theirs now and none Kodyfin put aside: Buscar's AI row
-     * offers these, with no request to TMDb of its own.
+     * and the themed rows' candidates), of the services theirs now and none put aside ([PutAside]: No me interesa,
+     * Kodyfin's too): Buscar's AI row offers these, with no request to TMDb of its own.
      */
     fun serviceCards(context: Context): List<OutsideCard> {
         val rows = Outside.current(read(context, OUTSIDE_FILE)?.let(Outside::readRows), today()) ?: return emptyList()
         val (chosen, rentals) = CareerKeeper.mine(context)
-        val putAside = AiRows.putAside(kodyfin(context, KodyfinImport.DISMISSED))
+        val putAside = PutAside.refs(context)
         val cards = rows.top10 + rows.because.values.flatten() + rows.saga + rows.themes
         return Outside.kept(cards, chosen.map { it.key }.toSet(), rentals).filter { it.ref !in putAside }
     }
@@ -220,7 +221,8 @@ object DailyKeeper {
      * trending titles the library lacks ([trending] as Top 10 read them, else their first page). A candidate
      * counts once TMDb's details with where to watch appended say a service of theirs has it: a request a
      * title, kept a week, [Outside.LOOKUPS] a day at most, so the rows fill over a few days. Last, the themed
-     * rows' candidates ([Outside.THEMES]): what Porque viste's sources left, in no row, none Kodyfin put aside.
+     * rows' candidates ([Outside.THEMES]): what Porque viste's sources left, in no row. No row takes a title put
+     * aside ([PutAside]: No me interesa, Kodyfin's too).
      * Made each day, and again within the hour of a service switched on (or rentals); nothing is asked with no
      * service of theirs. TMDb not answering leaves the rows for within the hour, what it said kept.
      */
@@ -239,8 +241,9 @@ object DailyKeeper {
             tmdb.detailsAndOffers(ref)
         }
         try {
+            val putAside = withContext(Dispatchers.IO) { PutAside.refs(context) }
             val gaps = sagas(context)?.gaps.orEmpty().map { TmdbRef(Kind.MOVIE, it) }.filter { index.find(it) == null }
-            val saga = gatherer.take(gaps, Outside.PER_ROW, ranked = false, tries = Outside.TRIES)
+            val saga = gatherer.take(gaps, Outside.PER_ROW, ranked = false, tries = Outside.TRIES, skip = putAside)
             if (gatherer.failed) return
             pause()
             val sources = withContext(Dispatchers.IO) { server.becauseSources(today) }
@@ -253,7 +256,7 @@ object DailyKeeper {
                 val recommended = tmdb.recommendations(TmdbRef(entry.kind, id)) ?: return
                 val candidates = recommended.filter { it.poster != null && index.find(it.ref) == null }.map { it.ref }
                 because[source.id] = gatherer.take(candidates, Outside.PER_ROW, ranked = false, tries = Outside.TRIES,
-                    skip = saga.map { it.ref }.toSet())
+                    skip = saga.map { it.ref }.toSet() + putAside)
                 left += candidates
                 if (gatherer.failed) return
             }
@@ -263,12 +266,11 @@ object DailyKeeper {
             } ?: return
             val taken = (saga + because.values.flatten()).map { it.ref }.toSet()
             val top10 = gatherer.take(ranking.filter { index.find(it) == null }, Outside.TOP_PER_ROW, ranked = true,
-                tries = Outside.TOP_TRIES, skip = taken)
+                tries = Outside.TOP_TRIES, skip = taken + putAside)
             if (gatherer.failed) return
             // The themed rows' candidates (Kodyfin's outside.THEMES): what the sources left; TMDb failing here
             // keeps the rows made, with the candidates found so far
             val inRows = taken + top10.map { it.ref }
-            val putAside = withContext(Dispatchers.IO) { AiRows.putAside(kodyfin(context, KodyfinImport.DISMISSED)) }
             val themes = gatherer.take(left.filter { it !in inRows }, Outside.THEMES, ranked = false, tries = Outside.TRIES,
                 skip = inRows + putAside)
             write(context, OUTSIDE_FILE, Outside.writeRows(OutsideRows(today, keys, rentals, top10, because, saga, themes)))
@@ -537,7 +539,7 @@ object DailyKeeper {
         val outside = withContext(Dispatchers.IO) {
             val rows = Outside.current(read(context, OUTSIDE_FILE)?.let(Outside::readRows), today)
             val (chosen, rentals) = CareerKeeper.mine(context)
-            val putAside = AiRows.putAside(kodyfin(context, KodyfinImport.DISMISSED))
+            val putAside = PutAside.refs(context)
             Outside.kept(rows?.themes.orEmpty(), chosen.map { it.key }.toSet(), rentals).filter { it.ref !in putAside }
         }
         val year = LocalDate.now(ZoneId.systemDefault()).year

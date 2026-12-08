@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -158,8 +159,10 @@ fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen:
     val context = LocalContext.current
     var ficha by remember(start.id) { mutableStateOf<Ficha?>(null) }
     val marks = rememberPageMarks(start.id, start.kind == Kind.SERIES, ficha, elsewhere = start.elsewhere != null)
-    // Read again after the player, and after a series' or a season's watched mark (PageMarks.changed)
-    LaunchedEffect(start.id, refresh, marks.changed) {
+    // Read again after the player, after a series' or a season's watched mark (PageMarks.changed), and once a card's
+    // menu marked one of its titles (an episode, a film of its saga: Marked.landed)
+    val landed = Marked.landed
+    LaunchedEffect(start.id, refresh, marks.changed, landed) {
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         val started = SystemClock.uptimeMillis()
         runCatching { withContext(Dispatchers.IO) { server.ficha(start.id) } }
@@ -236,6 +239,12 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
     } else if (resumable) ({ catchingUp = true }) else null
     val topShade = remember(look, scale) { Baked.pageTopShade(look, scale) }
     val pivot = remember(density) { PivotSpec(with(density) { GUTTER.dp.toPx() }) }
+    val menus = LocalCardMenus.current
+    val menuScope = rememberCoroutineScope()
+    /** What the cards' menus do here: a title's page over this one, the player, a service's app. */
+    val actions = remember(onOpen, onPlay) {
+        CardActions(open = onOpen, play = onPlay, outside = { mark, name -> openOnService(context, menuScope, mark, name) })
+    }
 
     val cast = ficha?.cast.orEmpty()
     val saga = ficha?.saga
@@ -346,7 +355,11 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                 item(key = "head") {
                     Box(Modifier.onFocusChanged { if (it.hasFocus) focusedRow = -1 }) {
                         Faded(shown = focusedRow < 0) {
-                            if (series) SeriesHead(title, ficha, focus, onPlay, pivot, onCatchUp, catchUpButton, marks, episodes)
+                            if (series) SeriesHead(title, ficha, focus, onPlay, pivot, onCatchUp, catchUpButton, marks, episodes,
+                                onEpisodeMenu = { episode ->
+                                    menus.title(context, episodeTitle(title, episode), MenuAt.SERIES_PAGE, actions,
+                                        focusBack = { focusBack() })
+                                })
                             else FilmHead(title, ficha, focus.button, onPlay, onCatchUp, catchUpButton, marks)
                         }
                     }
@@ -364,14 +377,16 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                     item(key = "saga") {
                         // OK on the page's own film goes back to its buttons
                         SagaRow(saga, pivot, focus.saga, onFocused = { focusedRow = row },
-                            onHere = { runCatching { focus.button.requestFocus() } }, onOpen = onOpen)
+                            onHere = { runCatching { focus.button.requestFocus() } }, onOpen = onOpen,
+                            onMenu = { film -> menus.title(context, film, MenuAt.ROW, actions, focusBack = { focusBack() }) })
                     }
                 }
                 if (similar.isNotEmpty()) {
                     val row = index++
                     item(key = "similar") {
                         MediaRow(MediaRowData("similar", stringResource(R.string.row_similar), RowShape.POSTER, similar),
-                            pivot, null, focus.similar, onFocused = { _, _ -> focusedRow = row }, onClick = { onOpen(it) })
+                            pivot, null, focus.similar, onFocused = { _, _ -> focusedRow = row }, onClick = { onOpen(it) },
+                            onLongClick = { like -> menus.title(context, like, MenuAt.ROW, actions, focusBack = { focusBack() }) })
                     }
                 }
                 item(key = "end") { Spacer(Modifier.height(640.dp)) }
@@ -455,7 +470,7 @@ private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, o
 @Composable
 private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (UUID, Int) -> Unit,
                        pivot: BringIntoViewSpec, onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester, marks: PageMarks,
-                       known: Map<UUID, List<Episode>> = emptyMap()) {
+                       known: Map<UUID, List<Episode>> = emptyMap(), onEpisodeMenu: (Episode) -> Unit = {}) {
     val styles = LocalStyles.current
     val context = LocalContext.current
     val seasons = ficha?.seasons.orEmpty()
@@ -530,7 +545,7 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
             }
             focus.episodes = rowFocus
             key(shownSeason.id) {
-                EpisodeRow(list, rowFocus, pivot, onEntered = { focus.headPart = 2 }, onPlay)
+                EpisodeRow(list, rowFocus, pivot, onEntered = { focus.headPart = 2 }, onPlay, onEpisodeMenu)
             }
         }
     }
@@ -592,7 +607,7 @@ private fun TabPill(label: String, on: Boolean, onFocused: () -> Unit, modifier:
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun EpisodeRow(episodes: List<Episode>, focus: RowFocus, pivot: BringIntoViewSpec, onEntered: () -> Unit,
-                       onPlay: (UUID, Int) -> Unit) {
+                       onPlay: (UUID, Int) -> Unit, onMenu: (Episode) -> Unit) {
     val state = rememberLazyListState(initialFirstVisibleItemIndex = focus.current.coerceIn(0, maxOf(episodes.size - 1, 0)))
     var focused by remember { mutableIntStateOf(-1) }
     var rowFocused by remember { mutableStateOf(false) }
@@ -612,8 +627,12 @@ private fun EpisodeRow(episodes: List<Episode>, focus: RowFocus, pivot: BringInt
                 Column(Modifier.liftedItem().leavingFade(state, index, EPISODE_GAP.dp).width(CardShape.LAND.w.dp)) {
                     EpisodeCard(episode, focus.card(index, episodes.size),
                         onFocused = { focused = index }, onClick = {
-                        onPlay(episode.id, if (episode.progress != null) episode.resumeSeconds else 0)
-                    })
+                        // A watched mark set here (a card's menu) cleared its resume point in Jellyfin
+                        val resumable = episode.progress != null && Marked.played(episode.id) == null
+                        onPlay(episode.id, if (resumable) episode.resumeSeconds else 0)
+                    },
+                        // OK held: the episode's menu, its focus back on the card as it closes
+                        onLongClick = { onMenu(episode) })
                     Spacer(Modifier.height(18.dp))
                     EpisodeCaption(episode, lit = rowFocused && focused == index, Modifier.zIndex(2f))
                 }
@@ -630,7 +649,7 @@ private fun EpisodeRow(episodes: List<Episode>, focus: RowFocus, pivot: BringInt
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SagaRow(saga: Saga, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: () -> Unit, onHere: () -> Unit,
-                    onOpen: (Title) -> Unit) {
+                    onOpen: (Title) -> Unit, onMenu: (Title) -> Unit = {}) {
     val context = LocalContext.current
     val here = stringResource(R.string.saga_here)
     Box(Modifier.fillMaxWidth().height(SAGA_ROW_H.dp)) {
@@ -646,11 +665,15 @@ private fun SagaRow(saga: Saga, pivot: BringIntoViewSpec, focus: RowFocus, onFoc
             ) {
                 itemsIndexed(saga.titles, key = { _, title -> title.id }) { index, title ->
                     val own = title.id == saga.here
+                    // Watched as this device last set it (a card's menu: [Marked])
+                    val seen = Marked.played(title.id) ?: title.played
                     Column(Modifier.liftedItem().leavingFade(rowState, index, SAGA_GAP.dp).width(CardShape.LAND.w.dp)) {
+                        // The page's own film has no menu: its buttons are on the page above
                         LandCard(title, focus.card(index, saga.titles.size), onFocused, { if (own) onHere() else onOpen(title) },
-                            mark = false, seen = title.played, chip = if (own) here else null)
+                            mark = false, seen = seen, chip = if (own) here else null,
+                            onLongClick = if (own) null else ({ onMenu(title) }))
                         Spacer(Modifier.height(12.dp))
-                        SagaCaption(title, own, Modifier.zIndex(2f))
+                        SagaCaption(title, own, seen, Modifier.zIndex(2f))
                     }
                 }
             }
@@ -660,9 +683,9 @@ private fun SagaRow(saga: Saga, pivot: BringIntoViewSpec, focus: RowFocus, onFoc
 
 /** "2021 · 2 h 35 min · Vista", or the page's own film's "2024 · 2 h 46 min · 4K HDR" (docs/redesign: .cap). */
 @Composable
-private fun SagaCaption(title: Title, own: Boolean, modifier: Modifier) {
+private fun SagaCaption(title: Title, own: Boolean, seen: Boolean, modifier: Modifier) {
     val styles = LocalStyles.current
-    val seen = stringResource(R.string.saga_seen)
+    val seenWord = stringResource(R.string.saga_seen)
     val text = buildAnnotatedString {
         append(listOfNotNull(title.year?.toString(), title.minutes?.let { spokenMinutes(it) }).joinToString(" · "))
         when {
@@ -670,10 +693,10 @@ private fun SagaCaption(title: Title, own: Boolean, modifier: Modifier) {
                 if (length > 0) append(" · ")
                 append(title.badges.joinToString(" "))
             }
-            !own && title.played -> {
+            !own && seen -> {
                 if (length > 0) append(" · ")
                 withStyle(SpanStyle(color = styles.captionStrong.color, fontWeight = styles.captionStrong.fontWeight,
-                    fontFamily = styles.captionStrong.fontFamily)) { append(seen) }
+                    fontFamily = styles.captionStrong.fontFamily)) { append(seenWord) }
             }
         }
     }
@@ -681,16 +704,27 @@ private fun SagaCaption(title: Title, own: Boolean, modifier: Modifier) {
         modifier = modifier.width(CardShape.LAND.w.dp))
 }
 
+/** An episode of the series' page as its card's menu takes it: its own name under the series', and where the household is. */
+internal fun episodeTitle(series: Title, episode: Episode) = Title(
+    id = episode.id, kind = Kind.EPISODE, name = series.name, episodeName = episode.name, season = episode.season,
+    episode = episode.number, minutes = episode.minutes, art = episode.still, progress = episode.progress,
+    remainingMinutes = episode.remainingMinutes, resumeSeconds = episode.resumeSeconds, played = episode.played,
+    seriesId = series.id, backdrop = series.backdrop, logo = series.logo, blurred = series.blurred)
+
 /** An episode's still, its bar while begun and a tick once watched (docs/redesign: .seen). */
 @Composable
-private fun EpisodeCard(episode: Episode, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+private fun EpisodeCard(episode: Episode, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
+                        onLongClick: (() -> Unit)? = null) {
     val look = LocalLook.current
-    val progress = episode.progress
-    LiftCard(CardShape.LAND, onClick = onClick, modifier = modifier, onFocused = onFocused,
+    // Its tick and bar as this device last set them (a card's menu: [Marked]); a mark clears the resume point
+    val marked = Marked.played(episode.id)
+    val played = marked ?: episode.played
+    val progress = episode.progress.takeIf { marked == null }
+    LiftCard(CardShape.LAND, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
         art = { Picture(episode.still, Server.LANDSCAPE_W, Server.LANDSCAPE_H, it) },
         overlay = {
             Spacer(Modifier.fillMaxSize().drawBehind {
-                if (episode.played && progress == null) seenMark(Offset(12.dp.toPx(), 12.dp.toPx()))
+                if (played && progress == null) seenMark(Offset(12.dp.toPx(), 12.dp.toPx()))
                 if (progress != null) {
                     val bar = 6.dp.toPx()
                     drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))
@@ -725,7 +759,9 @@ private fun EpisodeCaption(episode: Episode, lit: Boolean, modifier: Modifier) {
         BasicText(name, style = if (lit) styles.episodeTitle else styles.episodeTitleQuiet, maxLines = 1,
             overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
-        val left = episode.remainingMinutes?.let { stringResource(R.string.left, spokenMinutes(it)) }
+        // No "quedan" once a card's menu marked it, watched or not: its resume point went with the mark
+        val left = episode.remainingMinutes?.takeIf { Marked.played(episode.id) == null }
+            ?.let { stringResource(R.string.left, spokenMinutes(it)) }
         val line = buildAnnotatedString {
             episode.minutes?.let { append(spokenMinutes(it)) }
             if (left != null) {

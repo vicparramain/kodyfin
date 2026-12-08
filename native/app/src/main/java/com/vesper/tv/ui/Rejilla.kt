@@ -111,6 +111,7 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import java.util.UUID
 
 // The grid, in board pixels (docs/redesign: Rejilla)
 /** Where the first row of posters starts; the header (name, count, pills) above it scrolls away with it. */
@@ -154,7 +155,8 @@ fun Place.shelf(): Shelf? = when (this) {
  * filter is the device's ([Shelves]). The order is kept per shelf; the filters last while it is open.
  */
 @Composable
-fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> Unit, onPlace: (Place) -> Boolean,
+                  onBack: () -> Unit) {
     val context = LocalContext.current
     var data by remember(shelf) { mutableStateOf(ShelfCache.shelves[shelf]) }
     LaunchedEffect(shelf) {
@@ -182,13 +184,13 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlace: 
             .onSuccess { Out.i("rejilla: $shelf, ${data?.titles?.size} titles in ${SystemClock.uptimeMillis() - started} ms") }
             .onFailure { if (it !is CancellationException) Out.failure("rejilla: Jellyfin failed", it) }
     }
-    RejillaContent(shelf, data, onOpen, onPlace, onBack)
+    RejillaContent(shelf, data, onOpen, onPlace, onBack, onPlay)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
-                           onBack: () -> Unit) {
+                           onBack: () -> Unit, onPlay: (UUID, Int) -> Unit = { _, _ -> }) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val context = LocalContext.current
@@ -222,6 +224,10 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
     var jumped by remember { mutableStateOf<Char?>(null) }
     var panel by remember { mutableStateOf<Panel?>(null) }
     var railOpen by remember { mutableStateOf(false) }
+
+    val menus = LocalCardMenus.current
+    /** What the cards' menus do here: a title's page over the grid, the player (a grid holds only the library's titles). */
+    val actions = remember(onOpen, onPlay) { CardActions(open = onOpen, play = onPlay, outside = { _, _ -> }) }
 
     fun focusCard(index: Int): Boolean = runCatching { cards[index]?.requestFocus() == true }.getOrDefault(false)
     /** The focus back where it was: a card, the letters or the pills; the page itself while it loads. */
@@ -329,6 +335,8 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
                             focusedCard = index
                             inLetters = false
                         },
+                        // OK held: the card's menu, its focus back on the card as it closes
+                        onLongClick = { menus.title(context, each.title, MenuAt.ROW, actions, focusBack = { focusBack() }) },
                         art = { Picture(each.title.art, Server.POSTER_W, Server.POSTER_H, it) },
                         overlay = { Marks(each) })
                 }
@@ -528,8 +536,11 @@ private fun GridPill(label: String, on: Boolean, modifier: Modifier, onClick: ()
 private fun Marks(each: ShelfTitle) {
     val styles = LocalStyles.current
     val look = LocalLook.current
+    // Watched as this device last set it (a card's menu, a page's button: [Marked])
+    val marked = Marked.played(each.title.id)
+    val played = marked ?: each.played
     Box(Modifier.fillMaxSize()) {
-        if (each.played) {
+        if (played) {
             val check = rememberVectorPainter(Icons.check)
             Box(Modifier.offset(12.dp, 12.dp).size(32.dp).clip(CircleShape).background(Look.Dark.chip)
                 .drawBehind { drawCircle(Look.Dark.chipEdge, style = Stroke(1.dp.toPx())) },
@@ -547,8 +558,9 @@ private fun Marks(each: ShelfTitle) {
         Freshness.series[each.title.id]?.let {
             FreshChip(it, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 10.dp))
         }
-        val progress = each.title.progress
-        if (progress != null && !each.played) {
+        // A mark set here cleared the resume point in Jellyfin
+        val progress = each.title.progress.takeIf { marked == null }
+        if (progress != null && !played) {
             Spacer(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).drawBehind {
                 drawRect(Look.Dark.track)
                 drawRect(look.accentOnArt, size = Size(size.width * progress.coerceIn(0f, 1f), size.height))

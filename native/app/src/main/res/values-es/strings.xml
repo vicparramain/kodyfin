@@ -554,6 +554,21 @@
     <string name="mark_specials_watched">Marcar los especiales como vistos</string>
     <string name="mark_specials_unwatched">Marcar los especiales como no vistos</string>
     <string name="mark_not_saved">No se ha podido guardar en Jellyfin</string>
+    <!-- A card's menu, OK held on it (ui/CardMenu.kt) -->
+    <string name="menu_series">Ir a la serie</string>
+    <string name="menu_watch_on">Ver en %1$s</string>
+    <string name="menu_continue_on">Seguir en %1$s</string>
+    <string name="menu_mark_unwatched">Marcar como no vista</string>
+    <string name="menu_mark_episode_watched">Marcar como visto</string>
+    <string name="menu_mark_episode_unwatched">Marcar como no visto</string>
+    <string name="menu_hide_continue">Quitar de Seguir viendo</string>
+    <string name="menu_hide_service">Ocultar de Seguir viendo</string>
+    <string name="menu_comes_back">vuelve si la sigues</string>
+    <string name="menu_not_interested">No me interesa</string>
+    <string name="apps_open">Abrir</string>
+    <string name="apps_sort">Ordenar en Ajustes</string>
+    <string name="apps_move_hint">◀ ▶ en la fila</string>
+    <string name="apps_remove_hint">sigue instalada</string>
     <!-- Tu resumen (ui/TuResumen.kt, resumen/) -->
     <string name="resumen_group">Tu resumen</string>
     <string name="resumen_month_title">Tu resumen de %1$s</string>

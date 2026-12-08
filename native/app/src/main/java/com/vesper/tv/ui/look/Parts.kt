@@ -5,7 +5,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -134,9 +136,14 @@ fun Modifier.coverable(covered: Boolean): Modifier = this
     .focusProperties { onEnter = { if (covered) cancelFocusChange() } }
     .focusGroup()
 
+/**
+ * [onLongClick], where a card has a menu: OK held (Compose's long press, 400 ms on the TV) opens it, and the
+ * press then clicks nothing as it is let go; a short press clicks as before.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: () -> Unit = {},
-             art: @Composable (Modifier) -> Unit, overlay: @Composable BoxScope.() -> Unit = {}) {
+             onLongClick: (() -> Unit)? = null, art: @Composable (Modifier) -> Unit, overlay: @Composable BoxScope.() -> Unit = {}) {
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
@@ -144,6 +151,7 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
     val shadow = remember(shape, look, scale) { Baked.lift(shape, look, scale) }
     val sheen = remember(shape, scale) { Baked.sheen(shape.w, shape.h, shape.radius, scale) }
     val corner = remember(shape) { RoundedCornerShape(shape.radius.dp) }
+    val presses = remember { MutableInteractionSource() }
     Box(modifier
         .zIndex(if (focused) 1f else 0f)
         .size(shape.w.dp, shape.h.dp)
@@ -151,7 +159,8 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
             focused = it.isFocused
             if (it.isFocused) onFocused()
         }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .then(if (onLongClick == null) Modifier.clickable(interactionSource = presses, indication = null, onClick = onClick)
+            else Modifier.combinedClickable(interactionSource = presses, indication = null, onLongClick = onLongClick, onClick = onClick))
         .graphicsLayer {
             val p = lift.value
             scaleX = 1f + .08f * p

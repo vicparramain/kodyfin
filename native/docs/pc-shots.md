@@ -39,7 +39,7 @@ first look takes a third of the screens' part.
 | File | What it holds |
 |---|---|
 | `ShotTest.kt` | Robolectric with its native graphics (Skia, as Android draws) at `w960dp-h540dp-xhdpi` in Spanish, Compose's test rule with the clock held, the keys through the activity as Android delivers them, and Roborazzi's capture of the whole screen (dialogs included). |
-| `Screens.kt` | Each screen through the content function the app calls once its data has come (`InicioContent`, `FichaContent`, `MiListaContent`...), layered as `MainActivity` layers it: `VesperTheme`, the look, `Board`, the place. |
+| `Screens.kt` | Each screen through the content function the app calls once its data has come (`InicioContent`, `FichaContent`, `MiListaContent`...), layered as `MainActivity` layers it: `VesperTheme`, the look, `Board`, the place, and the cards' menus over it (`CardMenuHost`; the `menu` screens). |
 | `Fakes.kt` | The household of the shots: films, series, episodes, people, rows, Mi lista, a search, a career, a grid. All invented: never a title, id, name or picture of the server's. |
 | `Pictures.kt` | Coil's loader for the shots: every web address is painted (a landscape for backdrops, cards and stills, a poster with its title, a logo cut to its words, a silhouette for people, a banner for apps) at the size the screen asks for. Nothing is downloaded. |
 | `PlayerShot.kt` | The player's controls (`PlayerControls`) over a painted frame: a `Playback` never started, its film set by hand, and a stand-in for ExoPlayer that tells a place and a length. |
@@ -61,6 +61,7 @@ A shot is taken after a plan of words, played in each mode from a fresh screen:
 | Word | Does |
 |---|---|
 | `up` `down` `left` `right` `ok` `back` `menu` | the key, then 900 ms (`--settle`): the longest move, fade and the hero's rest |
+| `hold` | OK held as the remote holds it (a card's menu): pressed, repeated every 50 ms from 400 ms, let go at 700 ms, then the settle |
 | `right*3` | three times |
 | `right@0,60,120,200` | the key, and shots 0, 60, 120 and 200 ms after it, with a strip of them (`...-strip-<mode>.png`) |
 | `shot`, `shot:name` | a shot now |

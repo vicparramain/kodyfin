@@ -105,6 +105,18 @@ private fun Accent.label() = when (this) {
 /** An accent as it shows in a mode: the dark modes' colour, or Claro's darker one. */
 private fun Accent.color(mode: Mode) = Color(if (mode == Mode.CLARO) light else dark)
 
+/** Ajustes opened on Aplicaciones, once: an app's menu on Inicio's row, Ordenar en Ajustes (spec: Inicio, the apps' row). */
+internal object AjustesOpening {
+    private var apps = false
+
+    fun onApps() {
+        apps = true
+    }
+
+    /** Whether this opening is on Aplicaciones: true once after [onApps]. */
+    fun takeApps(): Boolean = apps.also { apps = false }
+}
+
 /**
  * Ajustes (docs/redesign: Ajustes): its sections down the left, the focused one told on the right. Built so
  * far: Reproducción (AjustesDetalle: languages and skips, each value in a centred choice dialog), Inicio (its
@@ -121,7 +133,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     val styles = LocalStyles.current
     val focusManager = LocalFocusManager.current
     val covered = LocalCovered.current
-    var shown by remember { mutableStateOf(Section.entries.first()) }
+    var shown by remember { mutableStateOf(if (AjustesOpening.takeApps()) Section.APPS else Section.entries.first()) }
     /** A section's rows have the focus (Reproducción's, Mis servicios'): Back and Left go back to its section. */
     var inPanel by remember { mutableStateOf(false) }
     /** Reproducción's choice dialog, while it is open: it takes the keys. */
