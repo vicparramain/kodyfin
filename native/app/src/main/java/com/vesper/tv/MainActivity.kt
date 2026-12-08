@@ -33,6 +33,7 @@ import com.vesper.tv.jellyfin.Person
 import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.ui.AjustesScreen
+import com.vesper.tv.ui.MiListaScreen
 import com.vesper.tv.ui.BuscarScreen
 import com.vesper.tv.ui.FichaScreen
 import com.vesper.tv.ui.PersonaScreen
@@ -160,6 +161,9 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                             },
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
+                                                        Layer.MyList -> MiListaScreen(refresh, onOpen = ::open,
+                                                            onPlace = ::goTo,
+                                                            onBack = { pages = pages.dropLast(1) })
                                                         Layer.Search -> BuscarScreen(onOpen = ::open,
                                                             onPerson = { person -> pages = pages + Layer.People(person, null) },
                                                             onPlace = ::goTo,
@@ -239,26 +243,28 @@ class MainActivity : ComponentActivity(), BenchHost {
     }
 
     /**
-     * A place of the rail: Inicio closes what is over it; a grid's place opens its grid over Inicio, in place
-     * of whatever was open. False for the places not built yet.
+     * A place of the rail: Inicio closes what is over it; any other opens over Inicio, in place of whatever
+     * was open. False for the places not built yet.
      */
     private fun goTo(place: Place): Boolean {
         if (place == Place.HOME) {
             pages = emptyList()
             return true
         }
-        if (place == Place.SEARCH || place == Place.SETTINGS) {
-            pages = listOf(if (place == Place.SEARCH) Layer.Search else Layer.Settings)
-            return true
+        val layer = when (place) {
+            Place.SEARCH -> Layer.Search
+            Place.MY_LIST -> Layer.MyList
+            Place.SETTINGS -> Layer.Settings
+            else -> place.shelf()?.let { Layer.Grid(it) } ?: return false
         }
-        val shelf = place.shelf() ?: return false
-        pages = listOf(Layer.Grid(shelf))
+        pages = listOf(layer)
         return true
     }
 
-    /** What opens over Inicio: Buscar, one of the rail's grids, a title's page, or someone's. */
+    /** What opens over Inicio: Buscar, Mi lista, Ajustes, one of the rail's grids, a title's page, or someone's. */
     private sealed interface Layer {
         data object Search : Layer
+        data object MyList : Layer
         data object Settings : Layer
         data class Grid(val shelf: Shelf) : Layer
         data class Page(val title: Title) : Layer

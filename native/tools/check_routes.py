@@ -29,9 +29,9 @@ ROUTES = [
     ("get", "/Items", ["userId", "includeItemTypes", "recursive", "sortBy", "sortOrder", "limit", "fields",
                        "enableImageTypes", "imageTypeLimit", "enableTotalRecordCount", "parentId", "is4K",
                        "startIndex", "enableImages", "enableUserData", "isPlayed", "minCommunityRating", "ids",
-                       "personIds", "genres", "searchTerm"],
+                       "personIds", "genres", "searchTerm", "isFavorite"],
      "app: Series, the carousel's candidates and their streams, someone's titles, the rail's grids and what is "
-     "4K in them, Buscar's titles; tvspike: items"),
+     "4K in them, Buscar's titles, Mi lista's favourites; tvspike: items"),
     ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
      "app: Buscar's people"),
     ("get", "/Items/{itemId}", ["userId"], "app: the player, a title's page, a person's; tvspike: items, history"),

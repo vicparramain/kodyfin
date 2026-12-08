@@ -590,7 +590,8 @@ private fun PageLogo(logo: String?, name: String, width: Int, height: Int, modif
                 ImageRequest.Builder(context).data(logo).size(Server.LOGO_W, Server.LOGO_H).scale(Scale.FIT).build()
             }
             AsyncImage(model = request, contentDescription = name, contentScale = ContentScale.Fit,
-                alignment = Alignment.CenterStart, modifier = Modifier.width(width.dp).height(height.dp))
+                alignment = Alignment.CenterStart, colorFilter = logoFilter(LocalLook.current),
+                modifier = Modifier.width(width.dp).height(height.dp))
         } else {
             BasicText(name, style = LocalStyles.current.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }

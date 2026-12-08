@@ -288,6 +288,21 @@ still to be checked against the boards.
     new episode, progress.
   - **Not built yet:** the other sections of the board (Jellyfin, Reproducción, Mis servicios...), each
     with what it sets.
+  - **Claro's logos.** A title's logo on Inicio and on a title's page now draws dark in Claro, as the
+    boards do (`.claro .hlogo`). Most logos are white, so they would vanish on Claro's light ground.
+- **Mi lista** (`ui/MiLista.kt`, the board MiLista). It opens from the rail.
+  - **What it lists.** The household's favourites, from Jellyfin's `IsFavorite`, which every Jellyfin
+    app shares: Películas, then Series. It asks for both at once (`/Items` with `isFavorite`), up to
+    100 titles a row; on 8 December 2026 that was 14 films and 11 series.
+  - **The hero.** It tells the focused title once the focus rests, as Inicio's does. Down to Series
+    brings that row up to Películas' place, and Películas fades away.
+  - **The order.** Jellyfin keeps no date for a favourite. So the list comes in the server's order,
+    newest first (a series by its last episode), and the row titles give only the count.
+  - **Read only.** The heart that adds and removes titles writes to Jellyfin, so it waits for the
+    user's OK. With it come the dates the board shows ("En tu lista desde el martes", "lo último que
+    guardaste, primero"), kept by Vesper as Kodyfin's `mylist.json` did.
+  - **Not built yet:** the services' titles (Mi lista para todo), and the Nuevo episodio and Nueva
+    temporada chips (Kodyfin's `following.label`, which needs a record of what was watched when).
 
 ## Limits worth knowing
 

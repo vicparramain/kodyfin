@@ -290,6 +290,29 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         )
     }
 
+    /**
+     * Mi lista (docs/redesign: MiLista): the household's favourite films and series, Jellyfin's
+     * IsFavorite, which every Jellyfin app shares, asked at once. Jellyfin keeps no date for a favourite,
+     * so the newest on the server come first (a series by its last episode): "the last saved first" waits
+     * for Vesper's own heart, which will note its dates, as Kodyfin's Mi lista did.
+     */
+    suspend fun myList(): MyList = coroutineScope {
+        val user = userId()
+        suspend fun favourites(kind: BaseItemKind): List<Title> {
+            val newest = if (kind == BaseItemKind.SERIES) ItemSortBy.DATE_LAST_CONTENT_ADDED else ItemSortBy.DATE_CREATED
+            return api.libraryApi.getItems(
+                userId = user, includeItemTypes = listOf(kind), recursive = true, isFavorite = true,
+                sortBy = listOf(newest, ItemSortBy.SORT_NAME), sortOrder = listOf(SortOrder.DESCENDING, SortOrder.ASCENDING),
+                limit = LIST_LIMIT, fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT),
+                enableImageTypes = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.LOGO), imageTypeLimit = 1,
+                enableUserData = true, enableTotalRecordCount = false,
+            ).content.items.map { title(it) }.distinctBy { it.sameTitle() }
+        }
+        val movies = async { favourites(BaseItemKind.MOVIE) }
+        val series = async { favourites(BaseItemKind.SERIES) }
+        MyList(movies.await(), series.await())
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun fourKNow(fourK: Deferred<Set<UUID>>): Set<UUID> = if (fourK.isCompleted) fourK.getCompleted() else emptySet()
 
@@ -511,5 +534,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         /** Buscar's round photos, 112 drawn. */
         const val SEARCH_PHOTO = 124
         const val SHELF_PAGE = 1000
+        /** Titles a row of Mi lista holds, so a long list still opens at once (Kodyfin's mylist.LIMIT). */
+        const val LIST_LIMIT = 100
     }
 }

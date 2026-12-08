@@ -149,4 +149,7 @@
     <string name="accent_new">What is new</string>
     <string name="accent_progress">Progress</string>
     <string name="chip_new_episode">New episode</string>
+    <string name="mylist_in_list">In your list</string>
+    <string name="mylist_empty">Your list is empty</string>
+    <string name="mylist_empty_note">Titles marked as favourites in Jellyfin show here.</string>
 </resources>

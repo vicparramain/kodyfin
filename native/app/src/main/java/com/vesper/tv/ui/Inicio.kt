@@ -53,6 +53,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -131,7 +132,7 @@ import androidx.compose.ui.draw.drawWithContent
 
 /** Where every row and the hero start on the left (docs/redesign: left 168, beside the rail). */
 internal const val GUTTER = 168
-private const val HERO_REST_MS = 350L
+internal const val HERO_REST_MS = 350L
 /** The carousel moves on after this long with no key (Kodyfin's one exception to "nothing moves by itself"). */
 private const val CAROUSEL_MS = 15_000L
 
@@ -526,19 +527,26 @@ private fun HeroInfo(subject: Title?, top: Boolean) {
 }
 
 @Composable
-private fun HeroLogo(title: Title, width: Int, height: Int) {
+internal fun HeroLogo(title: Title, width: Int, height: Int) {
     val logo = title.logo
     Box(Modifier.width(width.dp).height(height.dp), contentAlignment = Alignment.CenterStart) {
         if (logo != null && Tuning.on("pictures")) {
             val context = LocalPlatformContext.current
             val request = remember(logo) { ImageRequest.Builder(context).data(logo).size(width, height).build() }
             AsyncImage(model = request, contentDescription = title.name, contentScale = ContentScale.Fit,
-                alignment = Alignment.CenterStart, modifier = Modifier.width(width.dp).height(height.dp))
+                alignment = Alignment.CenterStart, colorFilter = logoFilter(LocalLook.current),
+                modifier = Modifier.width(width.dp).height(height.dp))
         } else {
             Text(title.name, style = LocalStyles.current.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
+
+/**
+ * A title's logo on a page's ground: as it is in the dark modes; in Claro, where most logos are white,
+ * its shape in the text's near black at .9 (docs/redesign: .claro .hlogo, brightness 0 and opacity .9).
+ */
+internal fun logoFilter(look: Look): ColorFilter? = if (look.light) ColorFilter.tint(look.text.copy(alpha = .9f)) else null
 
 @Composable
 internal fun HeroFacts(title: Title) {
@@ -863,7 +871,7 @@ private fun BoxScope.Notice(text: String?, onGone: () -> Unit) {
  * renders offscreen at an alpha under 1. The bench's "textfade" switch changes with no fade.
  */
 @Composable
-private fun <T> FadeSwap(target: T?, content: @Composable (T) -> Unit) {
+internal fun <T> FadeSwap(target: T?, content: @Composable (T) -> Unit) {
     if (!Tuning.on("textfade")) {
         target?.let { content(it) }
         return

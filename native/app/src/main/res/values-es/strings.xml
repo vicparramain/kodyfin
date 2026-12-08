@@ -151,4 +151,7 @@
     <string name="accent_new">Lo nuevo</string>
     <string name="accent_progress">El progreso</string>
     <string name="chip_new_episode">Nuevo episodio</string>
+    <string name="mylist_in_list">En tu lista</string>
+    <string name="mylist_empty">Tu lista está vacía</string>
+    <string name="mylist_empty_note">Los títulos que marques como favoritos en Jellyfin aparecen aquí.</string>
 </resources>
