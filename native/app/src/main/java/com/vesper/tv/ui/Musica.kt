@@ -795,6 +795,8 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
     val scope = rememberCoroutineScope()
     val covered = LocalCovered.current
     val play = remember { FocusRequester() }
+    // Right from the buttons: the first song in view, not the one level with them
+    val firstSong = remember { FocusRequester() }
     // The rail, opened by Left on Reproducir (the page's left edge)
     var railOpen by remember { mutableStateOf(false) }
     var atEdge by remember { mutableStateOf(true) }
@@ -870,17 +872,19 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
             BasicText(listOfNotNull(by.takeIf { it.isNotEmpty() }, shown?.detail?.takeIf { it.isNotEmpty() }).joinToString(" · "),
                 style = styles.meta, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(26.dp))
+            val toSongs = Modifier.focusProperties { if (songs.isNotEmpty()) right = firstSong }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 PillButton(stringResource(R.string.play), Icons.play, onClick = { start(0) },
                     modifier = Modifier.focusRequester(play).onFocusChanged { if (it.isFocused) atEdge = true })
-                PillButton(stringResource(R.string.music_shuffle), MusicIcons.shuffle, onClick = { start(0, shuffle = true) }, round = true,
-                    modifier = Modifier.onFocusChanged { if (it.isFocused) atEdge = false })
                 val author = shown?.by
                 val authorId = author?.id?.takeIf { it.startsWith("UC") }
+                PillButton(stringResource(R.string.music_shuffle), MusicIcons.shuffle, onClick = { start(0, shuffle = true) }, round = true,
+                    modifier = Modifier.onFocusChanged { if (it.isFocused) atEdge = false }
+                        .then(if (author == null || authorId == null) toSongs else Modifier))
                 if (author != null && authorId != null) {
                     PillButton(stringResource(R.string.music_artist), Icons.user, onClick = {
                         onArtist(Artist(authorId, author.name, "", null))
-                    }, round = true, modifier = Modifier.onFocusChanged { if (it.isFocused) atEdge = false })
+                    }, round = true, modifier = Modifier.onFocusChanged { if (it.isFocused) atEdge = false }.then(toSongs))
                 }
             }
         }
@@ -897,7 +901,8 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             itemsIndexed(songs, key = { index, song -> "${song.id}#$index" }) { index, song ->
                 SongLine(song, if (collection.kind == com.vesper.tv.music.CollectionKind.ALBUM ||
-                    collection.kind == com.vesper.tv.music.CollectionKind.SINGLE) index + 1 else null, Modifier,
+                    collection.kind == com.vesper.tv.music.CollectionKind.SINGLE) index + 1 else null,
+                    if (index == list.firstVisibleItemIndex) Modifier.focusRequester(firstSong) else Modifier,
                     showCover = collection.kind != com.vesper.tv.music.CollectionKind.ALBUM &&
                         collection.kind != com.vesper.tv.music.CollectionKind.SINGLE, onClick = { start(index) })
             }

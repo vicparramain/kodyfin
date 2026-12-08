@@ -6,7 +6,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -131,7 +130,5 @@ internal object MusicFakes {
 @Composable
 internal fun MusicShot(view: MusicView? = null) {
     remember { MusicFakes.preset() }
-    // The next screens' shots play nothing (Inicio's mark): the queue goes with this one
-    DisposableEffect(Unit) { onDispose { MusicHub.preset(emptyList(), -1) } }
     MusicaScreen(nowPlaying = false, onPlace = { false }, onBack = {}, opening = view)
 }

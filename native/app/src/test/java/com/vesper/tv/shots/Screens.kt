@@ -161,6 +161,8 @@ internal object Screens {
 internal fun Stage(look: Look, place: Place, content: @Composable () -> Unit) {
     // A menu offers Ver tráiler where MainActivity can open one: the shots' stage opens nothing
     val menus = remember { CardMenus().apply { trailer = {} } }
+    // Nothing plays as a screen is staged (Inicio's mark): Música's shots queue their songs after this
+    remember { com.vesper.tv.music.MusicHub.preset(emptyList(), -1) }
     VesperTheme {
         CompositionLocalProvider(LocalLook provides look, LocalCardMenus provides menus) {
             Box(Modifier.fillMaxSize()) {
