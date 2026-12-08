@@ -58,7 +58,10 @@ ROUTES = [
      "their media sources and marks (jellyfin/Copies.kt: its page, the copy the player plays, the others marked "
      "watched after a play); the series followed in Mi lista and their TVDb and TMDb ids (the filler marks); "
      "Tu resumen's daily pass (the films and episodes played since the period began, the play log's titles and "
-     "their series by ids: resumen/ResumenKeeper.kt); "
+     "their series by ids: resumen/ResumenKeeper.kt); the daily index's genres, ratings and days (Explorar por "
+     "género), Recomendado para ti's titles as they are by ids, the genre tiles' names and backdrops (daily/Discovery.kt); "
+     "a library's newest titles and its count (Bibliotecas' tile and row: parentId, enableTotalRecordCount); a library's "
+     "or a genre's grid (parentId, genres); the ids of a library switched off (jellyfin/Libraries.kt); "
      "tvspike: items"),
     ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
      "app: Buscar's people"),
@@ -66,6 +69,7 @@ ROUTES = [
      "app: the player, a title's page, a person's, the end panel's rating; tvspike: items, history"),
     ("get", "/UserViews", ["userId"],
      "app: the libraries of Anime and Documentales, the children's ones the AI rows leave out, Tu resumen's anime; "
+     "Bibliotecas' tiles and rows, Ajustes > Inicio's Bibliotecas de Jellyfin (jellyfin/Libraries.kt); "
      "tvspike: items"),
     ("get", "/Videos/{itemId}/stream", ["container", "static", "mediaSourceId"], "app: the file as it is"),
     ("get", "/Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/Stream.{routeFormat}", [],
@@ -228,6 +232,12 @@ TMDB_ROUTES = [
     ("/3/discover/movie", ["language", "with_people", "with_watch_providers", "watch_region", "with_watch_monetization_types",
                            "sort_by", "include_adult", "page"], ["total_pages", "results.id"],
      "app: someone's page, their films on each service"),
+    ("/3/discover/movie", ["language", "with_genres", "with_watch_providers", "watch_region", "with_watch_monetization_types",
+                           "sort_by", "include_adult", "vote_count.gte", "page"], ["total_pages", "results.id"],
+     "app: De tus géneros' films of the household's services, their favourite genres (DailyKeeper, daily/Discovery.kt)"),
+    ("/3/discover/tv", ["language", "with_genres", "with_watch_providers", "watch_region", "with_watch_monetization_types",
+                        "sort_by", "include_adult", "vote_count.gte", "page"], ["total_pages", "results.id"],
+     "app: De tus géneros' series of the household's services"),
     ("/3/tv/{series_id}/watch/providers", ["language"],
      ["results.ES.flatrate.provider_id", "results.ES.free.provider_id", "results.ES.ads.provider_id",
       "results.ES.rent.provider_id", "results.ES.buy.provider_id"],
@@ -258,7 +268,8 @@ TMDB_ROUTES = [
      "typed are a title TMDb knows well, its votes and original name, before Buscar con IA asks (ai/Ask.kt)"),
     ("/3/movie/{movie_id}/recommendations", ["language", "page"],
      ["results.id", "results.title", "results.release_date", "results.poster_path", "results.adult", "results.popularity"],
-     "app: Porque viste's titles of the household's services (DailyKeeper, daily/Outside.kt)"),
+     "app: Porque viste's titles of the household's services (DailyKeeper, daily/Outside.kt); Recomendado para ti, "
+     "a seed's recommendations (daily/Discovery.kt)"),
     ("/3/tv/{series_id}/recommendations", ["language", "page"],
      ["results.id", "results.name", "results.first_air_date", "results.poster_path", "results.adult", "results.popularity"],
      "app: Porque viste's titles of the household's services, for a series"),

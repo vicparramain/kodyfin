@@ -501,8 +501,8 @@ private fun LiveRow(group: Group, channels: List<Channel>, guide: Guide, now: Lo
  * gone by.
  */
 @Composable
-private fun ChannelCard(channel: Channel, on: Programme?, now: Long, apps: LiveApps, modifier: Modifier,
-                        onFocused: () -> Unit, onClick: () -> Unit) {
+internal fun ChannelCard(channel: Channel, on: Programme?, now: Long, apps: LiveApps, modifier: Modifier,
+                         onFocused: () -> Unit, onClick: () -> Unit) {
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val shade = remember(scale) { Baked.shade(CardShape.LAND, scale) }
@@ -553,15 +553,16 @@ private fun CornerMark(channel: Channel, apps: LiveApps, modifier: Modifier) {
 
 /**
  * Under a card: what is on and how long is left ("Telediario 2 · quedan 9 min"), the time always whole; for a channel
- * of an app with no guide, where it opens.
+ * of an app with no guide, where it opens. Inicio's Ahora en directo says it as "Ahora: …" ([prefix]: the format it goes in).
  */
 @Composable
-private fun ChannelCaption(channel: Channel, on: Programme?, now: Long, apps: LiveApps, modifier: Modifier = Modifier) {
+internal fun ChannelCaption(channel: Channel, on: Programme?, now: Long, apps: LiveApps, modifier: Modifier = Modifier,
+                            prefix: String? = null) {
     val styles = LocalStyles.current
     Row(modifier.width(CardShape.LAND.w.dp)) {
         when {
             on != null -> {
-                BasicText(on.title, style = styles.captionStrong, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                BasicText(prefix?.format(on.title) ?: on.title, style = styles.captionStrong, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false))
                 BasicText(" · " + stringResource(R.string.left, spokenMinutes(Schedule.minutesLeft(on, now))),
                     style = styles.caption, maxLines = 1)

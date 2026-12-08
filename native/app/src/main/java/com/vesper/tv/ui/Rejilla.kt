@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
+import com.vesper.tv.jellyfin.LibraryPrefs
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.jellyfin.ShelfData
@@ -127,16 +128,21 @@ private const val PANEL_W = 740
 
 private enum class Panel { SORT, GENRE }
 
-/** Each shelf as last heard this session: opened again, a grid draws at once while it asks again. */
+/**
+ * Each shelf as last heard this session, with the library switches it was heard under: opened again, a grid draws at
+ * once while it asks again (not after a library was switched off or on).
+ */
 private object ShelfCache {
-    val shelves = HashMap<Shelf, ShelfData>()
+    val shelves = HashMap<Shelf, Pair<Int, ShelfData>>()
 }
 
+/** The rail's place a grid marks: its own, or Inicio's for a library's or a genre's, opened from Inicio's tiles. */
 internal fun Shelf.place(): Place = when (this) {
     Shelf.MOVIES -> Place.MOVIES
     Shelf.SERIES -> Place.SERIES
     Shelf.ANIME -> Place.ANIME
     Shelf.DOCUMENTARIES -> Place.DOCUMENTARIES
+    is Shelf.Library, is Shelf.Genre -> Place.HOME
 }
 
 /** The shelf a place of the rail shows, if it is one of the grids. */
@@ -158,11 +164,13 @@ fun Place.shelf(): Shelf? = when (this) {
 fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> Unit, onPlace: (Place) -> Boolean,
                   onBack: () -> Unit) {
     val context = LocalContext.current
-    var data by remember(shelf) { mutableStateOf(ShelfCache.shelves[shelf]) }
+    // A library switched off or on: the shelf is heard again, none of what it held drawn meanwhile
+    val libraries = LibraryPrefs.version
+    var data by remember(shelf, libraries) { mutableStateOf(ShelfCache.shelves[shelf]?.takeIf { it.first == libraries }?.second) }
     LaunchedEffect(shelf) {
         if (shelf != Shelf.MOVIES) VesperApp.of(context).server()?.let { Freshness.refresh(it) }
     }
-    LaunchedEffect(shelf, refresh) {
+    LaunchedEffect(shelf, refresh, libraries) {
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         val started = SystemClock.uptimeMillis()
         var first = true
@@ -171,8 +179,8 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
                 server.shelf(shelf) { update ->
                     withContext(Dispatchers.Main) {
                         // A shelf heard before stays on show until the new one is whole
-                        if (update.done || ShelfCache.shelves[shelf] == null) data = update
-                        if (update.done) ShelfCache.shelves[shelf] = update
+                        if (update.done || ShelfCache.shelves[shelf]?.first != libraries) data = update
+                        if (update.done) ShelfCache.shelves[shelf] = libraries to update
                     }
                     if (first) {
                         first = false
@@ -199,11 +207,11 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
     val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences("shelves", Context.MODE_PRIVATE) }
     var view by remember(shelf) {
-        val kept = prefs.getString("sort.${shelf.name}", null)?.let { name -> Sort.entries.firstOrNull { it.name == name } }
+        val kept = prefs.getString("sort.${shelf.key}", null)?.let { name -> Sort.entries.firstOrNull { it.name == name } }
         mutableStateOf(ShelfView(sort = kept ?: Sort.ADDED))
     }
     fun change(next: ShelfView) {
-        if (next.sort != view.sort) prefs.edit().putString("sort.${shelf.name}", next.sort.name).apply()
+        if (next.sort != view.sort) prefs.edit().putString("sort.${shelf.key}", next.sort.name).apply()
         view = next
     }
     val all = data?.titles.orEmpty()
@@ -310,7 +318,7 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
                 item(key = "head", span = { GridItemSpan(COLUMNS) }) {
                     Box(Modifier.fillMaxWidth().height((FIRST_ROW - ROW_GAP).dp)) {
                         Row(Modifier.offset(y = 70.dp).height(66.dp), verticalAlignment = Alignment.CenterVertically) {
-                            BasicText(stringResource(shelf.place().label), style = styles.title, maxLines = 1)
+                            BasicText(shelfName(shelf), style = styles.title, maxLines = 1)
                             Spacer(Modifier.width(32.dp))
                             if (data?.done == true) Count(shelf, view, shown.size, all.size, Modifier.offset(y = 7.dp))
                         }
@@ -386,6 +394,8 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
         Rail(shelf.place(), railOpen,
             onPick = { place ->
                 railOpen = false
+                // A library's or a genre's grid lies over Inicio: Inicio on the rail goes back to it
+                if (shelf.fromInicio && place == Place.HOME) return@Rail onBack()
                 if (place != shelf.place() && onPlace(place)) return@Rail
                 focusBack()
             },
@@ -413,6 +423,14 @@ private class GridSpec : BringIntoViewSpec {
     }
 }
 
+/** A grid's name: the rail's place's, a library's own (its prefix gone), a genre's. */
+@Composable
+private fun shelfName(shelf: Shelf): String = when (shelf) {
+    is Shelf.Library -> shelf.name
+    is Shelf.Genre -> shelf.name
+    else -> stringResource(shelf.place().label)
+}
+
 /** "5.214 películas · recién añadidas primero", "86 de 5.214 · sin ver, por título" (docs/redesign). */
 @Composable
 private fun Count(shelf: Shelf, view: ShelfView, shown: Int, total: Int, modifier: Modifier) {
@@ -421,8 +439,8 @@ private fun Count(shelf: Shelf, view: ShelfView, shown: Int, total: Int, modifie
     val count = number(shown)
     val head = when {
         view.filtered -> stringResource(R.string.shelf_of, count, number(total))
-        shelf == Shelf.MOVIES -> stringResource(R.string.shelf_movies, count)
-        shelf == Shelf.SERIES -> stringResource(R.string.shelf_series, count)
+        shelf == Shelf.MOVIES || (shelf is Shelf.Library && !shelf.series) -> stringResource(R.string.shelf_movies, count)
+        shelf == Shelf.SERIES || (shelf is Shelf.Library && shelf.series) -> stringResource(R.string.shelf_series, count)
         else -> count
     }
     val notes = buildList {
@@ -640,7 +658,7 @@ private fun SidePanel(panel: Panel, shelf: Shelf, view: ShelfView, all: List<She
     val choices = when (panel) {
         Panel.SORT -> Sort.entries.map { Choice(stringResource(sortName(it)), null, it == view.sort, view.copy(sort = it)) }
         Panel.GENRE -> {
-            val genres = remember(all, view) { Shelves.genres(all, view) }
+            val genres = remember(all, view) { Shelves.genres(all, view).filter { it.first != (shelf as? Shelf.Genre)?.name } }
             listOf(Choice(stringResource(R.string.all_genres), null, view.genre == null, view.copy(genre = null))) +
                 genres.map { (genre, count) -> Choice(genre, count, genre == view.genre, view.copy(genre = genre)) }
         }
