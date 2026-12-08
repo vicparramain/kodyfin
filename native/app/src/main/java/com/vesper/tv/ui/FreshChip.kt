@@ -78,13 +78,16 @@ fun FreshChip(fresh: Fresh, modifier: Modifier = Modifier) {
     }
 }
 
-/** A word on artwork on dark glass (docs/redesign: .chip): "Estás aquí" on the page's own film in its saga. */
+/**
+ * A word on artwork on dark glass (docs/redesign: .chip): "Estás aquí" on the page's own film in its saga;
+ * [small] on a small poster (Persona's Próximamente: 24 tall, 12 px).
+ */
 @Composable
-fun ArtChip(text: String, modifier: Modifier = Modifier) {
+fun ArtChip(text: String, modifier: Modifier = Modifier, small: Boolean = false) {
     val styles = LocalStyles.current
-    Box(modifier.height(28.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x9E0A0B0E))
-        .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp),
+    Box(modifier.height(if (small) 24.dp else 28.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x9E0A0B0E))
+        .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(8.dp)).padding(horizontal = if (small) 7.dp else 10.dp),
         contentAlignment = Alignment.Center) {
-        BasicText(text.uppercase(), style = styles.chip, maxLines = 1)
+        BasicText(text.uppercase(), style = if (small) styles.chipSmall else styles.chip, maxLines = 1)
     }
 }

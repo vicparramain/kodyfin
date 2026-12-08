@@ -20,6 +20,21 @@ data class Trending(val refs: List<TmdbRef>, val pages: Int)
 /** A TMDb collection as a saga row needs it: its name and its films' TMDb ids with their release dates, in order. */
 data class TmdbCollection(val name: String, val parts: List<Pair<String, String>>)
 
+/**
+ * A title in someone's career on TMDb: its name, its date ("2017-11-24", "" when unknown), poster, the part
+ * they play (none for a job behind the camera), how popular it is, its plot as TMDb has it in Spanish, its
+ * genres' ids and, for a series, in how many episodes they took part.
+ */
+data class CareerCredit(val ref: TmdbRef, val name: String, val date: String, val poster: String?, val role: String?,
+                        val popularity: Double, val overview: String, val genres: List<Int> = emptyList(),
+                        val adult: Boolean = false, val episodes: Int? = null)
+
+/** A page of discover's answer: its titles' ids, and how many pages there are. */
+data class Discovered(val ids: List<Int>, val pages: Int)
+
+/** A title's details for its sheet: its genres' names, length, plot and a trailer on YouTube (its video key). */
+data class TitleDetails(val genres: List<String>, val minutes: Int?, val overview: String, val trailer: String?)
+
 /** TMDb's answers as Vesper reads them (the fields native/tools/check_routes.py checks). Pure. */
 object TmdbRead {
     /** The collection a film belongs to (belongs_to_collection.id), "" for none; null when unreadable. */
@@ -43,6 +58,76 @@ object TmdbRead {
             id.toString() to part.optString("release_date").trim()
         }.sortedWith(compareBy({ it.second.isEmpty() }, { it.second }))
         TmdbCollection(data.optString("name").trim(), films)
+    } catch (_: JSONException) {
+        null
+    }
+
+    /**
+     * Someone's films and series: the parts they play, or with [jobs] the films and series where they did one
+     * of those jobs (Director, Screenplay...), as combined_credits lists them (a title once per part or job).
+     */
+    fun personCredits(body: String, jobs: Set<String>?): List<CareerCredit>? = try {
+        val data = JSONObject(body)
+        val list = if (jobs != null) data.optJSONArray("crew") else data.optJSONArray("cast")
+        (0 until (list?.length() ?: 0)).mapNotNull { position ->
+            val credit = list!!.optJSONObject(position) ?: return@mapNotNull null
+            if (jobs != null && credit.optString("job") !in jobs) return@mapNotNull null
+            val kind = when (credit.optString("media_type")) {
+                "movie" -> Kind.MOVIE
+                "tv" -> Kind.SERIES
+                else -> return@mapNotNull null
+            }
+            val id = credit.optInt("id", 0).takeIf { it > 0 } ?: return@mapNotNull null
+            val name = (if (kind == Kind.MOVIE) credit.optString("title") else credit.optString("name")).trim()
+            if (name.isEmpty()) return@mapNotNull null
+            val genres = credit.optJSONArray("genre_ids")?.let { ids -> (0 until ids.length()).map { ids.optInt(it) } }.orEmpty()
+            CareerCredit(TmdbRef(kind, id), name,
+                (if (kind == Kind.MOVIE) credit.optString("release_date") else credit.optString("first_air_date")).trim(),
+                credit.optString("poster_path").takeIf { it.startsWith("/") },
+                (if (jobs != null) null else credit.optString("character").trim()).takeIf { !it.isNullOrEmpty() },
+                credit.optDouble("popularity", 0.0), credit.optString("overview").trim(), genres, credit.optBoolean("adult"),
+                credit.optInt("episode_count", 0).takeIf { kind == Kind.SERIES && it > 0 })
+        }
+    } catch (_: JSONException) {
+        null
+    }
+
+    /** A page of discover's answer: its titles' ids and the number of pages. */
+    fun discover(body: String): Discovered? = try {
+        val data = JSONObject(body)
+        val results = data.getJSONArray("results")
+        Discovered((0 until results.length()).mapNotNull { results.optJSONObject(it)?.optInt("id", 0)?.takeIf { id -> id > 0 } },
+            data.optInt("total_pages", 1).coerceAtLeast(1))
+    } catch (_: JSONException) {
+        null
+    }
+
+    /** Where a title is in [region]: each offer's kind (flatrate, free, ads, rent, buy) and provider, in that order. */
+    fun watchOffers(body: String, region: String): List<Pair<String, Int>>? = try {
+        val country = JSONObject(body).optJSONObject("results")?.optJSONObject(region)
+        listOf("flatrate", "free", "ads", "rent", "buy").flatMap { kind ->
+            val offers = country?.optJSONArray(kind)
+            (0 until (offers?.length() ?: 0)).mapNotNull { position ->
+                offers!!.optJSONObject(position)?.optInt("provider_id", 0)?.takeIf { it > 0 }?.let { kind to it }
+            }
+        }
+    } catch (_: JSONException) {
+        null
+    }
+
+    /** A title's details with its videos: a trailer in Spanish first, then in English, on YouTube. */
+    fun details(body: String): TitleDetails? = try {
+        val data = JSONObject(body)
+        val genres = data.optJSONArray("genres")?.let { list ->
+            (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("name")?.trim()?.takeIf(String::isNotEmpty) }
+        }.orEmpty()
+        val minutes = data.optInt("runtime", 0).takeIf { it > 0 }
+            ?: data.optJSONArray("episode_run_time")?.optInt(0, 0)?.takeIf { it > 0 }
+        val videos = data.optJSONObject("videos")?.optJSONArray("results")
+        val trailers = (0 until (videos?.length() ?: 0)).mapNotNull { videos!!.optJSONObject(it) }
+            .filter { it.optString("site") == "YouTube" && it.optString("type") == "Trailer" && it.optString("key").isNotEmpty() }
+        val trailer = (trailers.firstOrNull { it.optString("iso_639_1") == "es" } ?: trailers.firstOrNull())?.optString("key")
+        TitleDetails(genres, minutes, data.optString("overview").trim(), trailer)
     } catch (_: JSONException) {
         null
     }
@@ -100,6 +185,30 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
     suspend fun providers(kind: String): Map<Int, String>? =
         get("watch/providers/$kind", "watch_region=${Services.REGION}")?.takeIf { it != GONE }?.let(TmdbRead::providers)
 
+    /** Someone's films and series (their parts, or their [jobs]); null when TMDb did not answer. */
+    suspend fun personCredits(person: String, jobs: Set<String>?): List<CareerCredit>? =
+        get("person/$person/combined_credits", null)?.let { if (it == GONE) emptyList() else TmdbRead.personCredits(it, jobs) }
+
+    /**
+     * A page of someone's films on [providers] (one service's), with a subscription, free or with ads, or for
+     * rent and to buy too ([kinds]), the most popular first; null when TMDb did not answer.
+     */
+    suspend fun filmsOn(person: String, providers: List<Int>, kinds: List<String>, page: Int): Discovered? =
+        get("discover/movie", "with_people=$person&with_watch_providers=${providers.joinToString("|")}" +
+            "&watch_region=${Services.REGION}&with_watch_monetization_types=${kinds.joinToString("|")}" +
+            "&sort_by=popularity.desc&include_adult=false&page=$page")
+            ?.let { if (it == GONE) Discovered(emptyList(), 1) else TmdbRead.discover(it) }
+
+    /** Where a film or series is in Spain; null when TMDb did not answer. */
+    suspend fun offers(ref: TmdbRef): List<Pair<String, Int>>? =
+        get("${route(ref)}/watch/providers", null)?.let { if (it == GONE) emptyList() else TmdbRead.watchOffers(it, Services.REGION) }
+
+    /** A film's or series' details and trailer, for its sheet; null when TMDb did not answer. */
+    suspend fun details(ref: TmdbRef): TitleDetails? =
+        get(route(ref), "append_to_response=videos&include_video_language=es,en")?.takeIf { it != GONE }?.let(TmdbRead::details)
+
+    private fun route(ref: TmdbRef) = (if (ref.kind == Kind.MOVIE) "movie/" else "tv/") + ref.id
+
     /** A collection's name and films, none for one TMDb no longer has; null when TMDb did not answer. */
     suspend fun collection(id: String): TmdbCollection? = get("collection/$id", null)?.let { body ->
         if (body == GONE) TmdbCollection("", emptyList()) else TmdbRead.collection(body)
@@ -129,6 +238,9 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
         const val BASE = "https://api.themoviedb.org/3/"
         const val LANGUAGE = "es-ES"
         const val AGENT = "vesper (Android TV)"
+
+        /** A TMDb picture at one of its widths (w185, w342: a poster's), as TMDb serves them. */
+        fun picture(path: String, width: Int): String = "https://image.tmdb.org/t/p/w$width$path"
         /** What [get] gives for an id TMDb does not have (404): an answer, unlike a failure. */
         private const val GONE = ""
 

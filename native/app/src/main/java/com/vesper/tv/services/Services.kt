@@ -95,6 +95,22 @@ object Services {
     fun discoverIds(service: Service, rentals: Boolean): List<Int> =
         service.providers.filter { rentals || it !in service.stores }
 
+    /**
+     * Where OK on a service's title goes (Kodyfin's elsewhere): the apps with a search get the title's name, as
+     * their TV builds' manifests take it (Netflix's MainActivity any path of nflx://www.netflix.com, but https
+     * only for /title, /watch, /browse, /home and /deeplink; Prime Video any path of app.primevideo.com;
+     * Disney+ any path, its app links listing a search). Null for the others, which open at their home.
+     */
+    fun searchUri(service: Service, name: String): String? {
+        val query = java.net.URLEncoder.encode(name, "UTF-8").replace("+", "%20")
+        return when (service.key) {
+            "netflix" -> "nflx://www.netflix.com/search?q=$query"
+            "prime" -> "https://app.primevideo.com/search?phrase=$query"
+            "disney" -> "https://www.disneyplus.com/search?q=$query"
+            else -> null
+        }
+    }
+
     /** A provider's logo at TMDb's 92 px, for Mis servicios' 48 px tiles. */
     fun logoUrl(path: String): String = "https://image.tmdb.org/t/p/w92$path"
 

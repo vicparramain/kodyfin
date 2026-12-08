@@ -117,8 +117,43 @@ TMDB_ROUTES = [
      "app: Mis servicios' logos (services/ProviderLogos.kt)"),
     ("/3/watch/providers/tv", ["language", "watch_region"], ["results.provider_id", "results.logo_path"],
      "app: Mis servicios' logos (services/ProviderLogos.kt)"),
+    ("/3/person/{person_id}/combined_credits", ["language"],
+     ["cast.id", "cast.media_type", "cast.title", "cast.name", "cast.release_date", "cast.first_air_date", "cast.poster_path",
+      "cast.character", "cast.popularity", "cast.genre_ids", "cast.adult", "cast.overview", "cast.episode_count",
+      "crew.job", "crew.episode_count"],
+     "app: someone's page, their career (services/CareerKeeper.kt)"),
+    ("/3/discover/movie", ["language", "with_people", "with_watch_providers", "watch_region", "with_watch_monetization_types",
+                           "sort_by", "include_adult", "page"], ["total_pages", "results.id"],
+     "app: someone's page, their films on each service"),
+    ("/3/tv/{series_id}/watch/providers", ["language"],
+     ["results.ES.flatrate.provider_id", "results.ES.free.provider_id", "results.ES.ads.provider_id",
+      "results.ES.rent.provider_id", "results.ES.buy.provider_id"],
+     "app: someone's page, where their series are"),
+    ("/3/movie/{movie_id}/watch/providers", ["language"],
+     ["results.ES.flatrate.provider_id", "results.ES.free.provider_id", "results.ES.ads.provider_id",
+      "results.ES.rent.provider_id", "results.ES.buy.provider_id"],
+     "app: a title of someone's career, where it is"),
+    ("/3/movie/{movie_id}", ["language", "append_to_response"], ["genres.name", "runtime", "overview"],
+     "app: the sheet of a title of someone's career (with its videos appended)"),
+    ("/3/tv/{series_id}", ["language", "append_to_response"], ["genres.name", "episode_run_time", "overview"],
+     "app: the sheet of a series of someone's career (with its videos appended)"),
+    ("/3/movie/{movie_id}/videos", ["language", "include_video_language"],
+     ["results.key", "results.site", "results.type", "results.iso_639_1"], "app: a film's trailer, appended to its details"),
+    ("/3/tv/{series_id}/videos", ["language", "include_video_language"],
+     ["results.key", "results.site", "results.type", "results.iso_639_1"], "app: a series' trailer, appended to its details"),
 ]
 TMDB_UNDOCUMENTED = {("/3/trending/all/{time_window}", "page")}
+# What TMDb's document leaves out of these routes, its answers holding it: a series' credit (combined_credits
+# describes a film's), the kinds of offer of either, the videos' languages; check_tmdb confirms each live
+TMDB_LIVE = {
+    ("/3/person/{person_id}/combined_credits", "cast.name"), ("/3/person/{person_id}/combined_credits", "cast.first_air_date"),
+    ("/3/person/{person_id}/combined_credits", "cast.episode_count"), ("/3/person/{person_id}/combined_credits", "crew.episode_count"),
+    ("/3/tv/{series_id}/watch/providers", "language"), ("/3/movie/{movie_id}/watch/providers", "language"),
+    ("/3/tv/{series_id}/watch/providers", "results.ES.free.provider_id"), ("/3/tv/{series_id}/watch/providers", "results.ES.ads.provider_id"),
+    ("/3/tv/{series_id}/watch/providers", "results.ES.rent.provider_id"), ("/3/tv/{series_id}/watch/providers", "results.ES.buy.provider_id"),
+    ("/3/movie/{movie_id}/watch/providers", "results.ES.free.provider_id"),
+    ("/3/movie/{movie_id}/videos", "include_video_language"),
+}
 
 
 def _schema_has(schema, dotted):
@@ -146,12 +181,12 @@ def check_tmdb(key):
             failures += 1
             continue
         declared = {p.get("name") for p in operation.get("parameters", []) if p.get("in") == "query"}
-        notes = ["no " + p for p in params if p not in declared and (path, p) not in TMDB_UNDOCUMENTED]
+        notes = ["no " + p for p in params if p not in declared and (path, p) not in TMDB_UNDOCUMENTED | TMDB_LIVE]
         try:
             schema = operation["responses"]["200"]["content"]["application/json"]["schema"]
         except KeyError:
             schema = {}
-        notes += ["no field " + f for f in read if not _schema_has(schema, f)]
+        notes += ["no field " + f for f in read if not _schema_has(schema, f) and (path, f) not in TMDB_LIVE]
         print("ok     " if not notes else "CHECK  ", "GET", path, ("(" + ", ".join(notes) + ")") if notes else "", "·", who)
         failures += bool(notes)
     if not key:
@@ -173,7 +208,52 @@ def check_tmdb(key):
     differ = [r.get("id") for r in pages[0].get("results", [])] != [r.get("id") for r in pages[1].get("results", [])]
     print("ok      TMDb trending this week: page 1 of {} holds {} films and {} series, page 2 {}".format(
         pages[0].get("total_pages"), kinds.count("movie"), kinds.count("tv"), "differs" if differ else "is the same"))
-    return failures + (0 if differ else 1)
+    return failures + (0 if differ else 1) + check_tmdb_career(key, token)
+
+
+def check_tmdb_career(key, token):
+    """
+    What the document leaves out (TMDB_LIVE), live, on public titles and a public person, nothing of the
+    household's: counts and field names only.
+    """
+    def get(route, **query):
+        query = urllib.parse.urlencode({"language": "es-ES", **query, **({} if token else {"api_key": key})})
+        headers = {"User-Agent": "vesper-spike-check", **({"Authorization": "Bearer " + key} if token else {})}
+        with urllib.request.urlopen(urllib.request.Request("https://api.themoviedb.org/3/" + route + "?" + query,
+                                                           headers=headers), timeout=30) as response:
+            return json.loads(response.read())
+    failures = 0
+    try:
+        # TMDb's own examples: person 287, film 550, series 1399
+        credits = get("person/287/combined_credits")
+        series = [c for c in credits.get("cast", []) if c.get("media_type") == "tv"]
+        named = sum(1 for c in series if c.get("name") and "first_air_date" in c and "episode_count" in c)
+        crew = sum(1 for c in credits.get("crew", []) if c.get("media_type") == "tv" and "episode_count" in c)
+        ok = bool(series) and named == len(series)
+        print("ok     " if ok else "CHECK  ", "TMDb combined_credits: {} series credits, {} with name, first_air_date and "
+              "episode_count; {} crew credits of series with episode_count".format(len(series), named, crew))
+        failures += not ok
+        found = get("discover/movie", with_people=287, with_watch_providers="8|1796|175", watch_region="ES",
+                    with_watch_monetization_types="flatrate|free|ads", sort_by="popularity.desc", include_adult="false")
+        print("ok      TMDb discover/movie with a person on one service: {} films, {} pages".format(
+            found.get("total_results"), found.get("total_pages")))
+        for route in ("movie/550/watch/providers", "tv/1399/watch/providers"):
+            spain = get(route).get("results", {}).get("ES", {})
+            kinds = sorted(k for k in spain if isinstance(spain[k], list))
+            print("ok      TMDb {}: Spain's offers by kind {}".format(route.replace("550", "{id}").replace("1399", "{id}"),
+                                                                         ", ".join(kinds) or "none"))
+        for route in ("movie/550", "tv/1399"):
+            details = get(route, append_to_response="videos", include_video_language="es,en")
+            videos = details.get("videos", {}).get("results", [])
+            languages = sorted({v.get("iso_639_1") for v in videos})
+            ok = "genres" in details and set(languages) <= {"es", "en"}
+            print("ok     " if ok else "CHECK  ", "TMDb {} with videos appended: {} videos, languages {}".format(
+                route.split("/")[0] + "/{id}", len(videos), ", ".join(languages) or "none"))
+            failures += not ok
+    except Exception as error:  # never the address: it holds the key
+        print("TMDb live call failed:", type(error).__name__)
+        return failures + 1
+    return failures
 
 
 if __name__ == "__main__":

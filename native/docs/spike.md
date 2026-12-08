@@ -247,13 +247,41 @@ still to be checked against the boards.
     Dirección...);
   - where and when they were born, one line of their bio, and the three titles the public rates
     highest;
-  - their films and series in the library, newest first, with Todo, Películas and Series when they have
-    both;
-  - the focused title beside the row's name, with the part they play.
+  - Para ver: their films and series in the library, newest first, each with the V (and a tick once
+    watched); then those on the household's services (Mis servicios), newest first, TMDb's poster with
+    the service's logo where the V goes. The note counts both ("5 en Vesper · 3 en tus servicios");
+  - the focused title beside the row's name, with the part they play; a service's title adds "en
+    Netflix, según JustWatch", whose data it is;
+  - También en su carrera: what else they did that neither has, newest first, small posters with the
+    year under them, or Próximamente on one still to come with its date;
+  - Todo, Películas and Series when the page has both, counting and filtering both rows.
 
   The light behind it is the page's backdrop, which Jellyfin blurs at 480x270; the app draws it large.
-  `/Items` with `personIds` gives their titles in one request. También en su carrera (TMDb) and
-  PersonaFicha are still to come.
+  `/Items` with `personIds` gives their titles in one request.
+  - **TMDb's part** (`services/Career.kt`, `services/CareerKeeper.kt`; Kodyfin's person page). It comes
+    a moment after the library's, from the person's TMDb id (their item's ProviderIds), and is kept in
+    memory six hours by person, services and rentals. The requests:
+    - combined_credits: their parts, or for someone who mostly directs, writes, scores or produces,
+      those jobs;
+    - discover/movie for each of the household's services (its plans, its store only with Mostrar
+      alquiler y compra), up to three pages;
+    - watch/providers for their twelve most popular series the library lacks: discover/tv has no
+      with_people.
+
+    So 6 to 16 requests a page on the library's people (8 December 2026, read only).
+  - **How the titles split.** Jellyfin first: a title the daily index has is the library's, whatever
+    else has it, and one Jellyfin's short cast lists leave out joins Para ver after the others (one
+    `/Items` request by ids). Then a title on a service of theirs is that service's; a series no one asked
+    about is left out, as it may be on one. Still to come, it is what else they did until it is out. Left
+    out everywhere: adult titles, talk shows, news and reality, their appearances as themselves or in
+    archive footage, a series of under three episodes of theirs, and outside the library a title with no
+    poster or no date. If a service's discover goes unanswered, nothing is shown, as nothing could be
+    said of where their films are. The people of the newest films' documentaries (Self, talk shows) so
+    get an empty career row, and the rest 9 to 28 titles in it.
+  - **OK on a service's title** opens its app (Kodyfin's elsewhere): Netflix, Prime Video and Disney+ on
+    a search for the title (`nflx://www.netflix.com/search?q=`, `https://app.primevideo.com/search?phrase=`,
+    `https://www.disneyplus.com/search?q=`), the others at their home; nothing without its app on the TV
+    (logged). OK on a title of También en su carrera does nothing yet: PersonaFicha is still to come.
 - **The grids** (`ui/Rejilla.kt`, `jellyfin/Shelves.kt`; the boards Rejilla, RejillaSeries,
   RejillaAnime, RejillaDocumentales). Películas, Series, Anime and Documentales open from the rail
   wherever it is. Each grid replaces whatever was open over Inicio, and Back goes back to Inicio.
@@ -302,8 +330,8 @@ still to be checked against the boards.
     - **The logos.** TMDb's list of providers in Spain (two requests) is kept for a month.
     - **The TV, 8 December 2026:** the apps of Netflix, atresplayer, RTVE Play, Pluto TV and Plex
       are there, so those five are on.
-    - **Nothing reads it yet.** The services' titles in the rows, Buscar, Mi lista and someone's
-      page come next.
+    - **Who reads it.** Someone's page, for their titles on the services. The services' titles in the
+      rows, Buscar and Mi lista come next.
   - **Not built yet:** the other sections of the board (Cuentas, Reproducción, Inicio...), each with
     what it sets.
   - **Claro's logos.** A title's logo on Inicio and on a title's page now draws dark in Claro, as the

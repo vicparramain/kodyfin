@@ -101,6 +101,8 @@ data class PersonPage(
     val place: String?,
     val overview: String?,
     val credits: List<Credit>,
+    /** Their id on TMDb, for what else they did (También en su carrera). */
+    val tmdb: String? = null,
 )
 
 /** A series' season as its tab says it: how many episodes, how many watched. */

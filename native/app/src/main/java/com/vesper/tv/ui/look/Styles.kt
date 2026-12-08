@@ -65,6 +65,8 @@ class Styles(look: Look) {
     /** A row's title (.rt) and its quiet note (.rt small). */
     val rowTitle = inter(30, 640, look.text, line = 36, tracking = -0.012f)
     val rowNote = inter(20, 500, look.quiet, line = 36)
+    /** A row of less weight on its page (docs/redesign: Persona's También en su carrera, 26 px). */
+    val rowTitleSmall = inter(26, 640, look.text, line = 36, tracking = -0.012f)
     /** The hero's plot (.body). */
     val body = inter(24, 420, look.body, line = 34)
     /** The hero's line of facts (.meta) and its strong parts (.meta b, .star). */
@@ -108,6 +110,8 @@ class Styles(look: Look) {
 
     /** On artwork with its dark shade: the same in every mode. */
     val chip = inter(15, 650, Look.Dark.text, tracking = 0.06f)
+    /** A chip on a small poster (Persona's Próximamente, 12 px). */
+    val chipSmall = inter(12, 650, Look.Dark.text, tracking = 0.06f)
     val cardTitle = inter(26, 720, Look.Dark.text, line = 30, tracking = -0.01f)
     val markV = TextStyle(fontFamily = Inter.serif, fontSize = 27.sp, color = Look.Dark.text)
 }

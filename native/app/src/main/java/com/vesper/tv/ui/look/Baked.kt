@@ -27,6 +27,8 @@ enum class CardShape(val w: Int, val h: Int, val radius: Int) {
     PERSON(150, 150, 75),
     /** A title on a person's page (docs/redesign: Persona, 200x300). */
     SMALL_POSTER(200, 300, 14),
+    /** What else someone did, on their page (docs/redesign: Persona's También en su carrera, 128x192). */
+    CAREER_POSTER(128, 192, 12),
     /** Buscar's titles and people (docs/redesign: Buscar, 168x252 and 112 round). */
     SEARCH_POSTER(168, 252, 14),
     SEARCH_PERSON(112, 112, 56),

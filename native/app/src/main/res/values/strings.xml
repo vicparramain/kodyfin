@@ -99,6 +99,13 @@
     <string name="to_watch">To watch</string>
     <string name="in_vesper">%1$d in Vesper</string>
     <string name="as_role">as %1$s</string>
+    <string name="in_services">%1$d on your services</string>
+    <string name="in_vesper_and_services">%1$d in Vesper · %2$d on your services</string>
+    <string name="on_service_source">on %1$s, per JustWatch</string>
+    <string name="also_career">Also in their career</string>
+    <string name="also_career_note">What else they have done · newest first</string>
+    <string name="chip_upcoming">Coming soon</string>
+    <string name="short_date_pattern">"d MMM yyyy"</string>
     <string name="sort_label">Sort: %1$s</string>
     <string name="sort_added">Recently added</string>
     <string name="sort_title">Title</string>

@@ -101,6 +101,13 @@
     <string name="to_watch">Para ver</string>
     <string name="in_vesper">%1$d en Vesper</string>
     <string name="as_role">como %1$s</string>
+    <string name="in_services">%1$d en tus servicios</string>
+    <string name="in_vesper_and_services">%1$d en Vesper · %2$d en tus servicios</string>
+    <string name="on_service_source">en %1$s, según JustWatch</string>
+    <string name="also_career">También en su carrera</string>
+    <string name="also_career_note">Para saber qué más ha hecho · de lo más nuevo a lo más antiguo</string>
+    <string name="chip_upcoming">Próximamente</string>
+    <string name="short_date_pattern">"d MMM yyyy"</string>
     <string name="sort_label">Ordenar: %1$s</string>
     <string name="sort_added">Recién añadidas</string>
     <string name="sort_title">Título</string>

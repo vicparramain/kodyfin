@@ -81,6 +81,23 @@ object AppCatalog {
         return started
     }
 
+    /**
+     * An app opened on [uri] (a title's search), aimed at its package; at its home when it takes no such
+     * intent or there is no [uri].
+     */
+    fun open(context: Context, packageName: String, uri: String?): Boolean {
+        if (uri != null) {
+            val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(uri)).setPackage(packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { context.startActivity(intent) }.isSuccess) {
+                context.getSharedPreferences(OPENED, Context.MODE_PRIVATE).edit()
+                    .putLong(packageName, System.currentTimeMillis()).apply()
+                return true
+            }
+        }
+        return launch(context, packageName)
+    }
+
     private fun sharpest(pm: PackageManager, activity: ActivityInfo, res: Int): Drawable? =
         if (res == 0) null else runCatching {
             pm.getResourcesForApplication(activity.applicationInfo)

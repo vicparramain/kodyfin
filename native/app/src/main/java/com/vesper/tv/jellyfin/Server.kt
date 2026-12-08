@@ -353,7 +353,21 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             overview = item.overview?.trim()?.takeIf { it.isNotEmpty() },
             credits = entries.map { (title, person) -> Credit(title(title), person?.role?.trim()?.takeIf { it.isNotEmpty() }) }
                 .distinctBy { it.title.sameTitle() },
+            tmdb = ServerIndex.tmdbOf(item.providerIds?.get("Tmdb")),
         )
+    }
+
+    /**
+     * Titles of the library by their ids, in that order, drawn as a person's page draws its own: those of
+     * someone's career on TMDb that Jellyfin's short cast lists leave out of their credits.
+     */
+    suspend fun titles(ids: List<UUID>): List<Title> {
+        if (ids.isEmpty()) return emptyList()
+        val found = api.libraryApi.getItems(userId = userId(), ids = ids,
+            fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT),
+            enableImageTypes = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.LOGO), imageTypeLimit = 1,
+            enableUserData = true, enableTotalRecordCount = false).content.items.associateBy { it.id }
+        return ids.mapNotNull { id -> found[id]?.let { title(it) } }
     }
 
     /**
