@@ -30,6 +30,7 @@ import com.vesper.tv.ui.MiListaContent
 import com.vesper.tv.ui.PersonaContent
 import com.vesper.tv.ui.Place
 import com.vesper.tv.ui.RejillaContent
+import com.vesper.tv.ui.TuResumenContent
 import com.vesper.tv.ui.VesperTheme
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Board
@@ -70,6 +71,10 @@ internal object Screens {
         Screen("menu", Place.HOME, "the cards' menus over Inicio (OK held): an app, an episode, a service's card, a film") { Inicio() },
         Screen("menu-serie", Place.HOME, "an episode's menu on its series' page") { Page(Fakes.seriesPage, Fakes.seriesEpisodes) },
         Screen("menu-ficha", Place.HOME, "the menus of a film's saga and of Más como esta") { Page(Fakes.filmPage) },
+        Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre, card by card (Ajustes > Inicio opens it)") {
+            val (summary, titles) = remember { Fakes.resumen() }
+            TuResumenContent(summary, titles, onOpen = {}, onBack = {})
+        },
     )
 
     fun named(name: String): Screen = all.firstOrNull { it.name == name }

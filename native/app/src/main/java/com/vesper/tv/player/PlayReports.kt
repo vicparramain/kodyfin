@@ -174,6 +174,8 @@ class ReportQueue(
     private val send: suspend (PlayReport) -> Unit,
     private val clock: () -> Long,
     private val pause: suspend (Long) -> Unit = { delay(it) },
+    /** Hears each report taken, on the caller's thread, as it is taken (Tu resumen's play log, resumen/PlayLog.kt). */
+    private val heard: (PlayReport) -> Unit = {},
 ) {
     private val lock = Any()
     private val pending = ArrayDeque<PlayReport>()
@@ -183,7 +185,9 @@ class ReportQueue(
     private val ended = LinkedHashSet<String>()
 
     /** Takes [report] in its turn; false when it was refused (its play has already ended). */
-    fun offer(report: PlayReport): Boolean {
+    fun offer(report: PlayReport): Boolean = take(report).also { if (it) heard(report) }
+
+    private fun take(report: PlayReport): Boolean {
         synchronized(lock) {
             if (report.playSessionId in ended) return false
             if (report.kind == ReportKind.STOPPED) {

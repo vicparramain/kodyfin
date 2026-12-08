@@ -33,6 +33,7 @@ import com.vesper.tv.player.TrackInfo
 import com.vesper.tv.player.TrackRules
 import com.vesper.tv.services.MyListDates
 import com.vesper.tv.services.Ratings
+import com.vesper.tv.resumen.Resumen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -461,6 +462,73 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             recursive = true, sortBy = listOf(ItemSortBy.SORT_NAME), startIndex = start, limit = limit, enableImages = false,
             enableUserData = false, enableTotalRecordCount = false,
         ).content.items.map { it.id }
+
+    // ----- Tu resumen's daily pass (resumen/ResumenKeeper.kt): reads, no pictures ---------------------------
+
+    /**
+     * A page of the films, or the episodes, the household played whose data changed since [since] (UTC), the latest
+     * played first: each one's last play, the summaries' plays besides the log's.
+     */
+    suspend fun resumenPlayed(episodes: Boolean, since: LocalDateTime, start: Int, limit: Int): List<Resumen.Watched> =
+        api.libraryApi.getItems(
+            userId = userId(), includeItemTypes = listOf(if (episodes) BaseItemKind.EPISODE else BaseItemKind.MOVIE), recursive = true,
+            isPlayed = true, minDateLastSavedForUser = since, sortBy = listOf(ItemSortBy.DATE_PLAYED, ItemSortBy.SORT_NAME),
+            sortOrder = listOf(SortOrder.DESCENDING, SortOrder.ASCENDING), startIndex = start, limit = limit,
+            fields = listOf(ItemFields.GENRES, ItemFields.PROVIDER_IDS), enableImages = false, enableUserData = true,
+            enableTotalRecordCount = false,
+        ).content.items.mapNotNull(::watched)
+
+    /** The films and episodes begun, as Seguir viendo has them, each at its position. */
+    suspend fun resumenInProgress(): List<Resumen.Watched> =
+        api.libraryApi.getResumeItems(userId = userId(), limit = RESUMEN_RESUME_LIMIT, mediaTypes = listOf(MediaType.VIDEO),
+            fields = listOf(ItemFields.GENRES, ItemFields.PROVIDER_IDS), enableImages = false, enableUserData = true,
+        ).content.items.mapNotNull(::watched)
+
+    /** Films and episodes by their ids: the play log's. */
+    suspend fun resumenItems(ids: List<UUID>): List<Resumen.Watched> {
+        if (ids.isEmpty()) return emptyList()
+        return api.libraryApi.getItems(userId = userId(), ids = ids, fields = listOf(ItemFields.GENRES, ItemFields.PROVIDER_IDS),
+            enableImages = false, enableUserData = true, enableTotalRecordCount = false).content.items.mapNotNull(::watched)
+    }
+
+    /** Series by their ids: the episodes' played. */
+    suspend fun resumenShows(ids: List<UUID>): List<Resumen.Show> {
+        if (ids.isEmpty()) return emptyList()
+        return api.libraryApi.getItems(userId = userId(), ids = ids, fields = listOf(ItemFields.GENRES, ItemFields.PROVIDER_IDS),
+            enableImages = false, enableUserData = true, enableTotalRecordCount = false).content.items.map { item ->
+            Resumen.Show(item.id, item.name.orEmpty(), item.productionYear, item.genres.orEmpty(), tmdbOf(item),
+                item.userData?.isFavorite == true, likesOf(item), item.communityRating?.toDouble() ?: 0.0)
+        }
+    }
+
+    /** The libraries named Anime (their words, as the rail's Anime): their titles are anime in Tu resumen. */
+    suspend fun animeLibraries(): List<UUID> {
+        val words = Shelves.LIBRARY_WORDS.getValue(Shelf.ANIME)
+        return api.userViewApi.getUserViews(userId = userId()).content.items.filter { view ->
+            view.name.orEmpty().lowercase().split(Regex("[^\\p{L}]+")).any { it in words }
+        }.map { it.id }
+    }
+
+    private fun tmdbOf(item: BaseItemDto): String? = item.providerIds?.get("Tmdb")?.trim()?.takeIf { it.isNotEmpty() }
+
+    private fun likesOf(item: BaseItemDto): Boolean? = item.userData?.let { data -> data.likes ?: data.rating?.let { it >= LIKE_FROM } }
+
+    private fun watched(item: BaseItemDto): Resumen.Watched? {
+        val episode = when (item.type) {
+            BaseItemKind.MOVIE -> false
+            BaseItemKind.EPISODE -> true
+            else -> return null
+        }
+        val data = item.userData
+        return Resumen.Watched(
+            id = item.id, episode = episode, name = item.name.orEmpty(), year = item.productionYear, genres = item.genres.orEmpty(),
+            runtime = (item.runTimeTicks ?: 0L) / 600_000_000.0, tmdb = if (episode) null else tmdbOf(item),
+            seriesId = item.seriesId, seriesName = item.seriesName, season = item.parentIndexNumber, number = item.indexNumber,
+            played = data?.played == true, lastPlayed = data?.lastPlayedDate?.toEpochSecond(ZoneOffset.UTC),
+            position = (data?.playbackPositionTicks ?: 0L) / 600_000_000.0, favourite = data?.isFavorite == true,
+            likes = likesOf(item), rating = item.communityRating?.toDouble() ?: 0.0,
+        )
+    }
 
     /** Today's carousel picks as Inicio makes them, for the reasons the daily pass writes for them. */
     suspend fun carouselPicks(day: Long): List<Title> = dailyPicks(pickCandidates(userId()).map { title(it) }, day)
@@ -1257,6 +1325,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val NEXT_LIMIT = 300
         /** The films and episodes begun the AI rows' history reads. */
         const val AI_RESUME_LIMIT = 50
+        /** Begun titles Tu resumen reads, the latest first. */
+        const val RESUMEN_RESUME_LIMIT = 100
         /** Jellyfin's MinLikeValue: a user's rating of 6.5 or more is a like. */
         const val LIKE_FROM = 6.5
     }

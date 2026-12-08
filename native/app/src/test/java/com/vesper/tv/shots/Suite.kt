@@ -92,4 +92,9 @@ class Suite : ShotTest() {
     /** A film's page: the menus of another film of its saga and of one of Más como esta. */
     @Test
     fun menuFicha() = play(Screens.named("menu-ficha"), "down*2 hold shot:saga back down hold shot:similar back")
+
+    /** Tu resumen de noviembre card by card, Down along Tu top 5's titles and Tus favoritos', to the close. */
+    @Test
+    fun resumen() = play(Screens.named("resumen"), "shot:tiempo right shot:top down*2 shot:top-tercero right " +
+        "shot:favoritos down shot:favoritos-pelicula right shot:generos right shot:dias right shot:anime right shot:cierre")
 }

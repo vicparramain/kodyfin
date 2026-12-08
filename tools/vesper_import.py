@@ -3,12 +3,14 @@
 Kodyfin keeps in its plugin's profile on the TV (Kodi's addon_data/plugin.video.kodyfin) what Jellyfin
 cannot: mylist.json (when each favourite was saved: Mi lista's order), elsewhere.json (Mi lista's titles the
 server lacks, which exist only there), ratings.json (what it rated, No me gusta included), dismissed.json
-(the services' titles put aside) and approw.json (Inicio's Aplicaciones as the household arranged them).
-Vesper (com.vesper.tv) takes them through its dev provider (services/KodyfinImport.kt): the first two join
-Mi lista, ratings.json and dismissed.json wait under its files for the stores that come later, and
-approw.json waits there as it came for Vesper's apps row, which takes it over.
+(the services' titles put aside) and approw.json (Inicio's Aplicaciones as the household arranged them);
+and in its service's profile (addon_data/service.kodyfin) playlog.jsonl, each play of the server's titles
+from December 2026 (kodyfin.playlog). Vesper (com.vesper.tv) takes them through its dev provider
+(services/KodyfinImport.kt): the first two join Mi lista, ratings.json and dismissed.json wait under its
+files for the stores that come later, approw.json waits there as it came for Vesper's apps row, which takes
+it over, and the plays from 1 December 2026 on join Tu resumen's play log (once each).
 
-Without --yes it only reads: adb copies the five files from the TV, unseen by whoever watches it, into
+Without --yes it only reads: adb copies the six files from the TV, unseen by whoever watches it, into
 %LOCALAPPDATA%\\kodyfin-tv-backups\\<date>_<time>_mylist (never the repo), and it prints what they hold,
 counted by Kodyfin's own readers, and the commands --yes would run. With --yes it copies them again and
 writes each into Vesper (adb shell content write content://com.vesper.tv.dev/import/<name>, the file on
@@ -36,10 +38,14 @@ sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
 import devenv  # noqa: E402  (prints UTF-8; .env)
 import tvnight  # noqa: E402  (the backups' folder, the masked log, adb)
-from kodyfin import apps, dismissed, elsewhere, mylist, ratings  # noqa: E402  (Kodyfin's own readers)
+from kodyfin import apps, dismissed, elsewhere, mylist, playlog, ratings  # noqa: E402  (Kodyfin's own readers)
 
 PROFILE = "/sdcard/Android/data/org.xbmc.kodi/files/.kodi/userdata/addon_data/plugin.video.kodyfin"
-FILES = (mylist.FILENAME, elsewhere.FILENAME, ratings.FILENAME, dismissed.FILENAME, apps.FILENAME)
+# The play log is the service's, in its own profile
+SERVICE_PROFILE = "/sdcard/Android/data/org.xbmc.kodi/files/.kodi/userdata/addon_data/service.kodyfin"
+FILES = (mylist.FILENAME, elsewhere.FILENAME, ratings.FILENAME, dismissed.FILENAME, apps.FILENAME, playlog.FILENAME)
+# Vesper takes Kodyfin's plays from this day on (ResumenKeeper.KODYFIN_FROM), in the TV's time
+PLAYS_FROM = datetime.datetime(2026, 12, 1)
 APP = "com.vesper.tv"
 DEV_URI = "content://com.vesper.tv.dev"
 FOLDER_FORMAT = "%Y-%m-%d_%H%M"
@@ -69,8 +75,31 @@ def stem(name):
     return name.rsplit(".", 1)[0]
 
 
+def source(name):
+    """Where Kodyfin keeps the file on the TV."""
+    return (SERVICE_PROFILE if name == playlog.FILENAME else PROFILE) + "/" + name
+
+
+def plays_valid(data):
+    """The play log, one JSON object a line: empty, or with at least one line Kodyfin's reader takes (as
+    Vesper's PlayLogFile.count, which refuses a file none of whose lines is a play)."""
+    try:
+        lines = [line for line in data.decode("utf-8").splitlines() if line.strip()]
+    except ValueError:
+        return False
+    for line in lines:
+        try:
+            if playlog.valid(json.loads(line)):
+                return True
+        except ValueError:
+            continue
+    return not lines
+
+
 def valid(name, data):
     """Whether data (bytes) is in the shape Kodyfin writes `name` in, as Vesper checks before it takes it."""
+    if name == playlog.FILENAME:
+        return plays_valid(data)
     try:
         parsed = json.loads(data.decode("utf-8"))
     except ValueError:
@@ -117,6 +146,12 @@ def counts(folder):
     if path.exists():
         state = apps.load(str(path))
         found[apps.FILENAME] = {"apps": len(state["order"]), "removed": len(state["removed"])}
+    path = folder / playlog.FILENAME
+    if path.exists():
+        plays = playlog.read(str(path))
+        taken = [entry for entry in plays if entry["start"] >= PLAYS_FROM.timestamp()]
+        found[playlog.FILENAME] = {"plays": len(plays), "taken": len(taken),
+                                   "hours": int(round(sum(entry["minutes"] for entry in taken) / 60.0))}
     return found
 
 
@@ -142,6 +177,9 @@ def count_lines(found, unread=None):
         elif name == dismissed.FILENAME:
             lines.append("Descartados ({}): {} ({} no me interesa, {} ya vistos).".format(
                 name, held["titles"], held["no"], held["seen"]))
+        elif name == playlog.FILENAME:
+            lines.append("Reproducciones ({}): {} anotadas, {} desde el 1 de diciembre ({} h), las que toma Tu "
+                         "resumen.".format(name, held["plays"], held["taken"], held["hours"]))
         else:
             lines.append("Aplicaciones de Inicio ({}): {} apps en su orden, {} quitadas de Inicio.".format(
                 name, held["apps"], held["removed"]))
@@ -182,6 +220,8 @@ def outcome_lines(sent, before, after):
             lines.append("  {}: tomado, {} favoritos, {} fechas nuevas.".format(name, entries, added))
         elif result == "taken" and name == elsewhere.FILENAME:
             lines.append("  {}: tomado, {} títulos, {} nuevos en Mi lista.".format(name, entries, added))
+        elif result == "taken" and name == playlog.FILENAME:
+            lines.append("  {}: tomado, {} reproducciones, {} nuevas en Tu resumen.".format(name, entries, added))
         elif result == "taken" and name == apps.FILENAME:
             lines.append("  {}: guardado tal cual, {} apps en su orden: la fila de Aplicaciones de Vesper lo "
                          "adopta.".format(name, entries))
@@ -193,11 +233,11 @@ def outcome_lines(sent, before, after):
             lines.append("  {}: RECHAZADO (incompleto o no es de Kodyfin; mira logcat -s Vesper).".format(name))
             ok = False
     lines.append("En Vesper ahora: {} favoritos con fecha; {} títulos de fuera en Mi lista ({} de Kodyfin); "
-                 "{} valoraciones y {} descartados guardados para después; Aplicaciones de Kodyfin: {} apps en "
-                 "su orden, {} quitadas.".format(
+                 "{} valoraciones y {} descartados guardados para después; {} reproducciones en Tu resumen; "
+                 "Aplicaciones de Kodyfin: {} apps en su orden, {} quitadas.".format(
                      number(after, "dates"), number(after, "saved"), number(after, "saved_kodyfin"),
-                     number(after, "ratings"), number(after, "dismissed"), number(after, "apps"),
-                     number(after, "apps_removed")))
+                     number(after, "ratings"), number(after, "dismissed"), number(after, "plays"),
+                     number(after, "apps"), number(after, "apps_removed")))
     return lines, ok
 
 
@@ -225,7 +265,7 @@ class Importer(object):
         unread = {}
         for name in FILES:
             local = folder / name
-            result = self.device.call(["pull", PROFILE + "/" + name, str(local)], timeout=60)
+            result = self.device.call(["pull", source(name), str(local)], timeout=60)
             if result.ok:
                 continue
             if local.exists():

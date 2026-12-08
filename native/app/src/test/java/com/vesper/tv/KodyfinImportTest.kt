@@ -3,11 +3,13 @@ package com.vesper.tv
 import android.content.Context
 import android.content.ContextWrapper
 import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.resumen.PlayLog
 import com.vesper.tv.services.KodyfinImport
 import com.vesper.tv.services.KodyfinImport.APP_ROW
 import com.vesper.tv.services.KodyfinImport.DISMISSED
 import com.vesper.tv.services.KodyfinImport.ELSEWHERE
 import com.vesper.tv.services.KodyfinImport.MY_LIST
+import com.vesper.tv.services.KodyfinImport.PLAY_LOG
 import com.vesper.tv.services.KodyfinImport.RATINGS
 import com.vesper.tv.services.KodyfinImport.REFUSED
 import com.vesper.tv.services.KodyfinImport.TAKEN
@@ -25,6 +27,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 /** Kodyfin's records brought into Vesper as Kodi stops being used: their formats, the merge, taking them twice. */
 class KodyfinImportTest {
@@ -157,6 +161,21 @@ class KodyfinImportTest {
         // Only the id with no date of Vesper's takes Kodyfin's
         assertEquals(1, send(MY_LIST, """{"$a": 1764600000, "$b": 1764600001}""").added)
         assertEquals(mapOf(a to 1_765_000_000L, b to 1_764_600_001L), MyListDates.read(context))
+    }
+
+    @Test
+    fun kodyfinsPlaysFromDecemberJoinTuResumensLogOnce() {
+        fun at(month: Int, day: Int, hour: Int) = LocalDateTime.of(2026, month, day, hour, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+        fun line(id: String, start: Long, minutes: Double) =
+            "{\"id\": \"$id\", \"start\": $start, \"stop\": ${start + (minutes * 60).toLong()}, \"minutes\": $minutes}\n"
+        val log = line(a, at(11, 28, 21), 50.0) + line(a, at(12, 3, 21), 45.0) + line(b, at(12, 5, 20), 100.0) + "{\"id\": \"$b\", \"sta"
+        val taken = send(PLAY_LOG, log)
+        assertEquals(listOf(TAKEN, 3, 2), listOf(taken.result, taken.entries, taken.added)) // November's is not Kodyfin's to tell
+        assertEquals(listOf(at(12, 3, 21), at(12, 5, 20)), PlayLog.read(context).map { it.start })
+        assertEquals(2, KodyfinImport.counts(context)["plays"])
+        assertEquals(UNCHANGED, send(PLAY_LOG, log).result)
+        assertEquals(REFUSED, send(PLAY_LOG, "{\"titles\": []}").result)
+        assertEquals(2, PlayLog.read(context).size)
     }
 
     @Test

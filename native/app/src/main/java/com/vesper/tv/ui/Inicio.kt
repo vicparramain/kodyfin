@@ -694,7 +694,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     // it, once a start, Google TV turned on again by an update (docs/launcher.md)
     LaunchedEffect(covered) {
         if (covered) return@LaunchedEffect
-        val told = withContext(Dispatchers.IO) { homeBack(context) ?: arrivals(context) ?: todays(context, data) }
+        val told = withContext(Dispatchers.IO) {
+            homeBack(context) ?: arrivals(context) ?: todays(context, data) ?: com.vesper.tv.resumen.ResumenKeeper.notice(context)
+        }
             ?: return@LaunchedEffect
         delay(ARRIVAL_AFTER_MS)
         arrival = told

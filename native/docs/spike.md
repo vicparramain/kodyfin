@@ -1253,6 +1253,50 @@ Kodyfin's two Gemini recaps, ported (`ai/`, the board PonmeAlDia, tested in `Rec
   one, and one with too few lines (under 1.5 a minute) counts as signs only. The files are kept (60, for
   60 days), and each recap per title and point (60), so asking again costs nothing.
 
+## Tu resumen (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+Kodyfin Wrapped's month and year, ported (`resumen/`, the board TuResumen, tested in `ResumenTest` and
+`PlayLogTest`):
+
+- **The play log.** Each play that reports to Jellyfin (the bench's runs never do) becomes a line of the
+  app's `playlog.jsonl`: the item, its start and stop, and the minutes it played unpaused, read from the
+  reports as they go out (a hook in `ReportQueue`, so the player is untouched; a gap between two reports
+  adds 15 s at most). A play under a minute is not kept. The file keeps 400 days, 6,000 plays at most. A
+  copy switched mid-film ends one play and starts another of the same film, and both count as one
+  viewing. Kodyfin's own log of December (service.kodyfin's `playlog.jsonl`) comes over with
+  `tools/vesper_import.py`: its plays from 1 December on, each once.
+- **The summary.** Kodyfin's rules (`kodyfin.wrapped`): a month's summary from the 1st of the next
+  month, the year's (January to November) in December. The log's plays come first, then what Jellyfin's
+  dates add: a film or an episode last played in the period, and a title begun, at its position. One
+  viewing told by several sources is one play, and a copy of a film in another library is the same
+  film. Titles marked watched together (Jellyfin's dates within 90 s of each other) are marks, not
+  plays. A summary needs an hour and one whole play. It tells the hours, films and episodes, the series
+  and the film of the month, the top five, the genres (four and the others), the weekday, the longest
+  streak, and anime against the rest (the libraries named Anime), then a closing card. No Trakt.
+- **Once a day, in the background.** `DailyKeeper`'s pass reads what the summaries need: the period's
+  played films and episodes (`minDateLastSavedForUser`), the titles begun, and the log's titles and
+  their series by id. All reads. It keeps each summary in `resumen.json`, and Inicio's load asks
+  nothing. Gemini then writes a line for some cards (`ai/ResumenAi.kt`, temperature 0.4). It gets only
+  the titles' names, years, types and genres and the summary's numbers. Each line is checked against
+  what was sent: numbers, titles in «», weekdays, months, genres, anime only on its card, 90
+  characters, tú. A line that fails is dropped, and the card keeps its own words. A failed try waits
+  20 h, three tries at most.
+- **The screen.** Ajustes › Inicio lists the summaries ready (TU RESUMEN), and Inicio's notice says so
+  once ("Ya está tu resumen de noviembre · Ajustes › Inicio"). The cards: Tu tiempo (the hours, the days,
+  films, episodes and the streak on glass over the art, blurred once), Tu top 5, Tus favoritos, Tus
+  géneros, Tus días, Anime when there is some, and Y hasta aquí. "TU RESUMEN DE NOVIEMBRE · 3 DE 7" and
+  the segments run along the top. Right and Left move between cards (the words leave in 160 ms and come
+  in from the side in 240), Up and Down along a card's titles, OK opens the title's page, Back leaves.
+  Dark in every mode.
+
+One live request, on the tests' invented titles (8 December 2026): `gemini-3.5-flash-lite` wrote six
+lines in Spanish, tú, 62 to 78 characters. The checks kept five and dropped the genres line, which put
+a science-fiction film under "El drama manda" (`ResumenTest` keeps that answer).
+
+Not yet seen on the TV: the screen itself (sizes, the glass tiles, the blur's cost), a real month's
+numbers against Kodyfin's Wrapped of November, the import of Kodyfin's log, and Gemini's lines on the
+household's own titles.
+
 
 ## A card's menu (phase 1, 8 December 2026: built, not yet seen on the TV)
 

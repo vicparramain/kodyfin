@@ -15,6 +15,7 @@ import com.vesper.tv.ai.Taste
 import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.resumen.ResumenKeeper
 import com.vesper.tv.services.CareerKeeper
 import com.vesper.tv.services.CareerPick
 import com.vesper.tv.services.Elsewhere
@@ -183,6 +184,14 @@ object DailyKeeper {
             } catch (failed: Exception) {
                 Out.failure("daily: TMDb's rows failed", failed)
             }
+        }
+        // Tu resumen: the summaries offered that are missing, and their lines; failing, it leaves the AI rows their turn
+        try {
+            ResumenKeeper.keep(context, server) { pause() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            Out.failure("daily: Tu resumen failed", failed)
         }
         makeAi(context, server, today)
         // The filler and recap marks of the anime followed (anime/FillerKeeper): their own day, after the rest
