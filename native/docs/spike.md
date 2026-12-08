@@ -893,9 +893,10 @@ ajustes para activar y desactivar bibliotecas de Jellyfin». Then the order they
 - **Ahora en directo** (`ui/Inicio.kt`, Directo's own cards and caption). The household's favourite channels (Directo's
   heart) as Directo lists them, each card with what is on, the live chip and the channel's mark, «Ahora: …» and how long
   is left under it, the programme's bar; its hero as Directo's (the chip and channel, the programme, its times and plot,
-  the bar). OK puts the channel on, or opens a broadcaster's app. It reads what En directo keeps (`LiveKeeper`), nothing
-  new: with no favourites the row is not there. Vesper's library channels, once they land, show here when they are in
-  En directo's offered channels and marked.
+  the bar). OK puts the channel on, or opens a broadcaster's app. After the favourites come Vesper's own channels made of
+  the library (Tu biblioteca, `live/LibraryKeeper.kt`) not marked, each with its days in the guide (`liveRowChannels`).
+  It reads what En directo keeps (`LiveKeeper`, the library's channels with it), nothing new: with no favourites and no
+  library channel made yet the row is not there.
 - **Seguir escuchando and Seguir jugando** (`ui/InicioShelves.kt`). Their places, switches and order are built; their items
   come from a provider (`InicioShelf`: the recent items with a picture, a title and a line, and what OK does, and whether
   something plays now), which YouTube Music's and Juegos' work register (`InicioShelves.listening`, `.games`). Until then
@@ -940,8 +941,9 @@ ajustes para activar y desactivar bibliotecas de Jellyfin». Then the order they
 
 1. The daily pass's first run after the update: the index read whole once (its log, "read whole"), then the discovery
    line with Recomendado's, De tus géneros' and the tiles' counts.
-2. Inicio in its approved order: Ahora en directo after the first themed row (with a channel marked in Directo), the new
-   rows in their places, Bibliotecas and the libraries' rows at the bottom filling as the focus nears them (no stall).
+2. Inicio in its approved order: Ahora en directo after the first themed row (the channels marked in Directo, then Tu
+   biblioteca's), the new rows in their places, Bibliotecas and the libraries' rows at the bottom filling as the focus
+   nears them (no stall).
 3. A genre tile's hero and OK: its grid of films and series, Películas and Series pills, Género narrowing it.
 4. A library tile: its count and backdrop, OK on its grid named as the tile; Estrenos cine with no tile, Novedades
    Películas with a tile but no row.

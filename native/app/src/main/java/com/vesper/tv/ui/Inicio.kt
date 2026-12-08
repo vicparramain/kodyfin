@@ -198,6 +198,7 @@ import com.vesper.tv.jellyfin.ShelfMark
 import com.vesper.tv.jellyfin.Shelves
 import com.vesper.tv.jellyfin.TileMark
 import com.vesper.tv.live.Channel
+import com.vesper.tv.live.Favourites
 import com.vesper.tv.live.Guide
 import com.vesper.tv.live.LiveChannels
 import com.vesper.tv.live.LiveFavourites
@@ -923,7 +924,8 @@ private const val MOMENT_EVERY_MS = 60_000L
 
 /**
  * What Ahora en directo draws, as En directo keeps it (read as the row fills, never as Inicio loads): the channels offered,
- * the guide and the TV's apps. Its cards are the household's favourite channels among them, in Directo's order.
+ * the guide and the TV's apps. Its cards are the household's favourite channels among them, in Directo's order, then
+ * Vesper's own channels made of the library ([liveRowChannels]).
  */
 internal class LiveNow(val offered: List<Channel>, val guide: Guide, val apps: LiveApps) {
     private val byKey = offered.associateBy { it.key }
@@ -963,7 +965,8 @@ private fun fills(data: InicioData, have: Set<UUID>): List<RowFill> {
 
 /**
  * A row of Inicio with what Inicio filled itself: Bibliotecas' tiles with their library's count, picture and newest
- * ([shelves]); a library's row with its newest; Ahora en directo with the household's favourite channels ([live]); Seguir
+ * ([shelves]); a library's row with its newest; Ahora en directo with the household's favourite channels and Vesper's
+ * own library channels ([live], [liveRowChannels]); Seguir
  * escuchando and jugando with their part's items ([items]). A row still empty stays waiting, taking no room.
  */
 internal fun filledRow(row: MediaRowData, shelves: Map<UUID, LibraryShelf>, live: LiveNow?,
@@ -975,7 +978,7 @@ internal fun filledRow(row: MediaRowData, shelves: Map<UUID, LibraryShelf>, live
     val titles = when {
         row.key.startsWith("${Libraries.ROWS_KEY}:") ->
             runCatching { UUID.fromString(row.key.substringAfter(':')) }.getOrNull()?.let { shelves[it]?.titles }
-        row.key == InicioRows.LIVE -> live?.let { now -> LiveFavourites.current.of(now.offered).map(::channelTitle) }
+        row.key == InicioRows.LIVE -> live?.let { now -> liveRowChannels(now.offered, LiveFavourites.current, now.guide).map(::channelTitle) }
         else -> items[row.key]?.map { InicioShelves.title(row.key, it) }
     }
     return if (titles.isNullOrEmpty()) row else row.copy(titles = titles, pending = false)
@@ -989,7 +992,14 @@ private fun tileOf(tile: Title, shelf: LibraryShelf): Title {
         films = if (series) null else shelf.count, series = if (series) shelf.count else null, latest = shelf.latest))
 }
 
-/** A favourite channel as a card of Ahora en directo: what is on is read as it is drawn. */
+/**
+ * Ahora en directo's channels: the household's favourites in Directo's order, then Vesper's own channels made of the
+ * library (Tu biblioteca) that are not among them, each with its days in the guide.
+ */
+internal fun liveRowChannels(offered: List<Channel>, favourites: Favourites, guide: Guide): List<Channel> =
+    favourites.of(offered) + offered.filter { it.origin == Origin.LIBRARY && it.key !in favourites && guide[it.key].isNotEmpty() }
+
+/** A channel as a card of Ahora en directo: what is on is read as it is drawn. */
 private fun channelTitle(channel: Channel): Title = Title(id = UUID.nameUUIDFromBytes("live:${channel.key}".toByteArray()),
     kind = Kind.OTHER, name = channel.name, special = LiveMark(channel.key, channel.name))
 
