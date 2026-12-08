@@ -1,8 +1,5 @@
 package com.vesper.tv.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -25,7 +22,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -109,8 +105,6 @@ fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
     var filmEnd by remember { mutableStateOf(settings.filmEnd) }
     var fillerSkip by remember { mutableStateOf(settings.fillerSkip) }
     var stillThere by remember { mutableStateOf(settings.stillThere) }
-    val appear = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
 
     val audioOptions = listOf(AudioPref.ORIGINAL to R.string.audio_original, AudioPref.SPANISH to R.string.audio_spanish,
         AudioPref.ENGLISH to R.string.audio_english, AudioPref.JAPANESE to R.string.audio_japanese)
@@ -142,7 +136,6 @@ fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
             .offset(640.dp, 160.dp)
             .width(ROWS_W.dp)
             .height(ROWS_H.dp)
-            .graphicsLayer { alpha = appear.value }
             .onFocusChanged { onFocusIn(it.hasFocus) }
             .focusGroup()
             .verticalScroll(rememberScrollState())

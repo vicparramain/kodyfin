@@ -1,9 +1,6 @@
 package com.vesper.tv.ui
 
 import android.content.Context
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +33,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -201,8 +197,6 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     /** Tu resumen's summaries offered today, first in the panel (Kodyfin's TU RESUMEN group): OK opens one. */
     val summaries = remember { ResumenKeeper.ready(context) }
     val firstRow = summaries.isEmpty()
-    val appear = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
     // Gone while a row moves (the screen left): the screen takes its keys back
     DisposableEffect(Unit) { onDispose { if (moving != null) onMoving(false) } }
     val labels = mapOf(
@@ -244,7 +238,6 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
         // Rows of a day may come (Elegidas para ti, the themed ones): the panel scrolls, the focused row in view
         .heightIn(max = (1080 - 228 - 24).dp)
         .verticalScroll(rememberScrollState())
-        .graphicsLayer { alpha = appear.value }
         .onFocusChanged { onFocusIn(it.hasFocus) }
         .onPreviewKeyEvent { event ->
             if (moving == null || event.key !in MOVE_KEYS) return@onPreviewKeyEvent false

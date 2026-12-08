@@ -62,9 +62,16 @@ class Suite : ShotTest() {
     fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios " +
         "down shot:aplicaciones down shot:aspecto down shot:juegos down shot:android down shot:acerca-de")
 
+    /**
+     * Ajustes' sections walked down frame by frame: at each Down the right side comes whole in the key's first frame, its
+     * heading, note and panel together (Mis servicios' logos and Aplicaciones' banners with them, read as Ajustes opens).
+     */
+    @Test
+    fun ajustesPaso() = play(Screens.named("ajustes"), "shot:reproduccion " + "down@0,16,50,100,160,240 ".repeat(7).trim())
+
     /** Reproducción's rows, the focus coming in and moving down a row frame by frame, then down to the last. */
     @Test
-    fun ajustesFilas() = play(Screens.named("ajustes"), "right down@0,60,120,220 down*9 shot:ultima")
+    fun ajustesFilas() = play(Screens.named("ajustes-filas"), "right down@0,60,120,220 down*9 shot:ultima")
 
     /**
      * Reproducción's rows down to Aspecto de los subtítulos, and its page: Kodyfin's look, then each row's other choices

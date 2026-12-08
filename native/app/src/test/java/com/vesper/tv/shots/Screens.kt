@@ -67,6 +67,7 @@ internal object Screens {
             RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {})
         },
         Screen("ajustes", Place.SETTINGS, "Ajustes, with invented apps and Android's pages") { Ajustes() },
+        Screen("ajustes-filas", Place.SETTINGS, "Ajustes › Reproducción's rows, the focus moving along them") { Ajustes() },
         Screen("ajustes-subtitulos", Place.SETTINGS, "Ajustes › Reproducción › Aspecto de los subtítulos: its sample and choices") {
             Ajustes()
         },

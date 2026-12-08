@@ -569,6 +569,16 @@ still to be checked against the boards.
 - **Ajustes** (`ui/Ajustes.kt`, the boards Ajustes and Acentos). It opens from the rail.
   - **The sections** run down the left, and the focused one is told on the right. The first were
     Pantalla y aspecto, Ajustes de Android and Acerca de; the others follow below.
+  - **The right side, one piece** (the user, 8 December 2026: «En Ajustes, Mis servicios se sigue cargando mal, como un
+    trozo de pantalla hasta que está el resto; pasa muy parecido con los temas»). The heading came at once, each panel
+    after its own 200 ms fade, Mis servicios after reading the TV's apps, and its logos one by one as they loaded. Now
+    the focused section's heading, note and panel come in the same frame, and no panel fades in on its own. What the
+    device must read is read as Ajustes opens, in the background: Mis servicios' apps and its logos as pictures (from
+    Coil's caches, TMDb's the first time, all at once; TMDb's list asked again once a month, its pictures read before
+    they show), Aplicaciones' banners (let go as Ajustes closes), Juegos' cores and its library. A section shows only
+    once its own is read, whole; the rest show at once. Drawn on the PC frame by frame (`ajustesPaso`: each Down shows
+    the next section whole in the key's first frame). A fade of the whole side at each move (160 ms) was drawn too: its
+    first frame showed nothing and each step blinked, so the side changes at once.
   - **Pantalla y aspecto.** The three modes are each drawn small in their own colours, with the eight
     accents under them. OK applies one at once to every screen, and the device keeps it
     (SharedPreferences `look`). The panel under them shows what the focused accent marks: a switch, a
