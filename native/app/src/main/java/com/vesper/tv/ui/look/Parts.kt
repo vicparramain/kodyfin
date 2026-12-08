@@ -240,8 +240,14 @@ fun Rating(value: String) {
  */
 @Composable
 fun BoxScope.LibraryMark() {
+    VMark(Modifier.align(Alignment.TopStart).padding(12.dp))
+}
+
+/** The V on its dark glass at any size (the player's top line draws it at 30 with a 23 px V). */
+@Composable
+fun VMark(modifier: Modifier = Modifier, side: Int = 34, style: androidx.compose.ui.text.TextStyle = LocalStyles.current.markV) {
     val look = LocalLook.current
-    Box(Modifier.align(Alignment.TopStart).padding(12.dp).size(34.dp)
+    Box(modifier.size(side.dp)
         .drawBehind {
             val corner = CornerRadius(10.dp.toPx())
             drawRoundRect(Color(0x940C0D12), cornerRadius = corner)
@@ -250,7 +256,7 @@ fun BoxScope.LibraryMark() {
             drawRoundRect(Color(0x1FFFFFFF), cornerRadius = corner, style = Stroke(1.dp.toPx()))
             drawCircle(look.accentOnArt, radius = 3.dp.toPx(), center = Offset(size.width - 9.dp.toPx(), 9.dp.toPx()))
         }, contentAlignment = Alignment.Center) {
-        Text("V", style = LocalStyles.current.markV, modifier = Modifier.padding(top = 3.dp))
+        Text("V", style = style, modifier = Modifier.padding(top = 3.dp))
     }
 }
 

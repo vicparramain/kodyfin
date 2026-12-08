@@ -32,13 +32,16 @@ import androidx.tv.material3.Text
 import com.vesper.tv.R
 import com.vesper.tv.ui.Palette
 import com.vesper.tv.ui.Type
+import com.vesper.tv.ui.look.Board
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 
 /**
- * The player as the spike shows it: Media3's PlayerView (a SurfaceView, so HDR and the video's own
- * plane), libass's overlay above it, and for the glass-over-video bench a translucent tinted panel
- * with focusable buttons (no live blur: a SurfaceView's pixels never reach the app's window).
+ * The player: Media3's PlayerView (a SurfaceView, so HDR and the video's own plane), libass's overlay
+ * above it, and over both the controls ([PlayerControls], drawn in the boards' pixels) when the app plays
+ * something; for the glass-over-video bench a translucent tinted panel with focusable buttons instead
+ * (no live blur: a SurfaceView's pixels never reach the app's window). With the controls, the player
+ * closes itself when the film ends or cannot play.
  */
 @Composable
 fun PlayerScreen(
@@ -62,15 +65,21 @@ fun PlayerScreen(
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(factory = { playback.view }, modifier = Modifier.fillMaxSize())
         if (args.overlay == "tint") OsdPanel(focusStart, Modifier.align(Alignment.BottomCenter))
-        playback.finished?.let { verdict ->
+        if (args.overlay == "osd") Board { PlayerControls(playback, focusStart) }
+        playback.finished?.takeIf { args.overlay != "osd" }?.let { verdict ->
             Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
                 Text(verdict, style = Type.heroBody)
             }
         }
     }
+    if (args.overlay == "osd") {
+        LaunchedEffect(playback.finished) {
+            if (playback.finished != null) onBack()
+        }
+    }
     LaunchedEffect(playback) {
         awaitFrame()
-        if (args.overlay == "tint") runCatching { focusStart.requestFocus() }
+        if (args.overlay == "tint" || args.overlay == "osd") runCatching { focusStart.requestFocus() }
         delay(1500)
         onReady("player/${args.case}")
     }

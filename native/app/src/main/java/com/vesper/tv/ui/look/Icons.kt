@@ -60,6 +60,16 @@ object Icons {
     val user = stroke("M7.5,8a4.5,4.5 0 1,0 9,0a4.5,4.5 0 1,0 -9,0", "M4 21a8 8 0 0 1 16 0")
     val play = solid("M7.5 4.6v14.8a.9.9 0 0 0 1.4.8l11.6-7.4a.9.9 0 0 0 0-1.6L8.9 3.8a.9.9 0 0 0-1.4.8Z")
 
+    // The player (docs/redesign: Reproductor's pills and ReproductorAudio's rows)
+    val pause = solid("M7.2,4.5h1.6a1.2,1.2 0 0 1 1.2,1.2v12.6a1.2,1.2 0 0 1 -1.2,1.2h-1.6a1.2,1.2 0 0 1 -1.2,-1.2v-12.6a1.2,1.2 0 0 1 1.2,-1.2Z",
+        "M15.2,4.5h1.6a1.2,1.2 0 0 1 1.2,1.2v12.6a1.2,1.2 0 0 1 -1.2,1.2h-1.6a1.2,1.2 0 0 1 -1.2,-1.2v-12.6a1.2,1.2 0 0 1 1.2,-1.2Z")
+    val subs = stroke("M5,5H19A2.5,2.5 0 0 1 21.5,7.5V16.5A2.5,2.5 0 0 1 19,19H5A2.5,2.5 0 0 1 2.5,16.5V7.5A2.5,2.5 0 0 1 5,5Z",
+        "M7 15h4M14 15h3M7 11h2M12 11h5")
+    val list = stroke("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01")
+    val users = stroke("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M5,7a4,4 0 1,0 8,0a4,4 0 1,0 -8,0",
+        "M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8")
+    val skip = stroke("M5 4.5v15l10-7.5Z", "M19 5v14")
+
     // The sky beside the clock (docs/redesign: .clock .wx, the cloud above), one per kind of sky
     private const val RAIN_CLOUD = "M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"
     val sun = stroke("M8,12a4,4 0 1,0 8,0a4,4 0 1,0 -8,0",

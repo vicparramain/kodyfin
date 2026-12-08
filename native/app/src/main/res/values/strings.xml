@@ -86,6 +86,26 @@
     <string name="player_buttons_recap">Recap</string>
     <string name="player_buttons_episodes">Episodes</string>
     <string name="player_buttons_info">Info</string>
+    <!-- The player's controls (docs/redesign: Reproductor, ReproductorPausa, ReproductorAudio) -->
+    <string name="player_direct">Direct play</string>
+    <string name="player_ends_at">Ends at %1$s</string>
+    <string name="player_audio_subtitles">Audio and subtitles</string>
+    <string name="player_watching">Now watching</string>
+    <string name="player_progress_of">%1$s of %2$s</string>
+    <string name="player_if_now">If you go on now, it ends at %1$s</string>
+    <string name="player_paused_film">Paused · any key takes you back to the film</string>
+    <string name="player_paused_episode">Paused · any key takes you back to the episode</string>
+    <string name="player_paused_video">Paused · any key takes you back to the video</string>
+    <string name="player_panel_paused">Paused while you choose · it goes on as you close</string>
+    <string name="player_audio">Audio</string>
+    <string name="player_subtitles">Subtitles</string>
+    <string name="player_subtitles_off">Off</string>
+    <string name="track_mono">Mono</string>
+    <string name="track_stereo">Stereo</string>
+    <string name="track_forced">(forced)</string>
+    <string name="track_forced_note">Only signs and other languages</string>
+    <string name="track_full">full</string>
+    <string name="track_unknown">Unknown language</string>
     <string name="title_year">%1$s (%2$d)</string>
     <string name="part_acting">Acting</string>
     <string name="part_directing">Directing</string>

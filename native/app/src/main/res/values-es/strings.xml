@@ -88,6 +88,26 @@
     <string name="player_buttons_recap">Ponme al día</string>
     <string name="player_buttons_episodes">Episodios</string>
     <string name="player_buttons_info">Información</string>
+    <!-- The player's controls (docs/redesign: Reproductor, ReproductorPausa, ReproductorAudio) -->
+    <string name="player_direct">Reproducción directa</string>
+    <string name="player_ends_at">Termina a las %1$s</string>
+    <string name="player_audio_subtitles">Audio y subtítulos</string>
+    <string name="player_watching">Estás viendo</string>
+    <string name="player_progress_of">%1$s de %2$s</string>
+    <string name="player_if_now">Si sigues ahora, termina a las %1$s</string>
+    <string name="player_paused_film">En pausa · cualquier tecla te devuelve a la película</string>
+    <string name="player_paused_episode">En pausa · cualquier tecla te devuelve al episodio</string>
+    <string name="player_paused_video">En pausa · cualquier tecla te devuelve al vídeo</string>
+    <string name="player_panel_paused">En pausa mientras eliges · sigue al cerrar</string>
+    <string name="player_audio">Audio</string>
+    <string name="player_subtitles">Subtítulos</string>
+    <string name="player_subtitles_off">Desactivados</string>
+    <string name="track_mono">Mono</string>
+    <string name="track_stereo">Estéreo</string>
+    <string name="track_forced">(forzados)</string>
+    <string name="track_forced_note">Solo carteles y otros idiomas</string>
+    <string name="track_full">completos</string>
+    <string name="track_unknown">Idioma desconocido</string>
     <string name="title_year">%1$s (%2$d)</string>
     <string name="part_acting">Interpretación</string>
     <string name="part_directing">Dirección</string>

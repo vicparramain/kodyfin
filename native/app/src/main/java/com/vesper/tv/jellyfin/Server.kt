@@ -587,6 +587,17 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     /** One item, all its fields (media sources and streams, user data), for the player. */
     suspend fun item(id: UUID): BaseItemDto = api.libraryApi.getItem(itemId = id, userId = userId()).content
 
+    /** What the player draws of the item it plays: [item] as [item] gave it, with its streams and chapters. */
+    fun nowPlaying(item: BaseItemDto): NowPlaying {
+        val video = item.mediaSources?.firstOrNull()?.mediaStreams.orEmpty().firstOrNull { it.type == MediaStreamType.VIDEO }
+            ?: item.mediaStreams?.firstOrNull { it.type == MediaStreamType.VIDEO }
+        val chapters = item.chapters.orEmpty().map { it.startPositionTicks / 10_000L }.filter { it > 0 }.distinct().sorted()
+        return NowPlaying(title(item), videoKind(video?.width, video?.height, video?.videoRangeType?.toString(),
+            video?.videoRange?.toString()), chapters,
+            seriesId = item.seriesId.takeIf { item.type == BaseItemKind.EPISODE },
+            seasonId = item.seasonId.takeIf { item.type == BaseItemKind.EPISODE })
+    }
+
     /** The file as it is (static: no transcoding, nothing reported). */
     fun streamUrl(item: BaseItemDto, source: MediaSourceInfo): String =
         api.videoApi.getVideoStreamUrl(

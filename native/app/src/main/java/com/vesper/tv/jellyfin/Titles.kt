@@ -56,6 +56,19 @@ data class Title(
 )
 
 /**
+ * What the player's screens say of what plays (docs/redesign: Reproductor, ReproductorPausa): the title
+ * as a page draws it (an episode's own plot and line, its series' logo), the picture's kind for the top
+ * line ("4K · Dolby Vision"), and where its chapters start, in ms, for the seek bar's ticks.
+ */
+data class NowPlaying(
+    val title: Title,
+    val video: String?,
+    val chapters: List<Long>,
+    val seriesId: UUID? = null,
+    val seasonId: UUID? = null,
+)
+
+/**
  * Where a title of Mi lista from elsewhere is (Mi lista para todo): its TMDb id, the service of the
  * household's that has it (its key and name) and the service's logo (TMDb's path).
  */
@@ -234,4 +247,26 @@ object Because {
             .distinctBy { it.sameTitle() }
             .take(LIMIT)
             .toList()
+}
+
+/** The picture's kind for the player's top line: "4K · Dolby Vision", "1080p", "720p · HDR". */
+fun videoKind(width: Int?, height: Int?, rangeType: String?, range: String?): String? {
+    val w = width ?: 0
+    val h = height ?: 0
+    val size = when {
+        w >= 3200 || h >= 2000 -> "4K"
+        w >= 1800 || h >= 1000 -> "1080p"
+        w >= 1200 || h >= 700 -> "720p"
+        w > 0 -> "SD"
+        else -> null
+    }
+    val type = rangeType.orEmpty().uppercase()
+    val hdr = when {
+        "DOVI" in type -> "Dolby Vision"
+        "HDR10PLUS" in type || "HDR10+" in type -> "HDR10+"
+        "HLG" in type -> "HLG"
+        "HDR" in type || range.orEmpty().uppercase() == "HDR" -> "HDR"
+        else -> null
+    }
+    return listOfNotNull(size, hdr).joinToString(" · ").ifEmpty { null }
 }

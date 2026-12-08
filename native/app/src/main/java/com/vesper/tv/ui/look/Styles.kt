@@ -122,4 +122,39 @@ class Styles(look: Look) {
     val markV = TextStyle(fontFamily = Inter.serif, fontSize = 27.sp, color = Look.Dark.text)
 }
 
+/**
+ * The player's text, the same in every mode as it lies on the video (docs/redesign: Reproductor,
+ * ReproductorPausa, ReproductorAudio).
+ */
+object PlayerStyles {
+    /** The top line: how it plays, and when it ends beside the clock (.ptime at 520). */
+    val status = inter(22, 600, Look.Dark.body, line = 30)
+    val clock = inter(22, 520, Look.Dark.body, line = 28, tabular = true)
+    /** Under the logo: "T1 · E5 · Espectros de los difuntos". */
+    val episode = inter(26, 600, Look.Dark.text, line = 32)
+    /** The name where the title has no logo. */
+    val name = inter(48, 720, Look.Dark.text, line = 56, tracking = -0.02f)
+    /** Under the seek bar (.ptime): where it is, and what is left. */
+    val time = inter(22, 600, Look.Dark.text, line = 28, tabular = true)
+    val timeLeft = inter(22, 600, Look.Dark.body, line = 28, tabular = true)
+    val pill = inter(21, 600, Look.Dark.text)
+    val markV = TextStyle(fontFamily = Inter.serif, fontSize = 23.sp, color = Look.Dark.text)
+    // The pause screen
+    val eyebrow = inter(17, 650, Look.Dark.body, line = 22, tracking = 0.12f)
+    val meta = inter(21, 520, Look.Dark.meta, line = 28, tabular = true)
+    val metaStrong = inter(21, 600, Look.Dark.text, line = 28, tabular = true)
+    val plot = inter(25, 420, Look.Dark.body, line = 37)
+    val progress = inter(21, 560, Look.Dark.text, tabular = true)
+    val ends = inter(21, 520, Look.Dark.meta, line = 28, tabular = true)
+    val hint = inter(19, 520, Look.Dark.quiet, line = 24)
+    // A side panel (.side h2, .phead, .rowx and its small line and value)
+    val panelTitle = inter(38, 700, Look.Dark.text, line = 46, tracking = -0.015f)
+    val head = inter(16, 650, Look.Dark.meta, line = 20, tracking = 0.12f)
+    val row = inter(22, 560, Look.Dark.text)
+    val rowNote = inter(17, 500, Look.Dark.meta)
+    /** Over a panel, top left: what plays, and that it waits. */
+    val playing = inter(24, 600, Look.Dark.text, line = 30)
+    val playingNote = inter(20, 520, Look.Dark.body, line = 26)
+}
+
 val LocalStyles = staticCompositionLocalOf { Styles(Look(Mode.OSCURO, Accent.MENTA)) }

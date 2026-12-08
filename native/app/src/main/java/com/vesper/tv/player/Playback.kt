@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.media3.common.AudioAttributes
@@ -41,6 +42,7 @@ import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.ui.PlayerView
 import com.vesper.tv.Out
 import com.vesper.tv.VesperApp
+import com.vesper.tv.jellyfin.NowPlaying
 import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.kt.withAssMkvSupport
 import io.github.peerless2012.ass.media.kt.withAssSupport
@@ -96,8 +98,8 @@ data class PlayerArgs(
             ass = intent.getStringExtra("ass") ?: "canvas",
         )
 
-        /** OK on one of Inicio's cards: the file as it is, the display switched first, no auto-stop. */
-        fun play(id: UUID, startS: Int = 0) = PlayerArgs(id.toString(), "free", startS, 0, "mode", "none", "auto", false,
+        /** OK on a card or a page: the file as it is, the display switched first, the controls over it, no auto-stop. */
+        fun play(id: UUID, startS: Int = 0) = PlayerArgs(id.toString(), "free", startS, 0, "mode", "osd", "auto", false,
             null, "canvas")
     }
 }
@@ -138,6 +140,22 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     /** Compose reads it: null while playing, then a one-line verdict. */
     var finished by mutableStateOf<String?>(null)
+        private set
+
+    /** What plays, as the controls and the pause screen draw it: once the server has answered. */
+    var nowPlaying by mutableStateOf<NowPlaying?>(null)
+        private set
+
+    /** Paused by anyone (the controls, a media key, the audio focus): playWhenReady's opposite. */
+    var paused by mutableStateOf(false)
+        private set
+
+    /** The first frame is on screen: the controls may show. */
+    var started by mutableStateOf(false)
+        private set
+
+    /** One more each time the tracks or their selection change: the panel lists them again. */
+    var trackChanges by mutableIntStateOf(0)
         private set
 
     val player: ExoPlayer? get() = exo
@@ -217,6 +235,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         val audios = streams.filter { it.type == MediaStreamType.AUDIO }
         val audio = audios.firstOrNull { it.index == source.defaultAudioStreamIndex } ?: audios.firstOrNull()
         val texts = streams.filter { it.type == MediaStreamType.SUBTITLE }
+        nowPlaying = server.nowPlaying(item)
         report.put("item", JSONObject()
             .put("type", item.type.toString()).put("container", source.container ?: "")
             .put("size_mb", (source.size ?: 0L) / 1_000_000)
@@ -371,6 +390,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             if (firstFrameAt < 0) {
                 firstFrameAt = now()
                 report.put("first_frame_ms", firstFrameAt)
+                started = true
             }
             mark("first frame", firstFrames)
         }
@@ -382,6 +402,10 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         override fun onAudioUnderrun(eventTime: AnalyticsListener.EventTime, bufferSize: Int, bufferSizeMs: Long,
                                      elapsedSinceLastFeedMs: Long) {
             underruns++
+        }
+
+        override fun onPlayWhenReadyChanged(eventTime: AnalyticsListener.EventTime, playWhenReady: Boolean, reason: Int) {
+            paused = !playWhenReady
         }
 
         override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
@@ -438,6 +462,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             }
             report.put("selected_tracks", selected)
             if (args.subs == "ass" && !textSelected) selectAss(tracks)
+            if (args.subs == "auto" && !textSelected) chooseSubtitles(tracks)
+            trackChanges++
         }
     }
 
@@ -463,6 +489,67 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         val format = group.getTrackFormat(index)
         mark("ass track selected", "${format.language ?: ""} ${format.label ?: ""}".trim())
     }
+
+    /**
+     * The subtitles that set themselves, once the tracks are known (Kodyfin's rule: Spanish when the audio
+     * is in another language, with Spanish audio only the forced ones). The panel's choices come after.
+     */
+    private fun chooseSubtitles(tracks: Tracks) {
+        val player = exo ?: return
+        val audio = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }?.let { group ->
+            (0 until group.length).firstOrNull { group.isTrackSelected(it) }?.let { infoOf(group.getTrackFormat(it)) }
+        }
+        if (tracks.groups.none { it.type == C.TRACK_TYPE_AUDIO }) return
+        val texts = trackChoices(tracks, C.TRACK_TYPE_TEXT)
+        textSelected = true
+        val chosen = TrackRules.subtitleFor(audio, texts.map { it.info })?.let { texts[it] }
+        player.trackSelectionParameters = if (chosen == null) {
+            player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+        } else {
+            player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                .setOverrideForType(TrackSelectionOverride(chosen.group.mediaTrackGroup, chosen.index)).build()
+        }
+        mark("subtitles", chosen?.let { "${it.info.language ?: ""} ${if (TrackRules.forced(it.info)) "forced" else "full"}".trim() } ?: "none")
+    }
+
+    /** A track the panel lists: what it is, where Media3 keeps it, and whether it plays. */
+    class TrackChoice(val info: TrackInfo, val group: Tracks.Group, val index: Int, val selected: Boolean)
+
+    /** The tracks of a [type] the device can play, in the file's order. */
+    fun trackChoices(type: Int): List<TrackChoice> = exo?.let { trackChoices(it.currentTracks, type) }.orEmpty()
+
+    private fun trackChoices(tracks: Tracks, type: Int): List<TrackChoice> = tracks.groups.filter { it.type == type }
+        .flatMap { group ->
+            (0 until group.length).filter { group.isTrackSupported(it) }.map { index ->
+                TrackChoice(infoOf(group.getTrackFormat(index)), group, index, group.isTrackSelected(index))
+            }
+        }
+
+    /** The panel's pick: this track plays, its type on. */
+    fun choose(choice: TrackChoice) {
+        val player = exo ?: return
+        textSelected = true
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(choice.group.type, false)
+            .setOverrideForType(TrackSelectionOverride(choice.group.mediaTrackGroup, choice.index))
+            .build()
+        mark("track chosen", "${trackType(choice.group.type)} ${choice.info.language ?: ""}".trim())
+    }
+
+    /** Subtitles off (the panel's Desactivados). */
+    fun subtitlesOff() {
+        val player = exo ?: return
+        textSelected = true
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+        mark("subtitles off")
+    }
+
+    /** Whether any subtitles show. */
+    fun subtitlesOn(): Boolean = exo?.currentTracks?.groups.orEmpty().any { it.type == C.TRACK_TYPE_TEXT && it.isSelected }
+
+    private fun infoOf(format: Format) = TrackInfo(format.language, format.label, format.channelCount.coerceAtLeast(0),
+        format.sampleMimeType, format.selectionFlags and C.SELECTION_FLAG_FORCED != 0)
 
     private fun isSsa(format: Format) = format.sampleMimeType == MimeTypes.TEXT_SSA || format.codecs == MimeTypes.TEXT_SSA
 

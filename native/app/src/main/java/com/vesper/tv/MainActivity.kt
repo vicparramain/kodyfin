@@ -198,10 +198,10 @@ class MainActivity : ComponentActivity(), BenchHost {
                             }
                             playing?.let { args ->
                                 key(args) {
-                                    // The player takes the focus as it opens: left on the page under it, Back
-                                    // closed the page and the film went on playing
-                                    val layer = remember { FocusRequester() }
-                                    Box(Modifier.fillMaxSize().focusRequester(layer).focusable()) {
+                                    // The player takes the focus as it opens, on its controls' resting place
+                                    // (PlayerScreen asks for it): left on the page under it, Back closed the
+                                    // page and the film went on playing
+                                    Box(Modifier.fillMaxSize()) {
                                         PlayerScreen(this@MainActivity, args, playerStart,
                                             onPlayback = { playback = it },
                                             onBack = {
@@ -210,10 +210,6 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                 refresh++
                                             },
                                             onReady = { Out.ready(it) })
-                                    }
-                                    LaunchedEffect(Unit) {
-                                        awaitFrame()
-                                        runCatching { layer.requestFocus() }
                                     }
                                 }
                             }

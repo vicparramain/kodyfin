@@ -77,6 +77,36 @@ class Look(val mode: Mode, val accentName: Accent) {
         val chip = Color(0x9E0A0B0E)
         val chipEdge = Color(0x24FFFFFF)
         val track = Color(0x47FFFFFF)
+        val quiet = Color(0xFF8A8F99)
+        /** A focused control's ink on its light fill (.ppill.f, .rowx.f) and its small line (.rowx.f small). */
+        val ink = Color(0xFF0A0B0E)
+        val inkNote = Color(0xFF4A4F59)
+    }
+
+    /**
+     * The player's layers over the video, the same in every mode (docs/redesign: Reproductor's .osdt and
+     * .osdb, .tint-s, .seek; ReproductorPausa's dim; ReproductorAudio's .paneldim and .side).
+     */
+    object Player {
+        val topShade = Color(0x9E000000)
+        val bottomShade = Color(0xCC000000)
+        val bottomMid = Color(0x8C000000)
+        val tintTop = Color(0xA82C2E36)
+        val tintBottom = Color(0xB816171C)
+        val tintRing = Color(0x14FFFFFF)
+        val tintLight = Color(0x2EFFFFFF)
+        val track = Color(0x3DFFFFFF)
+        val tick = Color(0x99FFFFFF)
+        val segment = Color(0x8CFFFFFF)
+        val focusShadow = Color(0x99000000)
+        val knobShadow = Color(0x80000000)
+        /** The pause screen's dim, from the left: .86, .74, .40, .30. */
+        val pause = listOf(Color(0xDB050608), Color(0xBD050608), Color(0x66050608), Color(0x4D050608))
+        /** Under a side panel, from the left: .30, .62, .70. */
+        val panelDim = listOf(Color(0x4D050608), Color(0x9E050608), Color(0xB3050608))
+        /** The side panel's own ground, clear at its edge, and its hairline. */
+        val side = listOf(Color(0x00101116), Color(0xDB101116), Color(0xEB101116))
+        val sideLine = Color(0x1AFFFFFF)
     }
 }
 

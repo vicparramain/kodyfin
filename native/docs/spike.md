@@ -488,6 +488,38 @@ still to be checked against the boards.
     67 sagas begun: 22 have their next film in the library, 41 are finished, and in 4 the next film
     is missing. 28 later films wait their turn.
 
+## The player's controls (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+What the app plays now has its controls (`player/Osd.kt`, the boards Reproductor, ReproductorPausa and
+ReproductorAudio), drawn in the boards' pixels over the video, dark in every mode. The bench's runs keep
+their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
+
+- **Keys, as Netflix's and Kodyfin's.** With nothing on screen, Left and Right step 10 s and bring the
+  bar; the steps add up, a held key's too, and playback goes where the knob is 0.65 s after the last one.
+  OK pauses or plays, Up and Down bring the controls, Back leaves. With the controls up, the focus
+  starts on the bar, where Left, Right and OK do the same; Down goes to the pills. Back hides them,
+  and they go by themselves 5 s after the last key. The remote's media keys work too.
+- **The controls.** The V and "Reproducción directa · 4K · Dolby Vision" (Vesper never converts) top
+  left; when it ends and the clock top right; the logo, or the name, and an episode's line; the bar,
+  with the played part in the accent and the chapters' ticks from Jellyfin; where it is and what is
+  left; the pills Pausa and Audio y subtítulos.
+- **The pause screen.** A pause left 5 s, as the controls go, dims the frame and says what plays: the
+  logo, the facts, the plot in four lines, where it is and when it would end now. Any key only closes
+  it, back to the paused player with its bar.
+- **Audio y subtítulos.** A panel at the right lists the audio tracks ("Español · 5.1 · Dolby
+  Digital+") and the subtitles ("Español (forzados)" over "Solo carteles y otros idiomas", "Español
+  completos", Desactivados), with the file's own title under a track when it says more than the
+  language ("Castellano", "Latino", "SDH"). It opens on the audio playing. A pick plays at once and the
+  panel stays. It pauses the video while it is open and plays it again as it closes, only when it
+  paused it (the board's "En pausa mientras eliges · sigue al cerrar").
+- **Subtitles that set themselves** (Kodyfin's rule, `TrackRules`, tested): Spanish when the audio is in
+  another language, a full track before a forced one; with Spanish audio only the forced ones. A track's
+  language is its code, else its title's words, as many files have none. The user had seen no
+  subtitles on the TV: Media3 picks only a track the file marks as default.
+- **The player closes itself** when the film ends or cannot play, back to the page it came from.
+- **Still to come:** Episodios, Info, Reparto, ¿Qué me he perdido? and Siguiente episodio, the skips
+  and their marks on the bar, the delays, the soundbar's switches, the timer and the quick panel.
+
 ## Limits worth knowing
 
 - **The autopilot.** It injects keys inside the app, skipping Android's input dispatcher.
