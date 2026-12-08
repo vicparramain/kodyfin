@@ -54,7 +54,7 @@ internal fun PlayerShot() {
     }
 }
 
-private fun Context.activity(): ComponentActivity = when (this) {
+internal fun Context.activity(): ComponentActivity = when (this) {
     is ComponentActivity -> this
     is ContextWrapper -> baseContext.activity()
     else -> error("No activity")
@@ -79,11 +79,11 @@ private fun standIn(activity: ComponentActivity): Playback {
 
 /** A Compose state Playback keeps behind a private setter. */
 @Suppress("UNCHECKED_CAST")
-private fun state(playback: Playback, name: String): MutableState<Any?> =
+internal fun state(playback: Playback, name: String): MutableState<Any?> =
     Playback::class.java.getDeclaredField("$name\$delegate").apply { isAccessible = true }.get(playback) as MutableState<Any?>
 
 /** ExoPlayer's stand-in: its place and length, ready and playing, no tracks; every other call does nothing. */
-private fun standInPlayer(): ExoPlayer = Proxy.newProxyInstance(ExoPlayer::class.java.classLoader,
+internal fun standInPlayer(): ExoPlayer = Proxy.newProxyInstance(ExoPlayer::class.java.classLoader,
     arrayOf(ExoPlayer::class.java)) { proxy, method, args ->
     when (method.name) {
         "getCurrentPosition", "getContentPosition" -> POSITION_MS

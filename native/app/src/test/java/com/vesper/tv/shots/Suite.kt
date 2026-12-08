@@ -92,4 +92,26 @@ class Suite : ShotTest() {
     /** A film's page: the menus of another film of its saga and of one of Más como esta. */
     @Test
     fun menuFicha() = play(Screens.named("menu-ficha"), "down*2 hold shot:saga back down hold shot:similar back")
+
+    /**
+     * Directo on Favoritos' first channel (the hero tells it), along the row, down the groups' rows, up to the pills and
+     * the buttons, the heart marking the hero's channel (in the shot only), and the rail.
+     */
+    @Test
+    fun directo() = play(Screens.named("directo"), "shot:favoritos right*2 shot:favoritos-derecha down shot:generalistas " +
+        "down*4 shot:abajo up*6 shot:grupos up shot:botones right*2 ok shot:corazon left*2 left shot:rail")
+
+    /** Guía on the first favourite's programme on now, along its row, down the channels and a page further, the buttons. */
+    @Test
+    fun guia() = play(Screens.named("guia"), "shot:ahora right shot:despues right*2 shot:mas-tarde down*2 shot:abajo " +
+        "down*6 shot:pagina up*8 up shot:botones right shot:favorito")
+
+    /**
+     * A channel playing with its strip; Down opens the list on it (frame by frame), Down walks it, Right reaches a row's
+     * heart, Up the pill, OK lists Favoritos and then a group, Back closes the list. OK is never pressed on a channel
+     * here: it would tune it.
+     */
+    @Test
+    fun directoReproductor() = play(Screens.named("directo-reproductor"), "shot:tira down@0,60,120,220 shot:lista " +
+        "down*3 shot:lista-abajo right shot:corazon left up*9 shot:filtro ok shot:favoritos ok shot:grupo back shot:cerrada")
 }
