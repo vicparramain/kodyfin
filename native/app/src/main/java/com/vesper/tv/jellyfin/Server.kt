@@ -1021,6 +1021,50 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         return list.drop(1).firstOrNull { it.id != item.id }?.let { episode(it) }
     }
 
+    /** A series the household follows, by its TVDb and TMDb ids, and whether the server shows it in its absolute order. */
+    data class Followed(val id: UUID, val tvdb: Int?, val tmdb: Int?, val absolute: Boolean)
+
+    /**
+     * The series the household follows (Kodyfin's ledger, for the filler marks: anime/FillerKeeper): those with a next
+     * episode played within the year (/Shows/NextUp), and those in Mi lista, with their provider ids, in three requests.
+     */
+    suspend fun followedSeries(): List<Followed> = coroutineScope {
+        val user = userId()
+        val next = async {
+            api.showApi.getNextUp(userId = user, limit = 300, enableImages = false, enableUserData = false,
+                nextUpDateCutoff = java.time.LocalDateTime.now().minusYears(1), enableTotalRecordCount = false)
+                .content.items.mapNotNull { it.seriesId }
+        }
+        val saved = api.libraryApi.getItems(userId = user, includeItemTypes = listOf(BaseItemKind.SERIES), recursive = true,
+            isFavorite = true, fields = listOf(ItemFields.PROVIDER_IDS), enableImages = false, enableUserData = false,
+            enableTotalRecordCount = false).content.items
+        val known = saved.map { it.id }.toSet()
+        val others = next.await().distinct().filter { it !in known }
+        val more = others.chunked(100).flatMap { chunk ->
+            api.libraryApi.getItems(userId = user, ids = chunk, fields = listOf(ItemFields.PROVIDER_IDS), enableImages = false,
+                enableUserData = false, enableTotalRecordCount = false).content.items
+        }
+        (saved + more).filter { it.type == BaseItemKind.SERIES }.distinctBy { it.id }.map { item ->
+            val ids = item.providerIds.orEmpty()
+            Followed(item.id, ids["Tvdb"]?.trim()?.toIntOrNull()?.takeIf { it > 0 },
+                ids["Tmdb"]?.trim()?.toIntOrNull()?.takeIf { it > 0 }, item.displayOrder.equals("absolute", ignoreCase = true))
+        }
+    }
+
+    /** Every episode of a series in its order, as the filler marks' match reads them: ids, numbers and air dates. */
+    suspend fun seriesEpisodes(seriesId: UUID): List<com.vesper.tv.anime.Filler.ServerEpisode> =
+        api.showApi.getEpisodes(seriesId = seriesId, userId = userId(), enableImages = false, enableUserData = false)
+            .content.items.map { item ->
+                com.vesper.tv.anime.Filler.ServerEpisode(item.id, item.parentIndexNumber, item.indexNumber,
+                    item.premiereDate?.toLocalDate())
+            }
+
+    /** [count] episodes of a series from [startId] on, in its order (the filler skip's look at what lies between). */
+    suspend fun episodesFrom(seriesId: UUID, startId: UUID, count: Int): List<Episode> =
+        api.showApi.getEpisodes(seriesId = seriesId, userId = userId(), startItemId = startId, limit = count,
+            fields = listOf(ItemFields.OVERVIEW), enableImageTypes = listOf(ImageType.PRIMARY), imageTypeLimit = 1,
+            enableUserData = true).content.items.map { episode(it) }
+
     /**
      * The end panel's rating, read ahead of the credits: a title's marks as Jellyfin has them (GET /Items/{itemId}),
      * and for a series whether it has ended (its status: Has terminado, else Estás al día).

@@ -43,6 +43,8 @@ import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
 import com.vesper.tv.ai.AiSubs
+import com.vesper.tv.anime.Filler
+import com.vesper.tv.anime.FillerKeeper
 import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.NowPlaying
@@ -186,6 +188,14 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     /** A film in several libraries: its copies, the one playing among them (jellyfin/Copies.kt); empty for one copy. */
     var copies by mutableStateOf<List<Copies.Copy>>(emptyList())
+        private set
+
+    /** The run of filler and recaps [next] skips (Saltar episodios de relleno), for the card's line; null when none. */
+    var nextSkips by mutableStateOf<Filler.Run?>(null)
+        private set
+
+    /** The episode playing came past such a run: the recap rule takes the one before the run as the episode before. */
+    var cameOverRun = false
         private set
 
     /** The episode after this one, once the server has said (null for a film, the last one, or not yet). */
@@ -377,11 +387,13 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             setSubtitleDelay(kept?.subtitleDelayMs ?: 0)
         }
         next = null
+        nextSkips = null
         nextKnown = false
         if (item.type == BaseItemKind.EPISODE) scope.launch {
-            runCatching { withContext(Dispatchers.IO) { server.nextEpisode(item) } }
-                .onSuccess { found ->
+            runCatching { withContext(Dispatchers.IO) { pastFiller(server, item.seriesId, item.id, server.nextEpisode(item)) } }
+                .onSuccess { (found, skips) ->
                     next = found
+                    nextSkips = skips
                     nextKnown = true
                 }
                 .onFailure { if (it !is CancellationException) Out.failure("player: next episode", it) }
@@ -1069,10 +1081,35 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     /** Another episode of the series, picked in Episodios: in this same player too. */
     fun playEpisode(episode: Episode) = play(episode, auto = false)
 
+    /**
+     * Saltar episodios de relleno (Kodyfin's): with it on, the episode after [itemId] when a run of filler and recaps
+     * starts right after it is the first one past the run, as the daily work saw it (anime/Filler.kt), only while the
+     * server still lists the same episodes between (one request). Inside a run, the next one is simply the next one.
+     */
+    private suspend fun pastFiller(server: com.vesper.tv.jellyfin.Server, seriesId: UUID?, itemId: UUID,
+                                   found: Episode?): Pair<Episode?, Filler.Run?> {
+        if (found == null || seriesId == null || !settings.fillerSkip) return found to null
+        val run = Filler.runAfter(FillerKeeper.marks(activity, seriesId), itemId) ?: return found to null
+        val after = run.after ?: return found to null
+        if (run.ids.first() != found.id) return found to null
+        val between = try {
+            server.episodesFrom(seriesId, found.id, run.ids.size + 1)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            Out.failure("player: the episodes past the filler", failed)
+            return found to null
+        }
+        if (between.map { it.id } != run.ids + after) return found to null
+        Out.i("player: the next episode skips ${run.ids.size} of filler or recaps")
+        return between.last() to run
+    }
+
     private fun play(episode: Episode, auto: Boolean) {
         // The card's count and the end can both ask: the first one plays it
         if (stopped || swapping) return
         swapping = true
+        cameOverRun = nextSkips != null && episode.id == next?.id
         chain = if (auto) chain + 1 else 0
         // Its watched mark is Jellyfin's again as it plays, not one a card's menu set before
         Marked.forgetPlayed(episode.id)

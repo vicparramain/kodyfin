@@ -88,6 +88,8 @@ import com.vesper.tv.ai.NoText
 import com.vesper.tv.ai.SceneState
 import com.vesper.tv.ai.Scenes
 import com.vesper.tv.ai.XrayState
+import com.vesper.tv.anime.Filler
+import com.vesper.tv.anime.FillerKeeper
 import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Roles
@@ -269,6 +271,16 @@ private fun EpisodeList(list: List<Episode>, controls: Controls, playback: Playb
                         onPick: (Episode) -> Unit) {
     val playingIndex = list.indexOfFirst { it.id == playing }
     val nextIndex = list.indexOfFirst { it.id == playback.next?.id }
+    // The anime's filler and recap marks, as the daily work made them (anime/FillerKeeper): no request
+    val context = LocalContext.current
+    val series = playback.nowPlaying?.seriesId
+    val marks by androidx.compose.runtime.produceState<Filler.SeriesMarks?>(null, series) {
+        value = series?.let { id ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FillerKeeper.marks(context, id) }
+        }
+    }
+    val fillerWord = stringResource(R.string.filler_tag)
+    val recapWord = stringResource(R.string.recap_tag)
     val target = nextIndex.takeIf { it >= 0 } ?: playingIndex.takeIf { it >= 0 } ?: 0
     val top = (if (playingIndex >= 0) playingIndex else target) - 1
     val state = rememberLazyListState(initialFirstVisibleItemIndex = top.coerceAtLeast(0))
@@ -277,7 +289,12 @@ private fun EpisodeList(list: List<Episode>, controls: Controls, playback: Playb
     LazyColumn(Modifier.fillMaxSize(), state = state) {
         itemsIndexed(list, key = { _, it -> it.id }) { index, episode ->
             val isPlaying = episode.id == playing
-            PanelEpisode(episode, isPlaying, controls, onClick = { onPick(episode) },
+            val tag = when (marks?.marks?.get(episode.id)) {
+                Filler.Mark.FILLER -> fillerWord
+                Filler.Mark.RECAP -> recapWord
+                null -> null
+            }
+            PanelEpisode(episode, isPlaying, controls, tag, onClick = { onPick(episode) },
                 modifier = (if (index == target) Modifier.focusRequester(focus) else Modifier)
                     .then(if (index == 0) Modifier.focusProperties { up = pill ?: FocusRequester.Cancel } else Modifier)
                     .then(if (index == list.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
@@ -302,7 +319,8 @@ private fun seasonName(season: Season): String = when (season.number) {
  * is left of it; focused, light and 2 % larger.
  */
 @Composable
-private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls, onClick: () -> Unit, modifier: Modifier) {
+private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls, tag: String?, onClick: () -> Unit,
+                         modifier: Modifier) {
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val context = LocalPlatformContext.current
@@ -374,7 +392,19 @@ private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (playing) Equalizer(lerp(look.accentOnArt, Look.Dark.ink, p))
                 BasicText(note, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                // RELLENO or RESUMEN at the meta line's right, in the age badge's quiet look (ink on the focused row)
+                if (tag != null) {
+                    val ring = lerp(Look.Player.badgeRing, Look.Dark.inkNote, p)
+                    Box(Modifier.height(26.dp).drawBehind {
+                        val line = 1.5.dp.toPx()
+                        drawRoundRect(ring, topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
+                            cornerRadius = CornerRadius(7.dp.toPx() - line / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(line))
+                    }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                        BasicText(tag, style = PlayerStyles.badge.copy(color = lerp(PlayerStyles.badge.color, Look.Dark.ink, p)),
+                            maxLines = 1)
+                    }
+                }
             }
         }
     }
