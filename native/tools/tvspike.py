@@ -29,8 +29,11 @@ In this order (ask before each step):
  11  apks                        read only: the deep links Atresplayer, Mediaset, YouTube and Netflix declare
  12  home check | home plan      read only: what replacing Google TV's home would do here
      home keys --yes             Vesper's key service (the remote's app buttons), launcherx still on
+     home selfadb [--yes]        Vesper's own adb connection, which the TV asks for once (before apply); without
+                                 --yes, the Cast keeper's state, counts and last run
      home apply --yes --replace-google-tv   NOT YET (native/docs/launcher.md): Vesper as the real home
-     home cast --yes             Cast's credentials back after a reboot, with launcherx shielding Home
+     home cast --yes             Cast's credentials back now: through Vesper's keeper once selfadb is done, else
+                                 from this computer, with launcherx shielding Home
      home restore --yes          Google TV's home back, in the safe order
  13  restore --yes               the spike's own changes undone (the config, the app)
 """
@@ -1036,6 +1039,29 @@ def rescue_facts(spike):
     return count, crashes
 
 
+# PackageWatchdog counts every start of the system in its window: the TV reads 1 on a normal day (seen 30 November,
+# 1 and 7 December 2026), 2 after a restart of the system without a reboot. Vesper's keeper uses the same rule
+# (CastRitual).
+RESCUE_ALARM = 2
+
+
+def rescue_number(text):
+    try:
+        return int(str(text).strip() or 0)
+    except ValueError:
+        return 0
+
+
+def rescue_alarm(count):
+    """RescueParty's boot count read before a change: a restart of the system already in its window."""
+    return rescue_number(count) >= RESCUE_ALARM
+
+
+def rescue_moved(base, count, crashes):
+    """RescueParty's boot count or the dropbox's system crashes went up since `base`, (count, crashes) as read before."""
+    return rescue_number(count) > rescue_number(base[0]) or rescue_number(crashes) > rescue_number(base[1])
+
+
 def cmd_home_check(spike, args, short=False):
     candidates = home_priorities(spike.shell("cmd package query-activities --brief " + HOME_QUERY).out)
     current = tvnight.parse_components(spike.shell("cmd package resolve-activity --brief " + HOME_QUERY).out)
@@ -1058,17 +1084,23 @@ def cmd_home_check(spike, args, short=False):
         spike.say("  !! Una red guardada es de setupwraith: desactivarlo la borraría (tele sin red ni adb). Vuelve a unirte"
                   " a la red desde Ajustes (queda de android.uid.system) o usa Ethernet antes de home apply.")
     count, crashes = rescue_facts(spike)
-    spike.say("RescueParty: arranques de rescate {}; cierres de sistema en dropbox {}.".format(count, crashes))
+    spike.say("RescueParty: arranques del sistema en su ventana {} (1 es lo normal){}; cierres de sistema en dropbox {}.".format(
+        count, ", !! un reinicio reciente" if rescue_alarm(count) else "", crashes))
     keys = spike.shell("cmd package query-receivers --brief -a android.intent.action.GLOBAL_BUTTON").out
     spike.say("Botones globales del mando (GLOBAL_BUTTON): {}.".format(", ".join(tvnight.parse_components(keys)) or "nadie"))
     panel = spike.shell("cmd package query-activities --brief -a android.app.action.TOGGLE_NOTIFICATION_HANDLER_PANEL").out
     spike.say("Panel al mantener Inicio: {}.".format(", ".join(tvnight.parse_components(panel)) or "nadie"))
     access = tvnight.parse_accessibility(spike.shell("settings get secure enabled_accessibility_services").out)
     spike.say("Accesibilidad activa: {}.".format(", ".join(access) or "ninguna"))
+    if spike.installed():
+        for line in keeper_lines(keeper_status(spike)):
+            spike.say(line)
     return 0
 
 
 HOME_PLAN = (
+    "Antes, con Google TV aún de inicio: home selfadb --yes (la conexión adb propia de Vesper, que la tele pregunta"
+    " una vez; con ella Vesper devuelve a Cast sus credenciales tras cada reinicio).",
     "Vesper como inicio de verdad (sin redirección), en este orden, cada paso con su deshacer escrito antes:",
     "  1. alias HOME de Vesper encendido (la app lo enciende ella misma; deshacer: apagado)",
     "  2. la redirección del companion apagada, si está (deshacer: la accesibilidad como estaba)",
@@ -1076,7 +1108,8 @@ HOME_PLAN = (
     "  4. pm disable-user com.google.android.audioproxy (si no, se cuelga en bucle sin setupwraith y RescueParty"
     " acaba proponiendo un reset de fábrica; coste: altavoces Nest como sonido de la tele)",
     "  5. pm disable-user com.google.android.tungsten.setupwraith (si no, su RecoveryActivity, prioridad 1, gana HOME"
-    " y tumba el sistema cada ~47 s; coste: Cast pierde sus credenciales en cada reinicio, las actualizaciones)",
+    " y tumba el sistema cada ~47 s; coste: Cast pierde sus credenciales en cada reinicio, que Vesper le devuelve"
+    " sola con su conexión adb; las actualizaciones)",
     "  6. pm disable-user com.google.android.apps.tv.launcherx (prioridad 2: mientras esté, nadie más es HOME)",
     "  7. set-home-activity otra vez, comprobar HOME, una pulsación de Inicio, RescueParty, la red y adb",
     "Deshacer (home restore): launcherx primero (vuelve a ganar HOME), luego setupwraith, audioproxy, el rol, la"
@@ -1100,7 +1133,9 @@ def cmd_home(spike, args):
         return home_apply(spike, args)
     if action == "cast":
         return home_cast(spike)
-    spike.say("home check|plan|keys|apply|cast|restore")
+    if action == "selfadb":
+        return home_selfadb(spike)
+    spike.say("home check|plan|keys|apply|cast|selfadb|restore")
     return 1
 
 
@@ -1173,9 +1208,9 @@ def home_apply(spike, args):
     transports, creators = network_facts(spike)
     if any("setupwraith" in c or "tungsten" in c for c in creators):
         problems.append("una red Wi-Fi guardada es de setupwraith (se borraría)")
-    count, _ = rescue_facts(spike)
-    if count not in ("", "0"):
-        problems.append("RescueParty ya cuenta arranques de rescate ({})".format(count))
+    base = rescue_facts(spike)
+    if rescue_alarm(base[0]):
+        problems.append("RescueParty cuenta {} arranques del sistema en su ventana (1 es lo normal)".format(base[0]))
     if spike.playing():
         problems.append("algo se está reproduciendo")
     if problems:
@@ -1219,7 +1254,7 @@ def home_apply(spike, args):
         time.sleep(5)
         count, crashes = rescue_facts(spike)
         spike.say("  {} desactivado: {} · RescueParty {} · cierres {}".format(package, result.out.strip()[:80], count, crashes))
-        if count not in ("", "0"):
+        if rescue_moved(base, count, crashes):
             spike.say("!! RescueParty se ha movido: deshago todo ya (home restore).")
             return tvnight.run_restore(ctx, STEP_HOME)
     if not ctx.writes:
@@ -1237,12 +1272,101 @@ def home_apply(spike, args):
     return 0
 
 
+def keeper_status(spike):
+    """Vesper's Cast keeper as it tells it (content call cast status): {} for a Vesper without one."""
+    state, _ = spike.call("cast", "status")
+    return state if "cast_state" in state else {}
+
+
+KEEPER_STATES = {"hidden": "Vesper no es el inicio", "google_tv": "lo lleva Google TV", "ready": "listo",
+                 "fixing": "arreglándose", "asking": "la tele está preguntando", "needs_permission":
+                 "necesita tu permiso en la tele", "failed": "no se puede"}
+KEEPER_RUNS = (("runs_boot", "al arrancar"), ("runs_watch", "por la vigilancia"), ("runs_now", "con Arreglar ahora"),
+               ("runs_pc", "desde el ordenador"))
+KEEPER_ENDS = (("fixed", "arreglados"), ("failed", "fallidos"), ("recovered", "deshechos tras un corte"))
+
+
+def keeper_lines(state):
+    """The keeper's state, its counts and its last run, as Vesper tells them: never a key, never an address."""
+    if not state:
+        return ["Chromecast (Vesper): esta Vesper no tiene el guardián de Cast (install --yes con la nueva)."]
+    reason = state.get("cast_reason") or ""
+    pending = rescue_number(state.get("pending"))
+    lines = ["Chromecast (Vesper): {}{}; permiso de adb: {}; credenciales en este arranque: {}{}.".format(
+        KEEPER_STATES.get(state.get("cast_state"), state.get("cast_state", "?")), " ({})".format(reason) if reason else "",
+        "sí" if state.get("allowed") == "true" else "no", state.get("known", "?"),
+        "; {} paquete(s) que un ritual cortado dejó encendidos".format(pending) if pending else "")]
+    def counted(pairs):
+        return ", ".join("{} {}".format(state.get(key, "0"), label) for key, label in pairs)
+    lines.append("  Rituales: {} ({}); {} vistazos.".format(counted(KEEPER_RUNS), counted(KEEPER_ENDS), state.get("looks", "0")))
+    if state.get("last_result"):
+        lines.append("  Último: {} ({}), {} s, {} reintentos del receptor vistos, hace {} min.".format(
+            state["last_result"], state.get("last_why", "?"), state.get("last_seconds", "?"), state.get("last_retries", "0"),
+            rescue_number(state.get("last_ago_s")) // 60))
+    return lines
+
+
+SELFADB_ASK = ("En la tele sale «¿Permitir la depuración por USB?» (o «inalámbrica»), con la huella de una clave RSA:"
+               " es la de Vesper. Marca «Permitir siempre desde este ordenador» y pulsa «Permitir». Hay 90 s.")
+SELFADB_OUTCOMES = {
+    "allowed": "Hecho: Vesper tiene su propia conexión adb. Desde ahora devuelve a Cast sus credenciales tras cada"
+               " reinicio, sola (Ajustes › Ajustes de Android › Chromecast).",
+    "no_answer": "Nadie contestó en la tele en 90 s: repite el paso y acepta el aviso.",
+    "refused": "La tele lo rechazó: repite el paso y esta vez marca «Permitir siempre» y pulsa «Permitir».",
+    "debugging_off": "Nadie escucha en el puerto 5555 de la tele: la depuración por USB está apagada (Opciones para"
+                     " desarrolladores).",
+    "closed": "adb cortó la conexión a medias: repite el paso.",
+    "busy": "Vesper está a mitad de otro arreglo: repite en un minuto.",
+}
+
+
+def home_selfadb(spike):
+    """Vesper's own adb connection (apps/SelfAdb.kt), made once with the household at the TV: Android asks there
+    whether to allow Vesper's key, and from then on Vesper's Cast keeper runs the ritual by itself after every reboot
+    (native/docs/launcher.md: Cast). Without --yes it reads the keeper's state, its counts and its last run."""
+    ctx = spike.ctx
+    ctx.dry_note()
+    if not spike.installed():
+        spike.say("Vesper no está instalada: install --yes primero.")
+        return 1
+    state = keeper_status(spike)
+    for line in keeper_lines(state):
+        spike.say(line)
+    if not state:
+        return 1
+    if state.get("allowed") == "true" and state.get("key") == "true":
+        spike.say("Vesper ya tiene permiso de adb en la tele: nada que hacer.")
+        return 0
+    spike.say(SELFADB_ASK)
+    ident = journal(spike, "selfadb", "vesper-adb-key", ["content call cast connect"],
+                    [{"shell": "content call --uri {} --method cast --arg forget".format(DEV_URI)}],
+                    {"allowed": state.get("allowed", "false")})
+    answer, result = spike.call("cast", "connect", write=True)
+    if result.dry:
+        return 0
+    outcome = answer.get("connect", "?")
+    done(spike, ident, outcome == "allowed", outcome)
+    spike.say(SELFADB_OUTCOMES.get(outcome, "Vesper dice: " + outcome))
+    return 0 if outcome == "allowed" else 1
+
+
 def home_cast(spike):
     """Cast's credentials live in setupwraith's memory: after a reboot it must run once. launcherx comes
     back first, so a Home press meanwhile lands on Google TV (priority 2), never on setupwraith's
-    RecoveryActivity (priority 1), which crash-loops the system."""
+    RecoveryActivity (priority 1), which crash-loops the system. Vesper's keeper does it through its own adb
+    once home selfadb gave it one; else the computer does it."""
     ctx = spike.ctx
     ctx.dry_note()
+    state = keeper_status(spike) if spike.installed() else {}
+    if state.get("allowed") == "true":
+        spike.say("Lo hace Vesper con su propia conexión, como tras cada reinicio (unos 30 s; no pulséis Inicio).")
+        answer, result = spike.call("cast", "fix", write=True)
+        if result.dry:
+            return 0
+        spike.say("Vesper: {}.".format(answer.get("fix", "?")))
+        for line in keeper_lines(keeper_status(spike)):
+            spike.say(line)
+        return 0 if answer.get("fix") in ("fixed", "ready") else 1
     disabled = set(tvnight.parse_pm_list(spike.shell("pm list packages -d").out))
     if not {LAUNCHERX, SETUPWRAITH} <= disabled and ctx.writes:
         spike.say("Esto es para cuando Vesper es el inicio (launcherx y setupwraith desactivados).")
@@ -1258,8 +1382,13 @@ def home_cast(spike):
             text = spike.shell("logcat -d -v time -T {} | grep -m1 'ClientAuthSigner'".format(shlex.quote(since))).out
             signed = text.strip() or None
             time.sleep(2)
-    for command in ("pm disable-user --user 0 " + SETUPWRAITH, "pm disable-user --user 0 " + LAUNCHERX,
-                    "cmd package set-home-activity --user 0 " + HOME_ALIAS):
+    spike.shell("pm disable-user --user 0 " + SETUPWRAITH, write=True)
+    # Never setupwraith on while launcherx is off: launcherx goes only once the list says setupwraith is off
+    if ctx.writes and SETUPWRAITH not in tvnight.parse_pm_list(spike.shell("pm list packages -d").out):
+        spike.say("!! setupwraith sigue encendido: dejo launcherx encendido (Google TV de inicio, que es seguro)."
+                  " Repite home cast --yes, o home restore --yes.")
+        return 1
+    for command in ("pm disable-user --user 0 " + LAUNCHERX, "cmd package set-home-activity --user 0 " + HOME_ALIAS):
         spike.shell(command, write=True)
     if ctx.writes:
         spike.say("Credenciales de Cast: {}. HOME: {}.".format(
@@ -1316,7 +1445,8 @@ def build_parser():
     sub.add_parser("history", parents=[common])
     sub.add_parser("apks", parents=[common])
     home = sub.add_parser("home", parents=[common])
-    home.add_argument("action", nargs="?", default="check", choices=("check", "plan", "keys", "apply", "cast", "restore"))
+    home.add_argument("action", nargs="?", default="check",
+                      choices=("check", "plan", "keys", "apply", "cast", "selfadb", "restore"))
     home.add_argument("--replace-google-tv", action="store_true", help="apply: yes, really replace Google TV's home")
     home.add_argument("--seconds", type=int, help="keys: how long to listen for the remote's buttons")
     sub.add_parser("restore", parents=[common])
