@@ -6,32 +6,41 @@ import android.os.SystemClock
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +50,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -51,7 +61,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -65,12 +77,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
+import com.vesper.tv.ai.Ask
+import com.vesper.tv.ai.AskCard
+import com.vesper.tv.ai.AskRow
+import com.vesper.tv.ai.BuscarAsk
 import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.daily.DailyKeeper
 import com.vesper.tv.jellyfin.Kind
@@ -85,6 +107,7 @@ import com.vesper.tv.services.Services
 import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.CardShape
+import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.Inter
 import com.vesper.tv.ui.look.LiftCard
@@ -93,13 +116,18 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.inter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 // Buscar, in board pixels (docs/redesign: Buscar)
 private const val LEFT_W = 496
@@ -110,19 +138,48 @@ private const val RESULTS_X = 744
 private const val TYPING_PAUSE = 300L
 /** And a pause more, once Jellyfin's titles show, before TMDb is asked for the services' (as the typing rests). */
 private const val OUTSIDE_PAUSE = 600L
+/** How long a request waits for Jellyfin's titles for its words (a title of the library is no request). */
+private const val LIBRARY_WAIT = 3_000L
+
+// Buscar con IA, in board pixels (docs/redesign: BuscarIA)
+/** The words' room in the field, between its icon and its padding: past it they take two lines, the field grows. */
+private const val FIELD_TEXT = 496 - 2 * 24 - 26 - 14 - 5
+private const val FIELD_LONG_TEXT = 496 - 2 * 24 - 28 - 14
+/** What the keys and suggestions move down as the field takes two lines (76 to 104). */
+private const val FIELD_GROWS = 28
+/** The AI row from its name to the next row's name: the name 36, its cards 22 under it, their reasons 20 under them. */
+private const val AI_BLOCK = 494
+private const val AI_ROW = AI_BLOCK - 36
+private const val AI_CARD_TOP = 22
+private const val AI_REASON_GAP = 20
+/** The note of what goes to Gemini, at the screen's foot while the results leave room (board's top 1000). */
+private const val NOTE_TOP = 1000
 
 private val LETTERS = listOf("abcdefg", "hijklmn", "ñopqrst", "uvwxyz")
 private val DIGITS = listOf("1234567", "890-'.,", "!?&:()/", "¿¡+#%@")
 
 /**
+ * Buscar con IA's row for [words] (docs/redesign: BuscarIA): until it is known whether it shows, then its places
+ * while Gemini answers ([asking]), then its [row].
+ */
+internal data class AiRow(val words: String, val row: AskRow? = null, val asking: Boolean = false) {
+    val shows: Boolean get() = asking || row != null
+}
+
+/**
  * Buscar (docs/redesign: Buscar): the words typed with the keys on the left, the remote's digits or a
  * keyboard, or said (Voz, the TV's own recogniser); Jellyfin's films, series and people with those words
  * on the right, a few suggestions under the keys. OK on a title opens its page; on someone, theirs.
+ * Words that read as a request ("una serie como … pero más adulta") also ask Gemini once the keys rest
+ * (Buscar con IA, docs/redesign: BuscarIA, ai/Ask.kt): its picks show over the results, Para lo que pides,
+ * each with its reason, and Más ideas asks again without them. Jellyfin's titles never wait for it.
  */
 @Composable
 fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
+    // Said with Voz, not typed: Gemini is asked almost at once, and the field shows the mic
+    var spoken by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<SearchResults?>(null) }
     LaunchedEffect(query.trim()) {
         val words = query.trim()
@@ -165,20 +222,91 @@ fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (
             }
         }.onFailure { if (it !is CancellationException) Out.failure("buscar: TMDb failed", it) }
     }
-    val scope = rememberCoroutineScope()
-    BuscarContent(query, { query = it }, results, outside, onOpen, onPerson, onPlace, onBack, onOutside = { on ->
-        // Its app on the TV, on the title's search where it has one (as someone's page does)
-        scope.launch {
-            if (!AppCatalog.openService(context, on.service, on.found.name)) Out.i("buscar: ${on.service.key}'s app did not open")
+    // Buscar con IA (ai/BuscarAsk.kt): only with a Gemini key, and only for words that read as a request. A query
+    // goes once no key at all came for a second (arrows and OK count: a word typed on the remote takes a press
+    // every third of a second or so), with the focus off the results, so nothing moves under it as the row comes;
+    // words said, almost at once. A newer query cancels the request under way.
+    val keyAt = remember { longArrayOf(0L) }
+    var resultsFocused by remember { mutableStateOf(false) }
+    var ai by remember { mutableStateOf<AiRow?>(null) }
+    var moreFor by remember { mutableStateOf<AskRow?>(null) }
+    val aiOn = remember { BuscarAsk.available(context) }
+    LaunchedEffect(query.trim()) {
+        val words = query.trim()
+        moreFor = null
+        val asked = aiOn && Ask.wantsAi(words)
+        ai = if (asked) AiRow(words) else null
+        if (!asked) return@LaunchedEffect
+        val settle = if (spoken) Ask.SPOKEN_MS else Ask.SETTLE_MS
+        while (true) {
+            snapshotFlow { resultsFocused }.first { !it }
+            val wait = keyAt[0] + settle - SystemClock.uptimeMillis()
+            if (wait <= 0 && !resultsFocused) break
+            if (wait > 0) delay(wait)
         }
-    })
+        // Jellyfin's titles for the same words first: one of the library's titles or people is no request
+        val library = withTimeoutOrNull(LIBRARY_WAIT) { snapshotFlow { results }.first { it?.query == words } }
+        val row = BuscarAsk.first(context, words, library) { ai = AiRow(words, asking = true) }
+        ai = row?.let { AiRow(words, it) }
+    }
+    // Más ideas: the same request again without the titles on show; with no answer it goes, the row stays
+    LaunchedEffect(moreFor) {
+        val row = moreFor ?: return@LaunchedEffect
+        val next = BuscarAsk.more(context, row)
+        if (ai?.row === row) ai = AiRow(row.query, next ?: row.copy(more = false, fresh = null))
+        moreFor = null
+    }
+    val scope = rememberCoroutineScope()
+    BuscarContent(query, {
+        query = it
+        spoken = false
+    }, {
+        query = it
+        spoken = true
+    }, spoken, results, outside, ai?.takeIf { it.shows && it.words == query.trim() }, aiNote = aiOn,
+        aiPending = ai?.takeIf { !it.shows }?.words, moreAsking = moreFor != null,
+        onOpen, onPerson, onPlace, onBack, onOutside = { on ->
+            // Its app on the TV, on the title's search where it has one (as someone's page does)
+            scope.launch {
+                if (!AppCatalog.openService(context, on.service, on.found.name)) Out.i("buscar: ${on.service.key}'s app did not open")
+            }
+        }, onElsewhere = { title ->
+            // A title of the household's services: its app, on the title's search where it has one (as Inicio's cards)
+            title.elsewhere?.let { Services.of(it.service) }?.let { service ->
+                scope.launch {
+                    if (!AppCatalog.openService(context, service, title.name)) Out.i("buscar: ${service.key}'s app did not open")
+                }
+            }
+        }, onMore = { row -> if (moreFor == null && ai?.row === row) moreFor = row },
+        onKey = { keyAt[0] = SystemClock.uptimeMillis() }, onResultsFocus = { resultsFocused = it })
 }
+
+/** A column that scrolls only as far as it must to show the focused card whole, the least way (Compose's own rule). */
+@OptIn(ExperimentalFoundationApi::class)
+private object ShowWhole : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val trailing = offset + size
+        return when {
+            offset >= 0 && trailing <= containerSize -> 0f
+            offset < 0 && trailing > containerSize -> 0f
+            abs(offset) < abs(trailing - containerSize) -> offset
+            else -> trailing - containerSize
+        }
+    }
+}
+
+/** Whether a place of Buscar is among the results on the right (a title, someone, the AI row's cards). */
+private fun inResults(place: String): Boolean =
+    place.startsWith("title:") || place.startsWith("out:") || place.startsWith("person:") || place.startsWith("ai:")
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun BuscarContent(query: String, onQuery: (String) -> Unit, results: SearchResults?, outside: OutsideResults?,
-                          onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit,
-                          onOutside: (OnServiceTitle) -> Unit) {
+internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (String) -> Unit = onQuery,
+                           spoken: Boolean = false, results: SearchResults?, outside: OutsideResults?, ai: AiRow? = null,
+                           aiNote: Boolean = false, aiPending: String? = null, moreAsking: Boolean = false,
+                           onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean,
+                           onBack: () -> Unit, onOutside: (OnServiceTitle) -> Unit, onElsewhere: (Title) -> Unit = {},
+                           onMore: (AskRow) -> Unit = {}, onKey: () -> Unit = {}, onResultsFocus: (Boolean) -> Unit = {}) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val density = LocalDensity.current
@@ -195,13 +323,29 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, results: Se
     fun place(name: String): Modifier = Modifier
         .focusRequester(requester(name))
         .onFocusChanged { if (it.isFocused) last = name }
+    // Where the AI row's focus goes after Más ideas: the first title it added, else its last card
+    fun aiAfterMore(row: AskRow): String? =
+        (row.fresh?.takeIf { row.rounds > 0 } ?: row.cards.lastOrNull()?.title?.id)?.let { "ai:$it" }
     fun focusBack() {
         if (runCatching { requesters[last]?.requestFocus() == true }.getOrDefault(false)) return
+        // A place gone with its row (Más ideas once it has no more to ask): the AI row's card it leads to
+        if (last.startsWith("ai:")) {
+            val card = ai?.row?.let(::aiAfterMore)
+            if (card != null && runCatching { requesters[card]?.requestFocus() == true }.getOrDefault(false)) return
+        }
         runCatching { requester("key:a").requestFocus() }
+    }
+    LaunchedEffect(last) { onResultsFocus(inResults(last)) }
+    // After Más ideas brought titles, the focus goes from it to the first of them
+    LaunchedEffect(ai?.row) {
+        val row = ai?.row ?: return@LaunchedEffect
+        if (last != "ai:more" || row.rounds == 0 || row.fresh == null) return@LaunchedEffect
+        awaitFrame()
+        aiAfterMore(row)?.let { card -> runCatching { requesters[card]?.requestFocus() } }
     }
     val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { onQuery(it) }
+            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { onSpoken(it) }
         }
     }
     LaunchedEffect(Unit) {
@@ -234,6 +378,8 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, results: Se
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
+            // Any key holds Buscar con IA's request back a while: the hand is still on the remote
+            if (event.type == KeyEventType.KeyDown) onKey()
             if (event.type != KeyEventType.KeyDown || railOpen) return@onPreviewKeyEvent false
             val native = event.nativeKeyEvent
             when {
@@ -263,30 +409,74 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, results: Se
     ) {
         results?.ambient?.let { Ambient(it) }
 
-        // The words
-        Row(Modifier
-            .offset(GUTTER.dp, 92.dp)
-            .width(LEFT_W.dp)
-            .height(76.dp)
-            .drawBehind { glass(look, 24.dp.toPx()) }
-            .padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(rememberVectorPainter(Icons.search), contentDescription = null, colorFilter = ColorFilter.tint(look.meta),
-                modifier = Modifier.size(26.dp))
-            Spacer(Modifier.width(14.dp))
-            val field = styles.title.copy(fontSize = styles.title.fontSize * 32f / 60f, lineHeight = styles.title.lineHeight * 36f / 66f,
-                letterSpacing = styles.pill.letterSpacing)
-            if (query.isEmpty()) {
-                BasicText(stringResource(R.string.search_hint), style = field.copy(color = look.quiet), maxLines = 1)
-            } else {
-                BasicText(query, style = field, maxLines = 1, overflow = TextOverflow.StartEllipsis,
-                    modifier = Modifier.weight(1f, fill = false))
+        // The words: one line, or two smaller ones once they outgrow it (a request: the board BuscarIA), the field
+        // 28 taller and the keys under it gliding down as much; said with Voz, the mic before them
+        val field = styles.title.copy(fontSize = styles.title.fontSize * 32f / 60f, lineHeight = styles.title.lineHeight * 36f / 66f,
+            letterSpacing = styles.pill.letterSpacing)
+        val longField = field.copy(fontSize = styles.title.fontSize * 28f / 60f, lineHeight = styles.title.lineHeight * 34f / 66f)
+        val measurer = rememberTextMeasurer()
+        val long = remember(query, field, density) {
+            query.isNotEmpty() &&
+                measurer.measure(query, field, maxLines = 1, softWrap = false).size.width > with(density) { FIELD_TEXT.dp.roundToPx() }
+        }
+        val grown by animateFloatAsState(if (long) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "field")
+        if (!long) {
+            Row(Modifier
+                .offset(GUTTER.dp, 92.dp)
+                .width(LEFT_W.dp)
+                .height(76.dp)
+                .drawBehind { glass(look, 24.dp.toPx()) }
+                .padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                FieldIcon(spoken, 26)
+                Spacer(Modifier.width(14.dp))
+                if (query.isEmpty()) {
+                    BasicText(stringResource(R.string.search_hint), style = field.copy(color = look.quiet), maxLines = 1)
+                } else {
+                    BasicText(query, style = field, maxLines = 1, overflow = TextOverflow.StartEllipsis,
+                        modifier = Modifier.weight(1f, fill = false))
+                }
+                Spacer(Modifier.width(2.dp))
+                Spacer(Modifier.width(3.dp).height(36.dp).background(look.accent))
             }
-            Spacer(Modifier.width(2.dp))
-            Spacer(Modifier.width(3.dp).height(36.dp).background(look.accent))
+        } else {
+            // Its last two lines' worth, from a word's start, when the words outgrow even those
+            val shown = remember(query, longField, density) {
+                val room = Constraints(maxWidth = with(density) { (FIELD_LONG_TEXT - 5).dp.roundToPx() })
+                var text = query
+                var start = 0
+                while (start < query.length && measurer.measure(text, longField, constraints = room).lineCount > 2) {
+                    start = query.indexOf(' ', start + 1).takeIf { it > start } ?: (start + 1)
+                    text = "…" + query.substring(start).trimStart()
+                }
+                text
+            }
+            var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+            Row(Modifier
+                .offset(GUTTER.dp, 92.dp)
+                .width(LEFT_W.dp)
+                .height((76 + FIELD_GROWS).dp)
+                .drawBehind { glass(look, 24.dp.toPx()) }
+                .padding(start = 24.dp, end = 24.dp, top = 18.dp)) {
+                FieldIcon(spoken, 28, Modifier.padding(top = 4.dp))
+                Spacer(Modifier.width(14.dp))
+                // The caret after the last letter, on whichever line it ends
+                BasicText(shown, style = longField, maxLines = 2, onTextLayout = { layout = it },
+                    modifier = Modifier.width(FIELD_LONG_TEXT.dp).drawWithContent {
+                        drawContent()
+                        val laid = layout ?: return@drawWithContent
+                        val end = laid.layoutInput.text.length
+                        val line = laid.getLineForOffset(end)
+                        val height = 32.dp.toPx()
+                        val top = (laid.getLineTop(line) + laid.getLineBottom(line) - height) / 2
+                        drawRect(look.accent, Offset(laid.getHorizontalPosition(end, true) + 2.dp.toPx(), top),
+                            Size(3.dp.toPx(), height))
+                    })
+            }
         }
 
         // The keys
-        Row(Modifier.offset(GUTTER.dp, 194.dp), horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
+        Row(Modifier.offset { IntOffset(GUTTER.dp.roundToPx(), (194 + FIELD_GROWS * grown).dp.roundToPx()) },
+            horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
             Key(icon = Icons.mic, label = stringResource(R.string.search_voice), width = KEY, glassy = true,
                 modifier = place("fn:voice")) {
                 runCatching {
@@ -302,7 +492,8 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, results: Se
             Key(icon = Icons.erase, label = stringResource(R.string.search_erase), width = KEY, glassy = true,
                 modifier = place("fn:erase")) { erase() }
         }
-        Column(Modifier.offset(GUTTER.dp, 276.dp), verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
+        Column(Modifier.offset { IntOffset(GUTTER.dp.roundToPx(), (276 + FIELD_GROWS * grown).dp.roundToPx()) },
+            verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
             val rows = if (digits) DIGITS else LETTERS
             rows.forEachIndexed { rowIndex, row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
@@ -332,8 +523,9 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, results: Se
         }.orEmpty()
         if (suggestions.isNotEmpty()) {
             BasicText(stringResource(R.string.search_suggestions).uppercase(), style = styles.eyebrow,
-                modifier = Modifier.offset(188.dp, 594.dp))
-            Column(Modifier.offset(GUTTER.dp, 626.dp).width(LEFT_W.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                modifier = Modifier.offset { IntOffset(188.dp.roundToPx(), (594 + FIELD_GROWS * grown).dp.roundToPx()) })
+            Column(Modifier.offset { IntOffset(GUTTER.dp.roundToPx(), (626 + FIELD_GROWS * grown).dp.roundToPx()) }.width(LEFT_W.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 suggestions.forEachIndexed { index, (text, person) ->
                     key(index) {
                         Suggestion(text, if (person) Icons.user else Icons.search, place("sug:$index")) { onQuery(text) }
@@ -342,86 +534,106 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, results: Se
             }
         }
 
-        // What Jellyfin has, then what the household's services have (the board Buscar: "1 en tus servicios")
-        results?.let { found ->
-            val outsideMovies = extra?.titles.orEmpty().filter { it.found.ref.kind == Kind.MOVIE }
-            val outsideSeries = extra?.titles.orEmpty().filter { it.found.ref.kind == Kind.SERIES }
-            Column(Modifier.offset(x = (RESULTS_X - 24).dp, y = 92.dp).width((1920 - RESULTS_X + 24).dp)) {
-                if (found.empty && outsideMovies.isEmpty() && outsideSeries.isEmpty()) {
-                    BasicText(stringResource(R.string.search_none, found.query), style = styles.body,
-                        modifier = Modifier.padding(start = 24.dp))
+        // What Gemini picked for a request (Para lo que pides, the board BuscarIA), then what Jellyfin has, then what
+        // the household's services have (the board Buscar: "1 en tus servicios"); while the AI row shows, what goes
+        // to Gemini at the foot
+        val scroll = rememberScrollState()
+        LaunchedEffect(query.trim()) { scroll.scrollTo(0) }
+        if (results != null || ai != null) {
+            ResultsColumn(scroll, if (aiNote && ai != null) stringResource(R.string.search_ai_note) else null) {
+                ai?.let { shown ->
+                    val pivot = remember(density) { PivotSpec(with(density) { 24.dp.toPx() }) }
+                    CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+                        AiBlock(shown, moreAsking, libraryMark, ::place, onOpen, onElsewhere, onMore)
+                    }
                 }
-                val pivot = remember(density) { PivotSpec(with(density) { 24.dp.toPx() }) }
-                CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-                    for ((name, titles, others) in listOf(Triple(stringResource(R.string.place_movies), found.movies, outsideMovies),
-                            Triple(stringResource(R.string.place_series), found.series, outsideSeries))) {
-                        if (titles.isEmpty() && others.isEmpty()) continue
-                        key(name) {
-                            ResultsTitle(name, when {
-                                others.isEmpty() -> stringResource(R.string.in_vesper, titles.size)
-                                titles.isEmpty() -> stringResource(R.string.in_services, others.size)
-                                else -> stringResource(R.string.in_vesper_and_services, titles.size, others.size)
-                            })
-                            // A row and its name every 360 (docs/redesign: Buscar), the cards 12 under the name
-                            LazyRow(Modifier.fillMaxWidth().height((360 - 36).dp).offset(y = (12 - LIFT_ROOM_TOP).dp),
-                                contentPadding = PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
-                                horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                                itemsIndexed(titles, key = { _, title -> title.id }) { _, title ->
-                                    Column(Modifier.liftedItem()) {
-                                        // The V that says Vesper has it, and a tick when watched (the board's .vm and .seen)
-                                        LiftCard(CardShape.SEARCH_POSTER, onClick = { onOpen(title) },
-                                            modifier = place("title:${title.id}"),
-                                            art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
-                                            overlay = {
-                                                Spacer(Modifier.matchParentSize().drawBehind {
-                                                    drawImage(libraryMark, topLeft = Offset(12.dp.toPx(), 12.dp.toPx()))
-                                                    if (title.played) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
-                                                })
-                                            })
-                                        Spacer(Modifier.height(10.dp))
-                                        title.year?.let { BasicText(it.toString(), style = styles.caption, maxLines = 1) }
-                                    }
-                                }
-                                // A service's title: TMDb's poster with the service's logo where the V goes, "2024 · HBO Max"
-                                itemsIndexed(others, key = { _, on -> "out:${on.found.ref.kind}:${on.found.ref.id}" }) { _, on ->
-                                    Column(Modifier.liftedItem()) {
-                                        LiftCard(CardShape.SEARCH_POSTER, onClick = { onOutside(on) },
-                                            modifier = place("out:${on.found.ref.kind}:${on.found.ref.id}"),
-                                            art = { Picture(on.found.poster?.let { path -> Tmdb.picture(path, 342) }, Server.POSTER_W,
-                                                Server.POSTER_H, it) },
-                                            overlay = {
-                                                ServiceMark(Services.logoOf(on.service, extra?.logos.orEmpty()), on.service.name,
-                                                    Modifier.padding(start = 12.dp, top = 12.dp))
-                                            })
-                                        Spacer(Modifier.height(10.dp))
-                                        BasicText(listOfNotNull(on.found.year?.toString(), on.service.name).joinToString(" · "),
-                                            style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.width(CardShape.SEARCH_POSTER.w.dp))
+                results?.let { found ->
+                    val outsideMovies = extra?.titles.orEmpty().filter { it.found.ref.kind == Kind.MOVIE }
+                    val outsideSeries = extra?.titles.orEmpty().filter { it.found.ref.kind == Kind.SERIES }
+                    Column {
+                        if (found.empty && outsideMovies.isEmpty() && outsideSeries.isEmpty() && ai == null &&
+                            aiPending != found.query) {
+                            BasicText(stringResource(R.string.search_none, found.query), style = styles.body,
+                                modifier = Modifier.padding(start = 24.dp))
+                        }
+                        val pivot = remember(density) { PivotSpec(with(density) { 24.dp.toPx() }) }
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+                            for ((name, titles, others) in listOf(Triple(stringResource(R.string.place_movies), found.movies, outsideMovies),
+                                    Triple(stringResource(R.string.place_series), found.series, outsideSeries))) {
+                                if (titles.isEmpty() && others.isEmpty()) continue
+                                key(name) {
+                                    val rowState = rememberLazyListState()
+                                    ResultsTitle(name, when {
+                                        others.isEmpty() -> stringResource(R.string.in_vesper, titles.size)
+                                        titles.isEmpty() -> stringResource(R.string.in_services, others.size)
+                                        else -> stringResource(R.string.in_vesper_and_services, titles.size, others.size)
+                                    })
+                                    // A row and its name every 360 (docs/redesign: Buscar), the cards 12 under the name
+                                    LazyRow(Modifier.fillMaxWidth().height((360 - 36).dp).offset(y = (12 - LIFT_ROOM_TOP).dp),
+                                        state = rowState,
+                                        contentPadding = PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                                        itemsIndexed(titles, key = { _, title -> title.id }) { index, title ->
+                                            Column(Modifier.liftedItem().leavingFade(rowState, index, 24.dp)) {
+                                                // The V that says Vesper has it, and a tick when watched (the board's .vm and .seen)
+                                                LiftCard(CardShape.SEARCH_POSTER, onClick = { onOpen(title) },
+                                                    modifier = place("title:${title.id}"),
+                                                    art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
+                                                    overlay = {
+                                                        Spacer(Modifier.matchParentSize().drawBehind {
+                                                            drawImage(libraryMark, topLeft = Offset(12.dp.toPx(), 12.dp.toPx()))
+                                                            if (title.played) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
+                                                        })
+                                                    })
+                                                Spacer(Modifier.height(10.dp))
+                                                title.year?.let { BasicText(it.toString(), style = styles.caption, maxLines = 1) }
+                                            }
+                                        }
+                                        // A service's title: TMDb's poster with the service's logo where the V goes, "2024 · HBO Max"
+                                        itemsIndexed(others, key = { _, on -> "out:${on.found.ref.kind}:${on.found.ref.id}" }) { i, on ->
+                                            Column(Modifier.liftedItem().leavingFade(rowState, titles.size + i, 24.dp)) {
+                                                LiftCard(CardShape.SEARCH_POSTER, onClick = { onOutside(on) },
+                                                    modifier = place("out:${on.found.ref.kind}:${on.found.ref.id}"),
+                                                    art = { Picture(on.found.poster?.let { path -> Tmdb.picture(path, 342) }, Server.POSTER_W,
+                                                        Server.POSTER_H, it) },
+                                                    overlay = {
+                                                        ServiceMark(Services.logoOf(on.service, extra?.logos.orEmpty()), on.service.name,
+                                                            Modifier.padding(start = 12.dp, top = 12.dp))
+                                                    })
+                                                Spacer(Modifier.height(10.dp))
+                                                BasicText(listOfNotNull(on.found.year?.toString(), on.service.name).joinToString(" · "),
+                                                    style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.width(CardShape.SEARCH_POSTER.w.dp))
+                                            }
+                                        }
                                     }
                                 }
                             }
-                        }
-                    }
-                    if (found.people.isNotEmpty()) {
-                        ResultsTitle(stringResource(R.string.search_people), null)
-                        LazyRow(Modifier.fillMaxWidth().height((LIFT_ROOM_TOP + 112 + 10 + 44).dp)
-                            .offset(y = (12 - LIFT_ROOM_TOP).dp),
-                            contentPadding = PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
-                            horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                            itemsIndexed(found.people, key = { _, person -> person.id }) { _, person ->
-                                Column(Modifier.liftedItem().width(132.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    LiftCard(CardShape.SEARCH_PERSON, onClick = { onPerson(person) },
-                                        modifier = place("person:${person.id}"),
-                                        art = { modifier ->
-                                            if (person.photo != null) Picture(person.photo, Server.SEARCH_PHOTO, Server.SEARCH_PHOTO, modifier)
-                                            else Box(modifier, contentAlignment = Alignment.Center) {
-                                                BasicText(initials(person.name), style = styles.rowTitle.copy(color = styles.meta.color))
-                                            }
-                                        })
-                                    Spacer(Modifier.height(10.dp))
-                                    BasicText(person.name, style = styles.castName.copy(textAlign = TextAlign.Center,
-                                        fontSize = styles.castName.fontSize * 18f / 20f), maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis, modifier = Modifier.width(132.dp))
+                            if (found.people.isNotEmpty()) {
+                                val peopleState = rememberLazyListState()
+                                ResultsTitle(stringResource(R.string.search_people), null)
+                                LazyRow(Modifier.fillMaxWidth().height((LIFT_ROOM_TOP + 112 + 10 + 44).dp)
+                                    .offset(y = (12 - LIFT_ROOM_TOP).dp),
+                                    state = peopleState,
+                                    contentPadding = PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                                    itemsIndexed(found.people, key = { _, person -> person.id }) { index, person ->
+                                        Column(Modifier.liftedItem().leavingFade(peopleState, index, 28.dp).width(132.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally) {
+                                            LiftCard(CardShape.SEARCH_PERSON, onClick = { onPerson(person) },
+                                                modifier = place("person:${person.id}"),
+                                                art = { modifier ->
+                                                    if (person.photo != null) Picture(person.photo, Server.SEARCH_PHOTO, Server.SEARCH_PHOTO, modifier)
+                                                    else Box(modifier, contentAlignment = Alignment.Center) {
+                                                        BasicText(initials(person.name), style = styles.rowTitle.copy(color = styles.meta.color))
+                                                    }
+                                                })
+                                            Spacer(Modifier.height(10.dp))
+                                            BasicText(person.name, style = styles.castName.copy(textAlign = TextAlign.Center,
+                                                fontSize = styles.castName.fontSize * 18f / 20f), maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis, modifier = Modifier.width(132.dp))
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -444,17 +656,192 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, results: Se
     }
 }
 
-/** A row's name over its cards, with its count after it (docs/redesign: .rt and its small). */
+/**
+ * A row's name over its cards, with its count after it (docs/redesign: .rt and its small); the AI row's with
+ * the spark before it, 12 apart (BuscarIA).
+ */
 @Composable
-private fun ResultsTitle(name: String, note: String?) {
+private fun ResultsTitle(name: String, note: String?, spark: Boolean = false) {
     val styles = LocalStyles.current
     Row(Modifier.padding(start = 24.dp).height(36.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (spark) {
+            Icon(Icons.spark, LocalLook.current.accent)
+            Spacer(Modifier.width(12.dp))
+        }
         BasicText(name, style = styles.rowTitle, maxLines = 1)
         note?.let {
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(if (spark) 12.dp else 14.dp))
             BasicText(it, style = styles.rowNote, maxLines = 1)
         }
     }
+}
+
+/**
+ * The results' column, from the field's top down: it scrolls only as far as a focused card must to show whole
+ * ([ShowWhole]); [note] at the screen's foot while the results leave room for it, after them when they do not.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ResultsColumn(scroll: ScrollState, note: String?, content: @Composable ColumnScope.() -> Unit) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    CompositionLocalProvider(LocalBringIntoViewSpec provides ShowWhole) {
+        Column(Modifier
+            .offset(x = (RESULTS_X - 24).dp, y = 92.dp)
+            .width((1920 - RESULTS_X + 24).dp)
+            .height((1080 - 92).dp)
+            .verticalScroll(scroll)) {
+            Column(Modifier.fillMaxWidth().heightIn(min = (NOTE_TOP - 92 + 24).dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.fillMaxWidth(), content = content)
+                note?.let {
+                    BasicText(it, style = styles.caption.copy(color = look.quiet), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 96.dp))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Para lo que pides (docs/redesign: BuscarIA): the spark and the row's name with its count, then Gemini's picks
+ * as 200x300 posters with each one's reason under it, the library's first and the household's services' after
+ * them, and Más ideas last; while Gemini answers, the cards' places, as plain as a card before its picture.
+ */
+@Composable
+private fun AiBlock(ai: AiRow, moreAsking: Boolean, libraryMark: ImageBitmap, place: (String) -> Modifier,
+                    onOpen: (Title) -> Unit, onElsewhere: (Title) -> Unit, onMore: (AskRow) -> Unit) {
+    val look = LocalLook.current
+    val row = ai.row
+    // In with a fade as its places come; its cards then take them with nothing moving
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
+    Column(Modifier.graphicsLayer { alpha = shown.value }) {
+        ResultsTitle(stringResource(R.string.search_ai_title), row?.let {
+            if (it.services.isEmpty()) stringResource(R.string.in_vesper, it.library.size)
+            else stringResource(R.string.in_vesper_and_services, it.library.size, it.services.size)
+        }, spark = true)
+        if (row == null) {
+            Box(Modifier.fillMaxWidth().height(AI_ROW.dp)) {
+                Row(Modifier.padding(start = 24.dp, top = AI_CARD_TOP.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    repeat(5) {
+                        Spacer(Modifier.size(CardShape.AI_POSTER.w.dp, CardShape.AI_POSTER.h.dp)
+                            .background(look.surface, RoundedCornerShape(CardShape.AI_POSTER.radius.dp)))
+                    }
+                }
+            }
+        } else {
+            // The cards 22 under the name (the lift's room above them), each reason 20 under its card
+            val rowState = rememberLazyListState()
+            LazyRow(Modifier.fillMaxWidth().height(AI_ROW.dp).offset(y = (AI_CARD_TOP - LIFT_ROOM_TOP).dp),
+                state = rowState,
+                contentPadding = PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                itemsIndexed(row.cards, key = { _, card -> "ai:${card.title.id}" }) { index, card ->
+                    AiCard(card, libraryMark, place("ai:${card.title.id}"), Modifier.leavingFade(rowState, index, 24.dp)) {
+                        if (card.title.elsewhere != null) onElsewhere(card.title) else onOpen(card.title)
+                    }
+                }
+                if (row.more) {
+                    item(key = "ai:more") {
+                        MoreIdeas(row.few, moreAsking, place("ai:more"), Modifier.leavingFade(rowState, row.cards.size, 24.dp)) {
+                            onMore(row)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One of Gemini's picks: its poster with Vesper's V or its service's logo, its reason under it, lit with the focus. */
+@Composable
+private fun AiCard(card: AskCard, libraryMark: ImageBitmap, modifier: Modifier, leaving: Modifier, onClick: () -> Unit) {
+    val look = LocalLook.current
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    val reason = remember(look) { inter(17, 520, look.meta, line = 22) }
+    Column(Modifier.liftedItem().then(leaving).width(CardShape.AI_POSTER.w.dp).onFocusChanged { focused = it.hasFocus }) {
+        LiftCard(CardShape.AI_POSTER, onClick = onClick, modifier = modifier,
+            art = { Picture(card.title.art, Server.POSTER_W, Server.POSTER_H, it) },
+            overlay = {
+                val mark = card.title.elsewhere
+                if (mark != null) {
+                    ServiceMark(mark.logo, mark.serviceName, Modifier.padding(start = 12.dp, top = 12.dp))
+                } else {
+                    Spacer(Modifier.matchParentSize().drawBehind {
+                        drawImage(libraryMark, topLeft = Offset(12.dp.toPx(), 12.dp.toPx()))
+                    })
+                }
+            })
+        Spacer(Modifier.height(AI_REASON_GAP.dp))
+        if (card.reason.isNotEmpty()) {
+            BasicText(card.reason, style = reason.copy(color = lerp(look.meta, look.text, lift.value)), maxLines = 3,
+                overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * Más ideas (docs/redesign: BuscarIA): glass with the spark, lit with the page's fill as it takes the focus, as a
+ * card lifts; OK asks the same again without the titles on show, and its line under it says so.
+ */
+@Composable
+private fun MoreIdeas(few: Boolean, asking: Boolean, modifier: Modifier, leaving: Modifier, onClick: () -> Unit) {
+    val look = LocalLook.current
+    val scale = LocalDensity.current.density
+    val shape = CardShape.AI_POSTER
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    val shadow = remember(look, scale) { Baked.lift(shape, look, scale) }
+    val name = remember(look) { inter(24, 680, look.text, line = 28) }
+    val note = remember(look) { inter(17, 500, look.meta, line = 22) }
+    val reason = remember(look) { inter(17, 520, look.meta, line = 22) }
+    Column(Modifier.liftedItem().then(leaving).width(shape.w.dp)) {
+        Box(modifier
+            .zIndex(if (focused) 1f else 0f)
+            .size(shape.w.dp, shape.h.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .graphicsLayer {
+                val p = lift.value
+                scaleX = 1f + .08f * p
+                scaleY = 1f + .08f * p
+                translationY = -8.dp.toPx() * p
+            }
+            .drawBehind {
+                val p = lift.value
+                val radius = shape.radius.dp.toPx()
+                if (p > .01f) {
+                    val pad = (Baked.SHADOW_PAD * scale).roundToInt()
+                    drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = p)
+                }
+                if (p < .99f) glass(look, radius)
+                if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(radius))
+            }, contentAlignment = Alignment.Center) {
+            val p = lift.value
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Icon(Icons.spark, lerp(look.accent, look.ink, p), size = 44.dp)
+                BasicText(stringResource(R.string.search_ai_more), style = name.copy(color = lerp(look.text, look.ink, p)), maxLines = 1)
+                BasicText(stringResource(when {
+                    asking -> R.string.search_ai_more_asking
+                    few -> R.string.search_ai_more_few
+                    else -> R.string.search_ai_more_note
+                }), style = note.copy(color = lerp(look.meta, look.ink, p), textAlign = TextAlign.Center), maxLines = 2,
+                    modifier = Modifier.padding(horizontal = 18.dp))
+            }
+        }
+        Spacer(Modifier.height(AI_REASON_GAP.dp))
+        BasicText(stringResource(R.string.search_ai_more_reason), style = reason.copy(color = lerp(look.meta, look.text, lift.value)),
+            maxLines = 3, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** The field's icon: the magnifier, or the mic at 60 % when the words were said (docs/redesign: BuscarIA). */
+@Composable
+private fun FieldIcon(spoken: Boolean, size: Int, modifier: Modifier = Modifier) {
+    val look = LocalLook.current
+    if (spoken) Icon(Icons.mic, look.text.copy(alpha = .6f), size.dp, modifier)
+    else Icon(Icons.search, look.meta, size.dp, modifier)
 }
 
 /** A key (docs/redesign: .key): a letter on nothing, or glass with a word or an icon; lit as it has the focus. */

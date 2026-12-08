@@ -97,6 +97,8 @@ data class LibraryTitle(
     val favourite: Boolean = false,
     /** An episode's series. */
     val seriesId: UUID? = null,
+    /** How long it runs (a series: an episode), in minutes, for Buscar's requests that set a length. */
+    val minutes: Int? = null,
 ) {
     /** Every copy of a title is one entry (Kodyfin's rule): its name and year, as [com.vesper.tv.jellyfin.sameTitle]. */
     val key: String get() = keyOf(name, year)

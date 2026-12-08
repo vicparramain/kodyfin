@@ -155,8 +155,11 @@ class Gemini(
         private val THINKING = mapOf("gemini-3.8-flash" to "LOW", "gemini-3.6-flash" to "MINIMAL",
             "gemini-3-flash-preview" to "LOW")
 
-        /** HTTPS through the app's client (its Guard lets this one POST through), [timeoutMs] a request. */
-        fun okhttp(http: OkHttpClient, timeoutMs: Long): Transport {
+        /**
+         * HTTPS through the app's client (its Guard lets this one POST through), [timeoutMs] a request; [onCall]
+         * hears each call as it starts, so a caller can cancel one a newer question made stale (Buscar).
+         */
+        fun okhttp(http: OkHttpClient, timeoutMs: Long, onCall: (okhttp3.Call) -> Unit = {}): Transport {
             val client = http.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
                 .readTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
             return Transport { method, path, headers, body ->
@@ -165,7 +168,7 @@ class Gemini(
                     .method(method, body?.toRequestBody("application/json; charset=utf-8".toMediaType()))
                     .build()
                 try {
-                    client.newCall(request).execute().use { response ->
+                    client.newCall(request).also(onCall).execute().use { response ->
                         Reply(response.code, response.headers.associate { (name, value) -> name.lowercase() to value },
                             response.body?.bytes() ?: ByteArray(0))
                     }

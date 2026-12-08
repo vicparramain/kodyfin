@@ -32,6 +32,8 @@ enum class CardShape(val w: Int, val h: Int, val radius: Int) {
     /** Buscar's titles and people (docs/redesign: Buscar, 168x252 and 112 round). */
     SEARCH_POSTER(168, 252, 14),
     SEARCH_PERSON(112, 112, 56),
+    /** Buscar's AI row, Para lo que pides (docs/redesign: BuscarIA, 200x300). */
+    AI_POSTER(200, 300, 16),
     /** An app in Ajustes › Aplicaciones, at 55 % of Inicio's tile (Kodyfin's 176x99). */
     APP_SMALL(176, 99, 14),
 }
