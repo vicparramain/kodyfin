@@ -4,6 +4,8 @@ import android.os.SystemClock
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -171,13 +173,24 @@ private const val FIRST_RETRY_MS = 2_000L
 private const val LAST_RETRY_MS = 30_000L
 /** The carousel moves on after this long with no key (Kodyfin's one exception to "nothing moves by itself"). */
 private const val CAROUSEL_MS = 15_000L
+/** A key starts the wait again: the pager's fill goes back to nothing in this long, then fills once more. */
+private const val FILL_BACK_MS = 240
+/** The pager's dots: the pick's pill and the others, 10 apart (docs/redesign: .pager i, i.cur). */
+private const val DOT = 8f
+private const val PILL = 34f
+private const val DOT_GAP = 10f
 
 // The column's items, in board pixels (docs/redesign: Main, InicioSeguir, InicioTop10)
 private const val HERO_H = 524
-/** From a row's title to its cards: room for the focused card's lift under the title (InicioSeguir 58, InicioTop10 62). */
-private const val APPS_TO_TILES = 50
+/**
+ * From a row's title to its cards: room for the focused card's lift under the title (InicioSeguir 58, InicioTop10
+ * 62). Aplicaciones takes the landscape rows' 58: at the board's 50 its focused tile touched the title (the user,
+ * 8 December 2026).
+ */
 internal fun titleToCards(shape: RowShape) = if (shape == RowShape.POSTER) 62 else 58
-private const val APPS_H = 270
+private const val APPS_TO_TILES = 58
+/** Aplicaciones from its title to the next row's: its tiles, then a poster row's 42 (no names under the logos). */
+private const val APPS_H = APPS_TO_TILES + 180 + 42
 /** Room above and below a row's cards for the lift and its shadow, inside the row's list. */
 internal const val LIFT_ROOM_TOP = 24
 internal const val LIFT_ROOM_BOTTOM = 84
@@ -365,11 +378,29 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
         awaitFrame()
         focusBack()
     }
-    // Unless Ajustes › Inicio stops it
+    // Unless Ajustes › Inicio stops it. The pager's pill fills over the wait, as Disney+'s and Max's do (the
+    // user's wish, 8 December 2026: Kodyfin dropped its fill, which Kodi drew badly). A key starts the wait again,
+    // the fill going back first; a new pick starts empty, and the pill it leaves keeps its fill as it shrinks
     val advances = InicioPrefs.advances(context)
-    LaunchedEffect(top, pick, lastKey, covered, advances) {
-        if (covered || !top || !advances || data.picks.size < 2) return@LaunchedEffect
-        delay(CAROUSEL_MS)
+    val autoAdvance = advances && data.picks.size >= 2
+    val fill = remember { Animatable(0f) }
+    var filling by remember { mutableIntStateOf(-1) }
+    var leftPick by remember { mutableIntStateOf(-1) }
+    var leftFill by remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(top, pick, lastKey, covered, autoAdvance) {
+        if (filling != pick) {
+            if (filling >= 0) {
+                leftPick = filling
+                leftFill = if (autoAdvance) fill.value else 1f
+            }
+            filling = pick
+            fill.snapTo(0f)
+        }
+        if (covered || !top || !autoAdvance) return@LaunchedEffect
+        val started = SystemClock.uptimeMillis()
+        if (fill.value > 0f) fill.animateTo(0f, tween(FILL_BACK_MS, easing = FastOutSlowInEasing))
+        val rest = CAROUSEL_MS - (SystemClock.uptimeMillis() - started)
+        fill.animateTo(1f, tween(rest.toInt().coerceAtLeast(1), easing = LinearEasing))
         pick = (pick + 1) % data.picks.size
     }
     // The focused title stands in only for the frame before the effect above takes it as rested
@@ -494,6 +525,7 @@ private fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBi
 
         // Over the column, never in it: the button keeps its place and can always take the focus at the top
         HeroControls(data.picks.size, pick, top, heroButton,
+            pager = Pager(autoAdvance, { fill.value }, leftPick, leftFill),
             onFocused = { focusedItem = 0; atEdge = false },
             onPlay = { data.picks.getOrNull(pick)?.let { onOpen(it) } },
             onStep = { step ->
@@ -751,13 +783,19 @@ internal fun ProgressLine(progress: Float, remaining: Int?) {
 }
 
 /**
+ * How the pager draws the picks: whether the carousel moves on by itself (the pick's pill then fills over the
+ * wait, read only where it is drawn), and the pick just left with the fill it had, as its pill shrinks.
+ */
+private class Pager(val filling: Boolean, val fill: () -> Float, val left: Int, val leftFill: Float)
+
+/**
  * The top's controls (docs/redesign: Main): Ver ficha, which Left and Right move along the picks (Left
  * at the first opens the rail), and the pager. They fade away below the top, where the button cannot
  * take the focus (Up from the first row goes to the apps).
  */
 @Composable
-private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRequester, onFocused: () -> Unit,
-                         onPlay: () -> Unit, onStep: (Int) -> Unit) {
+private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRequester, pager: Pager,
+                         onFocused: () -> Unit, onPlay: () -> Unit, onStep: (Int) -> Unit) {
     val look = LocalLook.current
     val shown by animateFloatAsState(if (top) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "controls")
     Box(Modifier.fillMaxWidth().height(HERO_H.dp).graphicsLayer {
@@ -779,20 +817,65 @@ private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRe
             })
         if (count > 1) {
             GlassPill(Modifier.align(Alignment.TopEnd).offset(x = (-96).dp, y = 441.dp), height = 34) {
-                repeat(count) { index ->
-                    if (index == pick) {
-                        Box(Modifier.width(34.dp).height(8.dp).drawBehind {
-                            val corner = CornerRadius(size.height / 2)
-                            drawRoundRect(look.accent, cornerRadius = corner)
-                            drawRoundRect(look.text, cornerRadius = corner, style = Stroke(1.5.dp.toPx()))
-                        })
-                    } else {
-                        Box(Modifier.size(8.dp).background(look.text.copy(alpha = .35f), CircleShape))
-                    }
-                }
+                PagerDots(count, pick, pager)
             }
         }
     }
+}
+
+/**
+ * The pager's dots, drawn in one place so the pill keeps its width while one dot grows into the pick's pill and
+ * the last one shrinks back (300 ms): the pick's pill a ring in the text's colour, its accent fill growing from
+ * the left as the carousel waits (docs/redesign: .pager i.cur, drawn there at 58 %), whole when it does not move
+ * by itself; the others dots at .35.
+ */
+@Composable
+private fun PagerDots(count: Int, pick: Int, pager: Pager) {
+    val look = LocalLook.current
+    val widths = List(count) { index ->
+        animateFloatAsState(if (index == pick) PILL else DOT, tween(300, easing = FastOutSlowInEasing), label = "dot")
+    }
+    Spacer(Modifier
+        .width((count * DOT + (PILL - DOT) + (count - 1) * DOT_GAP).dp)
+        .height(DOT.dp)
+        // Its own layer: the fill redraws it every frame of the wait, and nothing else
+        .graphicsLayer()
+        .drawBehind {
+            val unit = 1.dp.toPx()
+            val height = size.height
+            val corner = CornerRadius(height / 2)
+            var x = 0f
+            for (index in 0 until count) {
+                val width = widths[index].value * unit
+                val pill = ((widths[index].value - DOT) / (PILL - DOT)).coerceIn(0f, 1f)
+                translate(left = x) {
+                    if (pill < 1f) drawRoundRect(look.text.copy(alpha = .35f * (1f - pill)), size = Size(width, height),
+                        cornerRadius = corner)
+                    if (pill > 0f) {
+                        val filled = when {
+                            index == pick -> if (pager.filling) pager.fill() else 1f
+                            index == pager.left -> pager.leftFill
+                            else -> 0f
+                        }.coerceIn(0f, 1f)
+                        if (filled >= 1f) {
+                            drawRoundRect(look.accent.copy(alpha = pill), size = Size(width, height), cornerRadius = corner)
+                        } else if (filled > 0f) {
+                            // A soft edge a pixel wide, so the fill's end glides rather than steps a pixel at a time
+                            val edge = .5f * unit / width
+                            val at = filled.coerceIn(edge, 1f - edge)
+                            val tone = look.accent.copy(alpha = pill)
+                            drawRoundRect(Brush.horizontalGradient(0f to tone, at - edge to tone, at + edge to Color.Transparent,
+                                1f to Color.Transparent, startX = 0f, endX = width), size = Size(width, height), cornerRadius = corner)
+                        }
+                        val line = 1.5.dp.toPx()
+                        drawRoundRect(look.text.copy(alpha = pill), topLeft = Offset(line / 2, line / 2),
+                            size = Size(width - line, height - line), cornerRadius = CornerRadius((height - line) / 2),
+                            style = Stroke(line))
+                    }
+                }
+                x += width + DOT_GAP * unit
+            }
+        })
 }
 
 // ----- rows -------------------------------------------------------------------------------------------
@@ -812,56 +895,40 @@ internal fun RowTitle(text: String, modifier: Modifier = Modifier, note: String?
     }
 }
 
-/** The TV's apps, their banners at 320x180 (docs/redesign: Tus apps), the focused one's name under it. */
+/**
+ * Aplicaciones: the TV's apps, their banners at 320x180 (docs/redesign: Tus apps). No names under them: the
+ * logos say which app each is, and the name took a line for nothing (the user, 8 December 2026).
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusRequester, focus: RowFocus,
                     onFocused: (Int) -> Unit) {
     val context = LocalContext.current
     val styles = LocalStyles.current
-    var focused by remember { mutableIntStateOf(-1) }
-    var rowFocused by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().height(APPS_H.dp)) {
         RowTitle(stringResource(R.string.row_apps))
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
                     .offset(y = (APPS_TO_TILES - LIFT_ROOM_TOP).dp)
-                    .onFocusChanged { rowFocused = it.hasFocus }
                     .then(focus.row()),
                 contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
                 horizontalArrangement = Arrangement.spacedBy(28.dp),
             ) {
                 itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
-                    Column(Modifier.liftedItem(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.liftedItem()) {
                         LiftCard(CardShape.TILE, onClick = { AppCatalog.launch(context, app.packageName) },
                             modifier = focus.card(index, apps.size)
                                 .then(if (index == 0) Modifier.focusRequester(first) else Modifier),
-                            onFocused = {
-                                focused = index
-                                onFocused(index)
-                            },
+                            onFocused = { onFocused(index) },
                             art = { modifier ->
                                 val banner = app.banner
                                 if (banner != null) {
                                     Image(banner, contentDescription = app.label, contentScale = ContentScale.Crop, modifier = modifier)
                                 } else {
+                                    // An app with no TV banner keeps its name, on the tile itself
                                     Box(modifier, contentAlignment = Alignment.Center) { Text(app.label, style = styles.pill) }
                                 }
-                            })
-                        Spacer(Modifier.height(12.dp))
-                        val caption by animateFloatAsState(if (rowFocused && focused == index) 1f else 0f, tween(200),
-                            label = "caption")
-                        if (Tuning.on("captions")) BasicText(
-                            buildAnnotatedString {
-                                withStyle(SpanStyle(color = styles.captionStrong.color, fontFamily = styles.captionStrong.fontFamily,
-                                    fontWeight = styles.captionStrong.fontWeight)) { append(app.label) }
-                                if (index == 0 && app.lastOpened > 0) append(" · " + stringResource(R.string.last_opened))
-                            },
-                            style = styles.caption.copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.width(CardShape.TILE.w.dp).zIndex(2f).graphicsLayer {
-                                alpha = caption
-                                compositingStrategy = CompositingStrategy.ModulateAlpha
                             })
                     }
                 }

@@ -4,7 +4,7 @@
     <string name="keys_label">Vesper: the remote\'s app buttons</string>
     <string name="keys_description">Opens YouTube, Netflix or Vesper from the remote\'s buttons while Google TV\'s launcher is off. Reads no screen content.</string>
 
-    <string name="row_apps">Your apps</string>
+    <string name="row_apps">Apps</string>
     <string name="row_continue">Continue watching</string>
     <string name="row_next_up">Next up</string>
 
@@ -33,7 +33,6 @@
     <string name="season_episode">S%1$d · E%2$d</string>
     <string name="left">%1$s left</string>
     <string name="next_episode">Next · %1$s</string>
-    <string name="last_opened">the last one you opened</string>
     <plurals name="seasons">
         <item quantity="one">%d season</item>
         <item quantity="other">%d seasons</item>

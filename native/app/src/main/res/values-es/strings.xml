@@ -3,7 +3,7 @@
     <string name="keys_label">Vesper: los botones de apps del mando</string>
     <string name="keys_description">Abre YouTube, Netflix o Vesper con los botones del mando mientras el inicio de Google TV está apagado. No lee nada de la pantalla.</string>
 
-    <string name="row_apps">Tus apps</string>
+    <string name="row_apps">Aplicaciones</string>
     <string name="row_continue">Seguir viendo</string>
     <string name="row_next_up">Siguientes episodios</string>
 
@@ -32,7 +32,6 @@
     <string name="season_episode">T%1$d · E%2$d</string>
     <string name="left">quedan %1$s</string>
     <string name="next_episode">Siguiente · %1$s</string>
-    <string name="last_opened">la última que abriste</string>
     <plurals name="seasons">
         <item quantity="one">%d temporada</item>
         <item quantity="many">%d temporadas</item>
