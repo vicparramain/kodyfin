@@ -111,4 +111,23 @@ class Suite : ShotTest() {
 
     @Test
     fun esperaCarga() = play(Screens.named("espera-carga"), "shot:marca")
+
+    /** Pages while Jellyfin or Gemini answer: what they show at once, and the loading mark where the rest will come. */
+    @Test
+    fun fichaCarga() = play(Screens.named("ficha-carga"), "shot:filas")
+
+    @Test
+    fun serieCarga() = play(Screens.named("serie-carga"), "shot:episodios")
+
+    @Test
+    fun personaCarga() = play(Screens.named("persona-carga"), "shot:para-ver")
+
+    @Test
+    fun milistaCarga() = play(Screens.named("milista-carga"), "shot:lista")
+
+    @Test
+    fun rejillaCarga() = play(Screens.named("rejilla-carga"), "shot:rejilla")
+
+    @Test
+    fun buscarIa() = play(Screens.named("buscar-ia"), "shot:pidiendo")
 }

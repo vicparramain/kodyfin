@@ -78,6 +78,7 @@ import com.vesper.tv.resumen.Resumen
 import com.vesper.tv.resumen.Resumen.Summary
 import com.vesper.tv.resumen.ResumenKeeper
 import com.vesper.tv.ui.look.Inter
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
@@ -263,6 +264,8 @@ internal fun TuResumenContent(summary: Summary?, titles: Map<UUID, Title>, onOpe
         }
         .focusRequester(focus)
         .focusable()) {
+        // Until the summary is read: the loading mark, light on the dark ground every mode draws here
+        LoadingMark(current == null, Modifier.fillMaxSize(), color = Look.Dark.text)
         if (current == null || card == null) return@Box
         HeroBackdrop(backdropOf(card))
         Image(remember(scale) { scrim(scale) }, contentDescription = null, contentScale = ContentScale.FillBounds,

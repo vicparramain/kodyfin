@@ -36,9 +36,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.NowPlaying
+import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.player.PlayerArgs
 import com.vesper.tv.player.PlayerWait
 import com.vesper.tv.player.Playback
+import com.vesper.tv.ui.AiRow
+import com.vesper.tv.ui.BuscarContent
+import com.vesper.tv.ui.FichaContent
+import com.vesper.tv.ui.rememberPageMarks
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
@@ -86,6 +91,25 @@ private fun waiting(activity: ComponentActivity, opening: Boolean): Playback {
 @Suppress("UNCHECKED_CAST")
 private fun state(playback: Playback, name: String): MutableState<Any?> =
     Playback::class.java.getDeclaredField("$name\$delegate").apply { isAccessible = true }.get(playback) as MutableState<Any?>
+
+/**
+ * A title's page as FichaScreen draws it while Jellyfin answers: what the card that opened it knew, and the loading mark
+ * where the rest will come (a film's rows, a series' episodes).
+ */
+@Composable
+internal fun LoadingPage(start: Title) {
+    val marks = rememberPageMarks(start.id, start.kind == Kind.SERIES, null, elsewhere = false)
+    FichaContent(start, null, marks, onPlay = { _, _ -> }, onOpen = {}, onPerson = { _, _ -> }, onPlace = { false },
+        onHome = {}, onBack = {}, loading = true)
+}
+
+/** Buscar after a request said with Voz, while Gemini answers: Para lo que pides' places, and the mark over them. */
+@Composable
+internal fun AskingShot() {
+    val words = "una serie de misterio como Distrito Bruma pero más luminosa"
+    BuscarContent(words, onQuery = {}, spoken = true, results = null, outside = null, ai = AiRow(words, asking = true),
+        aiNote = true, onOpen = {}, onPerson = {}, onPlace = { false }, onBack = {}, onOutside = {})
+}
 
 /**
  * The loading mark alone (ui/look/Loading.kt): its three sizes in the page's text on the page's ground at the left, and
