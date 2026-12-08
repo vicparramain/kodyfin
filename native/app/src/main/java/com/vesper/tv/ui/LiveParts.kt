@@ -150,6 +150,7 @@ internal fun fullTitle(programme: Programme): String =
 internal fun sourceOf(channel: Channel, apps: LiveApps): String = when (channel.origin) {
     Origin.PLUTO -> PlutoGuide.NAME
     Origin.SAMSUNG -> Samsung.NAME
+    Origin.YOUTUBE -> "YouTube"
     Origin.APP -> channel.app?.let { apps.labels[it] } ?: stringResource(channel.group.label)
     Origin.BROADCASTER, Origin.LIBRARY -> stringResource(channel.group.label)
 }
@@ -203,7 +204,8 @@ private val CHIP = inter(14, 700, Look.Dark.text, tracking = 0.08f)
 internal fun ChannelMark(channel: Channel, apps: LiveApps, side: Int, radius: Int, letters: Int, modifier: Modifier = Modifier) {
     val scale = LocalDensity.current.density
     val shape = remember(radius) { RoundedCornerShape(radius.dp) }
-    val icon = channel.app?.let { apps.icons[it] }
+    // An app's channel takes its app's icon; La Séptima, played in Vesper, its letters (YouTube's app only its fallback)
+    val icon = channel.app?.takeIf { channel.origin == Origin.APP }?.let { apps.icons[it] }
     Box(modifier.size(side.dp).clip(shape), contentAlignment = Alignment.Center) {
         when {
             icon != null -> Image(icon, contentDescription = channel.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())

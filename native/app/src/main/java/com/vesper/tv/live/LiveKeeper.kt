@@ -64,11 +64,14 @@ object LiveKeeper {
     private var sourced by mutableStateOf<Lineup?>(null)
     private var fetched by mutableStateOf(Guide.EMPTY)
 
-    /** The channels Vesper plays itself: the sources' lineup, then the channels made of the library (LibraryKeeper). */
+    /**
+     * The channels Vesper plays itself: the sources' lineup, the broadcasters on YouTube live (LiveCatalog.ON_YOUTUBE, which
+     * need no source), then the channels made of the library (LibraryKeeper).
+     */
     val lineup: Lineup? by derivedStateOf {
         val library = LibraryKeeper.channels
-        sourced?.let { if (library.isEmpty()) it else Lineup(it.made, it.channels + library) }
-            ?: library.takeIf { it.isNotEmpty() }?.let { Lineup(0, it) }
+        sourced?.let { Lineup(it.made, it.channels + LiveCatalog.onYouTube() + library) }
+            ?: library.takeIf { it.isNotEmpty() }?.let { Lineup(0, LiveCatalog.onYouTube() + it) }
     }
 
     /** What is on every channel: the sources' guide, and the library channels' days. */

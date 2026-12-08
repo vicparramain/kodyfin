@@ -86,9 +86,9 @@ internal object LiveFakes {
         pluto("shots-indie", "Música Indie", Group.MUSIC, 95),
     )
 
-    /** What the keeper would have made: every broadcaster TDTChannels lists, then Samsung's and Pluto's. */
+    /** What the keeper would have made: every broadcaster TDTChannels lists, then Samsung's and Pluto's, and La Séptima's YouTube live. */
     val lineup: Lineup = Lineup.of(now, LiveCatalog.BROADCASTERS.associate { it.key to "$STREAMS${it.key.substringAfter(':')}.m3u8" },
-        SAMSUNG, PLUTO)
+        SAMSUNG, PLUTO).let { Lineup(it.made, it.channels + LiveCatalog.onYouTube()) }
 
     /** The apps on the device (package to name): Atresmedia's and YouTube's by their packages, Mediaset's by its name. */
     private val APPS = listOf("com.antena3.atresplayer.tv" to "atresplayer", "com.shots.mediaset" to "Mediaset Infinity",

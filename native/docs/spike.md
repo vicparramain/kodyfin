@@ -1457,11 +1457,20 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   "Este canal no se puede ver ahora".
 - **What opens an app.** Atresmedia's channels (Antena 3, laSexta, Neox, Nova, Atreseries, Mega) in
   atresplayer, Mediaset's (Telecinco, Cuatro, FDF, Boing, Divinity, Energy, Be Mad) in Mediaset Infinity,
-  Telemadrid and Aragón TV in theirs, La Séptima in YouTube's app at its channel's live page: each only while
-  its app is on the TV, with the app's own icon as its mark (`ui/LiveParts.kt`'s `LiveApps`). A channel's deep
-  link goes in its `LiveCatalog.APPS` entry (`link`): only La Séptima's is known; the others open their app's
-  TV entry until the TV's APKs tell theirs (`tvspike.py apks`, live-tv.md). An app that does not open says
-  so at the top ("atresplayer no se ha abierto").
+  Telemadrid and Aragón TV in theirs: each only while its app is on the TV, with the app's own icon as its mark
+  (`ui/LiveParts.kt`'s `LiveApps`). A channel's deep link goes in its `LiveCatalog.APPS` entry (`link`): none is
+  known yet, so they open their app's TV entry until the TV's APKs tell theirs (`tvspike.py apks`, live-tv.md). An
+  app that does not open says so at the top ("atresplayer no se ha abierto").
+- **La Séptima, from YouTube live in Vesper** (8 December 2026, the household's "se abre en YouTube y no en En
+  directo"): it airs only as a YouTube live, so it is a channel of its own kind (`Origin.YOUTUBE`,
+  `LiveCatalog.ON_YOUTUBE`, key `yt:laseptima`), offered always, no app needed, and played in the channel player
+  like any other, its strip, its list and its guide (TDTChannels' `LaSeptima.TV`) as theirs. As it is put on, Vesper
+  reads its channel's live page (`/channel/<id>/live`, about 1.4 MB, with NewPipe's consent cookie) for the video it
+  plays now (the page's canonical address), then NewPipe Extractor's HLS for that video (YouTube's Apple app's,
+  picture and sound apart; `youtube/YouTube.kt`'s `live`), kept 20 minutes; an error playing it finds it once more
+  (an address expired), as Pluto's session is. Where no live can be had (the channel off the air, YouTube changed
+  something) or no picture comes, YouTube's app opens on the live page, the old way, and the list says the channel
+  could not be put on here. Its source line says YouTube.
 - **Directo** (`ui/Directo.kt`): the channel the focus rests on (350 ms, Inicio's rule) as the hero, over
   what is on where the guide gives a picture (Pluto's, Samsung's), else the channel's tone; Ahora with its
   bar, "quedan N min · después, …"; Ver ahora, Guía and the heart (Canal favorito); the groups' pills, then a
@@ -1568,6 +1577,13 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   channel and its ad breaks; each app channel's app opening, and the TV's APKs for their deep links; the heart
   on Directo, the guide and the list, and Favoritos first; the guide's first daily run (the log's counts and
   times) and its memory while dobleM's file streams.
+- **To see on the TV: La Séptima from YouTube live, in order.** From Directo: its card's letters and "YouTube" under
+  it; OK after the focus rested on it (found ahead) and OK at once from the guide (found then: the time to its first
+  picture, about 5 s on the PC); its picture (1080p at 60 frames, the display at 60 Hz first), the sound on the
+  soundbar, its strip with what TDTChannels' guide says is on; from another channel, Up or Down to it in the list and
+  back; half an hour on (an address expired is found again); with YouTube changed or the channel off the air,
+  YouTube's app opening at its live page and the list saying so; the log's `youtube: live in … ms` (no channel nor
+  video named).
 - **To see on the TV: Tu biblioteca and Avísame, in order.**
   1. The library's first daily run (the log: "live: the library's channels made, comedy … (… first episodes) …", its
      requests and time) and Directo's Tu biblioteca after Favoritos, with the channels this library makes.
@@ -1862,8 +1878,9 @@ Media3, never in YouTube's app (`trailer/`, `youtube/`; tested in `TrailersTest`
   that describes the picture, Opus before AAC. Picture and sound are separate streams merged in Media3
   (`MergingMediaSource`), their bytes asked as YouTube's apps ask googlevideo (`GoogleVideoSource`: a POST "x\0" with the
   request's number and the range as parameters, the visionOS app's agent, 4 MB a request).
-- **The screen** (`TrailerScreen`, dark in every mode): while it loads, the title's backdrop dimmed, its logo and
-  «Preparando el tráiler…»; then the video, and for 4 s after a key «TRÁILER · EN ESPAÑOL» (or EN INGLÉS, EN VESPER),
+- **The screen** (`TrailerScreen`, dark in every mode): while it loads, the title's backdrop dimmed, its logo,
+  «Preparando el tráiler…» and the player's loading mark in the middle (large and light, its halo); then the video (the
+  mark over it again after 400 ms of a wait, a seek or the network), and for 4 s after a key «TRÁILER · EN ESPAÑOL» (or EN INGLÉS, EN VESPER),
   the clock, the logo, the bar and its times, «OK pausa · ◀ ▶ 10 s · Atrás vuelve». OK pauses and plays, Left and Right
   step 10 s, Back goes back, and it closes by itself at its end. «No hay tráiler de «X»» or «No se ha podido abrir el
   tráiler» for 2.6 s where there is none or none could be had.
@@ -1885,6 +1902,9 @@ Media3, never in YouTube's app (`trailer/`, `youtube/`; tested in `TrailersTest`
 - **If YouTube changes things.** NewPipe Extractor's maintainers follow YouTube within days: a new version in
   `build.gradle.kts` is the fix. Until then the screen says the trailer could not be opened; nothing else in Vesper
   depends on it.
+- **Shots** (`shots.py trailer ficha menu inicio`, docs/pc-shots.md): the cover as it loads with its mark, the controls
+  over a painted frame; Ver tráiler at the end of a film's buttons, in a card's menu and beside Ver ficha on the
+  carousel.
 
 ## YouTube Music: Música on the rail (phase 1, 8 December 2026: built, not yet seen on the TV)
 
@@ -1907,13 +1927,18 @@ that it may break whenever YouTube changes something, and that it goes against Y
   - **Sonando ahora** while something is queued, and Iniciar sesión, or the round Cerrar sesión (asked first).
   An album, a playlist or a mix opens its page: the cover, the name, who made it and its length, Reproducir, Aleatorio
   and the artist, its songs at the right (more as the list nears its end; OK plays the list from that song). An artist
-  opens theirs: the banner as the page's light, Aleatorio and Mix, their rows (songs, albums, singles, videos...). A song
-  on a card plays with its radio after it (`next` with `RDAMVM<id>`).
+  opens theirs: the banner as the page's light, Aleatorio and Mix, their rows (songs, albums, singles, videos...). Both
+  keep the rail and the clock, as a title's page does (Left at their left edge opens the rail; Música there goes back to
+  the tabs), and Down at a list's last song stays on it. A song on a card plays with its radio after it (`next` with
+  `RDAMVM<id>`).
 - **Sonando ahora** (dark in every mode, as the player): the cover on the song's own light, its name, artist and album,
   the bar and its times, Anterior, Pausa, Siguiente and Detener; at the right the lyrics or what comes next (OK plays
   it). Synced lyrics follow the song, the line that plays lit and kept a third of the way down; plain ones go along with
   Up and Down; whose they are at the foot. Back goes back where it was opened, and the music goes on. Inicio shows a
   small "Sonando · <canción>" under the clock while something plays (`MusicMark`).
+- **Waits** (main's loading mark): where Para ti's and Biblioteca's rows come until they do, on an album's or an
+  artist's page until it comes, in Buscar while it asks (a line instead where YouTube Music did not answer), and over
+  Sonando ahora's cover while a song is fetched (large and light, as the player's).
 - **Lyrics** (`MusicLyrics`): YouTube Music's own first, line by line in time where it has them (its Android app's
   answer, `ANDROID_MUSIC` 7.21.50, `timedLyricsModel`: LyricFind's, seen on 8 December 2026), else LRCLIB's synced lines
   by the song's name, artist, album and length (`lrclib.net/api/get`, then its search, nearest in length), else YouTube
@@ -1929,12 +1954,22 @@ that it may break whenever YouTube changes something, and that it goes against Y
   song's player answer as the account's (YouTube's player code's signature timestamp from NewPipe), then its
   `videostatsPlaybackUrl` asked by GET with the play's own id (Metrolist's registerPlayback). Signed in only. Nothing else
   is ever written to the account: no like, no playlist, no subscription (the Guard refuses them).
+- **Read live from the PC** (8 December 2026, signed out, reads only, a throwaway test not kept): Para ti (3 rows, then
+  2 more), the four searches (20 songs with their artists, album, length and explicit mark; 18 albums; 10 artists;
+  lists), an album (its header and 15 songs), an artist (banner, Aleatorio and Mix, 8 rows), a radio's queue (50, then
+  49 more), timed lyrics (41 lines, LyricFind's) and plain ones (45), LRCLIB's synced lines (65), a song's sound (Opus,
+  142 kbit/s) and its history ping's address (with the signature timestamp), and a playlist of 800 songs going on 100 at
+  a time: by its shelf's own token, as the page's own token brings its related lists (`MusicParse.listMore`).
 - **For Inicio's Seguir escuchando** (the lead's row): `MusicRecent.kept(context)` (no request) or
   `MusicRecent.load(context)` (asks Para ti every half hour at most) give the household's recent albums, playlists and
   mixes, newest first: what Vesper played (kept on the device, 40) and then YouTube Music's own Escuchar de nuevo, one
   entry each, with what a card needs (`RecentMusic`: id, title, subtitle, artwork at 544, its playlist, its kind, when);
   `MusicRecent.play(context, item)` plays one from its start. "Is music playing now": `MusicHub.playing` and
   `MusicHub.current` (Compose state; `MusicMark` reads them).
+
+- **Shots** (`shots.py musica musica-album musica-artista sonando`): Para ti with its hero and tabs, a row walked,
+  Biblioteca signed out, Buscar's keys, an album's songs, an artist's rows, Sonando ahora's synced lyrics and its queue,
+  in Oscuro and Claro (Sonando ahora dark in both). Invented songs and painted covers; nothing reaches YouTube.
 
 ### Signing in (the household does it on the TV, never anyone else)
 

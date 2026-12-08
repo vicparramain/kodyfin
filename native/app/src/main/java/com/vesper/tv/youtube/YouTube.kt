@@ -23,7 +23,9 @@ import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 import org.schabi.newpipe.extractor.stream.AudioStream
 import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
+import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.VideoStream
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import org.schabi.newpipe.extractor.downloader.Request as PipeRequest
 import org.schabi.newpipe.extractor.downloader.Response as PipeResponse
@@ -86,18 +88,101 @@ object YouTube {
                 } catch (e: YouTubeException) {
                     throw e
                 } catch (e: Exception) {
-                    val why = when (e) {
-                        is AgeRestrictedContentException -> Unplayable.AGE
-                        is GeographicRestrictionException -> Unplayable.REGION
-                        is ReCaptchaException -> Unplayable.BLOCKED
-                        is ContentNotAvailableException -> Unplayable.GONE
-                        else -> Unplayable.FAILED
-                    }
-                    Out.failure("youtube: no streams (${why.name.lowercase()})", e)
-                    throw YouTubeException(why, e)
+                    throw unplayable("youtube: no streams", e)
                 }
             }
         }
+
+    /** A live stream now: its HLS address (YouTube's Apple app's, picture and sound apart), the agent its requests take, its frame rate where known. */
+    data class Live(val hls: String, val agent: String, val fps: Float)
+
+    /** The live last found for each live page, and when: kept a while, asked again after a play that failed. */
+    private val lives = HashMap<String, Pair<Live, Long>>()
+    private const val LIVE_KEPT_MS = 20 * 60_000L
+    /** One finding at a time: OK while Directo's rest finds it waits for that one, and takes it. */
+    private val liveTurn = Mutex()
+
+    /**
+     * What a channel's live page ([link], "https://www.youtube.com/channel/<id>/live") plays now, for Vesper's channel
+     * player: the live's video as the page names it, then NewPipe's HLS address for that video. [fresh]: found again, not
+     * the one kept. Throws [YouTubeException] where there is none (GONE while the channel is not live). The log names no
+     * channel nor video.
+     */
+    suspend fun live(http: OkHttpClient, link: String, fresh: Boolean = false): Live = withContext(Dispatchers.IO) {
+        liveTurn.withLock { findLive(http, link, fresh) }
+    }
+
+    private suspend fun findLive(http: OkHttpClient, link: String, fresh: Boolean): Live {
+        if (!fresh) {
+            synchronized(lives) { lives[link] }?.takeIf { System.currentTimeMillis() - it.second < LIVE_KEPT_MS }
+                ?.let { return it.first }
+        }
+        init(http)
+        val started = System.nanoTime()
+        val videoId = try {
+            liveVideoOf(http, link)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Out.failure("youtube: the live page", e)
+            throw YouTubeException(Unplayable.FAILED, e)
+        }
+        if (videoId == null) {
+            Out.i("youtube: the channel is not live")
+            throw YouTubeException(Unplayable.GONE)
+        }
+        return turn.withLock {
+            try {
+                val extractor = ServiceList.YouTube.getStreamExtractor("https://www.youtube.com/watch?v=$videoId")
+                extractor.fetchPage()
+                if (extractor.streamType != StreamType.LIVE_STREAM) throw YouTubeException(Unplayable.GONE)
+                val hls = extractor.hlsUrl.takeIf { it.isNotEmpty() } ?: throw YouTubeException(Unplayable.FAILED)
+                // Its picture's rate, for the display's mode before the first frame (Spain's broadcasters: 25 or 50)
+                val fps = runCatching {
+                    (extractor.videoOnlyStreams + extractor.videoStreams).filter { it.height in 1..1080 }.maxOfOrNull { it.fps }
+                }.getOrNull() ?: 0
+                Out.i("youtube: live in ${(System.nanoTime() - started) / 1_000_000} ms" + if (fps > 0) " ($fps fps)" else "")
+                Live(hls, YoutubeParsingHelper.getVisionOsUserAgent(null), fps.toFloat()).also { live ->
+                    synchronized(lives) { lives[link] = live to System.currentTimeMillis() }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: YouTubeException) {
+                throw e
+            } catch (e: Exception) {
+                throw unplayable("youtube: no live", e)
+            }
+        }
+    }
+
+    /** The live's video on a channel's live page, null while the channel is not live (the page is then the channel's). */
+    private fun liveVideoOf(http: OkHttpClient, link: String): String? {
+        val request = Request.Builder().url(link).header("User-Agent", AGENT).header("Accept-Language", "es-ES,es;q=0.9")
+            // NewPipe's consent cookie (YoutubeParsingHelper's SOCS): no consent page in the EU
+            .header("Cookie", "SOCS=CAE=").build()
+        http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("answered ${response.code}")
+            return liveVideoIn(response.body?.string().orEmpty())
+        }
+    }
+
+    private val CANONICAL = Regex("""<link rel="canonical" href="https://www\.youtube\.com/watch\?v=([A-Za-z0-9_-]{11})""")
+
+    /** The video a live page names: its canonical watch address while the channel is live, none else. Pure, tested. */
+    fun liveVideoIn(page: String): String? = CANONICAL.find(page)?.groupValues?.get(1)
+
+    /** Why [e] left nothing to play, logged after [what], as the screens' [YouTubeException]. */
+    private fun unplayable(what: String, e: Exception): YouTubeException {
+        val why = when (e) {
+            is AgeRestrictedContentException -> Unplayable.AGE
+            is GeographicRestrictionException -> Unplayable.REGION
+            is ReCaptchaException -> Unplayable.BLOCKED
+            is ContentNotAvailableException -> Unplayable.GONE
+            else -> Unplayable.FAILED
+        }
+        Out.failure("$what (${why.name.lowercase()})", e)
+        return YouTubeException(why, e)
+    }
 
     private fun audioOf(stream: AudioStream): StreamFmt? {
         if (!stream.isUrl || stream.deliveryMethod != DeliveryMethod.PROGRESSIVE_HTTP) return null

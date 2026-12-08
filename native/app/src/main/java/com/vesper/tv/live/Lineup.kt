@@ -70,7 +70,8 @@ object LiveChannels {
         }
         val all = lineup?.channels.orEmpty() + apps
         val order = LiveCatalog.ORDER.withIndex().associate { it.value to it.index }
-        val origin = mapOf(Origin.BROADCASTER to 0, Origin.APP to 0, Origin.LIBRARY to 0, Origin.SAMSUNG to 1, Origin.PLUTO to 2)
+        val origin = mapOf(Origin.BROADCASTER to 0, Origin.APP to 0, Origin.YOUTUBE to 0, Origin.LIBRARY to 0, Origin.SAMSUNG to 1,
+            Origin.PLUTO to 2)
         return all.withIndex().sortedWith(compareBy(
             { it.value.group.ordinal },
             { origin.getValue(it.value.origin) },
