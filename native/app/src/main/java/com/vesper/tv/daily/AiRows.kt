@@ -8,7 +8,7 @@ import com.vesper.tv.ai.Themes
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Row
 import com.vesper.tv.jellyfin.Title
-import com.vesper.tv.jellyfin.sameTitle
+import com.vesper.tv.jellyfin.OneEach
 import com.vesper.tv.services.Service
 import com.vesper.tv.tmdb.TmdbRef
 import com.vesper.tv.services.PutAside
@@ -131,8 +131,10 @@ object AiRows {
      * Elegidas para ti then shows with [DailyAi.SHOWN_FEWEST] titles at least, a themed row with
      * [Themes.SHOWN_FEWEST].
      */
-    fun withoutShown(rows: List<Row>): List<Row> {
-        val suggested = rows.filter { it.key == "top10" || it.key == "because" }.flatMapTo(HashSet()) { row -> row.titles.map { it.sameTitle() } }
+    fun withoutShown(rows: List<Row>, tmdbOf: (Title) -> String? = { null }): List<Row> {
+        val suggested = OneEach(tmdbOf).apply {
+            rows.filter { it.key == "top10" || it.key == "because" }.forEach { row -> row.titles.forEach { add(it) } }
+        }
         val kept = ArrayList<Row>()
         for (row in rows) {
             val fewest = when {
@@ -143,9 +145,9 @@ object AiRows {
                     continue
                 }
             }
-            val titles = row.titles.filter { it.sameTitle() !in suggested }
+            val titles = row.titles.filter { !suggested.met(it) }
             if (titles.size < fewest) continue
-            suggested += titles.map { it.sameTitle() }
+            titles.forEach { suggested.add(it) }
             kept += row.copy(titles = titles)
         }
         return kept

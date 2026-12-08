@@ -4,7 +4,7 @@ import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.elsewhereId
-import com.vesper.tv.jellyfin.sameTitle
+import com.vesper.tv.jellyfin.OneEach
 import com.vesper.tv.services.CareerPick
 import com.vesper.tv.services.Service
 import com.vesper.tv.services.Services
@@ -89,10 +89,14 @@ object Outside {
         return minOf(server, limit - most) to most
     }
 
-    /** A row as it shows: the library's titles first, then the services', one entry a title (name and year), by [share]. */
-    fun mix(server: List<Title>, outside: List<Title>, limit: Int, ranked: Boolean): List<Title> {
-        val names = server.mapTo(HashSet()) { it.sameTitle() }
-        val theirs = outside.filter { names.add(it.sameTitle()) }
+    /**
+     * A row as it shows: the library's titles first, then the services', one entry a title (its name and year, or its
+     * TMDb id by [tmdbOf]: a title the library has is the library's), by [share].
+     */
+    fun mix(server: List<Title>, outside: List<Title>, limit: Int, ranked: Boolean,
+            tmdbOf: (Title) -> String? = { null }): List<Title> {
+        val seen = OneEach(tmdbOf).apply { server.forEach { add(it) } }
+        val theirs = outside.filter { seen.add(it) }
         val (fromServer, fromServices) = share(server.size, theirs.size, limit, ranked)
         return server.take(fromServer) + theirs.take(fromServices)
     }

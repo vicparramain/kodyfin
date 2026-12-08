@@ -1,6 +1,7 @@
 package com.vesper.tv.daily
 
 import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.tmdb.TmdbRef
 import java.util.UUID
 
@@ -36,6 +37,9 @@ data class ServerIndex(val builtAt: Long, val syncedAt: Long, val entries: Map<U
 
     fun count(kind: Kind): Int = entries.values.count { it.kind == kind }
 
+    /** A library title's TMDb key ([key]), which its copies share: null when the index knows no TMDb id for it. */
+    fun keyOf(id: UUID): String? = entries[id]?.let { entry -> entry.tmdb?.let { key(entry.kind, it) } }
+
     /** What the server saved since the last sync, replacing the copies kept of the same items. */
     fun updated(saved: Map<UUID, IndexEntry>, at: Long): ServerIndex =
         ServerIndex(builtAt, at, LinkedHashMap(entries).apply { putAll(saved) })
@@ -51,6 +55,13 @@ data class ServerIndex(val builtAt: Long, val syncedAt: Long, val entries: Map<U
         private const val HEAD = "vesper-index 2"
 
         fun key(kind: Kind, tmdb: String): String = (if (kind == Kind.SERIES) "tv:" else "movie:") + tmdb.trim()
+
+        /**
+         * A title's TMDb key for one entry per title (com.vesper.tv.jellyfin.OneEach): its own for a title from elsewhere,
+         * the [index]'s for the library's; null when neither knows it (before the first index: names and years alone).
+         */
+        fun tmdbKey(index: ServerIndex?, title: Title): String? =
+            title.elsewhere?.ref?.let { key(it.kind, it.id.toString()) } ?: index?.keyOf(title.id)
 
         /** A TMDb id as Jellyfin gives it, when it is one: digits only. */
         fun tmdbOf(raw: String?): String? = raw?.trim()?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
