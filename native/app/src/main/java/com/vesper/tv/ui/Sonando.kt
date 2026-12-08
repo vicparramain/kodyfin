@@ -71,7 +71,9 @@ import com.vesper.tv.music.MusicParse
 import com.vesper.tv.player.PlayerTime
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
+import com.vesper.tv.ui.look.MarkSize
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
@@ -162,7 +164,11 @@ private fun SonandoContent(onBack: () -> Unit) {
             return@Box
         }
         Column(Modifier.offset(GUTTER.dp, 120.dp).width(440.dp)) {
-            MusicCover(song.cover, 544, Modifier.size(440.dp).clip(RoundedCornerShape(22.dp)))
+            Box(Modifier.size(440.dp)) {
+                MusicCover(song.cover, 544, Modifier.size(440.dp).clip(RoundedCornerShape(22.dp)))
+                // The song being fetched (its sound resolved, the first bytes): the mark over its cover
+                LoadingMark(MusicHub.loading, Modifier.size(440.dp), MarkSize.LARGE, Look.Dark.text, halo = Look.Player.knobShadow)
+            }
             Spacer(Modifier.height(30.dp))
             BasicText(song.title, style = styles.sheetTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))

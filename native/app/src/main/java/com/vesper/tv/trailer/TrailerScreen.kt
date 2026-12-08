@@ -77,7 +77,9 @@ import com.vesper.tv.player.PlayerTime
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.MarkSize
 import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.youtube.Unplayable
 import com.vesper.tv.youtube.YouTubeMedia
@@ -112,6 +114,7 @@ fun TrailerScreen(ask: TrailerAsk, onClose: () -> Unit) {
     val failedRefs = remember { mutableStateListOf<TrailerRef>() }
     var failure by remember { mutableStateOf<NoTrailer?>(null) }
     var started by remember { mutableStateOf(false) }
+    var buffering by remember { mutableStateOf(false) }
     var paused by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
@@ -140,6 +143,7 @@ fun TrailerScreen(ask: TrailerAsk, onClose: () -> Unit) {
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                buffering = playbackState == Player.STATE_BUFFERING
                 if (playbackState == Player.STATE_ENDED) onClose()
             }
 
@@ -257,6 +261,8 @@ fun TrailerScreen(ask: TrailerAsk, onClose: () -> Unit) {
                 this.player = player
             }
         }, modifier = Modifier.fillMaxSize())
+        // A wait once it plays (a seek, the network): the player's mark over the picture, after 400 ms of it (PlayerWait.kt)
+        LoadingMark(started && buffering, Modifier.fillMaxSize(), MarkSize.LARGE, Look.Dark.text, halo = Look.Player.knobShadow)
         if (cover > 0.01f) {
             TrailerCover(ask, failure, Modifier.fillMaxSize().graphicsLayer {
                 alpha = cover
@@ -284,6 +290,8 @@ internal fun TrailerCover(ask: TrailerAsk, failure: NoTrailer?, modifier: Modifi
         }
         // Flat, as it fades away over the video's first frames
         Box(Modifier.fillMaxSize().background(Look.Player.recapDim.last()))
+        // The player's wait: the loading mark, large and light, in the picture's middle (player/PlayerWait.kt)
+        LoadingMark(failure == null, Modifier.fillMaxSize(), MarkSize.LARGE, Look.Dark.text, halo = Look.Player.knobShadow)
         TrailerLine(null, Modifier.offset(120.dp, 640.dp))
         PlayerLogo(ask.logo, ask.name, 480, 110, Modifier.offset(120.dp, 684.dp))
         val words = when {

@@ -97,7 +97,9 @@ import com.vesper.tv.music.Song
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
+import com.vesper.tv.ui.look.MarkSize
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.PillButton
@@ -404,6 +406,9 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
             MusicTab.SEARCH -> MusicSearchView(onOpen = onOpen, onUp = { focus.tabs() }, onRail = { railOpen = true })
             else -> {
                 val load = if (tab == MusicTab.HOME) home else library
+                // The loading mark where the rows come, until they do
+                LoadingMark(load is MusicLoad.Loading && !(tab == MusicTab.LIBRARY && signedIn != true),
+                    Modifier.offset(GUTTER.dp, MUSIC_TOP.dp).size(ROW_SPAN.dp, MUSIC_ROW_H.dp))
                 when {
                     tab == MusicTab.LIBRARY && signedIn == false -> MusicNote(stringResource(R.string.music_library_signed_out))
                     load is MusicLoad.Failed -> MusicNote(stringResource(if (load.signedOut) R.string.music_signed_out else R.string.music_failed))
@@ -576,6 +581,9 @@ private fun MusicSearchView(onOpen: (MusicItem) -> Unit, onUp: () -> Unit, onRai
     var query by remember { mutableStateOf(MusicSearchState.query) }
     var digits by remember { mutableStateOf(false) }
     val firstKey = remember { FocusRequester() }
+    // A search under way (the loading mark where its rows come), and the words of one YouTube Music did not answer
+    var asking by remember { mutableStateOf(false) }
+    var failedFor by remember { mutableStateOf<String?>(null) }
     val results by produceState<MusicSearch?>(MusicSearchState.results, query) {
         MusicSearchState.query = query
         val words = query.trim()
@@ -585,11 +593,18 @@ private fun MusicSearchView(onOpen: (MusicItem) -> Unit, onUp: () -> Unit, onRai
         }
         synchronized(MusicCache) { MusicCache.searches[words] }?.let { value = it; return@produceState }
         delay(SEARCH_PAUSE)
-        val found = runCatching { searchAll(context, words) }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-        if (found != null) {
-            synchronized(MusicCache) { MusicCache.searches[words] = found }
-            MusicSearchState.results = found
-            value = found
+        // Another query's rows go as this one is asked
+        if (value?.query != words) value = null
+        asking = true
+        try {
+            val found = runCatching { searchAll(context, words) }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+            if (found != null) {
+                synchronized(MusicCache) { MusicCache.searches[words] = found }
+                MusicSearchState.results = found
+                value = found
+            } else failedFor = words
+        } finally {
+            asking = false
         }
     }
     val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -646,9 +661,13 @@ private fun MusicSearchView(onOpen: (MusicItem) -> Unit, onUp: () -> Unit, onRai
         }
         // The results, each kind a row, the focused one brought into view
         val found = results
+        LoadingMark(asking && found == null, Modifier.offset(744.dp, 130.dp).size((1920 - 744 - 96).dp, MUSIC_ROW_H.dp))
         Column(Modifier.offset(744.dp, 130.dp).width(1176.dp).height(950.dp).verticalScroll(rememberScrollState())) {
             if (found != null && found.empty) {
                 BasicText(stringResource(R.string.music_search_none, found.query), style = styles.body, modifier = Modifier.padding(start = 24.dp))
+            }
+            if (found == null && !asking && failedFor == query.trim()) {
+                BasicText(stringResource(R.string.music_failed), style = styles.body, modifier = Modifier.padding(start = 24.dp))
             }
             found?.let { search ->
                 listOf(R.string.music_songs to search.songs, R.string.music_albums to search.albums,
@@ -844,11 +863,12 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
                 }
             }
         }
-        when (val state = page) {
+        when (page) {
             is MusicLoad.Failed -> BasicText(stringResource(R.string.music_failed), style = styles.body,
                 modifier = Modifier.offset(680.dp, 140.dp))
             else -> Unit
         }
+        LoadingMark(page is MusicLoad.Loading, Modifier.offset(660.dp, 100.dp).size(1100.dp, 600.dp))
         LazyColumn(state = list, modifier = Modifier.offset(660.dp, 100.dp).width(1100.dp).height(940.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             itemsIndexed(songs, key = { index, song -> "${song.id}#$index" }) { index, song ->
@@ -948,6 +968,7 @@ private fun ArtistView(artist: Artist, onOpen: (MusicItem) -> Unit, onPlaying: (
         if (page is MusicLoad.Failed) {
             BasicText(stringResource(R.string.music_failed), style = styles.body, modifier = Modifier.offset(GUTTER.dp, 420.dp))
         }
+        LoadingMark(page is MusicLoad.Loading, Modifier.offset(GUTTER.dp, (MUSIC_TOP + 120).dp).size(ROW_SPAN.dp, MUSIC_ROW_H.dp))
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
     }
 }

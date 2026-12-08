@@ -157,9 +157,9 @@ class Suite : ShotTest() {
     @Test
     fun juegosPausa() = play(Screens.named("juegos-pausa"), "shot:pausa down*2 ok shot:cargar back shot:menu")
 
-    /** A trailer as it loads (its backdrop, logo and line), then its controls. */
+    /** A trailer as it loads (its backdrop, logo, line and the loading mark, which comes after 400 ms), then its controls. */
     @Test
-    fun trailer() = play(Screens.named("trailer"), "shot:cargando wait:2s shot:controles")
+    fun trailer() = play(Screens.named("trailer"), "wait:800ms shot:cargando wait:1500ms shot:controles")
 
     /**
      * Música: Para ti as it opens (the tabs focused), down its rows (the hero tells the card), along a row, Back to the
