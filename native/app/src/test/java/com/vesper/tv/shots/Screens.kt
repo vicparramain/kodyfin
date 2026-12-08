@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.vesper.tv.dream.DreamScreen
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Ficha
 import com.vesper.tv.jellyfin.Kind
@@ -91,6 +93,11 @@ internal object Screens {
         Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre, card by card (Ajustes > Inicio opens it)") {
             val (summary, titles) = remember { Fakes.resumen() }
             TuResumenContent(summary, titles, onOpen = {}, onBack = {})
+        },
+        Screen("salvapantallas", Place.HOME, "the screensaver with no title kept: the clock, the date and Vesper's name") {
+            // It makes its own board from the device's density, as Android's dream hosts it, not from Stage's board
+            val device = LocalContext.current.resources.displayMetrics.density
+            CompositionLocalProvider(LocalDensity provides Density(device, 1f)) { DreamScreen() }
         },
         // The loading mark (LoadingShots)
         Screen("marca", Place.HOME, "the loading mark alone, its three sizes on the page and over a picture; OK starts and ends a wait") {

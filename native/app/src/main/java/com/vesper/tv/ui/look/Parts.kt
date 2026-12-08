@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -297,21 +298,14 @@ fun BoxScope.LibraryMark() {
     VMark(Modifier.align(Alignment.TopStart).padding(12.dp))
 }
 
-/** The V on its dark glass at any size (the player's top line draws it at 30 with a 23 px V). */
+/** The V on its dark glass at any size (the player's top line draws it at 30 with a 23 px V): [Baked.libraryMark]. */
 @Composable
-fun VMark(modifier: Modifier = Modifier, side: Int = 34, style: androidx.compose.ui.text.TextStyle = LocalStyles.current.markV) {
+fun VMark(modifier: Modifier = Modifier, side: Int = 34, letter: Int = 27) {
     val look = LocalLook.current
-    Box(modifier.size(side.dp)
-        .drawBehind {
-            val corner = CornerRadius(10.dp.toPx())
-            drawRoundRect(Color(0x940C0D12), cornerRadius = corner)
-            drawRoundRect(Brush.linearGradient(listOf(Color(0x38FFFFFF), Color(0x0AFFFFFF)), Offset.Zero, Offset(size.width * .6f, size.height)),
-                cornerRadius = corner)
-            drawRoundRect(Color(0x1FFFFFFF), cornerRadius = corner, style = Stroke(1.dp.toPx()))
-            drawCircle(look.accentOnArt, radius = 3.dp.toPx(), center = Offset(size.width - 9.dp.toPx(), 9.dp.toPx()))
-        }, contentAlignment = Alignment.Center) {
-        Text("V", style = style, modifier = Modifier.padding(top = 3.dp))
-    }
+    val context = LocalContext.current
+    val scale = LocalDensity.current.density
+    val mark = remember(look, scale, side, letter) { Baked.libraryMark(look, scale, Inter.serifTypeface(context), side, letter) }
+    Box(modifier.size(side.dp).drawBehind { drawLibraryMark(mark, 0f, 0f) })
 }
 
 /** A thin bar along a card's bottom: how much is watched (docs/redesign: .bar). */

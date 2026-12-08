@@ -1542,8 +1542,9 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
     card stands, rising 16 px as it fades in, "EMPIEZA AHORA · LA 2" or "YA ESTÁ EN VESPER", the name and when, Ver ahora
     (the channel on, its app opened, or the series' next episode for the household) and Ahora no; Back or half a minute
     without a key let it go; over the player, the player's dark card, elsewhere a card of the household's mode. A
-    programme of the channel already playing is not told. With another app in front, Android's notification (Ver ahora
-    opens Vesper on it), and Vesper says it again as it comes back while the programme is on.
+    programme of the channel already playing is not told. With another app in front, Android's notification (its icon
+    the brand's V and star, `drawable/ic_reminder.xml`; Ver ahora opens Vesper on it), and Vesper says it again as it
+    comes back while the programme is on.
   - **The alarm.** An exact alarm (AlarmManager.setExactAndAllowWhileIdle): Android TV lets an app hold them
     (USE_EXACT_ALARM, granted as Vesper installs from Android 13; SCHEDULE_EXACT_ALARM below), it fires at its minute
     even while the device dozes, and it needs no new library (WorkManager is not in the app, and its periodic work is
@@ -1718,6 +1719,109 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
      (the Frame's Game mode on).
   10. Home during a game (it saves and leaves), the TV asleep during a game (the pause on return), and the
       household's GBA game's own save surviving a Salir and a new start.
+
+## Brand and icons (8 December 2026: built, not yet seen on the TV)
+
+The redesign's Marca, Iconos and Tipografia boards, in the app (the user: «Lo que no veo que hayas integrado aún del
+rediseño es la marca, los iconos y demás»).
+
+- **The pictures** (`native/tools/brand.py`, from Marca.dc.html's own CSS and the app's font file). `python -I
+  native/tools/brand.py` writes them, `--check` says whether the committed ones are what it draws, and `--preview` puts
+  the board's banner and icon, rounded as the board rounds them, in `native/captures/brand/`. It needs Pillow, numpy and
+  fontTools. Gradients are drawn as a browser does (premultiplied sRGB), and each blur as a Gaussian of half the CSS
+  length. "Vesper" is set with GPOS's kerning (V-e) and the board's letter-spacing, on CSS's line-box baseline. Edges
+  are drawn 8 times finer, and colours get an ordered dither of half a level.
+  - Against Edge's rendering of the same CSS with the same fonts: within a level on average at 4x (0.4 for the banner,
+    0.7 for the icon), the difference only along glyph edges and in the glows' tails.
+  - **The banner** (`drawable-xhdpi/banner.png`, 320 x 180, the Streamer's density; xxhdpi and xxxhdpi too) is the
+    board's own: Noche to Horizonte, the horizon's glow, "Vesper" at 84 px, the star and its glow, the sheen. Its
+    corners are square: Google TV rounds, lifts, scales and brightens a banner itself on focus (the board's second
+    banner), and Inicio's apps row rounds it as its tiles.
+  - **The icon** is adaptive (`mipmap-anydpi/ic_launcher.xml`; `mipmap-<mdpi..xxxhdpi>/ic_launcher_background.png`
+    and `_foreground.png`). The board's 300 px square sits on the layers' 72 dp viewport, its V and star inside the
+    66 dp safe circle. The sky, the glow and the sheen are behind; the V (white to .72, its shadow) and the star (its
+    glow) in front. The board's inner top line follows its own rounded square, which a device's mask may not: left out.
+  - A monochrome layer (`drawable/ic_launcher_monochrome.xml`, the V outlined from the font and the star) serves
+    Android 13's themed icons. Google TV themes no icon: there the banner is the home screen's, and the adaptive icon
+    shows in Settings and in the splash.
+  - The placeholders (`drawable/banner.xml`, `drawable/ic_vesper.xml`) are gone.
+- **The brand's colours** are `Look.Brand`: Noche, Índigo, Malva and Horizonte, the evening star, its glow, the
+  horizon's light, and the star on Claro (Marca's light sample: the darker amber, no glow). They are not accents.
+  `colors.xml`'s `brand_night` is the splash's Noche.
+- **Start-up** (`Startup.kt`, `themes.xml`).
+  - Before: Android 12's default splash, the placeholder icon on Oscuro's ground (the theme's window background), cut
+    to Inicio's first frame. In Claro that was a dark splash, then a light empty page, then the rows.
+  - Now the splash is the V and its star on Noche (`windowSplashScreenBackground`, and
+    `windowSplashScreenAnimatedIcon` = `drawable/splash_mark.xml`). It is a vector: the V outlined from the font with
+    its gradient, and the star's glow as a radial gradient through the blurred disc's own profile. The icon's 450 px
+    layer on 288 dp, so the splash's visible circle (192 dp) is the icon's square. The V's shadow is left out: on
+    Noche it is lost to the eye.
+  - The splash stays until Inicio has drawn its rows, 2 s at most from the start: Vesper's first frame is held by an
+    `OnPreDrawListener`, while Compose composes, lays out and loads underneath. Then it fades into Inicio in 300 ms
+    (`setOnExitAnimationListener`). So there is no frame of another ground between the two, in any mode.
+  - A bench's start (an intent naming a screen) removes the splash at once, so its frames hold no fade.
+- **The name** (`ui/look/Wordmark.kt`). "Vesper" is set in Instrument Serif, the face of the name and of nothing
+  else, in a CSS line box. The star follows it as the boards place it: glowing on dark grounds, the darker amber on
+  Claro.
+  - **The screensaver's corner**: 46 px at .86. The name had sat a few pixels high against its star: Compose's
+    default line height style splits a line's leading by the font's ascent and descent, where CSS halves it.
+  - **Tu resumen's head**: 34 px. The star had sat 3 px from the name where the board has 8, and 2 px higher.
+  - **Ajustes › Acerca de**: 64 px, Tipografia's size for the mark, over the version and the credits. Lucide is
+    credited there, with Inter and Instrument Serif, and its licence is in `assets/licenses/Lucide-ISC.txt` beside the
+    fonts'.
+  - No board draws the name on the rail or Inicio. Asistente's wizard does, and it is not built.
+- **La V en lo tuyo** (`Baked.libraryMark`, the board's `.vm`). Added to what the mark drew:
+  - the sheen along CSS's 160 degrees, through the middle (it ran from the corner at about 150);
+  - the lit top edge (.32);
+  - the shadow outside the square (0 3px 10px, .4);
+  - the star's glow (0 0 7px);
+  - a white V (it was the text's #F4F5F7).
+
+  It is still one picture a card, now 16 px past its square on each side; `drawLibraryMark` places it. The player's
+  30 px mark (`VMark`) is the same picture. Not drawn: the board's blur of the art behind the glass.
+- **The icons** (`ui/look/Icons.kt`). All sixty of Iconos are there, each from the board's own path.
+  - **New:** Bluetooth, close, filter, flame, grid, input, keyboard, lock, phone, pin, plus, power, share, shield,
+    sort, soundbar, volume, who and wifi. Juegos brought save the same day.
+  - The ratings' three moved there from `PageMarks`' `RatingIcons`, which now names them.
+  - **Reproducir** takes the board's triangle, smaller than the one drawn before.
+  - **Visto** (`seen`): the check at 18 px with a 3 stroke.
+  - **Where a meaning had a stand-in:**
+    - Ajustes' Aplicaciones: the TV became the grid.
+    - Ajustes › Aplicaciones' Añadir app: a plus of two bars became Añadir's plus.
+    - The player's ¿Quién es este? pills: IA's spark became the board's who. Nothing of it goes to Gemini, and the
+      spark says AI.
+    - Tu resumen's streak: a drawn drop became Racha's flame, 34 and 30 px in #FFC15C.
+    - Tu resumen's AI lines: no icon before; now the spark in the accent, as the board opens them.
+    - The watched tick on every card (`seenMark`: Inicio, Buscar, Persona, a series' episodes, the player's
+      episodes, and the grids): a hand-drawn tick of 3 px became the board's check, 2.25 px. Its disc's colours are
+      named (`Look.Mark.seen`, `seenRim`).
+  - Ajustes' sections draw their icons at 28 (.srow's), not 24, and Ajustes de Android ends in its chevron (22 px at
+    .6) as the board's row does.
+  - **Iconos' meanings with no screen yet:** Red, Bluetooth, Entrada, Volumen, Imagen and Barra de sonido (the quick
+    panel and Ajustes' Sonido), Móvil (Buscar's phone typing), Teclado, Partidas (Juegos), Apagar, Privado,
+    Privacidad, Lugar and Compartir.
+  - Rejilla's Ordenar and filter pills and Ponme al día's Cerrar carry no icon on their boards, nor here.
+- **Typography** (Tipografia). Two departures fixed:
+  - Ajustes' section heading was the page title's style made smaller (weight 720, -0.025 em). It is now `.h-m`'s
+    Sección, 680 at 40/48 and -0.015 em (`Styles.section`).
+  - Buscar's field set what is typed in the title's 720; the board's `.qfield` is 620 (32 px, and BuscarIA's two lines at
+    28/34).
+  - Left as they are: the grid's Ordenar and Género panel titles take the title's style at 38/46 (weight 720, -0.025
+    em) where the board's `.side h2` says 700 and -0.015 em, a step too small to see.
+  - The boards themselves set some text under the 17 px they ask for, and the app keeps them: chips at 15 (the
+    grids' 4K at 13, Persona's Próximamente at 12), badges at 16, Top 10's figure and the channels' small lines at 14,
+    a side panel's heads and the Guía's notes at 16.
+  - Times and counts on show are tabular wherever a board asks (`.meta`, `.cap`, the clock, the player's times).
+- **The PC shots** (`native/tools/shots.py`):
+  - The screensaver joins them (`salvapantallas`). It makes its own board from the device's density, as Android's
+    dream hosts it: inside the shots' board it was laid out at half scale.
+  - Ajustes' shots reach Acerca de.
+  - The paused film names its characters, so its pills show ¿Quién es este? (Right reaches Buscar una escena).
+- **To see on the TV:**
+  - The banner in Google TV's apps: its size, the launcher's own corners, its focus.
+  - The icon in Ajustes de Android › Apps.
+  - The splash at a cold start (`am force-stop`, then Vesper from the apps) and at boot as HOME: the V on Noche, then
+    Inicio fading in with its rows, no black or grey frame between them, and no splash left behind a bench's run.
 
 ## Limits worth knowing
 

@@ -98,6 +98,7 @@ import com.vesper.tv.services.Services
 import com.vesper.tv.tmdb.CareerCredit
 import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.ui.look.Baked
+import com.vesper.tv.ui.look.drawLibraryMark
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LoadingMark
@@ -628,7 +629,7 @@ private fun LibraryPoster(title: Title, modifier: Modifier, onFocused: () -> Uni
         art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
         overlay = {
             Spacer(Modifier.matchParentSize().drawBehind {
-                drawImage(mark, topLeft = Offset(12.dp.toPx(), 12.dp.toPx()))
+                drawLibraryMark(mark)
                 if (seen) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
             })
         })

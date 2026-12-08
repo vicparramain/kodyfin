@@ -50,10 +50,10 @@ class Suite : ShotTest() {
     @Test
     fun rejilla() = play(Screens.named("rejilla"), "shot:rejilla right*2 down shot:segunda-fila")
 
-    /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device). */
+    /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device), and Acerca de. */
     @Test
     fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios " +
-        "down shot:aplicaciones down shot:aspecto down shot:juegos down shot:android")
+        "down shot:aplicaciones down shot:aspecto down shot:juegos down shot:android down shot:acerca-de")
 
     /**
      * Reproducción's rows down to Aspecto de los subtítulos, and its page: Kodyfin's look, then each row's other choices
@@ -77,10 +77,13 @@ class Suite : ShotTest() {
         "down ok shot:temporizador back back right ok shot:informacion down*3 ok shot:version back back " +
         "right ok shot:reparto")
 
-    /** The player waiting paused: the controls, the pause screen 5 s on, then Up to Buscar una escena's pill and its panel. */
+    /**
+     * The player waiting paused: the controls, the pause screen 5 s on, then Up to the paused pills (¿Quién es este?
+     * focused), and Right to Buscar una escena's and its panel.
+     */
     @Test
     fun osdPausa() = play(Screens.named("osd-pausa"), "down shot:controles wait:6s shot:pausa ok up shot:pildoras-pausa " +
-        "ok shot:escenas")
+        "right ok shot:escenas")
 
     /** An episode at its credits: the next episode's card by itself, then the controls, Episodios and Información. */
     @Test
@@ -172,6 +175,13 @@ class Suite : ShotTest() {
     @Test
     fun resumen() = play(Screens.named("resumen"), "shot:tiempo right shot:top down*2 shot:top-tercero right " +
         "shot:favoritos down shot:favoritos-pelicula right shot:generos right shot:dias right shot:anime right shot:cierre")
+
+    /**
+     * The screensaver with no title kept (the shots' device has none): fading in, once its first read is done (a shot
+     * waits for it), and whole, Vesper's name bottom right.
+     */
+    @Test
+    fun salvapantallas() = play(Screens.named("salvapantallas"), "shot:abriendo wait:2s shot:reloj")
 
     /**
      * The loading mark alone: a wait shows nothing for 400 ms, then the mark comes in over 200 ms (the frames at 390, 450,

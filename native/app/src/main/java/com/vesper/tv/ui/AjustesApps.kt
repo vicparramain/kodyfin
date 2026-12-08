@@ -53,6 +53,8 @@ import com.vesper.tv.apps.AppRow
 import com.vesper.tv.apps.AppRowStore
 import com.vesper.tv.apps.AppTile
 import com.vesper.tv.ui.look.CardShape
+import com.vesper.tv.ui.look.Icon
+import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -270,18 +272,9 @@ fun AppsPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
                             note = null
                         },
                         art = { modifier ->
-                            Box(modifier.drawBehind {
-                                // A plus over the card's own surface
-                                val arm = 13.dp.toPx()
-                                val thick = 3.dp.toPx()
-                                val c = center.copy(y = center.y - 12.dp.toPx())
-                                drawRoundRect(look.text, topLeft = c.copy(x = c.x - arm, y = c.y - thick / 2),
-                                    size = androidx.compose.ui.geometry.Size(arm * 2, thick),
-                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(thick / 2))
-                                drawRoundRect(look.text, topLeft = c.copy(x = c.x - thick / 2, y = c.y - arm),
-                                    size = androidx.compose.ui.geometry.Size(thick, arm * 2),
-                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(thick / 2))
-                            }, contentAlignment = Alignment.BottomCenter) {
+                            Box(modifier, contentAlignment = Alignment.BottomCenter) {
+                                // Añadir's plus (docs/redesign: Iconos) over the card's own surface
+                                Icon(Icons.plus, look.text, modifier = Modifier.align(Alignment.Center).offset(y = (-12).dp))
                                 BasicText(stringResource(R.string.apps_add), style = styles.pill, maxLines = 1,
                                     modifier = Modifier.padding(bottom = 14.dp))
                             }

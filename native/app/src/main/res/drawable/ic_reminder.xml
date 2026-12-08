@@ -1,15 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A reminder's notification (live/ReminderAlarms.kt): Vesper's V alone (the banner's), as Android draws a small icon
-     by its shape alone -->
+<!-- A reminder's notification (live/ReminderAlarms.kt): Vesper's V and its star, the launcher's monochrome layer
+     (ic_launcher_monochrome.xml, native/tools/brand.py) framed on the letter, which fills 20 of the 24 dp as Android
+     asks of a small icon. Android draws one by its shape alone, so it is white -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:pathData="M6,6 L12,18.5 L18,6"
-        android:strokeColor="@color/banner_mark"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="3" />
+    android:viewportWidth="206"
+    android:viewportHeight="206">
+    <group
+        android:translateX="-122"
+        android:translateY="-120.46">
+        <path
+            android:fillColor="@android:color/white"
+            android:pathData="M225.12 309.6Q224.17 309.6 222.99 308.89Q221.81 308.18 221.34 305.82L184.05 156.2Q182.4 149.59 180.4 147Q178.39 144.4 173.67 143.46L170.13 142.75Q166.83 142.04 166.83 139.68Q166.83 137.32 170.37 137.32H210.72Q214.03 137.32 214.03 139.92Q214.03 142.51 210.01 142.75L205.53 143.22Q201.52 143.46 200.46 145.7Q199.39 147.94 200.57 153.13L227.95 266.65Q228.42 268.06 229.48 268.06Q230.55 268.06 230.78 266.65L257.92 158.09Q261.23 144.64 250.84 143.22L247.3 142.75Q243.29 142.04 243.29 139.92Q243.29 137.32 246.59 137.32H279.63Q283.17 137.32 283.17 139.68Q283.17 142.04 279.87 142.75L276.33 143.46Q271.85 144.4 269.37 148.06Q266.89 151.72 265.24 158.32L228.66 305.82Q228.19 308.18 227.12 308.89Q226.06 309.6 225.12 309.6Z" />
+        <path
+            android:fillColor="@android:color/white"
+            android:pathData="M279.0,150.0a9,9 0 1,0 18,0a9,9 0 1,0 -18,0Z" />
+    </group>
 </vector>

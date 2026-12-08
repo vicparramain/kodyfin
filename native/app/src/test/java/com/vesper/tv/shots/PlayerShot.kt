@@ -103,7 +103,8 @@ private fun standIn(activity: ComponentActivity, case: PlayerCase): Playback {
             chapters = listOf(Chapter(0, "La partida"), Chapter(1_260_000, "El mapa robado"), Chapter(2_880_000, "La tormenta"),
                 Chapter(4_620_000, "El estrecho"), Chapter(6_300_000, "La isla"), Chapter(7_800_000, "Créditos")),
             directors = listOf("Elvira Monteagudo"), cast = Fakes.cast, runtimeSeconds = LENGTH_MS / 1000.0, sourceId = "shots",
-            texts = texts)
+            // Its characters, as Jellyfin's roles name them: ¿Quién es este?'s pill shows while it waits paused
+            texts = texts, characters = Fakes.cast)
     }
     state(playback, "started").value = true
     if (case == PlayerCase.PAUSED) state(playback, "paused").value = true

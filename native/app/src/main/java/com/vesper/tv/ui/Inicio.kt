@@ -131,6 +131,7 @@ import com.vesper.tv.jellyfin.spokenMinutes
 import com.vesper.tv.jellyfin.spokenRating
 import com.vesper.tv.ui.look.Badge
 import com.vesper.tv.ui.look.Baked
+import com.vesper.tv.ui.look.drawLibraryMark
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icons
@@ -709,6 +710,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
 
     LaunchedEffect(Unit) {
         awaitFrame()
+        // Android's splash may fade into Inicio now that its rows are there (MainActivity's Startup)
+        com.vesper.tv.Startup.inicioShown()
         runCatching { (if (tiles.isEmpty() && rows.isEmpty()) heroButton else focusStart).requestFocus() }
         delay(2500)
         onReady()
@@ -1409,7 +1412,7 @@ internal fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, o
                 }
                 // The library's mark, or in a saga the tick of a film watched (a chip says which one is on show)
                 if (seen && chip == null) seenMark(Offset(12.dp.toPx(), 12.dp.toPx()))
-                else if (mark && chip == null && Tuning.on("marks")) drawImage(libraryMark, topLeft = Offset(12.dp.toPx(), 12.dp.toPx()))
+                else if (mark && chip == null && Tuning.on("marks")) drawLibraryMark(libraryMark)
                 if (progress != null && Tuning.on("bars")) {
                     val bar = 6.dp.toPx()
                     drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))
