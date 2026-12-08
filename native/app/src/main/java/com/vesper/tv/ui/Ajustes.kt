@@ -81,6 +81,7 @@ import kotlinx.coroutines.android.awaitFrame
 
 private enum class Section(val icon: ImageVector, val label: Int, val panel: Boolean = false) {
     PLAYBACK(Icons.play, R.string.section_playback, panel = true),
+    HOME(Icons.home, R.string.section_home, panel = true),
     SERVICES(Icons.layers, R.string.section_services, panel = true),
     LOOK(Icons.palette, R.string.section_look),
     ANDROID(Icons.gear, R.string.section_android),
@@ -109,8 +110,9 @@ private fun Accent.color(mode: Mode) = Color(if (mode == Mode.CLARO) light else 
 
 /**
  * Ajustes (docs/redesign: Ajustes): its sections down the left, the focused one told on the right. Built so
- * far: Reproducción (AjustesDetalle: languages and skips, each value in a centred choice dialog), Mis
- * servicios (both with their rows on the right, entered with OK or Right), Pantalla y aspecto (the board
+ * far: Reproducción (AjustesDetalle: languages and skips, each value in a centred choice dialog), Inicio (its
+ * rows and the carousel's switches), Mis servicios (each with its rows on the right, entered with OK or
+ * Right), Pantalla y aspecto (the board
  * Acentos: the mode and the accent, which every screen follows at once and the device keeps), Android's own
  * settings, and what Vesper is. The others come with what they set.
  */
@@ -196,7 +198,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     },
                     onFocused = { shown = section }) {
                     when (section) {
-                        Section.PLAYBACK, Section.SERVICES -> runCatching { panelFirst.requestFocus() }
+                        Section.PLAYBACK, Section.HOME, Section.SERVICES -> runCatching { panelFirst.requestFocus() }
                         Section.LOOK -> aspect = true
                         Section.ANDROID -> runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
                             .onFailure { Out.i("ajustes: no settings activity (${it.javaClass.simpleName})") }
@@ -210,6 +212,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         val note = when (shown) {
             // Its rows begin where a note would be (AjustesDetalle)
             Section.PLAYBACK -> null
+            Section.HOME -> stringResource(R.string.section_home_note)
             Section.SERVICES -> stringResource(R.string.section_services_note)
             Section.LOOK -> stringResource(R.string.section_look_note, stringResource(look.mode.label()),
                 stringResource(look.accentName.label()))
@@ -221,6 +224,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         if (shown == Section.PLAYBACK) {
             PlaybackPanel(panelFirst, rows.getValue(Section.PLAYBACK), onFocusIn = { inPanel = it }, onAsk = { asking = it })
         }
+        if (shown == Section.HOME) HomePanel(panelFirst, rows.getValue(Section.HOME)) { inPanel = it }
         if (shown == Section.SERVICES) ServicesPanel(panelFirst, rows.getValue(Section.SERVICES)) { inPanel = it }
         if (aspect) AspectPage(onLook, onClose = { aspect = false })
 

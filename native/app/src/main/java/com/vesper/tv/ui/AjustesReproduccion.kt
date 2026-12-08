@@ -197,7 +197,7 @@ private fun <T> ChoiceRow(label: String, sub: String, note: String?, options: Li
 
 /** A row with a switch at its right, flipped with OK. */
 @Composable
-private fun SwitchRow(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun SwitchRow(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     GlassRow(label, modifier, onClick = onClick) { lift -> Switch(on, lift) }
 }
 

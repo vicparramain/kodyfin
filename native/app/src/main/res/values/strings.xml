@@ -461,4 +461,10 @@
     <string name="dream_in_list">In your list</string>
     <string name="dream_new_film">New this week</string>
     <string name="dream_new_episodes">New episodes this week</string>
+    <!-- Ajustes › Inicio -->
+    <string name="section_home">Home</string>
+    <string name="section_home_note">The rows Home shows. Continue watching is always there.</string>
+    <string name="home_rows">Rows</string>
+    <string name="home_carousel">Carousel</string>
+    <string name="home_carousel_advance">Moves on by itself every 15 s</string>
 </resources>

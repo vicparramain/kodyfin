@@ -469,4 +469,10 @@
     <string name="dream_in_list">En tu lista</string>
     <string name="dream_new_film">Nueva esta semana</string>
     <string name="dream_new_episodes">Nuevos episodios esta semana</string>
+    <!-- Ajustes › Inicio -->
+    <string name="section_home">Inicio</string>
+    <string name="section_home_note">Las filas que ves en Inicio. Seguir viendo está siempre.</string>
+    <string name="home_rows">Filas</string>
+    <string name="home_carousel">Carrusel</string>
+    <string name="home_carousel_advance">Avanza solo cada 15 s</string>
 </resources>

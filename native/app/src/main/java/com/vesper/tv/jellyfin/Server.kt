@@ -105,10 +105,11 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      * Inicio: the carousel's picks of the day and the rows, asked at once. Seguir viendo puts what is
      * in progress first, by when it was last played, then the next episodes of series not already in it.
      * Top 10 and Porque viste take the day's titles of the household's services ([outside]) after their
-     * own (Outside.mix).
+     * own (Outside.mix). The rows [hidden] in Ajustes › Inicio (their keys) ask for nothing.
      */
     suspend fun inicio(titles: RowTitles, top10: List<UUID> = emptyList(), sagas: SagaPicks? = null,
-                       upcoming: UpcomingList? = null, outside: OutsideTitles? = null): InicioData = coroutineScope {
+                       upcoming: UpcomingList? = null, outside: OutsideTitles? = null,
+                       hidden: Set<String> = emptySet()): InicioData = coroutineScope {
         val user = userId()
         val images = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO)
         val fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES)
@@ -124,13 +125,13 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 enableUserData = true,
             ).content.items
         }
-        val movies = async {
+        val movies = if ("movies" in hidden) null else async {
             api.libraryApi.getLatestMedia(
                 userId = user, includeItemTypes = listOf(BaseItemKind.MOVIE), limit = 30, fields = fields + ItemFields.DATE_CREATED,
                 enableImageTypes = images, imageTypeLimit = 1,
             ).content
         }
-        val series = async {
+        val series = if ("series" in hidden) null else async {
             api.libraryApi.getItems(
                 userId = user, includeItemTypes = listOf(BaseItemKind.SERIES), recursive = true,
                 sortBy = listOf(ItemSortBy.DATE_LAST_CONTENT_ADDED), sortOrder = listOf(SortOrder.DESCENDING),
@@ -150,9 +151,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val day = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
         // A saga's films come in order: Porque viste offers none of them, Termina la saga the next
         val sagaFilms = sagas?.let { it.next.toSet() + it.rest }.orEmpty()
-        val because = async { runCatching { because(user, day, skip = sagaFilms) }.getOrNull() }
+        val because = if ("because" in hidden) null else async { runCatching { because(user, day, skip = sagaFilms) }.getOrNull() }
         // Termina la saga: the day's next films (DailyKeeper) as they are now, those begun or finished since left out
-        val finishing = if (sagas == null || sagas.next.isEmpty()) null else async {
+        val finishing = if (sagas == null || sagas.next.isEmpty() || "saga" in hidden) null else async {
             runCatching {
                 val found = api.libraryApi.getItems(userId = user, ids = sagas.next, fields = fields,
                     enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
@@ -161,7 +162,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             }.getOrNull()
         }
         // Próximamente: the day's followed series (DailyKeeper) as they are now, each with what comes
-        val coming = if (upcoming == null || upcoming.series.isEmpty()) null else async {
+        val coming = if (upcoming == null || upcoming.series.isEmpty() || "upcoming" in hidden) null else async {
             runCatching {
                 val found = api.libraryApi.getItems(userId = user, ids = upcoming.series.map { it.first }, fields = fields + ItemFields.CHILD_COUNT,
                     enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
@@ -170,7 +171,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             }.getOrNull()
         }
         // Top 10 de la semana: the day's ranking (DailyKeeper), its titles as they are now, those finished since left out
-        val ranked = if (top10.isEmpty()) null else async {
+        val ranked = if (top10.isEmpty() || "top10" in hidden) null else async {
             runCatching {
                 val found = api.libraryApi.getItems(userId = user, ids = top10, fields = fields + ItemFields.CHILD_COUNT,
                     enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
@@ -195,12 +196,12 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 Row("top10", titles.top10, RowShape.POSTER, Outside.mix(it, outside?.top10.orEmpty(), Top10.SHOWN, ranked = true),
                     note = titles.top10Note, ranked = true)
             },
-            because.await()?.let { (source, suggested) ->
+            because?.await()?.let { (source, suggested) ->
                 Row("because", titles.because.format(source.name), RowShape.POSTER,
                     Outside.mix(suggested, outside?.because?.get(source.id).orEmpty(), Because.LIMIT, ranked = false))
             },
-            Row("movies", titles.newMovies, RowShape.POSTER, movies.await().map { title(it) }.distinctBy { it.sameTitle() }),
-            Row("series", titles.newEpisodes, RowShape.POSTER, series.await().map { title(it) }.distinctBy { it.sameTitle() }),
+            movies?.let { latest -> Row("movies", titles.newMovies, RowShape.POSTER, latest.await().map { title(it) }.distinctBy { it.sameTitle() }) },
+            series?.let { latest -> Row("series", titles.newEpisodes, RowShape.POSTER, latest.await().map { title(it) }.distinctBy { it.sameTitle() }) },
             coming?.await()?.let { Row("upcoming", titles.upcoming, RowShape.POSTER, it, note = titles.upcomingNote,
                 caption = titles.upcomingCaption) },
             finishing?.await()?.let { Row("saga", titles.finishSaga, RowShape.POSTER, it) },

@@ -700,6 +700,14 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
 
   Not drawn yet, as what they set is not built: Al acabar una película (the end panel) and Saltar
   episodios de relleno (the filler marks).
+- **Ajustes › Inicio** (Kodyfin's Inicio section: its row switches and the carousel's; no board draws it,
+  so it takes Reproducción's rows of glass; `ui/AjustesInicio.kt`). After Reproducción, as on the board's
+  list. *Filas:* a switch for Top 10 de la semana, Porque viste «…», Películas nuevas, Series con
+  capítulos nuevos, Próximamente and Termina la saga; Seguir viendo always shows, as the note says. A row
+  switched off asks for nothing (no request to Jellyfin, nor its daily list read), and Próximamente's
+  notice goes with its row. Inicio lists its rows again when a switch changes, those on show staying
+  until the new ones come. *Carrusel:* Avanza solo cada 15 s (on), the one thing that moves by itself; off,
+  the picks change only with Left and Right. The device keeps both (SharedPreferences `inicio`).
 - **Sincronización** (the board ReproductorAudio's Más, Kodyfin's mockup 56; `Delays` tested in
   `PlaySettingsTest`). Its row says both delays ("0 s · 0 s") and opens, in the panel's place, Retraso
   del audio and Retraso de los subtítulos: Left and Right move each in Kodi's steps (25 ms and 100 ms,
