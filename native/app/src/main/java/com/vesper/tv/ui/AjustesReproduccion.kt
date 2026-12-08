@@ -106,6 +106,7 @@ fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
     var recap by remember { mutableStateOf(settings.recap) }
     var countdown by remember { mutableStateOf(settings.countdown) }
     var filmEnd by remember { mutableStateOf(settings.filmEnd) }
+    var fillerSkip by remember { mutableStateOf(settings.fillerSkip) }
     var stillThere by remember { mutableStateOf(settings.stillThere) }
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
@@ -179,6 +180,10 @@ fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
             stringResource(R.string.play_next_note), countdownOptions, countdown, edge(), onAsk) {
             countdown = it
             settings.countdown = it
+        }
+        SwitchRow(stringResource(R.string.play_filler), fillerSkip, edge()) {
+            fillerSkip = !fillerSkip
+            settings.fillerSkip = fillerSkip
         }
         ChoiceRow(stringResource(R.string.play_film_end), stringResource(R.string.play_film_end_sub),
             stringResource(R.string.play_film_end_note), filmEndOptions, filmEnd, edge(), onAsk) {

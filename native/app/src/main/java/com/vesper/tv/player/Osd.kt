@@ -94,6 +94,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.vesper.tv.Out
 import com.vesper.tv.R
+import com.vesper.tv.anime.Filler
 import com.vesper.tv.VesperApp
 import com.vesper.tv.ai.AiSubsWhy
 import com.vesper.tv.ai.SubtitleText
@@ -239,7 +240,8 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
         val settings = playback.settings
         val binge = part.kind == SegmentKind.INTRO && series != null && SkipRules.binge(playback.skips.bingeSince(series), clockNow)
         val afterRecent = part.kind == SegmentKind.RECAP && series != null &&
-            SkipRules.afterRecent(playback.skips.lastEnded(series), now.title.season, now.title.episode, clockNow)
+            SkipRules.afterRecent(playback.skips.lastEnded(series), now.title.season, now.title.episode, clockNow,
+                overRun = playback.cameOverRun)
         return SkipRules.way(part.kind, settings.intro, settings.recap, binge, afterRecent)
     }
 
@@ -1093,6 +1095,9 @@ private fun TakeBackButton(part: Segment, focus: FocusRequester, modifier: Modif
     }
 }
 
+/** The next episode's card grows by this line past a run of filler (Kodyfin's 240 px card). */
+private const val SKIPPED_LINE = 32
+
 /**
  * The next episode's card (docs/redesign: ReproductorSiguiente) as the credits begin: its still, a count
  * of the seconds left, its name and number, Ver ahora and Ver créditos, and a line that grows a second at a
@@ -1107,7 +1112,10 @@ private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playb
     val scale = LocalDensity.current.density
     val episode = playback.next ?: return
     val now = playback.nowPlaying
-    val shadow = remember(scale) { Baked.shadow(800, 208, 26, CARD_LIFT, scale) }
+    // Past a run of filler (Saltar episodios de relleno) the card grows by a quiet line, its foot where it was
+    val skipped = playback.nextSkips
+    val grow = if (skipped != null) SKIPPED_LINE else 0
+    val shadow = remember(scale, grow) { Baked.shadow(800, 208 + grow, 26, CARD_LIFT, scale) }
     val context = LocalPlatformContext.current
     Box(Modifier.fillMaxSize()) {
         now?.let { playing ->
@@ -1121,9 +1129,9 @@ private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playb
             }
         }
         // It rises 16 px as it fades in (Movimiento: Saltar intro, siguiente episodio)
-        Box(Modifier.offset(1024.dp, 776.dp)
+        Box(Modifier.offset(1024.dp, (776 - grow).dp)
             .animateEnterExit(enter = slideInVertically(tween(RISE_MS, easing = SOFT)) { rise }, exit = ExitTransition.None)) {
-            Box(Modifier.size(800.dp, 208.dp)
+            Box(Modifier.size(800.dp, (208 + grow).dp)
                 .drawBehind {
                     val pad = (Baked.SHADOW_PAD * scale).roundToInt()
                     drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height))
@@ -1159,7 +1167,15 @@ private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playb
                 if (meta.isNotEmpty()) {
                     BasicText(meta, style = PlayerStyles.cardMeta, maxLines = 1, modifier = Modifier.offset(346.dp, 88.dp))
                 }
-                Row(Modifier.offset(346.dp, 128.dp).focusProperties {
+                if (skipped != null) {
+                    val words = LocalContext.current
+                    val span = Filler.span(skipped, { words.getString(R.string.filler_episode, it) },
+                        { season, number -> words.getString(R.string.filler_episode_ref, season, number) })
+                    BasicText(stringResource(if (skipped.recap) R.string.recap_skipped else R.string.filler_skipped, span),
+                        style = PlayerStyles.cardMeta, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.offset(346.dp, 120.dp).width(426.dp))
+                }
+                Row(Modifier.offset(346.dp, (128 + grow).dp).focusProperties {
                     up = FocusRequester.Cancel
                     down = FocusRequester.Cancel
                 }, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
