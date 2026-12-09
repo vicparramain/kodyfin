@@ -21,8 +21,10 @@ import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.request.ImageResult
 import coil3.request.SuccessResult
+import coil3.request.transformations
 import coil3.size.pxOrElse
 import com.vesper.tv.R
+import com.vesper.tv.ui.look.Face
 import java.net.URLDecoder
 import java.net.URLEncoder
 import kotlin.math.PI
@@ -230,6 +232,22 @@ internal object Pictures {
     private val HAIRS = listOf(0xFF2B1D14, 0xFF4A3121, 0xFF151210, 0xFF8A5A2E, 0xFFB9B2A8, 0xFF3A2A20)
     /** How far down each painted portrait's eyes sit, as a part of its height: real portraits frame faces higher or lower. */
     private val FACES = listOf(.24f, .30f, .35f, .40f, .28f)
+    /** A painted head's width and its eyes' distance, as parts of the portrait's width. */
+    private const val HEAD_W = .36f
+    private const val EYES_APART = .4f * HEAD_W
+
+    /**
+     * Where [address]'s portrait has its face, as Android's detector would find it on the TV (FaceFinder.standIn: Robolectric
+     * runs no detector). Null for any other picture.
+     */
+    fun face(address: String): Face? {
+        val at = address.indexOf("/shots/")
+        if (at < 0) return null
+        val parts = address.substring(at + 7).substringBefore('?').split('/', limit = 3)
+        if (!parts.getOrNull(0).equals(Art.PERSON.name, ignoreCase = true)) return null
+        val seed = parts.getOrNull(1)?.toIntOrNull() ?: return null
+        return Face(.5f, FACES[abs(seed) % FACES.size], EYES_APART)
+    }
 
     /**
      * Someone's photo as Jellyfin answers it: TMDb's portrait, 2:3 whatever square the app asks for (Jellyfin's fill keeps
@@ -250,7 +268,7 @@ internal object Pictures {
             val skin = SKINS[abs(seed) % SKINS.size].argb()
             val hair = HAIRS[abs(seed / 3) % HAIRS.size].argb()
             val eyes = fh * FACES[abs(seed) % FACES.size]
-            val headW = fw * 0.36f
+            val headW = fw * HEAD_W
             val headH = fw * 0.47f
             val cx = fw / 2f
             // The head's box, the eyes a little above its middle
@@ -328,7 +346,10 @@ internal object Pictures {
             if (!address.startsWith("http")) return chain.proceed()
             val width = chain.size.width.pxOrElse { -1 }.takeIf { it > 0 }
             val height = chain.size.height.pxOrElse { -1 }.takeIf { it > 0 }
-            val bitmap = paint(context, address, width, height)
+            // The request's own steps, as Coil's engine runs them after a download (a person's photo cut to its face)
+            val bitmap = chain.request.transformations.fold(paint(context, address, width, height)) { picture, step ->
+                step.transform(picture, chain.size)
+            }
             return SuccessResult(image = bitmap.asImage(), request = chain.request, dataSource = DataSource.MEMORY)
         }
     }

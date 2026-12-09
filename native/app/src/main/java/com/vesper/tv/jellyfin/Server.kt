@@ -1495,16 +1495,19 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val LOGO_H = 120
         const val CARD_LOGO_W = 184
         const val CARD_LOGO_H = 54
-        // A person's round photo (docs/redesign: 150 on a film's page; Buscar's too) with the focus's zoom
-        const val PHOTO = 164
+        /**
+         * A person's round photo (CardShape.PERSON, 180 with the focus's zoom): the whole 2:3 portrait, which the frame cuts
+         * about the face it finds (FaceFrame), down to half its width for a small face, so asked larger than it is drawn.
+         */
+        const val PHOTO = 320
         /** A page's logo (docs/redesign: Pelicula, at most 600x130). */
         const val PAGE_LOGO_W = 620
         const val PAGE_LOGO_H = 136
         /** The small logo of a page's header once its rows have the focus (docs/redesign: PeliculaFilas, 240x52). */
         const val HEADER_LOGO_W = 260
         const val HEADER_LOGO_H = 56
-        /** Someone's photo on their page (docs/redesign: Persona, 220 round). */
-        const val PERSON_PHOTO = 240
+        /** Someone's photo on their page (docs/redesign: Persona, 220 round), asked larger for the cut about the face as [PHOTO]. */
+        const val PERSON_PHOTO = 400
         /**
          * The light behind a person's page: the backdrop of the page it came from, small and blurred by
          * Jellyfin (docs/redesign: .amb, blur 64 px over 2160), then drawn large.
