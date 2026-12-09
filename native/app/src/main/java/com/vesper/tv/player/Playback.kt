@@ -107,6 +107,11 @@ data class PlayerArgs(
     val dv: String = "auto",
     /** passthrough: what the soundbar takes leaves encoded (Media3's verdict); pcm: everything decoded here. */
     val audio: String = "passthrough",
+    /**
+     * A copy Elegir versión picked (a page's or a card's menu, [PickedCopy]): it plays as it is, never the film's best
+     * copy in its place, as Info's Versión switches.
+     */
+    val exact: Boolean = false,
 ) {
     val live get() = case == "live"
 
@@ -122,7 +127,7 @@ data class PlayerArgs(
 
     fun json(): JSONObject = JSONObject().put("case", case).put("start_s", startS).put("seconds", seconds)
         .put("refresh", refresh).put("overlay", overlay).put("subs", subs).put("muted", muted).put("ass", ass)
-        .put("tunnel", tunnel).put("dv", dv).put("audio", audio)
+        .put("tunnel", tunnel).put("dv", dv).put("audio", audio).put("exact", exact)
 
     companion object {
         fun from(intent: Intent) = PlayerArgs(
@@ -145,16 +150,40 @@ data class PlayerArgs(
 
         /**
          * OK on a card or a page: the file as it is, the display switched first, the controls over it, no auto-stop,
-         * and Jellyfin hears it play.
+         * and Jellyfin hears it play. A film's best copy plays, unless Elegir versión picked [id] just before ([PickedCopy]).
          */
         fun play(id: UUID, startS: Int = 0) = PlayerArgs(id.toString(), "free", startS, 0, "mode", "osd", "auto", false,
-            null, "canvas", page = true)
+            null, "canvas", page = true, exact = PickedCopy.take(id))
 
         /**
          * OK on a channel of En directo ([key]: LiveKeeper's): its stream from the live edge, the display switched first
          * to suit its rate (Spain's 25 and 50), the channel list over it, no subtitles, and nothing ever told to Jellyfin.
          */
         fun live(key: String) = PlayerArgs(null, "live", 0, 0, "mode", "live", "none", false, key, "text", page = true)
+    }
+}
+
+/**
+ * Elegir versión's pick before playing (a page's button, a card's menu; Kodyfin's): the copy the household chose plays as
+ * it is ([PlayerArgs.exact]). Each screen plays a title its own way (MainActivity's, or leaving the player first under a
+ * person's page), so the pick goes beside it: noted as it is made, and taken by [PlayerArgs.play] of that very copy at
+ * once. Any other play takes it away, and one more than [HOLD_MS] later finds none.
+ */
+object PickedCopy {
+    const val HOLD_MS = 10_000L
+    private var picked: UUID? = null
+    private var at = 0L
+
+    fun pick(id: UUID, now: Long = SystemClock.elapsedRealtime()) {
+        picked = id
+        at = now
+    }
+
+    /** Whether [id] is the copy just picked; the pick goes either way. */
+    fun take(id: UUID, now: Long = SystemClock.elapsedRealtime()): Boolean {
+        val chosen = picked == id && now - at in 0..HOLD_MS
+        picked = null
+        return chosen
     }
 }
 
@@ -382,7 +411,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         report.put("device", DeviceReport.json(activity))
         report.put("audio_route", AudioReport.json(activity))
         display?.current()?.let { report.put("mode_before", it.json()) }
-        val source = if (args.live) liveSource() else jellyfinSource()
+        // A copy Elegir versión picked plays as it is, as Info's Versión switches ([PlayerArgs.exact])
+        val source = if (args.live) liveSource() else jellyfinSource(exact = args.exact)
         fps = source?.fps ?: 0f
         if (args.refresh == "mode" && fps > 0f) switchFirst(fps)
         build(source)
@@ -416,6 +446,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             else kotlinx.coroutines.withTimeoutOrNull(Server.FILM_LENGTH_MS) { server.filmMinutes(id) }
             val best = if (exact) null else Copies.best(found, id, film)?.id?.takeIf { it != id }
             if (best != null) Out.i("player: a better copy of the film plays")
+            else if (exact && found.size > 1) Out.i("player: the copy picked plays, of ${found.size}")
             server.item(best ?: id) to found
         }
         copies = found

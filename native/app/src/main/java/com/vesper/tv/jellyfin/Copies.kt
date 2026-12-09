@@ -15,7 +15,9 @@ import java.util.UUID
  *   left on one: Seguir viendo would bring the film back; and each day those watched elsewhere (Jellyfin's phone app),
  *   at the date of that play ([sweep]);
  * - the player's Info names the copy playing and lists them all in Versión ([label], [plain], [ordered], [names]), where
- *   a pick goes on in another from where the video is (Kodyfin's Elegir versión).
+ *   a pick goes on in another from where the video is (Kodyfin's Elegir versión);
+ * - a page's Elegir versión and a card's list them alike before playing ([versions]): a pick plays that copy, from the
+ *   start, or from where the household left the film when it was left in a copy of the pick's length ([resumeIn]).
  * Kept pure for the tests.
  */
 object Copies {
@@ -121,14 +123,49 @@ object Copies {
     fun ordered(copies: List<Copy>): List<Copy> =
         copies.sortedWith(compareByDescending<Copy> { rank(it.width, it.height) }.thenByDescending { it.bitrate })
 
-    /** The copies' names in Versión: their [label]s, the bitrate added where two read the same ("1080p · 12 Mb/s"). */
+    /**
+     * The copies' names in Versión: their [label]s, the bitrate added where two read the same ("1080p · 12 Mb/s"), and
+     * each one's length where the lengths disagree ([disagree]: "4K · 1 h 41 min" beside "1080p · 2 h 47 min"), as a
+     * copy cut short, or another film under the same TMDb id, would otherwise read as the same film.
+     */
     fun names(copies: List<Copy>): List<String> {
         val labels = copies.map(::label)
+        val lengths = disagree(copies)
         return copies.mapIndexed { index, copy ->
             val label = labels[index]
-            if (labels.count { it == label } > 1 && copy.bitrate > 0) "$label · ${(copy.bitrate + 500_000) / 1_000_000} Mb/s" else label
+            val rate = if (labels.count { it == label } > 1 && copy.bitrate > 0) " · ${(copy.bitrate + 500_000) / 1_000_000} Mb/s" else ""
+            val length = if (lengths && copy.minutes > 0) " · ${spokenMinutes(copy.minutes)}" else ""
+            label + rate + length
         }
     }
+
+    /** One line of Elegir versión: the copy, its name in Versión ([names]) and where it goes on, in seconds (0: the start). */
+    data class Version(val id: UUID, val name: String, val resumeAt: Int)
+
+    /**
+     * Elegir versión before playing (a page's button, a card's menu; Kodyfin's): the copies in Versión's order ([ordered])
+     * with their [names], each with where it goes on ([resumeIn]) while the title can be resumed ([resumable]: not marked
+     * since, as a mark clears Jellyfin's resume point).
+     */
+    fun versions(copies: List<Copy>, resumable: Boolean): List<Version> {
+        val ordered = ordered(copies)
+        val names = names(ordered)
+        return ordered.mapIndexed { index, copy -> Version(copy.id, names[index], if (resumable) resumeIn(copies, copy.id) else 0) }
+    }
+
+    /**
+     * Where [picked] goes on, in seconds, as a page's Reanudar would: where the latest unfinished play of any copy was left
+     * ([resumed]), when [picked] is of that copy's length ([sameLength]); 0 when nothing is left unfinished, or when it was
+     * left in another cut (a 4K of 226 minutes beside a 1080p of 177), where its place is another moment.
+     */
+    fun resumeIn(copies: List<Copy>, picked: UUID): Int {
+        val left = resumed(copies) ?: return 0
+        val copy = copies.firstOrNull { it.id == picked } ?: return 0
+        return if (sameLength(copy, left)) (left.positionTicks / TICKS_A_SECOND).toInt() else 0
+    }
+
+    /** Jellyfin's ticks in a second. */
+    private const val TICKS_A_SECOND = 10_000_000L
 
     /**
      * Mi lista's heart on [id] (a page's or a card's menu): in as that copy, out from every copy in it, as any of them
