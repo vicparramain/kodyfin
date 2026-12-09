@@ -1,5 +1,6 @@
 package com.vesper.tv.ai
 
+import com.vesper.tv.jellyfin.Kind
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -88,6 +89,9 @@ object Reasons {
     private val MINISERIES = Regex("""\bminiseries?\b""")
     private val SHORT_CLAIM = Regex("""\b(cortas?|cortos?|cortitas?|cortitos?|breves?|brevisim[ao]s?|en un rato)\b""")
     private val NOT_SHORT = Regex("""\bcorta (?:la|el) (?:respiracion|aliento)\b""")
+    /** Long, said: true only of a film Buscar sent for a request that asked a long one (Wishes.asksLong). */
+    private val LONG_CLAIM = Regex("""\b(largas?|largos?|larguisim[ao]s?)\b""")
+    private val NOT_LONG = Regex("""\ba lo larg\w*|\blarg\w* plazo\b""")
     private val BINGE = Regex("""\b(de una sentada|en una tarde|en una noche|en un finde|en un fin de semana)\b""")
     private val DECADES = mapOf("cincuenta" to 1950, "sesenta" to 1960, "setenta" to 1970, "ochenta" to 1980, "noventa" to 1990)
     private val ERAS = mapOf("sesenter" to 1960, "setenter" to 1970, "ochenter" to 1980, "noventer" to 1990, "dosmiler" to 2000)
@@ -376,6 +380,10 @@ object Reasons {
             }
             if ((SHORT_CLAIM.containsMatchIn(line) && !NOT_SHORT.containsMatchIn(line)) || BINGE.containsMatchIn(line)) {
                 return no("short, and no length sent")
+            }
+            if (LONG_CLAIM.containsMatchIn(NOT_LONG.replace(line, " ")) &&
+                !(request != null && entry.kind == Kind.MOVIE && Wishes.asksLong(asked))) {
+                return no("long, and no length sent")
             }
             for (match in YEAR.findAll(line)) {
                 if (match.groupValues[1].toInt() != entry.year) return no("a year not sent")
