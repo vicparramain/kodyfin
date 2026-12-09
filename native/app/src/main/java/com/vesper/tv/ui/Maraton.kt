@@ -1,7 +1,9 @@
 package com.vesper.tv.ui
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -14,6 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vesper.tv.Out
@@ -236,17 +243,29 @@ internal fun BoxScope.MarathonDialogs(page: MarathonPage, onLost: () -> Unit) {
         is PlanDialog.Typed -> {
             val ask = shown.ask
             val goal = Marathon.goal(ask.minutes, ask.today, shown.day)
-            GlassDialog(stringResource(R.string.marathon_when),
-                listOf(DialogChoice(goal?.let { Marathon.goalLabel(it, ask.today, words) }.orEmpty(),
-                    hint = goal?.let { Marathon.goalValue(it, words) })),
-                focusAt = 0,
-                onPick = { if (goal != null) page.start(context, ask, goal, words) },
-                onClose = ::closed, eyebrow = eyebrow, sub = Marathon.leftLine(ask.minutes, words),
-                note = stringResource(R.string.marathon_step_note),
-                onStep = { step ->
-                    val day = shown.day.plusDays(step.toLong())
-                    if (!day.isBefore(ask.today) && !day.isAfter(ask.today.plusDays(TYPED_MOST_DAYS))) page.dialog = shown.copy(day = day)
-                })
+            // Left and Right move the day (held, they repeat), read before the glass dialog's own keys, which keep them
+            // from the page
+            Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+                val step = when (event.key) {
+                    Key.DirectionLeft -> -1L
+                    Key.DirectionRight -> 1L
+                    else -> return@onPreviewKeyEvent false
+                }
+                val typed = page.dialog as? PlanDialog.Typed
+                if (event.type == KeyEventType.KeyDown && typed != null) {
+                    val day = typed.day.plusDays(step)
+                    if (!day.isBefore(ask.today) && !day.isAfter(ask.today.plusDays(TYPED_MOST_DAYS))) page.dialog = typed.copy(day = day)
+                }
+                true
+            }) {
+                GlassDialog(stringResource(R.string.marathon_when),
+                    listOf(DialogChoice(goal?.let { Marathon.goalLabel(it, ask.today, words) }.orEmpty(),
+                        hint = goal?.let { Marathon.goalValue(it, words) })),
+                    focusAt = 0,
+                    onPick = { if (goal != null) page.start(context, ask, goal, words) },
+                    onClose = ::closed, eyebrow = eyebrow, sub = Marathon.leftLine(ask.minutes, words),
+                    note = stringResource(R.string.marathon_step_note))
+            }
         }
         is PlanDialog.Standing -> {
             val ask = shown.ask
