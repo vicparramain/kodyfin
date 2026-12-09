@@ -131,6 +131,9 @@ class MainActivity : ComponentActivity(), BenchHost {
      *  so it loads and says ready again (a bench's start while Inicio showed waited for nothing). */
     private var opening by mutableIntStateOf(0)
     private var openedAsHome = false
+    /** Vesper is the TV's home (its alias on): Back stays on Inicio however it was opened, even from the
+     *  apps list or a bench's start, which run in a task of their own over whatever was there before. */
+    private var isHome by mutableStateOf(false)
     /** One more at each press of Home (Vesper as the TV's home): Inicio goes back to its top, on the first app. */
     private var homePresses by mutableIntStateOf(0)
     private lateinit var recorder: FrameRecorder
@@ -230,8 +233,9 @@ class MainActivity : ComponentActivity(), BenchHost {
                 key(opening) {
                 when (val shown = route) {
                     Route.Inicio -> {
-                        // As Android's home, Back stays on Inicio; opened from the apps list it leaves
-                        BackHandler(enabled = openedAsHome) {}
+                        // As Android's home, Back stays on Inicio; opened from the apps list it leaves, unless
+                        // Vesper is the TV's home (Back would show whatever lay under its task: Android's app info)
+                        BackHandler(enabled = openedAsHome || isHome) {}
                         // Inicio stays composed under the pages and the player, drawn only when on top, so
                         // Back finds it as it was left; the player draws outside the board, at the device's size
                         CompositionLocalProvider(LocalCardMenus provides menus, LocalTrailers provides ::openTrailer) {
@@ -564,6 +568,7 @@ class MainActivity : ComponentActivity(), BenchHost {
 
     override fun onResume() {
         super.onResume()
+        isHome = com.vesper.tv.dev.DevProvider.homeEnabled(packageManager, packageName)
         VesperApp.of(this).bench.host = this
     }
 
