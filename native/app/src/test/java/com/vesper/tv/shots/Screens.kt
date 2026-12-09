@@ -58,6 +58,9 @@ internal object Screens {
         Screen("inicio-tarde", Place.HOME, "Inicio según la hora in the evening: the film suggestions after Seguir viendo") {
             Inicio(EVENING)
         },
+        Screen("inicio-escuchando", Place.HOME, "Inicio while music plays: Seguir escuchando first, its covers square and whole") {
+            Inicio(listening = true)
+        },
         Screen("ajustes-inicio", Place.SETTINGS, "Ajustes › Inicio: the rows, Inicio según la hora, Bibliotecas de Jellyfin") {
             Ajustes()
         },
@@ -220,13 +223,22 @@ private val EVENING = LocalDateTime.of(2026, 12, 8, 21, 0)
 
 /**
  * Inicio as InicioScreen draws it once its rows have come, at [moment] (Inicio según la hora), what En directo keeps
- * stood in (LiveFakes: Ahora en directo fills from it as the focus nears it) at its own time.
+ * stood in (LiveFakes: Ahora en directo fills from it as the focus nears it) at its own time. With [listening], music
+ * plays and Seguir escuchando comes from YouTube Music's recent listens as MusicShelf reads them (Para ti's Vuelve a
+ * escucharlo, the shots' own); without, it stays folded away.
  */
 @Composable
-private fun Inicio(moment: LocalDateTime = MORNING) {
+private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
+    remember {
+        if (listening) {
+            MusicFakes.preset()
+            com.vesper.tv.music.MusicRecent.noteHome(com.vesper.tv.music.MusicHome(MusicFakes.home, null))
+        }
+        com.vesper.tv.ui.InicioShelves.listening = if (listening) com.vesper.tv.music.MusicShelf else null
+    }
     val data = remember { Fakes.inicio(context) }
     val apps = remember { Fakes.apps(context) }
     remember { LiveFakes.standIn(context) }

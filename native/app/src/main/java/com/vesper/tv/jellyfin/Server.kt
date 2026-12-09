@@ -367,7 +367,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             recommendedRow,
             moviesRow,
             seriesRow,
-            pendingRow(InicioRows.LISTENING, titles.listening, hidden),
+            pendingRow(InicioRows.LISTENING, titles.listening, hidden, shape = RowShape.COVER),
             themed.getOrNull(1),
             genresRow,
             unwatchedRow,
@@ -383,9 +383,13 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         InicioData(picks, AiRows.withoutShown(rows, keys), libraries = (tiled + rowed).distinct())
     }
 
-    /** A row Inicio fills itself (Ahora en directo, Seguir escuchando and jugando): its place, unless hidden in Ajustes. */
-    private fun pendingRow(key: String, name: String, hidden: Set<String>, note: String? = null): Row? =
-        if (key in hidden) null else Row(key, name, RowShape.LANDSCAPE, emptyList(), note = note, pending = true)
+    /**
+     * A row Inicio fills itself (Ahora en directo, Seguir escuchando and jugando): its place, unless hidden in Ajustes; its
+     * cards landscape, Seguir escuchando's square covers.
+     */
+    private fun pendingRow(key: String, name: String, hidden: Set<String>, note: String? = null,
+                           shape: RowShape = RowShape.LANDSCAPE): Row? =
+        if (key in hidden) null else Row(key, name, shape, emptyList(), note = note, pending = true)
 
     /** A library's tile before its request came: its name, the grid OK opens. */
     private fun libraryTile(library: Library): Title = Title(id = library.id, kind = Kind.OTHER, name = library.shown,

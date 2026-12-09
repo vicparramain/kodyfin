@@ -24,13 +24,12 @@ object AccountName {
     @Volatile
     private var askedAt = 0L
 
-    /** The name, from the session kept or once asked of YouTube Music (signed in; again at most every 10 minutes). */
+    /**
+     * The name, from the session kept or once asked of YouTube Music (signed in; again at most every 10 minutes). Signed
+     * out there is none to learn: Cerrar sesión forgets it ([forget]).
+     */
     suspend fun learn(context: Context) {
-        val account = withContext(Dispatchers.IO) { MusicStore.load(context) }
-        if (account == null) {
-            withContext(Dispatchers.Main) { current = null }
-            return
-        }
+        val account = withContext(Dispatchers.IO) { MusicStore.load(context) } ?: return
         account.name?.let { name ->
             withContext(Dispatchers.Main) { current = name }
             return

@@ -24,6 +24,14 @@ class Suite : ShotTest() {
         "back down up shot:ver-ficha wait:6s shot:relleno " +
         "frames:carrusel@7500,7700,7850,8000,8200")
 
+    /**
+     * Inicio while music plays: Seguir escuchando first of the rows, its covers square and whole with their names and lines
+     * (the account's own name left out), along it, and its hero.
+     */
+    @Test
+    fun inicioEscuchando() = play(Screens.named("inicio-escuchando"), "wait:3s down shot:escuchando right@0,60,120,200,300 " +
+        "right shot:escuchando-derecha down shot:debajo")
+
     /** Inicio según la hora in the evening: Elegidas para ti, Recomendado and Top 10 right after Seguir viendo. */
     @Test
     fun inicioTarde() = play(Screens.named("inicio-tarde"), "down shot:seguir-viendo down shot:elegidas down shot:recomendado " +

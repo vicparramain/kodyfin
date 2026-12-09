@@ -41,6 +41,8 @@ enum class CardShape(val w: Int, val h: Int, val radius: Int) {
     APP_SMALL(176, 99, 14),
     /** A game of Juegos (docs/redesign: Juegos, 220 square). */
     GAME(220, 220, 20),
+    /** A cover of Inicio's Seguir escuchando: square and whole at the posters' height (the household, 9 December 2026). */
+    COVER(360, 360, 18),
     /**
      * Música's square covers (Inicio's posters' width) and its round artists; Buscar of Música's, a poster's size (as
      * readable as Buscar's posters, 9 December 2026).
