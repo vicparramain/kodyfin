@@ -396,7 +396,12 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
             }
         }
 
-        NowLine({ shift.value }, base, now, styles)
+        // The focused programme lies over the line of now when it is the one on now (the board lifts .blk.f over
+        // .nowline), as does a channel's one block where it has no guide: the line goes under it
+        val covering = !top && channel != null && (focused?.let { it.start <= now }
+            ?: Schedule.window(guide[channel.key], window - GuideGrid.SPAN, window + 2 * GuideGrid.SPAN).isEmpty())
+        NowLine({ shift.value }, base, now, styles,
+            under = { if (covering) ROW_TOP + (row - scrolled.value) * ROW_STEP else null })
         // What OK does where the focus is: on a programme still to come it asks to be told, or stops asking
         val hint = when {
             !toCome || top -> R.string.live_guide_hint
@@ -563,9 +568,16 @@ private fun Ruler(window: Long, shift: () -> Float, base: Long, now: Long, style
 private const val NOW_PILL_PAD = 10
 private const val PILL_CLEAR = 12
 
-/** The line of now in the accent, and the time on its pill over the ruler (docs/redesign: Guia's .nowline). */
+/** How far past a focused programme's row the line of now stays away: the block grows 3 % about its middle. */
+private const val UNDER_MARGIN = 2f
+
+/**
+ * The line of now in the accent, and the time on its pill over the ruler (docs/redesign: Guia's .nowline). [under]
+ * is the top of the row whose focused programme lies over the line, in board pixels on the screen: the line leaves
+ * that row's band out.
+ */
 @Composable
-private fun NowLine(shift: () -> Float, base: Long, now: Long, styles: GuideStyles) {
+private fun NowLine(shift: () -> Float, base: Long, now: Long, styles: GuideStyles, under: () -> Float? = { null }) {
     val look = LocalLook.current
     val x: androidx.compose.ui.unit.Density.() -> Float = { GRID_X.dp.toPx() + ((now - base) - shift()) * GRID_W.dp.toPx() / GuideGrid.SPAN }
     Spacer(Modifier
@@ -575,7 +587,16 @@ private fun NowLine(shift: () -> Float, base: Long, now: Long, styles: GuideStyl
         .drawBehind {
             val at = x()
             if (at >= GRID_X.dp.toPx() && at <= (GRID_X + GRID_W).dp.toPx()) {
-                drawRoundRect(look.accent, cornerRadius = CornerRadius(1.dp.toPx()))
+                val radius = CornerRadius(1.dp.toPx())
+                val top = under()
+                if (top == null) drawRoundRect(look.accent, cornerRadius = radius)
+                else {
+                    val from = (top - NOW_LINE_Y - UNDER_MARGIN).dp.toPx().coerceIn(0f, size.height)
+                    val to = (top - NOW_LINE_Y + ROW_H + UNDER_MARGIN).dp.toPx().coerceIn(0f, size.height)
+                    if (from > 0f) drawRoundRect(look.accent, size = Size(size.width, from), cornerRadius = radius)
+                    if (to < size.height) drawRoundRect(look.accent, topLeft = Offset(0f, to),
+                        size = Size(size.width, size.height - to), cornerRadius = radius)
+                }
             }
         })
     Box(Modifier
