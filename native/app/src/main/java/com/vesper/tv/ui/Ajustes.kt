@@ -81,6 +81,7 @@ private enum class Section(val icon: ImageVector, val label: Int, val panel: Boo
     PLAYBACK(Icons.play, R.string.section_playback, panel = true),
     HOME(Icons.home, R.string.section_home, panel = true),
     SERVICES(Icons.layers, R.string.section_services, panel = true),
+    TRAKT(Icons.sync, R.string.section_trakt, panel = true),
     APPS(Icons.grid, R.string.section_apps, panel = true),
     LOOK(Icons.palette, R.string.section_look, panel = true),
     SCREENSAVER(Icons.moon, R.string.section_screensaver, panel = true),
@@ -125,8 +126,8 @@ internal object AjustesOpening {
  * Ajustes (docs/redesign: Ajustes): its sections down the left, the focused one told on the right. Built so
  * far: Reproducción (AjustesDetalle: languages and skips, each value in a centred choice dialog), Inicio (its
  * rows' switches and order, and the carousel's switch), Mis servicios (each with its rows on the right, entered with OK or
- * Right), Aplicaciones (Inicio's apps in the household's order: Mover, Quitar de Inicio, Añadir app), Pantalla
- * y aspecto (the board
+ * Right), Trakt (the account, the sync's switch, Desconectar: AjustesTrakt), Aplicaciones (Inicio's apps in the
+ * household's order: Mover, Quitar de Inicio, Añadir app), Pantalla y aspecto (the board
  * Acentos: the mode and the accent, which every screen follows at once and the device keeps), Android's own
  * pages (AjustesAndroid: Vesper's stand-in for Google TV's settings panel), and what Vesper is. The others come
  * with what they set.
@@ -142,6 +143,11 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     var inPanel by remember { mutableStateOf(false) }
     /** Reproducción's choice dialog, while it is open: it takes the keys. */
     var asking by remember { mutableStateOf<Asking?>(null) }
+    /**
+     * Ajustes › Trakt's dialog (Conectar Trakt's code, Desconectar's question) and the row it goes back to, while it is
+     * open: it takes the keys.
+     */
+    var traktAsk by remember { mutableStateOf<Pair<TraktAsk, FocusRequester>?>(null) }
     val panelFirst = remember { FocusRequester() }
     /** Aspecto de los subtítulos, opened from Reproducción's row over the whole page. */
     var subtitleLook by remember { mutableStateOf(false) }
@@ -193,7 +199,8 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || railOpen || subtitleLook || asking != null || panelMoving || dreaming) {
+            if (event.type != KeyEventType.KeyDown || railOpen || subtitleLook || asking != null || traktAsk != null ||
+                panelMoving || dreaming) {
                 return@onPreviewKeyEvent false
             }
             when (event.key) {
@@ -235,8 +242,8 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     },
                     onFocused = { shown = section }) {
                     when (section) {
-                        Section.PLAYBACK, Section.HOME, Section.SERVICES, Section.APPS, Section.LOOK, Section.SCREENSAVER,
-                        Section.GAMES, Section.ANDROID ->
+                        Section.PLAYBACK, Section.HOME, Section.SERVICES, Section.TRAKT, Section.APPS, Section.LOOK,
+                        Section.SCREENSAVER, Section.GAMES, Section.ANDROID ->
                             runCatching { panelFirst.requestFocus() }
                         Section.ABOUT -> Unit
                     }
@@ -262,6 +269,10 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                         onResumen = onResumen)
                 }
                 if (right == Section.SERVICES) ServicesPanel(panelFirst, rows.getValue(Section.SERVICES)) { inPanel = it }
+                if (right == Section.TRAKT) {
+                    TraktPanel(panelFirst, rows.getValue(Section.TRAKT), onFocusIn = { inPanel = it },
+                        onAsk = { ask, from -> traktAsk = ask to from })
+                }
                 if (right == Section.APPS) {
                     AppsPanel(panelFirst, rows.getValue(Section.APPS), onFocusIn = { inPanel = it }, onMoving = { panelMoving = it },
                         onAsk = { asking = it })
@@ -298,6 +309,13 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 runCatching { open.from.requestFocus() }
             })
         }
+        traktAsk?.let { (open, from) ->
+            TraktDialog(open, onClose = { toFirst ->
+                traktAsk = null
+                // Back to the row that asked; after Desconectar to the first, the account's row going
+                runCatching { (if (toFirst) panelFirst else from).requestFocus() }
+            })
+        }
         if (dreaming) DreamPreview(onClose = {
             dreaming = false
             focusBack()
@@ -326,6 +344,7 @@ private fun RightSide(section: Section, look: Look, styles: com.vesper.tv.ui.loo
         Section.PLAYBACK -> null
         Section.HOME -> stringResource(R.string.section_home_note)
         Section.SERVICES -> stringResource(R.string.section_services_note)
+        Section.TRAKT -> stringResource(R.string.section_trakt_note)
         Section.APPS -> stringResource(R.string.section_apps_note)
         Section.LOOK -> stringResource(R.string.section_look_note, stringResource(look.mode.label()),
             stringResource(look.accentName.label()))

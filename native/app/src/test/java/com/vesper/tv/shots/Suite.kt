@@ -126,12 +126,25 @@ class Suite : ShotTest() {
 
     /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device), and Acerca de. */
     @Test
-    fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios " +
+    fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios down shot:trakt " +
         "down shot:aplicaciones down shot:aspecto down shot:salvapantallas down shot:juegos down shot:android down shot:acerca-de")
+
+    /**
+     * Ajustes › Trakt with an invented account: the section, its rows (the account's name, Sincronizar lo visto con Trakt
+     * on, Desconectar), Desconectar's question (Cancelar focused; Back closes it, nothing answered), then up to the account
+     * and OK: Conectar Trakt's dialog with an invented code. Nothing reaches Trakt.
+     */
+    @Test
+    fun ajustesTrakt() = play(Screens.named("ajustes-trakt"), "down*3 shot:seccion right shot:cuenta down shot:sincronizar " +
+        "down shot:desconectar ok shot:desconectar-pregunta back shot:vuelta up*2 ok shot:codigo")
+
+    /** Ajustes › Trakt with no account: Conectar Trakt, and its dialog with an invented code. */
+    @Test
+    fun ajustesTraktConectar() = play(Screens.named("ajustes-trakt-conectar"), "down*3 right shot:conectar ok shot:codigo")
 
     /** Ajustes › Salvapantallas: its section, entered (Cielo Vesper focused), down to Cómo and to Ver ahora. */
     @Test
-    fun ajustesSalvapantallas() = play(Screens.named("ajustes-salvapantallas"), "down*5 shot:seccion right shot:escenas down*10 shot:como " +
+    fun ajustesSalvapantallas() = play(Screens.named("ajustes-salvapantallas"), "down*6 shot:seccion right shot:escenas down*10 shot:como " +
         "down*5 shot:ver-ahora")
 
     /** Cielo Vesper at dusk, at night, at midday and at dawn, each a few seconds on (clouds drift, stars twinkle). */
@@ -180,7 +193,7 @@ class Suite : ShotTest() {
      * heading, note and panel together (Mis servicios' logos and Aplicaciones' banners with them, read as Ajustes opens).
      */
     @Test
-    fun ajustesPaso() = play(Screens.named("ajustes"), "shot:reproduccion " + "down@0,16,50,100,160,240 ".repeat(7).trim())
+    fun ajustesPaso() = play(Screens.named("ajustes"), "shot:reproduccion " + "down@0,16,50,100,160,240 ".repeat(8).trim())
 
     /** Reproducción's rows, the focus coming in and moving down a row frame by frame, then down to the last. */
     @Test

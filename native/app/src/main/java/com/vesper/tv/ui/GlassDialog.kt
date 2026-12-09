@@ -71,7 +71,8 @@ internal class DialogChoice(val label: String, val checked: Boolean = false, val
  * capitals over its title ([eyebrow]), what it decides ([sub]), the choices ([focusAt] focused as it opens) and a
  * line of help ([note]). More than [CHOICES_SHOWN] choices scroll. OK picks ([onPick]) and closes; Back closes. It
  * fades and grows in 240 ms, and fades out in 160. Ajustes' choices ([ChoiceDialog]) and a card's menu
- * ([CardMenuHost]) are this one.
+ * ([CardMenuHost]) are this one. [body] goes between what it decides and its choices (Conectar Trakt's code), and
+ * [closing] closes it as Back does, from outside (Trakt connected).
  *
  * OK held on a card opens its menu: the key's repeats and its release come here after it, and a choice took
  * a repeat for a press of its own and clicked as the key was let go. So OK counts only from a press that
@@ -79,7 +80,8 @@ internal class DialogChoice(val label: String, val checked: Boolean = false, val
  */
 @Composable
 internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: Int, onPick: (Int) -> Unit, onClose: () -> Unit,
-                         eyebrow: String? = null, sub: String? = null, note: String? = null) {
+                         eyebrow: String? = null, sub: String? = null, note: String? = null, closing: Boolean = false,
+                         body: (@Composable () -> Unit)? = null) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val scope = rememberCoroutineScope()
@@ -100,6 +102,7 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
         awaitFrame()
         runCatching { first.requestFocus() }
     }
+    LaunchedEffect(closing) { if (closing) leave() }
     Box(Modifier
         .fillMaxSize()
         .graphicsLayer { alpha = appear.value }
@@ -146,6 +149,9 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
                 BasicText(sub, style = styles.dialogSub, modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 22.dp))
             } else {
                 Spacer(Modifier.height(26.dp))
+            }
+            body?.let {
+                Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 26.dp)) { it() }
             }
             val focused = focusAt.coerceIn(0, (choices.size - 1).coerceAtLeast(0))
             // Añadir app may list many: the focused choice scrolls into view (2 dp kept for its 3 % lift)

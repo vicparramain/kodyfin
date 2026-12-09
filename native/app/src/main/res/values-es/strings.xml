@@ -384,7 +384,7 @@
     <string name="home_launcher_back">Google TV ha vuelto a activarse. En el ordenador: tvspike.py home check</string>
     <string name="home_setup_back">Ojo: parte de Google TV ha vuelto. En el ordenador: tvspike.py home restore --yes</string>
     <string name="section_about">Acerca de</string>
-    <string name="section_about_note">Versión %1$s, hecha para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Iconos de Lucide (licencia ISC). Letras: Inter e Instrument Serif (licencia SIL Open Font). Salvapantallas: vídeos de la NASA y de Pexels, sonidos de Freesound y Wikimedia Commons, cuadros del Art Institute of Chicago y del Metropolitan Museum of Art, y lugares de GeoNames (CC BY 4.0).</string>
+    <string name="section_about_note">Versión %1$s, hecha para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Vesper usa Trakt, pero Trakt no la respalda ni la certifica. Iconos de Lucide (licencia ISC). Letras: Inter e Instrument Serif (licencia SIL Open Font). Salvapantallas: vídeos de la NASA y de Pexels, sonidos de Freesound y Wikimedia Commons, cuadros del Art Institute of Chicago y del Metropolitan Museum of Art, y lugares de GeoNames (CC BY 4.0).</string>
     <string name="section_playback">Reproducción</string>
     <string name="play_languages">Idiomas</string>
     <string name="play_skips">Saltos</string>
@@ -1064,4 +1064,23 @@
     <!-- Trakt (trakt/, ui/AjustesTrakt.kt): Ajustes' section, Conectar Trakt's dialog, a card's Ya la he visto -->
     <string name="menu_seen_it">Ya la he visto</string>
     <string name="seen_on_trakt">Marcada como vista en Trakt</string>
+    <string name="section_trakt">Trakt</string>
+    <string name="section_trakt_note">Lo que ves en Vesper se apunta en tu cuenta de Trakt, y nunca se te sugiere lo que Trakt sabe que ya viste. Con la sincronización, lo que ves en otras apps también llega aquí.</string>
+    <string name="trakt_connect">Conectar Trakt</string>
+    <string name="trakt_account">Cuenta</string>
+    <string name="trakt_reconnect">Conectar de nuevo</string>
+    <string name="trakt_no_app">Sin Client ID</string>
+    <string name="trakt_sync">Sincronizar lo visto con Trakt</string>
+    <string name="trakt_disconnect">Desconectar</string>
+    <string name="trakt_disconnect_question">Vesper dejará de apuntar en Trakt lo que ves. Lo que ya está allí se queda.</string>
+    <string name="trakt_cancel">Cancelar</string>
+    <string name="trakt_code_sub">En el móvil o el ordenador, entra en %1$s y escribe este código:</string>
+    <string name="trakt_code_asking">Pidiendo un código a Trakt…</string>
+    <string name="trakt_code_note">El código dura diez minutos. Vesper nunca te pide la contraseña de Trakt.</string>
+    <string name="trakt_connected">Trakt conectado: %1$s</string>
+    <string name="trakt_unreachable">No se pudo conectar con Trakt.</string>
+    <string name="trakt_refused">Trakt no reconoce el Client ID de Vesper.</string>
+    <string name="trakt_expired">El código caducó. Vuelve a intentarlo.</string>
+    <string name="trakt_denied">Se rechazó la conexión en Trakt.</string>
+    <string name="trakt_close">Cerrar</string>
 </resources>

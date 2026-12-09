@@ -380,7 +380,7 @@
     <string name="home_launcher_back">"Google TV is on again. On the computer: tvspike.py home check"</string>
     <string name="home_setup_back">"Careful: part of Google TV came back. On the computer: tvspike.py home restore --yes"</string>
     <string name="section_about">About</string>
-    <string name="section_about_note">Version %1$s, made to watch Jellyfin on the TV. Weather data by Open-Meteo.com (CC BY 4.0). Filler and recaps: MyAnimeList, through Jikan. Top 10 and the sagas with data from TMDB: this product uses the TMDB API but is not endorsed or certified by TMDB. Icons by Lucide (ISC licence). Typefaces: Inter and Instrument Serif (SIL Open Font License). Screensaver: videos by NASA and Pexels, sounds from Freesound and Wikimedia Commons, paintings from the Art Institute of Chicago and the Metropolitan Museum of Art, and places by GeoNames (CC BY 4.0).</string>
+    <string name="section_about_note">Version %1$s, made to watch Jellyfin on the TV. Weather data by Open-Meteo.com (CC BY 4.0). Filler and recaps: MyAnimeList, through Jikan. Top 10 and the sagas with data from TMDB: this product uses the TMDB API but is not endorsed or certified by TMDB. Vesper uses Trakt but is not endorsed or certified by Trakt. Icons by Lucide (ISC licence). Typefaces: Inter and Instrument Serif (SIL Open Font License). Screensaver: videos by NASA and Pexels, sounds from Freesound and Wikimedia Commons, paintings from the Art Institute of Chicago and the Metropolitan Museum of Art, and places by GeoNames (CC BY 4.0).</string>
     <string name="section_playback">Playback</string>
     <string name="play_languages">Languages</string>
     <string name="play_skips">Skips</string>
@@ -1046,4 +1046,23 @@
     <!-- Trakt (trakt/, ui/AjustesTrakt.kt): Ajustes' section, Conectar Trakt's dialog, a card's Ya la he visto -->
     <string name="menu_seen_it">I\'ve seen it</string>
     <string name="seen_on_trakt">Marked as watched on Trakt</string>
+    <string name="section_trakt">Trakt</string>
+    <string name="section_trakt_note">What you watch in Vesper goes to your Trakt account, and what Trakt knows you have watched is never suggested to you. With the sync on, what you watch in other apps comes here too.</string>
+    <string name="trakt_connect">Connect Trakt</string>
+    <string name="trakt_account">Account</string>
+    <string name="trakt_reconnect">Connect again</string>
+    <string name="trakt_no_app">No Client ID</string>
+    <string name="trakt_sync">Sync what you watch with Trakt</string>
+    <string name="trakt_disconnect">Disconnect</string>
+    <string name="trakt_disconnect_question">Vesper will stop writing what you watch to Trakt. What is already there stays.</string>
+    <string name="trakt_cancel">Cancel</string>
+    <string name="trakt_code_sub">On your phone or computer, go to %1$s and type this code:</string>
+    <string name="trakt_code_asking">Asking Trakt for a code…</string>
+    <string name="trakt_code_note">The code lasts ten minutes. Vesper never asks for your Trakt password.</string>
+    <string name="trakt_connected">Trakt connected: %1$s</string>
+    <string name="trakt_unreachable">Trakt could not be reached.</string>
+    <string name="trakt_refused">Trakt does not know Vesper\'s Client ID.</string>
+    <string name="trakt_expired">The code expired. Try again.</string>
+    <string name="trakt_denied">The connection was turned down on Trakt.</string>
+    <string name="trakt_close">Close</string>
 </resources>

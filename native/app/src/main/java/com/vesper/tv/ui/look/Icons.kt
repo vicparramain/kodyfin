@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.dp
  */
 object Icons {
     val search = stroke("M3.5,11a7.5,7.5 0 1,0 15,0a7.5,7.5 0 1,0 -15,0", "M20.5,20.5l-4.2,-4.2")
+    /** Ajustes › Trakt: what is watched, both ways (Lucide's refresh-cw). */
+    val sync = stroke("M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", "M21 3v5h-5",
+        "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", "M8 16H3v5")
     val heart = stroke("M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z")
     /** The heart of a title kept in Mi lista. */
     val heartFull = solid("M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z")
