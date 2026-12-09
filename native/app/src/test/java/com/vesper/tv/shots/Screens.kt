@@ -23,6 +23,7 @@ import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.ui.AiRow
 import com.vesper.tv.ui.AjustesScreen
 import com.vesper.tv.ui.BuscarContent
+import com.vesper.tv.ui.SearchTop
 import com.vesper.tv.ui.CardMenuHost
 import com.vesper.tv.ui.CardMenus
 import com.vesper.tv.ui.FichaContent
@@ -74,7 +75,7 @@ internal object Screens {
         Screen("milista", Place.MY_LIST, "Mi lista: Películas and Series") {
             MiListaContent(ListLoad.Ready(Fakes.myList), onOpen = {}, onPlace = { false }, onBack = {})
         },
-        Screen("buscar", Place.SEARCH, "Buscar before typing") { Buscar("") },
+        Screen("buscar", Place.SEARCH, "Buscar before typing: this week's Top 10 where the results come") { Buscar("") },
         Screen("buscar-faro", Place.SEARCH, "Buscar with results for \"faro\"") { Buscar("faro") },
         Screen("buscar-todo", Place.SEARCH, "Buscar with every kind of result: Para lo que pides, films, series and people") {
             BuscarAll()
@@ -307,14 +308,19 @@ private fun Ajustes() {
     AjustesScreen(onLook = {}, onPlace = { false }, onBack = {})
 }
 
-/** Buscar with [start] typed: its results come at once for "faro", none for anything else. */
+/**
+ * Buscar with [start] typed: its results come at once for "faro", none for anything else; with nothing typed, Inicio's
+ * Top 10 de la semana (SearchTop).
+ */
 @Composable
 private fun Buscar(start: String) {
+    val context = LocalContext.current
     var query by remember { mutableStateOf(start) }
     val faro = query.trim().equals("faro", ignoreCase = true)
+    val top = remember { SearchTop.of(Fakes.inicio(context).rows.first { it.key == "top10" }.titles) }
     BuscarContent(query, onQuery = { query = it }, results = if (faro) Fakes.search() else null,
         outside = if (faro) Fakes.outside() else null, onOpen = {}, onPerson = {}, onPlace = { false }, onBack = {},
-        onOutside = {})
+        onOutside = {}, top = top)
 }
 
 /**

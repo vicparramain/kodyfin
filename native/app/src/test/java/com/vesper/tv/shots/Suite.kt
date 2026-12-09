@@ -84,8 +84,9 @@ class Suite : ShotTest() {
     @Test
     fun milista() = play(Screens.named("milista"), "shot:peliculas right*2 shot:peliculas-derecha down shot:series")
 
+    /** Buscar before typing: the keys, and this week's Top 10 where the results come, Right from the keys into it. */
     @Test
-    fun buscar() = play(Screens.named("buscar"), "shot:teclado")
+    fun buscar() = play(Screens.named("buscar"), "shot:teclado right*7 shot:top10")
 
     @Test
     fun buscarFaro() = play(Screens.named("buscar-faro"), "shot:resultados")
