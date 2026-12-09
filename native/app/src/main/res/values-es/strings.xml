@@ -1100,6 +1100,10 @@
     <string name="music_pause">Pausa</string>
     <string name="music_play">Reproducir</string>
     <string name="music_stop">Detener</string>
+    <!-- Sonando ahora's Me gusta (music/MusicLikes.kt): the song in YouTube Music's liked songs, or out of them -->
+    <string name="music_like_add">Me gusta</string>
+    <string name="music_like_remove">Quitar de Me gusta</string>
+    <string name="music_like_failed">No se ha podido guardar en YouTube Music</string>
 
     <!-- Trakt (trakt/, ui/AjustesTrakt.kt): Ajustes' section, Conectar Trakt's dialog, a card's Ya la he visto -->
     <string name="menu_seen_it">Ya la he visto</string>

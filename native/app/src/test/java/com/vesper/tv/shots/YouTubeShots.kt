@@ -33,6 +33,7 @@ import com.vesper.tv.music.CollectionPage
 import com.vesper.tv.music.LyricLine
 import com.vesper.tv.music.Lyrics
 import com.vesper.tv.music.MusicHub
+import com.vesper.tv.music.MusicLikes
 import com.vesper.tv.music.MusicSearch
 import com.vesper.tv.music.MusicTube
 import com.vesper.tv.music.Shelf
@@ -135,8 +136,11 @@ internal object MusicFakes {
         LyricLine(27_400, "y en cada ola vuelve"), LyricLine(31_900, "lo que el puerto se llevó"), LyricLine(36_200, ""),
         LyricLine(40_800, "Brisa de agosto"), LyricLine(45_100, "en la luz de cobalto")), synced = true, source = "Fuente: Inventada")
 
-    /** Música's caches and the player's queue as the shots show them: no request, nothing played; [playing] or paused. */
-    fun preset(playing: Boolean = true) {
+    /**
+     * Música's caches and the player's queue as the shots show them: no request, nothing played; [playing] or paused.
+     * [liked] signs Sonando ahora's Me gusta in, the song that plays liked or not; null leaves it signed out (no thumb).
+     */
+    fun preset(playing: Boolean = true, liked: Boolean? = null) {
         MusicCache.preset(home, listOf(albumPage), listOf(lariaPage))
         synchronized(MusicCache) { MusicCache.searches[search.query] = search }
         MusicSearchState.query = search.query
@@ -144,14 +148,18 @@ internal object MusicFakes {
         MusicHub.preset(songs, 1, playing)
         MusicTube.presetLyrics(songs[1].id, lyrics)
         AccountName.preset(ACCOUNT)
+        MusicLikes.preset(signedIn = liked != null, liked = if (liked == true) setOf(songs[1].id) else emptySet())
         // Radio en directo's row left out, its list not asked for (RadioShots.kt shows it)
         com.vesper.tv.music.RadioStations.preset(emptyList())
     }
 }
 
-/** Música as it opens ([view]: over its tabs, a page or Sonando ahora), its data the shots' own; the song [playing] or paused. */
+/**
+ * Música as it opens ([view]: over its tabs, a page or Sonando ahora), its data the shots' own; the song [playing] or paused,
+ * and with Me gusta, signed in, [liked] or not (null: signed out).
+ */
 @Composable
-internal fun MusicShot(view: MusicView? = null, playing: Boolean = true) {
-    remember { MusicFakes.preset(playing) }
+internal fun MusicShot(view: MusicView? = null, playing: Boolean = true, liked: Boolean? = null) {
+    remember { MusicFakes.preset(playing, liked) }
     MusicaScreen(nowPlaying = false, onPlace = { false }, onBack = {}, opening = view)
 }

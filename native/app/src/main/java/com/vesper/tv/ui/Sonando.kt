@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,6 +48,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -68,8 +70,10 @@ import com.vesper.tv.R
 import com.vesper.tv.music.Lrc
 import com.vesper.tv.music.Lyrics
 import com.vesper.tv.music.MusicHub
+import com.vesper.tv.music.MusicLikes
 import com.vesper.tv.music.MusicParse
 import com.vesper.tv.player.PlayerTime
+import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
@@ -90,10 +94,11 @@ import kotlinx.coroutines.launch
 
 private enum class SonandoPane(val label: Int) { LYRICS(R.string.music_lyrics), QUEUE(R.string.music_queue) }
 
-// Sonando ahora's places, in board pixels: the cover's side (the column under it as wide: the controls' row fits it), and
-// the panes from 700 to the safe area's 1824 less what the line that plays grows (6 %, from its left)
+// Sonando ahora's places, in board pixels: the cover's side (the column under it as wide: the controls' row fits it, but
+// Me gusta at its end, which reaches 720 in Spanish), and the panes from 756, clear of it, to the safe area's 1824: the
+// line that plays, 6 % larger from its left, ends at 1816, and a focused song of the queue (1.5 % larger) at 1824
 private const val SIDE = 480
-private const val PANES_X = 700
+private const val PANES_X = 756
 private const val PANES_W = 1060
 /** The lyrics' lines wrap at this width, so the lit one, 6 % larger, ends inside the panes. */
 private const val LYRIC_W = 1000
@@ -103,12 +108,14 @@ private const val PILL_END = 30
 private const val ICON = 28
 private const val PILL_GAP = 12
 private const val PILL_SLACK = 4
+/** How long the line that says a Me gusta did not reach YouTube Music stays (a page's note's). */
+private const val NOTE_HOLD_MS = 3200L
 
 /**
  * Sonando ahora (no board draws it: the player's places and Vesper's glass), dark in every mode as the player is: the
- * cover large on the song's own light, its name, artist and album, the bar and its times, and Anterior, Pausa and
- * Siguiente; at the right the lyrics (synced ones follow the song, the line that plays lit) or what comes next (OK plays
- * it). Back goes back where it was opened; the music goes on.
+ * cover large on the song's own light, its name, artist and album, the bar and its times, and Anterior, Pausa,
+ * Siguiente, Detener and, signed in, Me gusta; at the right the lyrics (synced ones follow the song, the line that plays
+ * lit) or what comes next (OK plays it). Back goes back where it was opened; the music goes on.
  */
 @Composable
 fun SonandoScreen(onBack: () -> Unit) {
@@ -146,10 +153,14 @@ private fun SonandoContent(onBack: () -> Unit) {
         awaitFrame()
         runCatching { playButton.requestFocus() }
     }
+    // Me gusta shows signed in alone
+    LaunchedEffect(Unit) { MusicLikes.learnAccount(context) }
     val lyrics by produceState<Lyrics?>(null, song?.id) {
         value = null
         val now = song ?: return@produceState
         value = runCatching { MusicHub.lyrics(context, now) }.getOrNull()
+        // The song's Me gusta where no answer said it (the lyrics' own says it, when they are asked rather than kept)
+        MusicLikes.read(context, now.id)
     }
     Box(Modifier
         .fillMaxSize()
@@ -231,6 +242,14 @@ private fun SonandoContent(onBack: () -> Unit) {
                     MusicHub.stop()
                     onBack()
                 }, round = true)
+                // Me gusta last, so nothing before it moves; signed in alone (a station's screen has none). It comes with the
+                // row, or fades in where the account was read after the row came
+                val canLike = MusicLikes.account == true
+                val likeShown by animateFloatAsState(if (canLike) 1f else 0f, tween(240), label = "like")
+                if (canLike || likeShown > .01f) LikeButton(song.id, Modifier.graphicsLayer {
+                    alpha = likeShown
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                })
             }
         }
         // The panes: Letra, A continuación
@@ -248,6 +267,44 @@ private fun SonandoContent(onBack: () -> Unit) {
         }
         // What plays is this screen: the capsule holds the clock alone
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp), music = false)
+        LikeNote()
+    }
+}
+
+/**
+ * Me gusta (YouTube Music's, music/MusicLikes.kt), a round button as its neighbours: the board's thumb, filled while the
+ * song is in «Canciones que te gustan»; OK puts it there or takes it out, the thumb changing at once.
+ */
+@Composable
+private fun LikeButton(id: String, modifier: Modifier) {
+    val context = LocalContext.current
+    val liked = MusicLikes.liked(id)
+    PillButton(stringResource(if (liked) R.string.music_like_remove else R.string.music_like_add),
+        if (liked) MusicIcons.liked else Icons.thumb, onClick = { MusicLikes.toggle(context, id) }, modifier = modifier,
+        round = true)
+}
+
+/** The quiet line that says YouTube Music did not take a Me gusta, at the top, gone by itself (as a page's MarkNote). */
+@Composable
+private fun BoxScope.LikeNote() {
+    val refusals = MusicLikes.refusals
+    // Those before this screen opened are not its to say
+    val said = remember { intArrayOf(refusals) }
+    var on by remember { mutableStateOf(false) }
+    LaunchedEffect(refusals) {
+        if (refusals == said[0]) return@LaunchedEffect
+        said[0] = refusals
+        on = true
+        delay(NOTE_HOLD_MS)
+        on = false
+    }
+    val alpha by animateFloatAsState(if (on) 1f else 0f, tween(240), label = "like note")
+    if (!on && alpha < .01f) return
+    GlassPill(Modifier.align(Alignment.TopCenter).padding(top = 40.dp).graphicsLayer {
+        this.alpha = alpha
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }) {
+        BasicText(stringResource(R.string.music_like_failed), style = LocalStyles.current.notice, maxLines = 1)
     }
 }
 
