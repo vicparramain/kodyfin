@@ -21,33 +21,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** A card's size and corners in board pixels (docs/redesign: .tile, .land, .poster). */
-enum class CardShape(val w: Int, val h: Int, val radius: Int) {
-    TILE(320, 180, 22),
-    LAND(352, 198, 18),
-    POSTER(240, 360, 16),
-    /** A person's photo on a title's page (docs/redesign: Pelicula's Reparto, 150 round). */
-    PERSON(150, 150, 75),
-    /** A title on a person's page (docs/redesign: Persona, 200x300). */
-    SMALL_POSTER(200, 300, 14),
-    /** What else someone did, on their page (docs/redesign: Persona's También en su carrera, 128x192). */
-    CAREER_POSTER(128, 192, 12),
-    /** An app in Ajustes › Aplicaciones, at 55 % of Inicio's tile (Kodyfin's 176x99). */
-    APP_SMALL(176, 99, 14),
-    /** A game of Juegos (docs/redesign: Juegos, 220 square). */
-    GAME(220, 220, 20),
-    /** A cover of Inicio's Seguir escuchando: square and whole at the posters' height (the household, 9 December 2026). */
-    COVER(360, 360, 18),
-    /**
-     * Música's square covers (Inicio's posters' width) and its round artists; Buscar of Música's, a poster's size (as
-     * readable as Buscar's posters, 9 December 2026).
-     */
-    MUSIC(240, 240, 16),
-    MUSIC_ARTIST(240, 240, 120),
-    MUSIC_SEARCH(300, 300, 18),
-    MUSIC_SEARCH_ARTIST(300, 300, 150),
-}
-
 /** One CSS box-shadow: its offset down, blur, spread and colour, in board pixels. */
 data class Shadow(val dy: Float, val blur: Float, val spread: Float, val color: Color)
 

@@ -3,6 +3,7 @@ package com.vesper.tv.ui
 import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -69,6 +70,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -118,23 +120,34 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.jellyfin.elsewhereId
 import com.vesper.tv.services.PutAside
 import java.util.UUID
 
-// A person's page, in board pixels (docs/redesign: Persona)
+// A person's page, in board pixels (docs/redesign: Persona), its posters at Inicio's size (CardShape: the board's 200x300 and
+// 128x192 read too small on the TV, «las fichas son pequeñas para la tele», 9 December 2026)
 private const val PHOTO_SIZE = 220
 /** Where the name, the facts and the bio begin, right of the photo. */
 private const val INFO_X = 432
-private const val POSTERS_TOP = 462
-/** También en su carrera's title, under Para ver (its posters 50 lower), or in its place without one. */
-private const val CAREER_TOP = 796
-private const val CAREER_TO_POSTERS = 54
-/** The gaps between Para ver's posters and También en su carrera's. */
-private const val POSTERS_GAP = 24
-private const val CAREER_GAP = 20
+/** The first row's line (Para ver, or También en su carrera without it), under the filters. */
+private const val ROWS_TOP = 406
+/** A row's line: its name, how many, and Para ver's pill of the focused title, as tall as the pill. */
+private const val ROW_LINE = 44
+/** What stays between Para ver's pill and a focused poster at full lift. */
+private const val PILL_CLEAR = 8
+/**
+ * From a row's line to its posters: the line, a poster's lift and [PILL_CLEAR], so the line, its pill and a focused poster
+ * stay clear of each other (the TV, 9 December 2026: «las fichas se solapan con las filas de información»).
+ */
+private val LINE_TO_POSTERS = ROW_LINE + ceil(CardShape.POSTER.rise).toInt() + PILL_CLEAR
+/** Para ver from its line to También en su carrera's: its posters and Inicio's room under a row. */
+private val TO_WATCH_ROW = LINE_TO_POSTERS + CardShape.POSTER.h + 42
+/** A career poster's year, or day, under it. */
+private const val YEAR_GAP = 12
+private const val MOVE_MS = 280
 
 private enum class Filter { ALL, MOVIES, SERIES }
 
@@ -373,10 +386,16 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
         // Until Jellyfin answers (or TMDb, when the library has none of theirs): the loading mark where Para ver comes; with
         // Para ver on show, where the rest of their career comes, until TMDb answers. Under the titles as they come
         LoadingMark(loading || (careerLoading && shown.isEmpty() && shownCareer.isEmpty()),
-            Modifier.offset(GUTTER.dp, POSTERS_TOP.dp).size(ROW_SPAN.dp, CardShape.SMALL_POSTER.h.dp))
+            Modifier.offset(GUTTER.dp, (ROWS_TOP + LINE_TO_POSTERS).dp).size(ROW_SPAN.dp, CardShape.POSTER.h.dp))
         LoadingMark(careerLoading && shown.isNotEmpty() && shownCareer.isEmpty(),
-            Modifier.offset(GUTTER.dp, (CAREER_TOP + CAREER_TO_POSTERS).dp).size(ROW_SPAN.dp, CardShape.CAREER_POSTER.h.dp))
+            Modifier.offset(GUTTER.dp, (ROWS_TOP + TO_WATCH_ROW + LINE_TO_POSTERS).dp).size(ROW_SPAN.dp, CardShape.POSTER.h.dp))
 
+        // The rows move only here: with the focus in También en su carrera its line comes up to Para ver's place, Para ver
+        // fading away, as Mi lista's rows do; the person's photo and name stay
+        val careerUp = inCareer && shown.isNotEmpty()
+        val rise by animateFloatAsState(if (careerUp) TO_WATCH_ROW.toFloat() else 0f, tween(MOVE_MS, easing = FastOutSlowInEasing),
+            label = "rows")
+        Box(Modifier.fillMaxSize().graphicsLayer { translationY = -rise.dp.toPx() }) {
         if (shown.isNotEmpty()) {
             val mine = shown.count { it.credit != null }
             val theirs = shown.size - mine
@@ -385,26 +404,28 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
                 mine == 0 -> stringResource(R.string.in_services, theirs)
                 else -> stringResource(R.string.in_vesper_and_services, mine, theirs)
             }
-            Row(Modifier.offset(GUTTER.dp, 406.dp).height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+            Faded(shown = !careerUp) {
+            // The line as wide as the row: the pill takes what the name and the note leave, cut short there, never over them
+            Row(Modifier.offset(GUTTER.dp, ROWS_TOP.dp).width(ROW_SPAN.dp).height(ROW_LINE.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicText(stringResource(R.string.to_watch), style = styles.rowTitle, maxLines = 1)
                 Spacer(Modifier.width(14.dp))
                 BasicText(note, style = styles.rowNote, maxLines = 1)
                 Spacer(Modifier.width(28.dp))
-                FocusedChip(focused, shown = postersFocused)
+                Box(Modifier.weight(1f)) { FocusedChip(focused, shown = postersFocused) }
             }
             key(filter) {
                 val postersState = rememberLazyListState()
                 CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
                     LazyRow(state = postersState,
                         modifier = postersFocus.row(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
-                            .offset(y = (POSTERS_TOP - LIFT_ROOM_TOP).dp)
+                            .offset(y = (ROWS_TOP + LINE_TO_POSTERS - LIFT_ROOM_TOP).dp)
                             .onFocusChanged { postersFocused = it.hasFocus }),
                         contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp,
                             bottom = LIFT_ROOM_BOTTOM.dp),
-                        horizontalArrangement = Arrangement.spacedBy(POSTERS_GAP.dp),
+                        horizontalArrangement = Arrangement.spacedBy(CardShape.POSTER.gap.dp),
                     ) {
                         itemsIndexed(shown, key = { _, item -> item.key }) { index, item ->
-                            val modifier = postersFocus.card(index, shown.size).leavingFade(postersState, index, POSTERS_GAP.dp)
+                            val modifier = postersFocus.card(index, shown.size).leavingFade(postersState, index, CardShape.POSTER.gap.dp)
                             val credit = item.credit
                             val outside = item.outside
                             // OK held: the card's menu, its focus back on the card as it closes
@@ -425,15 +446,23 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
                     }
                 }
             }
+            }
         }
 
         if (shownCareer.isNotEmpty()) {
             key(filter) {
                 CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-                    CareerRow(shownCareer, career?.today.orEmpty(), top = if (shown.isEmpty()) 406 else CAREER_TOP, focus = careerFocus,
-                        modifier = Modifier.onFocusChanged { inCareer = it.hasFocus }, onOpen = { sheet = it })
+                    CareerRow(shownCareer, career?.today.orEmpty(), top = if (shown.isEmpty()) ROWS_TOP else ROWS_TOP + TO_WATCH_ROW,
+                        focus = careerFocus, modifier = Modifier
+                            .onFocusChanged { inCareer = it.hasFocus }
+                            // Up goes back to Para ver, which went up out of sight with the row: the filters would be nearer
+                            .onPreviewKeyEvent { event ->
+                                event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && shown.isNotEmpty() &&
+                                    postersFocus.restore()
+                            }, onOpen = { sheet = it })
                 }
             }
+        }
         }
 
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
@@ -619,7 +648,7 @@ private fun LibraryPoster(title: Title, modifier: Modifier, onFocused: () -> Uni
     val mark = remember(look, scale) { Baked.libraryMark(look, scale, Inter.serifTypeface(context)) }
     // Its tick as this device last set it (a card's menu, a page's button: [Marked])
     val seen = Marked.played(title.id) ?: title.played
-    LiftCard(CardShape.SMALL_POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
+    LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
         art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
         overlay = {
             Spacer(Modifier.matchParentSize().drawBehind {
@@ -633,7 +662,7 @@ private fun LibraryPoster(title: Title, modifier: Modifier, onFocused: () -> Uni
 @Composable
 private fun ServicePoster(on: OnService, logos: Map<Int, String>, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
                           onLongClick: () -> Unit) {
-    LiftCard(CardShape.SMALL_POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
+    LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
         art = { Picture(on.credit.poster?.let { Tmdb.picture(it, 342) }, Server.POSTER_W, Server.POSTER_H, it) },
         overlay = { ServiceMark(Services.logoOf(on.service, logos), on.service.name, Modifier.padding(start = 12.dp, top = 12.dp)) })
 }
@@ -650,7 +679,7 @@ private fun serviceTitle(on: OnService, logos: Map<Int, String>) = Title(
 
 /**
  * También en su carrera (docs/redesign: Persona): what else they did that neither the library nor the
- * household's services have, the newest first, small posters with their year under them; one still to
+ * household's services have, the newest first, posters at Inicio's size with their year under them; one still to
  * come with Próximamente on it and its date. OK opens its sheet (PersonaFicha).
  */
 @Composable
@@ -660,33 +689,34 @@ private fun CareerRow(titles: List<CareerCredit>, today: String, top: Int, focus
     val locale = LocalContext.current.resources.configuration.locales[0]
     val pattern = stringResource(R.string.short_date_pattern)
     val format = remember(pattern, locale) { DateTimeFormatter.ofPattern(pattern, locale) }
-    Row(Modifier.offset(GUTTER.dp, top.dp).height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(stringResource(R.string.also_career), style = styles.rowTitleSmall, maxLines = 1)
+    Row(Modifier.offset(GUTTER.dp, top.dp).width(ROW_SPAN.dp).height(ROW_LINE.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(stringResource(R.string.also_career), style = styles.rowTitle, maxLines = 1)
         Spacer(Modifier.width(14.dp))
-        BasicText(stringResource(R.string.also_career_note), style = styles.rowNote, maxLines = 1)
+        BasicText(stringResource(R.string.also_career_note), style = styles.rowNote, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     val state = rememberLazyListState()
+    val gap = CardShape.POSTER.gap
     LazyRow(state = state,
         modifier = focus.row(modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
-            .offset(y = (top + CAREER_TO_POSTERS - LIFT_ROOM_TOP).dp)),
+            .offset(y = (top + LINE_TO_POSTERS - LIFT_ROOM_TOP).dp)),
         contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(CAREER_GAP.dp),
+        horizontalArrangement = Arrangement.spacedBy(gap.dp),
     ) {
         itemsIndexed(titles, key = { _, credit -> "${credit.ref.kind}:${credit.ref.id}" }) { index, credit ->
             val upcoming = credit.date > today
-            Column(Modifier.leavingFade(state, index, CAREER_GAP.dp).width(CardShape.CAREER_POSTER.w.dp)) {
-                LiftCard(CardShape.CAREER_POSTER, onClick = { onOpen(credit) }, modifier = focus.card(index, titles.size),
-                    art = { Picture(credit.poster?.let { Tmdb.picture(it, 185) }, 185, 278, it) },
+            Column(Modifier.liftedItem().leavingFade(state, index, gap.dp).width(CardShape.POSTER.w.dp)) {
+                LiftCard(CardShape.POSTER, onClick = { onOpen(credit) }, modifier = focus.card(index, titles.size),
+                    art = { Picture(credit.poster?.let { Tmdb.picture(it, 342) }, Server.POSTER_W, Server.POSTER_H, it) },
                     overlay = {
                         if (upcoming) {
                             ArtChip(stringResource(R.string.chip_upcoming),
-                                Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 8.dp), small = true)
+                                Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 10.dp))
                         }
                     })
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(YEAR_GAP.dp))
                 val date = if (!upcoming) null else runCatching { LocalDate.parse(credit.date).format(format).replace(".", "") }.getOrNull()
-                if (date != null) BasicText(date, style = styles.captionStrong, maxLines = 1)
-                else BasicText(credit.date.take(4), style = styles.caption, maxLines = 1)
+                if (date != null) BasicText(date, style = styles.captionStrong, maxLines = 1, modifier = Modifier.zIndex(2f))
+                else BasicText(credit.date.take(4), style = styles.cardLine, maxLines = 1, modifier = Modifier.zIndex(2f))
             }
         }
     }

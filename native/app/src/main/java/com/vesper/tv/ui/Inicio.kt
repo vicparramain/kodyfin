@@ -232,10 +232,18 @@ private const val DOT_GAP = 10f
 private const val HERO_H = 524
 /**
  * From a row's title to its cards: room for the focused card's lift under the title (InicioSeguir 58, InicioTop10
- * 62). Aplicaciones takes the landscape rows' 58: at the board's 50 its focused tile touched the title (the user,
- * 8 December 2026).
+ * 62; CardShape's table). Aplicaciones takes the landscape rows' 58: at the board's 50 its focused tile touched the
+ * title (the user, 8 December 2026).
  */
-internal fun titleToCards(shape: RowShape) = if (shape == RowShape.POSTER || shape == RowShape.COVER) 62 else 58
+internal fun titleToCards(shape: RowShape) = shape.card().titleToCards
+
+/** A row's cards in Vesper's table of shapes. */
+internal fun RowShape.card(): CardShape = when (this) {
+    RowShape.LANDSCAPE -> CardShape.LAND
+    RowShape.POSTER -> CardShape.POSTER
+    RowShape.TILE -> CardShape.TILE
+    RowShape.COVER -> CardShape.COVER
+}
 private const val APPS_TO_TILES = 58
 /** Aplicaciones from its title to the next row's: its tiles, then a poster row's 42 (no names under the logos). */
 private const val APPS_H = APPS_TO_TILES + 180 + 42
@@ -1611,7 +1619,7 @@ private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusR
     val rowState = rememberLazyListState()
     // Home: the row back to its first app, so Inicio's focus finds it composed
     LaunchedEffect(home) { if (home > 0) rowState.scrollToItem(0) }
-    val gap = 28.dp
+    val gap = CardShape.TILE.gap.dp
     Box(Modifier.fillMaxWidth().height(APPS_H.dp)) {
         RowTitle(stringResource(R.string.row_apps))
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
@@ -1667,12 +1675,7 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                      live: LiveNow? = null, now: Long = 0L) {
     Box(Modifier.fillMaxWidth().height(rowHeight(row).dp)) {
         RowTitle(row.title, note = row.note, spark = row.spark)
-        val shape = when (row.shape) {
-            RowShape.LANDSCAPE -> CardShape.LAND
-            RowShape.POSTER -> CardShape.POSTER
-            RowShape.TILE -> CardShape.TILE
-            RowShape.COVER -> CardShape.COVER
-        }
+        val shape = row.shape.card()
         val livePrefix = stringResource(R.string.live_now_caption)
         // Top 10's focused card settles with its figure at the gutter, the poster 124 px after it
         val density = LocalDensity.current
@@ -1680,11 +1683,7 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
             PivotSpec(pivot.leadingPx + with(density) { RANK_CARD_X.dp.toPx() })
         }
         val rowState = rememberLazyListState()
-        val gap = when (shape) {
-            CardShape.LAND -> 32.dp
-            CardShape.TILE -> 28.dp
-            else -> 24.dp
-        }
+        val gap = shape.gap.dp
         CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
             LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
@@ -1941,14 +1940,17 @@ internal fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, o
         })
 }
 
-/** Under a cover of Seguir escuchando: its name, and its line ("Álbum • Laria • 2025", "Lista • 40 canciones"). */
+/**
+ * Under a cover of Seguir escuchando: its name, and its line ("Álbum • Laria • 2025", "Lista • 40 canciones"), as under
+ * any card (Styles.cardName and cardLine).
+ */
 @Composable
 private fun CoverCaption(title: Title, modifier: Modifier = Modifier) {
     val styles = LocalStyles.current
     Column(modifier.width(CardShape.COVER.w.dp)) {
-        BasicText(title.name, style = styles.captionStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(title.name, style = styles.cardName, maxLines = 1, overflow = TextOverflow.Ellipsis)
         (title.special as? ShelfMark)?.subtitle?.let {
-            BasicText(it, style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(it, style = styles.cardLine, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

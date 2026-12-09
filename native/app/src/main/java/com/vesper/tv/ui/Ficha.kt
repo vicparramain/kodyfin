@@ -144,16 +144,23 @@ private const val BACKDROP_RISE = 460
 /** The backdrop's height, which its scrims match (Baked.pageScrims: Pelicula 900, Serie 860). */
 private const val FILM_BACKDROP = 900
 private const val SERIES_BACKDROP = 860
-private const val PHOTO = 150
-/** Reparto from its title to the next row's: 52 to the photos, 150, the name and the part, the gap. */
-private const val CAST_ROW_H = 52 + PHOTO + 14 + 24 + 24 + 44
-/** La saga from its title to the next row's (PeliculaFilas: 400, cards at 450, captions at 660, the next at 712). */
-private const val SAGA_TO_CARDS = 50
-private const val SAGA_ROW_H = SAGA_TO_CARDS + 198 + 12 + 24 + 28
-/** The gaps between a row's cards: episodes, La saga's films, Reparto's photos. */
-private const val EPISODE_GAP = 32
-private const val SAGA_GAP = 32
-private const val CAST_GAP = 40
+/**
+ * Reparto's round photos at the standard size (CardShape.PERSON, 180: the boards' 150 read too small on the TV), and the
+ * row from its title to the next one's: room for a focused photo's lift, the photo, the name and the part, the gap.
+ */
+private val PHOTO = CardShape.PERSON.w
+private val CAST_TO_PHOTOS = CardShape.PERSON.titleToCards
+private val CAST_ROW_H = CAST_TO_PHOTOS + PHOTO + 14 + 24 + 24 + 44
+/**
+ * La saga from its title to the next row's (PeliculaFilas: cards 50 under the title, the captions, the next row): its cards
+ * as far under the title as Inicio's, so a focused one at full lift stays clear of it.
+ */
+private val SAGA_TO_CARDS = CardShape.LAND.titleToCards
+private val SAGA_ROW_H = SAGA_TO_CARDS + CardShape.LAND.h + 12 + 24 + 28
+/** The gaps between a row's cards: episodes, La saga's films, Reparto's photos (CardShape). */
+private val EPISODE_GAP = CardShape.LAND.gap
+private val SAGA_GAP = CardShape.LAND.gap
+private val CAST_GAP = CardShape.PERSON.gap
 private const val MOVE_MS = 280
 /** Where a series' episodes' stills start (EpisodeRow). */
 private const val EPISODES_TOP = 536
@@ -971,7 +978,7 @@ private fun CastRow(cast: List<Person>, pivot: BringIntoViewSpec, focus: RowFocu
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
         LazyRow(state = rowState,
             modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
-                .offset(y = (52 - LIFT_ROOM_TOP).dp).then(focus.row()),
+                .offset(y = (CAST_TO_PHOTOS - LIFT_ROOM_TOP).dp).then(focus.row()),
             contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
             horizontalArrangement = Arrangement.spacedBy(CAST_GAP.dp),
         ) {
