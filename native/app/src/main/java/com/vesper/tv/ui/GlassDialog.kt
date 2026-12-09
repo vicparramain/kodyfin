@@ -76,13 +76,10 @@ internal class DialogChoice(val label: String, val checked: Boolean = false, val
  * OK held on a card opens its menu: the key's repeats and its release come here after it, and a choice took
  * a repeat for a press of its own and clicked as the key was let go. So OK counts only from a press that
  * starts while the dialog shows ([fresh]).
- *
- * Left and Right do nothing, but where a choice holds a value they step ([onStep]: -1 or 1, held keys repeating;
- * Plan de maratón's Otra fecha moves its day so).
  */
 @Composable
 internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: Int, onPick: (Int) -> Unit, onClose: () -> Unit,
-                         eyebrow: String? = null, sub: String? = null, note: String? = null, onStep: ((Int) -> Unit)? = null) {
+                         eyebrow: String? = null, sub: String? = null, note: String? = null) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val scope = rememberCoroutineScope()
@@ -118,10 +115,7 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
                     leave()
                     true
                 }
-                event.key == Key.DirectionLeft || event.key == Key.DirectionRight -> {
-                    onStep?.invoke(if (event.key == Key.DirectionRight) 1 else -1)
-                    true
-                }
+                event.key == Key.DirectionLeft || event.key == Key.DirectionRight -> true
                 else -> false
             }
         }

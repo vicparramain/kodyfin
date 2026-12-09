@@ -29,11 +29,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 /**
  * Plan de maratón on the device ([Marathon]): the plan in the app's files, never on Jellyfin, Trakt or Gemini; and what
@@ -210,7 +210,9 @@ class ServerPlanReads(context: Context) : PlanReads {
         DailyKeeper.upcoming(app)?.series?.firstOrNull { it.first == series }?.let { return@withContext it.second }
         val id = tmdb ?: DailyKeeper.index(app)?.entries?.get(series)?.tmdb?.toIntOrNull() ?: return@withContext null
         val key = app.server()?.config?.tmdbKey ?: return@withContext null
-        val found = withTimeoutOrNull(PREMIERE_WAIT_MS) { Tmdb(app.http, key).seriesNext(id) } ?: return@withContext null
+        // OkHttp's own limit: TMDb's read blocks its thread, which a coroutine's timeout cannot stop
+        val client = app.http.newBuilder().callTimeout(PREMIERE_WAIT_MS, TimeUnit.MILLISECONDS).build()
+        val found = Tmdb(client, key).seriesNext(id) ?: return@withContext null
         Upcoming.next(found, LocalDate.now().toEpochDay())
     }
 
