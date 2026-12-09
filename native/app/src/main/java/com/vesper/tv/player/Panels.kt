@@ -904,10 +904,10 @@ internal fun AnimatedVisibilityScope.ScenesPanel(controls: Controls, playback: P
     fun speak() {
         state = SceneState.Listening
         runCatching {
-            listen.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            listen.launch(com.vesper.tv.ui.VoiceInput.aimed(app, Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
-                .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt))
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)))
         }.onFailure {
             Out.i("escena: no voice recogniser (${it.javaClass.simpleName})")
             state = SceneState.Empty(null, NoText.NO_VOICE)

@@ -492,9 +492,9 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
             Key(icon = Icons.mic, label = stringResource(R.string.search_voice), width = KEY, glassy = true,
                 modifier = place("fn:voice")) {
                 runCatching {
-                    voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    voice.launch(VoiceInput.aimed(context, Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag()))
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())))
                 }.onFailure { Out.i("buscar: no voice recogniser (${it.javaClass.simpleName})") }
             }
             Key(text = stringResource(R.string.search_space), width = KEY * 3 + KEY_GAP * 2, glassy = true, small = true,
