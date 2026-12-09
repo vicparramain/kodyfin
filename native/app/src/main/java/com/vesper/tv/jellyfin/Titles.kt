@@ -425,3 +425,29 @@ fun videoKind(width: Int?, height: Int?, rangeType: String?, range: String?): St
     }
     return listOfNotNull(size, hdr).joinToString(" · ").ifEmpty { null }
 }
+
+/**
+ * Whether a plot reads as English: the plot Jellyfin read before TMDb had one in Spanish (Le Rouge et le Noir, 9 December
+ * 2026), which a title's page asks TMDb for again. English's little words against Spanish's, counted; a short text or a
+ * mixed one is not English. Pure.
+ */
+object PlotLanguage {
+    private val ENGLISH = setOf("the", "and", "of", "to", "in", "is", "his", "her", "their", "with", "for", "on", "that", "when",
+        "who", "after", "from", "an", "by", "while", "into", "are", "was", "this", "they", "she", "it", "its", "at", "but", "be")
+    // Not "de", "la" nor "del": names carry them in English plots too (Louise de Rénal, Mathilde de La Mole), and Spanish
+    // has plenty of other little words
+    private val SPANISH = setOf("el", "los", "las", "y", "que", "en", "un", "una", "su", "sus", "con", "por",
+        "para", "se", "es", "al", "lo", "como", "pero", "tras", "cuando", "mientras", "entre", "sobre")
+    private val WORDS = Regex("[^\\p{L}']+")
+
+    fun looksEnglish(text: String?): Boolean {
+        val words = text?.lowercase()?.split(WORDS)?.filter { it.isNotEmpty() } ?: return false
+        if (words.size < MIN_WORDS) return false
+        val english = words.count { it in ENGLISH }
+        val spanish = words.count { it in SPANISH }
+        return english >= MIN_ENGLISH && english > spanish * 2
+    }
+
+    private const val MIN_WORDS = 6
+    private const val MIN_ENGLISH = 3
+}
