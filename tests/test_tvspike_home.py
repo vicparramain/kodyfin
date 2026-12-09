@@ -26,7 +26,7 @@ class FakeTV(object):
 
     def __init__(self, installed=True, keeper=True, allowed=False, answer="allowed", rescue="1", crashes="0",
                  disabled=(), stubborn=(), granted=False, wireless="1", tls="tls", pairing=(), pair="paired",
-                 logged_code=None, services="null", drop_keys_on_install=False):
+                 logged_code=None, services="null", drop_keys_on_install=False, wifi="trusted"):
         self.installed, self.keeper, self.allowed, self.answer = installed, keeper, allowed, answer
         self.rescue, self.crashes = rescue, crashes
         # Vesper's wireless way in: the computer's grant, wireless debugging's switch, what `cast tls` answers (each
@@ -37,6 +37,9 @@ class FakeTV(object):
         self.logged_code = logged_code
         # The accessibility services, and whether an update drops Vesper's from them (the TV, 9 December 2026)
         self.services, self.drop_keys_on_install = services, drop_keys_on_install
+        # The Wi-Fi the TV is on, as Android trusts it for wireless debugging: trusted, untrusted (another access point
+        # allowed always), binary (trusted, its keystore in Android's binary XML), hidden (the BSSID withheld), no_wifi
+        self.wifi = wifi
         # The packages' states, and those pm cannot turn off
         self.disabled, self.stubborn = set(disabled), set(stubborn)
         self.calls = []
@@ -133,6 +136,12 @@ class FakeTV(object):
             return "    versionName=0.0.1-spike\n"
         if command.startswith("logcat -d -b crash "):
             return ""
+        if command == "cmd wifi status":
+            return self.wifi_status()
+        if command == "dumpsys wifi | grep -m1 -o -E 'BSSID: [0-9a-fA-F:]{17}'":
+            return ""
+        if command == "dumpsys adb":
+            return self.adb_dump()
         answers = {
             "getprop sys.rescue_boot_count": self.rescue + "\n",
             "dumpsys dropbox | grep -c -E 'system_app_crash|system_server_crash'": self.crashes + "\n",
@@ -147,6 +156,30 @@ class FakeTV(object):
         if command in answers:
             return answers[command]
         raise AssertionError("unexpected command: " + command)
+
+
+    def wifi_status(self):
+        if self.wifi == "no_wifi":
+            return "Wifi is enabled\nWifi is not connected\n"
+        bssid = HIDDEN if self.wifi == "hidden" else HERE
+        return ('Wifi is enabled\nWifi is connected to "Casa"\nWifiInfo: SSID: "Casa", BSSID: {}, MAC: 02:00:00:00:00:00,'
+                ' IP: /10.1.2.3, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11ac\n').format(bssid)
+
+    def adb_dump(self):
+        key = '<adbKey key="QAAAAJx0 vesper@tv" lastConnection="1765230000000" />'
+        if self.wifi == "binary":
+            keystore = "ABX\x00\x10\x11keyStore\x2f\x00\x11wifiAP\x2f\x01\x11bssid\x00\x11" + HERE + "\x03\x01"
+        else:
+            trusted = ELSEWHERE if self.wifi == "untrusted" else HERE
+            keystore = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<keyStore version=\"1\">{}"
+                        '<wifiAP bssid="{}" /></keyStore>').format(key, trusted)
+        return ("ADB MANAGER STATE (dumpsys adb):\n{\n  debugging_manager={\n    connected_to_adb=true\n"
+                "    last_key_received=4F:0A:1B:2C:3D:4E:5F:60:71:82:93:A4:B5:C6:D7:E8\n"
+                "    user_keys=QAAAAJx0 vesper@tv\n    keystore=" + keystore + "\n  }\n}\n")
+
+
+# Invented access points: the one the TV is on, another of the same mesh, and Android's withheld one
+HERE, ELSEWHERE, HIDDEN = "0a:1b:2c:3d:4e:5f", "0a:1b:2c:3d:4e:60", "02:00:00:00:00:00"
 
 
 @pytest.fixture
@@ -402,6 +435,46 @@ def test_a_pairing_turned_down_says_so(root):
     code, said = run(["home", "pairing", "--yes", "--code"], tv)
     assert code == 1
     assert "La tele rechazó el código" in said
+
+
+def test_pairing_reads_that_the_access_point_is_trusted_always(root):
+    code, said = run(["home", "pairing", "--yes"], FakeTV(allowed=True))
+    assert code == 0, said
+    assert "Red Wi-Fi de confianza para la depuración inalámbrica" in said
+    assert "Falta una cosa" not in said
+
+
+def test_pairing_on_an_access_point_android_does_not_trust_says_what_is_left(root):
+    code, said = run(["home", "pairing", "--yes"], FakeTV(allowed=True, wifi="untrusted"))
+    assert code == 1, said
+    assert "Hecho: Vesper entra por la depuración inalámbrica con su clave." in said
+    assert "Ojo: Android no tiene esta red Wi-Fi (su punto de acceso) como de confianza" in said
+    assert "marca «Permitir siempre en esta red»" in said
+    # Nothing of the network is printed or kept
+    log = (session_folder(root) / "tvnight.log").read_text(encoding="utf-8")
+    for text in (said, log):
+        assert HERE not in text and ELSEWHERE not in text and "Casa" not in text
+
+
+def test_pairing_reads_androids_binary_keystore_too(root):
+    code, said = run(["home", "pairing", "--yes"], FakeTV(allowed=True, wifi="binary"))
+    assert code == 0, said
+    assert "Red Wi-Fi de confianza para la depuración inalámbrica" in said
+
+
+@pytest.mark.parametrize("wifi, words, result", [
+    ("no_wifi", "la tele no está en Wi-Fi", 1),
+    ("hidden", "No pude leer si esta red Wi-Fi es de confianza", 0),
+])
+def test_pairing_says_when_the_wifi_cannot_bring_wireless_debugging_back(root, wifi, words, result):
+    code, said = run(["home", "pairing", "--yes"], FakeTV(allowed=True, wifi=wifi))
+    assert code == result, said
+    assert words in said
+
+
+def test_a_fingerprint_is_never_read_as_an_access_point():
+    text = "keystore=4f:0a:1b:2c:3d:4e:5f:60:71:82:93:a4:b5:c6:d7:e8 <wifiap bssid=\"0a:1b:2c:3d:4e:60\" />"
+    assert tvspike.MAC.findall(text) == ["0a:1b:2c:3d:4e:60"]
 
 
 def test_the_keepers_lines_tell_the_wireless_way_in():

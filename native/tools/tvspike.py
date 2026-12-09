@@ -32,9 +32,10 @@ In this order (ask before each step):
      home selfadb [--yes]        Vesper's own adb connection, which the TV asks for once (before apply); without
                                  --yes, the Cast keeper's state, counts and last run
      home pairing [--yes] [--code]   Vesper's way back after a reboot: WRITE_SECURE_SETTINGS granted (Vesper turns
-                                 wireless debugging on again by itself), wireless debugging's TLS proved with
-                                 Vesper's key, and the pairing if the TV does not trust it there (Vesper reads the
-                                 code on the TV's pairing screen; --code: this computer reads it and hands it over)
+                                 wireless debugging on again by itself), whether Android trusts this Wi-Fi for it,
+                                 wireless debugging's TLS proved with Vesper's key, and the pairing if the TV does not
+                                 trust it there (Vesper reads the code on the TV's pairing screen; --code: this
+                                 computer reads it and hands it over)
      home apply --yes --replace-google-tv   NOT YET (native/docs/launcher.md): Vesper as the real home
      home cast --yes             Cast's credentials back now: through Vesper's keeper once selfadb is done, else
                                  from this computer, with launcherx shielding Home
@@ -1467,6 +1468,58 @@ PAIR_OUTCOMES = {
 PAIRING_WAIT_S = 240
 CODE_LINE = re.compile(r"pairing code: (\d{6})")
 PORT_LINE = re.compile(r"pairing code port=(\d+)|port=(\d+)")
+# Android trusts a Wi-Fi network for wireless debugging by its access point's BSSID, which «Permitir siempre en esta
+# red» keeps in adbd's keystore (dumpsys adb prints it, as XML or as Android's binary XML): on any other access point
+# it turns wireless debugging off and asks on the TV (AdbDebuggingManager), so a reboot onto another one of a mesh
+# leaves Vesper outside until someone answers
+BSSID_LINE = re.compile(r"BSSID: ([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})")
+MAC = re.compile(r"(?<![0-9a-f:])[0-9a-f]{2}(?::[0-9a-f]{2}){5}(?![0-9a-f:])")
+HIDDEN_BSSID = "02:00:00:00:00:00"
+TRUST_LINES = {
+    "trusted": "Red Wi-Fi de confianza para la depuración inalámbrica («Permitir siempre en esta red»): tras un reinicio"
+               " Vesper la enciende sin que la tele pregunte nada.",
+    "untrusted": "Ojo: Android no tiene esta red Wi-Fi (su punto de acceso) como de confianza para la depuración inalámbrica."
+                 " Tras un reinicio, cuando Vesper la encienda, la tele preguntará «¿Permitir la depuración inalámbrica en"
+                 " esta red?» y la dejará apagada hasta que alguien diga que sí.",
+    "no_wifi": "Ojo: la tele no está en Wi-Fi. La depuración inalámbrica solo va por Wi-Fi: tras un reinicio Vesper no podría"
+               " entrar ni devolver el puerto 5555.",
+    "unknown": "No pude leer si esta red Wi-Fi es de confianza para la depuración inalámbrica. Si tras un reinicio la tele"
+               " pregunta «¿Permitir la depuración inalámbrica en esta red?», marca «Permitir siempre en esta red».",
+}
+TRUST_TODO = {
+    "untrusted": "Falta una cosa antes de reiniciar, en la tele con el mando: Opciones para desarrolladores › Depuración"
+                 " inalámbrica: apágala, vuelve a encenderla y marca «Permitir siempre en esta red» (el adb del ordenador se"
+                 " corta un momento: adb connect otra vez). Luego repite home pairing: debe decir «de confianza».",
+    "no_wifi": "Falta una cosa antes de reiniciar: la tele en Wi-Fi (Ajustes de Android › Red e Internet); luego repite home"
+               " pairing.",
+}
+
+
+def network_trust(spike):
+    """Whether wireless debugging comes back on by itself on the TV's Wi-Fi after a reboot: "trusted" when the access
+    point the TV is on now is one the household allowed always, "untrusted", "no_wifi" (Ethernet, or none), or "unknown"
+    when either side cannot be read. Read only; nothing of the network is printed or kept."""
+    status = spike.shell("cmd wifi status", quiet=True).out
+    if re.search(r"(?i)wi-?fi is (disabled|not connected)", status):
+        return "no_wifi"
+    found = BSSID_LINE.search(status) or BSSID_LINE.search(
+        spike.shell("dumpsys wifi | grep -m1 -o -E 'BSSID: [0-9a-fA-F:]{17}'", quiet=True).out)
+    bssid = found.group(1).lower() if found else ""
+    if not bssid or bssid == HIDDEN_BSSID:
+        return "unknown"
+    text = spike.shell("dumpsys adb", quiet=True).out.lower()
+    at = text.find("keystore")
+    if at < 0:
+        return "unknown"
+    return "trusted" if bssid in MAC.findall(text[at:]) else "untrusted"
+
+
+def trust_said(spike, trust):
+    """The pairing's end: what is left before a reboot, if anything (1), else 0."""
+    if trust in TRUST_TODO:
+        spike.say(TRUST_TODO[trust])
+        return 1
+    return 0
 
 
 def tls_check(spike):
@@ -1495,7 +1548,9 @@ def home_pairing(spike, args):
     computer grants (journaled first, home restore revokes it). Then Vesper proves its way in by TLS with its key: a key
     the TV trusts (the «Permitir siempre» of home selfadb) needs no pairing. If wireless debugging refuses it, the
     pairing: Vesper reads the code on the TV's own pairing screen (Ajustes › Chromecast › Emparejar), or, with --code,
-    this computer reads the code Android logs and hands it to Vesper, which pairs itself. Without --yes it only reads."""
+    this computer reads the code Android logs and hands it to Vesper, which pairs itself. It also reads whether Android
+    trusts the TV's Wi-Fi access point for wireless debugging always: on another one, a reboot leaves wireless debugging
+    off until someone answers on the TV, and the step says what is left (exit 1). Without --yes it only reads."""
     ctx = spike.ctx
     ctx.dry_note()
     if not spike.installed():
@@ -1528,6 +1583,8 @@ def home_pairing(spike, args):
         ident = journal(spike, "pairing", "wireless-debugging", ["(Vesper) settings put global adb_wifi_enabled 1"],
                         [{"shell": "settings put global adb_wifi_enabled 0"}], wireless)
         done(spike, ident, True, "Vesper turns it on as it needs it")
+    trust = network_trust(spike)
+    spike.say(TRUST_LINES[trust])
     spike.say("Vesper prueba su entrada por la depuración inalámbrica (sin tocar el puerto 5555)…")
     outcome = tls_check(spike)
     if outcome == "dry":
@@ -1536,7 +1593,7 @@ def home_pairing(spike, args):
     if outcome == "tls":
         spike.say("Hecho: Vesper entra por la depuración inalámbrica con su clave. Tras un reinicio la enciende si hace falta,"
                   " entra, devuelve a Cast sus credenciales y deja el puerto 5555 escuchando otra vez.")
-        return 0
+        return trust_said(spike, trust)
     if outcome != "not_paired":
         spike.say(TLS_OUTCOMES.get(outcome, "Vesper dice: " + outcome))
         return 1
@@ -1574,7 +1631,7 @@ def home_pairing(spike, args):
     spike.say(PAIR_OUTCOMES["paired"])
     proved = tls_check(spike)
     spike.say("Entrada por la depuración inalámbrica: {}.".format("sí" if proved == "tls" else "no (" + proved + ")"))
-    return 0 if proved == "tls" else 1
+    return trust_said(spike, trust) if proved == "tls" else 1
 
 
 def home_cast(spike):
