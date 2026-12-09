@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buscar subtítulos (subs/, player/SubsPanel.kt): OpenSubtitles.com's files in the player's Audio y subtítulos panel -->
+<resources>
+    <string name="opensubs_row">Search subtitles</string>
+    <string name="opensubs_row_note">On OpenSubtitles.com</string>
+    <string name="opensubs_title">Search subtitles</string>
+    <string name="opensubs_note">From OpenSubtitles.com: Spanish, then English, the most downloaded first.</string>
+    <string name="opensubs_searching">Searching OpenSubtitles…</string>
+    <string name="opensubs_none">No subtitles</string>
+    <string name="opensubs_none_note">None in Spanish or English for this title</string>
+    <string name="opensubs_again">Search again</string>
+    <string name="opensubs_no_release">No release name</string>
+    <string name="opensubs_fetching">Downloading…</string>
+    <string name="opensubs_on_screen">On screen</string>
+    <string name="opensubs_kept">On the TV, no download</string>
+    <plurals name="opensubs_downloads">
+        <item quantity="one">%1$s download</item>
+        <item quantity="other">%1$s downloads</item>
+    </plurals>
+    <plurals name="opensubs_left">
+        <item quantity="one">%1$d download left today.</item>
+        <item quantity="other">%1$d downloads left today.</item>
+    </plurals>
+    <string name="opensubs_impaired">For the deaf</string>
+    <string name="opensubs_foreign">Foreign parts only</string>
+    <string name="opensubs_machine">Machine translated</string>
+    <string name="opensubs_ai">Translated with AI</string>
+    <string name="opensubs_why_network">OpenSubtitles could not be reached.</string>
+    <string name="opensubs_why_key">OpenSubtitles does not accept the app\'s key.</string>
+    <string name="opensubs_why_account">OpenSubtitles does not accept the account: check it on the computer.</string>
+    <string name="opensubs_why_quota">No downloads left today.</string>
+    <string name="opensubs_why_quota_until">No downloads left until %1$s.</string>
+    <string name="opensubs_why_busy">OpenSubtitles is busy: try again in a moment.</string>
+    <string name="opensubs_why_dry_run">Dry run: nothing was downloaded.</string>
+    <string name="opensubs_why_file">What came is not a subtitle file.</string>
+    <string name="opensubs_why_ids">This title has no IMDb or TMDb id to search by.</string>
+    <string name="opensubs_why_refused">OpenSubtitles said no.</string>
+</resources>

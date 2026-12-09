@@ -495,12 +495,17 @@ def config_payload():
     # The household's TMDb key, for Top 10 de la semana, and Gemini's, for Ponme al día and ¿Qué me he
     # perdido?, and their Trakt app's Client ID (no secret: the device sign-in takes it alone), for Ajustes'
     # Conectar Trakt: in the app's private files with the token. Never .env's Trakt tokens: the TV signs in
-    # on its own, with the household's OK
+    # on its own, with the household's OK. And OpenSubtitles' app key with the household's account (the user
+    # name, never the email), for the player's Buscar subtítulos: the key alone shows it, the account counts
+    # the downloads. None of them is ever printed
     return json.dumps({"server": env["JELLYFIN_URL"].rstrip("/"), "token": env["JELLYFIN_TOKEN"],
                        "deviceId": env["JELLYFIN_DEVICE_ID"], "client": devenv.CLIENT, "device": devenv.DEVICE,
                        "version": devenv.VERSION, "tmdb": env.get("TMDB_API_KEY", "").strip(),
                        "gemini": env.get("GEMINI_API_KEY", "").strip(),
-                       "trakt": env.get("TRAKT_CLIENT_ID", "").strip()}).encode("utf-8")
+                       "trakt": env.get("TRAKT_CLIENT_ID", "").strip(),
+                       "opensubtitles": env.get("OPENSUBTITLES_API_KEY", "").strip(),
+                       "opensubtitlesUser": env.get("OPENSUBTITLES_USERNAME", "").strip(),
+                       "opensubtitlesPassword": env.get("OPENSUBTITLES_PASSWORD", "")}).encode("utf-8")
 
 
 def content_write(spike, payload):

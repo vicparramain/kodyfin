@@ -11,7 +11,8 @@ import java.nio.file.StandardCopyOption
  * Where Vesper reaches Jellyfin, as the computer wrote it (tools/tvspike.py config, through
  * DevProvider): the server's address, the dev token and the identity that token was made with, so
  * the server sees the same device as Kodyfin's dev tools (tools/devenv.py: client, device, version)
- * and renames nothing; the household's TMDb and Gemini keys; and the Client ID of the household's Trakt app. Kept in the
+ * and renames nothing; the household's TMDb and Gemini keys; the Client ID of the household's Trakt app; and OpenSubtitles'
+ * app key and account. Kept in the
  * app's private files only; never logged.
  */
 data class Config(
@@ -30,6 +31,17 @@ data class Config(
      * The app has no secret: Trakt's device sign-in takes the Client ID alone (trakt/TraktApi.kt).
      */
     val traktClientId: String? = null,
+    /**
+     * The household's OpenSubtitles.com app key (.env's OPENSUBTITLES_API_KEY), for the player's Buscar subtítulos
+     * (subs/); null without one, and the row does not show.
+     */
+    val openSubtitlesKey: String? = null,
+    /**
+     * The household's OpenSubtitles.com account (.env's OPENSUBTITLES_USERNAME, the user name and never the email, and
+     * OPENSUBTITLES_PASSWORD): a download counts against its daily quota. Without them a download goes on the key alone.
+     */
+    val openSubtitlesUser: String? = null,
+    val openSubtitlesPassword: String? = null,
 ) {
     /** The server's host, for logs that must not carry the address: "j…n.example" -> length only. */
     val masked: String get() = "server(${server.length} chars)"
@@ -44,7 +56,13 @@ data class Config(
             tmdbKey?.let { put("tmdb", it) }
             geminiKey?.let { put("gemini", it) }
             traktClientId?.let { put("trakt", it) }
+            openSubtitlesKey?.let { put("opensubtitles", it) }
+            openSubtitlesUser?.let { put("opensubtitlesUser", it) }
+            openSubtitlesPassword?.let { put("opensubtitlesPassword", it) }
         }.toString()
+
+    /** The OpenSubtitles parts alone (the first-run wizard has no step for them: [ConfigStore.save] keeps them through it). */
+    val hasOpenSubtitles: Boolean get() = openSubtitlesKey != null || openSubtitlesUser != null || openSubtitlesPassword != null
 
     companion object {
         /** The JSON the computer writes; null when anything required is missing or not https/http. */
@@ -65,6 +83,10 @@ data class Config(
                 tmdbKey = json.optString("tmdb").trim().takeIf { it.isNotEmpty() },
                 geminiKey = json.optString("gemini").trim().takeIf { it.isNotEmpty() },
                 traktClientId = json.optString("trakt").trim().takeIf { it.isNotEmpty() },
+                openSubtitlesKey = json.optString("opensubtitles").trim().takeIf { it.isNotEmpty() },
+                openSubtitlesUser = json.optString("opensubtitlesUser").trim().takeIf { it.isNotEmpty() },
+                // A password is taken as it was written: only an empty one is none
+                openSubtitlesPassword = json.optString("opensubtitlesPassword").takeIf { it.isNotEmpty() },
             )
         } catch (e: JSONException) {
             null
@@ -88,9 +110,16 @@ object ConfigStore {
 
     internal fun save(target: File, config: Config): Boolean {
         val fresh = File(target.parentFile, target.name + ".new")
+        // The wizard has no step for OpenSubtitles (only the computer writes it): a config saved without it keeps what the
+        // one on disk has, so signing in again never loses the key
+        val whole = if (config.hasOpenSubtitles) config else {
+            val kept = target.takeIf { it.isFile }?.let { runCatching { Config.parse(it.readText()) }.getOrNull() }
+            if (kept?.hasOpenSubtitles == true) config.copy(openSubtitlesKey = kept.openSubtitlesKey,
+                openSubtitlesUser = kept.openSubtitlesUser, openSubtitlesPassword = kept.openSubtitlesPassword) else config
+        }
         val saved = runCatching {
-            fresh.writeText(config.toJson())
-            if (Config.parse(fresh.readText()) != config) return@runCatching false
+            fresh.writeText(whole.toJson())
+            if (Config.parse(fresh.readText()) != whole) return@runCatching false
             Files.move(fresh.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
             true
         }.getOrDefault(false)

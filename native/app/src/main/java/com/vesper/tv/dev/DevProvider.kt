@@ -119,6 +119,8 @@ class DevProvider : ContentProvider() {
                 out.putBoolean("screen", app.bench.host != null)
                 out.putBoolean("dryrun", DryRun.on)
                 out.putBoolean("trakt", app.trakt.session.connected())
+                // Buscar subtítulos shows with OpenSubtitles' key (subs/); yes or no, never the key
+                out.putBoolean("opensubtitles", config?.openSubtitlesKey != null)
             }
             "home" -> {
                 val on = arg == "on"

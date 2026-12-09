@@ -48,6 +48,9 @@ import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Season
 import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.subs.SubsTrack
+import com.vesper.tv.subs.SubsTracks
+import com.vesper.tv.subs.SubtitleSearch
 import com.vesper.tv.ui.Marked
 import com.vesper.tv.ui.openApp
 import com.vesper.tv.youtube.YouTube
@@ -333,6 +336,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     /** Subtítulos traducidos con IA: offered in the panel, started by the rule where Spanish is missing. */
     val aiSubs = AiSubtitles(app, scope, position = { exo?.currentPosition?.div(1000.0) }, turnOn = { aiSubtitlesOn(picked = false) })
+    /** Buscar subtítulos (subs/): OpenSubtitles' files for what plays, the one picked added as a track of its own. */
+    val openSubs = SubtitleSearch(app, scope, add = { addSubtitle(it) })
     /** Ajustes › Reproducción, read as each choice is made. */
     val settings = PlaySettings(activity)
     /** Aspecto de los subtítulos as this player started: Kodyfin's look until Ajustes changes it. */
@@ -467,6 +472,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         }
         hideAi()
         aiSubs.reset(nowPlaying)
+        openSubs.reset(item, allowed = args.reports)
         tracksChosen = false
         subsPicked = false
         // Each title starts in sync, or with what its series was watched with
@@ -519,8 +525,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 .build()
         }
         if (subtitles.isNotEmpty()) mark("external subtitles", subtitles.size)
+        // The files Buscar subtítulos downloaded for this title before (subs/): its tracks again, with no download
+        val kept = if (args.subs == "none" || !args.reports) emptyList() else openSubs.keptTracks(item.id)
+        if (kept.isNotEmpty()) mark("kept subtitles", kept.size)
         return Source(server.streamUrl(item, source), null, mapOf("Authorization" to server.authorization),
-            (video?.realFrameRate ?: video?.averageFrameRate ?: 0f), subtitles)
+            (video?.realFrameRate ?: video?.averageFrameRate ?: 0f), subtitles + kept)
     }
 
     private fun isAss(stream: MediaStream) = (stream.codec ?: "").lowercase() in setOf("ass", "ssa")
@@ -970,6 +979,14 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 tracksChosen = true
                 chooseTracks(tracks)
             }
+            // A file Buscar subtítulos added: on as its track comes, with the audio that played before
+            openSubs.pending?.let { id ->
+                addedChoice(tracks, id)?.let { choice ->
+                    openSubs.pending = null
+                    keepAudio(tracks)
+                    choose(choice)
+                }
+            }
             trackChanges++
             // Another audio or subtitles (the panel, the translation, the rules as the file opened): Jellyfin hears it
             exo?.let { player -> reported { reporter?.tracks(moment(player, tracks)) } }
@@ -1061,7 +1078,14 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             }
             null -> bySettings(audio, texts)
         }
-        aiSubs.tracksKnown(language, wantsSpanish && settings.aiSubtitles && !library)
+        // A full Spanish file Buscar subtítulos brought for this title before: the rule has its Spanish, no translation
+        aiSubs.tracksKnown(language, wantsSpanish && settings.aiSubtitles && !library && !keptSpanish(texts))
+    }
+
+    /** Whether [texts] hold a full Spanish file from Buscar subtítulos (subs/), not only the signs. */
+    private fun keptSpanish(texts: List<TrackChoice>): Boolean = texts.any { choice ->
+        SubsTracks.isOurs(choice.group.getTrackFormat(choice.index).id) &&
+            TrackRules.language(choice.info) == TrackRules.HOUSEHOLD && !TrackRules.forced(choice.info)
     }
 
     /** The subtitles Ajustes' mode gives [audio]; whether the mode wants Spanish (the rule and Español siempre). */
@@ -1201,6 +1225,49 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             }
         }
     }
+
+    /**
+     * A file from Buscar subtítulos (subs/), on the device, added to what plays as a track of its own and put on. Media3
+     * reads side-loaded files only as an item is prepared: the item is set again with it, where playback is, paused or
+     * playing as it was (the display keeps its mode: the same file, the same rate), and the track is put on as it comes
+     * ([SubtitleSearch.pending], onTracksChanged). A file already among the tracks is only put on.
+     */
+    fun addSubtitle(track: SubsTrack) {
+        val player = exo ?: return
+        if (stopped || swapping) return
+        addedChoice(player.currentTracks, track.id)?.let { choice ->
+            choose(choice)
+            return
+        }
+        val current = player.currentMediaItem ?: return
+        val existing = current.localConfiguration?.subtitleConfigurations.orEmpty()
+        openSubs.pending = track.id
+        // Its track is on its way already (added a moment ago)
+        if (existing.any { it.id == track.id }) return
+        mark("subtitles added", "opensubtitles")
+        // The file's own groups come back as new objects (renamed once merged with a side-loaded file), so the audio
+        // picked before no longer matches its override: it is put back by its place as the tracks come
+        audioBeforeAdd = trackChoices(player.currentTracks, C.TRACK_TYPE_AUDIO).indexOfFirst { it.selected }.takeIf { it >= 0 }
+        player.setMediaItem(current.buildUpon().setSubtitleConfigurations(existing + track.configuration()).build(),
+            player.currentPosition.coerceAtLeast(0L))
+        player.prepare()
+    }
+
+    /** The audio track playing as a file was added (its place in the panel's list), put back as the item comes again. */
+    private var audioBeforeAdd: Int? = null
+
+    private fun keepAudio(tracks: Tracks) {
+        val place = audioBeforeAdd ?: return
+        audioBeforeAdd = null
+        val player = exo ?: return
+        val audio = trackChoices(tracks, C.TRACK_TYPE_AUDIO).getOrNull(place)?.takeIf { !it.selected } ?: return
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setOverrideForType(TrackSelectionOverride(audio.group.mediaTrackGroup, audio.index)).build()
+    }
+
+    /** The track of the file Buscar subtítulos added as [id], once Media3 lists it. */
+    private fun addedChoice(tracks: Tracks, id: String): TrackChoice? = trackChoices(tracks, C.TRACK_TYPE_TEXT)
+        .firstOrNull { SubsTracks.matches(it.group.getTrackFormat(it.index).id, id) }
 
     /** Subtitles off (the panel's Desactivados). */
     fun subtitlesOff() {
