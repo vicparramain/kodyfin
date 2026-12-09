@@ -473,6 +473,25 @@ class GamesTest {
     }
 
     @Test
+    fun onlyRealPadsShowAndTheirBatteryOnlyWhereKnown() {
+        val pad = android.view.InputDevice.SOURCE_GAMEPAD or android.view.InputDevice.SOURCE_JOYSTICK
+        // A DualSense: a gamepad with its sticks and a controller's number
+        assertTrue(Pads.isPad("DualSense Wireless Controller", pad, 1, virtual = false))
+        // The phone's remote has a gamepad's buttons, no sticks, and says it is virtual by its name
+        assertFalse(Pads.isPad("virtual-remote", android.view.InputDevice.SOURCE_GAMEPAD or android.view.InputDevice.SOURCE_KEYBOARD, 1,
+            virtual = false))
+        assertFalse(Pads.isPad("Virtual Gamepad", pad, 2, virtual = false))
+        assertFalse(Pads.isPad("DualSense Wireless Controller", pad, 0, virtual = false))
+        assertFalse(Pads.isPad("DualSense Wireless Controller Touchpad", android.view.InputDevice.SOURCE_TOUCHPAD, 0, virtual = false))
+        assertFalse(Pads.isPad("Keyboard", pad, 1, virtual = true))
+        // Its battery: the percentage where Android knows it, none where it says 0 or nothing
+        assertEquals(80, Pads.percent(true, .8f))
+        assertNull(Pads.percent(true, 0f))
+        assertNull(Pads.percent(false, .5f))
+        assertNull(Pads.percent(true, Float.NaN))
+    }
+
+    @Test
     fun theLeftStickWalksWhereTheHatRests() {
         assertEquals(1f to 0f, PadInput.dpad(1f, 0f, -1f, 0f))
         assertEquals(-1f to 1f, PadInput.dpad(0f, 0f, -.8f, .9f))
