@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buscar subtítulos (subs/, player/SubsPanel.kt): OpenSubtitles.com's files in the player's Audio y subtítulos panel -->
+<resources>
+    <string name="opensubs_row">Buscar subtítulos</string>
+    <string name="opensubs_row_note">En OpenSubtitles.com</string>
+    <string name="opensubs_title">Buscar subtítulos</string>
+    <string name="opensubs_note">De OpenSubtitles.com: en español y luego en inglés, los más descargados primero.</string>
+    <string name="opensubs_searching">Buscando en OpenSubtitles…</string>
+    <string name="opensubs_none">No hay subtítulos</string>
+    <string name="opensubs_none_note">Ninguno en español ni en inglés para este título</string>
+    <string name="opensubs_again">Buscar otra vez</string>
+    <string name="opensubs_no_release">Sin nombre de versión</string>
+    <string name="opensubs_fetching">Descargando…</string>
+    <string name="opensubs_on_screen">En pantalla</string>
+    <string name="opensubs_kept">En la tele, sin descargar</string>
+    <plurals name="opensubs_downloads">
+        <item quantity="one">%1$s descarga</item>
+        <item quantity="many">%1$s descargas</item>
+        <item quantity="other">%1$s descargas</item>
+    </plurals>
+    <plurals name="opensubs_left">
+        <item quantity="one">Te queda %1$d descarga hoy.</item>
+        <item quantity="many">Te quedan %1$d descargas hoy.</item>
+        <item quantity="other">Te quedan %1$d descargas hoy.</item>
+    </plurals>
+    <string name="opensubs_impaired">Para sordos</string>
+    <string name="opensubs_foreign">Solo las partes en otro idioma</string>
+    <string name="opensubs_machine">Traducción automática</string>
+    <string name="opensubs_ai">Traducidos con IA</string>
+    <string name="opensubs_why_network">No se pudo conectar con OpenSubtitles.</string>
+    <string name="opensubs_why_key">OpenSubtitles no acepta la clave de la app.</string>
+    <string name="opensubs_why_account">OpenSubtitles no acepta la cuenta: revísala en el ordenador.</string>
+    <string name="opensubs_why_quota">No te quedan descargas hoy.</string>
+    <string name="opensubs_why_quota_until">No te quedan descargas hasta las %1$s.</string>
+    <string name="opensubs_why_busy">OpenSubtitles está ocupado: prueba en un momento.</string>
+    <string name="opensubs_why_dry_run">Simulacro: no se ha descargado nada.</string>
+    <string name="opensubs_why_file">Lo que ha llegado no es un archivo de subtítulos.</string>
+    <string name="opensubs_why_ids">Este título no tiene id de IMDb ni de TMDb para buscar.</string>
+    <string name="opensubs_why_refused">OpenSubtitles no lo ha permitido.</string>
+</resources>

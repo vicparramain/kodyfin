@@ -1458,6 +1458,10 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
     var sync by remember { mutableStateOf(false) }
     var backFromSync by remember { mutableStateOf(false) }
     val syncRow = remember { FocusRequester() }
+    // Buscar subtítulos (subs/): OpenSubtitles' files in the panel's place, Back going back to its row
+    var searching by remember { mutableStateOf(false) }
+    var backFromSearch by remember { mutableStateOf(false) }
+    val searchRow = remember { FocusRequester() }
     val playedForSync = remember { booleanArrayOf(false) }
     LaunchedEffect(sync) {
         if (sync && playback.paused) {
@@ -1478,6 +1482,10 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
                 backFromSync = true
                 sync = false
                 true
+            } else if (searching) {
+                backFromSearch = true
+                searching = false
+                true
             } else false
         }
         controls.panelBack = back
@@ -1497,11 +1505,15 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
             SyncChoices(playback)
             return@SidePanel
         }
+        if (searching) {
+            SubtitleSearchPage(playback)
+            return@SidePanel
+        }
         // Three groups, each under its heading (PanelGroup): the sounds, the subtitles with the translation, and Más
         PanelColumn {
             BasicText(stringResource(R.string.player_audio_subtitles), style = PlayerStyles.panelTitle,
                 modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
-            TrackGroups(playback, first)
+            TrackGroups(playback, first, onSearch = { searching = true }, searchRow = searchRow)
             // Más (ReproductorAudio): Sincronización and the Temporizador, with what each is set to
             PanelGroup(stringResource(R.string.player_more)) {
                 val decimal = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparator }
@@ -1518,11 +1530,13 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
             awaitFrame()
             runCatching {
                 when {
+                    backFromSearch -> searchRow
                     backFromTimer -> timerRow
                     backFromSync -> syncRow
                     else -> first
                 }.requestFocus()
             }
+            backFromSearch = false
         }
     }
 }
@@ -1534,7 +1548,8 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
  * translation and the list ends at Desactivados; a channel with one sound opens on its subtitles.
  */
 @Composable
-internal fun ColumnScope.TrackGroups(playback: Playback, first: FocusRequester, live: Boolean = false) {
+internal fun ColumnScope.TrackGroups(playback: Playback, first: FocusRequester, live: Boolean = false,
+                                     onSearch: (() -> Unit)? = null, searchRow: FocusRequester? = null) {
     val changes = playback.trackChanges
     val audios = remember(changes) { playback.trackChoices(C.TRACK_TYPE_AUDIO) }
     val texts = remember(changes) { playback.trackChoices(C.TRACK_TYPE_TEXT) }
@@ -1575,6 +1590,11 @@ internal fun ColumnScope.TrackGroups(playback: Playback, first: FocusRequester, 
         if (!live && ai.offered) {
             PanelRow(stringResource(R.string.ai_subs_row), aiSubsNote(ai, locale), ai.on, onClick = { playback.aiSubtitlesOn() },
                 icon = Icons.spark, iconTint = LocalLook.current.accentOnArt, iconAfter = true)
+        }
+        // Buscar subtítulos (subs/): OpenSubtitles' files for what plays, with the household's key alone
+        if (!live && onSearch != null && playback.openSubs.offered) {
+            PanelRow(stringResource(R.string.opensubs_row), stringResource(R.string.opensubs_row_note), false, onClick = onSearch,
+                modifier = searchRow?.let { Modifier.focusRequester(it) } ?: Modifier, icon = Icons.search, iconAfter = true)
         }
     }
 }
