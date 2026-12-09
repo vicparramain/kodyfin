@@ -125,7 +125,9 @@ interface SoundbarStore {
  *   value again, and the row says so ([SoundbarState.refused]). A read meanwhile leaves a switch on its way alone.
  * - The night's hours (Nights.kt's [Auto], one for each switch): a play of a Jellyfin title starting in them turns on the
  *   switches whose automatic switch is on ([heard]: the playback reports' Start and Stopped), and Vesper puts them back a
- *   minute after it ends. Modo noche automático is Kodyfin's; Mejora de diálogos automática is new here, off too.
+ *   minute after it ends, or at once as Vesper leaves the front ([left]). One the household turned off in Sonos's app
+ *   meanwhile stays off until 7:00, whether the next play or the put back finds it so (the household's choices of 9
+ *   December 2026). Modo noche automático is Kodyfin's; Mejora de diálogos automática is new here, off too.
  *
  * One request at a time, in the order asked ([turn]), each through the Guard, which the PC's dry run answers for SetEQ
  * unsent (dev/DryRun.kt): what the night or a flip would set is logged, and the speaker's own value shown again. The log
@@ -181,6 +183,9 @@ class Soundbar internal constructor(
     @Volatile
     private var still = false
     private var leftover = true
+
+    /** The switches the night "turned on" in the PC's dry run, which kept the SetEQ: found off, they are no household's. */
+    private val dryKept = HashSet<Eq>()
 
     init {
         val kept = runCatching { store.load() }.getOrNull()?.takeIf { it.optInt("version") == VERSION }
@@ -270,6 +275,29 @@ class Soundbar internal constructor(
     suspend fun keep() {
         if (still) return
         withContext(io) { keepOn() }
+    }
+
+    /**
+     * Vesper leaves the front (MainActivity's onStop: the TV sleeps, another app comes in front, the screensaver starts):
+     * what the night turned on goes at once, not a minute on, so Sonos does not keep it for the TV's other apps (the
+     * household's choice of 9 December 2026). One the speaker does not take is tried again later, as any put back.
+     */
+    fun left() {
+        if (still) return
+        scope.launch {
+            turn.withLock {
+                if (autos.values.none { it.auto }) return@withLock
+                back?.cancel()
+                val known = speaker
+                for (eq in Eq.entries) {
+                    val auto = autos.getValue(eq)
+                    if (!auto.auto) continue
+                    if (known == null) auto.putBack() else putBack(known, eq)
+                }
+                if (autos.values.any { it.auto && it.backAt != null }) schedule()
+                save()
+            }
+        }
     }
 
     private suspend fun keepOn() {
@@ -485,16 +513,20 @@ class Soundbar internal constructor(
         }
         answered()
         show(eq, on)
-        if (!auto.found(on, now, hours)) {
-            if (!on) Out.i("soundbar: ${eq.type} found off after the night turned it on (Sonos's app): off until 7:00")
+        // Off after the PC's dry run kept the night's SetEQ: the night's own, not the household's
+        val seen = on || (auto.auto && eq in dryKept)
+        if (!auto.found(seen, now, hours)) {
+            if (!seen) Out.i("soundbar: ${eq.type} found off after the night turned it on (Sonos's app): off until 7:00")
             shown.update { it.copy(turnedOn = autos.filterValues { a -> a.auto }.keys) }
             return
         }
         try {
             if (withContext(io) { client.write(known, eq, true) }) {
                 show(eq, true)
+                dryKept -= eq
                 Out.i("soundbar: ${eq.type} on: a play starts in the night's hours")
             } else {
+                dryKept += eq
                 Out.i("soundbar: SetEQ ${eq.type} 1 kept by the dry run (a play starts in the night's hours)")
             }
             auto.turnedOn()
@@ -536,9 +568,14 @@ class Soundbar internal constructor(
         }
     }
 
-    /** What the night turned on, off again; tried again later should the speaker not answer. Called in [turn]. */
+    /**
+     * What the night turned on, off again; tried again later should the speaker not answer. Found off, the household
+     * turned it off in Sonos's app meanwhile: in the night's hours it stays off until the morning, as when the next play
+     * finds it so (the household's choice of 9 December 2026). Called in [turn].
+     */
     private suspend fun putBack(known: Speaker, eq: Eq) {
         val auto = autos.getValue(eq)
+        var held = false
         try {
             if (withContext(io) { client.read(known, eq) }) {
                 if (withContext(io) { client.write(known, eq, false) }) {
@@ -549,7 +586,9 @@ class Soundbar internal constructor(
                 }
             } else {
                 show(eq, false)
-                Out.i("soundbar: ${eq.type} found off already: nothing to put back")
+                held = eq !in dryKept && hours().hold(now())
+                Out.i(if (held) "soundbar: ${eq.type} found off after the night turned it on (Sonos's app): off until 7:00"
+                    else "soundbar: ${eq.type} found off already: nothing to put back")
             }
             answered()
         } catch (e: SonosError) {
@@ -558,7 +597,8 @@ class Soundbar internal constructor(
             notAnswering(true)
             return
         }
-        auto.putBack()
+        if (held) auto.touched(false, now(), hours()) else auto.putBack()
+        dryKept -= eq
         shown.update { it.copy(turnedOn = it.turnedOn - eq) }
     }
 

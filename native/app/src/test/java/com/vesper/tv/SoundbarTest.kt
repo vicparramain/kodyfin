@@ -285,6 +285,85 @@ class SoundbarTest {
     }
 
     @Test
+    fun turnedOffInSonossAppItStaysOffUntilTheMorningWhenThePutBackFindsItSo() {
+        val arc = withPlayers()
+        val bar = soundbar()
+        runBlocking { bar.look() }
+        bar.setAuto(Eq.NIGHT, true)
+        bar.heard(report(ReportKind.START))
+        assertEquals(1, arc.night)
+        // The household turns it off in Sonos's app; the play ends, and the put back a minute on finds it off
+        arc.night = 0
+        bar.heard(report(ReportKind.STOPPED))
+        assertEquals(emptySet<Eq>(), bar.state.value.turnedOn)
+        assertEquals("[\"NightMode\"]", bar.status().getJSONArray("held").toString())
+        // The next episode that night leaves it off; the next night as before
+        wallNow = at(10, 1)
+        network.heard.clear()
+        bar.heard(report(ReportKind.START))
+        assertEquals(listOf<String>(), network.heard)
+        assertEquals(0, arc.night)
+        bar.heard(report(ReportKind.STOPPED))
+        wallNow = at(10, 23, 10)
+        bar.heard(report(ReportKind.START))
+        assertEquals(1, arc.night)
+    }
+
+    @Test
+    fun whatTheNightTurnedOnGoesAtOnceAsVesperLeavesTheFront() {
+        val arc = withPlayers()
+        val bar = soundbar()
+        runBlocking { bar.look() }
+        bar.setAuto(Eq.NIGHT, true)
+        bar.heard(report(ReportKind.START))
+        assertEquals(1, arc.night)
+        // The play ends as the TV sleeps or another app comes in front: no minute's wait
+        gate = CompletableDeferred()
+        bar.heard(report(ReportKind.STOPPED))
+        network.heard.clear()
+        bar.left()
+        assertEquals(listOf("GetEQ NightMode", "SetEQ NightMode 0"), network.heard)
+        assertEquals(0, arc.night)
+        assertEquals(emptySet<Eq>(), bar.state.value.turnedOn)
+        // The minute's turn finds nothing left to do, and leaving again asks nothing
+        gate!!.complete(Unit)
+        bar.left()
+        assertEquals(listOf("GetEQ NightMode", "SetEQ NightMode 0"), network.heard)
+        // Nothing held: the next play that night turns it on again
+        gate = null
+        bar.heard(report(ReportKind.START))
+        assertEquals(1, arc.night)
+    }
+
+    @Test
+    fun whatTheDryRunKeptIsNoHouseholdsSwitch() {
+        val arc = withPlayers()
+        val bar = soundbar()
+        runBlocking { bar.look() }
+        network.dryRun = true
+        bar.setAuto(Eq.NIGHT, true)
+        bar.heard(report(ReportKind.START))
+        assertEquals(0, arc.night)
+        assertEquals(setOf(Eq.NIGHT), bar.state.value.turnedOn)
+        // The next episode within the minute finds it off: the dry run's, still the night's
+        gate = CompletableDeferred()
+        bar.heard(report(ReportKind.STOPPED))
+        network.heard.clear()
+        bar.heard(report(ReportKind.START))
+        assertEquals(listOf("GetEQ NightMode"), network.heard)
+        assertEquals(setOf(Eq.NIGHT), bar.state.value.turnedOn)
+        gate!!.complete(Unit)
+        // Its end: the put back finds it off and holds nothing
+        gate = null
+        bar.heard(report(ReportKind.STOPPED))
+        assertEquals(emptySet<Eq>(), bar.state.value.turnedOn)
+        assertEquals("[]", bar.status().getJSONArray("held").toString())
+        network.heard.clear()
+        bar.heard(report(ReportKind.START))
+        assertEquals(listOf("GetEQ NightMode", "SetEQ NightMode 1"), network.heard)
+    }
+
+    @Test
     fun theHouseholdsSwitchAtNightHoldsTheNightOff() {
         val arc = withPlayers()
         val bar = soundbar()

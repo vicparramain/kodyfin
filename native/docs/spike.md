@@ -3128,13 +3128,14 @@ emulator was never started.
 **The night's hours** (`Nights.kt`, Kodyfin's `sonos.Nights`, now one for each switch): a play of a Jellyfin title (the
 playback reports' Start: a film or an episode from its page; never live TV, a trailer, YouTube, music or a game)
 starting in the night's hours reads each switch whose automatic switch is on, and turns it on when it is off. A minute
-after the play ends Vesper turns it off again (a play starting meanwhile keeps it on), or as the next play starts by day,
+after the play ends Vesper turns it off again (a play starting meanwhile keeps it on), at once as Vesper leaves the front
+(the TV sleeps, another app comes in front, the screensaver starts: `Soundbar.left`), or as the next play starts by day,
 or a minute after Vesper starts again should it have ended with one on. What the household sets stays theirs, as in
 Kodyfin:
 
 - a switch already on as the play starts is never put back;
-- one the night turned on and the household turned off in Sonos's app is found off as the next play starts, and stays
-  off until 7:00;
+- one the night turned on and the household turned off in Sonos's app, found off as the next play starts or by the put
+  back, stays off until 7:00;
 - one flipped in Vesper is theirs from then on (turned off at night, it stays off until 7:00);
 - a put back the speaker does not take is tried again ten minutes later.
 
@@ -3151,7 +3152,7 @@ few lines to the multicast group on port 1900, nothing else.
 **The dry run** (`DryRun`): the Guard answers a speaker's SetEQ with a 204, unsent and logged (`dry run: not sent a
 speaker's SetEQ NightMode 1`), while GetEQ and the description go; the switch shows the speaker's value again and its
 row says it was a test. The night's memory goes on as if it had been set, so a check walks the whole schedule (as
-Kodyfin's did).
+Kodyfin's did); a switch it "turned on" and found off is the night's own, held for no one.
 
 **For the computer**: `content call --uri content://com.vesper.tv.dev --method sonos` gives states and counts (speaker
 unknown, none or found; looking, answers, night, speech, night_auto, speech_auto, from, night_now, turned_on, held,
@@ -3185,23 +3186,29 @@ speaker invented); the shots `ajustesSonido`, `ajustesSonidoNinguna`, `ajustesSo
    household's switch)`.
 6. The schedule's switch at its hour, with the user's OK: Modo noche automático on, `--arg hour=23`, a Jellyfin episode:
    `soundbar: NightMode on: a play starts in the night's hours`; Back, and a minute later `soundbar: NightMode off
-   again, as before the night turned it on`. Then the same with Modo noche turned off in Sonos's app while it plays,
-   and the next episode started within the minute after Back: `soundbar: NightMode found off after the night turned it
-   on (Sonos's app): off until 7:00`. `--arg hour=off` at the end (it lets go of that hold too). Mejora de diálogos
-   automática the same way (DialogLevel).
+   again, as before the night turned it on`. Then the same with Modo noche turned off in Sonos's app while it plays:
+   the next episode started within the minute after Back, or the put back a minute on, says `soundbar: NightMode found
+   off after the night turned it on (Sonos's app): off until 7:00`. `--arg hour=off` at the end (it lets go of that
+   hold too). Mejora de diálogos automática the same way (DialogLevel).
+7. Leaving Vesper with the night's Modo noche on, with the user's OK (`--arg hour=23`, an episode, then Inicio and an
+   app from the apps row): `soundbar: NightMode off again, as before the night turned it on` at once, not a minute on;
+   Sonos's app shows it off. `--arg hour=off` at the end.
 
-**Decisions left for the user**:
+**Worth knowing**:
 
 - Mejora de diálogos automática is new (Kodyfin had Modo noche automático alone): off, as Modo noche automático, until
   the household turns them on.
 - As in Kodyfin, the night acts as a play starts (a film started at 22:50 with the night from 23:00 plays without it),
   and only for Jellyfin's films and episodes: not live TV, YouTube, trailers or music.
-- What the night turned on goes a minute after the play ends, while Vesper runs: should Android freeze Vesper behind
-  another app or with the TV off, Modo noche may stay on for the TV's other apps until Vesper opens again, as it could
-  with Kodi. Put it back at once as Vesper leaves the front instead?
-- A switch the night turned on and the household turned off in Sonos's app is held off until 7:00 when the next play
-  starts before the put back (Kodyfin's); once the put back has found it off, the next play at night turns it on again.
-  Hold it in both cases?
+
+**Decided by the household (9 December 2026)**:
+
+- What the night turned on goes at once as Vesper leaves the front (MainActivity's onStop: the TV sleeps, another app
+  comes in front, the screensaver starts), and a minute after a play ends while Vesper stays in front: Sonos no longer
+  keeps it for the TV's other apps until Vesper opens again. A put back the speaker does not take (the TV asleep, the
+  speaker away) is tried again ten minutes later while Vesper runs.
+- A switch the night turned on and the household turned off in Sonos's app stays off until 7:00, whether the next play
+  or the put back finds it off (Kodyfin held it only in the first case).
 
 ## Limits worth knowing
 

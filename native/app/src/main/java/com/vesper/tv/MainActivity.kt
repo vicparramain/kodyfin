@@ -583,9 +583,13 @@ class MainActivity : ComponentActivity(), BenchHost {
         playback?.foreground()
     }
 
-    /** The TV sleeps or another app comes in front: what plays ends for Jellyfin and waits paused. */
+    /**
+     * The TV sleeps or another app comes in front: what plays ends for Jellyfin and waits paused, and what the night turned
+     * on in the soundbar goes at once (sonos/Soundbar.kt).
+     */
     override fun onStop() {
         playback?.background()
+        VesperApp.of(this).soundbar.left()
         super.onStop()
     }
 

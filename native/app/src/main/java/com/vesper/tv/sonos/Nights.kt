@@ -46,9 +46,10 @@ class SoundbarHours(val from: Int, private val zone: ZoneId) {
  * automática), apart from the speaker: the soundbar reads and sets, and tells it what it found and did.
  *
  * A play that starts in the night's hours turns the switch on when it is off, and Vesper puts it back [PUT_BACK_AFTER_MS]
- * after the play ends (another starting meanwhile keeps it), or as one starts by day: Sonos keeps the switch on for the
- * TV's other apps and the next day, so what the night turned on is put back. Never what the household set: a switch found
- * on already is never put back, and one turned off at night, in Vesper or in Sonos's own app, stays off until the morning.
+ * after the play ends (another starting meanwhile keeps it), at once as Vesper leaves the front, or as a play starts by
+ * day: Sonos keeps the switch on for the TV's other apps and the next day, so what the night turned on is put back. Never
+ * what the household set: a switch found on already is never put back, and one turned off at night, in Vesper or in
+ * Sonos's own app (found off by the next play or by the put back), stays off until the morning.
  *
  * Kept: [auto], Vesper turned the switch on itself and puts it back; [held], until when (wall clock, epoch ms) a switch
  * turned off by hand keeps the night from turning it on again. [backAt] (the device's uptime, not kept): when to put back
