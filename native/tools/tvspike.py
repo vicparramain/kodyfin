@@ -462,6 +462,9 @@ def cmd_install(spike, args):
     compiled = spike.shell("cmd package compile -m speed-profile -f " + APP, write=True, timeout=300)
     state = spike.shell("dumpsys package {} | grep -A3 -i 'dexopt state' | head -6".format(APP)).out
     spike.say("Compilada: {}. {}".format(compiled.out.strip()[:80] or "(nada)", " ".join(state.split())[:200]))
+    # Android drops the key service a moment after the update, not as pm install returns (the TV, 9 December 2026: still
+    # listed right after it, gone once the app had started, stopped and compiled): looked at again here
+    after_update(spike, keys_before or keys_journaled_on(ctx.session.path.parent), grant_before)
     crashes = spike.shell("logcat -d -b crash -v time -T {}".format(shlex.quote(since))).out
     if APP in crashes:
         spike.say("!! La app se cerró al arrancar (logcat -b crash). Prueba la variante sin R8: install --variant plain --yes")
