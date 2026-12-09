@@ -247,11 +247,12 @@ class Suite : ShotTest() {
 
     /**
      * The end panel over a film's end, focused on its rating (Me gusta), then Me encanta, Más como esta's first
-     * card and its third, and Left back to the ratings. OK is pressed on nothing: a rating would go to Jellyfin.
+     * card, its third and its last (the watched go last, with their tick), and Left back to the ratings. OK is pressed
+     * on nothing: a rating would go to Jellyfin.
      */
     @Test
     fun fin() = play(Screens.named("fin"), "shot:valorada right shot:me-encanta right shot:mas-como-esta " +
-        "right*2 shot:tercera left*3 shot:vuelta")
+        "right*2 shot:tercera right*3 shot:vistas left*6 shot:vuelta")
 
     /** The end panel over a series' last episode: the series' rating alone, Me encanta focused. */
     @Test

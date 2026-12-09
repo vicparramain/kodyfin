@@ -72,10 +72,11 @@ private class EndStandIn(val end: EndState, val playback: Playback)
 private val lastEpisode: Title = Fakes.bruma.copy(id = Fakes.id("Distrito Bruma:3:6"), kind = Kind.EPISODE,
     episodeName = "Lo que la niebla guarda", season = 3, episode = 6, minutes = 52, seasons = null)
 
-/** Más como esta as Jellyfin's similar titles come: the film itself among them, and one watched. */
-private fun similar(): List<Title> =
-    listOf(Fakes.altamar1.copy(played = true), Fakes.altamar2, Fakes.altamar3, Fakes.faro, Fakes.cobalto, Fakes.brujula,
-        Fakes.marea).map { it.copy(art = it.backdrop?.replace("/backdrop/", "/card/"), cardLogo = it.logo) }
+/** Más como esta as Jellyfin's similar titles come: the film itself among them, and the household's watched (Fakes'). */
+private fun similar(): List<Title> = with(Fakes) {
+    listOf(altamar1, altamar2, altamar3, faro, cobalto, brujula, marea)
+        .map { it.asWatched().copy(art = it.backdrop?.replace("/backdrop/", "/card/"), cardLogo = it.logo) }
+}
 
 /** A Playback never started with the title playing set, and the panel's state as the read ahead leaves it. */
 private fun endStandIn(activity: ComponentActivity, scope: CoroutineScope, series: Boolean): EndStandIn {
