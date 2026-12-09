@@ -50,7 +50,9 @@ import kotlin.concurrent.thread
  *   the last look ("No private key", "Retry loading factory credentials", the signer), read by logcat's own filter, by
  *   whichever way in answers. Another app in front stops Vesper's activity and the watch with it, so it never runs while
  *   a video plays elsewhere; Vesper's own player makes it wait. A look costs one local connection and two short commands.
- *   A legacy port a boot's run could not bring back is brought back by a later look (three tries a boot);
+ *   A legacy port found silent (a boot's run could not bring it back, or Android turned wireless debugging off as the
+ *   Wi-Fi dropped, which with USB debugging off stops adbd) is brought back by the look that went in by TLS (three
+ *   failed tries a boot at most);
  * - **Arreglar ahora** in Ajustes › Ajustes de Android, and the computer's tvspike.py (home selfadb, home cast);
  * - **the pairing**, which makes the TV trust Vesper's key by wireless debugging alone: the code the TV's pairing screen
  *   shows, read there by Vesper's own pairing reader (Ajustes' Emparejar con la tele, [PairingReader]) or typed on the
@@ -280,8 +282,8 @@ object CastKeeper {
 
     /**
      * The household's own run: a way in, asking the TV if need be at the legacy port, then a look, and the ritual when
-     * the look says the credentials are gone ([fix] false: the connection only); the legacy port back last when this
-     * boot's is still gone. Its outcome as a word for the computer.
+     * the look says the credentials are gone ([fix] false: the connection only); the legacy port back last when it was
+     * found silent ([restoreDue]). Its outcome as a word for the computer.
      */
     private suspend fun manual(app: Context, why: Why, fix: Boolean = true): String {
         if (busy || working) return "busy"
@@ -293,7 +295,7 @@ object CastKeeper {
                 var word = "?"
                 val run = withContext(Dispatchers.IO) {
                     route(app) { runBlocking { connectAsking(app) } }
-                        .boot(legacyOk = true, waits = AdbRoute.MANUAL, restore = legacyDue(record)) { shell ->
+                        .boot(legacyOk = true, waits = AdbRoute.MANUAL, restore = restoreDue(app, record)) { shell ->
                             record = trusted(app, record)
                             word = when {
                                 !fix -> "allowed"
@@ -321,18 +323,18 @@ object CastKeeper {
     /**
      * The boot's run, the watch's look, or the computer's boot: a way in without the TV's question, the ritual when the
      * look says so (Vesper the home alone), else one harmless read that proves the way in; the legacy port back last
-     * when this boot's is still gone. The watch's next pause.
+     * when it was found silent ([restoreDue]). The watch's next pause.
      */
     private suspend fun automatic(app: Context, why: Why): Long = lock.withLock {
         var record = current(app)
         val home = HomeCheck.state(app)
         val cast = home.home && (home.alone || record.pending.isNotEmpty())
-        val restore = legacyDue(record)
-        if (!SelfAdb.hasKey(app) || !record.allowed || !(cast || restore || why != Why.WATCH)) {
+        if (!SelfAdb.hasKey(app) || !record.allowed || !(cast || legacyDue(record) || why != Why.WATCH)) {
             publish(app, record)
             return@withLock WATCH_EVERY_MS
         }
         val waits = if (why == Why.WATCH) AdbRoute.WATCH else if (why == Why.BOOT) AdbRoute.BOOT else AdbRoute.MANUAL
+        val restore = restoreDue(app, record)
         val run = withContext(Dispatchers.IO) {
             route(app) { SelfAdb.connect(app, SelfAdb.QUIET_MS) }.boot(legacyOk = !tlsOnly(app), waits = waits, restore = restore) { shell ->
                 record = trusted(app, record)
@@ -391,6 +393,15 @@ object CastKeeper {
 
     /** Whether this boot's legacy port is still to be brought back, and may be tried again. */
     private fun legacyDue(record: Record) = record.legacyDue && record.legacyTries < LEGACY_TRIES
+
+    /**
+     * Whether a run that goes in by wireless debugging brings the legacy port back last. With the legacy port tried
+     * first, TLS means it was found silent: after a reboot, or after Android turned wireless debugging off (the Wi-Fi
+     * dropped or changed access point), which with USB debugging off stops adbd, 5555 with it. So any such run brings
+     * it back, while this boot has tries left. The emulator's runs (TLS alone, its 5555 always there) only after a boot.
+     */
+    private fun restoreDue(app: Context, record: Record) =
+        legacyDue(record) || (!tlsOnly(app) && record.legacyTries < LEGACY_TRIES)
 
     /**
      * Over [shell]: a ritual cut short put back, then, Vesper the home alone, a look, and the ritual when it says so
