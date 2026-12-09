@@ -122,9 +122,10 @@ import kotlin.math.roundToInt
 // Juegos' places, in board pixels (docs/redesign: Juegos)
 private const val GAMES_BACKDROP = 760
 private const val GAMES_TOP = 494
-private const val GAMES_ROW = 312
-private const val GAMES_TITLE_TO_CARDS = 50
-private const val GAMES_GAP = 24
+/** From a row's title to its covers (CardShape.SQUARE, room for a focused one's lift) and on to the next row's. */
+private val GAMES_TITLE_TO_CARDS = CardShape.SQUARE.titleToCards
+private val GAMES_ROW = GAMES_TITLE_TO_CARDS + CardShape.SQUARE.h + 42
+private val GAMES_GAP = CardShape.SQUARE.gap
 private const val ROWS_ABOVE = 1
 private const val ROWS_BELOW = 2
 private const val CONTINUE_MAX = 12
@@ -597,7 +598,7 @@ internal fun spokenWhen(context: Context, at: Long, now: Long = System.currentTi
     }
 }
 
-/** A row of Juegos: its name and how many, then its square cards (docs/redesign: Juegos' .rt and .card 220). */
+/** A row of Juegos: its name and how many, then its covers, square as every cover is (CardShape.SQUARE; Juegos' board drew 220). */
 @Composable
 private fun GamesRow(row: GameRow, data: JuegosData, pivot: BringIntoViewSpec, focus: RowFocus, state: LazyListState,
                      onFocused: (Int, Game) -> Unit, onClick: (Game) -> Unit) {
@@ -630,11 +631,11 @@ private fun GamesRow(row: GameRow, data: JuegosData, pivot: BringIntoViewSpec, f
 private fun GameCard(game: Game, picture: String?, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
     val look = LocalLook.current
     val scale = LocalDensity.current.density
-    val shade = remember(scale) { Baked.shade(CardShape.GAME, scale) }
+    val shade = remember(scale) { Baked.shade(CardShape.SQUARE, scale) }
     val system = Systems.BY_KEY[game.system]?.name.orEmpty()
     val onArt = picture != null
-    LiftCard(CardShape.GAME, onClick = onClick, modifier = modifier, onFocused = onFocused,
-        art = { Picture(picture, CardShape.GAME.w * 2, CardShape.GAME.h * 2, it) },
+    LiftCard(CardShape.SQUARE, onClick = onClick, modifier = modifier, onFocused = onFocused,
+        art = { Picture(picture, CardShape.SQUARE.w * 2, CardShape.SQUARE.h * 2, it) },
         overlay = {
             if (onArt) {
                 Spacer(Modifier.matchParentSize().drawBehind {
@@ -739,7 +740,7 @@ private fun PartidasSheet(game: Game, list: List<ShownSlot>, onPick: (Saves.Slot
         }
         LazyRow(Modifier.fillMaxWidth().offset(y = (330 - LIFT_ROOM_TOP).dp),
             contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
-            horizontalArrangement = Arrangement.spacedBy(GAMES_GAP.dp)) {
+            horizontalArrangement = Arrangement.spacedBy(CardShape.LAND.gap.dp)) {
             itemsIndexed(list, key = { _, shown -> shown.slot.state.path }) { index, shown ->
                 Column(Modifier.liftedItem()) {
                     LiftCard(CardShape.LAND, onClick = { onPick(shown.slot) },

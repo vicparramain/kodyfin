@@ -163,12 +163,12 @@ private const val AI_PLACES_WHOLE = 4
 private const val NOTE_TOP = 1000
 
 // The results, read from the sofa (the user on the TV, 9 December 2026: «Los resultados de la búsqueda son muy pequeños y
-// cuesta verlos»): Inicio's posters and Ficha's round photos (docs/redesign: Tipografía's Cartel 240x360 and Persona
-// 150), not the boards' 168x252, 200x300 and 112; four whole posters a row beside the keys
+// cuesta verlos»): the standard posters and round photos (CardShape: 240x360 and 180), not the boards' 168x252, 200x300
+// and 112; four whole posters a row beside the keys
 /** A row's name, and from its top to the cards: room for the lifted card under it, as Inicio's poster rows. */
 private const val NAME_H = 36
 private val CARDS_TOP = titleToCards(RowShape.POSTER)
-private const val CARD_GAP = 24
+private val CARD_GAP = CardShape.POSTER.gap
 /** A card's line (its year, its service) 14 under it, as Inicio's captions; 40 from the last line to the next name. */
 private const val LINE_GAP = 14
 private const val LINE_H = 24
@@ -177,9 +177,9 @@ private const val ROW_GAP = 40
 private val TITLES_ROW = CARDS_TOP + CardShape.POSTER.h + LINE_GAP + LINE_H + ROW_GAP
 /** Para lo que pides from its name to the next row's: its reasons under the cards. */
 private val AI_BLOCK = CARDS_TOP + CardShape.POSTER.h + AI_REASON_GAP + AI_REASON_LINES * LINE_H + ROW_GAP
-/** Someone's photo 52 under the row's name and 40 from the next one's (Ficha's Reparto), their name in two lines at most. */
-private const val PEOPLE_TOP = 52
-private const val PEOPLE_GAP = 40
+/** Someone's photo under the row's name as Ficha's Reparto's (CardShape.PERSON), 40 from the next one's, their name in two lines at most. */
+private val PEOPLE_TOP = CardShape.PERSON.titleToCards
+private val PEOPLE_GAP = CardShape.PERSON.gap
 private val PEOPLE_ROW = PEOPLE_TOP + CardShape.PERSON.h + LINE_GAP + 2 * LINE_H + ROW_GAP
 /** What the column keeps in view under a focused card: the most any row has there, Para lo que pides' reasons. */
 private const val UNDER_CARDS = AI_REASON_GAP + AI_REASON_LINES * LINE_H + 8

@@ -21,33 +21,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** A card's size and corners in board pixels (docs/redesign: .tile, .land, .poster). */
-enum class CardShape(val w: Int, val h: Int, val radius: Int) {
-    TILE(320, 180, 22),
-    LAND(352, 198, 18),
-    POSTER(240, 360, 16),
-    /** A person's photo on a title's page (docs/redesign: Pelicula's Reparto, 150 round). */
-    PERSON(150, 150, 75),
-    /** A title on a person's page (docs/redesign: Persona, 200x300). */
-    SMALL_POSTER(200, 300, 14),
-    /** What else someone did, on their page (docs/redesign: Persona's También en su carrera, 128x192). */
-    CAREER_POSTER(128, 192, 12),
-    /** An app in Ajustes › Aplicaciones, at 55 % of Inicio's tile (Kodyfin's 176x99). */
-    APP_SMALL(176, 99, 14),
-    /** A game of Juegos (docs/redesign: Juegos, 220 square). */
-    GAME(220, 220, 20),
-    /** A cover of Inicio's Seguir escuchando: square and whole at the posters' height (the household, 9 December 2026). */
-    COVER(360, 360, 18),
-    /**
-     * Música's square covers (Inicio's posters' width) and its round artists; Buscar of Música's, a poster's size (as
-     * readable as Buscar's posters, 9 December 2026).
-     */
-    MUSIC(240, 240, 16),
-    MUSIC_ARTIST(240, 240, 120),
-    MUSIC_SEARCH(300, 300, 18),
-    MUSIC_SEARCH_ARTIST(300, 300, 150),
-}
-
 /** One CSS box-shadow: its offset down, blur, spread and colour, in board pixels. */
 data class Shadow(val dy: Float, val blur: Float, val spread: Float, val color: Color)
 
@@ -417,6 +390,70 @@ object Baked {
         return LinearGradient(w / 2 - dx * length / 2, h / 2 - dy * length / 2, w / 2 + dx * length / 2, h / 2 + dy * length / 2,
             from.toArgb(), to.toArgb(), Shader.TileMode.CLAMP)
     }
+
+    /** The side, in pixels, a wash's picture is asked for at ([wash]): a few dozen are all its blur keeps. */
+    const val WASH_SIDE = 64
+    /** How many titles' washes are kept: a walk along a row of titles without backdrops comes back to them. */
+    private const val WASHES = 24
+    private val washes = object : android.util.LruCache<String, ImageBitmap>(WASHES) {}
+
+    /** The wash kept for [key], if made. */
+    fun washed(key: String): ImageBitmap? = washes.get(key)
+
+    /**
+     * A title's stand-in backdrop where it has none of its own (the hero, a page): its card's picture, [small] (at most
+     * [WASH_SIDE] square), blurred three times by a box of two pixels both ways and its colours a quarter of the way to
+     * their grey, so it reads as the title's light rather than a picture; drawn stretched over the backdrop's place,
+     * smooth as the GPU scales it. Made once on the CPU and kept by [key].
+     */
+    fun wash(key: String, small: Bitmap): ImageBitmap {
+        washed(key)?.let { return it }
+        val software = if (small.config == Bitmap.Config.ARGB_8888) small else small.copy(Bitmap.Config.ARGB_8888, false)
+        val w = software.width
+        val h = software.height
+        val pixels = IntArray(w * h)
+        software.getPixels(pixels, 0, w, 0, 0, w, h)
+        repeat(3) {
+            boxBlur(pixels, w, h, horizontal = true)
+            boxBlur(pixels, w, h, horizontal = false)
+        }
+        for (i in pixels.indices) {
+            val c = pixels[i]
+            val r = (c shr 16) and 0xFF
+            val g = (c shr 8) and 0xFF
+            val b = c and 0xFF
+            val grey = (r * 30 + g * 59 + b * 11) / 100
+            pixels[i] = (0xFF shl 24) or ((r + (grey - r) / 4) shl 16) or ((g + (grey - g) / 4) shl 8) or (b + (grey - b) / 4)
+        }
+        val made = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888).also { it.prepareToDraw() }.asImageBitmap()
+        washes.put(key, made)
+        return made
+    }
+
+    /** One pass of a box blur two pixels each side, along rows or columns, the edges held. */
+    private fun boxBlur(pixels: IntArray, w: Int, h: Int, horizontal: Boolean) {
+        val lines = if (horizontal) h else w
+        val length = if (horizontal) w else h
+        val line = IntArray(length)
+        for (l in 0 until lines) {
+            for (i in 0 until length) line[i] = pixels[if (horizontal) l * w + i else i * w + l]
+            for (i in 0 until length) {
+                var r = 0
+                var g = 0
+                var b = 0
+                for (d in -WASH_BLUR..WASH_BLUR) {
+                    val c = line[(i + d).coerceIn(0, length - 1)]
+                    r += (c shr 16) and 0xFF
+                    g += (c shr 8) and 0xFF
+                    b += c and 0xFF
+                }
+                val n = 2 * WASH_BLUR + 1
+                pixels[if (horizontal) l * w + i else i * w + l] = (0xFF shl 24) or ((r / n) shl 16) or ((g / n) shl 8) or (b / n)
+            }
+        }
+    }
+
+    private const val WASH_BLUR = 2
 
     /** The dark under a card's logo and bar: its bottom 62 %, from 78 % to nothing (docs/redesign: .shade). */
     fun shade(shape: CardShape, scale: Float): ImageBitmap = cached("shade-${shape.name}-$scale") {

@@ -914,6 +914,11 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         }
         // Jellyfin's newest first, as the grid's own Recién añadidas orders them: the first page needs no moving
         val newest = if (seriesOnly) ItemSortBy.DATE_LAST_CONTENT_ADDED else ItemSortBy.DATE_CREATED
+        // The libraries Ajustes › Inicio took out of this place of the rail (Kodyfin's Bibliotecas en Películas...): while
+        // there are any, the place asks each library it still draws on, so a title another library has shows from that copy
+        val placeOff = if (Libraries.chosenPerPlace(shelf)) LibraryPrefs.placeOff(context, shelf) else emptySet()
+        val drawn = if (placeOff.isEmpty()) null
+            else Libraries.forPlace(libraries(), shelf, LibraryPrefs.off(context)).filter { it.id !in placeOff }
         val sources: List<Pair<UUID?, List<String>?>> = when (shelf) {
             is Shelf.Library -> listOf(shelf.id to null)
             // A genre by every name the server may give it, in every library (those switched off left out below)
@@ -922,11 +927,13 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 val words = Shelves.LIBRARY_WORDS.getValue(shelf)
                 val switchedOff = LibraryPrefs.off(context)
                 val libraries = api.userViewApi.getUserViews(userId = user).content.items.filter { view ->
-                    view.name.orEmpty().lowercase().split(Regex("[^\\p{L}]+")).any { it in words } && view.id !in switchedOff
+                    view.name.orEmpty().lowercase().split(Regex("[^\\p{L}]+")).any { it in words } && view.id !in switchedOff &&
+                        view.id !in placeOff
                 }
-                libraries.map { it.id to null } + (null to Shelves.GENRES.getValue(shelf))
+                val genres = Shelves.GENRES.getValue(shelf)
+                libraries.map { it.id to null } + (drawn?.map { it.id to genres } ?: listOf(null to genres))
             }
-            else -> listOf(null to null)
+            else -> drawn?.map { it.id to null } ?: listOf(null to null)
         }
         val items = LinkedHashMap<UUID, BaseItemDto>()
         var ambient: String? = null
@@ -1092,7 +1099,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     /** A season's episodes, in order, with their stills and where the household is in each. */
     suspend fun episodes(seriesId: UUID, seasonId: UUID): List<Episode> =
         api.showApi.getEpisodes(seriesId = seriesId, userId = userId(), seasonId = seasonId,
-            fields = listOf(ItemFields.OVERVIEW), enableImageTypes = listOf(ImageType.PRIMARY), imageTypeLimit = 1,
+            fields = listOf(ItemFields.OVERVIEW), enableImageTypes = EPISODE_IMAGES, imageTypeLimit = 1,
             enableUserData = true).content.items.map { episode(it) }
 
     private fun person(person: BaseItemPerson, director: Boolean) = Person(
@@ -1125,9 +1132,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             number = item.indexNumber,
             name = item.name.orEmpty(),
             minutes = item.runTimeTicks?.let { (it / 600_000_000L).toInt() }?.takeIf { it > 0 },
-            still = item.imageTags.orEmpty()[ImageType.PRIMARY]?.let {
-                imageUrl(item.id, ImageType.PRIMARY, it, LANDSCAPE_W, LANDSCAPE_H)
-            } ?: backdrop(item, LANDSCAPE_W, LANDSCAPE_H),
+            still = episodePicture(item)?.let { imageUrl(it.item, it.type, it.tag, LANDSCAPE_W, LANDSCAPE_H) },
             progress = played,
             remainingMinutes = item.runTimeTicks?.let { ((it - position) / 600_000_000L).toInt() }
                 ?.takeIf { played != null && it > 0 },
@@ -1281,7 +1286,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     suspend fun nextEpisode(item: BaseItemDto): Episode? {
         val series = item.seriesId ?: return null
         val list = api.showApi.getEpisodes(seriesId = series, userId = userId(), startItemId = item.id, limit = 2,
-            fields = listOf(ItemFields.OVERVIEW), enableImageTypes = listOf(ImageType.PRIMARY), imageTypeLimit = 1,
+            fields = listOf(ItemFields.OVERVIEW), enableImageTypes = EPISODE_IMAGES, imageTypeLimit = 1,
             enableUserData = true).content.items
         return list.drop(1).firstOrNull { it.id != item.id }?.let { episode(it) }
     }
@@ -1327,7 +1332,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     /** [count] episodes of a series from [startId] on, in its order (the filler skip's look at what lies between). */
     suspend fun episodesFrom(seriesId: UUID, startId: UUID, count: Int): List<Episode> =
         api.showApi.getEpisodes(seriesId = seriesId, userId = userId(), startItemId = startId, limit = count,
-            fields = listOf(ItemFields.OVERVIEW), enableImageTypes = listOf(ImageType.PRIMARY), imageTypeLimit = 1,
+            fields = listOf(ItemFields.OVERVIEW), enableImageTypes = EPISODE_IMAGES, imageTypeLimit = 1,
             enableUserData = true).content.items.map { episode(it) }
 
     /**
@@ -1405,7 +1410,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             val thumbParent = item.parentThumbItemId
             val thumbTag = item.parentThumbImageTag
             if (thumbParent != null && thumbTag != null) return imageUrl(thumbParent, ImageType.THUMB, thumbTag, w, h)
-            return tags[ImageType.PRIMARY]?.let { imageUrl(item.id, ImageType.PRIMARY, it, w, h) }
+            return (tags[ImageType.PRIMARY]?.let { ImageRef(item.id, ImageType.PRIMARY, it) } ?: seriesPoster(item))
+                ?.let { imageUrl(it.item, it.type, it.tag, w, h) }
         }
         return tags[ImageType.THUMB]?.let { imageUrl(item.id, ImageType.THUMB, it, w, h) }
             ?: tags[ImageType.PRIMARY]?.let { imageUrl(item.id, ImageType.PRIMARY, it, w, h) }
@@ -1489,16 +1495,19 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val LOGO_H = 120
         const val CARD_LOGO_W = 184
         const val CARD_LOGO_H = 54
-        // A person's round photo (docs/redesign: 150 on a film's page; Buscar's too) with the focus's zoom
-        const val PHOTO = 164
+        /**
+         * A person's round photo (CardShape.PERSON, 180 with the focus's zoom): the whole 2:3 portrait, which the frame cuts
+         * about the face it finds (FaceFrame), down to half its width for a small face, so asked larger than it is drawn.
+         */
+        const val PHOTO = 320
         /** A page's logo (docs/redesign: Pelicula, at most 600x130). */
         const val PAGE_LOGO_W = 620
         const val PAGE_LOGO_H = 136
         /** The small logo of a page's header once its rows have the focus (docs/redesign: PeliculaFilas, 240x52). */
         const val HEADER_LOGO_W = 260
         const val HEADER_LOGO_H = 56
-        /** Someone's photo on their page (docs/redesign: Persona, 220 round). */
-        const val PERSON_PHOTO = 240
+        /** Someone's photo on their page (docs/redesign: Persona, 220 round), asked larger for the cut about the face as [PHOTO]. */
+        const val PERSON_PHOTO = 400
         /**
          * The light behind a person's page: the backdrop of the page it came from, small and blurred by
          * Jellyfin (docs/redesign: .amb, blur 64 px over 2160), then drawn large.
@@ -1530,5 +1539,35 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val RESUMEN_RESUME_LIMIT = 100
         /** Jellyfin's MinLikeValue: a user's rating of 6.5 or more is a like. */
         const val LIKE_FROM = 6.5
+        /** What an episode's request asks pictures of: its still, and its series' backdrop and thumb ([episodePicture]). */
+        val EPISODE_IMAGES = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB)
     }
+}
+
+/** One of Jellyfin's pictures: whose ([item]), which ([type]) and its version ([tag]). */
+internal data class ImageRef(val item: UUID, val type: ImageType, val tag: String)
+
+/**
+ * An episode card's picture, never none while Jellyfin has one of its series (the TV, 9 December 2026: Le Rouge et le
+ * Noir's first two episodes, which have no still, drew empty plates beside the next ones' stills): its own still, else a
+ * backdrop of its own or its series' (a frame, no title written on it), else its series' thumb, else its series' poster.
+ * The series' pictures come only for the image types the request asks for ([Server.EPISODE_IMAGES]).
+ */
+internal fun episodePicture(item: BaseItemDto): ImageRef? {
+    item.imageTags?.get(ImageType.PRIMARY)?.let { return ImageRef(item.id, ImageType.PRIMARY, it) }
+    item.backdropImageTags?.firstOrNull()?.let { return ImageRef(item.id, ImageType.BACKDROP, it) }
+    val backdropOf = item.parentBackdropItemId
+    val backdrop = item.parentBackdropImageTags?.firstOrNull()
+    if (backdropOf != null && backdrop != null) return ImageRef(backdropOf, ImageType.BACKDROP, backdrop)
+    val thumbOf = item.parentThumbItemId
+    val thumb = item.parentThumbImageTag
+    if (thumbOf != null && thumb != null) return ImageRef(thumbOf, ImageType.THUMB, thumb)
+    return seriesPoster(item)
+}
+
+/** An episode's series' poster: the last picture an episode's card may take. */
+internal fun seriesPoster(item: BaseItemDto): ImageRef? {
+    val series = item.seriesId ?: return null
+    val tag = item.seriesPrimaryImageTag ?: return null
+    return ImageRef(series, ImageType.PRIMARY, tag)
 }

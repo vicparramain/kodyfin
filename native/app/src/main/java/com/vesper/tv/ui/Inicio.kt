@@ -175,6 +175,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.geometry.Offset
 import coil3.size.Scale
 import coil3.request.CachePolicy
+import coil3.request.allowHardware
 import com.vesper.tv.ui.look.LocalCovered
 import androidx.compose.ui.draw.drawWithContent
 import com.vesper.tv.ui.look.innerRing
@@ -231,10 +232,18 @@ private const val DOT_GAP = 10f
 private const val HERO_H = 524
 /**
  * From a row's title to its cards: room for the focused card's lift under the title (InicioSeguir 58, InicioTop10
- * 62). Aplicaciones takes the landscape rows' 58: at the board's 50 its focused tile touched the title (the user,
- * 8 December 2026).
+ * 62; CardShape's table). Aplicaciones takes the landscape rows' 58: at the board's 50 its focused tile touched the
+ * title (the user, 8 December 2026).
  */
-internal fun titleToCards(shape: RowShape) = if (shape == RowShape.POSTER || shape == RowShape.COVER) 62 else 58
+internal fun titleToCards(shape: RowShape) = shape.card().titleToCards
+
+/** A row's cards in Vesper's table of shapes. */
+internal fun RowShape.card(): CardShape = when (this) {
+    RowShape.LANDSCAPE -> CardShape.LAND
+    RowShape.POSTER -> CardShape.POSTER
+    RowShape.TILE -> CardShape.TILE
+    RowShape.COVER -> CardShape.COVER
+}
 private const val APPS_TO_TILES = 58
 /** Aplicaciones from its title to the next row's: its tiles, then a poster row's 42 (no names under the logos). */
 private const val APPS_H = APPS_TO_TILES + 180 + 42
@@ -401,6 +410,12 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    // The hero's scrims in the look on show, the load's serving until they are baked: until 9 December 2026 Inicio kept
+    // the scrims it loaded with, so Claro chosen in Ajustes drew Oscuro's dark box on its light page, cut off in a hard
+    // edge across the rows (the user's photo: "el hero en el tema claro, fatal")
+    val heroScrims by produceState(scrims, look, density.density) {
+        value = withContext(Dispatchers.Default) { Baked.heroScrims(look, density.density) }
+    }
     val listState = rememberLazyListState()
     val heroButton = remember { FocusRequester() }
     /** The carousel's Ver tráiler, and whether the focus goes back to it as the trailer over Inicio closes. */
@@ -502,6 +517,11 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
             return@LaunchedEffect
         }
         if (comingBack < 0) return@LaunchedEffect
+        // Back on Inicio the hero tells the card the focus comes back to at once, never the one it last rested on: the
+        // rows may have changed under the page (a reload after the player, Inicio según la hora), and the TV showed NCIS
+        // Origins' hero over The Last Anniversary (9 December 2026)
+        restedTitle = null
+        restedRank = null
         awaitFrame()
         // Usually there already, as the focus entered Inicio (the column's onEnter below)
         focusBack(comingBack)
@@ -752,11 +772,11 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                 val channel = (subject?.special as? LiveMark)?.let { liveNow?.channel(it.channel) }
                 if (channel != null && !top) {
                     LiveBackdrop(Schedule.now(liveNow?.guide?.get(channel.key).orEmpty(), liveTime)?.art, channel.tone, 800)
-                } else HeroBackdrop(subject?.backdrop)
+                } else HeroBackdrop(subject?.backdrop, standIn = subject?.art)
             }
         }
         if (Tuning.on("scrims")) {
-            Image(scrims, contentDescription = null, contentScale = ContentScale.FillBounds,
+            Image(heroScrims, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height(804.dp))
         }
         if (Tuning.on("heroinfo")) HeroInfo(subject, top, subjectRank, liveNow, liveTime)
@@ -1599,7 +1619,7 @@ private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusR
     val rowState = rememberLazyListState()
     // Home: the row back to its first app, so Inicio's focus finds it composed
     LaunchedEffect(home) { if (home > 0) rowState.scrollToItem(0) }
-    val gap = 28.dp
+    val gap = CardShape.TILE.gap.dp
     Box(Modifier.fillMaxWidth().height(APPS_H.dp)) {
         RowTitle(stringResource(R.string.row_apps))
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
@@ -1655,12 +1675,7 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                      live: LiveNow? = null, now: Long = 0L) {
     Box(Modifier.fillMaxWidth().height(rowHeight(row).dp)) {
         RowTitle(row.title, note = row.note, spark = row.spark)
-        val shape = when (row.shape) {
-            RowShape.LANDSCAPE -> CardShape.LAND
-            RowShape.POSTER -> CardShape.POSTER
-            RowShape.TILE -> CardShape.TILE
-            RowShape.COVER -> CardShape.COVER
-        }
+        val shape = row.shape.card()
         val livePrefix = stringResource(R.string.live_now_caption)
         // Top 10's focused card settles with its figure at the gutter, the poster 124 px after it
         val density = LocalDensity.current
@@ -1668,11 +1683,7 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
             PivotSpec(pivot.leadingPx + with(density) { RANK_CARD_X.dp.toPx() })
         }
         val rowState = rememberLazyListState()
-        val gap = when (shape) {
-            CardShape.LAND -> 32.dp
-            CardShape.TILE -> 28.dp
-            else -> 24.dp
-        }
+        val gap = shape.gap.dp
         CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
             LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
@@ -1929,14 +1940,17 @@ internal fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, o
         })
 }
 
-/** Under a cover of Seguir escuchando: its name, and its line ("Álbum • Laria • 2025", "Lista • 40 canciones"). */
+/**
+ * Under a cover of Seguir escuchando: its name, and its line ("Álbum • Laria • 2025", "Lista • 40 canciones"), as under
+ * any card (Styles.cardName and cardLine).
+ */
 @Composable
 private fun CoverCaption(title: Title, modifier: Modifier = Modifier) {
     val styles = LocalStyles.current
     Column(modifier.width(CardShape.COVER.w.dp)) {
-        BasicText(title.name, style = styles.captionStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(title.name, style = styles.cardName, maxLines = 1, overflow = TextOverflow.Ellipsis)
         (title.special as? ShelfMark)?.subtitle?.let {
-            BasicText(it, style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(it, style = styles.cardLine, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -2192,41 +2206,89 @@ internal fun <T> FadeSwap(target: T?, content: @Composable (T) -> Unit) {
  * deadlines (2.3 %) and drew 490 over 50 ms; this fade, with the text's alike, 50 (1.2 %, as a walk with
  * no rests) and 153, in 130 MB where it took 164 (the TV, 8 December 2026). The bench's "modulate"
  * switch brings the Crossfade back.
+ *
+ * A title with no backdrop of its own, or one that cannot be had, shows [standIn] (its card's picture) blurred and
+ * dimmed, baked once ([Baked.wash]); with neither, the last picture fades away over the page's ground. Never the last
+ * title's picture: until 9 December 2026 a title without one kept it (No salgas under a Christmas film, the TV).
  */
 @Composable
-fun HeroBackdrop(url: String?) {
+fun HeroBackdrop(url: String?, standIn: String? = null) {
     if (!Tuning.on("modulate")) return CrossfadeBackdrop(url)
     val context = LocalPlatformContext.current
-    var under by remember { mutableStateOf<ImageBitmap?>(null) }
-    var over by remember { mutableStateOf<ImageBitmap?>(null) }
+    var under by remember { mutableStateOf<HeroLayer?>(null) }
+    var over by remember { mutableStateOf<HeroLayer?>(null) }
     val fade = remember { Animatable(1f) }
-    LaunchedEffect(url) {
-        if (url == null) return@LaunchedEffect
-        val request = ImageRequest.Builder(context).data(url).size(1920, 1080).build()
-        val loading = async { (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap() }
+    LaunchedEffect(url, standIn) {
+        val loading = async { heroPicture(context, url, standIn) }
         // A fade the last change left halfway ends while the next picture loads, never cut
         if (fade.value < 1f) {
             fade.animateTo(1f, tween(((1f - fade.value) * 300).toInt()))
             under = null
         }
-        val bitmap = loading.await() ?: return@LaunchedEffect
-        bitmap.prepareToDraw()
+        val next = loading.await()
+        // Nothing to tell and nothing on show: the page's ground stays
+        if (next == null && over == null) return@LaunchedEffect
         fade.snapTo(0f)
         under = over
-        over = bitmap.asImageBitmap()
+        over = next
         fade.animateTo(1f, tween(300))
         under = null
     }
+    /**
+     * How much of [layer] shows now, by what it is now: the next picture fades in, the last stays whole under it, or under
+     * a wash (which lets it through) or nothing fades away itself; one on its way out, nothing. Read where each picture is
+     * drawn, so a picture's layer drawn again before the page is composed again (its node still holding the last picture
+     * as the next comes) gives that picture the last one's alpha, never the next one's: the PC's shots caught a frame of
+     * neither, the hero's ground alone, as a title without a backdrop followed one with (9 December 2026).
+     */
+    fun alphaOf(layer: HeroLayer): Float = when {
+        layer === over -> layer.alpha * fade.value
+        layer === under -> layer.alpha * if (over?.wash != false) 1f - fade.value else 1f
+        else -> 0f
+    }
     Box(Modifier.fillMaxSize()) {
-        under?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-        over?.let {
-            Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
+        under?.let { layer ->
+            Image(layer.picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
                 .graphicsLayer {
-                    alpha = fade.value
+                    alpha = alphaOf(layer)
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                })
+        }
+        over?.let { layer ->
+            Image(layer.picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
+                .graphicsLayer {
+                    alpha = alphaOf(layer)
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 })
         }
     }
+}
+
+/** A picture of the hero, and whether it is a title's wash, drawn at [WASH_ALPHA] over the page's ground so it stays quiet. */
+private class HeroLayer(val picture: ImageBitmap, val wash: Boolean) {
+    val alpha: Float get() = if (wash) WASH_ALPHA else 1f
+}
+
+/** How much of a wash shows over the page's ground: a white poster's is a light grey in Oscuro, the ground itself in Claro. */
+private const val WASH_ALPHA = .5f
+
+/** [url]'s picture at the hero's size; failing that, [standIn]'s washed ([Baked.wash]); else none. */
+private suspend fun heroPicture(context: coil3.PlatformContext, url: String?, standIn: String?): HeroLayer? {
+    val loader = SingletonImageLoader.get(context)
+    if (url != null) {
+        val request = ImageRequest.Builder(context).data(url).size(1920, 1080).build()
+        (loader.execute(request) as? SuccessResult)?.image?.toBitmap()?.let { bitmap ->
+            bitmap.prepareToDraw()
+            return HeroLayer(bitmap.asImageBitmap(), wash = false)
+        }
+    }
+    if (standIn == null) return null
+    Baked.washed(standIn)?.let { return HeroLayer(it, wash = true) }
+    // A few dozen pixels are all a wash needs: the card's own picture, from Coil's disk cache
+    val request = ImageRequest.Builder(context).data(standIn).size(Baked.WASH_SIDE, Baked.WASH_SIDE).scale(Scale.FIT)
+        .allowHardware(false).build()
+    val small = (loader.execute(request) as? SuccessResult)?.image?.toBitmap() ?: return null
+    return HeroLayer(withContext(Dispatchers.Default) { Baked.wash(standIn, small) }, wash = true)
 }
 
 @Composable

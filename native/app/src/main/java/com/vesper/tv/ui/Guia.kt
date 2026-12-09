@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
@@ -366,7 +367,7 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
 
         // The day the ruler is on, and its half hours
         BasicText(dayOf(window, now), style = styles.day, maxLines = 1, modifier = Modifier.offset(GUTTER.dp, RULER_Y.dp))
-        Ruler(window, { shift.value }, base, styles, Modifier.offset(GRID_X.dp, RULER_Y.dp))
+        Ruler(window, { shift.value }, base, now, styles, Modifier.offset(GRID_X.dp, RULER_Y.dp))
 
         // The rows: the focused one marked, the six on show whole, those coming in and going out fading
         Box(Modifier
@@ -517,11 +518,18 @@ private fun whenOf(programme: Programme, now: Long): String {
     return if (day.isAfter(today)) stringResource(R.string.live_tomorrow, timesOf(programme)) else timesOf(programme)
 }
 
-/** The ruler's half hours (docs/redesign: Guia, 600 18px over the grid), sliding with the grid; those at its edges fade. */
+/**
+ * The ruler's half hours (docs/redesign: Guia, 600 18px over the grid), sliding with the grid; those at its edges fade, and
+ * so does one the pill of now ([NowLine]) reaches, whole before the pill touches it: the board's pill sat half over 22:00,
+ * and on the TV it covered the ruler's first time but for "0:" (9 December 2026). The pill's time says it better.
+ */
 @Composable
-private fun Ruler(window: Long, shift: () -> Float, base: Long, styles: GuideStyles, modifier: Modifier) {
+private fun Ruler(window: Long, shift: () -> Float, base: Long, now: Long, styles: GuideStyles, modifier: Modifier) {
     // The marks the ruler may show as it slides to [window]: from a ruler's width before it to two after
     val marks = remember(window) { (-5..10).map { window + it * GuideGrid.STEP } }
+    // How far the pill reaches either side of the line of now: its time and its padding
+    val measurer = rememberTextMeasurer(cacheSize = 2)
+    val pillHalf = remember(now, styles) { measurer.measure(clockOf(now), styles.nowPill).size.width / 2f }
     Layout(content = {
         marks.forEach { mark -> BasicText(clockOf(mark), style = styles.ruler, maxLines = 1) }
     }, modifier = modifier) { measurables, constraints ->
@@ -529,6 +537,9 @@ private fun Ruler(window: Long, shift: () -> Float, base: Long, styles: GuideSty
         val px = GRID_W.dp.toPx() / GuideGrid.SPAN
         val width = GRID_W.dp.roundToPx()
         val fade = 40.dp.toPx()
+        val nowX = ((now - base) - s) * px
+        val pillReach = pillHalf + NOW_PILL_PAD.dp.toPx()
+        val clear = PILL_CLEAR.dp.toPx()
         val placed = measurables.mapIndexedNotNull { i, measurable ->
             val x = ((marks[i] - base) - s) * px
             if (x < -fade || x > width) null else measurable.measure(Constraints()) to x
@@ -536,14 +547,21 @@ private fun Ruler(window: Long, shift: () -> Float, base: Long, styles: GuideSty
         layout(width, 28.dp.roundToPx()) {
             placed.forEach { (placeable, x) ->
                 val room = minOf(x + fade, width - x - placeable.width)
-                if (room > 0f) placeable.placeWithLayer(x.roundToInt(), 0) {
-                    alpha = (room / fade).coerceIn(0f, 1f)
+                // How far the label stays from the pill, past the few pixels it fades over before it would touch it
+                val apart = maxOf(nowX - pillReach - (x + placeable.width), x - (nowX + pillReach))
+                val shown = (room / fade).coerceIn(0f, 1f) * (apart / clear).coerceIn(0f, 1f)
+                if (shown > 0f) placeable.placeWithLayer(x.roundToInt(), 0) {
+                    alpha = shown
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
             }
         }
     }
 }
+
+/** The pill of now's padding either side of its time ([NowLine]), and how far a ruler's time fades before it touches it. */
+private const val NOW_PILL_PAD = 10
+private const val PILL_CLEAR = 12
 
 /** The line of now in the accent, and the time on its pill over the ruler (docs/redesign: Guia's .nowline). */
 @Composable
@@ -573,7 +591,7 @@ private fun NowLine(shift: () -> Float, base: Long, now: Long, styles: GuideStyl
         }
         .height(32.dp)
         .background(look.accent, RoundedCornerShape(16.dp))
-        .padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+        .padding(horizontal = NOW_PILL_PAD.dp), contentAlignment = Alignment.Center) {
         BasicText(clockOf(now), style = styles.nowPill, maxLines = 1)
     }
 }

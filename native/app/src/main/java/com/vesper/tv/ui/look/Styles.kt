@@ -81,6 +81,12 @@ class Styles(look: Look) {
     /** Under a card (.cap) and its bold part. */
     val caption = inter(19, 520, look.meta, line = 24, tabular = true)
     val captionStrong = inter(19, 600, look.text, line = 24, tabular = true)
+    /**
+     * What is written under any card (CardShape): its name at 20 and its lines at 19, the type scale's, nothing under 17
+     * (the user, 9 December 2026: names and lines read from the sofa as Buscar's).
+     */
+    val cardName = inter(20, 600, look.text, line = 24)
+    val cardLine = inter(19, 520, look.meta, line = 24, tabular = true)
     /** Why a title is in the hero ("Porque te gustó…"). */
     val reason = inter(22, 600, look.text, line = 30)
     /** The title when it has no logo (.h-l). */
@@ -103,12 +109,12 @@ class Styles(look: Look) {
     /** A page's credits line (Pelicula: 20 px .meta) and its names (.meta b). */
     val credits = inter(20, 520, look.meta, line = 28)
     val creditsStrong = inter(20, 520, look.body, line = 28)
-    /** Under a person's photo: the name and the part. */
-    val castName = inter(20, 600, look.text, line = 24)
-    val castRole = inter(18, 500, look.meta, line = 24)
-    /** Under an episode's still: its number and name, brighter with the focus. */
-    val episodeTitle = inter(21, 640, look.text, line = 26)
-    val episodeTitleQuiet = inter(21, 600, look.body, line = 26)
+    /** Under a person's photo: the name and the part, a card's name and line. */
+    val castName = cardName
+    val castRole = inter(19, 500, look.meta, line = 24)
+    /** Under an episode's still: its number and name, brighter with the focus, at a card's name's size. */
+    val episodeTitle = inter(20, 640, look.text, line = 26)
+    val episodeTitleQuiet = inter(20, 600, look.body, line = 26)
     // A person's page (docs/redesign: Persona)
     val bio = inter(22, 420, look.body, line = 31)
     val metaBody = inter(21, 520, look.body, line = 28, tabular = true)

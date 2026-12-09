@@ -672,6 +672,8 @@
     <string name="home_by_hour_note">In the evening the film suggestions rise; on weekend mornings, anime and family; late at night, Keep watching. A row you moved stays where you put it.</string>
     <string name="home_libraries">Jellyfin libraries</string>
     <string name="home_libraries_note">A library switched off is nowhere in Vesper: not in Inicio, the grids, Search or the suggestions.</string>
+    <string name="home_place_libraries">Libraries in %1$s</string>
+    <string name="home_place_libraries_note">Each place of the menu gathers the libraries switched on for it here. One you take out still opens from Libraries, on Home.</string>
     <string name="home_row_always">Always</string>
     <string name="home_move">Move</string>
     <string name="home_move_caption">%1$s · %2$d of %3$d · OK to move it</string>

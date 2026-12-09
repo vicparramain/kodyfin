@@ -927,7 +927,7 @@ ajustes para activar y desactivar bibliotecas de Jellyfin». Then the order they
   (Todo, Películas and Series pills), the genre by every name the server gives it; its Género panel narrows to a second
   genre. The grids' Género panels now merge a genre's names too.
 - **Bibliotecas and a row per library** (Kodyfin's mockup 27). A tile per library of films or series in the server's
-  order, its name without the numeric prefix; Estrenos cine gets neither tile nor row, and the server's first library of
+  order, its name without the numeric prefix; Estrenos cine has both while switched on, and the server's first library of
   films (Novedades Películas) keeps its tile but no row, as Películas nuevas shows its newest. Each library's tile and row
   come from one request (`/Items` with `parentId`, the 24 newest with `enableTotalRecordCount`): its newest backdrop, its
   count (Jellyfin's count of the library's films or series: a title is once in a library) and its 20 newest, one card per
@@ -989,7 +989,7 @@ ajustes para activar y desactivar bibliotecas de Jellyfin». Then the order they
    biblioteca's), the new rows in their places, Bibliotecas and the libraries' rows at the bottom filling as the focus
    nears them (no stall).
 3. A genre tile's hero and OK: its grid of films and series, Películas and Series pills, Género narrowing it.
-4. A library tile: its count and backdrop, OK on its grid named as the tile; Estrenos cine with no tile, Novedades
+4. A library tile: its count and backdrop, OK on its grid named as the tile; Estrenos cine's tile while on, Novedades
    Películas with a tile but no row.
 5. Ajustes › Inicio: switch a library off (a small one), then Inicio, Películas' grid and Buscar without its titles; on
    again, back. The rows' switches for the new rows; Mover still holding a row where it is put.
@@ -2519,6 +2519,110 @@ The household: "el reloj y el tiempo a veces no se ven dependiendo del fondo; ¿
   back to the page's top, searched from its left edge at the gutter (Inicio's Ver ficha, Música's Para ti). While the
   capsule has the focus its keys come to it first (`Modifier.capsuleKeys()` at MainActivity's root and the shots'), so
   a page's own handlers (the rail on Left at its edge, Back leaving it) never take them.
+
+## Claro's hero, the hero's title, libraries per place, faces, one size of card (9 December 2026: built, not yet seen on the TV)
+
+What the household and the lead's QA found on the TV the night of 8 to 9 December, put right on the PC (`agent/claro`).
+
+- **Claro's hero** (the user's photo: «el hero en el tema claro, fatal»). Inicio baked its hero's scrims once, as it
+  loaded (`Baked.heroScrims` in `InicioScreen`'s load, keyed on the rows, the apps and the libraries, not the look), so Claro
+  chosen in Ajustes later kept Oscuro's: a dark box on the light page, its hard edge at 804 across the next row's title,
+  the logo tinted Claro's near black over it, "Serie" and the cards' captions dark grey on dark. Inicio now bakes the
+  scrims of the look on show (`InicioContent`, a `produceState` keyed on the look, the load's serving until they come), as
+  Directo, Juegos, Mi lista and Música already did. As InicioClaro draws it: the backdrop fades into Claro's ground under
+  the light scrims, the text on it is Claro's own (`--text`, the logo black at .9), and what lies on art with its dark shade
+  (a card's logo, bar, chips, the V) stays dark in every mode. The shots hand Inicio Oscuro's scrims in every mode, as the
+  TV had them, and Claro draws its own. The other heroes (a title's page, Directo, Juegos, Mi lista, Música) were already
+  baked for the look on show: looked at in Claro beside FichaClaro.
+- **The hero tells the focused title, never the last one.** A title with no backdrop of its own kept the previous title's
+  picture (`HeroBackdrop` returned on a null address; the TV's No salgas under a Christmas film). It now shows the title's
+  own card picture washed (`Baked.wash`: 64 px, three box blurs, its colours a quarter of the way to grey, kept for 24
+  titles, drawn at half over the ground: a white poster is a light grey in Oscuro, nearly the ground in Claro), or fades the
+  last picture away; the same where the picture cannot be had. Each picture's alpha is read by what it is at that moment
+  (the next, the last, or one on its way out): the shots caught a frame of neither picture as the next came, the layer of
+  the node still holding the last picture drawn at the next one's alpha before the page was composed again. Back on Inicio
+  from a page or a place, the hero tells the card the focus comes back to at once, never the one it last rested on (the TV
+  showed NCIS Origins' logo, facts and plot over The Last Anniversary after coming back; no path that keeps a stale title
+  once the focus rests was found in the code, and the PC's walk follows every card). The rest (350 ms) and the crossfade
+  stay. Shots: `inicioHeroe` walks Elegidas para ti frame by frame (a backdrop, the wash of a title without one, the next,
+  back), each settling on its own logo, facts and plot; the test data gained a bright midday sky (the first pick's
+  backdrop) and a nearly white poster (`Pictures`' bright seeds, a hundred of their own from 90 000).
+- **Estrenos cine** gets its tile and its row while its switch is on (Kodyfin's spec gave it neither; the switch decides now).
+- **Libraries per place** (Kodyfin's Bibliotecas en Películas, en Series, en Anime, en Documentales; docs/spec.md's Rail):
+  Ajustes › Inicio lists, under Bibliotecas de Jellyfin, each place's libraries with a switch, every one on until taken out:
+  Películas the libraries of films, Series those of series, Anime and Documentales every one (they gather films and series
+  by a library's name and by genre). A library switched off above is in none of them. Taken out of a place, its titles leave
+  that grid at once (`LibraryPrefs.placesVersion`, which the grids read and Inicio does not): the grid asks each library it
+  still draws on (`Libraries.forPlace`; Anime's and Documentales' genre in each too), so a film another library has shows
+  from that copy. It still opens from its tile in Bibliotecas. Tested in `LibrariesTest`; drawn in `ajustes-inicio`. The
+  shots of Ajustes had all been blank since Mediaset Infinity joined Mis servicios with no TMDb provider: the harness's
+  `Device` took each service's first provider, threw, and Ajustes was never composed (no test failed).
+- **The Guía's pill of now** covered the ruler's first time but for "0:" (the board drew it half over 22:00). A ruler's
+  time now fades as the pill comes within 12 px of it, gone before it is touched, and comes back as the pill moves on.
+  Drawn at two and a half minutes past a half hour (`guia-media`).
+- **Faces** (the user: «las caras se siguen recortando»). A third of the way down each portrait suited few of TMDb's. Each
+  photo's face is now found with Android's own `android.media.FaceDetector` (no new library) as Coil decodes the picture
+  (`FaceSquare`, a transformation, off the main thread), the answer kept by the picture's address (`FaceFinder`, 512
+  of them): the circle is centred on the face and sized to the whole head, 2.2 eye distances over the eyes to 2.6 under
+  them, at least half the picture's width, as far as the picture reaches (`FaceFrame`). Of several faces, the largest.
+  With none (or a detector that cannot run) the picture's upper part as before. Everywhere `PersonPhoto` is: Reparto,
+  Buscar, someone's page, the player's panels. The photos are asked larger (320, someone's page 400) for the cut. The
+  geometry is tested with invented portraits (`FacesTest`: faces high, low, small, large, near an edge, two, none). The
+  shots now run a request's transformations as Coil does (they painted every picture straight into the view, so no photo
+  was ever cut there, only cropped about its middle), and stand in, for Robolectric's missing detector, where each painted
+  portrait has its face (`FaceFinder.standIn`, `Pictures.face`). Whether the detector finds TMDb's faces is the TV's to say.
+- **An episode always has a picture** (the lead on the TV: Le Rouge et le Noir's first two episodes, which have no still,
+  drew empty plates beside the next ones' stills). An episode's card takes its own still, else a backdrop of its own or its
+  series', else its series' thumb, else its series' poster (`episodePicture`, `EpisodePictureTest`): the series' page, the
+  player's Episodios, the next episode's card and the filler skip read episodes through it, and their requests now ask for
+  the series' backdrop and thumb too (Jellyfin sends ParentBackdrop and ParentThumb only for the image types asked; the
+  series' poster comes with every episode). Seguir viendo's episodes keep the series' backdrop first, as their logo goes
+  over it, and take the series' poster last.
+- **One size of card** (the user: «los tamaños de los pósters y demás deberían ir estandarizados en toda la app», «las
+  fichas son pequeñas para la tele», Mi lista's «pequeñas de ver»). `ui/look/Cards.kt` holds the one table: each shape's
+  size, corners, gap and how far a row's title stands over its cards so a focused card at full lift (8 % and 8 px up)
+  clears it (`CardsTest`); under any card a name at 20 px and lines at 19 (`Styles.cardName`, `cardLine`; Reparto's part
+  was 18, the episodes' names 21, Seguir escuchando's names 19).
+
+  | Shape | Size | Gap | Title to cards | Where |
+  |---|---|---|---|---|
+  | `POSTER` | 240 x 360 | 24 | 62 | Inicio's poster rows and Top 10, the grids and their free block, Buscar, Mi lista (was 200 x 300), a person's Para ver (200 x 300) and También en su carrera (128 x 192), Más como esta |
+  | `LAND` | 352 x 198 | 32 | 58 | Seguir viendo and Inicio's landscape rows, a series' episodes, La saga (its cards 50 under its title, now 58), Directo's channels (50, now 58), the end panel, Juegos' saved moments |
+  | `TILE` | 320 x 180 | 28 | 58 | Inicio's apps, Bibliotecas, Explorar por género |
+  | `SQUARE` | 240 x 240 | 24 | 60 | covers: Juegos' games (was 220) |
+  | `COVER` | 360 x 360 | 24 | 62 | Inicio's Seguir escuchando (YouTube Music's covers, square and whole at the posters' height) |
+  | `PERSON` | 180 round | 40 | 58 | Reparto (was 150), Buscar's people |
+  | `APP_SMALL` | 176 x 99 | 20 | 58 | Ajustes › Aplicaciones' grid of every app |
+
+  Música's own shapes (`MUSIC`, `MUSIC_ARTIST`, `MUSIC_SEARCH`, `MUSIC_SEARCH_ARTIST`) stay in the table as they were
+  (another agent's screens); `MUSIC` is `SQUARE`'s size, for Música to take. The card's menu has no picture of its own (a
+  glass list), and Directo shows no posters: nothing to change there. A grid keeps six posters across, beside the letters
+  too (Rejilla). Someone's page now moves as Mi lista's does: with the focus in También en su carrera its line comes up to
+  Para ver's place, Para ver fading away (Up goes back to it).
+- **Rows' lines clear of a lifted card** (the user: «las fichas se solapan con las filas de información»). On someone's
+  page Para ver's line (its name, the count and the pill of the focused title) sat 56 px over the posters, and a focused
+  poster at full lift rose 22 into it; the pill, in the same line, now takes only what the name and the count leave, cut short
+  there, and the posters stand 75 under the line: the line's 44, a poster's lift and 8 px clear. La saga's and Directo's
+  cards went from 50 to 58 under their titles, Reparto's photos from 52 to 58.
+
+**To see on the TV, in order:**
+
+1. Ajustes › Pantalla y aspecto › Claro, then Inicio: the hero as InicioClaro, its backdrop fading into the light ground,
+   no box and no edge across the rows; the logo dark, the facts and captions readable; Oscuro and Negro as before.
+2. A title's page, Directo, Juegos and Música in Claro beside their boards.
+3. A walk along a row with a title without a backdrop (No salgas): its card's picture washed in, never the last one, and
+   no flash of the bare ground between; back on Inicio from a page, the hero on the card the focus comes back to.
+4. Estrenos cine's tile and row on Inicio with its switch on, gone with it off.
+5. Ajustes › Inicio › Bibliotecas en Películas: one library off, then Películas' grid without its titles (a film another
+   library has stays); on again, back. Its tile in Bibliotecas still opens it.
+6. The Guía just after a half hour: the ruler's first time gives way to the pill.
+7. Reparto on Le Rouge et le Noir's page and someone's page: the faces whole in their circles (the log keeps no count of
+   faces found: look at them).
+8. Le Rouge et le Noir's episodes: its first two (no stills) with the series' picture, in the page's row, the player's
+   Episodios and the next episode's card.
+9. Someone's page, Mi lista, Juegos and a title's rows at the new sizes: four to six cards in view, nothing over a row's
+   line, Down to También en su carrera and Up back to Para ver.
+10. The fluidity walk (`tvspike.py fluidity`) on Inicio and someone's page: bigger posters are more pixels to draw.
 
 ## Limits worth knowing
 

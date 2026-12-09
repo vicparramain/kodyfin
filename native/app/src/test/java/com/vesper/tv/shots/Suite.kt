@@ -37,18 +37,29 @@ class Suite : ShotTest() {
     @Test
     fun capsula() = play(Screens.named("capsula"), "shot:fondos")
 
+    /**
+     * The hero following the focus along Elegidas para ti, frame by frame: from a title with its backdrop to one Jellyfin has
+     * none for (its white poster washed in, never the last picture), on to the next and back; each settles, after its rest
+     * and fade, on its own name or logo, facts and plot.
+     */
+    @Test
+    fun inicioHeroe() = play(Screens.named("inicio"), "down*3 shot:primera right@0,120,240,360,480,600,800,1100 " +
+        "right@0,360,600,1100 left@0,360,600,1100 right*3 shot:tras-paseo")
+
     /** Inicio según la hora in the evening: Elegidas para ti, Recomendado and Top 10 right after Seguir viendo. */
     @Test
     fun inicioTarde() = play(Screens.named("inicio-tarde"), "down shot:seguir-viendo down shot:elegidas down shot:recomendado " +
         "down shot:top10")
 
     /**
-     * Ajustes › Inicio: its rows in Inicio's order (the new ones with their switches), Inicio según la hora's switch and
-     * Bibliotecas de Jellyfin, Estrenos cine switched off. OK is pressed on nothing: the switches are the device's alone.
+     * Ajustes › Inicio: its rows in Inicio's order (the new ones with their switches), Inicio según la hora's switch,
+     * Bibliotecas de Jellyfin (Estrenos cine switched off) and each place's libraries (Películas Infantil out of Películas).
+     * OK is pressed on nothing: the switches are the device's alone.
      */
     @Test
     fun ajustesInicio() = play(Screens.named("ajustes-inicio"), "down shot:inicio right shot:filas down*9 shot:filas-medio " +
-        "down*8 shot:hora down shot:bibliotecas down*5 shot:bibliotecas-abajo")
+        "down*8 shot:hora down shot:bibliotecas down*5 shot:bibliotecas-abajo down shot:lugares down*4 shot:lugares-series " +
+        "down*6 shot:lugares-anime down*6 shot:lugares-abajo")
 
     /** A film at rest (in Mi lista, rated Me encanta), Valorar's tray (OK opens it; Back closes it), its rows. */
     @Test
@@ -281,6 +292,10 @@ class Suite : ShotTest() {
     @Test
     fun guia() = play(Screens.named("guia"), "shot:ahora right shot:despues ok shot:aviso right*2 shot:mas-tarde down*2 " +
         "shot:abajo down*3 shot:biblioteca down*3 shot:pagina up*8 up shot:botones right shot:avisame right shot:favorito")
+
+    /** Guía just past a half hour: the ruler's first time gives way to the pill of now, never half covered by it. */
+    @Test
+    fun guiaMedia() = play(Screens.named("guia-media"), "shot:ahora")
 
     /** A reminder told in Vesper over Directo: a programme starting, Ver ahora focused, then Ahora no. */
     @Test

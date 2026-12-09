@@ -36,8 +36,11 @@ internal object Device {
     private const val SETTINGS = "com.android.tv.settings"
 
     fun standIn(context: Context) {
-        // TMDb's logos as the device keeps them, painted (Mis servicios shows them with its rows)
-        val logos = Services.ALL.mapIndexed { index, service -> service.providers.first() to Pictures.path(Art.SERVICE, 80 + index, service.name) }
+        // TMDb's logos as the device keeps them, painted (Mis servicios shows them with its rows); a service TMDb does not
+        // list (Mediaset Infinity) has none: until 9 December 2026 its empty list threw here, and every Ajustes shot was blank
+        val logos = Services.ALL.mapIndexedNotNull { index, service ->
+            service.providers.firstOrNull()?.let { it to Pictures.path(Art.SERVICE, 80 + index, service.name) }
+        }
         File(context.filesDir, "providers.json").writeText(ProviderLogos.encode(System.currentTimeMillis() / 1000, logos.toMap()))
         val pm = shadowOf(context.packageManager)
         // Once for the test: each mode composes the screen again

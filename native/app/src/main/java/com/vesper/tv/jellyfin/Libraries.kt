@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vesper.tv.Out
 import com.vesper.tv.VesperApp
-import com.vesper.tv.ai.Plain
 import com.vesper.tv.daily.ServerIndex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -36,32 +35,47 @@ object Libraries {
     /** "01.- Novedades Películas", "1. Cine", "03 - Estrenos": digits and punctuation, or a spaced dash, go; "4K Películas" stays. */
     private val PREFIX = Regex("""^\s*\d+\s*(?:[.)\]:_]+\s*[-–—]?|[-–—])\s*""")
 
-    /**
-     * Libraries with no tile in Bibliotecas and no row of their own (the household's choice, Kodyfin's HIDDEN_LIBRARIES):
-     * Estrenos cine holds poor copies nobody watches. Its switch in Ajustes still takes it out of everything else.
-     */
-    private val NO_TILE = setOf("estrenos cine")
-
     fun stripPrefix(name: String): String = PREFIX.replaceFirst(name, "").ifEmpty { name }
 
-    /** Whether a library gets neither a tile nor a row. */
-    fun untiled(library: Library): Boolean = Plain.of(library.shown) in NO_TILE
-
-    /** Bibliotecas' tiles: every library on (none of [off]), in the server's order, but those that get none. */
-    fun tiles(libraries: List<Library>, off: Set<UUID>): List<Library> =
-        libraries.filter { it.id !in off && !untiled(it) }
+    /**
+     * Bibliotecas' tiles: every library on (none of [off]), in the server's order. Its switch in Ajustes decides alone:
+     * Kodyfin gave Estrenos cine neither a tile nor a row (its HIDDEN_LIBRARIES), and with its switch on the household
+     * found it nowhere on Inicio (9 December 2026).
+     */
+    fun tiles(libraries: List<Library>, off: Set<UUID>): List<Library> = libraries.filter { it.id !in off }
 
     /**
      * The library Novedades en pelis already shows, so it keeps its tile but gets no row (Kodyfin's novedades_library):
      * the server's first library of films, whether on or not, so switching it off moves the rule to no other library.
      */
-    fun novedades(libraries: List<Library>): Library? = libraries.firstOrNull { !it.series && !untiled(it) }
+    fun novedades(libraries: List<Library>): Library? = libraries.firstOrNull { !it.series }
 
     /** The libraries with a row of their own after Bibliotecas: the tiles' but the one Novedades en pelis shows. */
     fun rows(libraries: List<Library>, off: Set<UUID>): List<Library> {
         val novedades = novedades(libraries)?.id
         return tiles(libraries, off).filter { it.id != novedades }
     }
+
+    /**
+     * The libraries one of the rail's grids may draw on, as Ajustes › Inicio lists them (Kodyfin's Bibliotecas en Películas,
+     * en Series, en Anime, en Documentales): Películas the libraries of films, Series those of series, Anime and Documentales
+     * every one (they gather films and series by the library's name and the genre). None switched off ([off]): those are
+     * nowhere in Vesper. Any other shelf (a library's, a genre's) has no choice.
+     */
+    fun forPlace(libraries: List<Library>, shelf: Shelf, off: Set<UUID>): List<Library> = libraries.filter { library ->
+        library.id !in off && when (shelf) {
+            Shelf.MOVIES -> !library.series
+            Shelf.SERIES -> library.series
+            Shelf.ANIME, Shelf.DOCUMENTARIES -> true
+            else -> false
+        }
+    }
+
+    /** Whether [shelf] is one of the rail's grids, whose libraries Ajustes › Inicio chooses. */
+    fun chosenPerPlace(shelf: Shelf): Boolean = shelf in PLACES
+
+    /** The rail's grids whose libraries Ajustes › Inicio chooses, in the rail's order. */
+    val PLACES = listOf(Shelf.MOVIES, Shelf.SERIES, Shelf.ANIME, Shelf.DOCUMENTARIES)
 
     /** A library row's key on Inicio (its place, Ajustes' Mover moving every library row as one). */
     fun rowKey(id: UUID): String = "$ROWS_KEY:$id"
@@ -121,12 +135,21 @@ object LibraryPrefs {
     private const val FILE = "libraries"
     private const val OFF = "off"
     private const val KNOWN = "known"
+    /** Each of the rail's grids' libraries taken out of it ("place.MOVIES"...), by the grid's key. */
+    private const val PLACE = "place."
 
     private var loaded = false
     private var offIds by mutableStateOf(emptySet<UUID>())
     private var knownList by mutableStateOf(emptyList<Library>())
+    private var placeOffIds by mutableStateOf(emptyMap<String, Set<UUID>>())
     var version by mutableIntStateOf(0)
         private set
+    /** Changes as a library is taken out of one of the rail's grids or put back: those grids read again, Inicio needs not. */
+    var placesVersion by mutableIntStateOf(0)
+        private set
+
+    /** What a grid of the rail is heard under: every switch and every place's choice (both only grow, so their sum changes). */
+    val gridVersion: Int get() = version + placesVersion
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -136,7 +159,28 @@ object LibraryPrefs {
         offIds = prefs.getString(OFF, null).orEmpty().split(',').mapNotNull { runCatching { UUID.fromString(it.trim()) }.getOrNull() }
             .toSet()
         knownList = Libraries.read(prefs.getString(KNOWN, null))
+        placeOffIds = Libraries.PLACES.associate { place -> place.key to ids(prefs.getString(PLACE + place.key, null)) }
         loaded = true
+    }
+
+    private fun ids(text: String?): Set<UUID> =
+        text.orEmpty().split(',').mapNotNull { runCatching { UUID.fromString(it.trim()) }.getOrNull() }.toSet()
+
+    /** The libraries taken out of one of the rail's grids ([shelf], Ajustes › Inicio): none until the household takes one out. */
+    fun placeOff(context: Context, shelf: Shelf): Set<UUID> {
+        load(context)
+        return placeOffIds[shelf.key].orEmpty()
+    }
+
+    /** Takes [id] out of [shelf]'s grid or puts it back: that grid reads again at once, every other place stays as it was. */
+    fun setPlaceOff(context: Context, shelf: Shelf, id: UUID, off: Boolean) {
+        load(context)
+        val now = placeOffIds[shelf.key].orEmpty()
+        val next = if (off) now + id else now - id
+        if (next == now) return
+        placeOffIds = placeOffIds + (shelf.key to next)
+        prefs(context).edit().putString(PLACE + shelf.key, next.joinToString(",")).apply()
+        placesVersion++
     }
 
     /** The libraries switched off. */
@@ -176,9 +220,10 @@ object LibraryPrefs {
     }
 
     /** The shots' household: libraries and switches set by hand, never saved. */
-    fun standIn(libraries: List<Library>, off: Set<UUID> = emptySet()) {
+    fun standIn(libraries: List<Library>, off: Set<UUID> = emptySet(), placeOff: Map<Shelf, Set<UUID>> = emptyMap()) {
         knownList = libraries
         offIds = off
+        placeOffIds = placeOff.mapKeys { it.key.key }
         loaded = true
     }
 }

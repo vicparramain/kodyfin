@@ -105,15 +105,16 @@ import kotlinx.coroutines.withContext
 import androidx.compose.runtime.derivedStateOf
 import java.util.UUID
 
-// Mi lista's places, in board pixels (docs/redesign: MiLista)
+// Mi lista's places, in board pixels (docs/redesign: MiLista), its posters at Inicio's size (CardShape: the board's 200x300
+// were «pequeñas de ver», the user, 9 December 2026)
 /** The first row's title, under the hero; the focused row's title settles here. */
 private const val LIST_TOP = 392
-/** From a row's title to the next one's (392 to 790). */
-private const val LIST_ROW = 398
-/** From a row's title to its posters (392 to 454). */
-private const val LIST_TITLE_TO_CARDS = 62
+/** From a row's title to its posters, room for a focused one's lift (Inicio's poster rows). */
+private val LIST_TITLE_TO_CARDS = CardShape.POSTER.titleToCards
+/** From a row's title to the next one's: its posters and Inicio's room under a row. */
+private val LIST_ROW = LIST_TITLE_TO_CARDS + CardShape.POSTER.h + 42
 /** The gap between a row's posters. */
-private const val LIST_GAP = 24
+private val LIST_GAP = CardShape.POSTER.gap
 /** The backdrop's height: the page's rows start over its lower part. */
 private const val LIST_BACKDROP = 760
 
@@ -333,7 +334,7 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         .focusRequester(root)
         .focusable()
     ) {
-        Box(Modifier.fillMaxWidth().height(LIST_BACKDROP.dp)) { HeroBackdrop(subject?.backdrop) }
+        Box(Modifier.fillMaxWidth().height(LIST_BACKDROP.dp)) { HeroBackdrop(subject?.backdrop, standIn = subject?.art) }
         scrims?.let {
             Image(it, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height((LIST_BACKDROP + 4).dp))
@@ -424,7 +425,7 @@ private fun ListHero(subject: Title?) {
     }
 }
 
-/** A row of Mi lista: its name and how many, then its posters (docs/redesign: MiLista, .rt and .poster 200x300). */
+/** A row of Mi lista: its name and how many, then its posters (docs/redesign: MiLista's .rt; the posters Inicio's 240x360). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ListRowView(row: ListRow, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: (Int, Title) -> Unit,
@@ -468,7 +469,7 @@ private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, 
     val mark = remember(look, scale) { Baked.libraryMark(look, scale, Inter.serifTypeface(context)) }
     // A watched mark set here (a card's menu) clears the resume point in Jellyfin: no bar from then on
     val progress = title.progress.takeIf { Marked.played(title.id) == null }
-    LiftCard(CardShape.SMALL_POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
+    LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
         art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
         overlay = {
             val elsewhere = title.elsewhere

@@ -171,8 +171,9 @@ fun Place.shelf(): Shelf? = when (this) {
 fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> Unit, onPlace: (Place) -> Boolean,
                   onBack: () -> Unit) {
     val context = LocalContext.current
-    // A library switched off or on: the shelf is heard again, none of what it held drawn meanwhile
-    val libraries = LibraryPrefs.version
+    // A library switched off or on, or taken out of this place of the rail or put back (Ajustes › Inicio): the shelf is
+    // heard again, none of what it held drawn meanwhile
+    val libraries = LibraryPrefs.gridVersion
     var data by remember(shelf, libraries) { mutableStateOf(ShelfCache.shelves[shelf]?.takeIf { it.first == libraries }?.second) }
     // Jellyfin asked for the shelf: until its first titles the loading mark shows where the grid comes
     var asking by remember(shelf) { mutableStateOf(false) }

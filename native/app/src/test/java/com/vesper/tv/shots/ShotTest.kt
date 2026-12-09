@@ -29,6 +29,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.vesper.tv.ui.look.Accent
+import com.vesper.tv.ui.look.FaceFinder
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Mode
 import org.junit.Rule
@@ -88,6 +89,8 @@ abstract class ShotTest {
             // The compose rule's activity, which the app's manifest does not declare
             shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
             SingletonImageLoader.setUnsafe(Pictures.loader(app))
+            // The painted portraits' faces where the TV's detector would find them
+            FaceFinder.standIn = Pictures::face
         }
     }
 

@@ -21,8 +21,10 @@ import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.request.ImageResult
 import coil3.request.SuccessResult
+import coil3.request.transformations
 import coil3.size.pxOrElse
 import com.vesper.tv.R
+import com.vesper.tv.ui.look.Face
 import java.net.URLDecoder
 import java.net.URLEncoder
 import kotlin.math.PI
@@ -107,7 +109,22 @@ internal object Pictures {
         Colours(0xFF1B1B3A, 0xFF693668, 0xFFF2C6DE, 0xFF3A2D5C, 0xFF120E24),  // violet storm
     )
 
-    private fun colours(seed: Int) = PALETTES[abs(seed) % PALETTES.size]
+    /**
+     * The brightest art Vesper may get, for what is drawn over it (Claro's hero, the clock, a card's shade): a bright midday
+     * sky, and a poster nearly all white. The hundred seeds from [BRIGHT_SEEDS] paint them in turn, far from the episodes'
+     * stills (a series' seed times a hundred and more).
+     */
+    private val BRIGHT = listOf(
+        Colours(0xFF9FD3FF, 0xFFF7FBFF, 0xFFFFFFFF, 0xFFD9E6EE, 0xFF8FA6B2),  // a bright sky
+        Colours(0xFFF6F5F1, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFEDEAE3, 0xFFD6D0C4),  // nearly white
+    )
+
+    const val BRIGHT_SEEDS = 90_000
+
+    private fun bright(seed: Int) = seed in BRIGHT_SEEDS until BRIGHT_SEEDS + 100
+
+    private fun colours(seed: Int) =
+        if (bright(seed)) BRIGHT[(seed - BRIGHT_SEEDS) % BRIGHT.size] else PALETTES[abs(seed) % PALETTES.size]
 
     private fun Long.argb(): Int = toInt()
 
@@ -156,6 +173,8 @@ internal object Pictures {
                 mix(p.far, p.near, min(1f, t + 0.4f)), Shader.TileMode.CLAMP)
             c.drawPath(ridge, paint)
         }
+        // The bright ones stay bright to their corners
+        if (bright(seed)) return
         paint.shader = RadialGradient(fw / 2f, fh / 2f, max(fw, fh) * 0.75f, intArrayOf(0, 0x73000000), floatArrayOf(0.5f, 1f),
             Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, fw, fh, paint)
@@ -172,13 +191,17 @@ internal object Pictures {
     /** A film's poster: its landscape, darker at the foot, and its name over it. */
     private fun poster(context: Context, c: Canvas, w: Int, h: Int, seed: Int, words: String) {
         scene(c, w, h, seed)
+        val bright = bright(seed)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.shader = LinearGradient(0f, h * 0.45f, 0f, h.toFloat(), 0, 0xD9000000.toInt(), Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        // A white poster keeps its foot white, its name in ink
+        if (!bright) {
+            paint.shader = LinearGradient(0f, h * 0.45f, 0f, h.toFloat(), 0, 0xD9000000.toInt(), Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        }
         if (words.isEmpty()) return
         val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = serif(context)
-            color = 0xFFFFFFFF.toInt()
+            color = if (bright) 0xFF1E1E22.toInt() else 0xFFFFFFFF.toInt()
             textSize = w * 0.15f
         }
         val margin = (w * 0.08f).toInt()
@@ -230,6 +253,22 @@ internal object Pictures {
     private val HAIRS = listOf(0xFF2B1D14, 0xFF4A3121, 0xFF151210, 0xFF8A5A2E, 0xFFB9B2A8, 0xFF3A2A20)
     /** How far down each painted portrait's eyes sit, as a part of its height: real portraits frame faces higher or lower. */
     private val FACES = listOf(.24f, .30f, .35f, .40f, .28f)
+    /** A painted head's width and its eyes' distance, as parts of the portrait's width. */
+    private const val HEAD_W = .36f
+    private const val EYES_APART = .4f * HEAD_W
+
+    /**
+     * Where [address]'s portrait has its face, as Android's detector would find it on the TV (FaceFinder.standIn: Robolectric
+     * runs no detector). Null for any other picture.
+     */
+    fun face(address: String): Face? {
+        val at = address.indexOf("/shots/")
+        if (at < 0) return null
+        val parts = address.substring(at + 7).substringBefore('?').split('/', limit = 3)
+        if (!parts.getOrNull(0).equals(Art.PERSON.name, ignoreCase = true)) return null
+        val seed = parts.getOrNull(1)?.toIntOrNull() ?: return null
+        return Face(.5f, FACES[abs(seed) % FACES.size], EYES_APART)
+    }
 
     /**
      * Someone's photo as Jellyfin answers it: TMDb's portrait, 2:3 whatever square the app asks for (Jellyfin's fill keeps
@@ -250,7 +289,7 @@ internal object Pictures {
             val skin = SKINS[abs(seed) % SKINS.size].argb()
             val hair = HAIRS[abs(seed / 3) % HAIRS.size].argb()
             val eyes = fh * FACES[abs(seed) % FACES.size]
-            val headW = fw * 0.36f
+            val headW = fw * HEAD_W
             val headH = fw * 0.47f
             val cx = fw / 2f
             // The head's box, the eyes a little above its middle
@@ -328,7 +367,10 @@ internal object Pictures {
             if (!address.startsWith("http")) return chain.proceed()
             val width = chain.size.width.pxOrElse { -1 }.takeIf { it > 0 }
             val height = chain.size.height.pxOrElse { -1 }.takeIf { it > 0 }
-            val bitmap = paint(context, address, width, height)
+            // The request's own steps, as Coil's engine runs them after a download (a person's photo cut to its face)
+            val bitmap = chain.request.transformations.fold(paint(context, address, width, height)) { picture, step ->
+                step.transform(picture, chain.size)
+            }
             return SuccessResult(image = bitmap.asImage(), request = chain.request, dataSource = DataSource.MEMORY)
         }
     }

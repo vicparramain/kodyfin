@@ -119,6 +119,9 @@ internal object Screens {
         Screen("menu-ficha", Place.HOME, "the menus of a film's saga and of Más como esta") { Page(Fakes.filmPage) },
         Screen("directo", Place.LIVE, "Directo: the hero of what is on, Favoritos first, a row per group") { DirectoShot() },
         Screen("guia", Place.LIVE, "Guía: the channels' programmes on a time ruler, the focused one told above") { GuiaShot() },
+        Screen("guia-media", Place.LIVE, "Guía two and a half minutes past a half hour: the pill of now over the ruler's first time") {
+            GuiaShot(now = LiveFakes.now / 1800 * 1800 + 150)
+        },
         Screen("directo-reproductor", Place.LIVE, "a channel playing: its strip, and the channel list Up or Down opens") {
             LivePlayerShot()
         },
@@ -264,7 +267,9 @@ private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false) 
     val data = remember { Fakes.inicio(context) }
     val apps = remember { Fakes.apps(context) }
     remember { LiveFakes.standIn(context) }
-    val scrims = remember(look) { Baked.heroScrims(look, scale) }
+    // Inicio's load bakes the scrims of the mode it loaded in, and the household may pick another in Ajustes later: the
+    // shots hand it Oscuro's in every mode, as the TV did after Claro was chosen, and Inicio must draw the mode's own
+    val scrims = remember { Baked.heroScrims(com.vesper.tv.ui.look.Look(com.vesper.tv.ui.look.Mode.OSCURO, look.accentName), scale) }
     val focusStart = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(look.ground)) {
         InicioContent(data, apps, scrims, focusStart, onPlay = { _, _ -> }, onOpen = {}, onPlace = { false }, onReady = {},
@@ -285,14 +290,16 @@ private fun Page(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap()) {
 
 /**
  * Ajustes on a device that has apps and Android's settings pages, as the TV has (Device), and the household's libraries
- * as last heard, Estrenos cine switched off (Bibliotecas de Jellyfin).
+ * as last heard, Estrenos cine switched off (Bibliotecas de Jellyfin) and Películas Infantil out of Películas' grid.
  */
 @Composable
 private fun Ajustes() {
     val context = LocalContext.current
     remember {
         Device.standIn(context)
-        LibraryPrefs.standIn(Fakes.libraries, off = setOf(Fakes.libraries[1].id))
+        // Películas Infantil taken out of Películas (Bibliotecas en Películas): it still opens from its tile on Inicio
+        LibraryPrefs.standIn(Fakes.libraries, off = setOf(Fakes.libraries[1].id),
+            placeOff = mapOf(com.vesper.tv.jellyfin.Shelf.MOVIES to setOf(Fakes.libraries[5].id)))
     }
     AjustesScreen(onLook = {}, onPlace = { false }, onBack = {})
 }

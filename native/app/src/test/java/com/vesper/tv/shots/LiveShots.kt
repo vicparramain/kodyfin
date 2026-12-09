@@ -313,7 +313,7 @@ internal fun DirectoShot() {
  * on the first favourite's fourth programme (its bell), and OK on another one to come sets one here (unsaved).
  */
 @Composable
-internal fun GuiaShot() {
+internal fun GuiaShot(now: Long = LiveFakes.now) {
     val context = LocalContext.current
     val apps = remember { LiveFakes.apps(context) }
     val channels = remember(apps) { LiveChannels.favouritesFirst(LiveFakes.channels(context, apps), LiveFakes.favourites) }
@@ -322,10 +322,10 @@ internal fun GuiaShot() {
     var notice by remember { mutableStateOf<String?>(null) }
     var reminders by remember {
         val first = channels.first()
-        val fourth = guide[first.key].filter { it.stop > LiveFakes.now }.getOrNull(3)
+        val fourth = guide[first.key].filter { it.stop > now }.getOrNull(3)
         mutableStateOf(setOfNotNull(fourth?.let { programmeId(first.key, it.start) }))
     }
-    GuiaContent(channels, guide, favourites, LiveFakes.now, start = null, apps = apps, notice = notice,
+    GuiaContent(channels, guide, favourites, now, start = null, apps = apps, notice = notice,
         onNoticeGone = { notice = null }, onWatch = {}, onFavourite = { favourites = favourites.toggled(it.key) },
         onPlace = { false }, onBack = {}, reminders = reminders,
         onRemind = { channel, programme ->

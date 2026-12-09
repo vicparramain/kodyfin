@@ -682,6 +682,8 @@
     <string name="home_by_hour_note">Por la tarde suben las películas que te sugerimos; los fines de semana por la mañana, el anime y lo familiar; de madrugada, Seguir viendo. Una fila que moviste se queda donde la pusiste.</string>
     <string name="home_libraries">Bibliotecas de Jellyfin</string>
     <string name="home_libraries_note">Si apagas una biblioteca, no aparece en ningún sitio de Vesper: ni en Inicio, ni en las rejillas, ni en Buscar ni en las sugerencias.</string>
+    <string name="home_place_libraries">Bibliotecas en %1$s</string>
+    <string name="home_place_libraries_note">Cada lugar del menú junta las bibliotecas que dejes encendidas aquí para él. Una que quites se sigue abriendo desde Bibliotecas, en Inicio.</string>
     <string name="home_row_always">Siempre</string>
     <string name="home_move">Mover</string>
     <string name="home_move_caption">%1$s · %2$d de %3$d · OK para moverla</string>

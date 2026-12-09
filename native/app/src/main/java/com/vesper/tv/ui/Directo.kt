@@ -104,12 +104,14 @@ import kotlin.math.roundToInt
 // En directo's places, in board pixels (docs/redesign: Directo)
 /** The first row's title, under the groups' pills; the focused row's title settles here. */
 private const val LIVE_TOP = 490
-/** From a row's title to the next one's (490 to 812). */
-private const val LIVE_ROW = 322
-/** From a row's title to its cards (490 to 540). */
-private const val LIVE_TITLE_TO_CARDS = 50
+/**
+ * From a row's title to its cards: the board's 50 let a focused card at full lift reach the title's line, so Inicio's
+ * landscape rows' (CardShape.LAND), and from a row's title to the next one's the 8 px more (the board's 490 to 812).
+ */
+private val LIVE_TITLE_TO_CARDS = CardShape.LAND.titleToCards
+private val LIVE_ROW = 322 + LIVE_TITLE_TO_CARDS - 50
 /** The gap between a row's cards. */
-private const val LIVE_GAP = 32
+private val LIVE_GAP = CardShape.LAND.gap
 /** The backdrop's height: the rows start over its lower part. */
 private const val LIVE_BACKDROP = 720
 /** From a card to its caption (540 + 198 to 752). */
