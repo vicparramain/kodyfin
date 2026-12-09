@@ -25,6 +25,7 @@ import com.vesper.tv.marathon.Marathons
 import com.vesper.tv.marathon.Plan
 import com.vesper.tv.marathon.PlanEpisode
 import com.vesper.tv.marathon.PlanReads
+import com.vesper.tv.marathon.PlanWords
 import com.vesper.tv.ui.AiRow
 import com.vesper.tv.ui.AjustesScreen
 import com.vesper.tv.ui.BuscarContent
@@ -74,6 +75,9 @@ internal object Screens {
         },
         Screen("inicio-ia-reloj", Place.HOME, "Inicio's ¿Qué vemos? beside the time alone, no music: Up from Ver ficha and Down back") {
             Inicio(ask = true)
+        },
+        Screen("inicio-maraton", Place.HOME, "Inicio while a Plan de maratón runs: its series first in Seguir viendo, the day's share said") {
+            Inicio(plan = true)
         },
         Screen("capsula", Place.HOME, "the clock's glass capsule over the brightest and darkest pictures: the time alone, with the music, with a pad") {
             CapsuleShot()
@@ -272,9 +276,11 @@ private val EVENING = LocalDateTime.of(2026, 12, 8, 21, 0)
  * stood in (LiveFakes: Ahora en directo fills from it as the focus nears it) at its own time. With [listening], music
  * plays and Seguir escuchando comes from YouTube Music's recent listens as MusicShelf reads them (Para ti's Vuelve a
  * escucharlo, the shots' own); without, it stays folded away. With [ask], Gemini can answer: ¿Qué vemos? on the capsule.
+ * With [plan], a Plan de maratón of Cronistas del Norte runs: Inicio's listing led Seguir viendo with it and found the
+ * day's share to say (Marathons.lead and offer, as InicioScreen calls them).
  */
 @Composable
-private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, ask: Boolean = false) {
+private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, ask: Boolean = false, plan: Boolean = false) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
@@ -285,7 +291,13 @@ private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, 
         }
         com.vesper.tv.ui.InicioShelves.listening = if (listening) com.vesper.tv.music.MusicShelf else null
     }
-    val data = remember { Fakes.inicio(context) }
+    val data = remember {
+        val made = Fakes.inicio(context)
+        val line = if (!plan) null else Marathons.Told(PlanWords(context).notice(2, Fakes.cronistas.name), java.time.LocalDate.now())
+        // Every Inicio here says what its own listing found: none but the plan's
+        Marathons.offer(line)
+        if (!plan) made else Marathons.lead(made, Marathons.Standing(Fakes.cronistas.id, null, line), "")
+    }
     val apps = remember { Fakes.apps(context) }
     remember { LiveFakes.standIn(context) }
     // Inicio's load bakes the scrims of the mode it loaded in, and the household may pick another in Ajustes later: the

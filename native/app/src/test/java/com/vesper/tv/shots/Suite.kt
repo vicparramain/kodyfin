@@ -45,6 +45,10 @@ class Suite : ShotTest() {
     @Test
     fun inicioIaReloj() = play(Screens.named("inicio-ia-reloj"), "wait:3s up up shot:pildora down shot:abajo")
 
+    /** A Plan de maratón running: the day's share said as Inicio shows, its series' card first in Seguir viendo. */
+    @Test
+    fun inicioMaraton() = play(Screens.named("inicio-maraton"), "wait:2s shot:aviso down shot:seguir-viendo")
+
     /** The clock's capsule over a white sky, a busy picture and the dark: the time alone, with the music and with a pad. */
     @Test
     fun capsula() = play(Screens.named("capsula"), "shot:fondos")

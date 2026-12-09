@@ -149,14 +149,18 @@ object Marathons {
     }
 
     /**
-     * Inicio says [line] now: the day noted as told, so it is said once. False when a newer listing took its place
-     * meanwhile.
+     * Inicio says [line] now: the day noted as told (in the file a moment later), so it is said once. False when a newer
+     * listing took its place meanwhile. It never waits: Inicio's effect that calls it is keyed on [pending], which this
+     * empties, and a wait here let the effect be cancelled before it showed the line.
      */
-    suspend fun told(context: Context, line: Told): Boolean {
+    fun told(context: Context, line: Told): Boolean {
         if (pending !== line) return false
         pending = null
+        val app = context.applicationContext
         line.day?.let { day ->
-            withContext(Dispatchers.IO) { runCatching { read(context)?.let { save(context, it.copy(noticed = day)) } } }
+            writes.launch {
+                runCatching { read(app)?.let { save(app, it.copy(noticed = day)) } }.onFailure { Out.failure("marathon: not kept", it) }
+            }
         }
         return true
     }
