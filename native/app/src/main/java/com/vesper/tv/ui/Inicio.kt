@@ -185,6 +185,7 @@ import androidx.compose.ui.draw.drawWithContent
 import com.vesper.tv.ui.look.innerRing
 import com.vesper.tv.tmdb.TmdbRef
 import com.vesper.tv.services.PutAside
+import com.vesper.tv.setup.AppsOnly
 import com.vesper.tv.daily.AiRows
 import com.vesper.tv.apps.AppRow
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -270,7 +271,8 @@ private sealed interface Load {
     data object Loading : Load
     data object NotConfigured : Load
     data class Failed(val why: String) : Load
-    data class Ready(val data: InicioData, val apps: List<AppTile>, val scrims: ImageBitmap) : Load
+    /** Inicio's rows; [alone] the apps alone, without Jellyfin (the wizard's Ahora no: setup/AppsOnly). */
+    data class Ready(val data: InicioData, val apps: List<AppTile>, val scrims: ImageBitmap, val alone: Boolean = false) : Load
 }
 
 /**
@@ -335,12 +337,24 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
     val librariesVersion = LibraryPrefs.version
     // Plan de maratón made, moved or cancelled on a series' page: Seguir viendo again, its series first
     val planVersion = Marathons.version
-    val load by produceState<Load>(Load.Loading, refresh, rowsVersion, appsVersion, librariesVersion, planVersion) {
+    // The wizard's Ahora no: the apps alone, and the rows of Inicio's own that need no Jellyfin, until a config is saved
+    val appsAlone = AppsOnly.on
+    val load by produceState<Load>(Load.Loading, refresh, rowsVersion, appsVersion, librariesVersion, planVersion, appsAlone) {
         val server = VesperApp.of(context).server()
         if (server == null) {
-            value = Load.NotConfigured
+            value = if (!appsAlone) Load.NotConfigured else withContext(Dispatchers.IO) {
+                val apps = AppCatalog.tvApps(context)
+                ContinueHidden.load(context)
+                PutAside.refs(context)
+                val rows = AppsOnly.rows(titles.live, titles.liveNote, titles.listening, titles.games, InicioPrefs.hidden(context))
+                Out.i("inicio: the apps alone, ${apps.size} apps")
+                Load.Ready(InicioData(emptyList(), RowOrder.sort(rows, InicioPrefs.order(context)) { it.key }), apps,
+                    Baked.heroScrims(look, scale), alone = true)
+            }
             return@produceState
         }
+        // A config came while Ahora no held (the computer's): Jellyfin's Inicio again, the rail's places with it
+        if (appsAlone) AppsOnly.end(context)
         var heard = false
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             var wait = FIRST_RETRY_MS
@@ -416,7 +430,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
             Load.NotConfigured -> Message(stringResource(R.string.not_configured))
             is Load.Failed -> Message(stringResource(R.string.load_failed, state.why))
             is Load.Ready -> InicioContent(state.data, state.apps, state.scrims, focusStart, onPlay, onOpen, onPlace, onReady,
-                onGrid, onWatch, home = home, onAsk = onAsk.takeIf { askOn })
+                onGrid, onWatch, home = home, onAsk = onAsk.takeIf { askOn && !state.alone }, appsOnly = state.alone)
         }
     }
 }
@@ -433,7 +447,8 @@ fun Message(text: String) {
 internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBitmap, focusStart: FocusRequester,
                           onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
                           onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {},
-                          liveClock: Long? = null, momentAt: LocalDateTime? = null, home: Int = 0, onAsk: (() -> Unit)? = null) {
+                          liveClock: Long? = null, momentAt: LocalDateTime? = null, home: Int = 0, onAsk: (() -> Unit)? = null,
+                          appsOnly: Boolean = false) {
     val look = LocalLook.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -512,8 +527,12 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     /** Under a page or the player, the item the focus goes back to as Inicio shows again; -1 while it shows. */
     var comingBack by remember { mutableIntStateOf(-1) }
 
-    /** The focus on [item]: the hero's button, the apps or a row's card; false when that is not there. */
+    /**
+     * The focus on [item]: the hero's button, the apps or a row's card; false when that is not there. With the apps alone
+     * (Ahora no) there is no hero's button: the top is the apps.
+     */
     fun focusBack(item: Int = focusedItem): Boolean = when {
+        appsOnly && item < firstRowItem -> appsFocus.restore()
         // The pill and Ver tráiler are kept until Inicio's way back is done (LaunchedEffect(covered) lets go): it asks here
         // twice, as the focus enters Inicio and a frame later, and the second went on to Ver ficha once the first had let go
         // (the TV, 9 December 2026: ¿Qué vemos? cancelled came back to Ver ficha)
@@ -524,6 +543,14 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         item == 0 -> runCatching { heroButton.requestFocus() }.getOrDefault(false)
         item < firstRowItem -> appsFocus.restore()
         else -> rows.getOrNull(item - firstRowItem)?.let { rowFocus[it.key]?.restore() } == true
+    }
+    /** Back to the top: the hero's button; with the apps alone (Ahora no), the apps, where the row was left. */
+    fun toTop() {
+        focusedItem = if (appsOnly && tiles.isNotEmpty()) 1 else 0
+        scope.launch {
+            awaitFrame()
+            if (appsOnly) appsFocus.restore() else runCatching { heroButton.requestFocus() }
+        }
     }
     // A row a menu emptied goes: the focus that was on the last row comes up to the one before it
     LaunchedEffect(rows.size) {
@@ -836,11 +863,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                 }
                 // Back from a row goes to the top, as Netflix's does; at the top it is the activity's
                 event.key == Key.Back && focusedItem >= firstRowItem -> {
-                    focusedItem = 0
-                    scope.launch {
-                        awaitFrame()
-                        runCatching { heroButton.requestFocus() }
-                    }
+                    toTop()
                     true
                 }
                 else -> false
@@ -849,6 +872,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     ) {
         if (Tuning.on("hero")) {
             Box(Modifier.fillMaxWidth().height(800.dp)) {
+                // The apps alone (Ahora no): the wizard's sky at the top, where the carousel's pick would be
+                if (appsOnly) AloneSky(shown = top)
                 // A channel of Ahora en directo: what is on, else the channel's tone, as Directo's hero
                 val channel = (subject?.special as? LiveMark)?.let { liveNow?.channel(it.channel) }
                 if (channel != null && !top) {
@@ -861,6 +886,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                 modifier = Modifier.fillMaxWidth().height(804.dp))
         }
         if (Tuning.on("heroinfo")) HeroInfo(subject, top, subjectRank, liveNow, liveTime)
+        // The apps alone: Vesper's name and what this Inicio is, where the pick's logo would be
+        if (appsOnly) AloneWelcome(shown = top)
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
             LazyColumn(state = listState, userScrollEnabled = false,
@@ -929,8 +956,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
             }
         }
 
-        // Over the column, never in it: the button keeps its place and can always take the focus at the top
-        HeroControls(data.picks.size, pick, top, heroButton,
+        // Over the column, never in it: the button keeps its place and can always take the focus at the top; with the apps
+        // alone there is no pick to open, and the apps are the top
+        if (!appsOnly) HeroControls(data.picks.size, pick, top, heroButton,
             // Ver tráiler beside Ver ficha: nothing is asked of the pick's trailers until its button is focused or pressed
             trailer = data.picks.getOrNull(pick)?.let { TrailerAsk.of(it) }, trailerButton = heroTrailer,
             onTrailer = { trailerBack = true },
@@ -962,11 +990,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
             onPick = { place ->
                 railOpen = false
                 if (place == Place.HOME) {
-                    focusedItem = 0
-                    scope.launch {
-                        awaitFrame()
-                        runCatching { heroButton.requestFocus() }
-                    }
+                    toTop()
                 } else if (!onPlace(place)) {
                     focusBack()
                     notice = context.getString(R.string.coming_soon, context.getString(place.label))
@@ -987,7 +1011,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     LaunchedEffect(covered) {
         if (covered) return@LaunchedEffect
         val told = withContext(Dispatchers.IO) {
-            homeBack(context) ?: arrivals(context) ?: todays(context, data) ?: com.vesper.tv.resumen.ResumenKeeper.notice(context)
+            // With the apps alone only Google TV's return: the others tell titles of Jellyfin's
+            if (appsOnly) homeBack(context)
+            else homeBack(context) ?: arrivals(context) ?: todays(context, data) ?: com.vesper.tv.resumen.ResumenKeeper.notice(context)
         }
             ?: return@LaunchedEffect
         delay(ARRIVAL_AFTER_MS)

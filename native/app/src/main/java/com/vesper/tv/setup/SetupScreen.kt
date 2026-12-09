@@ -66,10 +66,11 @@ import kotlinx.coroutines.delay
 /**
  * The first-run wizard on the TV (docs/redesign Asistente): Vesper's first start with no config opens it instead of an
  * Inicio with nothing to show, and Ajustes › Configuración opens it again ([again]). [onLook]: Bienvenida's mode, saved
- * as Ajustes saves it; [onDone] once Listo's Ir a Inicio is pressed, [onCancel] when Back leaves a run from Ajustes.
+ * as Ajustes saves it; [onDone] once Listo's Ir a Inicio is pressed, [onCancel] when Back leaves a run from Ajustes,
+ * [onLater] when a first start's Bienvenida says Ahora no (Inicio with the apps alone: [AppsOnly]).
  */
 @Composable
-fun SetupScreen(again: Boolean, onLook: (Look) -> Unit, onDone: () -> Unit, onCancel: () -> Unit) {
+fun SetupScreen(again: Boolean, onLook: (Look) -> Unit, onDone: () -> Unit, onCancel: () -> Unit, onLater: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val host = remember { SetupHostAndroid(context) }
@@ -90,16 +91,20 @@ fun SetupScreen(again: Boolean, onLook: (Look) -> Unit, onDone: () -> Unit, onCa
     }, onCancel = {
         model.close()
         onCancel()
+    }, onLater = {
+        model.close()
+        onLater()
     })
 }
 
 /**
  * The wizard as [model] has it: the sky, Vesper's name, the steps down the left and the step on show on the right
  * (the shots draw it with invented states). Back goes a state back; on Bienvenida it is the TV's own Back on a first
- * start (Vesper as the home keeps it), and closes a run from Ajustes.
+ * start (Vesper as the home keeps it), and closes a run from Ajustes. A first start's Bienvenida offers Ahora no ([onLater]).
  */
 @Composable
-internal fun SetupContent(model: SetupModel, onLook: (Look) -> Unit, onDone: () -> Unit, onCancel: () -> Unit) {
+internal fun SetupContent(model: SetupModel, onLook: (Look) -> Unit, onDone: () -> Unit, onCancel: () -> Unit,
+                          onLater: () -> Unit = {}) {
     val look = LocalLook.current
     val colors = remember(look) { SetupColors(look) }
     // Whether the wizard took the last Back's press: its release goes the same way, so Android never acts on a Back
@@ -137,7 +142,7 @@ internal fun SetupContent(model: SetupModel, onLook: (Look) -> Unit, onDone: () 
             key(kind) {
                 Arrive {
                     when (model.step) {
-                        Step.WELCOME -> Welcome(model, onLook)
+                        Step.WELCOME -> Welcome(model, onLook, onLater)
                         Step.JELLYFIN -> Jellyfin(model)
                         Step.KEYS -> Keys(model)
                         Step.DONE -> Done(model, onDone)
@@ -238,14 +243,22 @@ private fun eyebrow(step: Step): String = stringResource(R.string.setup_eyebrow,
         Step.DONE -> R.string.setup_step_done
     }))
 
-/** Bienvenida: what the wizard does, and the mode, which every screen follows at once. */
+/**
+ * Bienvenida: what the wizard does, and the mode, which every screen follows at once. On a first start, Ahora no beside
+ * Empezar: Inicio with the apps alone, for a day the household's Jellyfin cannot be reached ([onLater], [AppsOnly]); a run
+ * from Ajustes has Back for it.
+ */
 @Composable
-private fun Welcome(model: SetupModel, onLook: (Look) -> Unit) {
+private fun Welcome(model: SetupModel, onLook: (Look) -> Unit, onLater: () -> Unit) {
     val look = LocalLook.current
+    val colors = remember(look) { SetupColors(look) }
     val start = remember { FocusRequester() }
     FocusFirst(start)
     Page(eyebrow(Step.WELCOME), stringResource(R.string.setup_welcome_title), stringResource(R.string.setup_welcome_body),
-        buttons = { PillButton(stringResource(R.string.setup_start), null, onClick = model::begin, modifier = Modifier.focusRequester(start)) }) {
+        buttons = {
+            PillButton(stringResource(R.string.setup_start), null, onClick = model::begin, modifier = Modifier.focusRequester(start))
+            if (!model.again) PillButton(stringResource(R.string.setup_not_now), null, onClick = onLater)
+        }) {
         Spacer(Modifier.height(44.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             for ((mode, label) in listOf(Mode.OSCURO to R.string.mode_oscuro, Mode.NEGRO to R.string.mode_negro,
@@ -254,6 +267,11 @@ private fun Welcome(model: SetupModel, onLook: (Look) -> Unit) {
                     onClick = { onLook(Look(mode, look.accentName)) },
                     iconColor = if (look.mode == mode) look.accent else null)
             }
+        }
+        if (!model.again) {
+            Spacer(Modifier.height(48.dp))
+            BasicText(stringResource(R.string.ahora_welcome_note), style = inter(21, 520, colors.meta, line = 30),
+                modifier = Modifier.width(900.dp))
         }
     }
 }

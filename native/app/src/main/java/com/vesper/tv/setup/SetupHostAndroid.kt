@@ -32,6 +32,8 @@ class SetupHostAndroid(context: Context) : SetupHost {
     override fun save(config: Config): Boolean = ConfigStore.save(context, config).also { saved ->
         Out.i("setup: config ${if (saved) "saved" else "not saved"} (keys ${listOfNotNull(config.tmdbKey, config.geminiKey,
             config.traktClientId).size} of 3)")
+        // Signed in: Ahora no's Inicio with the apps alone ends, the rail's places come back
+        if (saved) AppsOnly.end(context)
     }
 
     override fun now(): Long = SystemClock.elapsedRealtime()

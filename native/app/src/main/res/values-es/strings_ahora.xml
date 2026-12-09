@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ahora no y la ciudad del tiempo escrita en Ajustes: la interfaz en español, de tú. -->
+<resources>
+    <string name="ahora_welcome_note">Ahora no: Inicio solo con tus aplicaciones, para un día en que tu Jellyfin no responde. Lo conectas cuando quieras en Ajustes › Configuración.</string>
+    <string name="ahora_alone_title">Tus aplicaciones, por ahora sin Jellyfin</string>
+    <string name="ahora_alone_note">En directo, Música y Juegos van como siempre. Para conectar tu Jellyfin: Ajustes › Configuración › Volver a configurar.</string>
+</resources>

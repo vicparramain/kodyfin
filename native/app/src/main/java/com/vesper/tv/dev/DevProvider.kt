@@ -111,6 +111,8 @@ class DevProvider : ContentProvider() {
             "status" -> {
                 val config = ConfigStore.load(context)
                 out.putBoolean("configured", config != null)
+                // The wizard's Ahora no: Inicio with the apps alone (setup/AppsOnly)
+                out.putBoolean("apps_only", com.vesper.tv.setup.AppsOnly.load(context))
                 out.putString("client", config?.client ?: "")
                 out.putBoolean("home", homeEnabled(context.packageManager, context.packageName))
                 out.putBoolean("keys", keysEnabled(context))
@@ -130,7 +132,8 @@ class DevProvider : ContentProvider() {
             }
             "run" -> out.putString("run", onMain { app.bench.host?.run(arg.orEmpty())?.let { if (it) "started" else "busy" } ?: "no screen" })
             "mark" -> out.putString("mark", onMain { app.bench.host?.mark(arg.orEmpty()) ?: "no screen" })
-            "clear" -> out.putBoolean("cleared", ConfigStore.clear(context))
+            // As a first start: no config, and the wizard's Ahora no forgotten (setup/AppsOnly), so the wizard shows again
+            "clear" -> out.putBoolean("cleared", ConfigStore.clear(context).also { com.vesper.tv.setup.AppsOnly.end(context) })
             // The PC's emulator: "on" keeps every write to Jellyfin here (DryRun), "off" lets them go again
             "dryrun" -> {
                 if (arg == "on" || arg == "off") DryRun.set(context, arg == "on")
