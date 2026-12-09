@@ -1617,6 +1617,41 @@ Not yet seen on the TV: the screen itself (sizes, the glass tiles, the blur's co
 numbers against Kodyfin's Wrapped of November, the import of Kodyfin's log, and Gemini's lines on the
 household's own titles.
 
+**As a story (9 December 2026, QA finding 19).** The user: "me parece extraño con todo a la izquierda,
+y me gustaría un auto scroll". Tu resumen is now a full-screen story, as Spotify Wrapped and Netflix's
+year in review tell theirs (`ui/TuResumen.kt`, its pace in `resumen/Story.kt`, tested in `StoryTest`):
+
+- **One card at a time, composed in the middle.** Its big number or its posters centred, its line under
+  them, the card's name over it in the accent; the top five side by side with their places in discs (Top
+  10's), the series and the film of the month side by side, the genres' bars and the week's as centred
+  blocks, the foot titles centred under them. Same words and numbers as before, the board's sizes.
+- **It moves on by itself**: 6.5 s a card, a second more with Gemini's line and for Tu top 5 and Tus
+  favoritos (about 53 s for seven cards). The bars along the top fill, those passed whole (they tell the
+  place the header's "3 de 8" told, which is gone; the header keeps Vesper and the month). It stops on Y
+  hasta aquí with every bar full, no loop. The user's own exception to nothing moving by itself, for this
+  screen alone, as Inicio's carousel is; it rests while Vesper is not in front or a layer covers it.
+- **Keys.** Any key pauses (Up, Down, Menu, the remote's pause): "En pausa" shows quietly under the bars'
+  end. OK pauses and plays on (play/pause too). Right and Left step a card and play on from its start, as
+  a tap does in Spotify's and Instagram's stories: a key that moves means "go on". Right on the last card
+  ends it; after the end OK tells it again from the first card, Left goes back one. Back leaves. One step
+  a press: a held key does not repeat. The hint at the foot says the keys of the moment. OK no longer
+  opens a title's page, nor do Up and Down walk a card's titles: OK is the story's pause now.
+- **The change between cards**, by position and opacity alone: the card leaving fades over 120 ms as it
+  slides 24 px back, the next comes in from 48 px on the side it was stepped to, fading from 60 to 300 ms,
+  eased out (a cubic). The first card fades in where it stands, the bars and the header with it. The
+  change and its time are set in one step, with no suspension between, and each card's layer works out
+  its part from them alone: with an `Animatable` and a "leaving" state cleared after it, the PC's strip
+  drew the last card whole again in the frame the change ended, before the composition dropped it.
+- **In the household's mode**, no longer dark in all three: each card lit by its title's backdrop (a card's
+  own title first, then the month's that no card has), read at 320x180, blurred once on the CPU (no live
+  blur) and drawn under a flat veil of the page's ground, the art's share 19 % (Claro's 12 %), saturated
+  a little as Persona's light is; the next fades in over 300 ms. The tiles take the mode's glass, the data
+  the accent (the genres' and anime's bars, the weekday's), the streak's flame stays amber (Claro's darker,
+  `Look.flame`). No literal colour is left in the screen.
+
+Not yet seen on the TV: the pace against a real month's reading, the light's cost while two pictures
+cross, and Claro's light on the household's own backdrops.
+
 
 ## A card's menu (phase 1, 8 December 2026: built, not yet seen on the TV)
 

@@ -286,7 +286,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                             onPlace = ::goTo,
                                                             onResumen = { key -> pages = pages + Layer.Resumen(key) },
                                                             onBack = { pages = pages.dropLast(1) })
-                                                        is Layer.Resumen -> TuResumenScreen(page.key, onOpen = ::open,
+                                                        is Layer.Resumen -> TuResumenScreen(page.key,
                                                             onBack = { pages = pages.dropLast(1) })
                                                         Layer.MyList -> MiListaScreen(refresh, onOpen = ::open,
                                                             onPlay = ::play,
