@@ -53,6 +53,7 @@ import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.TitleMarks
 import com.vesper.tv.services.MyListDates
 import com.vesper.tv.services.Ratings
+import com.vesper.tv.trakt.TraktRefs
 import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
@@ -333,6 +334,8 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
                         Out.failure("marks: another copy's rating not taken back", failed)
                     }
                 }
+                // Once Jellyfin has it, Trakt too while an account is connected: 3, 7 or 10, or taken back (trakt/Trakt.kt)
+                if (after != shown) VesperApp.of(app).trakt.rate(id, series, TraktRefs.RATINGS[after])
             } finally {
                 try {
                     val records = Ratings.read(app)
