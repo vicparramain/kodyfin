@@ -3400,6 +3400,68 @@ app may do: everything else opens Android's own screens, or is left out.
 **Decisions for the household**: Sonido first and focused as the panel opens (the board showed the Temporizador
 focused); over a video the Temporizador takes Ajustes' place; Inicio's time and weather open the panel too.
 
+## OpenSubtitles (9 December 2026: built, not yet seen on the TV)
+
+Subtitles from OpenSubtitles.com for what Jellyfin plays, from the player itself (`subs/`, `player/SubsPanel.kt`).
+Nothing has been downloaded from the PC: the tests answer with made-up replies, and `check_opensubtitles.py` reads
+OpenSubtitles' API document and, with `--live`, makes three searches of public titles.
+
+**The search.** The player's Audio y subtítulos panel shows Buscar subtítulos (En OpenSubtitles.com) under the
+subtitles when the config holds an OpenSubtitles API key and a Jellyfin film or episode plays (never live TV, music,
+trailers, games or the bench's files). OK opens the search in the same panel; Back comes back to the row.
+
+- OpenSubtitles is asked by the title's IMDb id, else its TMDb id (Jellyfin's ProviderIds); an episode by its series'
+  ids with its season and number, else by its own ids. Spanish, then English: one GET of `/api/v1/subtitles` each, with
+  the key (`Api-Key`) and `Vesper v0.0.1` as User-Agent, the parameters sorted, in lower case and without defaults (no
+  redirect, as OpenSubtitles asks), machine translations included so they can be marked.
+- The list is grouped by language, the most downloaded first (20 a language at most, from the first page of 50). A row
+  is the release's name; its note says the downloads, Para sordos, Solo las partes en otro idioma, Traducción automática or
+  Traducidos con IA. The log keeps counts only: `subs: search: N in Spanish, N in English, N on the device, in N ms`.
+
+**The download.** OK on a row: a login once for the household's account (`POST /api/v1/login`; its token is kept in
+`files/opensubtitles/session.json` until 10 minutes before it ends), the file's link (`POST /api/v1/download`, SRT), then
+the file (4 MB at most, checked as SubRip). It goes on the video at once as an external track, OpenSubtitles · the
+release, and is picked: Media3 sets the video again with the file added, at the same place (a short rebuffer), and the
+audio picked before stays. The row then says En pantalla; the log `subs: downloaded a file (N left today)`.
+
+- A login OpenSubtitles turns down (401) is not tried again with the same account; a token turned down at the download
+  is renewed once. No logout is sent (the Guard lets no DELETE through): the token runs out by itself.
+- Failures say why in the page's note: no connection, the key or the account refused, the quota spent (until the hour
+  OpenSubtitles gives), busy, a file that is no subtitle, a title without ids. In the dry run the Guard answers the
+  download with 204 unsent: Simulacro: no se ha descargado nada (the search and the login go; neither counts).
+
+**Kept on the device.** Each file downloaded stays in `files/opensubtitles/` (120 files at most, the least used go
+first) with the titles it was put on. When that title plays again, its files come with its own tracks
+(`player: +N ms kept subtitles N`), and the search lists them first as En la tele, sin descargar: OK puts one on with no
+download. A Spanish file kept for the title stops the AI subtitles' automatic Spanish there.
+
+**The credentials**: `.env`'s `OPENSUBTITLES_API_KEY`, `OPENSUBTITLES_USERNAME` and `OPENSUBTITLES_PASSWORD`, which
+`tvspike.py config` writes as `"opensubtitles"`, `"opensubtitlesUser"` and `"opensubtitlesPassword"` with the rest of the
+config (never printed or logged). The first-run wizard's sign-in keeps them (`ConfigStore.save` keeps what the device
+had when the new config names none). Without a key the row never shows; `--method status` says `opensubtitles`.
+
+**The Guard** lets two writes through to OpenSubtitles: `POST /api/v1/login` on api.opensubtitles.com and
+`POST /api/v1/download` there or on vip-api.opensubtitles.com (the login's base_url), HTTPS only; searches are GETs.
+`python -I native/tools/check_opensubtitles.py <.env> [--live]` checks the routes, hosts, fields sent and read against
+OpenSubtitles' API document (all ok on 9 December 2026; the three live searches answered with no redirect).
+
+**To see on the TV, in order** (the household's OK before step 5: a download counts against its daily quota):
+
+1. `tvspike.py config` with `.env`'s `OPENSUBTITLES_API_KEY`, `OPENSUBTITLES_USERNAME` and `OPENSUBTITLES_PASSWORD`,
+   then the install. `--method status`: `opensubtitles` true.
+2. A Jellyfin film from its page; Audio y subtítulos: Buscar subtítulos under the subtitles. Live TV, music and a
+   trailer: no such row.
+3. OK: Buscando en OpenSubtitles…, then Español and Inglés, the most downloaded first, with their notes; the log
+   `subs: search: …`. Back: the panel again, the focus on Buscar subtítulos.
+4. The dry run on (`--method dryrun --arg on`): OK on a row says Simulacro: no se ha descargado nada (`subs: logged in`
+   once, then `subs: not downloaded: not_sent`).
+5. The dry run off, one Spanish row (the video waits paused under the panel, as for any of its pages): Descargando…,
+   then En pantalla and the row ticked; `subs: downloaded a file (N left today)`. Back twice: the film goes on from the
+   same place with the subtitles on, OpenSubtitles · the release picked in the panel, the audio as it was.
+6. The search again: that row says En pantalla. Stop and play the film again: the file is among its subtitles from the
+   start (`kept subtitles 1`), and the search lists it first as En la tele, sin descargar.
+7. An episode: its search finds the episode's own subtitles (by its series, season and number).
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's
