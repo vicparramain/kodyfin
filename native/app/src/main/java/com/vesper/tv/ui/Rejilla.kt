@@ -178,7 +178,9 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
     // Jellyfin asked for the shelf: until its first titles the loading mark shows where the grid comes
     var asking by remember(shelf) { mutableStateOf(false) }
     LaunchedEffect(shelf) {
-        if (shelf != Shelf.MOVIES) VesperApp.of(context).server()?.let { Freshness.refresh(it) }
+        val server = VesperApp.of(context).server() ?: return@LaunchedEffect
+        launch { Seen.refresh(server) }
+        if (shelf != Shelf.MOVIES) Freshness.refresh(server)
     }
     LaunchedEffect(shelf, refresh, libraries) {
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
@@ -246,7 +248,13 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
         if (next.sort != view.sort) prefs.edit().putString("sort.${shelf.key}", next.sort.name).apply()
         view = next
     }
-    val all = data?.titles.orEmpty()
+    // A film watched in another library's copy is watched here too, Sin ver included (Seen); a mark set from a card's
+    // menu shows on its card at once and moves it once the shelf is read again
+    val watched = Seen.copies
+    val all = remember(data, watched) {
+        val titles = data?.titles.orEmpty()
+        if (watched.isEmpty()) titles else titles.map { if (!it.played && it.title.id in watched) it.copy(played = true) else it }
+    }
     val shown = remember(all, view) { Shelves.apply(all, view) }
     // The free block, sorted and filtered as Jellyfin's; none with Solo en Vesper
     val freeShown = remember(free, view) { if (view.onlyVesper) emptyList() else Shelves.apply(free, view) }
@@ -648,9 +656,10 @@ private fun FreeMark(mark: ElsewhereMark) {
 private fun Marks(each: ShelfTitle) {
     val styles = LocalStyles.current
     val look = LocalLook.current
-    // Watched as this device last set it (a card's menu, a page's button: [Marked])
+    // Watched as its page says it: as this device last set it (a card's menu, a page's button: [Marked]), else in any
+    // copy ([Seen])
     val marked = Marked.played(each.title.id)
-    val played = marked ?: each.played
+    val played = Seen.of(each.title.id, each.played)
     Box(Modifier.fillMaxSize()) {
         // The watched tick as every card draws it (Ficha's seenMark: docs/redesign's .seen)
         if (played) Spacer(Modifier.offset(12.dp, 12.dp).size(32.dp).drawBehind { seenMark(Offset.Zero) })

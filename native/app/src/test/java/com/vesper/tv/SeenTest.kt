@@ -127,6 +127,26 @@ class SeenTest {
     }
 
     @Test
+    fun aGridsCardIsAFilmWatchedInAnyVersionAndASeriesByItsOwnEpisodes() {
+        fun card(title: Title, played: Boolean, is4k: Boolean = false) =
+            ShelfTitle(title, Shelves.orderKey(title.name), Shelves.letterOf(Shelves.orderKey(title.name)), played, is4k,
+                emptyList(), 0L)
+        val films = Shelves.merge(listOf(card(film, played = true), card(filmUhd, played = false, is4k = true)))
+        assertEquals(listOf(uhd), films.map { it.title.id })
+        assertTrue(films.single().played)
+        val series = Title(seriesHere, Kind.SERIES, "Sal y ceniza", year = 2022)
+        val there = series.copy(id = seriesThere)
+        // Watched in the other library's copy, not in the one shown: its page would say not watched
+        val shown = Shelves.merge(listOf(card(series, played = false), card(there, played = true)))
+        assertEquals(listOf(seriesHere), shown.map { it.title.id })
+        assertFalse(shown.single().played)
+        // The 4K copy shown has its own mark
+        val uhdShown = Shelves.merge(listOf(card(series, played = true), card(there, played = false, is4k = true)))
+        assertEquals(listOf(seriesThere), uhdShown.map { it.title.id })
+        assertFalse(uhdShown.single().played)
+    }
+
+    @Test
     fun theEndPanelPutsLastWhatTheCardsShowWatched() {
         var next = 100L
         fun title(name: String) = Title(id = UUID(0L, ++next), kind = Kind.MOVIE, name = name, year = 2020)
