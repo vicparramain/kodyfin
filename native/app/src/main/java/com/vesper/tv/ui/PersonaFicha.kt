@@ -53,6 +53,7 @@ import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
 import com.vesper.tv.jellyfin.Part
+import com.vesper.tv.jellyfin.PlotText
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.services.CareerKeeper
 import com.vesper.tv.services.Elsewhere
@@ -191,7 +192,7 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
                 BasicText(credit.name, style = styles.sheetTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(12.dp))
                 SheetFacts(credit, details, person, part, today)
-                val overview = details?.overview?.takeIf { it.isNotEmpty() } ?: credit.overview.takeIf { it.isNotEmpty() }
+                val overview = PlotText.shown(details?.overview) ?: PlotText.shown(credit.overview)
                 if (overview != null) {
                     Spacer(Modifier.height(18.dp))
                     BasicText(overview, style = styles.body, maxLines = 4, overflow = TextOverflow.Ellipsis)

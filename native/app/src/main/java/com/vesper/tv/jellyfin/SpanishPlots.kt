@@ -217,8 +217,8 @@ object SpanishPlots {
         saveSoon(context)
     }
 
-    /** A plot as Vesper shows it in place of an English one: none when empty or itself English. */
-    private fun spanish(text: String): String? = text.trim().takeIf { it.isNotEmpty() && !PlotLanguage.looksEnglish(it) }
+    /** A plot as Vesper shows it in place of an English one (its emphasis marks gone): none when empty or itself English. */
+    private fun spanish(text: String): String? = PlotText.shown(text)?.takeIf { !PlotLanguage.looksEnglish(it) }
 
     /**
      * The Spanish plot of episode [number] among a season's [episodes] as TMDb has them, only where TMDb's episode of that
@@ -296,7 +296,7 @@ object SpanishPlots {
         val (texts, answer) = result
         var kept = 0
         batch.forEachIndexed { index, wanted ->
-            val text = texts.getOrNull(index)
+            val text = PlotText.shown(texts.getOrNull(index))
             if (text != null) {
                 plots[wanted.id] = text
                 machine += wanted.id
@@ -393,7 +393,8 @@ object SpanishPlots {
         data.optJSONObject("plots")?.let { kept ->
             kept.keys().forEach { key ->
                 val id = runCatching { UUID.fromString(key) }.getOrNull() ?: return@forEach
-                kept.optString(key).trim().takeIf { it.isNotEmpty() }?.let { plots[id] = it }
+                // Cleaned as read: a plot kept before PlotText (TMDb's with its asterisks) is drawn without them
+                PlotText.shown(kept.optString(key))?.let { plots[id] = it }
             }
         }
         val machine = HashSet<UUID>()

@@ -87,6 +87,7 @@ import com.vesper.tv.jellyfin.Credit
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Part
 import com.vesper.tv.jellyfin.Person
+import com.vesper.tv.jellyfin.PlotText
 import com.vesper.tv.jellyfin.PersonPage
 import com.vesper.tv.jellyfin.Roles
 import com.vesper.tv.jellyfin.Server
@@ -674,7 +675,7 @@ private fun ServicePoster(on: OnService, logos: Map<Int, String>, modifier: Modi
  */
 private fun serviceTitle(on: OnService, logos: Map<Int, String>) = Title(
     id = elsewhereId(on.credit.ref), kind = on.credit.ref.kind, name = on.credit.name,
-    year = on.credit.date.take(4).toIntOrNull(), overview = on.credit.overview.takeIf { it.isNotEmpty() },
+    year = on.credit.date.take(4).toIntOrNull(), overview = PlotText.shown(on.credit.overview),
     art = on.credit.poster?.let { Tmdb.picture(it, 342) },
     elsewhere = ElsewhereMark(on.credit.ref, on.service.key, on.service.name, Services.logoOf(on.service, logos)))
 

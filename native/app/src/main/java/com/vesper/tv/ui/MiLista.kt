@@ -73,6 +73,7 @@ import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.jellyfin.elsewhereId
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.MyList
+import com.vesper.tv.jellyfin.PlotText
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.SpanishPlots
 import com.vesper.tv.jellyfin.Title
@@ -224,7 +225,7 @@ private suspend fun withElsewhere(context: Context, server: Server, list: MyList
 private fun elsewhereTitle(saved: SavedTitle, at: Whereabouts, service: Service, logos: Map<Int, String>) = Title(
     id = elsewhereId(saved.ref),
     kind = saved.ref.kind, name = saved.name, year = saved.date.take(4).toIntOrNull(), minutes = at.minutes,
-    rating = at.rating, genres = at.genres.take(2), overview = at.overview.takeIf { it.isNotEmpty() },
+    rating = at.rating, genres = at.genres.take(2), overview = PlotText.shown(at.overview),
     backdrop = at.backdrop?.let { Tmdb.picture(it, 1280) }, art = saved.poster?.let { Tmdb.picture(it, 342) },
     elsewhere = ElsewhereMark(saved.ref, service.key, service.name, Services.logoOf(service, logos)))
 

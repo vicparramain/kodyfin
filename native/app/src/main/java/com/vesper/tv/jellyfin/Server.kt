@@ -785,7 +785,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         // A plot in Spanish when TMDb has one: a moment more at most, and one later is kept for the next opening
         val plot = spanish?.let { pending -> withTimeoutOrNull(PLOT_EXTRA_MS) { pending.await() } }
         Ficha(
-            title = plot?.let { shown.copy(overview = it) } ?: shown,
+            title = plot?.let { PlotText.shown(it) }?.let { shown.copy(overview = it) } ?: shown,
             headerLogo = logo(item, HEADER_LOGO_W, HEADER_LOGO_H),
             directors = directors.mapNotNull { it.name },
             cast = (actors.take(15).map { person(it, director = false) } + directors.take(1).map { person(it, director = true) })
@@ -896,7 +896,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             born = item.premiereDate?.year,
             died = item.endDate?.year,
             place = item.productionLocations?.firstOrNull()?.substringBefore(',')?.trim()?.takeIf { it.isNotEmpty() },
-            overview = item.overview?.trim()?.takeIf { it.isNotEmpty() },
+            overview = PlotText.shown(item.overview),
             credits = OneEach(tmdbKeys()).let { seen ->
                 entries.map { (title, person) -> Credit(title(title), person?.role?.trim()?.takeIf { it.isNotEmpty() }) }
                     .filter { seen.add(it.title) }
@@ -1415,7 +1415,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         api.showApi.getEpisodes(seriesId = seriesId, userId = userId(), fields = listOf(ItemFields.OVERVIEW),
             enableUserData = true).content.items.map { item ->
             RecapEpisode(id = item.id.toString(), season = item.parentIndexNumber, number = item.indexNumber,
-                name = item.name.orEmpty(), overview = item.overview.orEmpty(), played = item.userData?.played == true,
+                name = item.name.orEmpty(), overview = PlotText.plain(item.overview.orEmpty()), played = item.userData?.played == true,
                 position = (item.userData?.playbackPositionTicks ?: 0L) / 10_000_000.0,
                 runtime = (item.runTimeTicks ?: 0L) / 10_000_000.0,
                 lastPlayed = item.userData?.lastPlayedDate?.toString().orEmpty())
@@ -1605,7 +1605,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             // ("Action & Adventure", "Sci-Fi & Fantasy"), which the hero showed beside Spanish ones
             genres = Genres.distinct(item.genres, 2),
             // TMDb's Spanish plot where Jellyfin's reads as English (SpanishPlots)
-            overview = SpanishPlots.over(context, item, tmdb) ?: item.overview?.trim()?.takeIf { it.isNotEmpty() },
+            overview = PlotText.shown(SpanishPlots.over(context, item, tmdb) ?: item.overview),
             seasons = if (kind == Kind.SERIES) item.childCount?.takeIf { it > 0 } else null,
             backdrop = backdrop(item),
             logo = logo(item, LOGO_W, LOGO_H),

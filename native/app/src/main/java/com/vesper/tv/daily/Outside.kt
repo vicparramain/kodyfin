@@ -2,6 +2,7 @@ package com.vesper.tv.daily
 
 import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.PlotText
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.elsewhereId
 import com.vesper.tv.jellyfin.OneEach
@@ -132,7 +133,7 @@ object Outside {
     fun title(card: OutsideCard, service: Service, logos: Map<Int, String>): Title = Title(
         id = elsewhereId(card.ref), kind = card.ref.kind, name = card.name, year = card.year,
         minutes = card.minutes.takeIf { card.ref.kind == Kind.MOVIE }, rating = card.rating, genres = card.genres,
-        overview = card.overview.takeIf { it.isNotEmpty() }, seasons = card.seasons.takeIf { card.ref.kind == Kind.SERIES },
+        overview = PlotText.shown(card.overview), seasons = card.seasons.takeIf { card.ref.kind == Kind.SERIES },
         backdrop = card.backdrop?.let { Tmdb.picture(it, 1280) }, art = Tmdb.picture(card.poster, 342),
         elsewhere = ElsewhereMark(card.ref, service.key, service.name, Services.logoOf(service, logos)))
 

@@ -1,5 +1,6 @@
 package com.vesper.tv.live
 
+import com.vesper.tv.jellyfin.PlotText
 import java.io.Reader
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -181,7 +182,8 @@ object Xmltv {
      * "· Reparto: ...") left out; the rest one paragraph, cut at [MAX_PLOT] at a word.
      */
     fun plot(raw: String): String? {
-        val lines = plain(raw).split('\n').map { it.trim().trimStart('·', '•', '-').trim() }.filter { it.isNotEmpty() }
+        // PlotText: the library channels' plots are Jellyfin's and TMDb's, some with Markdown's emphasis marks
+        val lines = PlotText.plain(plain(raw)).split('\n').map { it.trim().trimStart('·', '•', '-').trim() }.filter { it.isNotEmpty() }
         val text = lines.filterNot { line -> FACTS.matches(Genres.fold(line.substringBefore(':', "")).trim()) && ':' in line }
             .joinToString(" ").replace(SPACES, " ").trim()
         if (text.isEmpty()) return null

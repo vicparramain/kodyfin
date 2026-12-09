@@ -5,6 +5,7 @@ import com.vesper.tv.Out
 import com.vesper.tv.jellyfin.InicioData
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.MyList
+import com.vesper.tv.jellyfin.PlotText
 import com.vesper.tv.jellyfin.RowShape
 import com.vesper.tv.jellyfin.Title
 import org.json.JSONArray
@@ -152,7 +153,7 @@ internal object TitleJson {
             minutes = json.int("minutes"),
             genres = json.optJSONArray("genres")?.let { array -> (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotEmpty) } }
                 .orEmpty(),
-            overview = json.text("overview"),
+            overview = PlotText.shown(json.text("overview")),
             seasons = json.int("seasons"),
             backdrop = json.text("backdrop"),
             logo = json.text("logo"),

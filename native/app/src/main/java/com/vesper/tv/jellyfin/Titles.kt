@@ -472,3 +472,24 @@ object PlotLanguage {
     private const val MIN_WORDS = 6
     private const val MIN_ENGLISH = 3
 }
+
+/**
+ * A plot as Vesper draws it: without the marks of Markdown's emphasis some plots carry. TMDb's Spanish one of Sense and
+ * Sensibility (2026) reads «basada en *Sentido y sensibilidad* de Jane Austen», and the hero drew the asterisks (the
+ * emulator, 9 December 2026). One to three asterisks or underscores on each side of words go and the words stay; a lone
+ * one (a footnote's, a product's) and one inside a word (snake_case) stay. Asked of every title Vesper makes, so a text
+ * with neither mark is only scanned. Pure.
+ */
+object PlotText {
+    private val EMPHASIS = Regex("""(?<![\p{L}\p{N}*_\\])(\*{1,3}|_{1,3})(?=[^\s*_])(.+?)(?<=[^\s*_\\])\1(?![\p{L}\p{N}*_])""")
+
+    /** [text] trimmed and without its emphasis marks; null when nothing is left. */
+    fun shown(text: String?): String? {
+        val trimmed = text?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if ('*' !in trimmed && '_' !in trimmed) return trimmed
+        return EMPHASIS.replace(trimmed, "$2").trim().takeIf { it.isNotEmpty() }
+    }
+
+    /** The same for a text that is always there: "" for none. */
+    fun plain(text: String): String = shown(text).orEmpty()
+}

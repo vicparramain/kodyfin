@@ -2,6 +2,7 @@ package com.vesper.tv.tmdb
 
 import com.vesper.tv.Out
 import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.PlotText
 import com.vesper.tv.services.Services
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -119,7 +120,7 @@ object TmdbRead {
                 (if (kind == Kind.MOVIE) credit.optString("release_date") else credit.optString("first_air_date")).trim(),
                 credit.optString("poster_path").takeIf { it.startsWith("/") },
                 (if (jobs != null) null else credit.optString("character").trim()).takeIf { !it.isNullOrEmpty() },
-                credit.optDouble("popularity", 0.0), credit.optString("overview").trim(), genres, credit.optBoolean("adult"),
+                credit.optDouble("popularity", 0.0), PlotText.plain(credit.optString("overview")), genres, credit.optBoolean("adult"),
                 credit.optInt("episode_count", 0).takeIf { kind == Kind.SERIES && it > 0 })
         }
     } catch (_: JSONException) {
@@ -196,7 +197,7 @@ object TmdbRead {
         val rating = data.optDouble("vote_average", 0.0).takeIf { it > 0 && votes > 0 }?.toFloat()
         // A film has a title and a release date, a series a name and its first air date
         val date = data.text("release_date").ifEmpty { data.text("first_air_date") }
-        TitleDetails(genres, minutes, data.optString("overview").trim(), trailer,
+        TitleDetails(genres, minutes, PlotText.plain(data.optString("overview")), trailer,
             data.optString("backdrop_path").takeIf { it.startsWith("/") }, rating,
             name = data.text("title").ifEmpty { data.text("name") }, poster = data.text("poster_path").takeIf { it.startsWith("/") },
             year = date.take(4).toIntOrNull(), votes = votes, adult = data.optBoolean("adult"),
@@ -250,7 +251,7 @@ object TmdbRead {
         (0 until (episodes?.length() ?: 0)).mapNotNull { at ->
             val episode = episodes!!.optJSONObject(at) ?: return@mapNotNull null
             val number = episode.optInt("episode_number", 0)
-            if (number <= 0) null else SeasonEpisode(number, episode.text("air_date"), episode.text("overview"))
+            if (number <= 0) null else SeasonEpisode(number, episode.text("air_date"), PlotText.plain(episode.text("overview")))
         }
     } catch (_: JSONException) {
         null
@@ -258,7 +259,7 @@ object TmdbRead {
 
     /** A film's or a series' plot (overview), "" for none; null when unreadable. */
     fun overview(body: String): String? = try {
-        JSONObject(body).text("overview")
+        PlotText.plain(JSONObject(body).text("overview"))
     } catch (_: JSONException) {
         null
     }

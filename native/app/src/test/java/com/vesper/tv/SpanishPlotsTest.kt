@@ -39,6 +39,13 @@ class SpanishPlotsTest {
     }
 
     @Test
+    fun aPlotKeptWithMarkdownsAsterisksReadsWithoutThem() {
+        // Kept before PlotText, as TMDb wrote it
+        val kept = SpanishPlots.decode("""{"plots": {"$film": "Basada en *El barquero del alba* de Inés Valdeolmos."}, "missed": {}}""")!!
+        assertEquals(mapOf(film to "Basada en El barquero del alba de Inés Valdeolmos."), kept.plots)
+    }
+
+    @Test
     fun aBrokenFileOrStrangeEntriesReadAsNothing() {
         assertNull(SpanishPlots.decode("not json"))
         val (plots, missed) = SpanishPlots.decode("""{"plots": {"not-an-id": "x", "$film": "  "}, "missed": {"$series": -3}}""")!!
