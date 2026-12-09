@@ -90,4 +90,12 @@ class SpanishPlotsTest {
         assertEquals(emptyList<SeasonEpisode>(), TmdbRead.seasonEpisodes("{}"))
         assertNull(TmdbRead.seasonEpisodes("not json"))
     }
+
+    @Test
+    fun aTitlesPlotInAnotherLanguageReadsAlone() {
+        assertEquals("Una cartógrafa encuentra un mapa.", TmdbRead.overview("""{"id": 7, "overview": " Una cartógrafa encuentra un mapa. "}"""))
+        assertEquals("", TmdbRead.overview("""{"overview": null}"""))
+        assertEquals("", TmdbRead.overview("{}"))
+        assertNull(TmdbRead.overview("not json"))
+    }
 }

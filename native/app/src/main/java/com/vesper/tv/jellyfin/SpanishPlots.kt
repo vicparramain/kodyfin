@@ -33,7 +33,9 @@ import java.util.concurrent.ConcurrentHashMap
  * quarter of a second apart, and the title reads in Spanish the next time it is made, Inicio's hero at once (it reads
  * [of], which Compose follows). A page asks at once and waits a moment ([now]). Kept on the device (spanish-plots.json);
  * a title TMDb has no Spanish plot for is asked again after [RETRY_DAYS]. An episode's comes from its season's page on
- * TMDb (one request a season a day), taken only where TMDb's episode of its number aired when Jellyfin's did.
+ * TMDb (one request a season a day), taken only where TMDb's episode of its number aired when Jellyfin's did. Spain's
+ * Spanish first, then Latin America's (Tmdb.LATIN), which TMDb has for many a title Spain's lacks (Lobezno y los X-Men's
+ * episodes): Spanish either way, where the alternative is English.
  */
 object SpanishPlots {
     private const val FILE = "spanish-plots.json"
@@ -60,8 +62,8 @@ object SpanishPlots {
     /** An episode's place on TMDb: its series' TMDb id, its season and number as Jellyfin numbers them, when it aired. */
     private class EpisodeAt(val series: Int, val season: Int, val number: Int, val aired: LocalDate)
 
-    /** Seasons read from TMDb today, by series and season, with the day: one request serves all their episodes. */
-    private val seasons = ConcurrentHashMap<Pair<Int, Int>, Pair<Long, List<SeasonEpisode>>>()
+    /** Seasons read from TMDb today, by series, season and language, with the day: one request serves all their episodes. */
+    private val seasons = ConcurrentHashMap<Triple<Int, Int, String>, Pair<Long, List<SeasonEpisode>>>()
 
     /** The Spanish plot found for item [id], drawn instead of its own; null while none is known. */
     fun of(id: UUID): String? = plots[id]
@@ -136,21 +138,34 @@ object SpanishPlots {
     }
 
     private suspend fun askEpisode(context: Context, id: UUID, at: EpisodeAt, client: Tmdb): String? {
-        val key = at.series to at.season
+        // Null when TMDb did not answer: asked again in the next run. Spain's Spanish first, then Latin America's
+        val text = episodePlot(season(at, Tmdb.LANGUAGE, client) ?: return null, at.number, at.aired)
+            ?: episodePlot(season(at, Tmdb.LATIN, client) ?: return null, at.number, at.aired)
+        keep(context, id, text)
+        return text
+    }
+
+    /** An episode's season in [language], from today's copy or TMDb; null when TMDb did not answer. */
+    private suspend fun season(at: EpisodeAt, language: String, client: Tmdb): List<SeasonEpisode>? {
+        val key = Triple(at.series, at.season, language)
         val today = today()
-        // Null when TMDb did not answer: asked again in the next run
-        val episodes = seasons[key]?.takeIf { it.first == today }?.second
-            ?: client.season(at.series, at.season)?.also { seasons[key] = today to it } ?: return null
-        val text = episodePlot(episodes, at.number, at.aired)
+        seasons[key]?.takeIf { it.first == today }?.let { return it.second }
+        return client.season(at.series, at.season, language)?.also { seasons[key] = today to it }
+    }
+
+    /** A Spanish plot found for item [id], or the day none was. */
+    private fun keep(context: Context, id: UUID, text: String?) {
         if (text != null) {
             plots[id] = text
             missed.remove(id)
         } else {
-            missed[id] = today
+            missed[id] = today()
         }
         saveSoon(context)
-        return text
     }
+
+    /** A plot as Vesper shows it in place of an English one: none when empty or itself English. */
+    private fun spanish(text: String): String? = text.trim().takeIf { it.isNotEmpty() && !PlotLanguage.looksEnglish(it) }
 
     /**
      * The Spanish plot of episode [number] among a season's [episodes] as TMDb has them, only where TMDb's episode of that
@@ -161,20 +176,15 @@ object SpanishPlots {
         val episode = episodes.firstOrNull { it.number == number } ?: return null
         val date = runCatching { LocalDate.parse(episode.date) }.getOrNull() ?: return null
         if (kotlin.math.abs(date.toEpochDay() - aired.toEpochDay()) > 1) return null
-        return episode.overview.trim().takeIf { it.isNotEmpty() && !PlotLanguage.looksEnglish(it) }
+        return spanish(episode.overview)
     }
 
     private suspend fun ask(context: Context, id: UUID, ref: TmdbRef, client: Tmdb): String? {
-        // Null when TMDb did not answer, or no longer has the title: asked again in the next run
+        // Null when TMDb did not answer, or no longer has the title: asked again in the next run. Spain's Spanish first,
+        // then Latin America's
         val details = client.details(ref) ?: return null
-        val text = details.overview.trim().takeIf { it.isNotEmpty() && !PlotLanguage.looksEnglish(it) }
-        if (text != null) {
-            plots[id] = text
-            missed.remove(id)
-        } else {
-            missed[id] = today()
-        }
-        saveSoon(context)
+        val text = spanish(details.overview) ?: spanish(client.overview(ref, Tmdb.LATIN) ?: return null)
+        keep(context, id, text)
         return text
     }
 

@@ -60,7 +60,7 @@ data class DetailsAndOffers(val details: TitleDetails, val offers: List<Pair<Str
 /** An episode of a series by its numbers, with its air date as TMDb writes it ("2027-01-16", "" for none). */
 data class EpisodeDate(val season: Int, val episode: Int, val date: String)
 
-/** An episode of a season's page: its number, its air date ("" for none) and its plot in Tmdb.LANGUAGE ("" for none). */
+/** An episode of a season's page: its number, its air date ("" for none) and its plot in the language asked ("" for none). */
 data class SeasonEpisode(val number: Int, val date: String, val overview: String)
 
 /**
@@ -256,6 +256,13 @@ object TmdbRead {
         null
     }
 
+    /** A film's or a series' plot (overview), "" for none; null when unreadable. */
+    fun overview(body: String): String? = try {
+        JSONObject(body).text("overview")
+    } catch (_: JSONException) {
+        null
+    }
+
     /** A string field, "" when missing or null (org.json's optString gives "null" for a JSON null). */
     private fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(key).trim()
 
@@ -444,16 +451,22 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
     }
 
     /**
-     * A season's episodes with their plots in Spanish where TMDb has them (jellyfin/SpanishPlots.kt): none for a season
+     * A season's episodes with their plots in [language] where TMDb has them (jellyfin/SpanishPlots.kt): none for a season
      * TMDb does not have; null when TMDb did not answer.
      */
-    suspend fun season(series: Int, season: Int): List<SeasonEpisode>? = get("tv/$series/season/$season", null)?.let { body ->
-        if (body == GONE) emptyList() else TmdbRead.seasonEpisodes(body)
+    suspend fun season(series: Int, season: Int, language: String = LANGUAGE): List<SeasonEpisode>? =
+        get("tv/$series/season/$season", null, language)?.let { body ->
+            if (body == GONE) emptyList() else TmdbRead.seasonEpisodes(body)
+        }
+
+    /** A film's or a series' plot in [language], "" for none or a title TMDb no longer has; null when TMDb did not answer. */
+    suspend fun overview(ref: TmdbRef, language: String): String? = get(route(ref), null, language)?.let { body ->
+        if (body == GONE) "" else TmdbRead.overview(body)
     }
 
-    private suspend fun get(route: String, query: String?): String? = withContext(Dispatchers.IO) {
+    private suspend fun get(route: String, query: String?, language: String = LANGUAGE): String? = withContext(Dispatchers.IO) {
         val token = isToken(key)
-        val url = BASE + route + "?language=" + LANGUAGE + (query?.let { "&$it" } ?: "") + if (token) "" else "&api_key=$key"
+        val url = BASE + route + "?language=" + language + (query?.let { "&$it" } ?: "") + if (token) "" else "&api_key=$key"
         val request = Request.Builder().url(url).header("User-Agent", AGENT)
             .apply { if (token) header("Authorization", "Bearer $key") }.build()
         try {
@@ -474,6 +487,8 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
     companion object {
         const val BASE = "https://api.themoviedb.org/3/"
         const val LANGUAGE = "es-ES"
+        /** Latin American Spanish: a plot where TMDb has none in Spain's (Lobezno y los X-Men's episodes, 9 December 2026). */
+        const val LATIN = "es-MX"
         const val AGENT = "vesper (Android TV)"
 
         /** A TMDb picture at one of its widths (w185, w342: a poster's), as TMDb serves them. */
