@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Sonos soundbar (sonos/): Ajustes › Sonido and the player's Barra de sonido -->
+<resources>
+    <string name="section_sound">Sound</string>
+    <string name="section_sound_note">Your Sonos soundbar\'s Night mode and Speech enhancement, from here and from the player, and on their own at night if you like.</string>
+    <string name="sound_bar">Soundbar</string>
+    <string name="sound_speaker">Sonos soundbar</string>
+    <string name="sound_found">On your network</string>
+    <string name="sound_looking">Looking on your network…</string>
+    <string name="sound_none">None on your network · OK to look again</string>
+    <string name="sound_silent">Not answering · OK to look again</string>
+    <string name="sound_unknown">OK to look on your network</string>
+    <string name="sound_night">Night mode</string>
+    <string name="sound_night_note">Bangs softer, whispers clearer</string>
+    <string name="sound_speech">Speech enhancement</string>
+    <string name="sound_speech_note">Voices clearer over the music</string>
+    <string name="sound_refused">The soundbar did not answer: as it was</string>
+    <string name="sound_refused_dry">A test: not sent</string>
+    <string name="sound_at_night">At night</string>
+    <string name="sound_night_auto">Automatic night mode</string>
+    <string name="sound_speech_auto">Automatic speech enhancement</string>
+    <string name="sound_auto_note">What you start from %1$s to %2$s</string>
+    <string name="sound_hours">Night hours</string>
+    <string name="sound_hours_sub">When the automatic switches act</string>
+    <string name="sound_hours_note">A minute after it ends, the soundbar goes back to how it was. If you turn one off at night, it stays off until the morning.</string>
+    <string name="sound_hours_value">%1$s to %2$s</string>
+    <string name="player_soundbar">Soundbar</string>
+    <string name="player_soundbar_model">Soundbar · %1$s</string>
+</resources>
