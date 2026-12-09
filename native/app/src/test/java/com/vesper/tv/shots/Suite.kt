@@ -492,6 +492,16 @@ class Suite : ShotTest() {
     @Test
     fun sonandoPausa() = play(Screens.named("sonando-pausa"), "shot:reproducir right*2 shot:detener")
 
+    /** Radio en directo: down from the tabs to its row (the hero tells the station), along it, then the row under it. */
+    @Test
+    fun musicaRadio() = play(Screens.named("musica-radio"), "shot:pestanas down*2 shot:radio right*3 shot:radio-derecha " +
+        "right*7 shot:radio-final down shot:debajo")
+
+    /** A station on air: Pausa focused, Right to Detener and on to its line in Emisoras, then down the list. */
+    @Test
+    fun sonandoRadio() = play(Screens.named("sonando-radio"), "shot:emisora right shot:detener right shot:emisoras " +
+        "down*3 shot:emisoras-abajo")
+
     /**
      * Tu resumen de noviembre told as a story: Tu tiempo, paused by OK (its sign), Left back to its start and the story
      * moving on by itself (the frames as Tu tiempo gives way to Tu top 5), Right's frames on to Tus favoritos, Right to
