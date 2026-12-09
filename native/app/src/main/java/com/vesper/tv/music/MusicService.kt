@@ -6,10 +6,15 @@ import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.vesper.tv.MainActivity
@@ -25,8 +30,9 @@ import java.io.IOException
  * Music that keeps playing while the household browses Vesper (the household's wish, 8 December 2026): Media3's
  * ExoPlayer in a MediaSessionService, so Android keeps it alive with its session and the remote's media keys reach it.
  * Its items are songs by id ("ytm://<videoId>"), each turned into its sound's address as it is opened ([SongStreams]:
- * NewPipe's, kept some hours), its bytes asked as YouTube's apps ask them ([GoogleVideoSource]). The sound goes out as
- * the video player's does (HDMI, the soundbar); a video or a trailer takes the audio focus and the music stops for it.
+ * NewPipe's, kept some hours), its bytes asked as YouTube's apps ask them ([GoogleVideoSource]); a radio station's
+ * stream by its own HTTPS address ([MusicSources]). The sound goes out as the video player's does (HDMI, the soundbar);
+ * a video or a trailer takes the audio focus and the music stops for it.
  */
 @OptIn(UnstableApi::class)
 class MusicService : MediaSessionService() {
@@ -39,8 +45,10 @@ class MusicService : MediaSessionService() {
             val uri = spec.uri
             if (uri.scheme != SongStreams.SCHEME) spec else spec.withUri(Uri.parse(SongStreams.urlBlocking(http, uri.host.orEmpty())))
         }
+        // A radio station's stream (HTTPS, its own host) goes by plain OkHttp: Media3 asks it for its ICY titles itself
+        val stations = OkHttpDataSource.Factory(http).setUserAgent(STATION_AGENT)
         val player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(sources))
+            .setMediaSourceFactory(MusicSources(DefaultMediaSourceFactory(sources), DefaultMediaSourceFactory(stations)))
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -68,6 +76,33 @@ class MusicService : MediaSessionService() {
         Out.i("music: the service stopped")
         super.onDestroy()
     }
+
+    private companion object {
+        const val STATION_AGENT = "Vesper/0.0.1 (radio)"
+    }
+}
+
+/**
+ * The player's sources: a song ("ytm://<videoId>") through YouTube's own way of asking ([songs]), anything else (a radio
+ * station's HTTPS stream, plain or HLS) through [stations].
+ */
+@OptIn(UnstableApi::class)
+private class MusicSources(private val songs: MediaSource.Factory, private val stations: MediaSource.Factory) : MediaSource.Factory {
+    override fun setDrmSessionManagerProvider(drmSessionManagerProvider: DrmSessionManagerProvider): MediaSource.Factory = apply {
+        songs.setDrmSessionManagerProvider(drmSessionManagerProvider)
+        stations.setDrmSessionManagerProvider(drmSessionManagerProvider)
+    }
+
+    override fun setLoadErrorHandlingPolicy(loadErrorHandlingPolicy: LoadErrorHandlingPolicy): MediaSource.Factory = apply {
+        songs.setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
+        stations.setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
+    }
+
+    override fun getSupportedTypes(): IntArray = stations.supportedTypes
+
+    override fun createMediaSource(mediaItem: MediaItem): MediaSource =
+        if (mediaItem.localConfiguration?.uri?.scheme == SongStreams.SCHEME) songs.createMediaSource(mediaItem)
+        else stations.createMediaSource(mediaItem)
 }
 
 /**

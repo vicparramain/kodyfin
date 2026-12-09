@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Radio en directo (music/Radio.kt, ui/MusicaRadio.kt): Música's row of stations and Sonando ahora for a station -->
+<resources>
+    <string name="radio_row">Live radio</string>
+    <string name="radio_station">Station</string>
+    <string name="radio_national">National</string>
+    <string name="radio_talk">Talk and news</string>
+    <string name="radio_music">Music</string>
+    <string name="radio_sports">Sport</string>
+    <string name="radio_kids">Children</string>
+    <string name="radio_regional">Regional</string>
+    <string name="radio_hint">OK puts it on, live</string>
+    <string name="radio_live">Live</string>
+    <string name="radio_stations">Stations</string>
+    <string name="radio_failed">This station can\'t be heard right now. Play tries again.</string>
+</resources>

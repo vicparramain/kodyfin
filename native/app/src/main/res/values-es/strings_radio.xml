@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Radio en directo (music/Radio.kt, ui/MusicaRadio.kt): la fila de emisoras de Música y Sonando ahora de una emisora -->
+<resources>
+    <string name="radio_row">Radio en directo</string>
+    <string name="radio_station">Emisora</string>
+    <string name="radio_national">Nacional</string>
+    <string name="radio_talk">Generalista</string>
+    <string name="radio_music">Musical</string>
+    <string name="radio_sports">Deportes</string>
+    <string name="radio_kids">Infantil</string>
+    <string name="radio_regional">Autonómica</string>
+    <string name="radio_hint">OK la pone, en directo</string>
+    <string name="radio_live">En directo</string>
+    <string name="radio_stations">Emisoras</string>
+    <string name="radio_failed">Esta emisora no se puede escuchar ahora. Reproducir lo intenta de nuevo.</string>
+</resources>

@@ -67,6 +67,7 @@ import com.vesper.tv.music.MusicItem
 import com.vesper.tv.music.MusicParse
 import com.vesper.tv.music.Shelf
 import com.vesper.tv.music.Song
+import com.vesper.tv.music.Station
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icon
@@ -117,20 +118,29 @@ internal object MusicIcons {
     }
 }
 
-/** A cover at the size a card draws it (YouTube Music serves any size asked), with the focus's zoom. */
+/**
+ * A cover at the size a card draws it (YouTube Music serves any size asked), with the focus's zoom. A radio station's
+ * logo is drawn whole ([fit]) on the page's surface, and one that does not come shows [fallback] instead.
+ */
 @Composable
-internal fun MusicCover(url: String?, side: Int, modifier: Modifier) {
+internal fun MusicCover(url: String?, side: Int, modifier: Modifier, fit: Boolean = false, fallback: ImageVector = MusicIcons.note) {
     val context = LocalPlatformContext.current
     val look = LocalLook.current
     val sized = remember(url, side) { MusicParse.sized(url, side) }
-    if (sized == null) {
+    var failed by remember(sized) { mutableStateOf(false) }
+    if (sized == null || failed) {
         Box(modifier.background(look.surface), contentAlignment = Alignment.Center) {
-            Icon(MusicIcons.note, look.quiet, size = (side / 4).dp)
+            Icon(fallback, look.quiet, size = (side / 4).dp)
         }
         return
     }
     val request = remember(sized) { ImageRequest.Builder(context).data(sized).size(side, side).scale(Scale.FILL).build() }
-    AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+    if (fit) {
+        AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Fit,
+            modifier = modifier.background(look.surface), onError = { failed = true })
+    } else {
+        AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+    }
 }
 
 /**
@@ -141,17 +151,25 @@ internal fun MusicItem.line(): String = AccountWords.line(when (this) {
     is Song -> byline
     is Collection -> subtitle
     is Artist -> subtitle
+    // Its kind or region comes from the strings ([shownLine])
+    is Station -> region.orEmpty()
 }, AccountName.current)
 
-/** A card of a row (an album, a playlist, a mix, an artist round, a song): its cover lifting with the focus, two lines under. */
+/**
+ * A card of a row (an album, a playlist, a mix, an artist round, a song, a radio station's logo whole): its cover lifting
+ * with the focus, two lines under.
+ */
 @Composable
 internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
     val styles = LocalStyles.current
     val round = item is Artist
-    val playing = item is Song && MusicHub.current?.id == item.id
+    val playing = (item is Song && MusicHub.current?.id == item.id) || (item is Station && MusicHub.station?.id == item.id)
     Column(modifier.width(MUSIC_CARD.dp)) {
         LiftCard(if (round) CardShape.MUSIC_ARTIST else CardShape.MUSIC, onClick = onClick, modifier = focus, onFocused = onFocused,
-            art = { MusicCover(item.cover, 260, it) },
+            art = {
+                if (item is Station) MusicCover(item.cover, 260, it, fit = true, fallback = MusicIcons.radio)
+                else MusicCover(item.cover, 260, it)
+            },
             overlay = {
                 if (playing) {
                     GlassPill(Modifier.align(Alignment.BottomStart).padding(12.dp), height = 36) {
@@ -162,7 +180,7 @@ internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onF
         Spacer(Modifier.height(14.dp))
         BasicText(item.title, style = styles.captionStrong, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.zIndex(2f))
-        BasicText(item.line(), style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        BasicText(item.shownLine(), style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.zIndex(2f))
     }
 }
