@@ -900,7 +900,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      * A shelf's titles (the rail's grids), every one, as they come: [onUpdate] hears the newest first
      * ([FIRST_PAGE] of them, at once) and then the whole shelf as each page of [SHELF_PAGE] arrives, one
      * card per title; the last call has [ShelfData.done]. Anime and Documentales gather films and series
-     * from the libraries named so and from their genres anywhere (Kodyfin's CATEGORIES), heard once whole.
+     * from the libraries named so and from their genres anywhere (Kodyfin's CATEGORIES), and a genre's grid
+     * its genre in every library: every library asked at once, heard once whole.
      */
     suspend fun shelf(shelf: Shelf, onUpdate: suspend (ShelfData) -> Unit) = coroutineScope {
         val user = userId()
@@ -919,24 +920,58 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val placeOff = if (Libraries.chosenPerPlace(shelf)) LibraryPrefs.placeOff(context, shelf) else emptySet()
         val drawn = if (placeOff.isEmpty()) null
             else Libraries.forPlace(libraries(), shelf, LibraryPrefs.off(context)).filter { it.id !in placeOff }
+        // A genre is asked library by library, all at once: Jellyfin finds one in a library in a fraction of a second, and in
+        // every library together in 5.6 s (Documentales took 9.6 s on the TV, 9 December 2026; library by library, 0.7 s)
         val sources: List<Pair<UUID?, List<String>?>> = when (shelf) {
             is Shelf.Library -> listOf(shelf.id to null)
-            // A genre by every name the server may give it, in every library (those switched off left out below)
-            is Shelf.Genre -> listOf(null to Genres.serverNames(shelf.name))
+            // A genre by every name the server may give it, in every library on
+            is Shelf.Genre -> {
+                val names = Genres.serverNames(shelf.name)
+                val switchedOff = LibraryPrefs.off(context)
+                libraries().filter { it.id !in switchedOff }.map { it.id to names }
+            }
             Shelf.ANIME, Shelf.DOCUMENTARIES -> {
                 val words = Shelves.LIBRARY_WORDS.getValue(shelf)
                 val switchedOff = LibraryPrefs.off(context)
-                val libraries = api.userViewApi.getUserViews(userId = user).content.items.filter { view ->
-                    view.name.orEmpty().lowercase().split(Regex("[^\\p{L}]+")).any { it in words } && view.id !in switchedOff &&
-                        view.id !in placeOff
-                }
+                val views = api.userViewApi.getUserViews(userId = user).content.items
+                    .filter { it.id !in switchedOff && it.id !in placeOff }
+                // The libraries named so, whole; the genre in each other library of films or series
+                val named = views.filter { view -> view.name.orEmpty().lowercase().split(Regex("[^\\p{L}]+")).any { it in words } }
+                    .map { it.id }
                 val genres = Shelves.GENRES.getValue(shelf)
-                libraries.map { it.id to null } + (drawn?.map { it.id to genres } ?: listOf(null to genres))
+                val others = views.filter { view ->
+                    view.id !in named && (view.collectionType == CollectionType.MOVIES || view.collectionType == CollectionType.TVSHOWS)
+                }
+                named.map { it to null } + others.map { it.id to genres }
             }
             else -> drawn?.map { it.id to null } ?: listOf(null to null)
         }
         val items = LinkedHashMap<UUID, BaseItemDto>()
         var ambient: String? = null
+        if (shelf.mixed) {
+            /** A source's titles, a page at a time, the first with backdrops (the light behind the grid). */
+            suspend fun whole(parent: UUID?, genres: List<String>?): List<BaseItemDto> {
+                val found = ArrayList<BaseItemDto>()
+                while (true) {
+                    val images = if (found.isEmpty()) listOf(ImageType.PRIMARY, ImageType.BACKDROP) else listOf(ImageType.PRIMARY)
+                    val page = api.libraryApi.getItems(
+                        userId = user, parentId = parent, genres = genres, includeItemTypes = types, recursive = true,
+                        sortBy = listOf(newest, ItemSortBy.SORT_NAME), sortOrder = listOf(SortOrder.DESCENDING, SortOrder.ASCENDING),
+                        startIndex = found.size, limit = SHELF_PAGE,
+                        fields = listOf(ItemFields.GENRES, ItemFields.DATE_CREATED, ItemFields.DATE_LAST_MEDIA_ADDED),
+                        enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
+                    ).content.items
+                    found += page
+                    if (page.size < SHELF_PAGE) return found
+                }
+            }
+            // Every source at once, put together in the sources' order: a title in two keeps the first one's copy
+            val answers = sources.map { (parent, genres) -> async { whole(parent, genres) } }
+            answers.forEach { answer -> answer.await().shown(off).forEach { items.putIfAbsent(it.id, it) } }
+            ambient = items.values.firstNotNullOfOrNull { backdrop(it, BLURRED_W, BLURRED_H, BLUR) }
+            onUpdate(ShelfData(shelfTitles(items.values, fourK.await()), ambient, done = true))
+            return@coroutineScope
+        }
         for ((parent, genres) in sources) {
             var start = 0
             while (true) {
