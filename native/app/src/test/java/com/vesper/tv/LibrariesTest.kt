@@ -6,6 +6,7 @@ import com.vesper.tv.jellyfin.Hidden
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Libraries
 import com.vesper.tv.jellyfin.Library
+import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.jellyfin.Title
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -55,6 +56,21 @@ class LibrariesTest {
         assertEquals(listOf(estrenos, peliculas, anime), Libraries.tiles(all, setOf(novedades.id, series.id)))
         // Novedades switched off: the next library of films does not lose its row in its place
         assertEquals(listOf(estrenos, peliculas, anime), Libraries.rows(all, setOf(novedades.id, series.id)))
+    }
+
+    @Test
+    fun eachPlaceOfTheRailListsItsLibrariesButThoseSwitchedOff() {
+        // Películas the films', Series the series', Anime and Documentales every one (by name and by genre)
+        assertEquals(listOf(novedades, estrenos, peliculas), Libraries.forPlace(all, Shelf.MOVIES, emptySet()))
+        assertEquals(listOf(series, anime), Libraries.forPlace(all, Shelf.SERIES, emptySet()))
+        assertEquals(all, Libraries.forPlace(all, Shelf.ANIME, emptySet()))
+        // A library switched off is nowhere, its place's list included
+        assertEquals(listOf(novedades, peliculas, series, anime), Libraries.forPlace(all, Shelf.DOCUMENTARIES, setOf(estrenos.id)))
+        // A library's grid and a genre's have no choice of their own
+        assertEquals(emptyList<Library>(), Libraries.forPlace(all, Shelf.Genre("Drama"), emptySet()))
+        assertTrue(Libraries.chosenPerPlace(Shelf.SERIES))
+        assertFalse(Libraries.chosenPerPlace(Shelf.Library(anime.id, anime.shown, series = true)))
+        assertFalse(Libraries.chosenPerPlace(Shelf.Genre("Drama")))
     }
 
     @Test

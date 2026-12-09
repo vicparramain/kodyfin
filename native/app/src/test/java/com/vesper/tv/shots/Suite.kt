@@ -43,12 +43,14 @@ class Suite : ShotTest() {
         "down shot:top10")
 
     /**
-     * Ajustes › Inicio: its rows in Inicio's order (the new ones with their switches), Inicio según la hora's switch and
-     * Bibliotecas de Jellyfin, Estrenos cine switched off. OK is pressed on nothing: the switches are the device's alone.
+     * Ajustes › Inicio: its rows in Inicio's order (the new ones with their switches), Inicio según la hora's switch,
+     * Bibliotecas de Jellyfin (Estrenos cine switched off) and each place's libraries (Películas Infantil out of Películas).
+     * OK is pressed on nothing: the switches are the device's alone.
      */
     @Test
     fun ajustesInicio() = play(Screens.named("ajustes-inicio"), "down shot:inicio right shot:filas down*9 shot:filas-medio " +
-        "down*8 shot:hora down shot:bibliotecas down*5 shot:bibliotecas-abajo")
+        "down*8 shot:hora down shot:bibliotecas down*5 shot:bibliotecas-abajo down shot:lugares down*4 shot:lugares-series " +
+        "down*6 shot:lugares-anime down*6 shot:lugares-abajo")
 
     /** A film at rest (in Mi lista, rated Me encanta), Valorar's tray (OK opens it; Back closes it), its rows. */
     @Test

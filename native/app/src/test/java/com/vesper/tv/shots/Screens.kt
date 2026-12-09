@@ -285,14 +285,16 @@ private fun Page(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap()) {
 
 /**
  * Ajustes on a device that has apps and Android's settings pages, as the TV has (Device), and the household's libraries
- * as last heard, Estrenos cine switched off (Bibliotecas de Jellyfin).
+ * as last heard, Estrenos cine switched off (Bibliotecas de Jellyfin) and Películas Infantil out of Películas' grid.
  */
 @Composable
 private fun Ajustes() {
     val context = LocalContext.current
     remember {
         Device.standIn(context)
-        LibraryPrefs.standIn(Fakes.libraries, off = setOf(Fakes.libraries[1].id))
+        // Películas Infantil taken out of Películas (Bibliotecas en Películas): it still opens from its tile on Inicio
+        LibraryPrefs.standIn(Fakes.libraries, off = setOf(Fakes.libraries[1].id),
+            placeOff = mapOf(com.vesper.tv.jellyfin.Shelf.MOVIES to setOf(Fakes.libraries[5].id)))
     }
     AjustesScreen(onLook = {}, onPlace = { false }, onBack = {})
 }

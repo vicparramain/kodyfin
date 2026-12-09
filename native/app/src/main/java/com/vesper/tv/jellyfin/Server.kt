@@ -914,6 +914,11 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         }
         // Jellyfin's newest first, as the grid's own Recién añadidas orders them: the first page needs no moving
         val newest = if (seriesOnly) ItemSortBy.DATE_LAST_CONTENT_ADDED else ItemSortBy.DATE_CREATED
+        // The libraries Ajustes › Inicio took out of this place of the rail (Kodyfin's Bibliotecas en Películas...): while
+        // there are any, the place asks each library it still draws on, so a title another library has shows from that copy
+        val placeOff = if (Libraries.chosenPerPlace(shelf)) LibraryPrefs.placeOff(context, shelf) else emptySet()
+        val drawn = if (placeOff.isEmpty()) null
+            else Libraries.forPlace(libraries(), shelf, LibraryPrefs.off(context)).filter { it.id !in placeOff }
         val sources: List<Pair<UUID?, List<String>?>> = when (shelf) {
             is Shelf.Library -> listOf(shelf.id to null)
             // A genre by every name the server may give it, in every library (those switched off left out below)
@@ -922,11 +927,13 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 val words = Shelves.LIBRARY_WORDS.getValue(shelf)
                 val switchedOff = LibraryPrefs.off(context)
                 val libraries = api.userViewApi.getUserViews(userId = user).content.items.filter { view ->
-                    view.name.orEmpty().lowercase().split(Regex("[^\\p{L}]+")).any { it in words } && view.id !in switchedOff
+                    view.name.orEmpty().lowercase().split(Regex("[^\\p{L}]+")).any { it in words } && view.id !in switchedOff &&
+                        view.id !in placeOff
                 }
-                libraries.map { it.id to null } + (null to Shelves.GENRES.getValue(shelf))
+                val genres = Shelves.GENRES.getValue(shelf)
+                libraries.map { it.id to null } + (drawn?.map { it.id to genres } ?: listOf(null to genres))
             }
-            else -> listOf(null to null)
+            else -> drawn?.map { it.id to null } ?: listOf(null to null)
         }
         val items = LinkedHashMap<UUID, BaseItemDto>()
         var ambient: String? = null

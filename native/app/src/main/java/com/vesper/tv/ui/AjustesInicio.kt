@@ -256,6 +256,14 @@ object RowOrder {
 /** Room under the last row for its lift, inside the part that scrolls. */
 private const val LIFT_ROOM = 8
 
+/** A grid of the rail by the rail's name for it (Películas, Series, Anime, Documentales). */
+private fun placeName(shelf: com.vesper.tv.jellyfin.Shelf): Int = when (shelf) {
+    com.vesper.tv.jellyfin.Shelf.SERIES -> R.string.place_series
+    com.vesper.tv.jellyfin.Shelf.ANIME -> R.string.place_anime
+    com.vesper.tv.jellyfin.Shelf.DOCUMENTARIES -> R.string.place_documentaries
+    else -> R.string.place_movies
+}
+
 /**
  * Ajustes › Inicio, in Reproducción's look (docs/redesign: AjustesDetalle's rows; no board draws this
  * section): Filas, every row in the household's order, each with a switch but Seguir viendo, which always
@@ -307,6 +315,8 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     /** Bibliotecas de Jellyfin: the server's libraries as last heard, asked again as the section opens. */
     var libraries by remember { mutableStateOf(LibraryPrefs.known(context)) }
     var off by remember { mutableStateOf(LibraryPrefs.off(context)) }
+    /** Each of the rail's grids' libraries taken out of it, by the grid's key. */
+    var placeOff by remember { mutableStateOf(Libraries.PLACES.associate { it.key to LibraryPrefs.placeOff(context, it) }) }
     var hourly by remember { mutableStateOf(InicioPrefs.byHour(context)) }
     LaunchedEffect(Unit) {
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
@@ -442,6 +452,26 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
             }
             BasicText(stringResource(R.string.home_libraries_note), style = styles.bio, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp))
+            // Bibliotecas en Películas, en Series, en Anime, en Documentales (Kodyfin's): which libraries each of the rail's
+            // grids draws on, every one until taken out, apart from the switches above
+            Libraries.PLACES.forEach { place ->
+                val choices = Libraries.forPlace(libraries, place, off)
+                if (choices.isEmpty()) return@forEach
+                BasicText(stringResource(R.string.home_place_libraries, stringResource(placeName(place))).uppercase(),
+                    style = styles.eyebrow, modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 2.dp))
+                choices.forEach { library ->
+                    key(place.key, library.id) {
+                        val drawn = library.id !in (placeOff[place.key] ?: emptySet())
+                        SwitchRow(library.shown, drawn, edge()) {
+                            if (moving != null) return@SwitchRow
+                            LibraryPrefs.setPlaceOff(context, place, library.id, drawn)
+                            placeOff = Libraries.PLACES.associate { it.key to LibraryPrefs.placeOff(context, it) }
+                        }
+                    }
+                }
+            }
+            BasicText(stringResource(R.string.home_place_libraries_note), style = styles.bio, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 20.dp, end = 20.dp))
         }
         BasicText(stringResource(R.string.home_carousel).uppercase(), style = styles.eyebrow,
             modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 2.dp))
