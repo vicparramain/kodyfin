@@ -90,6 +90,8 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.3")
 
     implementation("org.jellyfin.sdk:jellyfin-core:1.9.4")
+    // The SDK's own logging, named so VesperApp can turn it off in a release build (the SDK brings it at run time only)
+    implementation("io.github.oshai:kotlin-logging:8.0.4")
 
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-ui:$media3")

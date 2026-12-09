@@ -15,6 +15,9 @@ import com.vesper.tv.jellyfin.Guard
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.player.ReportKind
 import com.vesper.tv.player.ReportQueue
+import io.github.oshai.kotlinlogging.DirectLoggerFactory
+import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
+import io.github.oshai.kotlinlogging.Level
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +46,12 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
         // the SDK's first log line threw NoClassDefFoundError and Inicio never loaded (the TV, 7 December
         // 2026). Set here, as the app is made, before any content provider or screen touches the SDK.
         System.setProperty("kotlin-logging-to-android-native", "true")
+        // A release build keeps none of the SDK's lines: its client logs each request at INFO with the whole
+        // address, the server's name and the user's id in it (logcat on the TV, 9 December 2026)
+        if (!BuildConfig.DEBUG) {
+            KotlinLoggingConfiguration.direct.logLevel = Level.OFF
+            KotlinLoggingConfiguration.loggerFactory = DirectLoggerFactory
+        }
     }
 
     override fun onCreate() {
