@@ -154,6 +154,7 @@ import com.vesper.tv.ui.look.Rating
 import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.android.awaitFrame
@@ -538,6 +539,33 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
             delay(MOMENT_EVERY_MS)
         }
     }
+    // Seguir escuchando and Seguir jugando as their parts change them (a collection played, a game left), each row's version
+    // as its items were last read: read again while Inicio is out of sight (a page, the player or a game over it, another
+    // app in front) or as it comes back (a game's layer goes in the frame its version moves), so the one just played is
+    // first as Inicio shows again; never while it shows, where a card would move under the focus (music put on from the
+    // row's own card waits so). Ahora en directo follows the channels' history by itself (LiveWatched, a state)
+    val shelvesRead = remember { HashMap<String, Int>() }
+    val shelfVersions = mapOf(InicioRows.LISTENING to (InicioShelves.listening?.version ?: 0),
+        InicioRows.GAMES to (InicioShelves.games?.version ?: 0))
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val away = covered || !lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    val wasAway = remember { booleanArrayOf(false) }
+    LaunchedEffect(away, shelfVersions) {
+        val back = wasAway[0] && !away
+        wasAway[0] = away
+        for (row in InicioShelves.stale(shelvesRead, shelfVersions, away, back)) {
+            val provider = InicioShelves.of(row) ?: continue
+            val version = shelfVersions.getValue(row)
+            try {
+                shelfItems[row] = withContext(Dispatchers.IO) { provider.recent(context.applicationContext) }
+                shelvesRead[row] = version
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                Out.failure("inicio: a row of its own failed", failed)
+            }
+        }
+    }
     // Inicio's own rows (Ahora en directo, Seguir escuchando and jugando, each library's tile and row), filled one at a
     // time as the focus comes within two rows of them or while nobody presses a key, never as Inicio loads: one light
     // request a library, none for the channels (what En directo keeps) or the other parts' items (theirs)
@@ -572,7 +600,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                         LiveNow(LiveChannels.offered(LiveKeeper.lineup, tv.labels), LiveKeeper.guide, tv)
                     }
                     is RowFill.Items -> InicioShelves.of(fill.row)?.let { provider ->
+                        val version = provider.version
                         shelfItems[fill.row] = withContext(Dispatchers.IO) { provider.recent(app) }
+                        shelvesRead[fill.row] = version
                     }
                     is RowFill.Lib -> VesperApp.of(app).server()?.let { server ->
                         asked++

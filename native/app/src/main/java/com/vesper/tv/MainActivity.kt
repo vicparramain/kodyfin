@@ -216,6 +216,9 @@ class MainActivity : ComponentActivity(), BenchHost {
                     gaming = launch
                 }
             }
+
+            // A game left (its place saved as it was left): the row lists again, that game first, as Inicio shows again
+            override val version: Int get() = gamesRefresh
         }
         // Another copy of a film marked watched once its play ended (jellyfin/Copies.kt): the pages read again
         lifecycleScope.launch {

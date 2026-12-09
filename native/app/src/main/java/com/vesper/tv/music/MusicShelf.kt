@@ -37,9 +37,13 @@ object MusicShelf : InicioShelf {
     override fun open(context: Context, item: ShelfItem) {
         val recent = listed[item.key] ?: return
         scope.launch {
-            if (!MusicRecent.play(context, recent)) Out.i("music: a recent listen did not start")
+            // Played from the row, it comes first in it too, as Inicio shows again
+            if (MusicRecent.play(context, recent)) MusicRecent.played(context, recent)
+            else Out.i("music: a recent listen did not start")
         }
     }
 
     override fun active(): Boolean = MusicHub.playing
+
+    override val version: Int get() = MusicRecent.version
 }

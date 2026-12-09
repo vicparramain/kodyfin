@@ -29,6 +29,12 @@ interface InicioShelf {
 
     /** Something of it plays now (music): Inicio según la hora raises its row. */
     fun active(): Boolean = false
+
+    /**
+     * One more whenever [recent] would list otherwise (a collection played, a game left): Inicio reads the row again as it
+     * shows again ([InicioShelves.stale]). A Compose state, so Inicio hears it.
+     */
+    val version: Int get() = 0
 }
 
 /**
@@ -49,6 +55,15 @@ object InicioShelves {
         InicioRows.GAMES -> games
         else -> null
     }
+
+    /**
+     * Of the rows Inicio filled ([read]: each one's [InicioShelf.version] as its items were read), those to read again now
+     * ([now]: the versions now): the ones whose part moved on, while Inicio is out of sight ([away]: a page, the player or a
+     * game over it, another app in front) or as it comes back into sight ([back]), so the item just played is first as it
+     * shows again; none while it shows, where a card would move under the focus. A row not filled yet is the filling's.
+     */
+    fun stale(read: Map<String, Int>, now: Map<String, Int>, away: Boolean, back: Boolean): List<String> =
+        if (!away && !back) emptyList() else read.keys.filter { row -> now[row].let { it != null && it != read[row] } }
 
     /** An item as a card of its row: the hero tells its title and line, OK goes back to its provider. */
     fun title(row: String, item: ShelfItem): Title = Title(

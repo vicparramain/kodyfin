@@ -1,6 +1,9 @@
 package com.vesper.tv.music
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import com.vesper.tv.Out
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +35,10 @@ object MusicRecent {
     private var fromHome: List<RecentMusic> = emptyList()
     @Volatile
     private var askedAt = 0L
+
+    /** One more each time Vesper plays a collection: Inicio's Seguir escuchando lists again as it shows again. */
+    var version by mutableIntStateOf(0)
+        private set
 
     /** What is known now, with no request: Vesper's plays first, the newest first, then YouTube Music's Escuchar de nuevo. */
     fun kept(context: Context): List<RecentMusic> = merge(read(context), fromHome)
@@ -68,13 +75,24 @@ object MusicRecent {
     }
 
     /** Notes [collection] played in Vesper now: first in the row from then on. */
-    suspend fun played(context: Context, collection: Collection) = withContext(Dispatchers.IO) {
-        val entry = RecentMusic(collection.id, collection.title, collection.subtitle, MusicParse.sized(collection.cover, 544),
-            collection.playlistId, collection.kind, System.currentTimeMillis())
-        synchronized(this@MusicRecent) {
-            val list = listOf(entry) + read(context).filter { it.id != entry.id }
-            write(context, list.take(KEEP))
+    suspend fun played(context: Context, collection: Collection) {
+        note(context, RecentMusic(collection.id, collection.title, collection.subtitle, MusicParse.sized(collection.cover, 544),
+            collection.playlistId, collection.kind, System.currentTimeMillis()))
+    }
+
+    /** Notes [item] (a card of Seguir escuchando) played in Vesper now: first in the row from then on. */
+    suspend fun played(context: Context, item: RecentMusic) {
+        note(context, item.copy(playedAt = System.currentTimeMillis()))
+    }
+
+    private suspend fun note(context: Context, entry: RecentMusic) {
+        withContext(Dispatchers.IO) {
+            synchronized(this@MusicRecent) {
+                val list = listOf(entry) + read(context).filter { it.id != entry.id }
+                write(context, list.take(KEEP))
+            }
         }
+        version++
     }
 
     /** Plays [item] from its start: its songs as YouTube Music queues them (a mix goes on as long as it is asked). */
