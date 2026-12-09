@@ -59,6 +59,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
@@ -2018,6 +2019,12 @@ private fun RankedCard(rank: Int, title: Title, modifier: Modifier, onFocused: (
 /**
  * A place in Top 10 as the board draws it: hollow figures, a white fading down from .42 to .04 inside a
  * 2 px outline at .55 (in Claro the page's near black at .30 to .03 and .45). Laid out once per place.
+ *
+ * Inter is a variable font, and its figures are made of contours that overlap (the 4's stem runs through its
+ * bar): a stroke drew each one whole, lines across the inside, and its inner half lay over the fill, a darker
+ * second edge (the user, Claro, 9 December 2026: "sus bordes se ven raros y mal y pixelados"). So the outline is
+ * stroked twice as wide and the body cut out of it, which leaves 2 px outside the figure's true edge only, and
+ * the fill goes in after; in a layer of its own, drawn once and kept while the row glides.
  */
 @Composable
 private fun RankFigure(rank: Int) {
@@ -2029,14 +2036,18 @@ private fun RankFigure(rank: Int) {
         Brush.verticalGradient(listOf(ink.copy(alpha = if (look.light) .30f else .42f), ink.copy(alpha = if (look.light) .03f else .04f)))
     }
     val edge = ink.copy(alpha = if (look.light) .45f else .55f)
-    Spacer(Modifier.fillMaxSize().drawBehind {
-        val top = size.height + RANK_BELOW.dp.toPx() - layout.size.height
+    Spacer(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawBehind {
+        val at = Offset(0f, size.height + RANK_BELOW.dp.toPx() - layout.size.height)
         // The layout's paint keeps the last draw's style: without Fill named, every frame after the first drew the
         // body as a stroke too, and a figure lost its glass once its card had taken the focus (the TV, 8 December 2026)
-        drawText(layout, brush = fill, topLeft = Offset(0f, top), drawStyle = Fill)
-        drawText(layout, color = edge, topLeft = Offset(0f, top), drawStyle = Stroke(2.dp.toPx()))
+        drawText(layout, color = edge, topLeft = at, drawStyle = Stroke(2 * RANK_EDGE.dp.toPx()))
+        drawText(layout, color = Color.Black, topLeft = at, drawStyle = Fill, blendMode = BlendMode.DstOut)
+        drawText(layout, brush = fill, topLeft = at, drawStyle = Fill)
     })
 }
+
+/** The figures' outline, all of it outside their edge. */
+private const val RANK_EDGE = 2
 
 /** Claro's figures: the page's text, rgb(17,19,24) (.claro .rank .num). */
 private val RANK_INK_LIGHT = Color(0xFF111318)
