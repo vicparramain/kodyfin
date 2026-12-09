@@ -33,12 +33,12 @@ import java.util.zip.GZIPInputStream
 /**
  * En directo's channels and guide, kept in the app's files and asked for in the background (Kodyfin's dailyrows'
  * rules, as DailyKeeper's): once a day the lineup (the broadcasters' streams from TDTChannels' list, Samsung TV
- * Plus's free channels, Pluto TV's by category) and the guide (TDTChannels' XMLTV, dobleM's for Atresmedia while
- * atresplayer is on the TV, Samsung's and Pluto's own), each read as a stream and kept for a day and a half; Samsung's
- * and Pluto's again within the day when what is kept ends within three hours. One request at a time, each after a
- * pause, only while nobody presses a key and nothing plays ([Quiet]); never as Inicio loads. Directo, the guide and the
- * player only read what is kept, but for the first lineup, made as Directo first opens ([ensure]). Logs carry counts
- * and times alone; Pluto's session and boot's answer are never kept or logged.
+ * Plus's free channels, Pluto TV's and Rakuten TV's by category) and the guide (TDTChannels' XMLTV, dobleM's for
+ * Atresmedia while atresplayer is on the TV, Samsung's, Pluto's and Rakuten's own), each kept for a day and a half;
+ * Samsung's, Pluto's and Rakuten's again within the day when what is kept ends within three hours. One request at a
+ * time, each after a pause, only while nobody presses a key and nothing plays ([Quiet]); never as Inicio loads. Directo,
+ * the guide and the player only read what is kept, but for the first lineup, made as Directo first opens ([ensure]).
+ * Logs carry counts and times alone; Pluto's session and boot's answer are never kept or logged.
  */
 object LiveKeeper {
     /** After Inicio's own requests, the weather's and the daily pass's start. */
@@ -51,12 +51,14 @@ object LiveKeeper {
     private const val BEHIND_S = 3_600L
     private const val AHEAD_S = 36 * 3_600L
     /** A lineup or a source read longer ago than this is read again (the hourly look finds it the next day). */
-    private const val DAY_S = 20 * 3_600L
+    private const val DAY_S = GuideDue.DAY_S
     /** Samsung's and Pluto's are asked again when what is kept of them ends within this. */
     private const val SHORT_S = 3 * 3_600L
     /** Pluto's timelines: channels a request, and how far ahead (its schedule is asked again as it runs short). */
     private const val PLUTO_CHUNK = 10
     private const val PLUTO_MINUTES = 13 * 60
+    /** How far ahead Rakuten's programmes are asked for (its listing answers up to a day and a half). */
+    private const val RAKUTEN_AHEAD_S = 12 * 3_600L
     /** The requests' user agent: a plain client name. */
     private const val AGENT = "Vesper"
 
@@ -83,6 +85,9 @@ object LiveKeeper {
 
     @Volatile
     private var sources: Map<String, Long> = emptyMap()
+    /** The channels each source was last read for ([GuideDue]). */
+    @Volatile
+    private var asked: Map<String, Set<String>> = emptyMap()
     @Volatile
     private var loaded = false
     private val kick = Signal<Unit>(Signal.CONFLATED)
@@ -100,6 +105,7 @@ object LiveKeeper {
             GuideFile.read(read(context, GUIDE_FILE))?.let {
                 fetched = it.guide
                 sources = it.sources
+                asked = it.asked
             }
             loaded = true
             Out.i("live: kept ${sourced?.channels?.size ?: 0} channels, ${fetched.channels.values.sumOf { it.size }} programmes " +
@@ -166,33 +172,54 @@ object LiveKeeper {
         val kept = sourced ?: return
         val now = epoch()
         val app = VesperApp.of(context)
+        // Each source again once a day, and within the hour for a channel it was never read for and has nothing kept now
+        val offered = LiveChannels.guided(kept)
+        fun due(source: String, wanted: Set<String>) = GuideDue.due(sources[source], asked[source].orEmpty(), wanted, fetched, now)
         // TDTChannels' guide: the broadcasters' and most apps' channels
-        if (now - (sources[GuideFile.TDT] ?: 0L) > DAY_S) source(context, GuideFile.TDT) {
+        val tdt = LiveCatalog.guideIds(GuideSource.TDT).values.filter { it in offered }.toSet()
+        if (due(GuideFile.TDT, tdt)) source(context, GuideFile.TDT, tdt) {
             readGuide(app.http, TDT_GUIDE, LiveCatalog.guideIds(GuideSource.TDT), stopEarly = false, art = false)
         }
         // dobleM's, for Atresmedia's channels alone: only while atresplayer is on the TV
         val atres = LiveCatalog.APPS.filter { it.guide?.first == GuideSource.DOBLEM }
         val installed = withContext(Dispatchers.IO) { AppCatalog.installed(context).mapValues { it.value.label } }
-        if (atres.any { LiveCatalog.appOnTv(it, installed) != null } && now - (sources[GuideFile.DOBLEM] ?: 0L) > DAY_S) {
-            source(context, GuideFile.DOBLEM) {
+        val doblem = LiveCatalog.guideIds(GuideSource.DOBLEM).values.filter { it in offered }.toSet()
+        if (atres.any { LiveCatalog.appOnTv(it, installed) != null } && due(GuideFile.DOBLEM, doblem)) {
+            source(context, GuideFile.DOBLEM, doblem) {
                 readGuide(app.http, DOBLEM_GUIDE, LiveCatalog.guideIds(GuideSource.DOBLEM), stopEarly = true, art = false)
             }
         }
         // Samsung's, a few hours long: again as it runs short
         val samsung = kept.channels.filter { it.origin == Origin.SAMSUNG }
-        if (samsung.isNotEmpty() && runsShort(GuideFile.SAMSUNG, samsung, now)) source(context, GuideFile.SAMSUNG) {
-            readGuide(app.http, Samsung.GUIDE, samsung.associate { it.key.removePrefix("samsung:") to it.key }, stopEarly = false, art = true)
+        val samsungKeys = samsung.map { it.key }.toSet()
+        if (samsung.isNotEmpty() && (runsShort(GuideFile.SAMSUNG, samsung, now) || due(GuideFile.SAMSUNG, samsungKeys))) {
+            source(context, GuideFile.SAMSUNG, samsungKeys) {
+                readGuide(app.http, Samsung.GUIDE, samsung.associate { it.key.removePrefix("samsung:") to it.key }, stopEarly = false,
+                    art = true)
+            }
         }
         // Pluto's, a few channels a request
         val pluto = kept.channels.filter { it.origin == Origin.PLUTO }
-        if (pluto.isNotEmpty() && runsShort(GuideFile.PLUTO, pluto, now)) source(context, GuideFile.PLUTO) {
-            val session = Pluto.session(app.http)
-            val out = LinkedHashMap<String, List<Programme>>()
-            for (chunk in pluto.mapNotNull { PlutoGuide.idOf(it.key) }.chunked(PLUTO_CHUNK)) {
-                quiet()
-                out.putAll(PlutoGuide.programmes(Pluto.timelines(app.http, session, chunk, now - BEHIND_S, PLUTO_MINUTES)))
+        val plutoKeys = pluto.map { it.key }.toSet()
+        if (pluto.isNotEmpty() && (runsShort(GuideFile.PLUTO, pluto, now) || due(GuideFile.PLUTO, plutoKeys))) {
+            source(context, GuideFile.PLUTO, plutoKeys) {
+                val session = Pluto.session(app.http)
+                val out = LinkedHashMap<String, List<Programme>>()
+                for (chunk in pluto.mapNotNull { PlutoGuide.idOf(it.key) }.chunked(PLUTO_CHUNK)) {
+                    quiet()
+                    out.putAll(PlutoGuide.programmes(Pluto.timelines(app.http, session, chunk, now - BEHIND_S, PLUTO_MINUTES)))
+                }
+                out
             }
-            out
+        }
+        // Rakuten's, its listing's pages with half a day of programmes (about 700 KB each), again as it runs short
+        val rakuten = kept.channels.filter { it.origin == Origin.RAKUTEN }
+        val rakutenKeys = rakuten.map { it.key }.toSet()
+        if (rakuten.isNotEmpty() && (runsShort(GuideFile.RAKUTEN, rakuten, now) || due(GuideFile.RAKUTEN, rakutenKeys))) {
+            source(context, GuideFile.RAKUTEN, rakutenKeys) {
+                val pages = RakutenTv.listing(app.http, now - BEHIND_S, now + RAKUTEN_AHEAD_S) { quiet() }
+                Rakuten.programmes(pages, rakutenKeys)
+            }
         }
     }
 
@@ -203,8 +230,11 @@ object LiveKeeper {
         return ends.isEmpty() || ends.min() - now < SHORT_S
     }
 
-    /** One source of the guide read (after a quiet moment) and merged into what is kept, the file written at once. */
-    private suspend fun source(context: Context, name: String, fetch: suspend () -> Map<String, List<Programme>>) {
+    /**
+     * One source of the guide read (after a quiet moment) for the channels [wanted] from it, and merged into what is kept,
+     * the file written at once with when it was read and for which channels.
+     */
+    private suspend fun source(context: Context, name: String, wanted: Set<String>, fetch: suspend () -> Map<String, List<Programme>>) {
         quiet()
         val started = System.nanoTime()
         val fresh = try {
@@ -217,12 +247,13 @@ object LiveKeeper {
             return
         }
         val now = epoch()
-        val offered = (sourced?.channels.orEmpty().map { it.key } + LiveCatalog.APPS.map { it.key }).toSet()
-        val merged = GuideFile.merged(fetched, fresh, now - BEHIND_S, now + AHEAD_S, offered, now)
+        val merged = GuideFile.merged(fetched, fresh, now - BEHIND_S, now + AHEAD_S, LiveChannels.guided(sourced), now)
         val kept = sources + (name to now)
-        withContext(Dispatchers.IO) { write(context, GUIDE_FILE, GuideFile.write(GuideFile.Kept(merged, kept))) }
+        val readFor = asked + (name to wanted)
+        withContext(Dispatchers.IO) { write(context, GUIDE_FILE, GuideFile.write(GuideFile.Kept(merged, kept, readFor))) }
         fetched = merged
         sources = kept
+        asked = readFor
         Out.i("live: $name guide, ${fresh.size} channels, ${fresh.values.sumOf { it.size }} programmes " +
             "in ${(System.nanoTime() - started) / 1_000_000} ms")
     }
@@ -241,7 +272,7 @@ object LiveKeeper {
         val streams = runPart("tdt") { withContext(Dispatchers.IO) { TdtList.streams(JSONObject(text(http, TdtList.URL))) } }
             ?: return
         var made = Lineup.of(now, streams, old?.channels.orEmpty().filter { it.origin == Origin.SAMSUNG },
-            old?.channels.orEmpty().filter { it.origin == Origin.PLUTO })
+            old?.channels.orEmpty().filter { it.origin == Origin.PLUTO }, old?.channels.orEmpty().filter { it.origin == Origin.RAKUTEN })
         sourced = made
         if (quiet) quiet()
         val samsung = runPart("samsung") {
@@ -254,7 +285,8 @@ object LiveKeeper {
             }
         }
         if (samsung != null) {
-            made = Lineup.of(now, streams, samsung, made.channels.filter { it.origin == Origin.PLUTO })
+            made = Lineup.of(now, streams, samsung, made.channels.filter { it.origin == Origin.PLUTO },
+                made.channels.filter { it.origin == Origin.RAKUTEN })
             sourced = made
         }
         if (quiet) quiet()
@@ -262,12 +294,19 @@ object LiveKeeper {
             val session = Pluto.session(http)
             PlutoGuide.lineup(Pluto.channelsJson(http, session), Pluto.categories(http, session))
         }
-        if (pluto != null) made = Lineup.of(now, streams, made.channels.filter { it.origin == Origin.SAMSUNG }, pluto)
+        if (pluto != null) made = Lineup.of(now, streams, made.channels.filter { it.origin == Origin.SAMSUNG }, pluto,
+            made.channels.filter { it.origin == Origin.RAKUTEN })
+        sourced = made
+        if (quiet) quiet()
+        val rakuten = runPart("rakuten") { Rakuten.lineup(RakutenTv.listing(http) { if (quiet) quiet() }) }
+        if (rakuten != null) made = Lineup.of(now, streams, made.channels.filter { it.origin == Origin.SAMSUNG },
+            made.channels.filter { it.origin == Origin.PLUTO }, rakuten)
         sourced = made
         withContext(Dispatchers.IO) { write(context, LINEUP_FILE, made.write()) }
         val counts = made.channels.groupingBy { it.origin }.eachCount()
         Out.i("live: lineup of ${made.channels.size} channels (${counts[Origin.BROADCASTER] ?: 0} broadcasters, " +
-            "${counts[Origin.SAMSUNG] ?: 0} Samsung, ${counts[Origin.PLUTO] ?: 0} Pluto) in ${(System.nanoTime() - started) / 1_000_000} ms")
+            "${counts[Origin.SAMSUNG] ?: 0} Samsung, ${counts[Origin.PLUTO] ?: 0} Pluto, ${counts[Origin.RAKUTEN] ?: 0} Rakuten) " +
+            "in ${(System.nanoTime() - started) / 1_000_000} ms")
     }
 
     /** A part of the lineup, or null when it failed (its type logged alone). */
@@ -281,7 +320,8 @@ object LiveKeeper {
     }
 
     /** A channel of the lineup or of the apps' by its key (the player's). */
-    fun find(key: String): Channel? = lineup?.find(key)
+    /** A channel the player can put on: the lineup's, or a broadcaster's on YouTube live (La Séptima), which needs none. */
+    fun find(key: String): Channel? = lineup?.find(key) ?: LiveCatalog.onYouTube().firstOrNull { it.key == key }
 
     /** The guide's XMLTV from [url], gzipped or not, read as a stream at a low priority: the wanted channels alone. */
     private suspend fun readGuide(http: OkHttpClient, url: String, wanted: Map<String, String>, stopEarly: Boolean,

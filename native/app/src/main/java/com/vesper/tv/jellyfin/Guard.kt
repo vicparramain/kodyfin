@@ -21,6 +21,11 @@ import java.io.IOException
  *   like or dislike (POST /UserItems/{itemId}/Rating?likes=, DELETE to take it back).
  * - A question to Gemini (Ponme al día, ¿Qué me he perdido?): a POST to Google's generateContent route alone, which
  *   holds no Jellyfin address, token or id.
+ * - YouTube's reads, which its internal API (InnerTube) asks by POST (youtube/, trailer/, music/; the household's choice
+ *   of 8 December 2026): a video's player answer, what comes next, a page, a search, a visitor's id, on YouTube's and
+ *   YouTube Music's hosts alone; and the streams' own requests to googlevideo (POST /videoplayback, as YouTube's apps
+ *   ask for their bytes). Nothing that writes to an account: no like, playlist, subscription, feedback or setting.
+ *   What plays counts in YouTube Music's history through its GET ping, as the household wants.
  *
  * Everything else fails here, whatever the code above it does: user data, /Sessions/Capabilities, the socket, the
  * legacy /Users/{userId}/... routes, any other POST, PUT or DELETE, a write to another host. Nothing goes to Trakt.
@@ -89,6 +94,12 @@ class Guard(
         const val GEMINI_HOST = "generativelanguage.googleapis.com"
         private val GEMINI_ASK = Regex("/v1beta/models/[a-z0-9.-]+:generateContent")
 
+        /** YouTube's InnerTube hosts (NewPipe Extractor's and music/InnerTube.kt's) and the reads asked there. */
+        val YOUTUBE_HOSTS = setOf("www.youtube.com", "youtubei.googleapis.com", "music.youtube.com")
+        private val YOUTUBE_READS = Regex("/youtubei/v1/(player|next|browse|search|visitor_id|guide|music/get_search_suggestions)")
+        /** Where a video's bytes come from: its stream hosts' one route. */
+        private const val STREAM_HOST = ".googlevideo.com"
+
         private val ID = Regex("[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}")
 
         /** A path for the log: ids out. */
@@ -101,8 +112,12 @@ class Guard(
         fun verdict(method: String, path: String, host: String = "", port: Int = -1, query: String? = null,
                     home: Home? = null): String? {
             if (method == "POST" && host == GEMINI_HOST && GEMINI_ASK.matches(path)) return null
+            if (method == "POST" && host in YOUTUBE_HOSTS && YOUTUBE_READS.matches(path)) return null
+            if (method == "POST" && host.endsWith(STREAM_HOST) && path == "/videoplayback") return null
             if (home != null && jellyfinWrite(method, path, host, port, query, home)) return null
-            if (method != "GET" && method != "HEAD") return "only reads, Jellyfin's approved writes and Gemini's question leave Vesper ($method)"
+            if (method != "GET" && method != "HEAD") {
+                return "only reads, Jellyfin's approved writes, Gemini's question and YouTube's reads leave Vesper ($method)"
+            }
             val lower = path.lowercase()
             return NEVER.firstOrNull { lower.contains(it) }?.let { "no marks, favourites, user data, capabilities or sockets ($it)" }
         }

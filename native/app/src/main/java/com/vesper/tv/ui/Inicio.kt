@@ -146,6 +146,8 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.MetaLine
 import com.vesper.tv.ui.look.PillButton
+import com.vesper.tv.trailer.TrailerAsk
+import com.vesper.tv.trailer.TrailerButton
 import com.vesper.tv.ui.look.Rating
 import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.Lifecycle
@@ -278,7 +280,7 @@ private const val UPCOMING = "upcoming"
  * The rail lies over everything at the left edge and opens on Left from a row's first card.
  */
 @Composable
-fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
+fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
                 onPlace: (Place) -> Boolean, onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {}) {
     val context = LocalContext.current
     val look = LocalLook.current
@@ -374,7 +376,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
             Load.NotConfigured -> Message(stringResource(R.string.not_configured))
             is Load.Failed -> Message(stringResource(R.string.load_failed, state.why))
             is Load.Ready -> InicioContent(state.data, state.apps, state.scrims, focusStart, onPlay, onOpen, onPlace, onReady,
-                onGrid, onWatch)
+                onGrid, onWatch, home = home)
         }
     }
 }
@@ -391,13 +393,16 @@ fun Message(text: String) {
 internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBitmap, focusStart: FocusRequester,
                           onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
                           onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {},
-                          liveClock: Long? = null, momentAt: LocalDateTime? = null) {
+                          liveClock: Long? = null, momentAt: LocalDateTime? = null, home: Int = 0) {
     val look = LocalLook.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val listState = rememberLazyListState()
     val heroButton = remember { FocusRequester() }
+    /** The carousel's Ver tráiler, and whether the focus goes back to it as the trailer over Inicio closes. */
+    val heroTrailer = remember { FocusRequester() }
+    var trailerBack by remember { mutableStateOf(false) }
     /** Each row's focus by its key, kept across reloads (the player's refresh), so a focused card stays focusable. */
     val rowFocus = remember { HashMap<String, RowFocus>() }
     val appsFocus = remember { RowFocus() }
@@ -458,6 +463,10 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
 
     /** The focus on [item]: the hero's button, the apps or a row's card; false when that is not there. */
     fun focusBack(item: Int = focusedItem): Boolean = when {
+        item == 0 && trailerBack -> {
+            trailerBack = false
+            runCatching { heroTrailer.requestFocus() }.getOrDefault(false) || runCatching { heroButton.requestFocus() }.getOrDefault(false)
+        }
         item == 0 -> runCatching { heroButton.requestFocus() }.getOrDefault(false)
         item < firstRowItem -> appsFocus.restore()
         else -> rows.getOrNull(item - firstRowItem)?.let { rowFocus[it.key]?.restore() } == true
@@ -754,7 +763,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                 item(key = "hero") { Spacer(Modifier.fillMaxWidth().height(HERO_H.dp)) }
                 if (tiles.isNotEmpty()) item(key = "apps") {
                     Faded(shown = focusedItem <= 1) {
-                        AppsRow(tiles, pivotSpec, focusStart, appsFocus, moving,
+                        AppsRow(tiles, pivotSpec, focusStart, appsFocus, moving, home = home,
                             onFocused = { index ->
                                 focusedItem = 1
                                 atEdge = index == 0
@@ -816,6 +825,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
 
         // Over the column, never in it: the button keeps its place and can always take the focus at the top
         HeroControls(data.picks.size, pick, top, heroButton,
+            // Ver tráiler beside Ver ficha: nothing is asked of the pick's trailers until its button is focused or pressed
+            trailer = data.picks.getOrNull(pick)?.let { TrailerAsk.of(it) }, trailerButton = heroTrailer,
+            onTrailer = { trailerBack = true },
             pager = Pager(autoAdvance, { fill.value }, leftPick, leftFill),
             onFocused = { focusedItem = 0; atEdge = false },
             onDown = { focusBack(1) },
@@ -827,6 +839,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                 }
             })
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        // The music that plays, under the clock (MusicaParts.kt's mark): nothing while none plays
+        MusicMark(Modifier.align(Alignment.TopEnd).padding(top = 104.dp, end = 96.dp))
         if (Tuning.on("rail")) Rail(Place.HOME, railOpen,
             onPick = { place ->
                 railOpen = false
@@ -864,6 +878,14 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         notice = told
     }
 
+    // Home pressed while Inicio shows (Vesper as the TV's home): back to its top, the focus on the first app
+    LaunchedEffect(home) {
+        if (home == 0) return@LaunchedEffect
+        listState.scrollToItem(0)
+        awaitFrame()
+        awaitFrame()
+        runCatching { (if (tiles.isEmpty() && rows.isEmpty()) heroButton else focusStart).requestFocus() }
+    }
     LaunchedEffect(Unit) {
         awaitFrame()
         // Android's splash may fade into Inicio now that its rows are there (MainActivity's Startup)
@@ -1425,15 +1447,18 @@ private class Pager(val filling: Boolean, val fill: () -> Float, val left: Int, 
  */
 @Composable
 private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRequester, pager: Pager,
-                         onFocused: () -> Unit, onDown: () -> Boolean, onPlay: () -> Unit, onStep: (Int) -> Unit) {
+                         onFocused: () -> Unit, onDown: () -> Boolean, onPlay: () -> Unit, onStep: (Int) -> Unit,
+                         trailer: TrailerAsk? = null, trailerButton: FocusRequester = remember { FocusRequester() },
+                         onTrailer: () -> Unit = {}) {
     val look = LocalLook.current
     val shown by animateFloatAsState(if (top) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "controls")
     Box(Modifier.fillMaxWidth().height(HERO_H.dp).graphicsLayer {
         alpha = shown
         compositingStrategy = CompositingStrategy.ModulateAlpha
     }) {
+        // Ver ficha, and Ver tráiler after it, 18 apart as a page's buttons
+        Row(Modifier.offset(x = GUTTER.dp, y = 426.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         PillButton(stringResource(R.string.view_page), Icons.info, onPlay, Modifier
-            .offset(x = GUTTER.dp, y = 426.dp)
             .focusProperties { canFocus = top }
             .focusRequester(requester)
             .onFocusChanged { if (it.isFocused) onFocused() }
@@ -1441,11 +1466,34 @@ private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRe
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
                     Key.DirectionLeft -> { onStep(-1); true }
-                    Key.DirectionRight -> { onStep(1); true }
+                    // Right goes to Ver tráiler beside it, then on to the next pick from there
+                    Key.DirectionRight -> {
+                        if (trailer == null || !runCatching { trailerButton.requestFocus() }.getOrDefault(false)) onStep(1)
+                        true
+                    }
                     Key.DirectionDown -> onDown()
                     else -> false
                 }
             })
+        if (trailer != null) {
+            TrailerButton(trailer, Modifier
+                .focusProperties { canFocus = top }
+                .focusRequester(trailerButton)
+                .onFocusChanged { if (it.isFocused) onFocused() }
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (event.key) {
+                        Key.DirectionLeft -> {
+                            runCatching { requester.requestFocus() }
+                            true
+                        }
+                        Key.DirectionRight -> { onStep(1); true }
+                        Key.DirectionDown -> onDown()
+                        else -> false
+                    }
+                }, onOpen = onTrailer)
+        }
+        }
         if (count > 1) {
             GlassPill(Modifier.align(Alignment.TopEnd).offset(x = (-96).dp, y = 441.dp), height = 34) {
                 PagerDots(count, pick, pager)
@@ -1539,12 +1587,14 @@ internal fun RowTitle(text: String, modifier: Modifier = Modifier, note: String?
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusRequester, focus: RowFocus, moving: String?,
+private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusRequester, focus: RowFocus, moving: String?, home: Int = 0,
                     onFocused: (Int) -> Unit, onLongClick: (Int, AppTile) -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
     val styles = LocalStyles.current
     val rowState = rememberLazyListState()
+    // Home: the row back to its first app, so Inicio's focus finds it composed
+    LaunchedEffect(home) { if (home > 0) rowState.scrollToItem(0) }
     val gap = 28.dp
     Box(Modifier.fillMaxWidth().height(APPS_H.dp)) {
         RowTitle(stringResource(R.string.row_apps))

@@ -1,8 +1,6 @@
 package com.vesper.tv.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.focusGroup
@@ -33,7 +31,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -76,6 +73,35 @@ internal val MOVE_KEYS = setOf(Key.DirectionLeft, Key.DirectionRight, Key.Direct
     Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.Back, Key.Escape)
 
 /**
+ * Aplicaciones' tiles and the TV's apps' names, read as Ajustes opens ([prefetchApps]) so the section shows whole, in one
+ * frame, as the focus reaches it; kept as the panel changes them while Ajustes shows, and let go as Ajustes closes
+ * ([forgetApps]): the banners are pictures.
+ */
+private object AppsKept {
+    var tiles by mutableStateOf<List<AppTile>?>(null)
+    var labels: Map<String, String> = emptyMap()
+}
+
+private suspend fun readApps(context: Context): Pair<List<AppTile>, Map<String, String>> =
+    withContext(Dispatchers.IO) { AppCatalog.tvApps(context) to AppCatalog.labels(context) }
+
+/** Aplicaciones read ahead, as Ajustes opens. */
+internal suspend fun prefetchApps(context: Context) {
+    val (found, names) = readApps(context)
+    AppsKept.labels = names
+    AppsKept.tiles = found
+}
+
+/** Whether Aplicaciones has what it shows: Ajustes shows the section only then, whole. */
+internal fun appsReady(): Boolean = AppsKept.tiles != null
+
+/** Ajustes closed: the banners go. */
+internal fun forgetApps() {
+    AppsKept.tiles = null
+    AppsKept.labels = emptyMap()
+}
+
+/**
  * Ajustes › Aplicaciones (Kodyfin's board L23; no board draws Vesper's): Inicio's apps as the household
  * arranged them, Añadir app last, and Apps nuevas a la fila under them.
  *
@@ -96,8 +122,9 @@ fun AppsPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     val look = LocalLook.current
     val styles = LocalStyles.current
     val scope = rememberCoroutineScope()
-    var tiles by remember { mutableStateOf<List<AppTile>?>(null) }
-    var labels by remember { mutableStateOf(emptyMap<String, String>()) }
+    // Read as Ajustes opened ([prefetchApps]): shown whole from the first frame
+    var tiles by remember { mutableStateOf(AppsKept.tiles) }
+    var labels by remember { mutableStateOf(AppsKept.labels) }
     var join by remember { mutableStateOf(AppRowStore.current(context).join) }
     var moving by remember { mutableStateOf<String?>(null) }
     var before by remember { mutableStateOf<List<AppTile>>(emptyList()) }
@@ -106,16 +133,19 @@ fun AppsPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     var refocus by remember { mutableStateOf<String?>(null) }
     val requesters = remember { HashMap<String, FocusRequester>() }
     fun requester(name: String) = requesters.getOrPut(name) { FocusRequester() }
-    val appear = remember { Animatable(0f) }
 
     suspend fun list() {
-        val (found, names) = withContext(Dispatchers.IO) { AppCatalog.tvApps(context) to AppCatalog.labels(context) }
+        val (found, names) = readApps(context)
         tiles = found
         labels = names
     }
-    LaunchedEffect(Unit) {
-        list()
-        appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing))
+    LaunchedEffect(Unit) { if (tiles == null) list() }
+    // What the panel changed shows again as the focus comes back to the section while Ajustes shows
+    LaunchedEffect(tiles, moving) {
+        val now = tiles ?: return@LaunchedEffect
+        if (moving != null) return@LaunchedEffect
+        AppsKept.labels = labels
+        AppsKept.tiles = now
     }
     // Gone while an app moves (the screen left): the screen takes its keys back
     DisposableEffect(Unit) { onDispose { if (moving != null) onMoving(false) } }
@@ -202,7 +232,6 @@ fun AppsPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     Column(Modifier
         .offset((640 - LIFT_ROOM).dp, 228.dp)
         .width((1160 + 2 * LIFT_ROOM).dp)
-        .graphicsLayer { alpha = appear.value }
         .onFocusChanged { onFocusIn(it.hasFocus) }
         .onPreviewKeyEvent { event ->
             if (moving == null || event.key !in MOVE_KEYS) return@onPreviewKeyEvent false

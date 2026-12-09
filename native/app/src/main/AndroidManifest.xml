@@ -24,6 +24,10 @@
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- Música's player (music/MusicService.kt): a media service that keeps playing while Vesper is browsed -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -44,6 +48,8 @@
         <package android:name="com.google.android.tungsten.setupwraith" />
         <package android:name="com.google.android.audioproxy" />
         <package android:name="com.android.tv.settings" />
+        <!-- Google's speech recognition, which Buscar's mic names (ui/VoiceInput.kt) -->
+        <package android:name="com.google.android.tts" />
         <!-- The companion puts the device to sleep at the Temporizador's end -->
         <package android:name="com.kodyfin.home" />
     </queries>
@@ -101,6 +107,16 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+        <!-- Música's player: Media3's session service, so the music goes on while Vesper is browsed and the remote's
+             media keys reach it (music/MusicService.kt) -->
+        <service
+            android:name=".music.MusicService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
 
         <!-- The screensaver (docs/redesign: Salvapantallas). Android shows it only once the TV's settings
              pick it (Settings.Secure screensaver_components), which waits for the household's OK. -->

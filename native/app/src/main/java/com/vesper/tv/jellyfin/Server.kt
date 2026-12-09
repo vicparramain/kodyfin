@@ -789,7 +789,31 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             },
             copies = copies,
             resumedFrom = resumed?.id?.takeIf { it != id },
+            trailers = trailerInfo(item),
         )
+    }
+
+    /** What an item says of its trailers: its local ones, its YouTube links (TMDb's, through Jellyfin) and its TMDb id. */
+    private fun trailerInfo(item: BaseItemDto) = com.vesper.tv.trailer.TrailerInfo(
+        local = item.localTrailerCount ?: 0,
+        remote = item.remoteTrailers.orEmpty().mapNotNull { trailer ->
+            trailer.url?.takeIf { it.isNotBlank() }?.let { com.vesper.tv.trailer.RemoteTrailer(it, trailer.name) }
+        },
+        tmdb = ServerIndex.tmdbOf(item.providerIds?.get("Tmdb"))?.toIntOrNull(),
+    )
+
+    /** A title's trailers as its item says them (GET /Items/{itemId}, every field): a card's menu, Inicio's carousel. */
+    suspend fun trailers(id: UUID): com.vesper.tv.trailer.TrailerInfo = trailerInfo(item(id))
+
+    /**
+     * A title's first local trailer as the player takes it: its file as it is and the header Media3 sends
+     * (GET /Items/{itemId}/LocalTrailers, then the trailer's own item for its media source). Null when it has none.
+     */
+    suspend fun localTrailer(id: UUID): Pair<String, Map<String, String>>? {
+        val trailer = api.libraryApi.getLocalTrailers(itemId = id, userId = userId()).content.firstOrNull() ?: return null
+        val full = item(trailer.id)
+        val source = full.mediaSources?.firstOrNull() ?: return null
+        return streamUrl(full, source) to mapOf("Authorization" to authorization)
     }
 
     /**
@@ -951,7 +975,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             people = people.await().map { item ->
                 val tag = item.imageTags.orEmpty()[ImageType.PRIMARY]
                 Person(id = item.id, name = item.name.orEmpty(), role = null,
-                    photo = tag?.let { imageUrl(item.id, ImageType.PRIMARY, it, SEARCH_PHOTO, SEARCH_PHOTO) },
+                    photo = tag?.let { imageUrl(item.id, ImageType.PRIMARY, it, PHOTO, PHOTO) },
                     photoLarge = tag?.let { imageUrl(item.id, ImageType.PRIMARY, it, PERSON_PHOTO, PERSON_PHOTO) })
             },
             ambient = items.firstNotNullOfOrNull { backdrop(it, BLURRED_W, BLURRED_H, BLUR) },
@@ -1461,7 +1485,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val LOGO_H = 120
         const val CARD_LOGO_W = 184
         const val CARD_LOGO_H = 54
-        // A person's round photo (docs/redesign: 150 on a film's page) with the focus's zoom
+        // A person's round photo (docs/redesign: 150 on a film's page; Buscar's too) with the focus's zoom
         const val PHOTO = 164
         /** A page's logo (docs/redesign: Pelicula, at most 600x130). */
         const val PAGE_LOGO_W = 620
@@ -1486,8 +1510,6 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         /** A library's row: its newest titles, asked with a few more so that one card a title still leaves twenty. */
         const val LIBRARY_ROW = 20
         const val LIBRARY_FETCH = 24
-        /** Buscar's round photos, 112 drawn. */
-        const val SEARCH_PHOTO = 124
         const val SHELF_PAGE = 1000
         /** Titles a row of Mi lista holds, so a long list still opens at once (Kodyfin's mylist.LIMIT). */
         const val LIST_LIMIT = 100

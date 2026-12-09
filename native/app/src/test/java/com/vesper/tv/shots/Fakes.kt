@@ -3,8 +3,11 @@ package com.vesper.tv.shots
 import android.content.Context
 import androidx.compose.ui.graphics.asImageBitmap
 import com.vesper.tv.R
+import com.vesper.tv.ai.AskCard
+import com.vesper.tv.ai.AskRow
 import com.vesper.tv.apps.AppTile
 import com.vesper.tv.daily.AiRows
+import com.vesper.tv.daily.ServerIndex
 import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.Credit
 import com.vesper.tv.jellyfin.ElsewhereMark
@@ -33,6 +36,8 @@ import com.vesper.tv.jellyfin.TitleMarks
 import com.vesper.tv.jellyfin.elsewhereId
 import com.vesper.tv.resumen.LoggedPlay
 import com.vesper.tv.resumen.Resumen
+import com.vesper.tv.services.FreeTitle
+import com.vesper.tv.services.FreeTitles
 import com.vesper.tv.services.OnService
 import com.vesper.tv.services.OnServiceTitle
 import com.vesper.tv.services.OutsideResults
@@ -199,8 +204,11 @@ internal object Fakes {
         Pictures.url(Art.PERSON, seed), director, photoLarge = Pictures.url(Art.PERSON, seed))
 
     val lucia = person(51, "Lucía Ferrán", "Inspectora Garay")
+    /** Someone Jellyfin has no photo of: the boards' mark for a person stands in. */
+    private val noPhoto = Person(id("person:Andrés Lozoya"), "Andrés Lozoya", "El capitán", photo = null)
+    /** Their portraits' faces sit higher and lower (Pictures' portrait), one of them square. */
     val cast = listOf(lucia, person(52, "Óscar Velasco", "Iñaki Ruiz"), person(53, "Marta Ibarguren", "Nerea"),
-        person(54, "Julián Soto Arce", "El farero"), person(55, "Inés Valdivia", "Comisaria Llorente"),
+        person(54, "Julián Soto Arce", "El farero"), noPhoto, person(55, "Inés Valdivia", "Comisaria Llorente"),
         person(56, "Diego Montalvo", "Tomás"), person(57, "Carmen Aróstegui", "Abuela Pilar"),
         person(58, "Rubén Celaya", "Marcos"), person(59, "Sara Quintana", "Lola"))
 
@@ -320,7 +328,10 @@ internal object Fakes {
     val filmPage = Ficha(altamar2, headerLogo = altamar2.logo, directors = listOf("Elvira Monteagudo"), cast = cast,
         similar = listOf(brujula, cometa, irati, cobalto, faro, jardin, marea), seasons = emptyList(), next = null,
         lastPlayed = LocalDate.of(2026, 11, 22), saga = Saga("Crónicas de Altamar", listOf(altamar1, altamar2, altamar3), altamar2.id),
-        marks = TitleMarks(favourite = true, likes = true))
+        marks = TitleMarks(favourite = true, likes = true),
+        // Jellyfin's YouTube link (an invented video): the page's Ver tráiler, found with no request
+        trailers = com.vesper.tv.trailer.TrailerInfo(remote = listOf(
+            com.vesper.tv.trailer.RemoteTrailer("https://www.youtube.com/watch?v=altamarDos1", "Tráiler oficial"))))
 
     val brumaSeasons = listOf(Season(id("bruma:s1"), 1, "Temporada 1", 8, 8), Season(id("bruma:s2"), 2, "Temporada 2", 8, 3),
         Season(id("bruma:s3"), 3, "Temporada 3", 6, 0))
@@ -349,11 +360,27 @@ internal object Fakes {
         series = listOf(bruma, ciudad, hoshikaze, aurora, cronistas))
 
     fun search(): SearchResults = SearchResults("faro", movies = listOf(faro, tanger, marea), series = listOf(bruma),
-        people = listOf(cast[3]), ambient = faro.blurred)
+        people = listOf(cast[3], noPhoto, cast[1]), ambient = faro.blurred)
 
     fun outside(): OutsideResults = OutsideResults("faro", listOf(OnServiceTitle(
         Found(TmdbRef(Kind.MOVIE, 990_002), "El guardián de la luz", 2017, Pictures.path(Art.POSTER, 62, "El guardián de la luz"), 12.5),
         service)), logos = mapOf(service.providers.first() to serviceLogo))
+
+    /**
+     * Para lo que pides for [words] (Buscar con IA): three of the library's titles and one of the household's services, each
+     * with a reason of Gemini's (invented, as the titles), and Más ideas after them.
+     */
+    fun askRow(words: String): AskRow {
+        val ref = TmdbRef(Kind.MOVIE, 990_006)
+        val theirs = Title(id = elsewhereId(ref), kind = Kind.MOVIE, name = "Mareas de invierno", year = 2019,
+            art = Pictures.url(Art.POSTER, 66, "Mareas de invierno"), elsewhere = ElsewhereMark(ref, service.key, service.name, serviceLogo))
+        val library = listOf(cometa to "Una señal en el cielo que solo una persona sabe leer",
+            jardin to "Fantasía serena sobre el tiempo y lo que dejamos atrás",
+            irati to "Aventura animada para ver en familia")
+        return AskRow(words, library.map { (title, reason) -> AskCard(title, reason) },
+            listOf(AskCard(theirs, "Un pueblo costero aislado por el temporal")), picked = emptySet(), refs = setOf(ref),
+            more = true, few = false)
+    }
 
     /** Lucía Ferrán's page: what of hers Vesper has, what a service has, and the rest of her career. */
     val personPage = PersonPage(lucia.id, lucia.name, lucia.photoLarge, Part.ACTING, born = 1984, died = null,
@@ -369,6 +396,35 @@ internal object Fakes {
         elsewhere = listOf(CareerCredit(TmdbRef(Kind.MOVIE, 990_004), "Verano en Zarautz", "2012-07-20",
             Pictures.path(Art.POSTER, 65, "Verano en Zarautz"), "Ane", 4.2, "Una cuadrilla, un verano, una ola que nadie coge.")),
         logos = mapOf(service.providers.first() to serviceLogo), today = "2026-12-08")
+
+    /**
+     * Gratis en tus servicios after the grid's own films: invented titles of RTVE Play, Plex, Pluto TV, Runtime and Rakuten
+     * TV with their painted posters and logos, made into cards by the app's own rules (FreeTitles.block).
+     */
+    fun freeShelf(): List<ShelfTitle> {
+        val today = LocalDate.of(2026, 12, 8).toEpochDay()
+        fun free(id: Int, name: String, year: Int, genres: List<Int>, service: String, seed: Int, popularity: Double, daysAgo: Long = 3) =
+            FreeTitle(TmdbRef(Kind.MOVIE, 991_000 + id), name, year, Pictures.path(Art.POSTER, seed, name), genres, "es", 6.9f,
+                popularity, service, today - daysAgo)
+        val titles = listOf(
+            free(1, "El último tranvía", 1987, listOf(18), "rtve", 171, 40.0, daysAgo = 0),
+            free(2, "Niebla en Cuenca", 2003, listOf(80, 53), "plex", 172, 38.0, daysAgo = 0),
+            free(3, "La sastrería del puerto", 1979, listOf(35), "rtve", 173, 30.0),
+            free(4, "Operación Cormorán", 1994, listOf(28, 12), "runtime", 174, 28.0),
+            free(5, "Los veranos de Teresa", 2011, listOf(18, 10749), "pluto", 175, 26.0),
+            free(6, "Tormenta sobre Gredos", 1972, listOf(37), "plex", 176, 24.0),
+            free(7, "El cartero de Almagro", 1999, listOf(35, 18), "rakuten", 177, 22.0),
+            free(8, "Doce campanadas", 2015, listOf(27), "runtime", 178, 20.0),
+            free(9, "La ruta del azafrán", 2008, listOf(99), "rtve", 179, 18.0),
+            free(10, "Hielo en el Ebro", 2019, listOf(53), "plex", 180, 16.0),
+            free(11, "Pequeños astronautas", 2006, listOf(16, 10751), "pluto", 181, 14.0),
+            free(12, "El faro de los ingleses", 1983, listOf(9648), "rtve", 182, 12.0),
+        )
+        val services = Services.ALL.filter { it.free.isNotEmpty() }
+        val logos = services.withIndex().associate { (index, service) -> service.providers.first() to Pictures.path(Art.SERVICE, 70 + index, service.name) }
+        return FreeTitles.block(titles, Shelf.MOVIES, shelf().titles, services, logos, inLibrary = { false },
+            tmdbOf = { ServerIndex.tmdbKey(null, it) })
+    }
 
     fun shelf(): ShelfData = ShelfData(films.mapIndexed { index, title ->
         ShelfTitle(title, order = title.name.lowercase(), letter = title.name.first().uppercaseChar(), played = index % 4 == 1,

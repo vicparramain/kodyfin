@@ -70,8 +70,10 @@ ROUTES = [
     ("get", "/Persons", ["searchTerm", "limit", "userId", "enableImages", "enableImageTypes", "imageTypeLimit"],
      "app: Buscar's people"),
     ("get", "/Items/{itemId}", ["userId"],
-     "app: the player (a library channel's programme too), a title's page, a person's, the end panel's rating; "
-     "tvspike: items, history"),
+     "app: the player (a library channel's programme too), a title's page, a person's, the end panel's rating, a title's "
+     "trailers for a card's menu and the carousel (its LocalTrailerCount, RemoteTrailers and ProviderIds), a local "
+     "trailer's file; tvspike: items, history"),
+    ("get", "/Items/{itemId}/LocalTrailers", ["userId"], "app: a title's local trailer (trailer/TrailerKeeper.kt), first of its trailers"),
     ("get", "/UserViews", ["userId"],
      "app: the libraries of Anime and Documentales, the children's ones the AI rows leave out, Tu resumen's anime, "
      "the library channels' anime; Bibliotecas' tiles and rows, Ajustes > Inicio's Bibliotecas de Jellyfin "
@@ -87,6 +89,8 @@ ROUTES = [
 FIELDS = ["Overview", "MediaSources", "MediaStreams", "Genres", "ChildCount", "People", "DateCreated",
           "DateLastMediaAdded", "ProviderIds", "RecursiveItemCount"]
 LEGACY = "/Users/{userId}/"
+# What the app reads of an item for its trailers (jellyfin/Server.kt's trailerInfo): BaseItemDto's own properties
+ITEM_PROPERTIES = ["LocalTrailerCount", "RemoteTrailers", "ProviderIds"]
 
 # The writes Vesper sends, which jellyfin/Guard.kt's WRITES lets through to the configured server alone: (method, path,
 # query parameters sent, body schema, body fields sent, who). The bodies' fields as jellyfin/PlayState.kt fills them
@@ -158,6 +162,12 @@ def main():
     missing = [f for f in FIELDS if f not in fields]
     print("fields  ok" if not missing else "fields MISSING: " + ", ".join(missing))
     failures += bool(missing)
+    item = spec.get("components", {}).get("schemas", {}).get("BaseItemDto", {}).get("properties", {})
+    absent = [p for p in ITEM_PROPERTIES if p not in item]
+    url = spec.get("components", {}).get("schemas", {}).get("MediaUrl", {}).get("properties", {})
+    absent += ["MediaUrl." + p for p in ("Url", "Name") if p not in url]
+    print("item's trailers ok" if not absent else "item's trailers MISSING: " + ", ".join(absent))
+    failures += bool(absent)
     failures += check_writes(spec)
     failures += check_tmdb(read_env(sys.argv[1]).get("TMDB_API_KEY", "").strip().strip('"'))
     failures += check_filler()
@@ -244,6 +254,16 @@ TMDB_ROUTES = [
     ("/3/discover/tv", ["language", "with_genres", "with_watch_providers", "watch_region", "with_watch_monetization_types",
                         "sort_by", "include_adult", "vote_count.gte", "page"], ["total_pages", "results.id"],
      "app: De tus géneros' series of the household's services"),
+    ("/3/discover/movie", ["language", "with_watch_providers", "watch_region", "with_watch_monetization_types", "sort_by",
+                           "include_adult", "page"],
+     ["total_pages", "results.id", "results.title", "results.release_date", "results.poster_path", "results.genre_ids",
+      "results.original_language", "results.vote_average", "results.vote_count", "results.popularity", "results.adult"],
+     "app: the grids' free films of the household's services (daily/FreeKeeper.kt, services/FreeTitles.kt)"),
+    ("/3/discover/tv", ["language", "with_watch_providers", "watch_region", "with_watch_monetization_types", "sort_by",
+                        "include_adult", "page"],
+     ["total_pages", "results.id", "results.name", "results.first_air_date", "results.poster_path", "results.genre_ids",
+      "results.original_language", "results.vote_average", "results.vote_count", "results.popularity"],
+     "app: the grids' free series of the household's services"),
     ("/3/tv/{series_id}/watch/providers", ["language"],
      ["results.ES.flatrate.provider_id", "results.ES.free.provider_id", "results.ES.ads.provider_id",
       "results.ES.rent.provider_id", "results.ES.buy.provider_id"],
@@ -251,7 +271,7 @@ TMDB_ROUTES = [
     ("/3/movie/{movie_id}/watch/providers", ["language"],
      ["results.ES.flatrate.provider_id", "results.ES.free.provider_id", "results.ES.ads.provider_id",
       "results.ES.rent.provider_id", "results.ES.buy.provider_id"],
-     "app: a title of someone's career, where it is"),
+     "app: a title of someone's career, where it is; the grids' free titles discover cannot tell (FreeKeeper's looks)"),
     ("/3/movie/{movie_id}", ["language", "append_to_response"],
      ["genres.name", "runtime", "overview", "backdrop_path", "vote_average", "vote_count", "title", "release_date",
       "poster_path", "adult"],
@@ -280,9 +300,13 @@ TMDB_ROUTES = [
      ["results.id", "results.name", "results.first_air_date", "results.poster_path", "results.adult", "results.popularity"],
      "app: Porque viste's titles of the household's services, for a series"),
     ("/3/movie/{movie_id}/videos", ["language", "include_video_language"],
-     ["results.key", "results.site", "results.type", "results.iso_639_1"], "app: a film's trailer, appended to its details"),
+     ["results.key", "results.site", "results.type", "results.iso_639_1", "results.iso_3166_1", "results.official",
+      "results.size", "results.published_at", "results.name"],
+     "app: a film's trailers in Vesper (trailer/Trailers.kt, Spanish first), and appended to a person's sheet's details"),
     ("/3/tv/{series_id}/videos", ["language", "include_video_language"],
-     ["results.key", "results.site", "results.type", "results.iso_639_1"], "app: a series' trailer, appended to its details"),
+     ["results.key", "results.site", "results.type", "results.iso_639_1", "results.iso_3166_1", "results.official",
+      "results.size", "results.published_at", "results.name"],
+     "app: a series' trailers in Vesper, and appended to a person's sheet's details"),
 ]
 TMDB_UNDOCUMENTED = {("/3/trending/all/{time_window}", "page")}
 # What TMDb's document leaves out of these routes, its answers holding it: a series' credit (combined_credits

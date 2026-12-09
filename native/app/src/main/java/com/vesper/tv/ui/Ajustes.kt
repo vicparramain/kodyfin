@@ -1,8 +1,5 @@
 package com.vesper.tv.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,8 +22,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,7 +46,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -164,9 +162,15 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         awaitFrame()
         focusBack()
     }
-    // Mis servicios' apps and logos read as Ajustes opens, so the section shows them at once
+    // What some sections show is read from the device as Ajustes opens (Mis servicios' apps and logos, Aplicaciones'
+    // banners, Juegos' cores, Salvapantallas' scenes), so each comes whole as the focus reaches it; the banners go as
+    // Ajustes closes
     val context = LocalContext.current
     LaunchedEffect(Unit) { prefetchServices(context) }
+    LaunchedEffect(Unit) { prefetchApps(context) }
+    LaunchedEffect(Unit) { prefetchGames(context) }
+    LaunchedEffect(Unit) { prefetchDream(context) }
+    DisposableEffect(Unit) { onDispose { forgetApps() } }
     LaunchedEffect(subtitleLook) {
         if (subtitleLook || lookVersion == 0) return@LaunchedEffect
         awaitFrame()
@@ -239,48 +243,37 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 }
             }
         }
-        BasicText(stringResource(shown.label), style = styles.section, modifier = Modifier.offset(640.dp, 96.dp))
-        val note = when (shown) {
-            // Its rows begin where a note would be (AjustesDetalle)
-            Section.PLAYBACK -> null
-            Section.HOME -> stringResource(R.string.section_home_note)
-            Section.SERVICES -> stringResource(R.string.section_services_note)
-            Section.APPS -> stringResource(R.string.section_apps_note)
-            Section.LOOK -> stringResource(R.string.section_look_note, stringResource(look.mode.label()),
-                stringResource(look.accentName.label()))
-            Section.SCREENSAVER -> stringResource(R.string.section_screensaver_note)
-            Section.GAMES -> stringResource(R.string.section_games_note)
-            Section.ANDROID -> stringResource(R.string.section_android_note)
-            Section.ABOUT -> stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME)
-        }
-        // Acerca de: Vesper's name as its brand sets it (docs/redesign: Marca), over what it is and whose data and art it shows
-        val about = shown == Section.ABOUT
-        if (about) {
-            Wordmark(64, 10, 15f, 8, look.text, Modifier.offset(640.dp, 156.dp), glow = StarGlow(10f, 2f, .75f), light = look.light)
-        }
-        if (note != null) {
-            BasicText(note, style = styles.bio, modifier = Modifier.offset(640.dp, if (about) 248.dp else 152.dp).width(1000.dp))
-        }
-
-        if (shown == Section.PLAYBACK) {
-            PlaybackPanel(panelFirst, rows.getValue(Section.PLAYBACK), onFocusIn = { inPanel = it }, onAsk = { asking = it },
-                lookRow = lookRow, lookVersion = lookVersion, onLook = { subtitleLook = true })
-        }
-        if (shown == Section.HOME) {
-            HomePanel(panelFirst, rows.getValue(Section.HOME), onFocusIn = { inPanel = it }, onMoving = { panelMoving = it },
-                onResumen = onResumen)
-        }
-        if (shown == Section.SERVICES) ServicesPanel(panelFirst, rows.getValue(Section.SERVICES)) { inPanel = it }
-        if (shown == Section.APPS) {
-            AppsPanel(panelFirst, rows.getValue(Section.APPS), onFocusIn = { inPanel = it }, onMoving = { panelMoving = it },
-                onAsk = { asking = it })
-        }
-        if (shown == Section.ANDROID) AndroidPanel(panelFirst, rows.getValue(Section.ANDROID)) { inPanel = it }
-        if (shown == Section.GAMES) GamesPanel(panelFirst, rows.getValue(Section.GAMES)) { inPanel = it }
-        if (shown == Section.LOOK) AspectPanel(onLook, panelFirst, rows.getValue(Section.LOOK)) { inPanel = it }
-        if (shown == Section.SCREENSAVER) {
-            DreamPanel(panelFirst, rows.getValue(Section.SCREENSAVER), onFocusIn = { inPanel = it }, onAsk = { asking = it },
-                onPreview = { dreaming = true })
+        // The right side as one piece (the user, 8 December 2026: «Mis servicios se sigue cargando mal, como un trozo de
+        // pantalla hasta que está el resto; pasa muy parecido con los temas»: the heading came at once, the panel after
+        // its own 200 ms fade, Mis servicios after reading the TV's apps): the focused section's heading, note and panel
+        // come in the same frame, once what it shows has been read, and nothing of it fades in on its own. A fade of the
+        // whole side at each move was drawn too (160 ms): its first frame showed nothing and each step blinked, where the
+        // side changing at once showed the new section whole in the key's first frame
+        val right = shown.takeIf { it.ready() }
+        if (right != null) key(right) {
+            Box(Modifier.fillMaxSize()) {
+                RightSide(right, look, styles)
+                if (right == Section.PLAYBACK) {
+                    PlaybackPanel(panelFirst, rows.getValue(Section.PLAYBACK), onFocusIn = { inPanel = it }, onAsk = { asking = it },
+                        lookRow = lookRow, lookVersion = lookVersion, onLook = { subtitleLook = true })
+                }
+                if (right == Section.HOME) {
+                    HomePanel(panelFirst, rows.getValue(Section.HOME), onFocusIn = { inPanel = it }, onMoving = { panelMoving = it },
+                        onResumen = onResumen)
+                }
+                if (right == Section.SERVICES) ServicesPanel(panelFirst, rows.getValue(Section.SERVICES)) { inPanel = it }
+                if (right == Section.APPS) {
+                    AppsPanel(panelFirst, rows.getValue(Section.APPS), onFocusIn = { inPanel = it }, onMoving = { panelMoving = it },
+                        onAsk = { asking = it })
+                }
+                if (right == Section.ANDROID) AndroidPanel(panelFirst, rows.getValue(Section.ANDROID)) { inPanel = it }
+                if (right == Section.GAMES) GamesPanel(panelFirst, rows.getValue(Section.GAMES)) { inPanel = it }
+                if (right == Section.LOOK) AspectPanel(onLook, panelFirst, rows.getValue(Section.LOOK)) { inPanel = it }
+                if (right == Section.SCREENSAVER) {
+                    DreamPanel(panelFirst, rows.getValue(Section.SCREENSAVER), onFocusIn = { inPanel = it }, onAsk = { asking = it },
+                        onPreview = { dreaming = true })
+                }
+            }
         }
         if (subtitleLook) SubtitleLookPage(onClose = {
             subtitleLook = false
@@ -309,6 +302,45 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             dreaming = false
             focusBack()
         })
+    }
+}
+
+/**
+ * Whether what a section shows has been read: Mis servicios' apps and logos, Aplicaciones' banners, Juegos' cores,
+ * Salvapantallas' scenes.
+ */
+private fun Section.ready(): Boolean = when (this) {
+    Section.SERVICES -> servicesReady()
+    Section.APPS -> appsReady()
+    Section.GAMES -> gamesReady()
+    Section.SCREENSAVER -> dreamReady()
+    else -> true
+}
+
+/** A section's heading and its note on the right (docs/redesign: Ajustes' .h-m and its line); Acerca de, Vesper's name. */
+@Composable
+private fun RightSide(section: Section, look: Look, styles: com.vesper.tv.ui.look.Styles) {
+    BasicText(stringResource(section.label), style = styles.section, modifier = Modifier.offset(640.dp, 96.dp))
+    val note = when (section) {
+        // Its rows begin where a note would be (AjustesDetalle)
+        Section.PLAYBACK -> null
+        Section.HOME -> stringResource(R.string.section_home_note)
+        Section.SERVICES -> stringResource(R.string.section_services_note)
+        Section.APPS -> stringResource(R.string.section_apps_note)
+        Section.LOOK -> stringResource(R.string.section_look_note, stringResource(look.mode.label()),
+            stringResource(look.accentName.label()))
+        Section.SCREENSAVER -> stringResource(R.string.section_screensaver_note)
+        Section.GAMES -> stringResource(R.string.section_games_note)
+        Section.ANDROID -> stringResource(R.string.section_android_note)
+        Section.ABOUT -> stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME)
+    }
+    // Acerca de: Vesper's name as its brand sets it (docs/redesign: Marca), over what it is and whose data and art it shows
+    val about = section == Section.ABOUT
+    if (about) {
+        Wordmark(64, 10, 15f, 8, look.text, Modifier.offset(640.dp, 156.dp), glow = StarGlow(10f, 2f, .75f), light = look.light)
+    }
+    if (note != null) {
+        BasicText(note, style = styles.bio, modifier = Modifier.offset(640.dp, if (about) 248.dp else 152.dp).width(1000.dp))
     }
 }
 
@@ -364,11 +396,7 @@ private fun AspectPanel(onLook: (Look) -> Unit, first: FocusRequester, section: 
     val look = LocalLook.current
     val styles = LocalStyles.current
     var previewed by remember { mutableStateOf<Accent?>(null) }
-    var opened by remember { mutableStateOf(false) }
-    val alpha by animateFloatAsState(if (opened) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "aspect")
-    LaunchedEffect(Unit) { opened = true }
     Box(Modifier
-        .graphicsLayer { this.alpha = alpha }
         .onFocusChanged { onFocusIn(it.hasFocus) }
         .focusGroup()
     ) {

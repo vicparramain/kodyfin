@@ -20,6 +20,7 @@ import com.vesper.tv.jellyfin.Ficha
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.LibraryPrefs
 import com.vesper.tv.jellyfin.Shelf
+import com.vesper.tv.ui.AiRow
 import com.vesper.tv.ui.AjustesScreen
 import com.vesper.tv.ui.BuscarContent
 import com.vesper.tv.ui.CardMenuHost
@@ -68,6 +69,9 @@ internal object Screens {
         },
         Screen("buscar", Place.SEARCH, "Buscar before typing") { Buscar("") },
         Screen("buscar-faro", Place.SEARCH, "Buscar with results for \"faro\"") { Buscar("faro") },
+        Screen("buscar-todo", Place.SEARCH, "Buscar with every kind of result: Para lo que pides, films, series and people") {
+            BuscarAll()
+        },
         Screen("persona", Place.HOME, "someone's page: Vesper's titles, a service's, the rest") {
             PersonaContent(Fakes.lucia, Fakes.bruma, Fakes.personPage, Fakes.career, onOpen = {}, onPlace = { false },
                 onHome = {}, onBack = {})
@@ -75,7 +79,14 @@ internal object Screens {
         Screen("rejilla", Place.MOVIES, "Películas' grid") {
             RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {})
         },
+        Screen("rejilla-gratis", Place.MOVIES, "Películas' grid with Gratis en tus servicios after Jellyfin's titles") {
+            RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {}, free = Fakes.freeShelf())
+        },
+        Screen("directo-gratis", Place.LIVE, "Directo's channels of the free services: Rakuten TV's, RTVE Play's, Mediaset's, Plex's") {
+            DirectoShot()
+        },
         Screen("ajustes", Place.SETTINGS, "Ajustes, with invented apps and Android's pages") { Ajustes() },
+        Screen("ajustes-filas", Place.SETTINGS, "Ajustes › Reproducción's rows, the focus moving along them") { Ajustes() },
         Screen("ajustes-subtitulos", Place.SETTINGS, "Ajustes › Reproducción › Aspecto de los subtítulos: its sample and choices") {
             Ajustes()
         },
@@ -85,6 +96,15 @@ internal object Screens {
         Screen("osd", Place.HOME, "the player's controls over a painted frame, its lines and invented tracks") { PlayerShot() },
         Screen("osd-pausa", Place.HOME, "the player waiting paused: its pause screen and its paused pills") { PlayerShot(PlayerCase.PAUSED) },
         Screen("osd-serie", Place.HOME, "an episode at its credits: the next episode's card, Episodios") { PlayerShot(PlayerCase.EPISODE) },
+        Screen("osd-letrero", Place.HOME, "the player's lines with a sign at the top, as the controls come and go") {
+            PlayerShot(subs = SubsCase.SIGN)
+        },
+        Screen("osd-pgs", Place.HOME, "a PGS picture at the picture's foot, as the controls come and go") {
+            PlayerShot(subs = SubsCase.PICTURE)
+        },
+        Screen("osd-ass", Place.HOME, "libass's lines (a sign at the top, dialogue at the foot), as the controls come and go") {
+            PlayerShot(subs = SubsCase.ASS)
+        },
         Screen("fin", Place.HOME, "the end panel over a film's end: its ratings and Más como esta") { EndShot(series = false) },
         Screen("fin-serie", Place.HOME, "the end panel over a series' last episode: the rating alone") { EndShot(series = true) },
         Screen("menu", Place.HOME, "the cards' menus over Inicio (OK held): an app, an episode, a service's card, a film") { Inicio() },
@@ -102,6 +122,17 @@ internal object Screens {
             JuegosShot(com.vesper.tv.games.Access.MISSING)
         },
         Screen("juegos-pausa", Place.GAMES, "a game's pause over its frozen frame, and Cargar partida") { JuegosPauseShot() },
+        Screen("trailer", Place.HOME, "a trailer: as it loads, then its controls over a painted frame") { TrailerShot() },
+        Screen("musica", Place.MUSIC, "Música: Para ti's rows, the hero, the tabs, Buscar's keys") { MusicShot() },
+        Screen("musica-album", Place.MUSIC, "an album's page in Música: its cover, its buttons, its songs") {
+            MusicShot(com.vesper.tv.ui.MusicView.Page(MusicFakes.album))
+        },
+        Screen("musica-artista", Place.MUSIC, "an artist's page in Música: the banner, Aleatorio and Mix, their rows") {
+            MusicShot(com.vesper.tv.ui.MusicView.ArtistOpen(com.vesper.tv.music.Artist("UCshotsLaria", "Laria", "", null)))
+        },
+        Screen("sonando", Place.MUSIC, "Sonando ahora: the cover, the controls, synced lyrics, what comes next") {
+            MusicShot(com.vesper.tv.ui.MusicView.Playing)
+        },
         // The screensaver's scenes (dream/), dark in every mode: Cielo Vesper at four moments of a December day in Madrid
         Screen("cielo-atardecer", Place.HOME, "Cielo Vesper at dusk: the brand's gradient, the evening star") {
             DreamShots.Sky(DreamShots.dusk, SkyKind.PARTLY_CLOUDY)
@@ -174,7 +205,10 @@ internal object Screens {
  */
 @Composable
 internal fun Stage(look: Look, place: Place, content: @Composable () -> Unit) {
-    val menus = remember { CardMenus() }
+    // A menu offers Ver tráiler where MainActivity can open one: the shots' stage opens nothing
+    val menus = remember { CardMenus().apply { trailer = {} } }
+    // Nothing plays as a screen is staged (Inicio's mark): Música's shots queue their songs after this
+    remember { com.vesper.tv.music.MusicHub.preset(emptyList(), -1) }
     VesperTheme {
         CompositionLocalProvider(LocalLook provides look, LocalCardMenus provides menus) {
             Box(Modifier.fillMaxSize()) {
@@ -247,5 +281,17 @@ private fun Buscar(start: String) {
     val faro = query.trim().equals("faro", ignoreCase = true)
     BuscarContent(query, onQuery = { query = it }, results = if (faro) Fakes.search() else null,
         outside = if (faro) Fakes.outside() else null, onOpen = {}, onPerson = {}, onPlace = { false }, onBack = {},
+        onOutside = {})
+}
+
+/**
+ * Buscar with every kind of result at once, for their sizes: Para lo que pides (the library's picks, a service's and
+ * Más ideas) over "faro"'s films with a service's film, its series and its people.
+ */
+@Composable
+private fun BuscarAll() {
+    val words = "faro"
+    BuscarContent(words, onQuery = {}, results = Fakes.search(), outside = Fakes.outside(),
+        ai = AiRow(words, Fakes.askRow(words)), aiNote = true, onOpen = {}, onPerson = {}, onPlace = { false }, onBack = {},
         onOutside = {})
 }

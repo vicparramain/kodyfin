@@ -1,0 +1,276 @@
+package com.vesper.tv.ui
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.size.Scale
+import com.vesper.tv.R
+import com.vesper.tv.music.Artist
+import com.vesper.tv.music.Collection
+import com.vesper.tv.music.CollectionKind
+import com.vesper.tv.music.MusicHub
+import com.vesper.tv.music.MusicItem
+import com.vesper.tv.music.MusicParse
+import com.vesper.tv.music.Shelf
+import com.vesper.tv.music.Song
+import com.vesper.tv.ui.look.CardShape
+import com.vesper.tv.ui.look.GlassPill
+import com.vesper.tv.ui.look.Icon
+import com.vesper.tv.ui.look.LiftCard
+import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.focusLift
+
+// Música's places, in board pixels (no board draws it: Mi lista's and Inicio's measures)
+/** A square cover on a row (Inicio's posters are 240 wide), and the gap between them. */
+internal const val MUSIC_CARD = 240
+internal const val MUSIC_GAP = 28
+/** A row from its title to the next one's: the title, the covers, two lines under them. */
+internal const val MUSIC_ROW_H = 62 + MUSIC_CARD + 14 + 26 + 24 + 40
+internal const val MUSIC_TITLE_TO_CARDS = 62
+
+/** Música's few icons of its own, drawn as Vesper's (a 24 grid, a 2 stroke, round ends; the solid ones filled). */
+internal object MusicIcons {
+    /** A note, Música's place on the rail and its mark on Inicio. */
+    val note = stroke("M9 18V5l12-2v13", "M6,18a3,3 0 1,0 6,0a3,3 0 1,0 -6,0", "M15,16a3,3 0 1,0 6,0a3,3 0 1,0 -6,0")
+    val shuffle = stroke("M16 3h5v5", "M4 20 21 3", "M21 16v5h-5", "M15 15l6 6", "M4 4l5 5")
+    val previous = solid("M17.5 5.5v13a.8.8 0 0 1-1.3.6L7.8 12.6a.8.8 0 0 1 0-1.2l8.4-6.5a.8.8 0 0 1 1.3.6Z",
+        "M5.2,5H6.8A.9.9 0 0 1 7.7,5.9V18.1A.9.9 0 0 1 6.8,19H5.2A.9.9 0 0 1 4.3,18.1V5.9A.9.9 0 0 1 5.2,5Z")
+    val next = solid("M6.5 5.5v13a.8.8 0 0 0 1.3.6l8.4-6.5a.8.8 0 0 0 0-1.2L7.8 4.9a.8.8 0 0 0-1.3.6Z",
+        "M17.2,5H18.8A.9.9 0 0 1 19.7,5.9V18.1A.9.9 0 0 1 18.8,19H17.2A.9.9 0 0 1 16.3,18.1V5.9A.9.9 0 0 1 17.2,5Z")
+    val radio = stroke("M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4",
+        "M10,12a2,2 0 1,0 4,0a2,2 0 1,0 -4,0")
+    val lyrics = stroke("M4 6h16M4 10h10M4 14h16M4 18h8")
+    val queue = stroke("M3 6h12M3 12h12M3 18h7", "M17 14v7l5-3.5Z")
+    val signOut = stroke("M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "M16 17l5-5-5-5", "M21 12H9")
+    /** Three bars, the mark of what plays (still: nothing moves by itself). */
+    val playing = solid("M4.5,10H6.5A1,1 0 0 1 7.5,11V19A1,1 0 0 1 6.5,20H4.5A1,1 0 0 1 3.5,19V11A1,1 0 0 1 4.5,10Z",
+        "M11,4H13A1,1 0 0 1 14,5V19A1,1 0 0 1 13,20H11A1,1 0 0 1 10,19V5A1,1 0 0 1 11,4Z",
+        "M17.5,8H19.5A1,1 0 0 1 20.5,9V19A1,1 0 0 1 19.5,20H17.5A1,1 0 0 1 16.5,19V9A1,1 0 0 1 17.5,8Z")
+
+    private fun stroke(vararg paths: String) = vector(paths, filled = false)
+    private fun solid(vararg paths: String) = vector(paths, filled = true)
+
+    private fun vector(paths: Array<out String>, filled: Boolean): ImageVector {
+        val builder = ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        for (data in paths) {
+            val nodes = PathParser().parsePathString(data).toNodes()
+            if (filled) builder.addPath(nodes, fill = SolidColor(Color.White))
+            else builder.addPath(nodes, stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round)
+        }
+        return builder.build()
+    }
+}
+
+/** A cover at the size a card draws it (YouTube Music serves any size asked), with the focus's zoom. */
+@Composable
+internal fun MusicCover(url: String?, side: Int, modifier: Modifier) {
+    val context = LocalPlatformContext.current
+    val look = LocalLook.current
+    val sized = remember(url, side) { MusicParse.sized(url, side) }
+    if (sized == null) {
+        Box(modifier.background(look.surface), contentAlignment = Alignment.Center) {
+            Icon(MusicIcons.note, look.quiet, size = (side / 4).dp)
+        }
+        return
+    }
+    val request = remember(sized) { ImageRequest.Builder(context).data(sized).size(side, side).scale(Scale.FILL).build() }
+    AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+}
+
+/** The line under an item's name: an album's "Álbum • ROSALÍA • 2025", a song's artists, an artist's listeners. */
+internal fun MusicItem.line(): String = when (this) {
+    is Song -> byline
+    is Collection -> subtitle
+    is Artist -> subtitle
+}
+
+/** A card of a row (an album, a playlist, a mix, an artist round, a song): its cover lifting with the focus, two lines under. */
+@Composable
+internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+    val styles = LocalStyles.current
+    val round = item is Artist
+    val playing = item is Song && MusicHub.current?.id == item.id
+    Column(modifier.width(MUSIC_CARD.dp)) {
+        LiftCard(if (round) CardShape.MUSIC_ARTIST else CardShape.MUSIC, onClick = onClick, modifier = focus, onFocused = onFocused,
+            art = { MusicCover(item.cover, 260, it) },
+            overlay = {
+                if (playing) {
+                    GlassPill(Modifier.align(Alignment.BottomStart).padding(12.dp), height = 36) {
+                        Icon(MusicIcons.playing, LocalLook.current.accentOnArt, size = 18.dp)
+                    }
+                }
+            })
+        Spacer(Modifier.height(14.dp))
+        BasicText(item.title, style = styles.captionStrong, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.zIndex(2f))
+        BasicText(item.line(), style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.zIndex(2f))
+    }
+}
+
+/** A row of Música (Para ti's, the library's, an artist's): its name, its strapline, its covers along it. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun MusicRowView(shelf: Shelf, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: (Int, MusicItem) -> Unit,
+                          onClick: (Int, MusicItem) -> Unit) {
+    Box(Modifier.fillMaxWidth().height(MUSIC_ROW_H.dp)) {
+        RowTitle(shelf.title.ifEmpty { " " }, note = shelf.subtitle?.lowercase()?.replaceFirstChar { it.uppercase() })
+        val rowState = rememberLazyListState()
+        CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+            LazyRow(state = rowState,
+                modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
+                    .offset(y = (MUSIC_TITLE_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row()),
+                contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
+                horizontalArrangement = Arrangement.spacedBy(MUSIC_GAP.dp),
+            ) {
+                itemsIndexed(shelf.items, key = { index, item -> "${item.key}#$index" }) { index, item ->
+                    MusicCard(item, focus.card(index, shelf.items.size), Modifier.liftedItem().leavingFade(rowState, index, MUSIC_GAP.dp),
+                        onFocused = { onFocused(index, item) }, onClick = { onClick(index, item) })
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A song of a list (an album's, a playlist's, a search's): its number or cover, its name and artist, its length; lit
+ * with the focus as Ajustes' rows are, the accent's bars on the one that plays.
+ */
+@Composable
+internal fun SongLine(song: Song, number: Int?, modifier: Modifier, showCover: Boolean = false, onFocused: () -> Unit = {},
+                      onClick: () -> Unit) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    val playing = MusicHub.current?.id == song.id
+    Row(modifier
+        .fillMaxWidth()
+        .height(72.dp)
+        .onFocusChanged {
+            focused = it.isFocused
+            if (it.isFocused) onFocused()
+        }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .graphicsLayer {
+            val p = lift.value
+            scaleX = 1f + .015f * p
+            scaleY = 1f + .015f * p
+        }
+        .drawBehind {
+            val p = lift.value
+            if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(18.dp.toPx()))
+        }
+        .padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        val ink = lerp(look.text, look.ink, lift.value)
+        val quiet = lerp(look.meta, look.ink.copy(alpha = .7f), lift.value)
+        Box(Modifier.width(if (showCover) 56.dp else 44.dp), contentAlignment = Alignment.CenterStart) {
+            when {
+                showCover -> MusicCover(song.cover, 120, Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
+                playing -> Icon(MusicIcons.playing, if (focused) look.ink else look.accent, size = 20.dp)
+                number != null -> BasicText(number.toString(), style = styles.caption.copy(color = quiet), maxLines = 1)
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            BasicText(song.title, style = styles.settingsRow.copy(color = if (playing && !focused) look.accent else ink), maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+            val line = listOfNotNull(song.byline.takeIf { it.isNotEmpty() }, song.album?.name).joinToString(" · ")
+            if (line.isNotEmpty()) {
+                BasicText(line, style = styles.caption.copy(color = quiet), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        song.seconds?.let { seconds ->
+            Spacer(Modifier.width(16.dp))
+            BasicText("%d:%02d".format(seconds / 60, seconds % 60), style = styles.caption.copy(color = quiet), maxLines = 1)
+        }
+    }
+}
+
+/**
+ * The music that plays, beside Inicio's clock (the household's wish: a small "Sonando" mark): the bars in the accent and
+ * "Sonando · <canción>", gone while nothing plays. Read from [MusicHub] alone: no request, nothing that moves.
+ */
+@Composable
+fun MusicMark(modifier: Modifier = Modifier) {
+    val song = MusicHub.current
+    val shown by animateFloatAsState(if (song != null && MusicHub.playing) 1f else 0f, tween(240, easing = FastOutSlowInEasing),
+        label = "music mark")
+    if (song == null && shown < .01f) return
+    val styles = LocalStyles.current
+    GlassPill(modifier.graphicsLayer {
+        alpha = shown
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }, height = 44) {
+        Icon(MusicIcons.playing, LocalLook.current.accent, size = 20.dp)
+        val words = song?.let { stringResource(R.string.music_now_mark, it.title) }.orEmpty()
+        BasicText(words, style = styles.pill, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 360.dp))
+    }
+}
+
+/** A collection's kind in a word, for a page's eyebrow ("ÁLBUM", "LISTA", "MIX"). */
+@Composable
+internal fun kindWord(kind: CollectionKind): String = stringResource(when (kind) {
+    CollectionKind.ALBUM -> R.string.music_album
+    CollectionKind.SINGLE -> R.string.music_single
+    CollectionKind.MIX -> R.string.music_mix
+    CollectionKind.PLAYLIST, CollectionKind.PODCAST -> R.string.music_playlist
+})

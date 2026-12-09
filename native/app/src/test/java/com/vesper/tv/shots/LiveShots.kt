@@ -71,6 +71,9 @@ internal object LiveFakes {
     private fun pluto(id: String, name: String, group: Group, seed: Int) = Channel("pluto:$id", name, group, Origin.PLUTO,
         logo = Pictures.url(Art.LOGO, seed, name), tone = LiveCatalog.toneOf("pluto:$id"))
 
+    private fun rakuten(id: String, name: String, group: Group, seed: Int) = Channel("rakuten:$id", name, group, Origin.RAKUTEN,
+        logo = Pictures.url(Art.LOGO, seed, name), tone = LiveCatalog.toneOf("rakuten:$id"))
+
     private val SAMSUNG = listOf(
         samsung("shots-medianoche", "Cine de Medianoche", Group.FILM, 81),
         samsung("shots-salvaje", "Planeta Salvaje", Group.NATURE, 82),
@@ -86,13 +89,24 @@ internal object LiveFakes {
         pluto("shots-indie", "Música Indie", Group.MUSIC, 95),
     )
 
-    /** What the keeper would have made: every broadcaster TDTChannels lists, then Samsung's and Pluto's. */
+    /** Rakuten TV's, as its listing names them (invented): its own channels lose their "- Rakuten TV". */
+    private val RAKUTEN = listOf(
+        rakuten("shots-pelis-top", "Pelis Top", Group.FILM, 101),
+        rakuten("shots-accion", "Películas de Acción", Group.FILM, 102),
+        rakuten("shots-comedia-rt", "Comedia", Group.FILM, 103),
+        rakuten("shots-crimen", "Crimen", Group.SERIES, 104),
+        rakuten("shots-animevision", "AnimeVisión", Group.ANIME, 105),
+        rakuten("shots-pocoyo", "Peques TV", Group.KIDS, 106),
+        rakuten("shots-viajes", "Viajeros", Group.ENTERTAINMENT, 107),
+    )
+
+    /** What the keeper would have made: every broadcaster TDTChannels lists, then Samsung's, Pluto's and Rakuten's. */
     val lineup: Lineup = Lineup.of(now, LiveCatalog.BROADCASTERS.associate { it.key to "$STREAMS${it.key.substringAfter(':')}.m3u8" },
-        SAMSUNG, PLUTO)
+        SAMSUNG, PLUTO, RAKUTEN)
 
     /** The apps on the device (package to name): Atresmedia's and YouTube's by their packages, Mediaset's by its name. */
     private val APPS = listOf("com.antena3.atresplayer.tv" to "atresplayer", "com.shots.mediaset" to "Mediaset Infinity",
-        LiveCatalog.YOUTUBE to "YouTube")
+        LiveCatalog.YOUTUBE to "YouTube", "com.plexapp.android" to "Plex")
 
     fun apps(context: Context): LiveApps = LiveApps(APPS.toMap(), APPS.mapIndexed { index, (pkg, label) ->
         pkg to Pictures.paint(context, Pictures.url(Art.SERVICE, 64 + index, label), 112, 112).asImageBitmap()
@@ -182,7 +196,7 @@ internal object LiveFakes {
     /** A channel's day: from three hours back to twelve ahead, its starts on the half hour or a quarter past. */
     private fun day(channel: Channel, index: Int): List<Programme> {
         val shows = SHOWS[channel.group] ?: NEWS
-        val pictures = channel.origin == Origin.PLUTO || channel.origin == Origin.SAMSUNG
+        val pictures = channel.origin == Origin.PLUTO || channel.origin == Origin.SAMSUNG || channel.origin == Origin.RAKUTEN
         var start = (now - 3 * 3600) / 1800 * 1800 + (index % 3) * 900
         var n = index
         val out = ArrayList<Programme>()
@@ -202,13 +216,13 @@ internal object LiveFakes {
         LiveChannels.offered(Lineup(now, lineup.channels + library(context).first), apps.labels)
 
     /**
-     * The guide of every offered channel but 3Cat Anime, which none of the guides lists (its row says so); the library's
-     * channels as their own timeline made them.
+     * The guide of every offered channel but 3Cat Anime, which none of the guides lists (its row says so), and Plex's door,
+     * which has none; the library's channels as their own timeline made them.
      */
     fun guide(context: Context, apps: LiveApps): Guide {
         val made = library(context).second
         return Guide(now, channels(context, apps).withIndex()
-            .filter { it.value.key != "tdt:3catanime" }
+            .filter { it.value.key != "tdt:3catanime" && it.value.key != "app:plex" }
             .associate { (index, channel) -> channel.key to (made.channels[channel.key] ?: day(channel, index)) })
     }
 

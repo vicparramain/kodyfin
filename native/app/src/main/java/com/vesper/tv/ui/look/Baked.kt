@@ -32,15 +32,15 @@ enum class CardShape(val w: Int, val h: Int, val radius: Int) {
     SMALL_POSTER(200, 300, 14),
     /** What else someone did, on their page (docs/redesign: Persona's También en su carrera, 128x192). */
     CAREER_POSTER(128, 192, 12),
-    /** Buscar's titles and people (docs/redesign: Buscar, 168x252 and 112 round). */
-    SEARCH_POSTER(168, 252, 14),
-    SEARCH_PERSON(112, 112, 56),
-    /** Buscar's AI row, Para lo que pides (docs/redesign: BuscarIA, 200x300). */
-    AI_POSTER(200, 300, 16),
     /** An app in Ajustes › Aplicaciones, at 55 % of Inicio's tile (Kodyfin's 176x99). */
     APP_SMALL(176, 99, 14),
     /** A game of Juegos (docs/redesign: Juegos, 220 square). */
     GAME(220, 220, 20),
+    /** Música's square covers (Inicio's posters' width) and its round artists; Buscar of Música's smaller ones. */
+    MUSIC(240, 240, 16),
+    MUSIC_ARTIST(240, 240, 120),
+    MUSIC_SMALL(168, 168, 14),
+    MUSIC_SMALL_ARTIST(168, 168, 84),
 }
 
 /** One CSS box-shadow: its offset down, blur, spread and colour, in board pixels. */

@@ -44,6 +44,9 @@ android {
     }
 
     compileOptions {
+        // NewPipe Extractor (youtube/) calls Java APIs newer than Android 12's (Stream.toList, java.nio's files): its
+        // README asks for the desugared library with nio below minSdk 33
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -116,6 +119,13 @@ dependencies {
     // the version libadb-android's own BouncyCastle has
     implementation("org.bouncycastle:bcpkix-jdk15to18:1.81")
     // The screensaver's Sonando ahora reads Vesper's own music session as any controller would (dream/NowPlaying.kt)
+    implementation("androidx.media3:media3-session:$media3")
+
+    // YouTube inside Vesper (youtube/, trailer/, music/; the household's choice of 8 December 2026): NewPipe Extractor
+    // turns a video's id into its streams (GPL-3.0, NewPipe's own library, the most maintained of its kind: v0.27.1 of
+    // 10 November 2026 asks YouTube as its visionOS app does, no poToken). Music plays in a MediaSessionService.
+    implementation("com.github.teamnewpipe:NewPipeExtractor:v0.27.1")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
     implementation("androidx.media3:media3-session:$media3")
 
     testImplementation("junit:junit:4.13.2")

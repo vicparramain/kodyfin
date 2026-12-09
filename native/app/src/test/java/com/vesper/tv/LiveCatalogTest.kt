@@ -8,6 +8,7 @@ import com.vesper.tv.live.LiveCatalog
 import com.vesper.tv.live.LiveChannels
 import com.vesper.tv.live.Lineup
 import com.vesper.tv.live.Origin
+import com.vesper.tv.youtube.YouTube
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -18,20 +19,24 @@ import org.junit.Test
 class LiveCatalogTest {
     @Test
     fun everyChannelIsChosenOnceAndInAGroup() {
-        val keys = LiveCatalog.BROADCASTERS.map { it.key } + LiveCatalog.APPS.map { it.key }
+        val keys = LiveCatalog.BROADCASTERS.map { it.key } + LiveCatalog.APPS.map { it.key } + LiveCatalog.ON_YOUTUBE.map { it.key }
         assertEquals("a key twice", keys.size, keys.toSet().size)
-        assertEquals("a TDTChannels name twice", LiveCatalog.BROADCASTERS.size, LiveCatalog.BROADCASTERS.map { it.name }.toSet().size)
+        assertEquals("a TDTChannels name twice", LiveCatalog.BROADCASTERS.size, LiveCatalog.BROADCASTERS.map { it.listed }.toSet().size)
+        assertEquals("a name twice", LiveCatalog.BROADCASTERS.size, LiveCatalog.BROADCASTERS.map { it.name }.toSet().size)
         assertTrue(LiveCatalog.BROADCASTERS.all { it.key.startsWith("tdt:") && it.hosts.isNotEmpty() })
         assertTrue(LiveCatalog.APPS.all { it.key.startsWith("app:") && (it.packages.isNotEmpty() || it.labels.isNotEmpty()) })
+        assertTrue(LiveCatalog.ON_YOUTUBE.all { it.key.startsWith("yt:") && it.link.startsWith("https://www.youtube.com/channel/") &&
+            it.link.endsWith("/live") })
         val samsung = LiveCatalog.SAMSUNG.map { it.id }
         assertEquals("a Samsung channel twice", samsung.size, samsung.toSet().size)
         // Favoritos is the household's own: no channel is filed there
-        assertTrue((LiveCatalog.BROADCASTERS.map { it.group } + LiveCatalog.APPS.map { it.group } + LiveCatalog.SAMSUNG.map { it.group })
-            .none { it == Group.FAVOURITES })
+        assertTrue((LiveCatalog.BROADCASTERS.map { it.group } + LiveCatalog.APPS.map { it.group } + LiveCatalog.SAMSUNG.map { it.group } +
+            LiveCatalog.ON_YOUTUBE.map { it.group }).none { it == Group.FAVOURITES })
         assertTrue(LiveCatalog.PLUTO_GROUPS.none { it.second == Group.FAVOURITES })
         // Every key in the order is a channel of the table
         assertTrue(LiveCatalog.ORDER.all { it in keys })
-        assertTrue(LiveCatalog.BROADCASTERS.all { it.tone in 0 until LiveCatalog.TONES } && LiveCatalog.APPS.all { it.tone in 0 until LiveCatalog.TONES })
+        assertTrue(LiveCatalog.BROADCASTERS.all { it.tone in 0 until LiveCatalog.TONES } && LiveCatalog.APPS.all { it.tone in 0 until LiveCatalog.TONES } &&
+            LiveCatalog.ON_YOUTUBE.all { it.tone in 0 until LiveCatalog.TONES })
     }
 
     @Test
@@ -39,7 +44,7 @@ class LiveCatalogTest {
         val tdt = LiveCatalog.guideIds(GuideSource.TDT)
         assertEquals("tdt:la1", tdt["La1.TV"])
         assertEquals("app:telecinco", tdt["Telecinco.TV"])
-        assertEquals("app:laseptima", tdt["LaSeptima.TV"])
+        assertEquals("yt:laseptima", tdt["LaSeptima.TV"])
         // Atresmedia's only in dobleM's
         val doblem = LiveCatalog.guideIds(GuideSource.DOBLEM)
         assertEquals("app:antena3", doblem["Antena 3 HD"])
@@ -71,16 +76,17 @@ class LiveCatalogTest {
         val keys = offered.map { it.key }
         // La 1 before Antena 3 in Generalistas, La Séptima right after laSexta; 24h's group before Cine's; Samsung's after
         // the broadcasters' in their group. An app's channel shows without its app too (Telecinco), its Play Store page then
-        assertEquals(listOf("tdt:la1", "app:antena3", "app:cuatro", "app:telecinco", "app:lasexta", "app:laseptima", "tdt:24h",
+        assertEquals(listOf("tdt:la1", "app:antena3", "app:cuatro", "app:telecinco", "app:lasexta", "yt:laseptima", "tdt:24h",
             "samsung:X1"), keys.take(8))
         assertTrue("app:neox" in keys)
         val telecinco = offered.first { it.key == "app:telecinco" }
         assertNull(telecinco.app)
         assertEquals("Mediaset Infinity", telecinco.storeName)
         assertEquals("market://details?id=tv.accedo.mitele_xdk", telecinco.storeLink)
-        val septima = offered.first { it.key == "app:laseptima" }
+        // La Séptima plays in Vesper from its YouTube live: no app to install for it
+        val septima = offered.first { it.key == "yt:laseptima" }
         assertEquals(Group.GENERAL, septima.group)
-        assertEquals("market://details?id=com.google.android.youtube.tv", septima.storeLink)
+        assertNull(septima.storeLink)
         assertTrue(keys.indexOf("pluto:p1") > keys.indexOf("samsung:X1"))
         val atres = offered.first { it.key == "app:antena3" }
         assertEquals(Origin.APP, atres.origin)
@@ -91,6 +97,29 @@ class LiveCatalogTest {
         // The broadcasters go to 50 Hz before their first frame
         assertEquals(50f, offered.first { it.key == "tdt:la1" }.fps)
         assertEquals(0f, offered.first { it.key == "samsung:X1" }.fps)
+    }
+
+    /**
+     * La Séptima airs on YouTube live: Vesper plays it as any channel, offered with no app on the TV, YouTube's app and its
+     * live page kept for when its live cannot be had; no channel of an app's is YouTube's any more.
+     */
+    @Test
+    fun laSeptimaPlaysInVesperFromYouTubeLive() {
+        val lineup = Lineup.of(1000, mapOf("tdt:la1" to "https://rtvelivestream.rtve.es/b.m3u8"), emptyList(), emptyList())
+        val offered = LiveChannels.offered(lineup, installed = emptyMap())
+        val septima = offered.first { it.key == "yt:laseptima" }
+        assertEquals(Origin.YOUTUBE, septima.origin)
+        assertEquals(Group.GENERAL, septima.group)
+        assertEquals(LiveCatalog.YOUTUBE, septima.app)
+        assertEquals("https://www.youtube.com/channel/UCOCGPFW1UqPP9zdol7vEK1A/live", septima.link)
+        // Among the general channels, right after laSexta (the user, 8 December 2026)
+        assertEquals(offered.indexOfFirst { it.key == "app:lasexta" } + 1, offered.indexOf(septima))
+        assertTrue(LiveCatalog.APPS.none { LiveCatalog.YOUTUBE in it.packages })
+        // Its live page names the video it plays now in its canonical address; a channel not live names itself
+        assertEquals("liveInvent1", YouTube.liveVideoIn("<head><title>La Séptima</title>" +
+            "<link rel=\"canonical\" href=\"https://www.youtube.com/watch?v=liveInvent1\"><meta name=\"x\"></head>"))
+        assertNull(YouTube.liveVideoIn("<link rel=\"canonical\" href=\"https://www.youtube.com/channel/UCinventadoSeptima000000\">"))
+        assertNull(YouTube.liveVideoIn(""))
     }
 
     @Test

@@ -26,7 +26,7 @@ In this order (ask before each step):
   8  player hdr|ass|dts|film24|all --yes    each file for 45 s; questions for the user after each
   9  live --yes [--channel NAME] Pluto TV's stitched HLS for two minutes (the live-TV risk check)
  10  history                     read only: the test titles' resume points again, compared
- 11  apks                        read only: the deep links Atresplayer, Mediaset, YouTube and Netflix declare
+ 11  apks                        read only: the deep links Atresplayer, Mediaset, YouTube, Netflix and the free services declare
  12  home check | home plan      read only: what replacing Google TV's home would do here
      home keys --yes             Vesper's key service (the remote's app buttons), launcherx still on
      home selfadb [--yes]        Vesper's own adb connection, which the TV asks for once (before apply); without
@@ -95,7 +95,9 @@ RESULT = re.compile(r"VESPER_RESULT (\S+) (\d+)/(\d+) (.*)$")
 STEP_SPIKE, STEP_HOME = "spike", "home"
 PERFETTO_OUT = "/data/misc/perfetto-traces/vesper.perfetto-trace"
 # Deep links: the apps whose manifests "apks" reads (any installed package matching these)
-APK_PATTERNS = re.compile(r"atres|mitele|mediaset|youtube\.tv|netflix|rtve|apunt|telemadrid|3cat|ccma|eitb|canalsur")
+# and the free services' (Plex, Rakuten TV's tv.wuaki, Runtime's com.ammo.runtime, Pluto TV), for their titles' and channels' links
+APK_PATTERNS = re.compile(r"atres|mitele|mediaset|youtube\.tv|netflix|rtve|apunt|telemadrid|3cat|ccma|eitb|canalsur|"
+                          r"plexapp|wuaki|rakuten|ammo\.runtime|pluto")
 
 FLUIDITY_PLANS = ("walk:rows:120:tap", "walk:rows:50:hold", "walk:column:120:tap")
 GLASS_VARIANTS = ("plain", "live", "moving", "cached", "server")

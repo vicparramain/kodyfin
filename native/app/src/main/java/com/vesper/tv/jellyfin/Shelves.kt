@@ -64,16 +64,20 @@ data class ShelfTitle(
  */
 data class ShelfData(val titles: List<ShelfTitle>, val ambient: String?, val done: Boolean)
 
-/** What a grid shows of its titles: its order and its filters (Sin ver, 4K, a genre, a kind). */
+/**
+ * What a grid shows of its titles: its order and its filters (Sin ver, 4K, a genre, a kind), and [onlyVesper], Solo en
+ * Vesper: the library's titles alone, without the free ones of the household's services after them.
+ */
 data class ShelfView(
     val sort: Sort = Sort.ADDED,
     val unwatched: Boolean = false,
     val only4k: Boolean = false,
     val genre: String? = null,
     val show: Show = Show.ALL,
+    val onlyVesper: Boolean = false,
 ) {
     /** Any filter on: the grid offers Quitar filtros. */
-    val filtered get() = unwatched || only4k || genre != null || show != Show.ALL
+    val filtered get() = unwatched || only4k || genre != null || show != Show.ALL || onlyVesper
 }
 
 /**

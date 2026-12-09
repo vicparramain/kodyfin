@@ -48,6 +48,8 @@ import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Season
 import com.vesper.tv.ui.Marked
+import com.vesper.tv.ui.openApp
+import com.vesper.tv.youtube.YouTube
 import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.kt.withAssMkvSupport
 import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory
@@ -66,6 +68,8 @@ import com.vesper.tv.live.LibraryKeeper
 import com.vesper.tv.live.LiveKeeper
 import com.vesper.tv.live.Origin
 import com.vesper.tv.live.PlutoGuide
+import com.vesper.tv.live.Rakuten
+import com.vesper.tv.live.RakutenTv
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
@@ -541,6 +545,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 // Its list opens and says so; another channel plays in this same player
                 Out.failure("player: the channel's stream", failed)
                 channelFailed = wanted.key
+                fallBack(wanted)
                 null
             }
         }
@@ -559,8 +564,9 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     /**
      * A channel's stream: the broadcaster's own and Samsung TV Plus's as listed (with the user agent Samsung's mirror
-     * names), Pluto TV's from its anonymous session ([fresh]: asked for again). Never logged: the addresses carry
-     * Pluto's session.
+     * names), Pluto TV's from its anonymous session, Rakuten TV's asked for as it plays, as its web player does with no
+     * account, a broadcaster's on YouTube live from its live page ([fresh]: asked for again). Never logged: the addresses
+     * carry Pluto's session, Rakuten's ad parameters and YouTube's its own.
      */
     private suspend fun channelSource(channel: Channel, fresh: Boolean = false): Source = when (channel.origin) {
         Origin.PLUTO -> {
@@ -568,10 +574,36 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             Source(Pluto.stream(id, Pluto.session(app.http, fresh)), MimeTypes.APPLICATION_M3U8,
                 mapOf("User-Agent" to Pluto.AGENT), channel.fps)
         }
+        Origin.RAKUTEN -> {
+            val id = Rakuten.idOf(channel.key) ?: error("not Rakuten's")
+            Source(RakutenTv.stream(app.http, id), MimeTypes.APPLICATION_M3U8, mapOf("User-Agent" to USER_AGENT), channel.fps)
+        }
         Origin.BROADCASTER, Origin.SAMSUNG -> Source(channel.stream ?: error("no stream"), MimeTypes.APPLICATION_M3U8,
             mapOf("User-Agent" to (channel.agent ?: USER_AGENT)), channel.fps)
         Origin.APP -> error("an app's channel opens in its app")
         Origin.LIBRARY -> librarySource(channel, next = fresh)
+        Origin.YOUTUBE -> youtubeSource(channel, fresh)
+    }
+
+    /**
+     * A broadcaster on YouTube live (La Séptima): the HLS of what its live page plays now, as YouTube's Apple app has it
+     * (youtube/YouTube.kt's live: found once and kept 20 minutes; [fresh] finds it again), its rate where YouTube says it.
+     */
+    private suspend fun youtubeSource(channel: Channel, fresh: Boolean): Source {
+        val live = YouTube.live(app.http, channel.link ?: error("no live page"), fresh)
+        return Source(live.hls, MimeTypes.APPLICATION_M3U8, mapOf("User-Agent" to live.agent), live.fps)
+    }
+
+    /**
+     * A broadcaster on YouTube live that cannot be put on in Vesper (no live found, or no picture from it): YouTube's app
+     * on its live page, where the TV has it, as En directo opened it before Vesper played it. The list stays on its row,
+     * which says it could not be put on here.
+     */
+    private fun fallBack(channel: Channel) {
+        if (channel.origin != Origin.YOUTUBE || stopped) return
+        val opened = openApp(activity, channel)
+        mark("youtube fallback", if (opened) "app opened" else "no app")
+        Out.i("player: the live in YouTube's app (${if (opened) "opened" else "not on the TV"})")
     }
 
     /**
@@ -612,6 +644,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 if (channel == next) {
                     channelFailed = next.key
                     exo?.stop()
+                    fallBack(next)
                 }
                 return@launch
             }
@@ -843,13 +876,15 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 exo?.prepare()
             } else if (untunnel(error)) {
                 mark("tunneling off", error.errorCodeName)
-            } else if (on != null && on.origin == Origin.PLUTO && !plutoRetried) {
-                // Pluto's session may have gone stale: asked for once more
+            } else if (on != null && (on.origin == Origin.PLUTO || on.origin == Origin.RAKUTEN || on.origin == Origin.YOUTUBE) &&
+                !plutoRetried) {
+                // Pluto's session, the stream Rakuten gave or a YouTube live's address may have gone stale: asked for once more
                 plutoRetried = true
                 tune(on, fresh = true)
             } else if (on != null) {
                 // En directo: this channel cannot be put on now; the player stays for another
                 channelFailed = on.key
+                if (!tunePictured) fallBack(on)
             } else {
                 stop("error")
             }
@@ -1231,6 +1266,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                     mark("no picture", on.origin.name.lowercase())
                     channelFailed = on.key
                     player.stop()
+                    fallBack(on)
                 }
             } else if (firstFrameAt < 0 && now() > 45_000) {
                 stop("no picture in 45 s")

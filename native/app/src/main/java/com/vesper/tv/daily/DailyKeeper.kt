@@ -47,7 +47,8 @@ import java.util.UUID
  * ([LibraryMembers]), then Top 10 de la semana from TMDb's trending titles, Termina la saga from the films finished and
  * their TMDb collections, Próximamente from the followed series' next episodes, where Mi lista's titles
  * from elsewhere are, Recomendado para ti, De tus géneros and Explorar por género ([Discovery]), the titles of the
- * household's services for Top 10, Porque viste, Recomendado, De tus géneros and Termina la saga ([Outside]), and
+ * household's services for Top 10, Porque viste, Recomendado, De tus géneros and Termina la saga ([Outside]), the titles
+ * free on their services for the grids' second block ([FreeKeeper]), and
  * with a Gemini key Elegidas para ti, the carousel's reasons and the themed rows ([AiRows]), and the titles
  * Buscar's AI row chooses from ([AskPool]).
  * One request at a time, each after a pause and
@@ -208,6 +209,8 @@ object DailyKeeper {
             guarded("the discovery rows") { makeDiscovery(context, server, tmdb, index, today, reads) }
         }
         if (tmdb != null) guarded("the services' titles") { makeOutside(context, server, tmdb, index, today, trending) }
+        // The grids' free titles of the household's services: a part of them each turn, never as a grid opens
+        if (tmdb != null) guarded("the free titles") { FreeKeeper.step(context, tmdb) { pause() } }
         // Tu resumen: the summaries offered that are missing, and their lines; failing, it leaves the AI rows their turn
         guarded("Tu resumen") { ResumenKeeper.keep(context, server) { pause() } }
         if (reads != null && aiDue) makeAi(context, server, today, reads)

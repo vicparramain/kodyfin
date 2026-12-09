@@ -15,7 +15,8 @@ object TdtList {
      * order, over HTTPS. A channel the list renamed, or whose stream moved to another host, is left out.
      */
     fun streams(json: JSONObject, picks: List<LiveCatalog.Broadcast> = LiveCatalog.BROADCASTERS): Map<String, String> {
-        val wanted = picks.associateBy { it.name }
+        // Each channel by its name in the list (RTVE Play's own are "Cuéntame (RTVE)" there)
+        val wanted = picks.associateBy { it.listed }
         // Each wanted name's HLS addresses, in the list's order (a channel may be listed in more than one ambit)
         val found = HashMap<String, MutableList<String>>()
         val countries = json.optJSONArray("countries") ?: return emptyMap()
@@ -41,7 +42,7 @@ object TdtList {
         }
         val streams = LinkedHashMap<String, String>()
         for (pick in picks) {
-            val urls = found[pick.name] ?: continue
+            val urls = found[pick.listed] ?: continue
             for (host in pick.hosts) {
                 val url = urls.firstOrNull { hostOf(it) == host } ?: continue
                 streams[pick.key] = url

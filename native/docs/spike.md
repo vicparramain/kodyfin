@@ -248,9 +248,9 @@ Playing from a page takes the defaults.
 - `--audio pcm`: everything is decoded in the device. It is the sync's comparison arm and loses Atmos.
 - Subtitles have their own layer (SubtitleLayer), drawn over the video and over the controls' and panels'
   dims.
-  - It fades out while the controls show, paused or playing (180 ms), and comes back as they go. Until
-    8 December 2026 it rose 340 px above them, to the middle of the picture: «en pausa, los subtítulos se ven en el
-    centro».
+  - While the controls show, paused or playing, the lines of the picture's lower half keep just above the controls'
+    foot (below). Until 8 December 2026 it rose 340 px above them, to the middle of the picture («en pausa, los
+    subtítulos se ven en el centro»), and then faded out under them.
   - It keeps left of a side panel, libass's lines too.
   - It fades out under the pause screen and ¿Qué me he perdido?.
   - Kodyfin's look: white Inter Medium at 44 px for 1080p, a thin black outline, a light shadow, no band.
@@ -406,7 +406,7 @@ still to be checked against the boards.
 
 - **Someone's page** (`ui/Persona.kt`, the board Persona). OK on a photo in Reparto opens it over the
   title's page. It shows:
-  - the photo (Jellyfin's, 240 for a drawn 220);
+  - the photo (Jellyfin's, 240 for a drawn 220), its face framed (below);
   - what they do most in the library's credits, in words that name no gender (Interpretación,
     Dirección...);
   - where and when they were born, one line of their bio, and the three titles the public rates
@@ -453,11 +453,26 @@ still to be checked against the boards.
     - its plot (TMDb's details, kept for the app's life);
     - Añadir a Mi lista: kept on the device only (`services/SavedTitles.kt`), never written to Jellyfin
       nor sent anywhere; Quitar de Mi lista once saved;
-    - Ver tráiler when TMDb has one on YouTube (Spanish first, then English), in YouTube's TV app;
+    - Ver tráiler when TMDb has one on YouTube (Spanish first, then English), played in Vesper (Trailers, below);
     - the note on what Mi lista does with it, and "Datos de TMDb".
 
     Back closes it and the focus goes back to its poster. Mi lista shows such a title once Vesper or a
     service of theirs has it, and Inicio says so (Mi lista para todo, under Mi lista).
+- **Faces** (`ui/look/Faces.kt`, `FacesTest`; the user on the TV, 8 December 2026: «Las caras del reparto, cuando entramos
+  en ellos, son redondas y tienen un recorte que es malo y a veces corta mal las caras»). Every board draws people round
+  (a title's Reparto, someone's page, the player's Reparto and ¿Quién es este?, Buscar), and so does the app.
+  - Jellyfin's people are TMDb's 2:3 portraits, the face in their upper part, and Jellyfin's fill keeps the whole
+    picture: cut from its middle, a round photo lost the top of the head and showed the chest. `FaceCrop` holds the
+    point a third of the way down the photo at the circle's middle, as far as the photo reaches: a 2:3 portrait is cut
+    from its top, the whole head in the circle; a taller one a little lower; a square one not at all. Someone's page
+    had the board's `object-position: 50% 20%`, which cut a face sitting high: it frames the same way now.
+  - No photo, or one that cannot be had after two more tries: Iconos' Persona on the circle's ground, never initials
+    nor a cut face (`PersonPhoto`, for every place). While a photo loads, the ground alone.
+  - A focused card's picture moved 5 px the other way inside it, more than its 5 % zoom gained on a card narrower
+    than 200: a crescent of the card's ground showed at the right of a focused face (150 round). The
+    move is kept within what the zoom gained (`LiftCard`).
+  - Drawn on the PC with painted portraits whose faces sit at 24 to 40 % of their height, one square, and someone with
+    no photo (`fichaReparto`, `ficha`, `serie`, `persona`, `buscarFaro`, `osd`); not yet seen on the TV.
 - **The grids** (`ui/Rejilla.kt`, `jellyfin/Shelves.kt`; the boards Rejilla, RejillaSeries,
   RejillaAnime, RejillaDocumentales). Películas, Series, Anime and Documentales open from the rail
   wherever it is. Each grid replaces whatever was open over Inicio, and Back goes back to Inicio.
@@ -474,6 +489,8 @@ still to be checked against the boards.
     last, under #.
   - **Kept between visits.** The order is kept per shelf. A shelf opened again draws what was heard last
     while it asks again.
+  - **Gratis en tus servicios** (9 December 2026): after Jellyfin's titles, those free on the household's services
+    (below, "The household's free services").
 - **Buscar** (`ui/Buscar.kt`, the board Buscar). It opens from the rail.
   - **Typing.** Words come from the keys on the left, which have a page of digits and signs. The
     remote's digits and a keyboard type too. Voz uses the TV's own recogniser
@@ -482,6 +499,17 @@ still to be checked against the boards.
     `searchTerm`, one card per title) and for people (`/Persons`), both at once.
   - **Suggestions.** Under the keys: the titles and the person found, each to take whole.
   - **OK** on a title opens its page; on someone, their page.
+  - **Read from the sofa** (the user on the TV, 9 December 2026: «Los resultados de la búsqueda son muy pequeños y
+    cuesta verlos»). The boards drew the results smaller than Inicio's (posters of 168 by 252, Para lo que pides' of
+    200 by 300, people 112 round). They now take Inicio's posters, 240 by 360, and Ficha's round photos, 150
+    (Tipografía's Cartel and Persona; Jellyfin's photo asked at Ficha's size too): four whole posters a row beside the
+    keys, the fifth cut at the screen's edge. Each row's name sits 62 over its cards, as Inicio's poster rows; the year
+    or the service goes 14 under them at 19 px (Tipografía's Pie, as Inicio's captions), Para lo que pides' reasons and
+    Más ideas' note at 19 too (the board's 17), people's names at Ficha's 20 in two lines; the names and their counts
+    share a baseline, as Inicio's. The column scrolls as little as it must to show the focused card's row whole, its
+    name over it and its line or reasons under it (`KeepRoom`): the card alone brought into view left its row's name
+    above the screen. Drawn on the PC with Para lo que pides, films with a service's, a series and people
+    (`buscarTodo`, Oscuro and Claro), beside the boards and Inicio's poster rows; not yet seen on the TV.
   - **The household's services' titles** (`services/OutsideSearch.kt`, tested in `OutsideSearchTest`; the
     board's "1 en tus servicios", "2024 · HBO Max"). Once Jellyfin's titles show and the typing rests 600 ms
     more, TMDb's search (`search/multi`, one request) gives films and series. Those the library has go (by
@@ -529,7 +557,7 @@ still to be checked against the boards.
       title watched that shares a genre). Each reason is checked against what was sent (`Reasons.Check`
       with the request: no person, place, length, rating, award or praise; a title the request names may
       be named too; one with no other hook must say more than genres or the request's own words; none may
-      copy the prompt's examples), and one that fails is dropped, its card kept. Posters of 200 by 300 with
+      copy the prompt's examples), and one that fails is dropped, its card kept. Inicio's posters with
       the reason under them, lit with the focus: the library's with the V first, then the services' with
       their logo, a third of the row at most and never more than half as many as the library's (never a
       row of theirs alone). A title begun or rated since the pool was made goes. OK opens its page, or a
@@ -557,6 +585,16 @@ still to be checked against the boards.
 - **Ajustes** (`ui/Ajustes.kt`, the boards Ajustes and Acentos). It opens from the rail.
   - **The sections** run down the left, and the focused one is told on the right. The first were
     Pantalla y aspecto, Ajustes de Android and Acerca de; the others follow below.
+  - **The right side, one piece** (the user, 8 December 2026: «En Ajustes, Mis servicios se sigue cargando mal, como un
+    trozo de pantalla hasta que está el resto; pasa muy parecido con los temas»). The heading came at once, each panel
+    after its own 200 ms fade, Mis servicios after reading the TV's apps, and its logos one by one as they loaded. Now
+    the focused section's heading, note and panel come in the same frame, and no panel fades in on its own. What the
+    device must read is read as Ajustes opens, in the background: Mis servicios' apps and its logos as pictures (from
+    Coil's caches, TMDb's the first time, all at once; TMDb's list asked again once a month, its pictures read before
+    they show), Aplicaciones' banners (let go as Ajustes closes), Juegos' cores and its library, Salvapantallas'
+    scenes. A section shows only once its own is read, whole; the rest show at once. Drawn on the PC frame by frame
+    (`ajustesPaso`: each Down shows the next section whole in the key's first frame). A fade of the whole side at each
+    move (160 ms) was drawn too: its first frame showed nothing and each step blinked, so the side changes at once.
   - **Pantalla y aspecto.** The three modes are each drawn small in their own colours, with the eight
     accents under them. OK applies one at once to every screen, and the device keeps it
     (SharedPreferences `look`). The panel under them shows what the focused accent marks: a switch, a
@@ -569,9 +607,10 @@ still to be checked against the boards.
       switch wins over that. Mostrar alquiler y compra counts a service's rentals and purchases too.
       Both are kept on the device. JustWatch is credited under them.
     - **The services.** The board's twelve, then RTVE Play, Pluto TV, Plex, FlixOlé, WOW Presents
-      Plus and Runtime, with TMDb's providers in Spain and their apps' packages (the TV's were read
+      Plus, Runtime and Mediaset Infinity, with TMDb's providers in Spain and their apps' packages (the TV's were read
       on 8 December). An app named as its service counts too, or with a tail such as TV, but Plexamp
-      is not Plex.
+      is not Plex. Mediaset Infinity has no provider in Spain on TMDb: its row draws its app's own icon and says
+      "solo sus canales" (9 December 2026), with no "OK lo activa": its switch changes nothing until TMDb lists it.
     - **The order.** Those with their app on the TV come first. The order holds for the visit, so a
       switch never moves the rows. Six lines show at once, and the rest move up under the focus.
     - **The logos.** TMDb's list of providers in Spain (two requests) is kept for a month.
@@ -972,9 +1011,11 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   Back hides them,
   and they go by themselves 5 s after the last key. The remote's media keys work too.
 - **The controls.** The V and "Reproducción directa · 4K · Dolby Vision" (Vesper never converts) top
-  left; when it ends and the clock top right; the logo, or the name, and an episode's line; the bar,
-  with the played part in the accent and the chapters' ticks from Jellyfin; where it is and what is
-  left; the pills Pausa and Audio y subtítulos.
+  left, and under it what plays: the logo, or the name, and an episode's line; when it ends and the clock top
+  right; at the foot the bar, with the played part in the accent and the chapters' ticks from Jellyfin, where
+  it is and what is left, and the pills Pausa and Audio y subtítulos. What plays sat at the foot, over the bar,
+  until 8 December 2026; it went to the top, as Netflix and Disney+ keep it, so the foot holds only what must be
+  there (an opening's skip, the bar and its times, the pills) and the subtitles keep their place over it.
 - **The pause screen.** A pause left 5 s, as the controls go, dims the frame and says what plays: the
   logo, the facts, the plot in four lines, where it is and when it would end now. Any key only closes
   it, back to the paused player with its bar.
@@ -987,21 +1028,39 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
 - **The panels' groups** (the user, 8 December 2026: «el menú de audio y subtítulos y en general los menús de durante la
   reproducción son messy»; «no hay secciones bien definidas, con muchas opciones es difícil leer a qué pertenece cada
   cosa»). Audio y subtítulos lists its options in three groups, Audio, Subtítulos (the translation with them) and Más,
-  each under its heading on a faint card of its own (`PanelGroup`), the groups 30 px apart; the choice in use has a
-  veil within its group besides its tick, and the translation's spark follows its name, so the group's names keep one
-  column. Info's Reproducción rows take the same card, and the Temporizador's, Sincronización's and Versión's choices
-  one card each. The subtitles keep left of the next episode's card, which they crossed (an anime's ending sings its
-  lines over the credits). Drawn on the PC with invented tracks (`osd`, `osd-pausa`, `osd-serie`); not yet seen on
-  the TV.
+  each under its quiet heading (`PanelGroup`), the groups 30 px apart, over nothing; the translation's spark follows
+  its name, so the group's names keep one column. Info's Reproducción rows are a group alike. The subtitles keep left
+  of the next episode's card, which they crossed (an anime's ending sings its lines over the credits).
+  - For an evening each group lay on a faint card of its own, the choice in use under a veil. On the TV: «una caja
+    extraña que se acopla mal al efecto de selección»: the focused row grew past the card's edges and its light fill
+    lay over the veil, two rounded shapes one inside the other. Now nothing is behind a row at rest: the choice in use
+    is told by its tick and its name a little bolder (660 where the rest are 560), never a box.
+  - Every row of a side panel (Audio y subtítulos, Info, the Temporizador's, Sincronización's and Versión's choices,
+    Episodios, Reparto, ¿Quién es este?, Buscar una escena, and Juegos' pause menu) takes the focus as Ajustes' rows do
+    (`panelFocus`, after `SettingsRow`): the light fill comes in over 220 ms and the row grows 3 %, no shadow.
+  - The lists run the panel's whole height (`PanelColumn`: 56 px of room at the top, 48 at the foot, as `.side`'s
+    padding) and scroll as little as they must to keep the focused row 24 px from the screen's edges (`KeepRoom`):
+    brought only just into view, a grown row was cut where the list ended. Ajustes › Reproducción's rows keep 16.
+  - Drawn on the PC with invented tracks (`osd`, `osd-pausa`, `osd-serie`, and `osdPaneles`' strips of a move in
+    each panel); not yet seen on the TV.
 - **Subtitles that set themselves** (Kodyfin's rule, `TrackRules`, tested): Spanish when the audio is in
   another language, a full track before a forced one; with Spanish audio only the forced ones. A track's
   language is its code, else its title's words, as many files have none. The user had seen no
   subtitles on the TV: Media3 picks only a track the file marks as default.
 - **The player closes itself** when the film ends or cannot play, back to the page it came from.
-- **The subtitles keep away from the controls.** While the controls show, paused or playing, the lines (Media3's,
-  libass's and the translation's) fade out in 180 ms and come back as the controls go; until 8 December 2026 they rose
-  340 px over the bar, to the middle of the picture. Beside a side panel they stay at their height, left of it, so a
-  choice made there can be judged; the pause screen, ¿Qué me he perdido? and the end panel hide them as before.
+- **The subtitles stay over the controls** (the user, 8 December 2026: «No me gusta que desaparezcan los subtítulos al
+  pausar y navegar por las opciones de reproducción»). While the controls show, paused or playing, the lines of the
+  picture's lower half keep 24 px over the controls' foot, whose top the controls measure as they lay out (the skip
+  when it shows, else the parts' names over the bar, else the bar), rising and coming down with the controls' fade
+  (180 ms, a move alone) and following the foot as the skip comes or goes (220 ms). Text rises from where its last
+  line ends (the look's margin under it), PGS and VobSub pictures (in a view of their own) from where the lowest on
+  show ends, as their own place and height say, and libass's lines, which nothing tells, from the picture's foot,
+  where they may sit. The upper half stays where it is, so a sign at the top never leaves the screen: the layer draws each view's
+  upper half in place and its lower half lifted (`SubtitleLayer.drawChild`), as libass draws a whole picture in one
+  view. Until that day they faded out under the controls, and before that the whole layer rose 340 px to the
+  picture's middle. Beside a side panel they stay at their height, left of it, so a choice made there can be judged;
+  the pause screen, ¿Qué me he perdido? and the end panel hide them as before. Drawn on the PC frame by frame
+  (`osd-letrero`, `osd-pgs`, `osd-ass`); not yet seen on the TV.
 - **The picture's shape on Android 14** (the user, 8 December 2026: «los vídeos tienen una relación de aspecto extraña
   hasta que pauso y reanudo»). PlayerView fits its SurfaceView to the video's aspect once Media3 tells the video's size.
   Android 14, the Streamer's, moves a resized SurfaceView's picture only with the app's next frame, and inside Compose
@@ -1607,7 +1666,8 @@ opened by OK held on a card:
   episode's series too), a title put aside. A row left empty goes, and the focus lands on the card that
   took the place of the one gone. The apps' row moves an app, or loses one, in place. No screen loads
   again for a pick.
-- **Not built.** Ver tráiler; Elegir versión (to come, from Copies' Versión); Kodyfin's Ya la he visto,
+- **Ver tráiler** (a film or a series, Jellyfin's or a service's): see Trailers, below.
+- **Not built.** Elegir versión (to come, from Copies' Versión); Kodyfin's Ya la he visto,
   which wrote to Trakt's history; a menu on También en su carrera's posters (OK opens their sheet).
 
 ## Loading feedback (phase 1, 8 December 2026: built, not yet seen on the TV)
@@ -1616,15 +1676,19 @@ The user: «No hay spinner ni animación de carga cuando la pantalla carga víde
 todas las apps e incluso en Kodyfin». Nothing showed while a video opened or stalled (PlayerView's own buffering view
 is off), nor while a screen waited for its data.
 
-- **The mark** (`ui/look/Loading.kt`) is tvOS's activity indicator: eight short rounded spokes, the light ticking
-  round them once a second, a spoke a step, opacity alone (nothing turns or grows).
-  - One node draws it, centred in the room it is given, so a screen places it where its content will come.
-  - Its infinite transition runs only while it shows, and its spoke is an Int: it draws again eight times a second,
-    not every frame.
+- **The mark** (`ui/look/Loading.kt`) is a ring: a short arc (96 degrees, round caps) in the household's accent,
+  turning steadily once a second over a faint track of the text's colour. Until 9 December 2026 it was tvOS's activity
+  indicator, eight spokes with the light ticking round them (the user: «El spinner es bastante feo y poco
+  tematizado»).
+  - It is centred in the room it is given, so a screen places it where its content will come. The track and the glow
+    are drawn once; only the arc's own layer turns (`rotationZ`, read in the layer: no recomposition, nothing drawn
+    again), the one thing in Vesper that turns. Its turn runs only while it shows (`MarkTiming.angle`).
   - It shows only once a wait has lasted 400 ms, so a quick load never flashes it; it comes in over 200 ms and goes
-    over 160 (`MarkTiming`, tested in `LoadingMarkTest`).
-  - Three sizes: 32 inline, 56 for a page's area, 88 for the player. In the page's text colour; over video light in
-    every mode, with a soft dark shadow baked once (`Glows`) and a thin rim, so it reads on a bright picture too.
+    over 160 (`MarkTiming`, tested in `LoadingMarkTest` with the turn and the ring's stroke).
+  - Three sizes: 32 inline, 56 for a page's area, 88 for the player; the stroke 9 % of the size, kept inside its square.
+    On a page the arc takes the page's accent (Claro's darker one); a light colour (Look.Dark.text) says it lies on
+    video or artwork, where the arc takes the accent's bright shade and the track is a little stronger, with a soft dark
+    glow under the ring baked once (`Glows`), so it reads on a bright picture too.
 - **The player** draws it from one place (`player/PlayerWait.kt`, called once in PlayerScreen over the video and under
   the controls, so the end panel and the side panels lie over it):
   - from the opening until the first frame, and again while the next episode loads, on a cover: the title's backdrop
@@ -1661,7 +1725,8 @@ is off), nor while a screen waited for its data.
 - Pages opened from Inicio, a season tab changed on a series' page, someone's page the first time (TMDb's career), a
   request in Buscar with the Gemini key, Mi lista and Películas the first time after the app starts, Inicio as the TV
   wakes: the mark only where something waits more than 0.4 s.
-- The mark's look upscaled to 4K (its round ends, the shadow over a bright picture), and no drop in fps while it turns.
+- The ring upscaled to 4K (its round caps, the glow over a bright picture) in each accent, and no drop in fps while
+  it turns.
 
 ## En directo (phase 1, 8 December 2026: built, not yet seen on the TV)
 
@@ -1676,14 +1741,28 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   by a rule over its categories; Samsung TV Plus's free channels picked by hand (`LiveCatalog.SAMSUNG`), from
   the community mirror on GitHub, none with DRM. Where the household's DNS does not resolve Samsung's redirect
   host (jmp2.uk), Samsung's channels are simply not offered; a channel that shows no picture in 20 s is told as
-  "Este canal no se puede ver ahora".
+  "Este canal no se puede ver ahora". Since 9 December 2026 also RTVE Play's own channels and Rakuten TV's, and
+  Runtime's through Samsung (below, "The household's free services").
 - **What opens an app.** Atresmedia's channels (Antena 3, laSexta, Neox, Nova, Atreseries, Mega) in
   atresplayer, Mediaset's (Telecinco, Cuatro, FDF, Boing, Divinity, Energy, Be Mad) in Mediaset Infinity,
-  Telemadrid and Aragón TV in theirs, La Séptima in YouTube's app at its channel's live page: each only while
-  its app is on the TV, with the app's own icon as its mark (`ui/LiveParts.kt`'s `LiveApps`). A channel's deep
-  link goes in its `LiveCatalog.APPS` entry (`link`): only La Séptima's is known; the others open their app's
-  TV entry until the TV's APKs tell theirs (`tvspike.py apks`, live-tv.md). An app that does not open says
-  so at the top ("atresplayer no se ha abierto").
+  Telemadrid and Aragón TV in theirs, with the app's own icon as its mark (`ui/LiveParts.kt`'s `LiveApps`). A
+  channel's deep link goes in its `LiveCatalog.APPS` entry (`link`): atresplayer's `/directos/` and Mediaset
+  Infinity's `/directo/` pages; Telemadrid and Aragón TV open their app's TV entry until the TV's APKs tell theirs
+  (`tvspike.py apks`, live-tv.md). A channel whose app is not on the TV still shows: its line says "Instala … para
+  verlo" and OK opens the app's Play Store page. An app that does not open says so at the top ("atresplayer no se ha
+  abierto"). Since 9 December 2026 also Mediaset Infinity's own channels, and Plex's live TV as one door (below, "The
+  household's free services").
+- **La Séptima, from YouTube live in Vesper** (8 December 2026, the household's "se abre en YouTube y no en En
+  directo"): it airs only as a YouTube live, so it is a channel of its own kind (`Origin.YOUTUBE`,
+  `LiveCatalog.ON_YOUTUBE`, key `yt:laseptima`), offered always among the general channels right after laSexta, no
+  app needed, and played in the channel player like any other, its strip, its list and its guide (TDTChannels'
+  `LaSeptima.TV`) as theirs. As it is put on, Vesper
+  reads its channel's live page (`/channel/<id>/live`, about 1.4 MB, with NewPipe's consent cookie) for the video it
+  plays now (the page's canonical address), then NewPipe Extractor's HLS for that video (YouTube's Apple app's,
+  picture and sound apart; `youtube/YouTube.kt`'s `live`), kept 20 minutes; an error playing it finds it once more
+  (an address expired), as Pluto's session is. Where no live can be had (the channel off the air, YouTube changed
+  something) or no picture comes, YouTube's app opens on the live page, the old way, and the list says the channel
+  could not be put on here. Its source line says YouTube.
 - **Directo** (`ui/Directo.kt`): the channel the focus rests on (350 ms, Inicio's rule) as the hero, over
   what is on where the guide gives a picture (Pluto's, Samsung's), else the channel's tone; Ahora with its
   bar, "quedan N min · después, …"; Ver ahora, Guía and the heart (Canal favorito); the groups' pills, then a
@@ -1711,6 +1790,14 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   half ahead, in the app's files (`live-guide.json`, `live-lineup.json`). The first lineup is made as Directo
   first opens ("Preparando los canales…"). Logs carry counts and times only; Pluto's session token and boot's
   answer are never kept nor logged.
+  - **A channel new to its guide** (9 December 2026; `live/GuideFile.kt`'s `GuideDue`, tested in `GuideDueTest`): La
+    Séptima's guide showed only "En directo" on the TV. Its key became `yt:laseptima` that day, and the guide kept only
+    the lineup's and the apps' channels, so its programmes were dropped at every read. Now the guide keeps every channel
+    offered (`LiveChannels.guided`: the broadcasters' on YouTube live too), and the file remembers which channels each
+    source was read for. A source is read again within the hour, at most once an hour, when a channel offered from it was
+    not among those and has nothing kept for the next three hours: a channel newly offered (Rakuten TV's, a new pick, an
+    app installed) or one whose key changed. A channel the source was read for and gave nothing waits for the next day's
+    read, so a guide that lacks a channel is never read every hour for it.
 - **Favourites** (`live/Favourites.kt`): on the device only (the app's preferences), never sent anywhere.
 - **Tu biblioteca: Vesper's own channels** (the user's wish, 8 December 2026; `live/Library.kt`,
   `live/LibraryKeeper.kt`): channels made of the household's library, to have on in the background, a group of their
@@ -1790,6 +1877,13 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   channel and its ad breaks; each app channel's app opening, and the TV's APKs for their deep links; the heart
   on Directo, the guide and the list, and Favoritos first; the guide's first daily run (the log's counts and
   times) and its memory while dobleM's file streams.
+- **To see on the TV: La Séptima from YouTube live, in order.** From Directo: its card's letters and "YouTube" under
+  it; OK after the focus rested on it (found ahead) and OK at once from the guide (found then: the time to its first
+  picture, about 5 s on the PC); its picture (1080p at 60 frames, the display at 60 Hz first), the sound on the
+  soundbar, its strip with what TDTChannels' guide says is on; from another channel, Up or Down to it in the list and
+  back; half an hour on (an address expired is found again); with YouTube changed or the channel off the air,
+  YouTube's app opening at its live page and the list saying so; the log's `youtube: live in … ms` (no channel nor
+  video named).
 - **To see on the TV: Tu biblioteca and Avísame, in order.**
   1. The library's first daily run (the log: "live: the library's channels made, comedy … (… first episodes) …", its
      requests and time) and Directo's Tu biblioteca after Favoritos, with the channels this library makes.
@@ -1811,6 +1905,101 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
 - **Not built.** The list's pill as a dropdown (OK cycles it now); the deep links into each app's channel;
   a channel number to type; a library channel running a series in order (whole seasons from its first episode);
   pictures for the broadcasters' programmes (TDTChannels' guide has none Vesper draws).
+
+## The household's free services: their channels and their free titles (phase 1, 9 December 2026: built, not yet seen on the TV)
+
+The user, 8 December 2026: "Ya he instalado y me he registrado en Atresplayer, Plex, RTVE, Mediaset, Rakuten y Runtime; […]
+La tele en directo, siempre que se pueda redirigir a Vesper, debería ir a En directo, y el contenido gratuito meterse en mi
+contenido de biblioteca (siempre dando prioridad a lo que ya esté en Jellyfin)." What each service answered, and why each went
+its way: [live-tv.md §6](live-tv.md#6-rakuten-tv-plex-and-runtime-live-and-the-free-titles-in-the-grids-9-december-2026).
+
+- **En directo, in Vesper.**
+  - **Rakuten TV's channels** (`live/Rakuten.kt`, `Origin.RAKUTEN`): its public listing gives the line-up, each channel
+    in Directo's group by Rakuten's tags (anime before series, crime among the series), in Spanish or with no words, 8 a
+    group at most in Rakuten's numbering (about 55 of its 129), its white logo; its own channels' names lose their "-
+    Rakuten TV". Its guide comes from the same listing, half a day ahead, read again as it runs short (3 pages of about
+    700 KB), with pictures where it has them (its smaller webp copies). A channel's stream is asked for as it plays, as
+    Rakuten's web player asks with no account (`web:HLS-NONE:NONE`): HLS, Rakuten's own channels under AES-128 with the
+    key their playlist names, its partners' in the clear; asked for once more when it fails (as Pluto's session). The
+    device serial is made for each run and never kept; a stream's address is never logged.
+  - **RTVE Play's own channels**: Cuéntame, La Promesa, Somos Cine, RTVE Cocina, La Revuelta and Conciertos Radio 3,
+    RTVE's open streams as TDTChannels lists them (`LiveCatalog.Broadcast.listed`: "Cuéntame (RTVE)" there), with its guide.
+  - **Runtime's channels** come through Samsung TV Plus (its own app needs its account): Runtime Romance and Runtime
+    Clásicos join Runtime, Runtime Acción and Runtime Comedia.
+  - **One channel per name** (`LiveChannels.sameChannel`): the broadcaster's own stream, else Rakuten's, else Samsung's,
+    else Pluto's.
+- **En directo, in their apps.** Mediaset Infinity's own channels (Infinity Comedia, Infinity En la calle, Infinity Top
+  Series, Infinity Viajes, mtmad) on each one's live page, with TDTChannels' guide; **Plex** as one door in Entretenimiento
+  that opens Plex on its live TV (its channels answer only a token its anonymous sign-in gives Plex's own apps alone).
+- **Mis servicios**: Mediaset Infinity joins (above).
+- **Gratis en tus servicios** (`services/FreeTitles.kt`, `daily/FreeKeeper.kt`, `ui/Rejilla.kt`; tested in `FreeTitlesTest`).
+  Películas, Series, Anime and Documentales, after Jellyfin's titles, show under their own heading the titles the household's
+  services have free or with ads in Spain: "Gratis en tus servicios · 1.230 títulos · según JustWatch · OK la abre en su app".
+  - **Which services.** Those of Mis servicios with a free catalogue (`Service.free`): RTVE Play, Pluto TV, Plex, Runtime,
+    Rakuten TV's free section and atresplayer's free tier. Never a subscription's catalogue (Netflix's and Prime Video's
+    "with ads" plans are subscriptions), never a rental or a purchase, whatever Mostrar alquiler y compra says: the block
+    is what costs nothing.
+  - **Made in the background** (DailyKeeper's turn, its pause before each request, so only while nobody presses a key and
+    nothing plays; never as a grid opens): each service's films and series from TMDb's discover (`free|ads`, `watch_region`
+    ES), the most popular first, 25 pages of films and 15 of series at most (500 and 300), read again every 7 days, a
+    service switched on within the hour; 60 requests a turn at most, a part read whole in one turn. Where discover cannot
+    tell (Rakuten's films are mostly to rent there, atresplayer's in its paid plan: `Service.looked`), each title's offers
+    are looked at first, 100 a day, the most popular first, each look kept a month. Kept in `free-titles.json` (a few
+    hundred kilobytes); the log counts, never a title. For this household, about 164 requests over three turns, then the
+    looks over five days.
+  - **Jellyfin first.** A title the daily index has (by TMDb id, wherever it is in the library) or the grid shows (by name
+    and year) is Jellyfin's alone; a title on two free services is the first's in Vesper's order; one put aside (No me
+    interesa) is not offered.
+  - **Which grid.** Películas the films, Series the series, Anime the animation in Japanese, Documentales TMDb's
+    documentaries; a library's or a genre's grid (Inicio's tiles) none. Series of news, talk shows and the children's are
+    left out (the household's wish: no children's titles mixed in).
+  - **The grid.** The block sorts and filters as Jellyfin's does: Recién añadidas by the day a title came to the
+    catalogue (the most popular first within it), Título, Año, Valoración (TMDb's, with 10 votes), Sin ver (all of them),
+    4K (none), Género (counting both blocks). A pill, **Solo en Vesper**, hides the block; Quitar filtros brings it back. The
+    count says it: "5.214 películas · 1.230 gratis en tus servicios · recién añadidas primero". Each card is TMDb's poster
+    with its service's official logo where the library's tick goes.
+  - **OK** opens the title in its service's app, on its search where the app has one (none of these free services' is
+    known yet: their app's home), as Inicio's, Buscar's and Mi lista's service titles; OK held gives the card's menu (Ver en
+    …, Mi lista on the device, No me interesa). RTVE Play's titles are not played in Vesper: RTVE's API gives each video's
+    files to fill with `_PROVIDER_` and `_TOKEN_`, its own scheme, and has no search to find a TMDb title's programme.
+- **Hosts added**: gizmo.rakuten.tv (the listing, the streams), *.fast.rakuten.tv, prod-fast-pmd-tedge.cdn.rakuten.tv and
+  prod-kami.wuaki.tv (Rakuten's own channels' playlists, segments and keys), its partners' (*.amagi.tv, daiconnect.com,
+  *.tcscdn.net), images-*.rakuten.tv (logos and pictures). TMDb's discover is the one the rows already use.
+- **What the lead must read from the TV** (`python native/tools/tvspike.py apks`, read only, now including Plex, Rakuten TV,
+  Runtime and Pluto TV; or by hand, `aapt2 dump xmltree --file AndroidManifest.xml <apk>` on each pulled APK):
+  1. Plex (`com.plexapp.android`): whether a VIEW filter takes `https://watch.plex.tv/live-tv` (the door's link), and its
+     search or title links (`watch.plex.tv/movie/…`, `plex://`), for `Services.searchUri`.
+  2. Rakuten TV (`tv.wuaki.apptv`, or the package the household installed: the Play Store refused `tv.wuaki` on 7
+     December): its filters for `www.rakuten.tv/es/…` titles and search.
+  3. Runtime (`com.ammo.runtime.tv`), RTVE Play (`rtve.tablet.android`: `/v/`, `/d/`, `/pr/` seen before; a search?),
+     Pluto TV (`tv.pluto.android`) and atresplayer (`com.antena3.atresplayer.tv`): their search or title links.
+  4. Mediaset Infinity (`tv.accedo.mitele_xdk`): that its filter takes `mediasetinfinity.es/directo/mitele-comedia/` and the
+     other channels' live pages.
+- **To see on the TV, in order.**
+  0. Within the hour of the update (the keeper looks two minutes after the start), the log's "live: tdt guide, …" and La
+     Séptima's programmes in Directo and the guide, no longer "En directo" alone; the same for each new channel below.
+  1. The live keeper's lineup (the log: "live: lineup of … channels (… Rakuten) in … ms") and Directo's rows with
+     Rakuten's channels among the others, their logos; one Rakuten channel of its own (Pelis Top) and one partner's
+     (AnimeVisión): picture, sound, the display at 25 Hz or 50 Hz as the stream says, its ad breaks; the guide's Rakuten
+     programmes after the keeper's next quiet moment ("live: rakuten guide, … programmes").
+  2. RTVE Play's own channels (Cuéntame, Somos Cine): picture and guide; Samsung's copies gone from Directo.
+  3. Runtime Romance and Clásicos where Samsung's channels show at home.
+  4. Mediaset Infinity's own channels and Plex's door: each app opening on the channel's live page or Plex's live TV.
+  5. Mis servicios: Mediaset Infinity with its app's icon and "App en la tele · solo sus canales"; Rakuten TV and Runtime on.
+  6. The free titles' first runs (the log: "daily: the free titles, … parts read, … titles of … services, … looked at;
+     … requests"), then Películas, Series, Anime and Documentales: the block after Jellyfin's, its heading and count, the
+     services' logos, Solo en Vesper, the orders and Género; OK on a title of each service opening its app (and which open
+     on the title).
+  7. The grids' speed with the block: opening Películas and changing its order (the log's "rejilla: MOVIES, … free titles
+     in … ms").
+- **Seen on the PC** (`python native/tools/shots.py rejilla-gratis directo-gratis --modes oscuro,claro`, invented titles and
+  channels): Películas with its count ("21 películas · 12 gratis en tus servicios · recién añadidas primero"), down to the
+  block's heading and its posters with their services' marks, and Solo en Vesper on (the block gone, Quitar filtros
+  offered); Directo's Cine (Somos Cine, then Rakuten TV's, Samsung's and Pluto's) and Entretenimiento (Mediaset Infinity's
+  own channels with its mark, RTVE Cocina and La Revuelta, Plex's door with no guide, "Se abre en Plex"). Mis servicios
+  lists Mediaset Infinity below the first six lines.
+- **Not built.** Plex's channels one by one (they need Plex's token); RTVE Play's and Pluto TV's titles played in Vesper;
+  the free services' search links (the TV's manifests first); Mediaset Infinity's titles (TMDb has none).
 
 ## Juegos (phase 1, 8 December 2026: built, not yet seen on the TV)
 
@@ -2083,6 +2272,191 @@ alone. The design, its safety rules and costs, the first night's steps and the w
 cast; a reboot and the boot's run (`home selfadb` reads «Último: fixed (boot)»), a cast; a receiver restart and the
 watch's run; a second reboot. Also: the TV's question on screen and Ajustes' «Necesita tu permiso en la tele» meanwhile,
 a refusal read as one, and how many seconds the signer takes after a boot.
+
+## Trailers (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The household took trailers for granted ("lo de los tráilers realmente contaba con ello"): they play inside Vesper, in
+Media3, never in YouTube's app (`trailer/`, `youtube/`; tested in `TrailersTest`).
+
+- **Where.** Ver tráiler on a title's page, at the end of its row of buttons (after the marks, so nothing before it moves
+  as it comes), once the page knows the title has one. Beside Ver ficha on Inicio's carousel: Right from Ver ficha reaches
+  it, Right from it goes on to the next pick, Left back. In a card's menu after Ver ficha (a film or a series of Jellyfin's)
+  or after Ver en «servicio» (a title of the household's services); never on an episode, nor on Seguir viendo's card of a
+  service. On a person's sheet (PersonaFicha), where it opened YouTube's app until now. Back from the trailer goes back to
+  where it was opened, the focus on its button (on the card, from a menu).
+- **Which trailer** (`Trailers.order`): a local trailer the library has (`/Items/{itemId}/LocalTrailers`, played from
+  Jellyfin as the file it is; the server had none in November 2026); then TMDb's trailers in Spanish, Spain's first (a
+  Latin American dub after it), the studio's own, the sharpest, the newest; then Jellyfin's own YouTube links
+  (`RemoteTrailers`, TMDb's in the library's language; one named in Spanish goes with the Spanish ones); then TMDb's
+  trailers in English; then the teasers, Spanish first. One entry a video; only YouTube's (TMDb lists a few on Vimeo).
+  Up to three are tried before the screen says none could be opened; one that fails in the player gives way to the next.
+- **When it is asked, never on Inicio's load.** A page reads its title's trailers from the item it already has (its
+  `LocalTrailerCount`, `RemoteTrailers` and `ProviderIds`) and, 0.6 s after it showed, TMDb's videos
+  (`/3/movie/{id}/videos` or `/3/tv/{id}/videos`, Spanish, English and no language: one request), kept for the app's
+  life (the newest 300 titles). The carousel and a card's menu ask only when Ver tráiler is pressed: Jellyfin's item
+  (`GET /Items/{itemId}`), then TMDb's. A trailer's streams are resolved when it is asked for, or ahead once the focus
+  has rested 0.45 s on its button, and kept 30 minutes.
+- **YouTube's streams: NewPipe Extractor** (`youtube/YouTube.kt`), the library NewPipe itself is made of, chosen as the
+  best maintained: v0.27.1 of 10 November 2026 (JitPack), GPL-3.0 (Vesper is sideloaded on one TV, never distributed;
+  were it ever shared, its source would go with it), Java 17 like Vesper, Android-ready with the desugared library (its
+  README asks for `desugar_jdk_libs_nio` below minSdk 33: added). It asks YouTube as its visionOS app does, which needs
+  no poToken, and runs YouTube's own player code in Rhino for the `n` parameter. Its requests go through the app's OkHttp
+  client, so the Guard sees each. Tried from the PC on 8 December 2026 on a public video: streams in 3.6 s (the first:
+  YouTube's player code read once a process), 1080p H.264 and Opus chosen, and googlevideo answered the first bytes of
+  both. yt-dlp (Python, plus a JavaScript runtime since 2025) and the Piped or Invidious servers (someone else's,
+  often down) were the alternatives.
+- **What plays** (`StreamPick`, tested): the picture up to 1080 lines and 60 frames a second, VP9 first where the device
+  decodes it in hardware (the Streamer's MediaTek does; YouTube's VP9 has more detail than its H.264 at one size), else
+  H.264, never AV1; the sound in Spanish where YouTube has a Spanish dub of the video, else the original, never the one
+  that describes the picture, Opus before AAC. Picture and sound are separate streams merged in Media3
+  (`MergingMediaSource`), their bytes asked as YouTube's apps ask googlevideo (`GoogleVideoSource`: a POST "x\0" with the
+  request's number and the range as parameters, the visionOS app's agent, 4 MB a request).
+- **The screen** (`TrailerScreen`, dark in every mode): while it loads, the title's backdrop dimmed, its logo,
+  «Preparando el tráiler…» and the player's loading mark in the middle (large and light, its halo); then the video (the
+  mark over it again after 400 ms of a wait, a seek or the network), and for 4 s after a key «TRÁILER · EN ESPAÑOL» (or EN INGLÉS, EN VESPER),
+  the clock, the logo, the bar and its times, «OK pausa · ◀ ▶ 10 s · Atrás vuelve». OK pauses and plays, Left and Right
+  step 10 s, Back goes back, and it closes by itself at its end. «No hay tráiler de «X»» or «No se ha podido abrir el
+  tráiler» for 2.6 s where there is none or none could be had.
+- **What it never does.** No display mode switched for a trailer (Media3's seamless-only: a 24p trailer plays at the
+  screen's rate, with no HDMI resync before two minutes of picture); no report to Jellyfin or anyone (a trailer is no
+  play of the title); no muted preview behind the carousel (not wanted now). Music that played stops for it (its audio
+  focus). The background work waits while one plays (`Quiet.playing`).
+- **The Guard.** YouTube's reads by POST go through, on YouTube's and YouTube Music's hosts alone: `/youtubei/v1/`
+  `player`, `next`, `browse`, `search`, `visitor_id`, `guide` and `music/get_search_suggestions`; and googlevideo's
+  `POST /videoplayback`. Nothing that writes to an account (a like, a playlist, a subscription, feedback, a setting).
+- **Checked:** `check_routes.py` (the local trailers' route, `BaseItemDto`'s `LocalTrailerCount`, `RemoteTrailers` and
+  `ProviderIds`, TMDb's videos' fields), all present on the server's API 12.4.0 and in TMDb's document, and TMDb's live
+  answer holding Spanish and English videos.
+- **To see on the TV, in order.** A film whose page shows Ver tráiler at once (a Jellyfin link) and one where it comes a
+  moment later (TMDb's); OK: how long to the first frame, the picture's sharpness (VP9 1080p), the sound through the
+  soundbar, no HDMI resync; Left, Right, OK and Back; Back's focus on the button. The carousel's Ver tráiler, Right and
+  Left around it. A card's menu's Ver tráiler, Back to the card. A title with no trailer anywhere: its line. A film whose
+  only trailer is gone from YouTube: the next one plays. The log's lines (`youtube: streams in … ms`, `trailer: …`).
+- **If YouTube changes things.** NewPipe Extractor's maintainers follow YouTube within days: a new version in
+  `build.gradle.kts` is the fix. Until then the screen says the trailer could not be opened; nothing else in Vesper
+  depends on it.
+- **Shots** (`shots.py trailer ficha menu inicio`, docs/pc-shots.md): the cover as it loads with its mark, the controls
+  over a painted frame; Ver tráiler at the end of a film's buttons, in a card's menu and beside Ver ficha on the
+  carousel.
+
+## YouTube Music: Música on the rail (phase 1, 8 December 2026: built, not yet seen on the TV)
+
+The household has YouTube Music Premium and no music in Jellyfin, and chose to have it play inside Vesper (their option
+"A"), knowing it goes through YouTube's internal API (InnerTube, as Metrolist and InnerTune do), not the official one,
+that it may break whenever YouTube changes something, and that it goes against YouTube's terms (`music/`,
+`ui/Musica.kt`, `ui/MusicaParts.kt`, `ui/Sonando.kt`; tested in `MusicTest`).
+
+- **Música** opens from the rail, after En directo. No board draws it, so it is drawn as Vesper's other places: the
+  focused cover's light behind (asked at 24 px and drawn large, which blurs it for nothing) under Mi lista's scrims,
+  the hero telling the card that rests, rows of square covers (240) with two lines under each, every mode. Its tabs:
+  - **Para ti**: YouTube Music's own home (`browse FEmusic_home`, then two pages more), signed in the household's: its
+    Selección rápida, Escuchar de nuevo, their mixes and suggestions. Signed out, YouTube Music's home for anyone in
+    Spain.
+  - **Biblioteca** (signed in): Tus listas (`FEmusic_liked_playlists`), Álbumes (`FEmusic_liked_albums`), Artistas
+    (`FEmusic_library_corpus_track_artists`) and Canciones que te gustan (the `LM` list), asked at once.
+  - **Buscar**: Buscar's keys (letters, digits and signs, space, delete, clear, and the TV's voice) and, half a second
+    after the typing rests, four searches at once with YouTube Music's own filters: songs, albums, artists, lists; each
+    kind a row at the right, kept by its words.
+  - **Sonando ahora** while something is queued, and Iniciar sesión, or the round Cerrar sesión (asked first).
+  An album, a playlist or a mix opens its page: the cover, the name, who made it and its length, Reproducir, Aleatorio
+  and the artist, its songs at the right (more as the list nears its end; OK plays the list from that song). An artist
+  opens theirs: the banner as the page's light, Aleatorio and Mix, their rows (songs, albums, singles, videos...). Both
+  keep the rail and the clock, as a title's page does (Left at their left edge opens the rail; Música there goes back to
+  the tabs), and Down at a list's last song stays on it. A song on a card plays with its radio after it (`next` with
+  `RDAMVM<id>`).
+- **Sonando ahora** (dark in every mode, as the player): the cover on the song's own light, its name, artist and album,
+  the bar and its times, Anterior, Pausa, Siguiente and Detener; at the right the lyrics or what comes next (OK plays
+  it). Synced lyrics follow the song, the line that plays lit and kept a third of the way down; plain ones go along with
+  Up and Down; whose they are at the foot. Back goes back where it was opened, and the music goes on. Inicio shows a
+  small "Sonando · <canción>" under the clock while something plays (`MusicMark`).
+- **Waits** (main's loading mark): where Para ti's and Biblioteca's rows come until they do, on an album's or an
+  artist's page until it comes, in Buscar while it asks (a line instead where YouTube Music did not answer), and over
+  Sonando ahora's cover while a song is fetched (large and light, as the player's).
+- **Lyrics** (`MusicLyrics`): YouTube Music's own first, line by line in time where it has them (its Android app's
+  answer, `ANDROID_MUSIC` 7.21.50, `timedLyricsModel`: LyricFind's, seen on 8 December 2026), else LRCLIB's synced lines
+  by the song's name, artist, album and length (`lrclib.net/api/get`, then its search, nearest in length), else YouTube
+  Music's plain text, else LRCLIB's. Kept for the app's life, 60 songs.
+- **Playback** (`MusicService`, `MusicHub`, `SongStreams`): Media3's ExoPlayer in a MediaSessionService, so the music
+  keeps playing while Vesper is browsed, Android keeps it alive and the remote's media keys reach it; the screens talk to
+  it through a MediaController. Each song is resolved as it is opened (NewPipe Extractor's streams, the best sound:
+  Opus about 160 kbit/s, or AAC; YouTube Music Premium's 256 kbit/s formats need a signed-in player and are not asked),
+  its next one ahead, kept 4 hours; a radio grows as it nears its end. The sound goes out as the video player's does
+  (HDMI to the soundbar). A video, a channel or a trailer stops it (each takes the audio focus, and MainActivity pauses
+  it before their first frame); it does not come back by itself.
+- **History.** A song that has played 5 s goes into the account's YouTube Music history, as its own apps send it: the
+  song's player answer as the account's (YouTube's player code's signature timestamp from NewPipe), then its
+  `videostatsPlaybackUrl` asked by GET with the play's own id (Metrolist's registerPlayback). Signed in only. Nothing else
+  is ever written to the account: no like, no playlist, no subscription (the Guard refuses them).
+- **Read live from the PC** (8 December 2026, signed out, reads only, a throwaway test not kept): Para ti (3 rows, then
+  2 more), the four searches (20 songs with their artists, album, length and explicit mark; 18 albums; 10 artists;
+  lists), an album (its header and 15 songs), an artist (banner, Aleatorio and Mix, 8 rows), a radio's queue (50, then
+  49 more), timed lyrics (41 lines, LyricFind's) and plain ones (45), LRCLIB's synced lines (65), a song's sound (Opus,
+  142 kbit/s) and its history ping's address (with the signature timestamp), and a playlist of 800 songs going on 100 at
+  a time: by its shelf's own token, as the page's own token brings its related lists (`MusicParse.listMore`).
+- **For Inicio's Seguir escuchando** (the lead's row): `MusicRecent.kept(context)` (no request) or
+  `MusicRecent.load(context)` (asks Para ti every half hour at most) give the household's recent albums, playlists and
+  mixes, newest first: what Vesper played (kept on the device, 40) and then YouTube Music's own Escuchar de nuevo, one
+  entry each, with what a card needs (`RecentMusic`: id, title, subtitle, artwork at 544, its playlist, its kind, when);
+  `MusicRecent.play(context, item)` plays one from its start. "Is music playing now": `MusicHub.playing` and
+  `MusicHub.current` (Compose state; `MusicMark` reads them). `MusicShelf` is all of it as main's `InicioShelf`
+  (ui/InicioShelves.kt: covers cut to 16:9 for the cards and the hero, OK plays, `active` while music plays), to wire
+  as the app starts: `InicioShelves.listening = MusicShelf`.
+
+- **Shots** (`shots.py musica musica-album musica-artista sonando`): Para ti with its hero and tabs, a row walked,
+  Biblioteca signed out, Buscar's keys, an album's songs, an artist's rows, Sonando ahora's synced lyrics and its queue,
+  in Oscuro and Claro (Sonando ahora dark in both). Invented songs and painted covers; nothing reaches YouTube.
+
+### Signing in (the household does it on the TV, never anyone else)
+
+YouTube Music's library answers only a browser's session: its internal API has refused every OAuth token since
+29 August 2025 (ytmusicapi's issue #813, its maintainer: "oauth doesn't even work anymore"), a TV's device code
+("Ve a google.com/device") included, and a Google Cloud client of their own would not change that. So the sign-in is
+Google's own page on the TV, as Metrolist does on phones (`MusicSignIn`):
+
+1. Música › **Iniciar sesión** (the pill beside the tabs). Google's sign-in page opens over Música.
+2. With the remote: OK on the address field opens the TV's keyboard; type the address (or say it), Siguiente; the same
+   for the password. Google may ask to confirm on the phone ("¿Eres tú?"): confirm there.
+3. Once the page reaches YouTube Music signed in, Vesper takes the session and closes the page by itself; Para ti and
+   Biblioteca are then the household's. Back cancels at any step.
+
+What it needs: nothing from them first (no Google Cloud client, no key); only Android System WebView on the TV, which
+Google TV ships (without it the page says so). The session (Google's cookies, YouTube's visitor data and data sync id)
+is kept only on the TV, encrypted with AES-GCM under a key Android's keystore keeps (it never leaves the device;
+`allowBackup` is off), never logged, shown or sent anywhere but YouTube Music; the web view's own copy is wiped as the
+sign-in ends. Cerrar sesión forgets the file and the key. Google's session lasts about two years unless the household
+signs out elsewhere or changes the password; then Música says "YouTube Music ha cerrado la sesión: vuelve a iniciarla".
+
+### What breaks when YouTube changes things
+
+- **The streams** (songs and trailers alike): NewPipe Extractor's; a new release fixes them, usually within days
+  (`build.gradle.kts`). Meanwhile a song that cannot be had is skipped, and a trailer says it could not be opened.
+- **The pages** (`MusicParse`): read by the renderers' names wherever they sit, so a wrapper moved or added is no
+  trouble; a renderer renamed leaves its rows out (Para ti, a search, an album) until `MusicParse` learns the new name
+  from one answer. The search's filters are YouTube Music's own chips' (December 2026).
+- **The client's version** (`InnerTube`'s WEB_REMIX 1.20260804.16.00, NewPipe's of November 2026): YouTube accepts old
+  versions for a long time; a newer one is a line.
+- **Timed lyrics** come from the Android app's client; if it stops answering, LRCLIB's synced ones stand in.
+- **The sign-in**: if Google stops letting its page sign in inside a web view ("Este navegador o esta aplicación
+  pueden no ser seguros"), the way left is a session copied from a browser (ytmusicapi's browser authentication), not
+  built.
+
+### To see on the TV, in order
+
+1. Música from the rail, signed out: Para ti from YouTube Music, a song's card plays (Sonando ahora opens), the sound on
+   the soundbar, the time to the first sound; Back, and the music goes on while Inicio, a page and Ajustes are walked;
+   Inicio's mark under the clock.
+2. A film from a page: the music stops before its first frame and does not come back by itself; the same for a
+   trailer and a channel.
+3. Iniciar sesión (the household, on the TV): the keyboard and the phone's check; the page closing by itself. Para ti
+   becomes theirs (their mixes); Biblioteca's four rows.
+4. An album and a playlist from Biblioteca: Reproducir, Aleatorio, a song from the middle; a long list's songs coming
+   as it scrolls (Canciones que te gustan).
+5. Buscar: typing and voice, the four rows; an artist's page, Aleatorio and Mix.
+6. Sonando ahora: synced lyrics following the song (and LRCLIB's where YouTube Music has only plain text), plain ones
+   with Up and Down, A continuación's OK; the remote's media keys; a radio going on past its first 50 songs.
+7. The history: a song played 5 s shows in YouTube Music's history on the phone.
+8. Cerrar sesión, and Música back to anyone's.
+9. The log: `music:` lines say counts and kinds, never a song, a query or a cookie.
 
 ## Limits worth knowing
 
