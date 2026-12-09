@@ -42,6 +42,18 @@ data class ServerIndex(val builtAt: Long, val syncedAt: Long, val entries: Map<U
         return groups[key(entry.kind, tmdb)] ?: listOf(id)
     }
 
+    /**
+     * Each film the index knows in several libraries, by every copy's id: all its copies, in the index's order ([copies];
+     * a series' are its own titles, each with its episodes). Empty when no film has another copy.
+     */
+    fun filmGroups(): Map<UUID, List<UUID>> {
+        val found = HashMap<UUID, List<UUID>>()
+        for (ids in groups.values) {
+            if (ids.size > 1 && entries[ids.first()]?.kind == Kind.MOVIE) ids.forEach { found[it] = ids }
+        }
+        return found
+    }
+
     fun count(kind: Kind): Int = entries.values.count { it.kind == kind }
 
     /** A library title's TMDb key ([key]), which its copies share: null when the index knows no TMDb id for it. */
