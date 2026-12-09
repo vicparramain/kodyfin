@@ -15,6 +15,7 @@ import com.vesper.tv.jellyfin.Guard
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.player.ReportKind
 import com.vesper.tv.player.ReportQueue
+import com.vesper.tv.setup.SignInTarget
 import io.github.oshai.kotlinlogging.DirectLoggerFactory
 import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 import io.github.oshai.kotlinlogging.Level
@@ -62,8 +63,11 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
 
     val http: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            // The playback reports may reach the configured server alone: the Guard asks which it is
-            .addInterceptor(Guard { server?.second?.config?.server })
+            // The playback reports may reach the configured server alone: the Guard asks which it is; the first-run
+            // wizard's sign-in, the server it signs into alone (setup/SignInTarget)
+            .addInterceptor(Guard(jellyfin = { server?.second?.config?.server }, signIn = { SignInTarget.address }))
+            // Plain http only to the home network, checked on each connection's own address
+            .addNetworkInterceptor(Guard.HomeNetworkOnly)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .build()

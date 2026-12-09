@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain http as well as https, for a Jellyfin on the home network, which answers at its own address over http (the
+     first-run wizard, setup/; 9 December 2026). The Guard keeps plain http to the home network (jellyfin/Guard.kt's
+     HomeNetworkOnly: the connection's own address, private or link-local), on every request of the app's client. Trust is
+     Android's default for apps of this target: the system's certificates alone. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

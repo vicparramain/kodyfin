@@ -4,6 +4,8 @@ import android.content.Context
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * Where Vesper reaches Jellyfin, as the computer wrote it (tools/tvspike.py config, through
@@ -33,6 +35,16 @@ data class Config(
     val masked: String get() = "server(${server.length} chars)"
 
     override fun toString(): String = "Config($masked, client=$client)"
+
+    /** The JSON [parse] reads back: what the computer writes, and what the first-run wizard saves (setup/). */
+    fun toJson(): String = JSONObject()
+        .put("server", server).put("token", token).put("deviceId", deviceId)
+        .put("client", client).put("device", device).put("version", version)
+        .apply {
+            tmdbKey?.let { put("tmdb", it) }
+            geminiKey?.let { put("gemini", it) }
+            traktClientId?.let { put("trakt", it) }
+        }.toString()
 
     companion object {
         /** The JSON the computer writes; null when anything required is missing or not https/http. */
@@ -67,4 +79,22 @@ object ConfigStore {
         file(context).takeIf { it.isFile }?.let { runCatching { Config.parse(it.readText()) }.getOrNull() }
 
     fun clear(context: Context): Boolean = file(context).let { !it.exists() || it.delete() }
+
+    /**
+     * Writes [config] whole or not at all, as DevProvider does: a new file, read back, then moved over the old one. The
+     * first-run wizard's way in (setup/); the computer's stays DevProvider's. False when it could not.
+     */
+    fun save(context: Context, config: Config): Boolean = save(file(context), config)
+
+    internal fun save(target: File, config: Config): Boolean {
+        val fresh = File(target.parentFile, target.name + ".new")
+        val saved = runCatching {
+            fresh.writeText(config.toJson())
+            if (Config.parse(fresh.readText()) != config) return@runCatching false
+            Files.move(fresh.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            true
+        }.getOrDefault(false)
+        if (!saved) fresh.delete()
+        return saved
+    }
 }
