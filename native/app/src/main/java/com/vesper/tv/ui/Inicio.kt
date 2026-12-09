@@ -401,6 +401,12 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    // The hero's scrims in the look on show, the load's serving until they are baked: until 9 December 2026 Inicio kept
+    // the scrims it loaded with, so Claro chosen in Ajustes drew Oscuro's dark box on its light page, cut off in a hard
+    // edge across the rows (the user's photo: "el hero en el tema claro, fatal")
+    val heroScrims by produceState(scrims, look, density.density) {
+        value = withContext(Dispatchers.Default) { Baked.heroScrims(look, density.density) }
+    }
     val listState = rememberLazyListState()
     val heroButton = remember { FocusRequester() }
     /** The carousel's Ver tráiler, and whether the focus goes back to it as the trailer over Inicio closes. */
@@ -756,7 +762,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
             }
         }
         if (Tuning.on("scrims")) {
-            Image(scrims, contentDescription = null, contentScale = ContentScale.FillBounds,
+            Image(heroScrims, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height(804.dp))
         }
         if (Tuning.on("heroinfo")) HeroInfo(subject, top, subjectRank, liveNow, liveTime)

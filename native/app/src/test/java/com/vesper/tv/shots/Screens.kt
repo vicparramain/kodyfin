@@ -267,7 +267,9 @@ private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false) 
     val data = remember { Fakes.inicio(context) }
     val apps = remember { Fakes.apps(context) }
     remember { LiveFakes.standIn(context) }
-    val scrims = remember(look) { Baked.heroScrims(look, scale) }
+    // Inicio's load bakes the scrims of the mode it loaded in, and the household may pick another in Ajustes later: the
+    // shots hand it Oscuro's in every mode, as the TV did after Claro was chosen, and Inicio must draw the mode's own
+    val scrims = remember { Baked.heroScrims(com.vesper.tv.ui.look.Look(com.vesper.tv.ui.look.Mode.OSCURO, look.accentName), scale) }
     val focusStart = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(look.ground)) {
         InicioContent(data, apps, scrims, focusStart, onPlay = { _, _ -> }, onOpen = {}, onPlace = { false }, onReady = {},
