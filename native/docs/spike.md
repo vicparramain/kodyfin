@@ -391,7 +391,7 @@ device's size. After a playback Inicio and the page load again.
   back to Seguir viendo, and the pages read again. The player's Info names the copy playing and what
   else there is («4K HDR · hay otra en HD», ReproductorInfo), and its Versión lists the copies: a pick goes
   on in that one from where the video is (Kodyfin's Elegir versión), as Jellyfin hears the old one stop
-  and the new one start. Not built: Elegir versión from a page or a card's menu.
+  and the new one start. Elegir versión before playing, from a page or a card's menu: see Elegir versión, below.
 - **The daily sweep of watched copies (`DailyKeeper.markCopies`, `Copies.sweep`; Kodyfin's mark_copies,
   the household's choice of 9 December 2026).** Once a day, before the taste is read: the films watched
   (their ids, 500 a request), the daily index's films in several libraries among them with a copy not
@@ -1745,8 +1745,8 @@ opened by OK held on a card:
   took the place of the one gone. The apps' row moves an app, or loses one, in place. No screen loads
   again for a pick.
 - **Ver tráiler** (a film or a series, Jellyfin's or a service's): see Trailers, below.
-- **Not built.** Elegir versión (to come, from Copies' Versión); a menu on También en su carrera's posters (OK opens
-  their sheet). Ya la he visto came with Trakt (see Trakt, below).
+- **Not built.** A menu on También en su carrera's posters (OK opens their sheet). Ya la he visto came with Trakt (see
+  Trakt, below), Elegir versión on 9 December (see Elegir versión, below).
 
 ## Loading feedback (phase 1, 8 December 2026: built, not yet seen on the TV)
 
@@ -3399,6 +3399,55 @@ app may do: everything else opens Android's own screens, or is left out.
 
 **Decisions for the household**: Sonido first and focused as the panel opens (the board showed the Temporizador
 focused); over a video the Temporizador takes Ajustes' place; Inicio's time and weather open the panel too.
+
+## Elegir versión (9 December 2026: built, not yet seen on the TV)
+
+A film in several libraries (a 4K copy beside the HD one: Kodyfin's Duplicates, `jellyfin/Copies.kt`) plays its best
+copy. Elegir versión picks another before it plays, as Kodyfin's item menu did, from the film's page and from its card's
+menu (`ui/CardMenu.kt`'s `versions`; `CopiesTest`, `CardMenuTest`).
+
+- **Where.** On a film's page, the pill «Elegir versión» (the layers of the player's Versión) after Ponme al día and before
+  the marks, only for a film with two copies or more. It comes with the marks (the page reads the copies with them:
+  `Ficha.copies`) and fades in, so neither moves the other. In a card's menu, after the playing lines (Reproducir, or
+  Reanudar and Desde el principio), on a film of Jellyfin's that the daily index knows in several copies (`Seen`'s groups,
+  in memory: no request to offer it). Its copies are read as the menu opens (`Server.filmCopies`, one GET), so the pick
+  finds them.
+- **The versions.** In the cards' menus' glass (`GlassDialog`), over whatever shows: the film's name, «Elegir versión», and
+  the copies in Versión's order (the highest resolution, then the highest bitrate) with Copies' names («4K HDR»,
+  «1080p · 12 Mb/s»). Where the copies' lengths disagree (a 4K cut short, or another film under the same TMDb id), each
+  name says its length («4K · 1 h 41 min» beside «1080p · 2 h 47 min»), in the player's Versión too. Each step follows the
+  one before once it has faded out (`CardMenus.follow`), as Plan de maratón's dialogs do.
+- **From where.** A film never begun, or marked in a card's menu since, plays from the start at once. One left unfinished
+  asks first, as the page's buttons: «Reanudar en 1:34:10» or «Desde el principio», under the copy's name; Back goes back
+  to the versions, on that copy. The resume point is the page's (the latest unfinished play of any copy), offered in a copy
+  of that one's length alone (`Copies.resumeIn`): a copy of another cut says «desde el principio» at its right and starts
+  there, as its place would be another moment.
+- **The pick plays that copy as it is** (`PlayerArgs.exact`): the player skips Copies' choice of the best copy, as Info's
+  Versión switches (`jellyfinSource(exact = true)`), and still reads the copies, so Info names the one playing and offers
+  the others. Each screen plays a title its own way (MainActivity's `play`; a person's page over the player leaves it
+  first), so the pick is noted beside that way (`PickedCopy`) and taken by `PlayerArgs.play` of that very copy at once;
+  any other play, or one 10 s later, finds none. Afterwards the page goes on from the copy played, as from any copy.
+- **What Jellyfin hears.** Nothing new: the play's own reports (Start, Progress, Stopped) for the copy picked.
+- Back closes the versions, the focus back on the button or the card. A card's copies still on their way as its menu
+  goes give the focus back to the card meanwhile (no key lost) and show as they come; none in 5 s, or none read, and the
+  line at the top says so («No se han podido leer sus versiones»). The log says counts only: `menu: Elegir versión,
+  2 copies` and `player: the copy picked plays, of 2`.
+- On the PC: `-Pshots.only=fichaVersion` (the page's pill, the versions, the second step, Back twice).
+
+### To see on the TV, in order
+
+1. A film in two libraries, never begun (a 4K beside an HD): its page shows «Elegir versión» after Reproducir as the marks
+   come in, and nothing before it moves. A film in one library shows none, on its page and in its card's menu.
+2. OK on it: the film's name, «Elegir versión», the 4K first, focused. Back closes it, the focus back on the button.
+3. OK on the HD copy: it plays from the start, the HD (Info › Versión: «1080p · hay otra en 4K»). Stopped ten minutes in
+   (Jellyfin keeps no resume point before a twentieth), the page shows «Reanudar», which goes on in the 4K from there.
+4. That film's «Elegir versión» again: OK on a copy asks «Reanudar en …» or «Desde el principio» under its name; Back goes
+   back to the versions on that copy; «Reanudar en …» plays it from there.
+5. On Inicio, OK held on that film's card: «Elegir versión» after «Reanudar» and «Desde el principio». OK on it: the menu
+   fades out and the versions fade in, with no moment of nothing between them (their copies were read as the menu opened).
+   The same from Seguir viendo, Mi lista and a grid.
+6. The log: `menu: Elegir versión, 2 copies, left unfinished`, `player: the copy picked plays, of 2`; then a plain
+   Reproducir on the page plays the best copy again (`player: a better copy of the film plays` when the card was the HD).
 
 ## Limits worth knowing
 
