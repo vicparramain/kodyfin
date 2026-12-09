@@ -128,6 +128,7 @@ import com.vesper.tv.jellyfin.Row as MediaRowData
 import com.vesper.tv.jellyfin.RowShape
 import com.vesper.tv.jellyfin.RowTitles
 import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.jellyfin.SpanishPlots
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.spokenMinutes
 import com.vesper.tv.jellyfin.spokenRating
@@ -1230,7 +1231,8 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?, live: LiveNow? =
             HeroLogo(title, if (atTop) 560 else 520, if (atTop) 120 else 104)
             Spacer(Modifier.height(20.dp))
             HeroFacts(title)
-            title.overview?.let {
+            // TMDb's Spanish plot where Jellyfin's reads as English, from the moment it is found
+            (SpanishPlots.of(title.id) ?: title.overview)?.let {
                 Spacer(Modifier.height(14.dp))
                 Text(it, style = LocalStyles.current.body, maxLines = if (mark != null) 1 else 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(700.dp))

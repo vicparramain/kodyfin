@@ -438,14 +438,35 @@ object PlotLanguage {
     // has plenty of other little words
     private val SPANISH = setOf("el", "los", "las", "y", "que", "en", "un", "una", "su", "sus", "con", "por",
         "para", "se", "es", "al", "lo", "como", "pero", "tras", "cuando", "mientras", "entre", "sobre")
-    private val WORDS = Regex("[^\\p{L}']+")
+    /** The longest word of either list: a longer one is in neither, and is only counted. */
+    private val LONGEST = (ENGLISH + SPANISH).maxOf { it.length }
 
+    /**
+     * Whether [text] reads as English: its words (runs of letters and apostrophes) hold enough of English's little words
+     * and twice as many as Spanish's. Asked of every film and series Vesper makes (SpanishPlots), so a walk of the text,
+     * no regular expression, and a word made only when it may be in a list.
+     */
     fun looksEnglish(text: String?): Boolean {
-        val words = text?.lowercase()?.split(WORDS)?.filter { it.isNotEmpty() } ?: return false
-        if (words.size < MIN_WORDS) return false
-        val english = words.count { it in ENGLISH }
-        val spanish = words.count { it in SPANISH }
-        return english >= MIN_ENGLISH && english > spanish * 2
+        if (text == null) return false
+        var words = 0
+        var english = 0
+        var spanish = 0
+        var start = -1
+        for (at in 0..text.length) {
+            val char = if (at < text.length) text[at] else ' '
+            if (char.isLetter() || char == '\'') {
+                if (start < 0) start = at
+                continue
+            }
+            if (start < 0) continue
+            words++
+            if (at - start <= LONGEST) {
+                val word = text.substring(start, at).lowercase()
+                if (word in ENGLISH) english++ else if (word in SPANISH) spanish++
+            }
+            start = -1
+        }
+        return words >= MIN_WORDS && english >= MIN_ENGLISH && english > spanish * 2
     }
 
     private const val MIN_WORDS = 6

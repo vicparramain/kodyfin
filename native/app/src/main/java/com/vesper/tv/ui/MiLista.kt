@@ -74,6 +74,7 @@ import com.vesper.tv.jellyfin.elsewhereId
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.MyList
 import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.jellyfin.SpanishPlots
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.sameTitle
 import com.vesper.tv.services.CareerKeeper
@@ -417,7 +418,8 @@ private fun ListHero(subject: Title?) {
             }
             Box(Modifier.offset(GUTTER.dp, 128.dp)) { HeroLogo(title, 520, 96) }
             Box(Modifier.offset(GUTTER.dp, 244.dp)) { HeroFacts(title) }
-            title.overview?.let {
+            // TMDb's Spanish plot where Jellyfin's reads as English (Inicio's hero too)
+            (SpanishPlots.of(title.id) ?: title.overview)?.let {
                 BasicText(it, style = styles.body, maxLines = if (mark == null) 2 else 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.offset(GUTTER.dp, 286.dp).width(760.dp))
             }

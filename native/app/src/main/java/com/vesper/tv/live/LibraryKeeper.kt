@@ -10,6 +10,7 @@ import com.vesper.tv.VesperApp
 import com.vesper.tv.jellyfin.Hidden
 import com.vesper.tv.jellyfin.LibraryMembers
 import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.jellyfin.SpanishPlots
 import com.vesper.tv.services.Ratings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -229,7 +230,7 @@ object LibraryKeeper {
             val data = item.userData
             val liked = if (data?.isFavorite == true) true else Ratings.likesOf(data?.likes, data?.rating)
             PlayedFilm(item.id.toString(), item.name.orEmpty(), item.genres.orEmpty(), item.id.toString() in anime,
-                item.overview?.let(Xmltv::plot), (item.runTimeTicks ?: 0L) / 10_000_000L, art(server, item), liked,
+                (SpanishPlots.of(item.id) ?: item.overview)?.let(Xmltv::plot), (item.runTimeTicks ?: 0L) / 10_000_000L, art(server, item), liked,
                 item.communityRating)
         }
         // The series' first episodes, for those never started (LibraryPools keeps the best rated)

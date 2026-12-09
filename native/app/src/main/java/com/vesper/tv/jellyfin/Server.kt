@@ -41,9 +41,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -93,6 +90,11 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     private val context: Context = appContext.applicationContext
     /** TMDb with the household's key, for the sagas; null without one. */
     private val tmdb: Tmdb? = config.tmdbKey?.let { Tmdb(http, it) }
+
+    init {
+        // The Spanish plots kept, read before the first rows ask for them
+        SpanishPlots.start(context)
+    }
     /**
      * For a subtitle file the recaps read: its first request has the server extract every text track of
      * the file, two minutes for a film (Kodyfin's FETCH_TIMEOUT).
@@ -804,26 +806,11 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     }
 
     /**
-     * TMDb's Spanish plot for a film or series whose own reads as English ([PlotLanguage]: Jellyfin read it before TMDb had
-     * one in Spanish), asked at once and outside the page's own work, so a slow answer never holds the page and still
-     * serves the next opening; null when there is nothing to ask. Its answer is null while TMDb has no Spanish plot.
+     * TMDb's Spanish plot for a film or series whose own reads as English ([SpanishPlots]): the one kept, else asked at
+     * once and outside the page's own work, so a slow answer never holds the page and still serves the next opening; null
+     * when there is nothing to ask. Its answer is null while TMDb has no Spanish plot.
      */
-    private fun spanishPlot(item: BaseItemDto): Deferred<String?>? {
-        if (!PlotLanguage.looksEnglish(item.overview)) return null
-        val kind = when (item.type) {
-            BaseItemKind.MOVIE -> Kind.MOVIE
-            BaseItemKind.SERIES -> Kind.SERIES
-            else -> return null
-        }
-        val ref = ServerIndex.tmdbOf(item.providerIds?.get("Tmdb"))?.toIntOrNull()?.let { TmdbRef(kind, it) } ?: return null
-        val client = tmdb ?: return null
-        spanishPlots[ref]?.let { return CompletableDeferred(it.ifEmpty { null }) }
-        return plotScope.async {
-            val details = runCatching { client.details(ref) }.getOrNull() ?: return@async null
-            details.overview.trim().takeIf { it.isNotEmpty() && !PlotLanguage.looksEnglish(it) }
-                .also { spanishPlots[ref] = it.orEmpty() }
-        }
-    }
+    private fun spanishPlot(item: BaseItemDto): Deferred<String?>? = SpanishPlots.now(context, item, tmdb)
 
     /** What an item says of its trailers: its local ones, its YouTube links (TMDb's, through Jellyfin) and its TMDb id. */
     private fun trailerInfo(item: BaseItemDto) = com.vesper.tv.trailer.TrailerInfo(
@@ -1520,7 +1507,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             rating = item.communityRating?.takeIf { it > 0f },
             ageRating = spanishAge(item.officialRating),
             genres = item.genres.orEmpty().take(2),
-            overview = item.overview?.trim()?.takeIf { it.isNotEmpty() },
+            // TMDb's Spanish plot where Jellyfin's reads as English (SpanishPlots)
+            overview = SpanishPlots.over(context, item, tmdb) ?: item.overview?.trim()?.takeIf { it.isNotEmpty() },
             seasons = if (kind == Kind.SERIES) item.childCount?.takeIf { it > 0 } else null,
             backdrop = backdrop(item),
             logo = logo(item, LOGO_W, LOGO_H),
@@ -1562,10 +1550,6 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val SAGA_EXTRA_MS = 400L
         /** How long a page waits for TMDb's Spanish plot once the rest is here (TMDb answers in 0.1 to 0.3 s, asked early). */
         const val PLOT_EXTRA_MS = 400L
-        /** TMDb's Spanish plots by title, "" where TMDb has none: asked once a run of Vesper. */
-        private val spanishPlots = java.util.concurrent.ConcurrentHashMap<TmdbRef, String>()
-        /** Where those plots are asked: none of a page's own work, so a slow answer still lands for the next opening. */
-        private val plotScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         /** Porque viste: the films and episodes played lately it reads, and the suggestions it asks of each source. */
         const val PLAYED_LIMIT = 100
         /** The episodes played that Próximamente reads for the series followed, the latest first. */
