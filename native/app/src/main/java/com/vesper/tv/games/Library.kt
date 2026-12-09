@@ -33,6 +33,9 @@ data class Game(
 
 /** Juegos as last read: its games by system then title, and the games of systems it does not list, counted. */
 data class Library(val games: List<Game>, val hidden: Map<String, Int> = emptyMap(), val made: Long = 0) {
+    /** Juegos without a game deleted from it (GameDelete): its index forgets it at once. */
+    fun without(key: String): Library = copy(games = games.filter { it.key != key })
+
     fun toJson(): JSONObject = JSONObject()
         .put("version", VERSION)
         .put("made", made)
