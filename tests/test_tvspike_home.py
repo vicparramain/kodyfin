@@ -103,8 +103,10 @@ class FakeTV(object):
             return "12-08 21:00:07.120 I/cast_shell( 2210): Created singleton instance of ClientAuthSigner\n"
         if command == "cmd package set-home-activity --user 0 " + tvspike.HOME_ALIAS:
             return "Success\n"
-        if command == "dumpsys package com.vesper.tv | grep -m1 'android.permission.WRITE_SECURE_SETTINGS'":
-            return "      android.permission.WRITE_SECURE_SETTINGS: granted=true\n" if self.granted else ""
+        if command == "dumpsys package com.vesper.tv | grep 'android.permission.WRITE_SECURE_SETTINGS: granted='":
+            # As the TV lists it: the grant for user 0, then its second profile's
+            own = "      android.permission.WRITE_SECURE_SETTINGS: granted={}\n".format("true" if self.granted else "false")
+            return own + "      android.permission.WRITE_SECURE_SETTINGS: granted=false, userId=10\n"
         if command == "pm grant com.vesper.tv android.permission.WRITE_SECURE_SETTINGS":
             self.granted = True
             return ""

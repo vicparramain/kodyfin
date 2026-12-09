@@ -1443,9 +1443,13 @@ def panel_grants(spike):
 
 
 def has_grant(spike):
-    """Whether Vesper holds WRITE_SECURE_SETTINGS (dumpsys package's runtime and install permissions alike)."""
-    text = spike.shell("dumpsys package {} | grep -m1 '{}'".format(APP, SECURE_SETTINGS)).out
-    return "granted=true" in text
+    """
+    Whether Vesper holds WRITE_SECURE_SETTINGS for the TV's own user. dumpsys package names the permission as requested
+    first, then its grant for user 0, then for each other user with its userId: the TV's second profile reads
+    "granted=false, userId=10" (9 December 2026), and the first line alone never said granted.
+    """
+    text = spike.shell("dumpsys package {} | grep '{}: granted='".format(APP, SECURE_SETTINGS)).out
+    return any("granted=true" in line and "userId=" not in line.replace("userId=0", "") for line in text.splitlines())
 
 
 def same_component(a, b):
