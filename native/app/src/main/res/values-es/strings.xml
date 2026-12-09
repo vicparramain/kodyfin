@@ -151,6 +151,8 @@
     <string name="track_forced_note">Solo carteles y otros idiomas</string>
     <string name="track_full">completos</string>
     <string name="track_unknown">Idioma desconocido</string>
+    <string name="track_captions">Subtítulos</string>
+    <string name="track_captions_note">Si el canal los emite</string>
     <string name="player_skip_intro">Saltar intro</string>
     <string name="player_skip_recap">Saltar resumen</string>
     <string name="player_intro_ends">Intro · termina en %1$s</string>

@@ -631,7 +631,8 @@ private fun InfoRow(icon: ImageVector, label: String, value: String?, modifier: 
 @Composable
 internal fun trackWords() = TrackWords(mono = stringResource(R.string.track_mono), stereo = stringResource(R.string.track_stereo),
     forced = stringResource(R.string.track_forced), forcedNote = stringResource(R.string.track_forced_note),
-    full = stringResource(R.string.track_full), unknown = stringResource(R.string.track_unknown))
+    full = stringResource(R.string.track_full), unknown = stringResource(R.string.track_unknown),
+    captions = stringResource(R.string.track_captions), captionsNote = stringResource(R.string.track_captions_note))
 
 /**
  * Reparto (docs/redesign: ReproductorReparto), which leaves the video playing: who is in it, each with

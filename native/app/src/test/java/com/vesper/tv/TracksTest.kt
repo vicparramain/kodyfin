@@ -14,7 +14,8 @@ import java.util.Locale
 class TracksTest {
     private val spanish = Locale.forLanguageTag("es-ES")
     private val words = TrackWords(mono = "Mono", stereo = "Estéreo", forced = "(forzados)",
-        forcedNote = "Solo carteles y otros idiomas", full = "completos", unknown = "Desconocido")
+        forcedNote = "Solo carteles y otros idiomas", full = "completos", unknown = "Desconocido", captions = "Subtítulos",
+        captionsNote = "Si el canal los emite")
 
     @Test
     fun aTracksLanguageComesFromItsCodeElseItsTitle() {
