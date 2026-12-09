@@ -3400,6 +3400,77 @@ app may do: everything else opens Android's own screens, or is left out.
 **Decisions for the household**: Sonido first and focused as the panel opens (the board showed the Temporizador
 focused); over a video the Temporizador takes Ajustes' place; Inicio's time and weather open the panel too.
 
+## Radio en directo (9 December 2026: built, not yet seen on the TV)
+
+The household's pick of 8 December 2026: live radio inside Vesper, in Música (`music/Radio.kt`, `music/RadioStations.kt`,
+`ui/MusicaRadio.kt`, with a few lines in `music/MusicHub.kt`, `music/MusicService.kt`, `ui/Musica.kt`,
+`ui/MusicaParts.kt` and `ui/Sonando.kt`; tested in `RadioTest`; on the PC, the shots `musica-radio` and
+`sonando-radio`: `python native/tools/shots.py musica-radio sonando-radio`).
+
+- **Where the stations come from.** TDTChannels' radio list (`www.tdtchannels.com/lists/radio.json`, the project whose
+  TV list En directo reads), Spain's stations alone: about 950 on 9 December 2026, in 23 ambits (Populares, Musicales,
+  Deportivas, Infantiles, then the autonomous communities). A station shows only with an HTTPS stream (Vesper sends no
+  plain http: 24 have none), its streams kept in the list's order (MP3, AAC, plain Icecast streams, HLS), a playlist
+  Media3 cannot open (.pls, .asx...) left out. Its logo is the list's (mostly Facebook's page pictures and X's profile
+  pictures, asked at the size they are drawn); one over http, or missing, shows the radio icon.
+- **Asked once a day at most**, as Música opens (never at the app's start, never by a timer), and kept on the device
+  (`radio-stations.json`): the row draws from the kept list at once, and the first opening a day later asks again; a try
+  that fails waits a day (an hour while nothing is kept). Nothing else is polled: a station's song comes inside its own
+  stream.
+- **The row.** Para ti's «Radio en directo», second, under YouTube Music's first row (first where YouTube Music has
+  none): the logos whole on Música's square cards (never cut), the names, and under each its kind (Nacional,
+  Generalista, Musical, Deportes, Infantil) or its autonomous community. The national ones first, in the household's
+  order: Radio Nacional, Radio 3, Cadena SER, COPE, Onda Cero, LOS40, Cadena 100, Europa FM, Rock FM, Kiss FM, then
+  Cadena Dial, Radio 5, Radio Clásica, esRadio, Radio Marca, MegaStar FM, LOS40 Classic, Urban and Dance, Hit FM,
+  Melodía FM, Radiolé and Radio María (`RadioList.NATIONAL`, by name: one the list renames falls among the rest); then
+  the rest in the list's order. The row comes in once Para ti has its first rows, and only while the focus is above its
+  place, so it never moves the rows under the focus. The hero tells a station as it tells a card ("EMISORA", the
+  name, the line, "OK la pone, en directo").
+- **How it plays.** OK plays the station through Música's own player (`MusicHub.playStation`): the service asks a
+  station's stream by plain OkHttp (the songs keep YouTube's way), an HLS one by its MIME type. The queue holds the
+  station alone, as a song named after it with its logo, so the clock's capsule says "Sonando · Cadena SER" and pauses
+  it on every screen, and Música's light is the logo's. A stream that fails gives way to the station's next one, each
+  once in a row; with none left, Sonando ahora says "Esta emisora no se puede escuchar ahora" and Reproducir tries
+  again from the first. A pause longer than 15 s comes back to what airs now (the station tuned again), not to what the
+  buffer kept. A video, a trailer or a channel pauses it, as it pauses the songs. No seeking, no Anterior or Siguiente,
+  no history, no lyrics: nothing is written anywhere.
+- **Sonando ahora for a station** (dark, as for a song): the logo large on its own light, the station's name, what its
+  stream says plays now (its ICY StreamTitle as the stream writes it, "Artista - Canción", StreamTheWorld's `text="…"`
+  form read too, or an HLS stream's ID3 title and artist; nothing where it says only the station's name, a web address
+  or a placeholder), else the station's kind or region; the live chip ("En directo"); Pausa (one width with
+  Reproducir) and Detener. At the right, Emisoras: every station, the one that plays in the accent with its bars, OK
+  puts one on; Right from Detener lands on the one that plays. The remote's channel keys and media keys go to the next
+  and the previous station.
+- **Logs** (`radio:`): counts, kinds and error codes, never a station.
+- **Hosts added**: www.tdtchannels.com's radio list; the logos' graph.facebook.com (and the fbcdn.net it sends to) and
+  pbs.twimg.com; the stations' own stream hosts (StreamTheWorld, Flumotion, RTVE's, Atresmedia's and many more), each
+  by HTTPS.
+- **Checked from the PC** (9 December 2026, a few requests, read only): the list's shape (`RadioTest`'s list is
+  invented, its addresses too); a Facebook logo answers with no sign-in (a redirect to the picture); StreamTheWorld's
+  redirect (Cadena SER, LOS40, Cadena Dial and others) stays on HTTPS and its streams send ICY titles (`icy-metaint`).
+  Europa FM's address (Atresmedia's, which Onda Cero's and Melodía FM's share) sends Vesper's agent and a browser's
+  alike on to StreamTheWorld, whose stream answered 403 to the PC's network.
+
+### To see on the TV, in order
+
+1. Música › Para ti: «Radio en directo» under YouTube Music's first row, the logos whole and sharp, names and lines
+   under them; Radio Nacional first, then Radio 3, Cadena SER, COPE, Onda Cero, LOS40, Cadena 100, Europa FM, Rock FM,
+   Kiss FM. The first opening asks for the list (the log: `radio: N stations (… national, … by HLS) in … ms`); the next
+   draws it at once.
+2. OK on Radio Nacional (HLS) and on Cadena SER (a plain AAC stream): Sonando ahora with the logo, the time to the first
+   sound, the sound on the soundbar. On LOS40 or Cadena 100, the song under the name, changing with the song.
+3. Back: the station goes on; the capsule's "Sonando · …" on Inicio, a title's page and Ajustes; its pause pauses and
+   plays again; after a minute's pause, what airs now.
+4. Europa FM, Onda Cero and Melodía FM (Atresmedia's streams; 403 from the PC): whether they play from the home
+   network. One that cannot be heard: its next stream tried, then Sonando ahora's line and Reproducir in the pill.
+5. Sonando ahora's Emisoras: Right from Detener to the one that plays, Up and Down along them, OK puts one on; the
+   channel keys zap.
+6. Detener: the sound stops and the capsule's part goes. A song from Para ti afterwards plays as before (its lyrics,
+   its queue, Anterior and Siguiente).
+7. A film from a title's page while a station plays: the radio pauses before the film's first frame and does not come
+   back by itself; the capsule's pause then plays what airs now.
+8. The log's `radio:` lines: counts and error codes only, no station.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's
