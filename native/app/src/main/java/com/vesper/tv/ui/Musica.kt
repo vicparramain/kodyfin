@@ -75,6 +75,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
@@ -740,9 +741,11 @@ private fun MusicSearchView(onOpen: (MusicItem) -> Unit, onUp: () -> Unit, onRai
                 }
             }
         }
-        // The results, each kind a row, the focused one brought into view
+        // The results, each kind a row; the focused row's name comes to the column's top as Inicio's rows settle
         val found = results
-        LoadingMark(asking && found == null, Modifier.offset(744.dp, 130.dp).size((1920 - 744 - 96).dp, MUSIC_ROW_H.dp))
+        val rowsPivot = remember(density) { PivotSpec(with(density) { SEARCH_ROW_PIVOT.dp.toPx() }) }
+        LoadingMark(asking && found == null, Modifier.offset(744.dp, 130.dp).size((1920 - 744 - 96).dp, SEARCH_ROW_H.dp))
+        CompositionLocalProvider(LocalBringIntoViewSpec provides rowsPivot) {
         Column(Modifier.offset(744.dp, 130.dp).width(1176.dp).height(950.dp).verticalScroll(rememberScrollState())) {
             if (found != null && found.empty) {
                 BasicText(stringResource(R.string.music_search_none, found.query), style = styles.body, modifier = Modifier.padding(start = 24.dp))
@@ -763,6 +766,9 @@ private fun MusicSearchView(onOpen: (MusicItem) -> Unit, onUp: () -> Unit, onRai
                         }
                     }
             }
+            // Room under the last row, so it too can come to the column's top
+            Spacer(Modifier.height(SEARCH_ROW_H.dp))
+        }
         }
     }
 }
@@ -774,32 +780,45 @@ private object MusicSearchState {
 }
 
 
-/** A search's row of results: smaller covers (Buscar's 168), two lines under each. */
+/**
+ * A search's row of results, as readable as Buscar's (its titles at Inicio's 240x360 posters since 9 December 2026, the
+ * household finding them "muy pequeños"): square covers of a poster's size (300, an artist's round), the name at 20 px and
+ * the line under it at 19.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SearchRow(shelf: Shelf, focus: RowFocus, onOpen: (MusicItem) -> Unit) {
     val styles = LocalStyles.current
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().height(SEARCH_ROW_H.dp)) {
         BasicText(shelf.title, style = styles.rowTitleSmall, maxLines = 1, modifier = Modifier.padding(start = 24.dp, top = 8.dp))
         val state = rememberLazyListState()
         androidx.compose.foundation.lazy.LazyRow(state = state,
-            modifier = Modifier.fillMaxWidth().height((LIFT_ROOM_TOP + 168 + 14 + 50 + 20).dp).then(focus.row()),
+            modifier = Modifier.fillMaxWidth().height((LIFT_ROOM_TOP + SEARCH_COVER + 14 + 52 + 20).dp).then(focus.row()),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             itemsIndexed(shelf.items, key = { index, item -> "${item.key}#$index" }) { index, item ->
-                Column(Modifier.width(168.dp).liftedItem().leavingFade(state, index, 20.dp)) {
-                    com.vesper.tv.ui.look.LiftCard(if (item is Artist) com.vesper.tv.ui.look.CardShape.MUSIC_SMALL_ARTIST
-                        else com.vesper.tv.ui.look.CardShape.MUSIC_SMALL, onClick = { onOpen(item) },
+                Column(Modifier.width(SEARCH_COVER.dp).liftedItem().leavingFade(state, index, 24.dp)) {
+                    com.vesper.tv.ui.look.LiftCard(if (item is Artist) com.vesper.tv.ui.look.CardShape.MUSIC_SEARCH_ARTIST
+                        else com.vesper.tv.ui.look.CardShape.MUSIC_SEARCH, onClick = { onOpen(item) },
                         modifier = focus.card(index, shelf.items.size),
-                        art = { MusicCover(item.cover, 180, it) })
+                        art = { MusicCover(item.cover, SEARCH_COVER + 20, it) })
                     Spacer(Modifier.height(14.dp))
-                    BasicText(item.title, style = styles.captionStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    BasicText(item.line(), style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(item.title, style = styles.castName, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.zIndex(2f))
+                    Spacer(Modifier.height(4.dp))
+                    BasicText(item.line(), style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.zIndex(2f))
                 }
             }
         }
     }
 }
+
+/** A search result's cover, and its row from its name to the next one's: the name, the lift's room, the cover, two lines. */
+private const val SEARCH_COVER = 300
+private const val SEARCH_ROW_H = 8 + 36 + LIFT_ROOM_TOP + SEARCH_COVER + 14 + 52 + 20
+/** Where the focused card's top settles in the results' column: its row's name above it, at the column's top. */
+private const val SEARCH_ROW_PIVOT = 8 + 36 + LIFT_ROOM_TOP
 
 /** The four searches at once: songs, albums, artists and featured and community lists (YouTube Music's filters). */
 private suspend fun searchAll(context: Context, words: String): MusicSearch = coroutineScope {
