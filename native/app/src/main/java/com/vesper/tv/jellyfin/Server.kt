@@ -749,8 +749,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val copyItems = if (item.type != BaseItemKind.MOVIE) emptyList<BaseItemDto>().also { othersAsked.cancel() }
         else othersAsked.await().filter { it.id != id }.let { others -> if (others.isEmpty()) others else listOf(item) + others }
         val copies = copyItems.map(::copyOf)
-        // Copies whose lengths disagree (one cut short, or another film under its id): TMDb's length tells the film's
-        val film = if (Copies.disagree(copies)) withTimeoutOrNull(FILM_LENGTH_MS) { filmMinutes(id) } else null
+        // Copies whose lengths disagree (one cut short, or another film under its id), none left unfinished: TMDb's
+        // length tells the film's
+        val film = if (Copies.needsFilm(copies)) withTimeoutOrNull(FILM_LENGTH_MS) { filmMinutes(id) } else null
         // The best copy's picture and length are the title's (the player plays it), and it goes on where any copy was
         // left last
         val best = Copies.best(copies, id, film)?.let { found -> copyItems.first { it.id == found.id } } ?: item

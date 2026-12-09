@@ -66,6 +66,22 @@ class CopiesTest {
     }
 
     @Test
+    fun aCopyLeftUnfinishedGoesOnInItselfWhereLengthsDisagree() {
+        // The 4K of 226 minutes left at 36 beside a 1080p of 177, TMDb saying 173: its place means the same only in itself
+        val uhd = Copy(id(1), 3840, 2160, bitrate = 22_000_000, minutes = 226, positionTicks = 36 * 600_000_000L, lastPlayed = 5L)
+        val hd = Copy(id(2), 1920, 1080, bitrate = 8_000_000, minutes = 177)
+        assertEquals(false, Copies.needsFilm(listOf(uhd, hd)))
+        assertEquals(id(1), Copies.best(listOf(uhd, hd), asked = id(2), film = 173)?.id)
+        // Lengths that agree: the usual pick, whichever was left
+        val left = Copy(id(3), 1920, 1080, bitrate = 8_000_000, minutes = 170, positionTicks = 600_000_000L, lastPlayed = 5L)
+        val sharper = Copy(id(4), 3840, 2160, bitrate = 20_000_000, minutes = 172)
+        assertEquals(id(4), Copies.best(listOf(left, sharper), asked = id(3))?.id)
+        // Nothing left unfinished: TMDb's length decides
+        assertEquals(true, Copies.needsFilm(listOf(uhd.copy(positionTicks = 0L), hd)))
+        assertEquals(id(2), Copies.best(listOf(uhd.copy(positionTicks = 0L), hd), asked = id(1), film = 173)?.id)
+    }
+
+    @Test
     fun aPageGoesOnFromTheLatestUnfinishedPlayOfAnyCopy() {
         val old = Copy(id(1), positionTicks = 30_000_000_000L, lastPlayed = 1_000L)
         val recent = Copy(id(2), positionTicks = 12_000_000_000L, lastPlayed = 2_000L)

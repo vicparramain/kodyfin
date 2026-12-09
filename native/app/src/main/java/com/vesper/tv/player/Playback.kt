@@ -410,9 +410,9 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 Out.failure("player: the film's copies", e)
                 emptyList()
             }
-            // Copies whose lengths disagree (one cut short, or another film under its id): the film's length on TMDb
-            // tells which are the film
-            val film = if (exact || !Copies.disagree(found)) null
+            // Copies whose lengths disagree (one cut short, or another film under its id), none left unfinished: the
+            // film's length on TMDb tells which are the film
+            val film = if (exact || !Copies.needsFilm(found)) null
             else kotlinx.coroutines.withTimeoutOrNull(Server.FILM_LENGTH_MS) { server.filmMinutes(id) }
             val best = if (exact) null else Copies.best(found, id, film)?.id?.takeIf { it != id }
             if (best != null) Out.i("player: a better copy of the film plays")

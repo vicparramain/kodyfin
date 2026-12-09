@@ -7,8 +7,8 @@ import java.util.UUID
  * (kodyfin.duplicates, pages.versions_of and progress; docs/spec.md's Duplicates). The daily index groups the copies by
  * TMDb id (daily/ServerIndex.copies) and Server.kt reads them:
  * - the player plays the copy with the highest resolution, then the highest bitrate, the one asked for among equals
- *   ([best]), from wherever it was told to start; where the copies' lengths disagree ([disagree]), among those as long
- *   as the film on TMDb;
+ *   ([best]), from wherever it was told to start; where the copies' lengths disagree ([disagree]), the one left
+ *   unfinished, else among those as long as the film on TMDb;
  * - a page goes on from where the latest unfinished play of any copy was left ([resumed]), and its marks are the
  *   title's: in Mi lista or watched when any copy is, the rating of the copy opened, else another's ([marks]);
  * - once a copy is watched, the others are marked watched too ([toMark]), which also drops a resume point left on one:
@@ -54,6 +54,9 @@ object Copies {
         return lengths.size > 1 && lengths.min() < (1 - COPIES_SPREAD) * lengths.max()
     }
 
+    /** Whether [best] weighs the film's length on TMDb for [copies]: their lengths disagree and none is left unfinished. */
+    fun needsFilm(copies: List<Copy>): Boolean = disagree(copies) && resumed(copies) == null
+
     /**
      * The picture's class as Kodyfin ranked versions (pages.version_label): 2160, 1080 and 720, else its height. A
      * letterboxed film counts by its width (1920x800 is 1080).
@@ -71,6 +74,9 @@ object Copies {
      * where there is any: a 4K cut short, or another film under the film's id, never plays for it.
      */
     fun best(copies: List<Copy>, asked: UUID, film: Int? = null): Copy? {
+        // Copies of different lengths are not one cut: one left unfinished goes on in itself, where its place means the
+        // same (La Odisea's 4K of 226 minutes, left at 36, beside a 1080p of 177 and TMDb's 173)
+        if (disagree(copies)) resumed(copies)?.let { return it }
         val films = film?.takeIf { it > 0 }?.let { length ->
             copies.filter { it.minutes > 0 && kotlin.math.abs(it.minutes - length) <= length * FILM_SPREAD }
         }
