@@ -216,6 +216,8 @@ import java.time.LocalDateTime
 /** Where every row and the hero start on the left (docs/redesign: left 168, beside the rail). */
 internal const val GUTTER = 168
 internal const val HERO_REST_MS = 350L
+/** How long the focus rests on a card before the backdrops round it are fetched ahead ([BackdropsAhead]). */
+private const val BACKDROPS_AHEAD_AFTER_MS = 250L
 /** The series' chips are asked for this long after Inicio, so its own requests go first. */
 private const val FRESH_AFTER_MS = 1500L
 /** After a failed load Inicio asks again after this long, doubling up to [LAST_RETRY_MS]. */
@@ -468,6 +470,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     /** The column's item with the focus: 0 the hero's button, 1 the apps (when there are any), then the rows. */
     var focusedItem by remember { mutableIntStateOf(if (apps.isEmpty()) 0 else 1) }
     var focusedTitle by remember { mutableStateOf<Title?>(null) }
+    /** The focused card's place in its row. */
+    var focusedIndex by remember { mutableIntStateOf(0) }
     var restedTitle by remember { mutableStateOf<Title?>(null) }
     /** The focused card's place in Top 10 (the hero's "N.º 2 de la semana"), and the rested one's. */
     var focusedRank by remember { mutableStateOf<Int?>(null) }
@@ -511,6 +515,19 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         if (restedTitle != null) delay(HERO_REST_MS)
         restedTitle = focusedTitle
         restedRank = focusedRank
+    }
+    // The backdrops the hero may tell next, into the disk cache once the focus rests on a card: the next cards along
+    // its row, the one before, and where Up and Down land (BackdropsAhead)
+    LaunchedEffect(focusedItem, focusedIndex, top) {
+        if (top) return@LaunchedEffect
+        delay(BACKDROPS_AHEAD_AFTER_MS)
+        val rowIndex = focusedItem - firstRowItem
+        val row = rows.getOrNull(rowIndex) ?: return@LaunchedEffect
+        val along = listOf(focusedIndex + 1, focusedIndex + 2, focusedIndex + 3, focusedIndex - 1)
+            .mapNotNull { row.titles.getOrNull(it) }
+        val across = listOf(rowIndex + 1, rowIndex - 1).mapNotNull { rows.getOrNull(it) }
+            .mapNotNull { near -> near.titles.getOrNull(rowFocus[near.key]?.current ?: 0) }
+        BackdropsAhead.ask(context, (along + across).mapNotNull { it.backdrop })
     }
     // Under a page or the player Inicio waits as it was: not drawn, its carousel still, and its focus back
     // where it was as it shows again
@@ -818,6 +835,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                                 onFocused = { index, title ->
                                     focusedItem = itemIndex
                                     focusedTitle = title
+                                    focusedIndex = index
                                     // A service's title in Top 10 has its place, but the hero's rank is the library's alone
                                     focusedRank = if (row.ranked && title.elsewhere == null) index + 1 else null
                                     atEdge = index == 0
@@ -1173,6 +1191,8 @@ private suspend fun preload(context: android.content.Context, data: InicioData) 
         delay(20)
     }
     Out.i("inicio: ${all.size} pictures preloaded in ${SystemClock.uptimeMillis() - started} ms")
+    // Each row's first card's backdrop, where a walk down the rows lands, into the disk cache (BackdropsAhead)
+    BackdropsAhead.ask(context, data.rows.mapNotNull { row -> row.titles.firstOrNull()?.backdrop })
 }
 
 /**
