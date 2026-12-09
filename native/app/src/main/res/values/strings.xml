@@ -476,6 +476,40 @@
     <string name="chip_new_season">New season</string>
     <string name="catch_up">Catch me up</string>
     <string name="catch_up_hint">Catch me up tells you up to minute %1$d, no spoilers</string>
+    <!-- Plan de maratón (ui/Maraton.kt, marathon/Marathons.kt) -->
+    <string name="marathon_title">Marathon plan</string>
+    <string name="marathon_running">Your marathon</string>
+    <string name="marathon_premiere">Season %1$d premiere, %2$s</string>
+    <string name="marathon_until">until %1$s</string>
+    <string name="marathon_weekday">%1$s %2$d</string>
+    <string name="marathon_date">%2$s %1$d</string>
+    <string name="marathon_date_year">%2$s %1$d, %3$d</string>
+    <string name="marathon_per_day">%1$d a day</string>
+    <string name="marathon_minutes">about %1$d min</string>
+    <string name="marathon_hours">about %1$s h</string>
+    <string name="marathon_decimal">.</string>
+    <plurals name="marathon_left">
+        <item quantity="one">%1$d episode left</item>
+        <item quantity="other">%1$d episodes left</item>
+    </plurals>
+    <plurals name="marathon_pace">
+        <item quantity="one">%1$d episode a day</item>
+        <item quantity="other">%1$d episodes a day</item>
+    </plurals>
+    <string name="marathon_to_go">%1$d to go %2$s</string>
+    <string name="marathon_today">Today %1$d of %2$d</string>
+    <plurals name="marathon_notice">
+        <item quantity="one">One of «%2$s» today</item>
+        <item quantity="other">%1$d of «%2$s» today</item>
+    </plurals>
+    <string name="marathon_finished">You finished «%1$s» on time</string>
+    <string name="marathon_other_date">Another date</string>
+    <string name="marathon_when">By when?</string>
+    <string name="marathon_step_note">◀ ▶ change the day · OK starts the plan</string>
+    <string name="marathon_change_date">Change the date</string>
+    <string name="marathon_cancel">Cancel the plan</string>
+    <string name="marathon_replaces">Replaces the plan for «%1$s»</string>
+    <string name="marathon_failed">Jellyfin did not answer. Try again in a moment.</string>
     <string name="player_missed">What did I miss?</string>
     <string name="recap_until_minute">Up to minute %1$d</string>
     <string name="recap_until_episode_minute">Up to %1$s, minute %2$d</string>

@@ -1420,6 +1420,18 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             enableUserData = true).content.items.map { episode(it) }
 
     /**
+     * Plan de maratón's count: every episode of a series from [startId] on, in its order, with where the household is in
+     * each and when it was last played; no pictures, and none the library only lists as missing. None when Jellyfin no
+     * longer has [startId]. A read: nothing of a plan is written to Jellyfin.
+     */
+    suspend fun planEpisodes(seriesId: UUID, startId: UUID): List<com.vesper.tv.marathon.PlanEpisode> =
+        api.showApi.getEpisodes(seriesId = seriesId, userId = userId(), startItemId = startId, isMissing = false,
+            enableImages = false, enableUserData = true).content.items.map { item ->
+            com.vesper.tv.marathon.PlanEpisode(item.id, item.parentIndexNumber, item.runTimeTicks, item.userData?.played == true,
+                item.userData?.playbackPositionTicks ?: 0L, item.userData?.lastPlayedDate?.toInstant(ZoneOffset.UTC))
+        }
+
+    /**
      * The end panel's rating, read ahead of the credits: a title's marks as Jellyfin has them (GET /Items/{itemId}),
      * and for a series whether it has ended (its status: Has terminado, else Estás al día).
      */
