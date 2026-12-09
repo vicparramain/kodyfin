@@ -73,6 +73,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -81,6 +82,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFirstOrNull
@@ -2051,29 +2053,45 @@ private fun RankedCard(rank: Int, title: Title, modifier: Modifier, onFocused: (
  * second edge (the user, Claro, 9 December 2026: "sus bordes se ven raros y mal y pixelados"). So the outline is
  * stroked twice as wide and the body cut out of it, which leaves 2 px outside the figure's true edge only, and
  * the fill goes in after; in a layer of its own, drawn once and kept while the row glides.
+ *
+ * The layer cuts whatever lies outside it, and Android puts half the letter spacing (-.08 em) before the first
+ * figure as well, so a figure starts up to 12 px left of its place: the layer made the size of the place cut the 5's
+ * and the 6's left sides straight (the TV, 9 December 2026: "salen cortados"). So it reaches [RANK_ROOM] past the
+ * place on every side.
  */
 @Composable
 private fun RankFigure(rank: Int) {
     val look = LocalLook.current
     val measurer = rememberTextMeasurer(cacheSize = 1)
-    val layout = remember(rank, measurer) { measurer.measure(rank.toString(), RankStyle) }
+    val figure = remember(rank, measurer) { measurer.measure(rank.toString(), RankStyle) }
     val ink = if (look.light) RANK_INK_LIGHT else Color.White
     val fill = remember(look.light) {
         Brush.verticalGradient(listOf(ink.copy(alpha = if (look.light) .30f else .42f), ink.copy(alpha = if (look.light) .03f else .04f)))
     }
     val edge = ink.copy(alpha = if (look.light) .45f else .55f)
-    Spacer(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawBehind {
-        val at = Offset(0f, size.height + RANK_BELOW.dp.toPx() - layout.size.height)
-        // The layout's paint keeps the last draw's style: without Fill named, every frame after the first drew the
-        // body as a stroke too, and a figure lost its glass once its card had taken the focus (the TV, 8 December 2026)
-        drawText(layout, color = edge, topLeft = at, drawStyle = Stroke(2 * RANK_EDGE.dp.toPx()))
-        drawText(layout, color = Color.Black, topLeft = at, drawStyle = Fill, blendMode = BlendMode.DstOut)
-        drawText(layout, brush = fill, topLeft = at, drawStyle = Fill)
-    })
+    Spacer(Modifier.fillMaxSize()
+        .layout { measurable, constraints ->
+            val room = RANK_ROOM.dp.roundToPx()
+            val grown = measurable.measure(Constraints.fixed(constraints.maxWidth + 2 * room, constraints.maxHeight + 2 * room))
+            layout(constraints.maxWidth, constraints.maxHeight) { grown.place(-room, -room) }
+        }
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawBehind {
+            val room = RANK_ROOM.dp.toPx()
+            val at = Offset(room, size.height - room + RANK_BELOW.dp.toPx() - figure.size.height)
+            // The layout's paint keeps the last draw's style: without Fill named, every frame after the first drew the
+            // body as a stroke too, and a figure lost its glass once its card had taken the focus (the TV, 8 December 2026)
+            drawText(figure, color = edge, topLeft = at, drawStyle = Stroke(2 * RANK_EDGE.dp.toPx()))
+            drawText(figure, color = Color.Black, topLeft = at, drawStyle = Fill, blendMode = BlendMode.DstOut)
+            drawText(figure, brush = fill, topLeft = at, drawStyle = Fill)
+        })
 }
 
 /** The figures' outline, all of it outside their edge. */
 private const val RANK_EDGE = 2
+
+/** How far the figures' layer reaches past their place on each side: the letter spacing's 12 px and the outline. */
+private const val RANK_ROOM = 24
 
 /** Claro's figures: the page's text, rgb(17,19,24) (.claro .rank .num). */
 private val RANK_INK_LIGHT = Color(0xFF111318)
