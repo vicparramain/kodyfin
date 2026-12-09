@@ -1869,8 +1869,9 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
     before; where there is, the strip shows the subtitles' mark and a chevron at its top right. A channel with one sound
     opens the panel on its subtitles, else on the sound playing.
   - **Kept for the channel**: a pick plays at once and is kept on the device by the channel's key
-    (`channel_tracks.json`, whatever Ajustes says of the series'), and taken again each time the channel is put on: its
-    sound found by language and name, its subtitles by language and kind. A broadcaster's subtitles stay off unless the
+    (`channel_tracks.json`, only while Ajustes keeps a series' picks: Recordar audio y subtítulos por serie, the
+    user's choice, 9 December 2026), and taken again each time the channel is put on: its sound found by language and
+    name, its subtitles by language and kind. A broadcaster's subtitles stay off unless the
     channel was watched with some its stream has; a library channel takes its programme's series' memory where the
     channel has none of that kind. Tuning to another channel drops the last one's picks. The channel's lines show left of
     the panel, over its dim, as the video player's do.

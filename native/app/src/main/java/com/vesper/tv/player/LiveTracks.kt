@@ -24,7 +24,8 @@ import kotlinx.coroutines.android.awaitFrame
  * cannot wait: no "En pausa" under [line] (the channel and what is on), no Más (Sincronización and the Temporizador are a
  * title's), no translation. It lists the stream's own tracks: a library channel's file as the video player lists them,
  * a broadcaster's HLS stream as Media3 finds them (its sounds, its subtitles, its closed captions). A pick plays at once
- * and is kept for the channel, which takes it again the next time it is put on (Playback's channel_tracks.json).
+ * and is kept for the channel, which takes it again the next time it is put on (Playback's channel_tracks.json), while
+ * Ajustes keeps a series' picks (Recordar audio y subtítulos por serie).
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable

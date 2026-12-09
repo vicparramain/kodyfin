@@ -1102,24 +1102,25 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     /**
      * What the tracks are chosen by as they become known: over a channel its own picks (Audio y subtítulos over En
-     * directo, kept whatever Ajustes says of the series'), and on a library channel the programme's series' where the
-     * channel has none of that kind; else the series'.
+     * directo), and on a library channel the programme's series' where the channel has none of that kind; else the
+     * series'. A channel's picks, as a series', only while Ajustes keeps them (Recordar audio y subtítulos por serie: the
+     * user's choice, 9 December 2026).
      */
     private fun keptChoice(): SeriesChoice? {
         val on = channel ?: return seriesChoice()
-        val mine = channelTracks.get(on.key)
+        val mine = if (settings.rememberSeries) channelTracks.get(on.key) else null
         if (on.origin != Origin.LIBRARY) return mine
         val series = seriesChoice() ?: return mine
         return mine?.copy(audio = mine.audio ?: series.audio, subtitles = mine.subtitles ?: series.subtitles) ?: series
     }
 
-    /** A pick in the panel: kept for the channel on, or for the series while Ajustes says so. */
+    /** A pick in the panel: kept for the channel on, or for the series, while Ajustes says so. */
     private fun rememberPick(change: (SeriesChoice?) -> SeriesChoice) {
+        if (!settings.rememberSeries) return
         channel?.let { on ->
             scope.launch(Dispatchers.IO) { channelTracks.change(on.key, change) }
             return
         }
-        if (!settings.rememberSeries) return
         val series = nowPlaying?.seriesId?.toString() ?: return
         scope.launch(Dispatchers.IO) { seriesTracks.change(series, change) }
     }
