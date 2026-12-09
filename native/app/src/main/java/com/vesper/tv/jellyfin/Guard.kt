@@ -4,9 +4,15 @@ import com.vesper.tv.dev.DryRun
 import okhttp3.Protocol
 import okhttp3.ResponseBody.Companion.toResponseBody
 import com.vesper.tv.Out
+import com.vesper.tv.sonos.Eq
+import com.vesper.tv.sonos.Lan
+import com.vesper.tv.sonos.Sonos
+import com.vesper.tv.sonos.SpeakerName
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
+import okhttp3.Request
 import okhttp3.Response
+import okio.Buffer
 import java.io.IOException
 
 /**
@@ -32,12 +38,24 @@ import java.io.IOException
  *   YouTube Music's hosts alone; and the streams' own requests to googlevideo (POST /videoplayback, as YouTube's apps
  *   ask for their bytes). Nothing that writes to an account: no like, playlist, subscription, feedback or setting.
  *   What plays counts in YouTube Music's history through its GET ping, as the household wants.
+ * - The household's Sonos soundbar (sonos/; Kodyfin's, the household's wish of 2 December 2026, brought to Vesper on 9
+ *   December): Modo noche and Mejora de diálogos are the speaker's own local control, plain HTTP on port 1400 of its
+ *   private address on the home network (RFC 1918), asked by its name (sonos/SpeakerName: 10.0.0.5 is
+ *   "10-0-0-5.soundbar.invalid", a name that never resolves anywhere; Android's network security config lets plain HTTP
+ *   reach that domain alone). There only ([speakerVerdict]): its description by GET, and by POST to RenderingControl's
+ *   control path, with no query, GetEQ and SetEQ (0 or 1) of NightMode and DialogLevel at InstanceID 0, the SOAPACTION
+ *   header and the envelope saying the same. Nothing else reaches a speaker's name, nor a private address's port 1400.
+ *   A SetEQ changes the household's sound: Vesper sends it for the household's switches and the night's hours, from the
+ *   TV alone, as the PC's dry run keeps it. Besides OkHttp, only the search for the speaker leaves Vesper (sonos/Ssdp.kt,
+ *   UDP): an SSDP M-SEARCH for Sonos players to the home network's multicast group, which names no one, and the
+ *   players' replies to it.
  *
  * Everything else fails here, whatever the code above it does: user data, /Sessions/Capabilities, the socket, the
  * legacy /Users/{userId}/... routes, any other POST, PUT or DELETE, a write to another host.
  *
- * The PC's dry run ([DryRun]) answers here, unsent, every write to Jellyfin and every Trakt write that changes the
- * account (the scrobbles, the history, the ratings, the revoke): the sign-in's own requests change nothing and go.
+ * The PC's dry run ([DryRun]) answers here, unsent, every write to Jellyfin, every Trakt write that changes the account
+ * (the scrobbles, the history, the ratings, the revoke) and a speaker's SetEQ: the sign-in's own requests change nothing
+ * and go, as do a speaker's description and GetEQ, so the switches show the speaker's own values.
  */
 class Guard(
     /** The configured Jellyfin server's address (Config.server), null while none is: the reports go to its host only. */
@@ -47,18 +65,38 @@ class Guard(
         val request = chain.request()
         val url = request.url
         val home = if (request.method == "GET" || request.method == "HEAD") null else Home.of(jellyfin())
-        verdict(request.method, url.encodedPath, url.host, url.port, url.encodedQuery, home)?.let { why ->
+        // A speaker's call says what it asks in its SOAPACTION header and its envelope: both are read before it goes
+        val speaker = SpeakerName.address(url.host) != null
+        val soapAction = if (speaker) request.header("SOAPACTION") else null
+        val envelope = if (speaker) envelopeOf(request) else null
+        verdict(request.method, url.encodedPath, url.host, url.port, url.encodedQuery, home, soapAction, envelope)?.let { why ->
             Out.w("guard refused ${request.method} ${masked(url.encodedPath)}: $why")
             throw IOException("Vesper never sends this: $why")
+        }
+        // The PC's dry run: a speaker's SetEQ is logged and answered here, never sent; its GetEQ goes
+        if (DryRun.on && speaker && speakerWrite(soapAction)) {
+            val call = envelope?.let(Sonos::eqCall)
+            Out.i("dry run: not sent a speaker's SetEQ ${call?.type} ${call?.desired}")
+            return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(204).message(DRY_RUN)
+                .body(ByteArray(0).toResponseBody(null)).build()
         }
         // The PC's emulator (DryRun): a write to Jellyfin, or one to the Trakt account, is logged and answered here, never sent
         val jellyfinWrite = home != null && url.host == home.host && url.port == home.port
         if (DryRun.on && (jellyfinWrite || traktAccountWrite(request.method, url.host, url.encodedPath))) {
             Out.i("dry run: not sent ${request.method} ${masked(url.encodedPath)}" + if (jellyfinWrite) "" else " (Trakt)")
-            return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(204).message("dry run")
+            return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(204).message(DRY_RUN)
                 .body(ByteArray(0).toResponseBody(null)).build()
         }
         return chain.proceed(request)
+    }
+
+    /** A speaker's envelope, as text; "" for one too long or of no known length, which the Guard then refuses. */
+    private fun envelopeOf(request: Request): String? {
+        val body = request.body ?: return null
+        if (body.contentLength() !in 0..ENVELOPE_LARGEST) return ""
+        val buffer = Buffer()
+        body.writeTo(buffer)
+        return buffer.readUtf8()
     }
 
     /** The configured Jellyfin server: its host, its port and the path its routes start under ("" at the root). */
@@ -75,6 +113,12 @@ class Guard(
     }
 
     companion object {
+        /** The message of the dry run's answers, which a speaker's client reads as "kept, unsent" (sonos/SonosLink.kt). */
+        const val DRY_RUN = "dry run"
+
+        /** A speaker's envelope is a few hundred bytes. */
+        private const val ENVELOPE_LARGEST = 4096L
+
         private val NEVER = listOf(
             "/sessions/playing", // playback start, progress, stopped: writes alone, and only as WRITES says
             "/sessions/capabilities",
@@ -142,7 +186,13 @@ class Guard(
          * Jellyfin server, for its writes (none without one).
          */
         fun verdict(method: String, path: String, host: String = "", port: Int = -1, query: String? = null,
-                    home: Home? = null): String? {
+                    home: Home? = null, soapAction: String? = null, envelope: String? = null): String? {
+            // The soundbar: by its name alone, and there only what [speakerVerdict] lets through
+            if (host.endsWith("." + SpeakerName.DOMAIN, ignoreCase = true)) {
+                return if (SpeakerName.address(host) == null) "not a speaker's name: a private address alone"
+                else speakerVerdict(method, path, port, query, soapAction, envelope)
+            }
+            if (port == Sonos.PORT && Lan.privateBytes(host) != null) return "a speaker is asked by its name alone"
             if (method == "POST" && host == GEMINI_HOST && GEMINI_ASK.matches(path)) return null
             if (method == "POST" && host in YOUTUBE_HOSTS && YOUTUBE_READS.matches(path)) return null
             if (method == "POST" && host.endsWith(STREAM_HOST) && path == "/videoplayback") return null
@@ -155,6 +205,31 @@ class Guard(
             val lower = path.lowercase()
             return NEVER.firstOrNull { lower.contains(it) }?.let { "no marks, favourites, user data, capabilities or sockets ($it)" }
         }
+
+        /**
+         * A request to a speaker's name (sonos/SpeakerName): null when it may go. On Sonos's port with no query alone: its
+         * description by GET, or a RenderingControl call by POST to its control path whose SOAPACTION and envelope agree,
+         * GetEQ or SetEQ (0 or 1) of NightMode or DialogLevel at InstanceID 0 (Sonos.eqCall reads the envelope).
+         */
+        fun speakerVerdict(method: String, path: String, port: Int, query: String?, soapAction: String?,
+                           envelope: String?): String? {
+            val refused = "a speaker hears its description, and GetEQ or SetEQ of Modo noche and Mejora de diálogos, alone"
+            if (port != Sonos.PORT || !query.isNullOrEmpty()) return refused
+            if (method == "GET" && path == Sonos.DESCRIPTION) return null
+            if (method != "POST" || path != Sonos.CONTROL) return refused
+            val call = envelope?.let(Sonos::eqCall) ?: return refused
+            val asked = soapAction?.trim()?.removeSurrounding("\"") ?: return refused
+            if (asked != "${Sonos.RENDERING}#${call.action}" || call.instance != "0" || Eq.ofType(call.type) == null) return refused
+            return when (call.action) {
+                Sonos.GET_EQ -> if (call.desired == null) null else refused
+                Sonos.SET_EQ -> if (call.desired == "0" || call.desired == "1") null else refused
+                else -> refused
+            }
+        }
+
+        /** Whether a speaker's call is a SetEQ (its SOAPACTION, which [speakerVerdict] found to agree with its envelope). */
+        fun speakerWrite(soapAction: String?): Boolean =
+            soapAction?.trim()?.removeSurrounding("\"") == "${Sonos.RENDERING}#${Sonos.SET_EQ}"
 
         private fun jellyfinWrite(method: String, path: String, host: String, port: Int, query: String?, home: Home): Boolean {
             if (!host.equals(home.host, ignoreCase = true) || port != home.port) return false

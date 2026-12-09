@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain HTTP for the household's Sonos soundbar alone (sonos/): Sonos answers its local control on port 1400 in plain
+     HTTP only, and Android lets an app speak it only to the names listed here, never to a range of addresses. A speaker's
+     requests carry a name made of its private address ("10-0-0-5.soundbar.invalid", sonos/SpeakerName), which RFC 6761
+     keeps from ever resolving anywhere: the speaker's client turns it back into the address itself, and the Guard
+     (jellyfin/Guard.kt) lets only its description, GetEQ and SetEQ through. Everything else keeps Android's default: no
+     plain HTTP, the system's certificates. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">soundbar.invalid</domain>
+    </domain-config>
+</network-security-config>
