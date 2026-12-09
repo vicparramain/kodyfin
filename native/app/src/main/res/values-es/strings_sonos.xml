@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La barra de sonido Sonos (sonos/): Ajustes › Sonido y la Barra de sonido del reproductor -->
+<resources>
+    <string name="section_sound">Sonido</string>
+    <string name="section_sound_note">El modo noche y la mejora de diálogos de tu barra Sonos, desde aquí y desde el reproductor, y solos por la noche si quieres.</string>
+    <string name="sound_bar">Barra de sonido</string>
+    <string name="sound_speaker">Barra Sonos</string>
+    <string name="sound_found">En tu red</string>
+    <string name="sound_looking">Buscando en tu red…</string>
+    <string name="sound_none">Ninguna en tu red · OK para buscar otra vez</string>
+    <string name="sound_silent">No responde · OK para buscar otra vez</string>
+    <string name="sound_unknown">OK para buscar en tu red</string>
+    <string name="sound_night">Modo noche</string>
+    <string name="sound_night_note">Golpes más suaves, susurros más claros</string>
+    <string name="sound_speech">Mejora de diálogos</string>
+    <string name="sound_speech_note">Voces más claras sobre la música</string>
+    <string name="sound_refused">La barra no respondió: sigue como estaba</string>
+    <string name="sound_refused_dry">Es una prueba: no se ha enviado</string>
+    <string name="sound_at_night">Por la noche</string>
+    <string name="sound_night_auto">Modo noche automático</string>
+    <string name="sound_speech_auto">Mejora de diálogos automática</string>
+    <string name="sound_auto_note">Lo que empieces de %1$s a %2$s</string>
+    <string name="sound_hours">Horario de noche</string>
+    <string name="sound_hours_sub">Cuándo actúan los automáticos</string>
+    <string name="sound_hours_note">Un minuto después de terminar, la barra vuelve a como estaba. Si apagas uno por la noche, sigue apagado hasta la mañana.</string>
+    <string name="sound_hours_value">De %1$s a %2$s</string>
+    <string name="player_soundbar">Barra de sonido</string>
+    <string name="player_soundbar_model">Barra de sonido · %1$s</string>
+</resources>

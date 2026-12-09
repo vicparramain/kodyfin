@@ -85,6 +85,7 @@ private enum class Section(val icon: ImageVector, val label: Int, val panel: Boo
     APPS(Icons.grid, R.string.section_apps, panel = true),
     LOOK(Icons.palette, R.string.section_look, panel = true),
     SCREENSAVER(Icons.moon, R.string.section_screensaver, panel = true),
+    SOUND(Icons.soundbar, R.string.section_sound, panel = true),
     GAMES(Icons.game, R.string.section_games, panel = true),
     ANDROID(Icons.gear, R.string.section_android, panel = true),
     ABOUT(Icons.info, R.string.section_about),
@@ -243,7 +244,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     onFocused = { shown = section }) {
                     when (section) {
                         Section.PLAYBACK, Section.HOME, Section.SERVICES, Section.TRAKT, Section.APPS, Section.LOOK,
-                        Section.SCREENSAVER, Section.GAMES, Section.ANDROID ->
+                        Section.SCREENSAVER, Section.SOUND, Section.GAMES, Section.ANDROID ->
                             runCatching { panelFirst.requestFocus() }
                         Section.ABOUT -> Unit
                     }
@@ -280,6 +281,9 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 if (right == Section.ANDROID) AndroidPanel(panelFirst, rows.getValue(Section.ANDROID)) { inPanel = it }
                 if (right == Section.GAMES) GamesPanel(panelFirst, rows.getValue(Section.GAMES)) { inPanel = it }
                 if (right == Section.LOOK) AspectPanel(onLook, panelFirst, rows.getValue(Section.LOOK)) { inPanel = it }
+                if (right == Section.SOUND) {
+                    SoundPanel(panelFirst, rows.getValue(Section.SOUND), onFocusIn = { inPanel = it }, onAsk = { asking = it })
+                }
                 if (right == Section.SCREENSAVER) {
                     DreamPanel(panelFirst, rows.getValue(Section.SCREENSAVER), onFocusIn = { inPanel = it }, onAsk = { asking = it },
                         onPreview = { dreaming = true })
@@ -349,6 +353,7 @@ private fun RightSide(section: Section, look: Look, styles: com.vesper.tv.ui.loo
         Section.LOOK -> stringResource(R.string.section_look_note, stringResource(look.mode.label()),
             stringResource(look.accentName.label()))
         Section.SCREENSAVER -> stringResource(R.string.section_screensaver_note)
+        Section.SOUND -> stringResource(R.string.section_sound_note)
         Section.GAMES -> stringResource(R.string.section_games_note)
         Section.ANDROID -> stringResource(R.string.section_android_note)
         Section.ABOUT -> stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME)

@@ -158,7 +158,8 @@ class Suite : ShotTest() {
     /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device), and Acerca de. */
     @Test
     fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios down shot:trakt " +
-        "down shot:aplicaciones down shot:aspecto down shot:salvapantallas down shot:juegos down shot:android down shot:acerca-de")
+        "down shot:aplicaciones down shot:aspecto down shot:salvapantallas down shot:sonido down shot:juegos down shot:android " +
+        "down shot:acerca-de")
 
     /**
      * Ajustes › Trakt with an invented account: the section, its rows (the account's name, Sincronizar lo visto con Trakt
@@ -172,6 +173,31 @@ class Suite : ShotTest() {
     /** Ajustes › Trakt with no account: Conectar Trakt, and its dialog with an invented code. */
     @Test
     fun ajustesTraktConectar() = play(Screens.named("ajustes-trakt-conectar"), "down*3 right shot:conectar ok shot:codigo")
+
+    /**
+     * Ajustes › Sonido with an invented soundbar: the section, its first row (the speaker, En tu red), Modo noche and a flip
+     * of it (the stand-in answers nothing, the switch moves), Por la noche's switches, and Horario de noche's choices.
+     */
+    @Test
+    fun ajustesSonido() = play(Screens.named("ajustes-sonido"), "down*7 shot:seccion right shot:barra down shot:modo-noche " +
+        "ok shot:modo-noche-apagado down*2 shot:automatico down*2 ok shot:horario")
+
+    /** Ajustes › Sonido with none on the network: the first row says so, the switches wait for a soundbar. */
+    @Test
+    fun ajustesSonidoNinguna() = play(Screens.named("ajustes-sonido-ninguna"), "down*7 right shot:ninguna down shot:por-la-noche")
+
+    /** Ajustes › Sonido while a search runs. */
+    @Test
+    fun ajustesSonidoBuscando() = play(Screens.named("ajustes-sonido-buscando"), "down*7 right shot:buscando")
+
+    /** Ajustes › Sonido as the soundbar stopped answering a flip of Modo noche: its row says so. */
+    @Test
+    fun ajustesSonidoRechazo() = play(Screens.named("ajustes-sonido-rechazo"), "down*7 right shot:no-responde down shot:rechazo")
+
+    /** Audio y subtítulos with an invented soundbar: Barra de sonido under the audio, its rows lit as the focus reaches them. */
+    @Test
+    fun osdBarra() = play(Screens.named("osd-barra"), "down down right ok shot:audio-subtitulos down*3 shot:modo-noche " +
+        "down shot:dialogos ok shot:dialogos-encendida")
 
     /** Ajustes › Salvapantallas: its section, entered (Cielo Vesper focused), down to Cómo and to Ver ahora. */
     @Test

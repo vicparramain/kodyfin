@@ -188,6 +188,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                 launch { com.vesper.tv.dream.DreamKeeper.run(applicationContext) }
                 // Trakt's lists, and with the household's switch what is watched both ways, by the same rules
                 launch { com.vesper.tv.trakt.TraktKeeper.run(applicationContext) }
+                // The Sonos soundbar: found and read 20 s on, looked for again while none answers (sonos/Soundbar.kt)
+                launch { VesperApp.of(applicationContext).soundbar.keep() }
             }
         }
         // The background work waits while something plays

@@ -1552,6 +1552,8 @@ internal fun ColumnScope.TrackGroups(playback: Playback, first: FocusRequester, 
                         .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier))
             }
         }
+        // Barra de sonido (ReproductorAudio; sonos/): Modo noche and Mejora de diálogos while a Sonos soundbar answers
+        SoundbarGroup()
     }
     PanelGroup(stringResource(R.string.player_subtitles), first = audios.isEmpty()) {
         val infos = texts.map { it.info }
