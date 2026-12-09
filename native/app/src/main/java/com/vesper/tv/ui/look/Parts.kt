@@ -102,10 +102,13 @@ fun rememberKeepRoom(before: Dp, after: Dp = before): BringIntoViewSpec {
     return remember(over, under) { KeepRoom(over, under) }
 }
 
-/** Glass with nothing blurred behind it: the tint, a lighter top, the light top edge and a faint rim. */
-fun DrawScope.glass(look: Look, radius: Float) {
+/**
+ * Glass with nothing blurred behind it: the tint, a lighter top, the light top edge and a faint rim. [tint] the look's
+ * glass, or its denser one where it lies on any artwork (the clock's capsule: Look.glassDense).
+ */
+fun DrawScope.glass(look: Look, radius: Float, tint: Color = look.glassTint) {
     val corner = CornerRadius(radius)
-    drawRoundRect(look.glassTint, cornerRadius = corner)
+    drawRoundRect(tint, cornerRadius = corner)
     drawRoundRect(Brush.verticalGradient(listOf(look.glassSheenTop, look.glassSheenBottom)), cornerRadius = corner)
     innerRing(look.glassEdge, radius)
     topLight(look.glassTopLine, radius)
@@ -275,7 +278,8 @@ fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier:
         }
         .then(if (round) Modifier.width(height.dp) else Modifier.padding(start = 26.dp, end = 30.dp)),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (round) Arrangement.Center else Arrangement.spacedBy(12.dp),
+        // Centred: a pill given a width wider than its words (Sonando ahora's Pausa and Reproducir) keeps them in its middle
+        horizontalArrangement = if (round) Arrangement.Center else Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
     ) {
         // The spark keeps the accent, at rest and focused (docs/redesign: .spark)
         if (icon != null) Icon(icon, iconColor ?: content)

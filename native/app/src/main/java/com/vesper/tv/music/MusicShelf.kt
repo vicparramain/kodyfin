@@ -4,14 +4,16 @@ import android.content.Context
 import com.vesper.tv.Out
 import com.vesper.tv.ui.InicioShelf
 import com.vesper.tv.ui.ShelfItem
+import com.vesper.tv.ui.look.CardShape
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
 /**
  * Inicio's Seguir escuchando (ui/InicioShelves.kt) from YouTube Music: the household's recent albums, playlists and mixes
- * ([MusicRecent]: Vesper's plays first, then YouTube Music's Escuchar de nuevo), their covers cut to the row's 16:9 and
- * the hero's; OK plays one from its start; the row rises while music plays. The lead wires it in as the app starts
- * (`InicioShelves.listening = MusicShelf`).
+ * ([MusicRecent]: Vesper's plays first, then YouTube Music's Escuchar de nuevo), their covers square and whole on the
+ * row's cards (CardShape.COVER, the household's wish, 9 December 2026: "como son carátulas se verían mucho mejor") and
+ * cut to 16:9 for the hero's light; OK plays one from its start; the row rises while music plays. MainActivity wires it in
+ * as the app starts (`InicioShelves.listening = MusicShelf`).
  */
 object MusicShelf : InicioShelf {
     private val scope = MainScope()
@@ -23,9 +25,12 @@ object MusicShelf : InicioShelf {
     override suspend fun recent(context: Context): List<ShelfItem> {
         val recent = MusicRecent.load(context)
         listed = recent.associateBy { it.id }
+        // The lines without the account's own name, as Música's (AccountWords)
+        AccountName.learn(context)
+        val name = AccountName.current
         return recent.map { item ->
-            ShelfItem(item.id, item.title, item.subtitle.takeIf { it.isNotEmpty() },
-                art = MusicParse.sizedWide(item.artwork, 640, 360), backdrop = MusicParse.sizedWide(item.artwork, 1920, 1080))
+            ShelfItem(item.id, item.title, AccountWords.line(item.subtitle, name).takeIf { it.isNotEmpty() },
+                art = MusicParse.sized(item.artwork, CardShape.COVER.w), backdrop = MusicParse.sizedWide(item.artwork, 1920, 1080))
         }
     }
 

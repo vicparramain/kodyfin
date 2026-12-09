@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -329,7 +330,8 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
     fun goUp() {
         when (zone) {
             GamesZone.ROWS -> if (focusedRow > 0) focusRow(focusedRow - 1) else focusButton(button)
-            GamesZone.BUTTONS -> Unit
+            // The top: the clock's capsule's mark while a song is queued
+            GamesZone.BUTTONS -> CapsuleKeys.reach()
         }
     }
 
@@ -479,13 +481,11 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
             }
         }
 
-        Row(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp), verticalAlignment = Alignment.CenterVertically) {
-            data.pads.firstOrNull()?.let { pad ->
-                PadPill(pad)
-                Spacer(Modifier.width(18.dp))
-            }
-            Clock(Modifier)
-        }
+        // The pad on the clock's capsule, before the time
+        val pad = data.pads.firstOrNull()
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp), lead = if (pad != null) {
+            { PadPart(pad) }
+        } else null)
         partidas?.let { game ->
             PartidasSheet(game, data.slots[game.key].orEmpty(), onPick = { slot ->
                 partidas = null
@@ -659,16 +659,19 @@ private fun cardSystemStyle(look: Look, onArt: Boolean) =
 private fun cardNameStyle(look: Look, onArt: Boolean) = inter(22, 720, if (onArt) Look.Dark.text else look.text, line = 26, tracking = -0.01f)
     .let { if (onArt) it.copy(shadow = Shadow(Look.Dark.shade, Offset(0f, 2f), 12f)) else it }
 
-/** The pad beside the clock (docs/redesign: Juegos' glass pill): "DualSense · 80 %". */
+/**
+ * The pad on the clock's capsule (docs/redesign: Juegos' glass pill, now part of the capsule): "DualSense · 80 %", its
+ * name alone where Android does not know its battery.
+ */
 @Composable
-private fun PadPill(pad: Pad) {
+internal fun PadPart(pad: Pad) {
     val look = LocalLook.current
     val styles = LocalStyles.current
-    GlassPill(height = 44) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(Icons.game, look.text, size = 22.dp)
         val text = pad.battery?.let { stringResource(R.string.games_pad_battery, pad.name, it) } ?: pad.name
         BasicText(text, style = styles.pill.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(560), fontSize = styles.pill.fontSize * 19f / 20f),
-            maxLines = 1)
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 360.dp))
     }
 }
 

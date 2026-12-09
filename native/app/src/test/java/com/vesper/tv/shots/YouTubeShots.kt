@@ -22,6 +22,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import com.vesper.tv.music.AccountName
 import com.vesper.tv.music.Artist
 import com.vesper.tv.music.ArtistPage
 import com.vesper.tv.music.ArtistRef
@@ -32,6 +33,7 @@ import com.vesper.tv.music.CollectionPage
 import com.vesper.tv.music.LyricLine
 import com.vesper.tv.music.Lyrics
 import com.vesper.tv.music.MusicHub
+import com.vesper.tv.music.MusicSearch
 import com.vesper.tv.music.MusicTube
 import com.vesper.tv.music.Shelf
 import com.vesper.tv.music.Song
@@ -42,6 +44,7 @@ import com.vesper.tv.trailer.TrailerControls
 import com.vesper.tv.trailer.TrailerCover
 import com.vesper.tv.trailer.TrailerRef
 import com.vesper.tv.ui.MusicCache
+import com.vesper.tv.ui.MusicSearchState
 import com.vesper.tv.ui.MusicView
 import com.vesper.tv.ui.MusicaScreen
 import com.vesper.tv.ui.look.Look
@@ -90,14 +93,22 @@ internal object MusicFakes {
         Song("shotsSong06", "El último ferry", listOf(laria), faro, 274, cover(66, "Ferry")),
     )
     val album = Collection("MPREb_shotsFaro", "OLAK5uy_shots01", "El faro", "Álbum • Laria • 2025", cover(70, "El faro"), CollectionKind.ALBUM)
+    /** The shots' signed-in account, an invented name: YouTube Music writes it under rows and lists, Música leaves it out. */
+    const val ACCOUNT = "Ana Ejemplo Ruiz"
     private val lists = listOf(
         album,
         Collection("VLRDTMAKshots01", "RDTMAKshots01", "Mi mix 1", "Laria, Coral y más", cover(71, "Mix 1"), CollectionKind.MIX),
         Collection("VLRDTMAKshots02", "RDTMAKshots02", "Mi mix 2", "Brisa, Puerto y más", cover(72, "Mix 2"), CollectionKind.MIX),
-        Collection("VLPLshots03", "PLshots03", "Noches de agosto", "Lista • 40 canciones", cover(73, "Noches"), CollectionKind.PLAYLIST),
+        Collection("VLPLshots03", "PLshots03", "Noches de agosto", "$ACCOUNT • 40 canciones", cover(73, "Noches"), CollectionKind.PLAYLIST),
         Collection("MPREb_shotsBruma", "OLAK5uy_shots02", "Bruma", "Single • Coral • 2026", cover(74, "Bruma"), CollectionKind.SINGLE),
-        Collection("VLPLshots04", "PLshots04", "Para correr", "Lista • 25 canciones", cover(75, "Correr"), CollectionKind.PLAYLIST),
+        Collection("VLPLshots04", "PLshots04", "Tu resumen de 2026", "Creado para $ACCOUNT", cover(75, "Resumen"), CollectionKind.PLAYLIST),
     )
+    /** Mixes para ti, long enough to walk along (YouTube Music's own: Mi mix, Mix de descubrimiento, Mix de novedades...). */
+    private val mixes = listOf("Mi mix 1", "Mi mix 2", "Mi mix 3", "Mix de descubrimiento", "Mix de novedades", "Mix de relax",
+        "Mix de energía", "Mix de los 90", "Mix de verano", "Mix de concentración").mapIndexed { index, name ->
+        Collection("VLRDTMAKshotsMix$index", "RDTMAKshotsMix$index", name, "Laria, Coral, Brisa y más", cover(90 + index, name),
+            CollectionKind.MIX)
+    }
     private val artists = listOf(
         Artist("UCshotsLaria", "Laria", "Artista • 1,2 M usuarios mensuales", Pictures.url(Art.PERSON, 80, "Laria")),
         Artist("UCshotsCoral", "Coral", "Artista • 830 K usuarios mensuales", Pictures.url(Art.PERSON, 81, "Coral")),
@@ -105,30 +116,40 @@ internal object MusicFakes {
     )
     val home = listOf(
         Shelf("Selección rápida", songs),
-        Shelf("Escuchar de nuevo", lists),
+        // Over it YouTube Music writes the account's name (in capitals): Música leaves it out
+        Shelf("Vuelve a escucharlo", lists, ACCOUNT.uppercase()),
         Shelf("Tus artistas", artists),
-        Shelf("Mixes para ti", lists.drop(1).take(2) + lists.take(1)),
+        Shelf("Mixes para ti", mixes),
+        Shelf("Álbumes para ti", lists.take(1) + lists.drop(4).take(1) + mixes.take(3)),
     )
+    /** A search for "mar": a kind a row, as YouTube Music's four filters answer. */
+    val search = MusicSearch("mar", songs, listOf(album, lists[4]), artists, lists.drop(3) + mixes.take(2))
     val albumPage = CollectionPage("MPREb_shotsFaro", "El faro", "Álbum • 2025", "6 canciones • 22 minutos", laria,
         cover(70, "El faro"), "OLAK5uy_shots01", songs.map { it.copy(cover = cover(70, "El faro"), album = faro) }, null)
     val lariaPage = ArtistPage("UCshotsLaria", "Laria", Pictures.url(Art.BACKDROP, 83), "1,2 M usuarios mensuales",
         listOf(Shelf("Canciones", songs), Shelf("Álbumes", lists.take(1) + lists.drop(4).take(1))),
         Start("shotsSong01", "RDAOshots", null), Start("shotsSong02", "RDEMshots", "wAEB"))
-    val lyrics = Lyrics(listOf(LyricLine(0, ""), LyricLine(18_000, "Por la orilla del faro"), LyricLine(23_700, "camina la marea"),
+    // The line that plays as the shots hold the song at its start, long enough to wrap (one ran past the TV's right edge)
+    val lyrics = Lyrics(listOf(LyricLine(0, "Y si no supe entender lo que el mar me decía entre las rocas del puerto, déjame volver a escucharlo"),
+        LyricLine(18_000, "Por la orilla del faro"), LyricLine(23_700, "camina la marea"),
         LyricLine(27_400, "y en cada ola vuelve"), LyricLine(31_900, "lo que el puerto se llevó"), LyricLine(36_200, ""),
         LyricLine(40_800, "Brisa de agosto"), LyricLine(45_100, "en la luz de cobalto")), synced = true, source = "Fuente: Inventada")
 
-    /** Música's caches and the player's queue as the shots show them: no request, nothing played. */
-    fun preset() {
+    /** Música's caches and the player's queue as the shots show them: no request, nothing played; [playing] or paused. */
+    fun preset(playing: Boolean = true) {
         MusicCache.preset(home, listOf(albumPage), listOf(lariaPage))
-        MusicHub.preset(songs, 1)
+        synchronized(MusicCache) { MusicCache.searches[search.query] = search }
+        MusicSearchState.query = search.query
+        MusicSearchState.results = search
+        MusicHub.preset(songs, 1, playing)
         MusicTube.presetLyrics(songs[1].id, lyrics)
+        AccountName.preset(ACCOUNT)
     }
 }
 
-/** Música as it opens ([view]: over its tabs, a page or Sonando ahora), its data the shots' own. */
+/** Música as it opens ([view]: over its tabs, a page or Sonando ahora), its data the shots' own; the song [playing] or paused. */
 @Composable
-internal fun MusicShot(view: MusicView? = null) {
-    remember { MusicFakes.preset() }
+internal fun MusicShot(view: MusicView? = null, playing: Boolean = true) {
+    remember { MusicFakes.preset(playing) }
     MusicaScreen(nowPlaying = false, onPlace = { false }, onBack = {}, opening = view)
 }

@@ -301,8 +301,8 @@ internal object Fakes {
                     listOf(altamar3, retiro, mandarina, cobalto, faro, sinfonia, valdecuervo, olivos, jardin, comillas)),
                 Row("series", context.getString(R.string.row_new_episodes), RowShape.POSTER,
                     listOf(ciudad, hoshikaze, aurora, bruma, cronistas, academia, pasaporte)),
-                // No part of Vesper provides it yet: held, folded away
-                Row(InicioRows.LISTENING, context.getString(R.string.row_listening), RowShape.LANDSCAPE, emptyList(), pending = true),
+                // Filled by Inicio from YouTube Music's recent listens (MusicShelf) where a screen gives it some
+                Row(InicioRows.LISTENING, context.getString(R.string.row_listening), RowShape.COVER, emptyList(), pending = true),
                 Row(InicioRows.GENRES, context.getString(R.string.row_genres), RowShape.TILE, genres),
                 Row(InicioRows.UNWATCHED, context.getString(R.string.row_unwatched), RowShape.POSTER,
                     listOf(cronistas, academia, comillas, sinfonia, cartografia, jardin)),

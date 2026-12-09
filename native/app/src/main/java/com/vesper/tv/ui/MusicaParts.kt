@@ -1,8 +1,5 @@
 package com.vesper.tv.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,8 +19,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,7 +39,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -61,6 +57,8 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.size.Scale
 import com.vesper.tv.R
+import com.vesper.tv.music.AccountName
+import com.vesper.tv.music.AccountWords
 import com.vesper.tv.music.Artist
 import com.vesper.tv.music.Collection
 import com.vesper.tv.music.CollectionKind
@@ -135,12 +133,15 @@ internal fun MusicCover(url: String?, side: Int, modifier: Modifier) {
     AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
 }
 
-/** The line under an item's name: an album's "Álbum • ROSALÍA • 2025", a song's artists, an artist's listeners. */
-internal fun MusicItem.line(): String = when (this) {
+/**
+ * The line under an item's name: an album's "Álbum • ROSALÍA • 2025", a song's artists, an artist's listeners; never the
+ * signed-in account's own name (AccountWords: a list of theirs says "29 canciones", the year's recap "Creado para ti").
+ */
+internal fun MusicItem.line(): String = AccountWords.line(when (this) {
     is Song -> byline
     is Collection -> subtitle
     is Artist -> subtitle
-}
+}, AccountName.current)
 
 /** A card of a row (an album, a playlist, a mix, an artist round, a song): its cover lifting with the focus, two lines under. */
 @Composable
@@ -166,14 +167,18 @@ internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onF
     }
 }
 
-/** A row of Música (Para ti's, the library's, an artist's): its name, its strapline, its covers along it. */
+/**
+ * A row of Música (Para ti's, the library's, an artist's): its name, its strapline (unless it is only the account's own
+ * name, as over Vuelve a escucharlo), its covers along it. [rowState] is kept by the page, so a row that leaves the
+ * composition (Para ti composes the rows round the focus) comes back where it was left.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MusicRowView(shelf: Shelf, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: (Int, MusicItem) -> Unit,
-                          onClick: (Int, MusicItem) -> Unit) {
+                          onClick: (Int, MusicItem) -> Unit, rowState: LazyListState = rememberLazyListState()) {
     Box(Modifier.fillMaxWidth().height(MUSIC_ROW_H.dp)) {
-        RowTitle(shelf.title.ifEmpty { " " }, note = shelf.subtitle?.lowercase()?.replaceFirstChar { it.uppercase() })
-        val rowState = rememberLazyListState()
+        RowTitle(shelf.title.ifEmpty { " " },
+            note = AccountWords.note(shelf.subtitle, AccountName.current)?.lowercase()?.replaceFirstChar { it.uppercase() })
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
@@ -233,7 +238,8 @@ internal fun SongLine(song: Song, number: Int?, modifier: Modifier, showCover: B
         Column(Modifier.weight(1f)) {
             BasicText(song.title, style = styles.settingsRow.copy(color = if (playing && !focused) look.accent else ink), maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
-            val line = listOfNotNull(song.byline.takeIf { it.isNotEmpty() }, song.album?.name).joinToString(" · ")
+            val line = AccountWords.line(listOfNotNull(song.byline.takeIf { it.isNotEmpty() }, song.album?.name).joinToString(" · "),
+                AccountName.current)
             if (line.isNotEmpty()) {
                 BasicText(line, style = styles.caption.copy(color = quiet), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -242,27 +248,6 @@ internal fun SongLine(song: Song, number: Int?, modifier: Modifier, showCover: B
             Spacer(Modifier.width(16.dp))
             BasicText("%d:%02d".format(seconds / 60, seconds % 60), style = styles.caption.copy(color = quiet), maxLines = 1)
         }
-    }
-}
-
-/**
- * The music that plays, beside Inicio's clock (the household's wish: a small "Sonando" mark): the bars in the accent and
- * "Sonando · <canción>", gone while nothing plays. Read from [MusicHub] alone: no request, nothing that moves.
- */
-@Composable
-fun MusicMark(modifier: Modifier = Modifier) {
-    val song = MusicHub.current
-    val shown by animateFloatAsState(if (song != null && MusicHub.playing) 1f else 0f, tween(240, easing = FastOutSlowInEasing),
-        label = "music mark")
-    if (song == null && shown < .01f) return
-    val styles = LocalStyles.current
-    GlassPill(modifier.graphicsLayer {
-        alpha = shown
-        compositingStrategy = CompositingStrategy.ModulateAlpha
-    }, height = 44) {
-        Icon(MusicIcons.playing, LocalLook.current.accent, size = 20.dp)
-        val words = song?.let { stringResource(R.string.music_now_mark, it.title) }.orEmpty()
-        BasicText(words, style = styles.pill, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 360.dp))
     }
 }
 

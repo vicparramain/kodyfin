@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -233,7 +234,7 @@ private const val HERO_H = 524
  * 62). Aplicaciones takes the landscape rows' 58: at the board's 50 its focused tile touched the title (the user,
  * 8 December 2026).
  */
-internal fun titleToCards(shape: RowShape) = if (shape == RowShape.POSTER) 62 else 58
+internal fun titleToCards(shape: RowShape) = if (shape == RowShape.POSTER || shape == RowShape.COVER) 62 else 58
 private const val APPS_TO_TILES = 58
 /** Aplicaciones from its title to the next row's: its tiles, then a poster row's 42 (no names under the logos). */
 private const val APPS_H = APPS_TO_TILES + 180 + 42
@@ -259,6 +260,8 @@ internal fun rowHeight(shape: RowShape) = when (shape) {
     RowShape.LANDSCAPE -> titleToCards(shape) + CardShape.LAND.h + 14 + 24 + 40
     RowShape.POSTER -> titleToCards(shape) + CardShape.POSTER.h + 42
     RowShape.TILE -> titleToCards(shape) + CardShape.TILE.h + 42
+    // The name and the line under each cover, as Música's rows
+    RowShape.COVER -> titleToCards(shape) + CardShape.COVER.h + 14 + 24 + 24 + 40
 }
 
 /**
@@ -603,7 +606,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     LaunchedEffect(focusedItem, heights) {
         val target = if (focusedItem < firstRowItem) 0 else {
             val row = rows.getOrNull(focusedItem - firstRowItem) ?: return@LaunchedEffect
-            heights.take(focusedItem).sum() - (if (row.shape == RowShape.POSTER) PIVOT_POSTER else PIVOT_LANDSCAPE)
+            heights.take(focusedItem).sum() -
+                (if (row.shape == RowShape.POSTER || row.shape == RowShape.COVER) PIVOT_POSTER else PIVOT_LANDSCAPE)
         }
         val delta = with(density) {
             val now = heights.take(listState.firstVisibleItemIndex).sum().dp.toPx() + listState.firstVisibleItemScrollOffset
@@ -838,9 +842,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                     data.picks.isNotEmpty() -> pick = (pick + step + data.picks.size) % data.picks.size
                 }
             })
+        // The clock's capsule, and on it the music that plays (Up from Ver ficha reaches its mark)
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
-        // The music that plays, under the clock (MusicaParts.kt's mark): nothing while none plays
-        MusicMark(Modifier.align(Alignment.TopEnd).padding(top = 104.dp, end = 96.dp))
         if (Tuning.on("rail")) Rail(Place.HOME, railOpen,
             onPick = { place ->
                 railOpen = false
@@ -1112,6 +1115,7 @@ private suspend fun preload(context: android.content.Context, data: InicioData) 
             RowShape.POSTER -> Server.POSTER_W to Server.POSTER_H
             RowShape.LANDSCAPE -> Server.LANDSCAPE_W to Server.LANDSCAPE_H
             RowShape.TILE -> Server.TILE_W to Server.TILE_H
+            RowShape.COVER -> CardShape.COVER.w to CardShape.COVER.h
         }
         row.titles.flatMap { title ->
             listOfNotNull(
@@ -1655,6 +1659,7 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
             RowShape.LANDSCAPE -> CardShape.LAND
             RowShape.POSTER -> CardShape.POSTER
             RowShape.TILE -> CardShape.TILE
+            RowShape.COVER -> CardShape.COVER
         }
         val livePrefix = stringResource(R.string.live_now_caption)
         // Top 10's focused card settles with its figure at the gutter, the poster 124 px after it
@@ -1691,6 +1696,14 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                         }
                         shape == CardShape.TILE -> Box(Modifier.liftedItem().then(leaving)) {
                             TileCard(title, modifier, { onFocused(index, title) }, { onClick(title) })
+                        }
+                        // An album's, a list's or a mix's cover, square and whole, its name and line under it
+                        shape == CardShape.COVER -> Column(Modifier.liftedItem().then(leaving)) {
+                            LiftCard(CardShape.COVER, onClick = { onClick(title) }, modifier = modifier,
+                                onFocused = { onFocused(index, title) },
+                                art = { Picture(title.art, CardShape.COVER.w, CardShape.COVER.h, it) })
+                            Spacer(Modifier.height(14.dp))
+                            CoverCaption(title, Modifier.zIndex(2f))
                         }
                         shape == CardShape.LAND -> Column(Modifier.liftedItem().then(leaving)) {
                             LandCard(title, modifier, { onFocused(index, title) }, { onClick(title) }, mark = title.special == null,
@@ -1916,6 +1929,18 @@ internal fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, o
         })
 }
 
+/** Under a cover of Seguir escuchando: its name, and its line ("Álbum • Laria • 2025", "Lista • 40 canciones"). */
+@Composable
+private fun CoverCaption(title: Title, modifier: Modifier = Modifier) {
+    val styles = LocalStyles.current
+    Column(modifier.width(CardShape.COVER.w.dp)) {
+        BasicText(title.name, style = styles.captionStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        (title.special as? ShelfMark)?.subtitle?.let {
+            BasicText(it, style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
 /** Under a landscape card: where the household is ("T1 · E4 · quedan 23 min", "Siguiente · T3 · E1"). */
 @Composable
 private fun Caption(title: Title, modifier: Modifier = Modifier) {
@@ -1979,10 +2004,12 @@ private const val PICTURE_RETRY_MS = 2000L
 
 /**
  * The time at the top right, 24-hour, moving once a minute, and before it the sky and the temperature
- * while a recent forecast is kept (docs/redesign: .clock and .wx; WeatherKeeper asks for it).
+ * while a recent forecast is kept (docs/redesign: .clock and .wx; WeatherKeeper asks for it), on the glass capsule that
+ * holds what sits beside them ([TopCapsule]: the music that plays where [music], Sonando ahora's own leaving it out;
+ * [lead], Juegos' pad).
  */
 @Composable
-internal fun Clock(modifier: Modifier) {
+internal fun Clock(modifier: Modifier, music: Boolean = true, lead: (@Composable RowScope.() -> Unit)? = null) {
     var now by remember { mutableStateOf(LocalTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -1995,7 +2022,7 @@ internal fun Clock(modifier: Modifier) {
     // Read as the minute changes: a forecast too old goes, and the moon comes at sunset
     val epoch = System.currentTimeMillis() / 1000
     val sky = Weather.shown(WeatherKeeper.sky, WeatherKeeper.spot, epoch)
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    TopCapsule(modifier, music, lead) {
         if (sky != null) {
             com.vesper.tv.ui.look.Icon(skyIcon(sky, epoch), look.body, size = 28.dp)
             Spacer(Modifier.width(10.dp))

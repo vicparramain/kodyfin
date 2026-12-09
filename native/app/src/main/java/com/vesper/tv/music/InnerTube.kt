@@ -54,6 +54,9 @@ class InnerTube(private val http: OkHttpClient, private val account: () -> Music
         post("next", JSONObject().put("continuation", token).put("isAudioOnly", true).put("enablePersistentPlaylistPanel", true)
             .apply { playlistId?.let { put("playlistId", it) } })
 
+    /** The account menu (signed in): the account's name, which Música leaves out of YouTube Music's lines (AccountWords). */
+    suspend fun accountMenu(): JSONObject = post("account/account_menu", JSONObject())
+
     /** A song's lyrics' page: with [timed], as YouTube Music's Android app asks it, which gets them line by line in time. */
     suspend fun lyrics(browseId: String, timed: Boolean): JSONObject =
         post("browse", JSONObject().put("browseId", browseId), client = if (timed) ANDROID else WEB)

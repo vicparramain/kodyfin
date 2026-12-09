@@ -287,7 +287,11 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
                 return@onPreviewKeyEvent true
             }
             if (top) when (event.key) {
-                Key.DirectionUp -> true
+                // The top: the clock's capsule's mark while a song is queued
+                Key.DirectionUp -> {
+                    CapsuleKeys.reach()
+                    true
+                }
                 Key.DirectionDown -> {
                     focusGrid()
                     true

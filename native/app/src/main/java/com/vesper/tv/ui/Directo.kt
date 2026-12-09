@@ -234,7 +234,8 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
         when (zone) {
             Zone.ROWS -> if (focusedRow > 0) focusRow(focusedRow - 1) else focusPill(rows.getOrNull(focusedRow)?.first)
             Zone.PILLS -> focusButton(button)
-            Zone.BUTTONS -> Unit
+            // The top: the clock's capsule's mark while a song is queued
+            Zone.BUTTONS -> CapsuleKeys.reach()
         }
     }
 

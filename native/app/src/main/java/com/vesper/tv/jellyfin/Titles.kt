@@ -7,8 +7,11 @@ import java.util.UUID
 
 enum class Kind { MOVIE, SERIES, EPISODE, OTHER }
 
-/** How a row draws its cards: 16:9 pictures with captions, posters, or tiles (a library's, a genre's). */
-enum class RowShape { LANDSCAPE, POSTER, TILE }
+/**
+ * How a row draws its cards: 16:9 pictures with captions, posters, tiles (a library's, a genre's), or square covers whole
+ * at the posters' height with their name and line under them (Seguir escuchando's albums, lists and mixes).
+ */
+enum class RowShape { LANDSCAPE, POSTER, TILE, COVER }
 
 /**
  * A card of Inicio that is no title of Jellyfin's: a tile of Bibliotecas or Explorar por género, a channel on now, an
