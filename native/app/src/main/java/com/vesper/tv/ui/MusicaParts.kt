@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -173,16 +174,16 @@ internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onF
 
 /**
  * A row of Música (Para ti's, the library's, an artist's): its name, its strapline (unless it is only the account's own
- * name, as over Vuelve a escucharlo), its covers along it.
+ * name, as over Vuelve a escucharlo), its covers along it. [rowState] is kept by the page, so a row that leaves the
+ * composition (Para ti composes the rows round the focus) comes back where it was left.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MusicRowView(shelf: Shelf, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: (Int, MusicItem) -> Unit,
-                          onClick: (Int, MusicItem) -> Unit) {
+                          onClick: (Int, MusicItem) -> Unit, rowState: LazyListState = rememberLazyListState()) {
     Box(Modifier.fillMaxWidth().height(MUSIC_ROW_H.dp)) {
         RowTitle(shelf.title.ifEmpty { " " },
             note = AccountWords.note(shelf.subtitle, AccountName.current)?.lowercase()?.replaceFirstChar { it.uppercase() })
-        val rowState = rememberLazyListState()
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)

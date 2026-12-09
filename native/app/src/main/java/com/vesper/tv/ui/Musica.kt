@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -74,6 +75,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -178,6 +180,8 @@ internal object MusicCache {
 internal class MusicFocus {
     var tab by mutableStateOf(MusicTab.HOME)
     val rows = HashMap<String, RowFocus>()
+    /** Each row's scroll, kept while the row is out of the composition (only the rows round the focus are composed). */
+    val rowStates = HashMap<String, LazyListState>()
     var focusedRow by mutableIntStateOf(-1)
     val tabRequesters = MusicTab.entries.associateWith { FocusRequester() }
 
@@ -344,6 +348,12 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
     val scrims by produceState<ImageBitmap?>(null, look, density.density) {
         value = withContext(Dispatchers.Default) { Baked.listScrims(look, density.density) }
     }
+    // Every row's first covers into Coil's memory once the rows have come, so a row's cards show theirs as they come
+    LaunchedEffect(shelves) {
+        if (shelves.isEmpty()) return@LaunchedEffect
+        delay(PRELOAD_AFTER_MS)
+        preloadCovers(context, shelves)
+    }
     fun focusBack() {
         val row = shelves.getOrNull(focus.focusedRow)
         if (row != null && focus.rows[rowKey(tab, focus.focusedRow, row)]?.restore() == true) return
@@ -437,19 +447,28 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
                     load is MusicLoad.Failed -> MusicNote(stringResource(if (load.signedOut) R.string.music_signed_out else R.string.music_failed))
                     load is MusicLoad.Ready && shelves.isEmpty() -> MusicNote(stringResource(R.string.music_empty))
                 }
-                Column(Modifier
-                    .fillMaxWidth()
-                    .offset(y = MUSIC_TOP.dp)
-                    .graphicsLayer { translationY = -scroll.value.dp.toPx() }) {
-                    shelves.forEachIndexed { index, shelf ->
-                        Faded(shown = focus.focusedRow <= index) {
-                            MusicRowView(shelf, pivot, focus.rows.getOrPut(rowKey(tab, index, shelf)) { RowFocus() },
-                                onFocused = { card, item ->
-                                    focus.focusedRow = index
-                                    focusedItem = item
-                                    atEdge = card == 0
-                                },
-                                onClick = { _, item -> onOpen(item) })
+                // Only the rows round the focus are composed, each in its place (Juegos' way): Para ti brings a dozen rows and
+                // more, and all of them composed asked for every row's covers at once as it opened and drew them all again
+                // on every move along a row (the TV, 9 December 2026: "el scroll horizontal de mix novedades no va bien")
+                val near = focus.focusedRow.coerceAtLeast(0)
+                shelves.forEachIndexed { index, shelf ->
+                    if (index < near - ROWS_ABOVE || index > near + ROWS_BELOW) return@forEachIndexed
+                    val rowId = rowKey(tab, index, shelf)
+                    key(rowId) {
+                        Box(Modifier
+                            .fillMaxWidth()
+                            .offset(y = (MUSIC_TOP + index * MUSIC_ROW_H).dp)
+                            .graphicsLayer { translationY = -scroll.value.dp.toPx() }) {
+                            Faded(shown = focus.focusedRow <= index) {
+                                MusicRowView(shelf, pivot, focus.rows.getOrPut(rowId) { RowFocus() },
+                                    onFocused = { card, item ->
+                                        focus.focusedRow = index
+                                        focusedItem = item
+                                        atEdge = card == 0
+                                    },
+                                    onClick = { _, item -> onOpen(item) },
+                                    rowState = focus.rowStates.getOrPut(rowId) { LazyListState() })
+                            }
                         }
                     }
                 }
@@ -484,6 +503,27 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
 }
 
 private fun rowKey(tab: MusicTab, index: Int, shelf: Shelf) = "${tab.name}:$index:${shelf.title}"
+
+/** The rows composed round the focused one: the one above (fading away) and two under it. */
+private const val ROWS_ABOVE = 1
+private const val ROWS_BELOW = 2
+/** The covers ahead: after the first rows' own, this many of each row, one at a time. */
+private const val PRELOAD_AFTER_MS = 600L
+private const val PRELOAD_CARDS = 10
+
+/**
+ * Each row's first covers into Coil's memory, one at a time, a column across the rows before the next (Inicio's preload):
+ * the requests are the cards' own (MusicCover at 260), so a card finds its cover by its key.
+ */
+private suspend fun preloadCovers(context: Context, shelves: List<Shelf>) {
+    val loader = SingletonImageLoader.get(context)
+    val order = (0 until PRELOAD_CARDS).flatMap { column -> shelves.mapNotNull { it.items.getOrNull(column) } }
+    for (item in order) {
+        val url = MusicParse.sized(item.cover, 260) ?: continue
+        loader.execute(ImageRequest.Builder(context).data(url).size(260, 260).scale(Scale.FILL).build())
+        delay(20)
+    }
+}
 
 /** The library's rows (signed in): Tus listas, Álbumes, Artistas and Canciones que te gustan, asked at once. */
 private suspend fun libraryShelves(context: Context): List<Shelf> = coroutineScope {
