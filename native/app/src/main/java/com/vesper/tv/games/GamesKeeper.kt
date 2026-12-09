@@ -4,11 +4,18 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Environment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.vesper.tv.Out
 import com.vesper.tv.Quiet
 import com.vesper.tv.VesperApp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,12 +59,28 @@ object GamesKeeper {
     val pictures: StateFlow<Int> get() = _pictures
 
     private val passes = Mutex()
+    /** The folder's reading and its publishing, and a deletion: one at a time, so no pass lists again a game just deleted. */
+    private val reading = Mutex()
     private val wake = MutableStateFlow(0)
     @Volatile
     private var loaded = false
+    /** covers.json is read, changed and written back by one at a time (the pictures' pass, a deletion). */
+    private val coversLock = Any()
+    /** Deletions go on whatever screen shows meanwhile: Back right after Eliminar still deletes. */
+    private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * The games deleted since Vesper started, by key (snapshot state): Inicio's Seguir jugando drops their cards at once,
+     * before its next filling. A game added again leaves it as the folder lists it.
+     */
+    var deleted by mutableStateOf<Set<String>>(emptySet())
+        private set
 
     /** Juegos' folder on the TV's shared storage: Almacenamiento interno › Juegos. */
     fun root(): File = File(Environment.getExternalStorageDirectory(), "Juegos")
+
+    /** Where Send Files to TV leaves what it is sent (Kodyfin's intake looked there too). */
+    private fun download(): File = File(Environment.getExternalStorageDirectory(), Environment.DIRECTORY_DOWNLOADS)
 
     fun folder(context: Context) = File(context.filesDir, "games")
 
@@ -158,29 +181,109 @@ object GamesKeeper {
     }
 
     private suspend fun readFolder(context: Context, store: FingerprintStore): Library = withContext(Dispatchers.IO) {
-        val root = root()
-        val started = System.nanoTime()
-        val library = Scan.library(root, store.names(), Scan.freeTitles(root), arcade = {
-            ArcadeSets.load { name -> context.assets.open(name) }
-        })
+        reading.withLock {
+            val root = root()
+            val started = System.nanoTime()
+            val library = Scan.library(root, store.names(), Scan.freeTitles(root), arcade = {
+                ArcadeSets.load { name -> context.assets.open(name) }
+            })
+            publish(context, library)
+            // A game deleted and added again is Juegos' once more
+            if (deleted.isNotEmpty()) {
+                val back = library.games.mapTo(HashSet()) { it.key }
+                if (deleted.any { it in back }) deleted = deleted - back
+            }
+            Out.i("games: ${library.games.size} games, ${library.hidden.values.sum()} not listed, read in " +
+                "${(System.nanoTime() - started) / 1_000_000} ms")
+            library
+        }
+    }
+
+    /** Juegos as the place draws it now, kept in Vesper's files (games/games.json) when it changed. */
+    private fun publish(context: Context, library: Library) {
         val before = _library.value
         _library.value = library
-        if (before?.games != library.games || before.hidden != library.hidden) {
-            runCatching {
-                val target = File(folder(context), "games.json")
-                target.parentFile?.mkdirs()
-                val part = File(target.parentFile, "games.json.part")
-                part.writeText(library.toJson().toString())
-                if (!part.renameTo(target)) {
-                    target.delete()
-                    part.renameTo(target)
-                }
-            }.onFailure { Out.w("games: index not kept (${it.javaClass.simpleName})") }
-        }
-        Out.i("games: ${library.games.size} games, ${library.hidden.values.sum()} not listed, read in " +
-            "${(System.nanoTime() - started) / 1_000_000} ms")
-        library
+        if (before?.games == library.games && before.hidden == library.hidden) return
+        runCatching {
+            val target = File(folder(context), "games.json")
+            target.parentFile?.mkdirs()
+            val part = File(target.parentFile, "games.json.part")
+            part.writeText(library.toJson().toString())
+            if (!part.renameTo(target)) {
+                target.delete()
+                part.renameTo(target)
+            }
+        }.onFailure { Out.w("games: index not kept (${it.javaClass.simpleName})") }
     }
+
+    // ----- deleting a game ----------------------------------------------------------------------------------
+
+    /** What the confirmation of a game's deletion says: what it frees (bytes), and whether it has saves to offer. */
+    class DeleteAsk(val game: Game, val size: Long, val saves: Boolean)
+
+    /** What a deletion did: what it freed (bytes, its saves' too when asked), and how many paths it could not delete. */
+    class DeleteOutcome(val game: Game, val freed: Long, val failed: Int)
+
+    /** A game's deletion as its confirmation tells it (GameDelete's plan, the copies for the intake aside). */
+    suspend fun ask(game: Game): DeleteAsk = withContext(Dispatchers.IO) {
+        val root = root()
+        val games = _library.value?.games.orEmpty()
+        DeleteAsk(game, GameDelete.plan(root, game, games).size, GameDelete.saveFolders(root, game, games).isNotEmpty())
+    }
+
+    /**
+     * Deletes a game from Juegos (docs/retro.md, Deleting a game; GameDelete): every file of it and nothing else, the
+     * copies waiting for Kodyfin's intake, its pictures and its entry; its saves only with [saves]. It starts [after] ms
+     * from now (the rows fold first) and goes on whatever screen shows meanwhile. Juegos lists again at once without it;
+     * then the folder is read again, so a game partly deleted shows as it is now.
+     */
+    fun delete(context: Context, game: Game, saves: Boolean, after: Long = 0): Deferred<DeleteOutcome> = work.async {
+        val app = context.applicationContext
+        if (after > 0) delay(after)
+        val outcome = reading.withLock {
+            val root = root()
+            val games = _library.value?.games.orEmpty()
+            val boxes = GameDelete.inboxes(root, download())
+            val plan = GameDelete.plan(root, game, games, boxes)
+            // A game whose files lie where nothing may be deleted stays listed (one already gone is forgotten)
+            if (plan.files.isEmpty() && plan.folders.isEmpty() && GameDelete.pathsOf(game).any { File(it).exists() }) {
+                Out.w("games: a game not deleted: its files lie outside Juegos' consoles' folders")
+                return@withLock DeleteOutcome(game, 0L, 1)
+            }
+            val done = GameDelete.apply(root, plan, boxes)
+            val kept = if (saves) GameDelete.deleteSaves(root, GameDelete.saveFolders(root, game, games)) else null
+            if (done.failed.isEmpty()) {
+                forgetPictures(app, game.key)
+                _library.value?.let { publish(app, it.without(game.key)) }
+                deleted = deleted + game.key
+            }
+            Out.i("games: a game deleted: ${plan.files.size} files, ${plan.folders.size} folders, ${plan.leftovers.size} " +
+                "copies${if (saves) ", its saves" else ""}; ${done.failed.size + (kept?.failed?.size ?: 0)} not deleted")
+            DeleteOutcome(game, done.freed + (kept?.freed ?: 0L), done.failed.size + (kept?.failed?.size ?: 0))
+        }
+        scan()
+        outcome
+    }
+
+    /** A deleted game's pictures and its entry of covers.json. */
+    private fun forgetPictures(context: Context, key: String) {
+        val folder = File(folder(context), "covers")
+        val (card, hero) = Covers.files(folder, key)
+        card.delete()
+        hero.delete()
+        keepCover(folder, key, null)
+    }
+
+    /** covers.json's entry of a game written (or taken away: null), read again first, so no one's change is lost. */
+    private fun keepCover(folder: File, key: String, entry: JSONObject?) = synchronized(coversLock) {
+        val state = Covers.readState(folder)
+        if (entry == null && state.remove(key) == null) return@synchronized
+        if (entry != null) state[key] = entry
+        Covers.writeState(folder, state)
+    }
+
+    /** Whether Juegos lists a game now. */
+    private fun listed(key: String) = _library.value?.games?.any { it.key == key } == true
 
     private fun listedFiles(library: Library): List<Pair<File, GameSystem>> = library.games.flatMap { game ->
         val system = Systems.BY_KEY[game.system] ?: return@flatMap emptyList()
@@ -222,14 +325,23 @@ object GamesKeeper {
     /** Each game's pictures still due, one game at a time, a pause before every request. */
     private suspend fun pictures(context: Context, http: OkHttpClient, library: Library, quiet: suspend () -> Boolean) {
         val folder = File(folder(context), "covers")
-        val state = withContext(Dispatchers.IO) { Covers.readState(folder) }
         val now = System.currentTimeMillis()
-        val due = library.games.filter { Covers.due(state[it.key], now, it.name) && Systems.BY_KEY[it.system]?.thumbnails?.isNotEmpty() == true }
+        val due = withContext(Dispatchers.IO) {
+            val state = Covers.readState(folder)
+            library.games.filter { game ->
+                if (Systems.BY_KEY[game.system]?.thumbnails?.isNotEmpty() != true) return@filter false
+                val entry = state[game.key]
+                // An entry whose pictures are gone (a game deleted as they came, and added again) looks again
+                Covers.due(entry, now, game.name) || Covers.files(folder, game.key).let { (card, hero) -> Covers.lost(entry, card, hero) }
+            }
+        }
         if (due.isEmpty()) return
         val listings = HashMap<Pair<String, String>, Covers.Listing?>()
         val tops = HashMap<String, JSONObject?>()
         for (game in due) {
             if (!quiet()) return
+            // A game deleted meanwhile is looked for no more
+            if (!listed(game.key)) continue
             val entry = try {
                 withContext(Dispatchers.IO) { lookFor(http, folder, game, listings, tops) }
             } catch (cancelled: CancellationException) {
@@ -241,9 +353,17 @@ object GamesKeeper {
                 Out.i("games: pictures not read (${failed.javaClass.simpleName})")
                 return
             }
-            state[game.key] = entry
-            withContext(Dispatchers.IO) { Covers.writeState(folder, state) }
-            if (entry.optBoolean("card") || entry.optBoolean("hero")) _pictures.update { it + 1 }
+            val kept = withContext(Dispatchers.IO) {
+                if (!listed(game.key)) {
+                    // Deleted as its pictures came: they go too
+                    Covers.files(folder, game.key).toList().forEach { it.delete() }
+                    false
+                } else {
+                    keepCover(folder, game.key, entry)
+                    true
+                }
+            }
+            if (kept && (entry.optBoolean("card") || entry.optBoolean("hero"))) _pictures.update { it + 1 }
         }
     }
 
