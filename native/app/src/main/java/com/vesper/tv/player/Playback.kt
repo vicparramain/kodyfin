@@ -66,10 +66,12 @@ import kotlinx.coroutines.withContext
 import com.vesper.tv.live.Channel
 import com.vesper.tv.live.LibraryKeeper
 import com.vesper.tv.live.LiveKeeper
+import com.vesper.tv.live.LiveWatched
 import com.vesper.tv.live.Origin
 import com.vesper.tv.live.PlutoGuide
 import com.vesper.tv.live.Rakuten
 import com.vesper.tv.live.RakutenTv
+import com.vesper.tv.live.WatchMinute
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
@@ -241,6 +243,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     private var liveStopped = false
     /** A library channel's programme playing (live/Library.kt), by its start: at its end the next one follows. */
     private var libraryOn = -1L
+    /** Ahora en directo's history: the channel on is noted once its picture has run a minute here (LiveWatched). */
+    private val watchMinute = WatchMinute()
     /** The streams' data source, kept so that another channel's user agent can take over. */
     private var httpSource: OkHttpDataSource.Factory? = null
 
@@ -1254,7 +1258,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     private suspend fun ticks() {
         while (!stopped) {
-            delay(1000)
+            delay(TICK_MS)
             val player = exo ?: continue
             scaleAss()
             if (args.live) trackDiscontinuities(player)
@@ -1267,6 +1271,12 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                     channelFailed = on.key
                     player.stop()
                     fallBack(on)
+                }
+                // Ahora en directo puts the channels watched last first: one counts once its picture has run a minute,
+                // the household's plays alone (never the spike's runs from the computer)
+                if (args.page && tunePictured && !liveStopped && channelFailed == null && watchMinute.add(on.key, TICK_MS)) {
+                    mark("watched", on.origin.name.lowercase())
+                    LiveWatched.note(activity.applicationContext, on.key)
                 }
             } else if (firstFrameAt < 0 && now() > 45_000) {
                 stop("no picture in 45 s")
@@ -1606,6 +1616,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         const val USER_AGENT = "Vesper/0.0.1 (spike)"
         /** A channel whose picture has not come this long after it was put on cannot be put on now. */
         private const val LIVE_PICTURE_MS = 20_000L
+        /** The player's ticks: the reports' progress, a channel's wait for its picture and its minute watched. */
+        private const val TICK_MS = 1000L
         /** A track of only the signs on screen, named so (Kodyfin's kodyfin.tracks reads the same words). */
         private val FORCED_WORDS = Regex("forzad|forced|signs|carteles|letreros", RegexOption.IGNORE_CASE)
         private val PCM = setOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_24BIT, C.ENCODING_PCM_32BIT,
