@@ -212,6 +212,8 @@ fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (
     var results by remember { mutableStateOf<SearchResults?>(null) }
     // Jellyfin asked for the words: before its first results the loading mark shows where they come
     var searching by remember { mutableStateOf(false) }
+    // The films watched in another copy, for the results' ticks (Seen), unless heard a moment ago
+    LaunchedEffect(Unit) { VesperApp.of(context).server()?.let { Seen.refresh(it) } }
     LaunchedEffect(query.trim()) {
         val words = query.trim()
         if (words.isEmpty()) {
@@ -607,9 +609,11 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
                                                     modifier = place("title:${title.id}"),
                                                     art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
                                                     overlay = {
+                                                        // Watched as its page says it (Seen)
+                                                        val seen = Seen.of(title)
                                                         Spacer(Modifier.matchParentSize().drawBehind {
                                                             drawLibraryMark(libraryMark)
-                                                            if (title.played) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
+                                                            if (seen) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
                                                         })
                                                     })
                                                 Spacer(Modifier.height(LINE_GAP.dp))

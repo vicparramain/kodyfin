@@ -125,4 +125,15 @@ class SeenTest {
         // Novedades lists what came, watched or not
         assertTrue(keeps(InicioRows.MOVIES, filmUhd, emptyList(), emptySet()))
     }
+
+    @Test
+    fun theEndPanelPutsLastWhatTheCardsShowWatched() {
+        var next = 100L
+        fun title(name: String) = Title(id = UUID(0L, ++next), kind = Kind.MOVIE, name = name, year = 2020)
+        val playing = title("Faro de niebla")
+        val other = title("Tres mareas")
+        val watchedElsewhere = title("La colina azul")
+        val picks = EndRules.picks(listOf(watchedElsewhere, other), playing, emptySet()) { it.id == watchedElsewhere.id }
+        assertEquals(listOf(other, watchedElsewhere), picks)
+    }
 }

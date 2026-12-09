@@ -192,7 +192,8 @@ internal fun CardMenus.title(context: Context, title: Title, at: MenuAt, actions
     val mark = title.elsewhere
     val favourite = Marked.favourite(title.id, title.favourite || (at == MenuAt.MY_LIST && mark == null))
     val marked = Marked.played(title.id)
-    val played = marked ?: title.played
+    // As the card shows it: a film watched in another copy is watched ([Seen])
+    val played = Seen.of(title)
     // A mark set here cleared the resume point in Jellyfin
     val resumable = marked == null && title.progress != null && title.resumeSeconds > 0
     val saved = mark != null && (Marked.saved(mark.ref) ?: SavedTitles.has(context, mark.ref))

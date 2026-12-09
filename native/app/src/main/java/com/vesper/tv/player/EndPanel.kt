@@ -83,6 +83,7 @@ import com.vesper.tv.ui.PageMarks
 import com.vesper.tv.ui.PivotSpec
 import com.vesper.tv.ui.RatingIcons
 import com.vesper.tv.ui.RowFocus
+import com.vesper.tv.ui.Seen
 import com.vesper.tv.ui.liftedItem
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.CardShape
@@ -338,7 +339,7 @@ internal class EndState(private val app: VesperApp, private val playback: Playba
                     take(known.marks, known.copies)
                     takeEntry(record[MyListDates.key(id.toString())])
                 }
-                cards = EndRules.picks(similar, now.title, record.filterValues { it.rating == Ratings.DOWN }.keys)
+                cards = EndRules.picks(similar, now.title, record.filterValues { it.rating == Ratings.DOWN }.keys) { Seen.of(it) }
                 seriesEnded = known.ended
                 read = true
                 Out.i("end: read in ${SystemClock.elapsedRealtime() - started} ms, ${cards.size} cards")
@@ -573,7 +574,7 @@ private fun SimilarRow(focus: EndFocus, cards: List<Title>, onOpen: ((Title) -> 
                 }
                 Column(Modifier.liftedItem()) {
                     LandCard(title, modifier, onFocused = { focus.onCards = true }, onClick = { onOpen?.invoke(title) },
-                        mark = false, seen = title.played)
+                        mark = false, seen = Seen.of(title))
                     Spacer(Modifier.height(14.dp))
                     BasicText(caption(title), style = PlayerStyles.endCaption, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.width(CardShape.LAND.w.dp))
@@ -584,10 +585,10 @@ private fun SimilarRow(focus: EndFocus, cards: List<Title>, onOpen: ((Title) -> 
     BasicText(stringResource(R.string.end_hint), style = PlayerStyles.endNote, maxLines = 1, modifier = Modifier.offset(ROW_X.dp, HINT_Y.dp))
 }
 
-/** A card's line: its year, its length and whether it was watched. */
+/** A card's line: its year, its length and whether it was watched (as its tick, ui/Seen.kt). */
 @Composable
 private fun caption(title: Title): String {
     val seen = stringResource(R.string.saga_seen)
-    return listOfNotNull(title.year?.toString(), title.minutes?.let { spokenMinutes(it) }, seen.takeIf { title.played })
+    return listOfNotNull(title.year?.toString(), title.minutes?.let { spokenMinutes(it) }, seen.takeIf { Seen.of(title) })
         .joinToString(" · ")
 }
