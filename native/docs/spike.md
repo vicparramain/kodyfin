@@ -933,19 +933,37 @@ ajustes para activar y desactivar bibliotecas de Jellyfin». Then the order they
   come from one request (`/Items` with `parentId`, the 24 newest with `enableTotalRecordCount`): its newest backdrop, its
   count (Jellyfin's count of the library's films or series: a title is once in a library) and its 20 newest, one card per
   title (a series by its newest episode). OK on a tile opens the library's grid, named as its tile, with its own order kept.
-- **Ahora en directo** (`ui/Inicio.kt`, Directo's own cards and caption). The household's favourite channels (Directo's
-  heart) as Directo lists them, each card with what is on, the live chip and the channel's mark, «Ahora: …» and how long
-  is left under it, the programme's bar; its hero as Directo's (the chip and channel, the programme, its times and plot,
-  the bar). OK puts the channel on, or opens a broadcaster's app. After the favourites come Vesper's own channels made of
-  the library (Tu biblioteca, `live/LibraryKeeper.kt`) not marked, each with its days in the guide (`liveRowChannels`).
-  It reads what En directo keeps (`LiveKeeper`, the library's channels with it), nothing new: with no favourites and no
+- **Ahora en directo** (`ui/Inicio.kt`, Directo's own cards and caption). The channels watched last first, the newest
+  first, then the household's favourite channels (Directo's heart) not among them as Directo lists them, each card with
+  what is on, the live chip and the channel's mark, «Ahora: …» and how long is left under it, the programme's bar; its
+  hero as Directo's (the chip and channel, the programme, its times and plot, the bar). OK puts the channel on, or opens a
+  broadcaster's app. After the favourites come Vesper's own channels made of the library (Tu biblioteca,
+  `live/LibraryKeeper.kt`) not among either, each with its days in the guide (`liveRowChannels`). It reads what En
+  directo keeps (`LiveKeeper`, the library's channels with it), nothing new: with nothing watched, no favourites and no
   library channel made yet the row is not there.
+  - **The channels watched last** (the user's review on the TV: "Veo en Ahora en directo siempre los primeros de
+    la lista, no los últimos reproducidos"; `live/Watched.kt`, tested in `ChannelsWatchedTest` and `AhoraEnDirectoTest`).
+    The channel player notes a channel once its picture has run a minute (zapping past one does not count, nor the
+    spike's runs from the computer), on the device only (`LiveWatched`, the app's preferences): the newest first, four
+    weeks and three dozen channels at most, never sent anywhere. The history is a Compose state, so the row has moved
+    under the player and Inicio shows it in its new order as it comes back. A channel no longer offered drops out; a
+    library channel watched shows only while its guide has something on (nothing else of it can be put on). An app's
+    channel opens its app and is never noted. The row keeps no length of its own (it never had one).
 - **Seguir escuchando and Seguir jugando** (`ui/InicioShelves.kt`). Their places, switches and order are built; their items
   come from a provider (`InicioShelf`: the recent items with a picture, a title and a line, and what OK does, and whether
   something plays now), which YouTube Music's and Juegos' work register (`InicioShelves.listening`, `.games`). Until then
   the rows are empty and folded away; Seguir jugando shows only with games. Juegos, now in main, has what its provider
   reads: `RecentGames.recent` (each game's name, console, card and the picture of where it was left) and
   `continueGame`, whose `Launch` MainActivity's game layer opens (`gaming`), the hook the provider's OK needs.
+  - **The one just played first, as Inicio shows again** (the same review: "Seguir jugando, Seguir escuchando, ¿no se
+    ordenan con lo último?"). Both rows were already newest first (Vesper's own plays of music, then YouTube Music's
+    Escuchar de nuevo; the games by the time each was left), but Inicio read them once, as it filled, so a game left or an
+    album played moved only after the app started again. Each part now has a version its plays move
+    (`InicioShelf.version`: `MusicRecent.version`, the games' `gamesRefresh`), and Inicio reads a row again when its
+    version moved while Inicio was out of sight (a page, the player or a game over it, another app in front) or in the
+    frame it comes back (a game's layer goes as its version moves), never while it shows, where a card would move under
+    the focus: music put on from the row's own card waits until Inicio is next covered (`InicioShelves.stale`, tested in
+    `RecentRowsTest`). A recent listen played from the row is noted too, so it comes first as well.
 - **Rows Inicio fills itself.** Ahora en directo, Seguir escuchando and jugando and each library's tile and row hold their
   places empty, taking no room, and fill one at a time as the focus comes within two rows of them, or once nobody has
   pressed a key for 2.5 s (after Inicio's first 4 s); only below the focus, so nothing above it grows. Nothing new is asked
@@ -1813,7 +1831,8 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   bottom right ("Ahora · title · quedan N min", the bar, "Después · 22:30 · title"), gone 8 s after the last
   key. Up and Down open the channel list on the channel playing and walk it without changing anything; OK puts
   the focused channel on (an app's opens its app), Back closes the list; Right reaches a row's heart; the list's
-  pill picks Todos, Favoritos or a group. The remote's channel keys go to the next and previous channel. A
+  pill picks Todos, Favoritos or a group. With the list closed, Right opens Audio y subtítulos (below). The remote's
+  channel keys go to the next and previous channel. A
   channel plays at its live edge: no seeking, no pause, never reported to Jellyfin. The display goes to the
   channel's own rate first (the broadcasters 50 Hz, for their 25 and 50 fps); Pluto's session is asked again
   once when its stream fails; leaving Vesper stops the channel, and coming back starts it at the edge again.
@@ -1834,6 +1853,27 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
     not among those and has nothing kept for the next three hours: a channel newly offered (Rakuten TV's, a new pick, an
     app installed) or one whose key changed. A channel the source was read for and gave nothing waits for the next day's
     read, so a guide that lacks a channel is never read every hour for it.
+- **Audio y subtítulos over a channel** (the user's review on the TV: the channel player had no way to put
+  subtitles on or off; `player/LiveTracks.kt`, `player/LiveOverlay.kt`, tested in `LiveTracksTest`). With the list
+  closed, Right opens the video player's panel (ReproductorAudio) over the channel, which plays on: live TV never pauses.
+  The channel and what is on at its top left, the sounds, the subtitles and Desactivados; no Más (Sincronización and the
+  Temporizador are a title's) and no translation. Right was the one key the channel left free: Up and Down are the list's,
+  OK the strip's, the channel keys zap and Back leaves, while Left and Right only showed the strip; and the panel comes in
+  from the right edge, where Right points, as the video player's side panels do, the list keeping the left. Back closes
+  it, a channel key closes it as the next channel goes on, and the strip makes way while it shows.
+  - **What it lists**: the stream's own tracks. A library channel's file as the video player lists it; a broadcaster's
+    HLS stream as Media3 finds it: its sounds, its subtitles and its closed captions, "Español (CC)" where the stream
+    declares them, "Subtítulos (CC)" where it declares none, with "Si el canal los emite" under it: in a stream of MPEG-TS
+    pieces that names no captions Media3 supposes CEA-608 ones (DefaultHlsExtractorFactory), which show only if the
+    channel sends them. With one sound and nothing else there is nothing to choose: no panel, and Right shows the strip as
+    before; where there is, the strip shows the subtitles' mark and a chevron at its top right. A channel with one sound
+    opens the panel on its subtitles, else on the sound playing.
+  - **Kept for the channel**: a pick plays at once and is kept on the device by the channel's key
+    (`channel_tracks.json`, whatever Ajustes says of the series'), and taken again each time the channel is put on: its
+    sound found by language and name, its subtitles by language and kind. A broadcaster's subtitles stay off unless the
+    channel was watched with some its stream has; a library channel takes its programme's series' memory where the
+    channel has none of that kind. Tuning to another channel drops the last one's picks. The channel's lines show left of
+    the panel, over its dim, as the video player's do.
 - **Favourites** (`live/Favourites.kt`): on the device only (the app's preferences), never sent anywhere.
 - **Tu biblioteca: Vesper's own channels** (the user's wish, 8 December 2026; `live/Library.kt`,
   `live/LibraryKeeper.kt`): channels made of the household's library, to have on in the background, a group of their
@@ -1938,6 +1978,22 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   8. The alarm with the TV asleep and after a reboot (adb shell dumpsys alarm | grep vesper: one alarm, exact).
   9. Avísame on a Próximamente card (OK held), the hero's line with its bell, and on the day, once Jellyfin has the
      episode, the notice with Ver ahora playing the household's next episode of it.
+- **To see on the TV: Audio y subtítulos and Ahora en directo's order, in order.**
+  1. La 1 from Directo, then Right: whether the panel opens (its sounds; "Subtítulos (CC)" with "Si el canal los emite"
+     where RTVE's stream declares no captions), the picture and sound going on under it, Up at its top staying in it,
+     Back closing it with the focus back where Up and Down open the list.
+  2. A channel whose stream carries captions (a Pluto or Samsung channel may): Right, the captions' row, OK: the captions
+     at the foot left of the panel; Back, and they stay; another channel and back with the channel keys: on again by
+     themselves. Desactivados, and the same: off again.
+  3. Vesper Anime (a library channel): Right lists the episode's own sounds and subtitles; a pick holds into the next
+     programme and after leaving and coming back.
+  4. A channel with one sound and no subtitles, if one is found: Right shows the strip only, with no
+     subtitles' mark in it.
+  5. Ahora en directo: a channel watched a minute and more comes first in Inicio's row as Back leaves the player; one
+     zapped past in less does not; a favourite watched shows once; a library channel watched comes first.
+  6. Seguir jugando: a game played from Juegos and left comes first as Inicio shows again (the focus stays at its place
+     in the row, which may now hold another card); Seguir escuchando: an album played from Música first as Inicio comes
+     back, and one played from the row's own card moving only after a page or the player covered Inicio.
 - **Not built.** The list's pill as a dropdown (OK cycles it now); the deep links into each app's channel;
   a channel number to type; a library channel running a series in order (whole seasons from its first episode);
   pictures for the broadcasters' programmes (TDTChannels' guide has none Vesper draws).

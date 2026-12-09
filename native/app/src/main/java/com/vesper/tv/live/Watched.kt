@@ -12,7 +12,7 @@ data class Watch(val key: String, val at: Long)
 
 /**
  * The channels the household watched lately, the newest first, one entry a channel: Inicio's Ahora en directo puts them
- * before the favourites (the user's review, 9 December 2026: «Veo en Ahora en directo siempre los primeros de la lista,
+ * before the favourites (the user's review on the TV: «Veo en Ahora en directo siempre los primeros de la lista,
  * no los últimos reproducidos»). A play counts once its picture has run a minute ([WatchMinute]); an entry older than
  * [KEEP_DAYS] days goes, and no more than [KEEP] channels are kept.
  */
