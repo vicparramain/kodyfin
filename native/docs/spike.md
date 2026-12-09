@@ -2672,6 +2672,80 @@ The household: "el reloj y el tiempo a veces no se ven dependiendo del fondo; ¿
   capsule has the focus its keys come to it first (`Modifier.capsuleKeys()` at MainActivity's root and the shots'), so
   a page's own handlers (the rail on Left at its edge, Back leaving it) never take them.
 
+## ¿Qué vemos?, Buscar's Top 10 and Plan de maratón (9 December 2026: built, not yet seen on the TV)
+
+Two of the household's picks of 2 December, ported from Kodyfin (`agent/quevemos`), and Buscar with nothing typed.
+
+- **¿Qué vemos?** (`ui/TopCapsule.kt`'s ask part, `ui/Inicio.kt`, `ui/Buscar.kt`). A pill with the spark sits first on
+  Inicio's clock capsule while Gemini can answer (`BuscarAsk.available`: a key, and the day's titles to choose from).
+  Up from Inicio's top reaches it, Right goes on to the capsule's music mark, Down and Back go back to Ver ficha. OK
+  opens Buscar listening at once through Buscar's own mic (the TV's recogniser, `VoiceInput.aimed`, asked "¿Qué te
+  apetece ver?" where it shows a prompt): what is heard is Buscar's request, and Para lo que pides answers it with
+  Buscar's reasons, checked against what was sent before they show (`ai/Reasons.kt`, kept). Nothing heard takes
+  Buscar away again, the focus back on the pill; with no recogniser Buscar stays, its keys there for the request
+  typed. Shots `inicio-ia` (the pill focused, Right, Left and Down, music playing) and `inicio-ia-reloj` (Up and Down,
+  the time alone).
+- **Two lengths Buscar's requests read** (`ai/AskWish.kt`, `ai/AskPool.kt`, `ai/Reasons.kt`; `AskTest`): ¿Qué vemos?
+  asks in Buscar's words, and "una peli larga" (a film of two hours or more, its runtime known) and a least ("de más de
+  dos horas", "hora y media como mínimo", "una hora larga") chose nothing. Words of a length that ask for none stay out
+  ("no muy larga", "a lo largo de", "un fin de semana largo"); the services' titles stay out wherever a length is set,
+  as only the library's runtimes are known; a reason may call a title long only when it is a film sent for such a
+  request.
+- **Buscar with nothing typed** (Kodyfin's rule, spec: Borrar todo; `ui/Buscar.kt`'s `SearchTop`, `SearchTopTest`):
+  Inicio's Top 10 de la semana fills the results instead of a void, Buscar just opened or after Borrar todo: Jellyfin's
+  titles as Inicio last listed them, read from what Inicio keeps for the screensaver (`DreamStore` now keeps each
+  title's poster too), with no request; only when Inicio kept none (its row hidden, or not listed yet) the day's
+  ranking is asked once (`Server.topTitles`). Buscar's posters with the V and the watched tick, each one's place and
+  year under it, the first backdrop (small, blurred by Jellyfin) the light behind them. The focus stays on the keys,
+  Right reaches the row, OK opens a page, and a letter typed puts the results in its place. The shot `buscar`'s
+  `top10`, in Oscuro and Claro.
+- **Plan de maratón** (Kodyfin's `kodyfin.marathon`, spec: Plan de maratón; `marathon/Marathon.kt`, pure, with
+  `MarathonTest`; `marathon/Marathons.kt`; `ui/Maraton.kt`). A series' page shows a round calendar between Ponme al día
+  and the heart (the board's Serie, icon only like the marks beside it) while there is an episode to go on with and two
+  unwatched, or while its plan runs (the calendar in the accent). Its focus reads the episodes from the one to go on
+  with (`Server.planEpisodes`: `GET /Shows/{id}/Episodes` with `startItemId`, the user's data, no pictures, none only
+  listed as missing) and what comes next (Próximamente's list for a followed series, else TMDb's `tv/{id}`, 5 s at
+  most), so OK opens the goals at once in the glass dialog, each with its pace ("2 al día · unos 90 min"): the eve of
+  the next season's premiere when TMDb dates one ("Estreno de la T3, el viernes 11"), spans from today (3, 7, 14, 21,
+  30, 60 and 90 days, today included, up to the first an episode a day fills, none with a pace already offered nor over
+  six hours a day) and Otra fecha; the line under the title says what is left ("Te quedan 14 episodios, unas 10,5 h"). A
+  goal picked starts the plan, said at the page's top ("2 episodios al día, unos 90 min, hasta el jueves 10"). With the
+  series' plan running, OK opens Tu maratón: where it stands ("Hoy llevas 1 de 2 · 12 por ver hasta el jueves 10"),
+  Cambiar la fecha (the goals again, from the episode it began at) and Cancelar el plan. One plan at a time: a new one
+  replaces another series' (the goals' note says so). Back closes, the focus back on the calendar; a Jellyfin that does
+  not answer is said at the page's top.
+- **Where it stands** is worked out each time from Jellyfin's episodes from the one it began at, the specials aside:
+  those not watched are left, those watched today by when they were last played (in the device's zone) are done, and
+  today's share is what was left this morning over the days left, today's included, rounded up. So it follows what is
+  watched anywhere, and falling behind or going ahead changes the next days' share by itself.
+- **While it runs**, Inicio's listing asks two things beside its rows, read only and only while a plan runs: the
+  series' episodes from the plan's start and the card OK on the series plays (`Server.episodeToPlay`). The series comes
+  first in Seguir viendo, its card added where the row lacks it (the row made when there was none), and a card taken
+  off from its menu stays off (`ContinueHidden`); Inicio's notice says the day's share once a day ("Hoy te tocan 2 de
+  «Orilla Norte»", "Hoy te toca uno de …"), not on the day the plan was made nor once the share is watched, after any
+  other notice on show. **Its end:** every episode watched by its last day, Inicio says "Has terminado «Orilla Norte» a
+  tiempo" and the plan goes; one past its last day, or whose first episode Jellyfin no longer has, goes silently. A plan
+  made, moved or cancelled lists Inicio's rows again (`Marathons.version`).
+- **Kept on the device only**: `marathon.json` in the app's files (the series, its name, the episode it began at, its
+  last day, the premiere's season, the day made and the day the notice last spoke). Nothing of a plan goes to Jellyfin,
+  Trakt or Gemini, and TMDb is asked only what Próximamente asks.
+- **What differs from Kodyfin.** Otra fecha is a day in the glass dialog that Left and Right move (read before the
+  dialog's own keys, `GlassDialog` untouched), from a week ahead, where Kodyfin's date dialog started, to a year ahead,
+  its pace beside it: Vesper has no date input, and a remote types a date badly. The plan made is said by the page's
+  notice, not a toast. The titles in the notices take Vesper's « ».
+- **Checked on the PC**: `MarathonTest` (Kodyfin's `test_marathon.py` ported: the goals and their paces, the premiere's
+  eve, the durations, the share as episodes are watched, the device's zone, the end, the file, Seguir viendo's lead);
+  the shots `serie-maraton` (the calendar, the goals, Otra fecha moved, the plan made, Tu maratón after it),
+  `serie-tu-maraton` (Tu maratón of a plan with an episode watched today, Cambiar la fecha, Back) and `inicio-maraton`
+  (the day's line, the series first in Seguir viendo), in Oscuro and Claro, with invented episodes and an invented
+  premiere (`ShotPlanReads`). That last shot found the line never showing (noting it as told emptied what Inicio's
+  effect was keyed on before it showed it); fixed. No Gemini call was spent.
+- **For the TV**: the pill on Inicio's capsule (Up from Ver ficha, Right to the music mark, Down back) and OK on it with
+  the remote's mic, a request with a length ("una peli larga"); Buscar opened with nothing typed (the Top 10, its
+  posters, the light behind); a series' calendar and its dialogs over real artwork, Otra fecha held down, a plan made
+  and Seguir viendo with its series first after Back; the next morning's line, which needs a plan left overnight, and
+  how long TMDb's premiere takes to come when the series is not followed.
+
 ## Claro's hero, the hero's title, libraries per place, faces, one size of card (9 December 2026: built, not yet seen on the TV)
 
 What the household and the lead's QA found on the TV the night of 8 to 9 December, put right on the PC (`agent/claro`).
