@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first-run wizard (setup/; docs/redesign Asistente) and its page on the phone. Never "server": your Jellyfin. -->
+<resources>
+    <string name="setup_title">Setup</string>
+    <string name="setup_later">You can change all of this later in Settings › Setup.</string>
+    <string name="setup_eyebrow">Step %1$d of %2$d · %3$s</string>
+
+    <string name="setup_step_welcome">Welcome</string>
+    <string name="setup_step_welcome_sub">How Vesper looks</string>
+    <string name="setup_step_welcome_done">Look: %1$s</string>
+    <string name="setup_step_jellyfin">Jellyfin</string>
+    <string name="setup_step_jellyfin_sub">Required</string>
+    <string name="setup_step_jellyfin_done">Connected</string>
+    <string name="setup_step_keys">Optional accounts</string>
+    <string name="setup_step_keys_sub">TMDb, Gemini, Trakt</string>
+    <string name="setup_step_keys_done">%1$d of 3 keys</string>
+    <string name="setup_step_done">Done</string>
+    <string name="setup_step_done_sub">Time to watch</string>
+
+    <string name="setup_welcome_title">Hi, this is Vesper</string>
+    <string name="setup_welcome_body">Let\'s get it ready in a few minutes: your Jellyfin and, if you like, the keys for the rest. First, choose how you want it to look.</string>
+    <string name="setup_start">Start</string>
+
+    <string name="setup_find_title">Find your Jellyfin</string>
+    <string name="setup_find_searching">Looking for Jellyfin on your home network…</string>
+    <string name="setup_find_found">Pick your Jellyfin, or type its address if it is another one.</string>
+    <string name="setup_find_none">There is no Jellyfin on your home network. Type its address here or from your phone, as you open it in a browser.</string>
+    <string name="setup_found_unnamed">Jellyfin</string>
+    <string name="setup_type">Type the address</string>
+    <string name="setup_from_phone">From your phone</string>
+    <string name="setup_search_again">Search again</string>
+
+    <string name="setup_type_title">Your Jellyfin\'s address</string>
+    <string name="setup_type_body">The one you open in a browser to watch Jellyfin. OK brings up the TV\'s keyboard.</string>
+    <string name="setup_address_hint">https://jellyfin.your-home.net</string>
+    <string name="setup_connect">Connect</string>
+    <string name="setup_back">Back</string>
+
+    <string name="setup_phone_title_address">Type it on your phone</string>
+    <string name="setup_phone_title_account">Sign in from your phone</string>
+    <string name="setup_phone_body">Point your phone\'s camera at this code, or open the address below in its browser. The phone must be on the same network as the TV.</string>
+    <string name="setup_phone_code">Code %1$s</string>
+    <string name="setup_phone_waiting">Waiting for your phone…</string>
+    <string name="setup_phone_none_title">The TV is not on a home network</string>
+    <string name="setup_phone_none_body">To use your phone, the TV and the phone must be on the same network. Type it here.</string>
+    <string name="setup_phone_locked_title">That page has closed</string>
+    <string name="setup_phone_locked_body">Someone typed the code wrong too many times. Open another page: it will have another code.</string>
+    <string name="setup_phone_new_page">Another page</string>
+    <string name="setup_type_here">Type it here</string>
+
+    <string name="setup_checking">Connecting to your Jellyfin…</string>
+
+    <string name="setup_problem_invalid">That address does not look right</string>
+    <string name="setup_problem_invalid_body">Type it as in a browser, for example https://jellyfin.your-home.net.</string>
+    <string name="setup_problem_offline">The TV has no connection</string>
+    <string name="setup_problem_offline_body">Check the TV\'s Wi-Fi or network cable and try again.</string>
+    <string name="setup_problem_not_found">Your Jellyfin cannot be found</string>
+    <string name="setup_problem_not_found_body">Nothing answers at %1$s. Check the address, or that your Jellyfin is on.</string>
+    <string name="setup_problem_not_jellyfin">There is no Jellyfin there</string>
+    <string name="setup_problem_not_jellyfin_body">%1$s answers, but not as Jellyfin. Check the address.</string>
+    <string name="setup_problem_insecure">That address is not secure</string>
+    <string name="setup_problem_insecure_body">Outside your home network, Vesper signs in to your Jellyfin over https alone. Use its https address.</string>
+    <string name="setup_problem_certificate">The TV does not trust that address</string>
+    <string name="setup_problem_certificate_body">The certificate of %1$s is not valid. Check the address, or use the one at home.</string>
+    <string name="setup_problem_server">Your Jellyfin did not answer properly</string>
+    <string name="setup_problem_server_body">Try again in a moment.</string>
+    <string name="setup_try_again">Try again</string>
+    <string name="setup_change_address">Change the address</string>
+
+    <string name="setup_code_title">Sign in with your Jellyfin account</string>
+    <string name="setup_code_body">Open Jellyfin on your phone or computer, go to Settings › Quick Connect and type this code. No passwords on the TV.</string>
+    <string name="setup_code_expires">Expires in %1$d min · then another comes by itself</string>
+    <string name="setup_code_expires_soon">Expires in under a minute · then another comes by itself</string>
+    <string name="setup_code_status">Connected to %1$s · waiting for the code</string>
+    <string name="setup_code_status_home">Connected to your Jellyfin · waiting for the code</string>
+    <string name="setup_code_trouble">Your Jellyfin is not answering · still trying</string>
+    <string name="setup_code_asking">Asking your Jellyfin for a code…</string>
+    <string name="setup_code_expired_title">The code has expired</string>
+    <string name="setup_code_expired_body">Nobody approved it within an hour. Ask for another when you are ready to type it.</string>
+    <string name="setup_new_code">Another code</string>
+    <string name="setup_other_address">Use another address</string>
+    <string name="setup_use_password">With user name and password</string>
+
+    <string name="setup_password_title">Sign in with your user</string>
+    <string name="setup_password_body_off">Quick Connect is off on this Jellyfin: sign in with your user name and password, here or from your phone.</string>
+    <string name="setup_password_body">Your Jellyfin user name and password, here or from your phone.</string>
+    <string name="setup_user">User name</string>
+    <string name="setup_password">Password</string>
+    <string name="setup_sign_in">Sign in</string>
+    <string name="setup_password_warning">Jellyfin locks the account after a few wrong tries: here you can try twice.</string>
+    <string name="setup_password_refused">Wrong user name or password. One try left.</string>
+    <string name="setup_password_locked_title">Better not try again here</string>
+    <string name="setup_password_locked_body">One more wrong try could lock your account. Check the password in the Jellyfin app on your phone, or sign in with Quick Connect.</string>
+    <string name="setup_use_quick">Use Quick Connect</string>
+    <string name="setup_signing_in">Signing in…</string>
+
+    <string name="setup_signed_title">Hi, %1$s</string>
+    <string name="setup_signed_title_plain">You are in</string>
+    <string name="setup_signed_body">Vesper now signs in to %1$s with your account. Next, if you like, the keys for the rest.</string>
+    <string name="setup_next">Next</string>
+
+    <string name="setup_current_title">You are connected</string>
+    <string name="setup_current_body">Vesper signs in to your Jellyfin at %1$s with your account. You can keep it, sign in again or use another one.</string>
+    <string name="setup_sign_in_again">Sign in again</string>
+
+    <string name="setup_keys_title">Keys for the rest</string>
+    <string name="setup_keys_body">With them, Vesper shows the week\'s Top 10, catches you up on your series and connects Trakt. All are optional: paste them on your phone.</string>
+    <string name="setup_key_tmdb">TMDb</string>
+    <string name="setup_key_tmdb_for">Top 10, sagas and what your services have</string>
+    <string name="setup_key_gemini">Gemini</string>
+    <string name="setup_key_gemini_for">Catch me up, What did I miss? and the AI rows</string>
+    <string name="setup_key_trakt">Trakt</string>
+    <string name="setup_key_trakt_for">Your Trakt app\'s Client ID, to connect it in Settings</string>
+    <string name="setup_key_missing">No key</string>
+    <string name="setup_key_set">Saved</string>
+    <string name="setup_key_new">Received</string>
+    <string name="setup_keys_phone_none">The TV is not on a home network: the keys can be added later in Settings › Setup.</string>
+    <string name="setup_keys_locked">Someone typed the code wrong too many times: the page has closed.</string>
+    <string name="setup_not_now">Not now</string>
+
+    <string name="setup_done_title">All set</string>
+    <string name="setup_done_body">Vesper signs in to %1$s as %2$s.</string>
+    <string name="setup_done_body_plain">Vesper signs in to %1$s with your account.</string>
+    <string name="setup_done_keys">With a key: %1$s.</string>
+    <string name="setup_done_no_keys">No keys: what needs them stays hidden until you add them.</string>
+    <string name="setup_go_home">Go to Home</string>
+
+    <string name="section_setup">Setup</string>
+    <string name="section_setup_note">Your Jellyfin and the keys for the rest. Set up again opens the first day\'s wizard.</string>
+    <string name="setup_panel_jellyfin">Jellyfin</string>
+    <string name="setup_panel_connected">%1$s</string>
+    <string name="setup_panel_none">Not connected</string>
+    <string name="setup_panel_tmdb">TMDb key</string>
+    <string name="setup_panel_gemini">Gemini key</string>
+    <string name="setup_panel_trakt">Trakt Client ID</string>
+    <string name="setup_again">Set up again</string>
+    <string name="setup_again_question">The first day\'s wizard opens. Your Jellyfin and your keys stay as they are until you change something.</string>
+    <string name="setup_cancel">Cancel</string>
+
+    <string name="setup_phone_eyebrow">Vesper on the TV</string>
+    <string name="setup_phone_address_title">Your Jellyfin\'s address</string>
+    <string name="setup_phone_address_intro">The one you open in a browser to watch Jellyfin. The TV checks that it answers.</string>
+    <string name="setup_phone_account_title">Sign in to Jellyfin</string>
+    <string name="setup_phone_account_intro">Your Jellyfin user name and password. They go to the TV alone, which signs in with them.</string>
+    <string name="setup_phone_keys_title">Keys for Vesper</string>
+    <string name="setup_phone_keys_intro">Paste the ones you have: all are optional. What you leave blank stays as it is.</string>
+    <string name="setup_phone_address_label">Address</string>
+    <string name="setup_key_tmdb_label">TMDb key</string>
+    <string name="setup_key_gemini_label">Gemini key</string>
+    <string name="setup_key_trakt_label">Trakt Client ID</string>
+    <string name="setup_key_optional">Optional</string>
+    <string name="setup_phone_code_label">The TV\'s code</string>
+    <string name="setup_phone_code_hint">The 6 digits on the screen</string>
+    <string name="setup_phone_send">Send to the TV</string>
+    <string name="setup_phone_privacy">It goes to the TV alone, over your home network. This page closes as soon as the TV has it.</string>
+    <string name="setup_phone_done_title">Done</string>
+    <string name="setup_phone_wrong_code">That is not the TV\'s code. Look at the one on the screen.</string>
+    <string name="setup_phone_empty">You have not typed anything.</string>
+    <string name="setup_phone_too_long">That is too long.</string>
+    <string name="setup_phone_failed">The TV could not read it. Try again.</string>
+    <string name="setup_phone_closed_title">This page has closed</string>
+    <string name="setup_phone_closed_note">Go back to the TV: another one shows there if needed.</string>
+
+    <string name="setup_note_taken_address">The TV has found your Jellyfin. Carry on on the TV.</string>
+    <string name="setup_note_taken_account">Hi, %1$s. You are in: carry on on the TV.</string>
+    <string name="setup_note_taken_keys">Keys saved. Carry on on the TV.</string>
+    <string name="setup_note_wrong_password">Wrong user name or password.</string>
+    <string name="setup_note_last_try">Wrong user name or password. One try left.</string>
+    <string name="setup_note_no_more_tries">Vesper tries no more passwords: one more wrong try could lock your account. Sign in with Quick Connect.</string>
+    <string name="setup_note_bad_tmdb">That TMDb key is not whole: copy it again.</string>
+    <string name="setup_note_bad_gemini">That Gemini key is not whole: copy it again.</string>
+    <string name="setup_note_bad_trakt">A Trakt Client ID is 64 letters and digits: copy it whole.</string>
+    <string name="setup_note_not_saved">The TV could not save it. Try again.</string>
+</resources>
