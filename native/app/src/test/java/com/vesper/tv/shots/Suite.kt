@@ -354,10 +354,15 @@ class Suite : ShotTest() {
     @Test
     fun sonandoPausa() = play(Screens.named("sonando-pausa"), "shot:reproducir right*2 shot:detener")
 
-    /** Tu resumen de noviembre card by card, Down along Tu top 5's titles and Tus favoritos', to the close. */
+    /**
+     * Tu resumen de noviembre told as a story: Tu tiempo, paused by OK (its sign), Left back to its start and the story
+     * moving on by itself (the frames as Tu tiempo gives way to Tu top 5), Right's frames on to Tus favoritos, Right to
+     * the close, and its end, every bar full.
+     */
     @Test
-    fun resumen() = play(Screens.named("resumen"), "shot:tiempo right shot:top down*2 shot:top-tercero right " +
-        "shot:favoritos down shot:favoritos-pelicula right shot:generos right shot:dias right shot:anime right shot:cierre")
+    fun resumen() = play(Screens.named("resumen"), "shot:tiempo ok shot:pausa left wait:6500ms frames:sola@0,100,200,300,400 " +
+        "shot:top right@0,60,120,180,240,300 shot:favoritos right shot:generos right shot:dias right shot:anime right " +
+        "shot:cierre wait:10s shot:final")
 
     /**
      * The screensaver with no title kept (the shots' device has none): fading in, once its first read is done (a shot

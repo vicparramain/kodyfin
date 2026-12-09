@@ -169,9 +169,9 @@ internal object Screens {
         Screen("salvapantallas-cuadros", Place.HOME, "Cuadros de museos: a painted painting with its words") { DreamShots.Paintings() },
         Screen("salvapantallas-agenda", Place.HOME, "Reloj y agenda: the big clock and today's lines") { DreamShots.Agenda() },
         Screen("salvapantallas-sonando", Place.HOME, "Sonando ahora: a song, its cover and the lyrics' line") { DreamShots.NowPlaying() },
-        Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre, card by card (Ajustes > Inicio opens it)") {
+        Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre as a story, card by card (Ajustes > Inicio opens it)") {
             val (summary, titles) = remember { Fakes.resumen() }
-            TuResumenContent(summary, titles, onOpen = {}, onBack = {})
+            TuResumenContent(summary, titles, onBack = {})
         },
         Screen("salvapantallas", Place.HOME, "the screensaver with no title kept: the clock, the date and Vesper's name") {
             // It makes its own board from the device's density, as Android's dream hosts it, not from Stage's board

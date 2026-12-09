@@ -60,6 +60,8 @@ class Look(val mode: Mode, val accentName: Accent) {
     val light = mode == Mode.CLARO
     val accent = Color(if (light) accentName.light else accentName.dark)
     val accentOnArt = Color(accentName.dark)
+    /** A streak's flame (Tu resumen's Racha): amber whatever the accent, Claro's darker one on its light ground. */
+    val flame = Color(if (light) Accent.AMBAR.light else Accent.AMBAR.dark)
 
     /** Glass where nothing is blurred behind it: a tint with a light top edge (docs/redesign: .glass). */
     val glassTint = if (light) Color(0xD9FFFFFF) else if (mode == Mode.NEGRO) Color(0xA308090C) else Color(0x8F12141A)

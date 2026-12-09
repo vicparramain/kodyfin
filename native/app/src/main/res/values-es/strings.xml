@@ -820,7 +820,6 @@
     <string name="resumen_year_title">Tu resumen de %1$d</string>
     <string name="resumen_notice_month">Ya está tu resumen de %1$s · Ajustes › Inicio</string>
     <string name="resumen_notice_year">Ya está tu resumen de %1$d · Ajustes › Inicio</string>
-    <string name="resumen_eyebrow">%1$s · %2$d de %3$d</string>
     <string name="resumen_time">Tu tiempo</string>
     <string name="resumen_hours">%1$d h</string>
     <string name="resumen_hours_minutes">%1$d h %2$d min</string>
@@ -855,9 +854,10 @@
     <string name="resumen_series_year">Tu serie del año</string>
     <string name="resumen_film_month">Tu película del mes</string>
     <string name="resumen_film_year">Tu película del año</string>
-    <string name="resumen_open">OK abre su ficha</string>
-    <string name="resumen_next">Derecha, %1$s</string>
-    <string name="resumen_leave">Atrás para salir</string>
+    <string name="resumen_paused">En pausa</string>
+    <string name="resumen_keys">OK pausa · ◀ ▶ otra tarjeta · Atrás para salir</string>
+    <string name="resumen_keys_paused">OK sigue · ◀ ▶ otra tarjeta · Atrás para salir</string>
+    <string name="resumen_keys_end">OK, otra vez desde el principio · Atrás para salir</string>
     <string name="resumen_top">Tu top 5</string>
     <string name="resumen_top_sub">Lo que más horas se llevó</string>
     <string name="resumen_favourites">Tus favoritos</string>
@@ -890,7 +890,6 @@
     <string name="resumen_closing_line">Así fue tu %1$s</string>
     <string name="resumen_see_you">Nos vemos en %1$s</string>
     <string name="resumen_minutes">%1$d min</string>
-    <string name="resumen_next_closing">Derecha, para cerrar</string>
     <!-- Juegos (ui/Juegos.kt) and a game playing (ui/Jugar.kt) -->
     <string name="section_games">Juegos</string>
     <string name="section_games_note">Si Vesper puede leer tus juegos, cuántos hay y qué emuladores tiene.</string>

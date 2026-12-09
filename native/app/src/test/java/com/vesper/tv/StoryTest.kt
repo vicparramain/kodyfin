@@ -5,6 +5,7 @@ import com.vesper.tv.resumen.Resumen.Brief
 import com.vesper.tv.resumen.Resumen.Ranked
 import com.vesper.tv.resumen.Resumen.Summary
 import com.vesper.tv.resumen.Story
+import com.vesper.tv.ui.ResumenCards
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -141,7 +142,7 @@ class StoryTest {
         Story(emptyList())
     }
 
-    // ----- the cards' times -----------------------------------------------------------------------------------
+    // ----- the cards' times and light -------------------------------------------------------------------------
 
     private val salinas = Brief(UUID(0, 9101), "Las Salinas", 2024, true, listOf("Drama"), false)
     private val torre = Brief(UUID(0, 9102), "Torre de Sal", 2021, false, listOf("Mystery"), false)
@@ -168,5 +169,26 @@ class StoryTest {
         assertEquals(7_500L, Story.timeOf(Resumen.HOURS, lines))
         assertEquals(8_500L, Story.timeOf(Resumen.FAVOURITES, lines))
         assertEquals(Resumen.cards(lines).map { Story.timeOf(it, lines) }, Story.timesOf(lines))
+    }
+
+    @Test
+    fun eachCardIsLitByATitleOfItsOwnWhileThereAreEnough() {
+        val s = summary()
+        val cards = Resumen.cards(s)
+        assertEquals(listOf(Resumen.HOURS, Resumen.TOP, Resumen.FAVOURITES, Resumen.GENRES_CARD, Resumen.DAYS, Resumen.ANIME,
+            Resumen.CLOSING), cards)
+        // Tu tiempo the series of the month; the top five the next of its titles; the favourites and the genres their own,
+        // taken already (the series); anime its own; then Tus días and the close the month's titles no card has
+        assertEquals(listOf(salinas.id, torre.id, salinas.id, salinas.id, ambar.id, kumo.id, gris.id),
+            ResumenCards.grounds(cards, s) { true })
+    }
+
+    @Test
+    fun aTitleWithNoPictureLightsNothingAndOneIsUsedAgainWhenNoneIsLeft() {
+        val s = summary(titles = listOf(salinas, torre))
+        val cards = listOf(Resumen.HOURS, Resumen.DAYS, Resumen.CLOSING)
+        assertEquals(listOf(salinas.id, torre.id, salinas.id), ResumenCards.grounds(cards, s) { true })
+        assertEquals(listOf(torre.id, torre.id, torre.id), ResumenCards.grounds(cards, s) { it == torre.id })
+        assertEquals(listOf(null, null, null), ResumenCards.grounds(cards, s) { false })
     }
 }
