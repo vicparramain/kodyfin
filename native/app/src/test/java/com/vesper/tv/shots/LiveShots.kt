@@ -20,6 +20,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.Tracks
 import com.vesper.tv.R
 import com.vesper.tv.live.Channel
 import com.vesper.tv.live.EpisodeReminder
@@ -362,7 +367,8 @@ internal fun NoticeShot(video: Boolean) {
 
 /**
  * A channel playing as PlayerScreen layers it in live mode, over a painted frame: a Playback never started, its channel
- * set by hand, and ExoPlayer's stand-in (PlayerShot). OK on another channel would tune it: the plans never press it there.
+ * set by hand, and ExoPlayer's stand-in (PlayerShot) with a broadcaster's tracks ([liveTracks]). OK on another channel
+ * would tune it, and on a track of Audio y subtítulos keep it for the channel: the plans never press it there.
  */
 @Composable
 internal fun LivePlayerShot() {
@@ -387,6 +393,22 @@ private fun liveStandIn(activity: ComponentActivity, channel: Channel): Playback
     val playback = Playback(activity, PlayerArgs.live(channel.key))
     state(playback, "channel").value = channel
     state(playback, "started").value = true
-    Playback::class.java.getDeclaredField("exo").apply { isAccessible = true }.set(playback, standInPlayer())
+    Playback::class.java.getDeclaredField("exo").apply { isAccessible = true }.set(playback, standInPlayer(tracks = liveTracks()))
     return playback
+}
+
+/**
+ * A broadcaster's HLS stream as Media3 lists it: two sounds in Spanish (the one playing, and the description for the
+ * blind), and the closed captions Media3 supposes in a stream of MPEG-TS pieces that declares none, off.
+ */
+private fun liveTracks(): Tracks {
+    fun one(format: Format, selected: Boolean) =
+        Tracks.Group(TrackGroup(format.id ?: "", format), false, intArrayOf(C.FORMAT_HANDLED), booleanArrayOf(selected))
+    fun audio(id: String, label: String?) = Format.Builder().setId(id).setSampleMimeType(MimeTypes.AUDIO_AAC)
+        .setLanguage("spa").setChannelCount(2).setLabel(label).build()
+    return Tracks(listOf(
+        one(audio("audio:0", null), selected = true),
+        one(audio("audio:1", "Audiodescripción"), selected = false),
+        one(Format.Builder().setId("cc:0").setSampleMimeType(MimeTypes.APPLICATION_CEA608).build(), selected = false),
+    ))
 }

@@ -38,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.Duration
@@ -80,6 +81,10 @@ internal fun duration(text: String): Long = when {
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+// Robolectric installs Conscrypt as the screens' TLS provider, and the app's own Conscrypt for Android (Cast's keeper,
+// apps/AdbTls.kt) comes first on the classpath, whose native library only Android has: every shot failed so
+// (UnsatisfiedLinkError, no conscrypt_jni). The shots ask nothing over TLS: the JVM's own provider will do
+@ConscryptMode(ConscryptMode.Mode.OFF)
 @Config(sdk = [34], qualifiers = "es-rES-w960dp-h540dp-land-television-xhdpi")
 abstract class ShotTest {
     @get:Rule(order = 0)

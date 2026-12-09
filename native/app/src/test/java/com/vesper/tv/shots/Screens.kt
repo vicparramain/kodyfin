@@ -125,6 +125,9 @@ internal object Screens {
         Screen("directo-reproductor", Place.LIVE, "a channel playing: its strip, and the channel list Up or Down opens") {
             LivePlayerShot()
         },
+        Screen("directo-audio", Place.LIVE, "a channel playing: Audio y subtítulos, which Right opens over it") {
+            LivePlayerShot()
+        },
         Screen("aviso", Place.LIVE, "a reminder told in Vesper: a programme starting, over Directo") { NoticeShot(video = false) },
         Screen("aviso-video", Place.HOME, "a reminder told over the player: an episode that reached Vesper") { NoticeShot(video = true) },
         Screen("juegos", Place.GAMES, "Juegos: the hero of the game in focus, Seguir jugando, a row per console") { JuegosShot() },

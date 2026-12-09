@@ -223,7 +223,7 @@ private fun aiRow(subtitles: AiSubtitles): MutableState<Any?> =
  * The file's tracks as Media3 lists them, each in a group of its own as in a Matroska file: three sounds (the Spanish
  * one playing) and four subtitles (the forced Spanish ones on screen, as the rule picks them with Spanish audio).
  */
-private fun tracks(): Tracks {
+private fun filmTracks(): Tracks {
     fun one(format: Format, selected: Boolean) =
         Tracks.Group(TrackGroup(format.id ?: "", format), false, intArrayOf(C.FORMAT_HANDLED), booleanArrayOf(selected))
     fun audio(id: String, language: String, mime: String, channels: Int, label: String? = null) = Format.Builder().setId(id)
@@ -243,11 +243,11 @@ private fun tracks(): Tracks {
 }
 
 /**
- * ExoPlayer's stand-in: its place and length, ready, playing or paused, its tracks; pause and play change which, and
- * [onPause] tells; every other call does nothing.
+ * ExoPlayer's stand-in: its place and length, ready, playing or paused, its [tracks] (a film's by default); pause and
+ * play change which, and [onPause] tells; every other call does nothing.
  */
-internal fun standInPlayer(case: PlayerCase = PlayerCase.FILM, onPause: (Boolean) -> Unit = {}): ExoPlayer {
-    val tracks = tracks()
+internal fun standInPlayer(case: PlayerCase = PlayerCase.FILM, tracks: Tracks = filmTracks(),
+                           onPause: (Boolean) -> Unit = {}): ExoPlayer {
     val episode = case == PlayerCase.EPISODE
     val paused = booleanArrayOf(case == PlayerCase.PAUSED)
     return Proxy.newProxyInstance(ExoPlayer::class.java.classLoader, arrayOf(ExoPlayer::class.java)) { proxy, method, args ->
