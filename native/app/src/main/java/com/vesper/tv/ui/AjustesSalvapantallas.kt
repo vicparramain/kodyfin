@@ -1,9 +1,6 @@
 package com.vesper.tv.ui
 
 import android.content.Context
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -101,6 +98,22 @@ private fun readState(context: Context): SceneState {
 }
 
 /**
+ * What the device has of each scene, read as Ajustes opens ([prefetchDream]) so Salvapantallas shows whole, its rows' lines
+ * in the first frame, as the focus reaches it (Ajustes' right side comes as one piece).
+ */
+private object DreamKept {
+    var state by mutableStateOf<SceneState?>(null)
+}
+
+/** Salvapantallas read ahead, as Ajustes opens. */
+internal suspend fun prefetchDream(context: Context) {
+    DreamKept.state = withContext(Dispatchers.IO) { readState(context) }
+}
+
+/** Whether Salvapantallas has what it shows: Ajustes shows the section only then, whole. */
+internal fun dreamReady(): Boolean = DreamKept.state != null
+
+/**
  * Ajustes › Salvapantallas (the household's wish of 8 December 2026): which scenes the screensaver alternates (every one
  * on until switched off; Tus fotos once Fotos has photos), what each has on the device, how often they change, the
  * scenes' sound (off until chosen), the darker night version, the room the videos take, the rule that lets the TV
@@ -112,10 +125,9 @@ fun DreamPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boole
                onPreview: () -> Unit) {
     val context = LocalContext.current
     val styles = LocalStyles.current
-    val state by produceState<SceneState?>(null) { value = withContext(Dispatchers.IO) { readState(context) } }
+    // Read as Ajustes opened ([prefetchDream]), and again as the section shows
+    val state by produceState(DreamKept.state) { value = withContext(Dispatchers.IO) { readState(context) }.also { DreamKept.state = it } }
     var version by remember { mutableIntStateOf(0) }
-    val appear = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
 
     fun edge(top: Boolean = false, bottom: Boolean = false) = Modifier.focusProperties {
         left = section
@@ -135,7 +147,6 @@ fun DreamPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boole
         .offset(640.dp, 226.dp)
         .width(1160.dp)
         .height(814.dp)
-        .graphicsLayer { alpha = appear.value }
         .onFocusChanged { onFocusIn(it.hasFocus) }
         .focusGroup()
         .verticalScroll(rememberScrollState())

@@ -248,9 +248,9 @@ Playing from a page takes the defaults.
 - `--audio pcm`: everything is decoded in the device. It is the sync's comparison arm and loses Atmos.
 - Subtitles have their own layer (SubtitleLayer), drawn over the video and over the controls' and panels'
   dims.
-  - It fades out while the controls show, paused or playing (180 ms), and comes back as they go. Until
-    8 December 2026 it rose 340 px above them, to the middle of the picture: «en pausa, los subtítulos se ven en el
-    centro».
+  - While the controls show, paused or playing, the lines of the picture's lower half keep just above the controls'
+    foot (below). Until 8 December 2026 it rose 340 px above them, to the middle of the picture («en pausa, los
+    subtítulos se ven en el centro»), and then faded out under them.
   - It keeps left of a side panel, libass's lines too.
   - It fades out under the pause screen and ¿Qué me he perdido?.
   - Kodyfin's look: white Inter Medium at 44 px for 1080p, a thin black outline, a light shadow, no band.
@@ -406,7 +406,7 @@ still to be checked against the boards.
 
 - **Someone's page** (`ui/Persona.kt`, the board Persona). OK on a photo in Reparto opens it over the
   title's page. It shows:
-  - the photo (Jellyfin's, 240 for a drawn 220);
+  - the photo (Jellyfin's, 240 for a drawn 220), its face framed (below);
   - what they do most in the library's credits, in words that name no gender (Interpretación,
     Dirección...);
   - where and when they were born, one line of their bio, and the three titles the public rates
@@ -458,6 +458,21 @@ still to be checked against the boards.
 
     Back closes it and the focus goes back to its poster. Mi lista shows such a title once Vesper or a
     service of theirs has it, and Inicio says so (Mi lista para todo, under Mi lista).
+- **Faces** (`ui/look/Faces.kt`, `FacesTest`; the user on the TV, 8 December 2026: «Las caras del reparto, cuando entramos
+  en ellos, son redondas y tienen un recorte que es malo y a veces corta mal las caras»). Every board draws people round
+  (a title's Reparto, someone's page, the player's Reparto and ¿Quién es este?, Buscar), and so does the app.
+  - Jellyfin's people are TMDb's 2:3 portraits, the face in their upper part, and Jellyfin's fill keeps the whole
+    picture: cut from its middle, a round photo lost the top of the head and showed the chest. `FaceCrop` holds the
+    point a third of the way down the photo at the circle's middle, as far as the photo reaches: a 2:3 portrait is cut
+    from its top, the whole head in the circle; a taller one a little lower; a square one not at all. Someone's page
+    had the board's `object-position: 50% 20%`, which cut a face sitting high: it frames the same way now.
+  - No photo, or one that cannot be had after two more tries: Iconos' Persona on the circle's ground, never initials
+    nor a cut face (`PersonPhoto`, for every place). While a photo loads, the ground alone.
+  - A focused card's picture moved 5 px the other way inside it, more than its 5 % zoom gained on a card narrower
+    than 200: a crescent of the card's ground showed at the right of a focused face (150 round). The
+    move is kept within what the zoom gained (`LiftCard`).
+  - Drawn on the PC with painted portraits whose faces sit at 24 to 40 % of their height, one square, and someone with
+    no photo (`fichaReparto`, `ficha`, `serie`, `persona`, `buscarFaro`, `osd`); not yet seen on the TV.
 - **The grids** (`ui/Rejilla.kt`, `jellyfin/Shelves.kt`; the boards Rejilla, RejillaSeries,
   RejillaAnime, RejillaDocumentales). Películas, Series, Anime and Documentales open from the rail
   wherever it is. Each grid replaces whatever was open over Inicio, and Back goes back to Inicio.
@@ -484,6 +499,17 @@ still to be checked against the boards.
     `searchTerm`, one card per title) and for people (`/Persons`), both at once.
   - **Suggestions.** Under the keys: the titles and the person found, each to take whole.
   - **OK** on a title opens its page; on someone, their page.
+  - **Read from the sofa** (the user on the TV, 9 December 2026: «Los resultados de la búsqueda son muy pequeños y
+    cuesta verlos»). The boards drew the results smaller than Inicio's (posters of 168 by 252, Para lo que pides' of
+    200 by 300, people 112 round). They now take Inicio's posters, 240 by 360, and Ficha's round photos, 150
+    (Tipografía's Cartel and Persona; Jellyfin's photo asked at Ficha's size too): four whole posters a row beside the
+    keys, the fifth cut at the screen's edge. Each row's name sits 62 over its cards, as Inicio's poster rows; the year
+    or the service goes 14 under them at 19 px (Tipografía's Pie, as Inicio's captions), Para lo que pides' reasons and
+    Más ideas' note at 19 too (the board's 17), people's names at Ficha's 20 in two lines; the names and their counts
+    share a baseline, as Inicio's. The column scrolls as little as it must to show the focused card's row whole, its
+    name over it and its line or reasons under it (`KeepRoom`): the card alone brought into view left its row's name
+    above the screen. Drawn on the PC with Para lo que pides, films with a service's, a series and people
+    (`buscarTodo`, Oscuro and Claro), beside the boards and Inicio's poster rows; not yet seen on the TV.
   - **The household's services' titles** (`services/OutsideSearch.kt`, tested in `OutsideSearchTest`; the
     board's "1 en tus servicios", "2024 · HBO Max"). Once Jellyfin's titles show and the typing rests 600 ms
     more, TMDb's search (`search/multi`, one request) gives films and series. Those the library has go (by
@@ -531,7 +557,7 @@ still to be checked against the boards.
       title watched that shares a genre). Each reason is checked against what was sent (`Reasons.Check`
       with the request: no person, place, length, rating, award or praise; a title the request names may
       be named too; one with no other hook must say more than genres or the request's own words; none may
-      copy the prompt's examples), and one that fails is dropped, its card kept. Posters of 200 by 300 with
+      copy the prompt's examples), and one that fails is dropped, its card kept. Inicio's posters with
       the reason under them, lit with the focus: the library's with the V first, then the services' with
       their logo, a third of the row at most and never more than half as many as the library's (never a
       row of theirs alone). A title begun or rated since the pool was made goes. OK opens its page, or a
@@ -559,6 +585,16 @@ still to be checked against the boards.
 - **Ajustes** (`ui/Ajustes.kt`, the boards Ajustes and Acentos). It opens from the rail.
   - **The sections** run down the left, and the focused one is told on the right. The first were
     Pantalla y aspecto, Ajustes de Android and Acerca de; the others follow below.
+  - **The right side, one piece** (the user, 8 December 2026: «En Ajustes, Mis servicios se sigue cargando mal, como un
+    trozo de pantalla hasta que está el resto; pasa muy parecido con los temas»). The heading came at once, each panel
+    after its own 200 ms fade, Mis servicios after reading the TV's apps, and its logos one by one as they loaded. Now
+    the focused section's heading, note and panel come in the same frame, and no panel fades in on its own. What the
+    device must read is read as Ajustes opens, in the background: Mis servicios' apps and its logos as pictures (from
+    Coil's caches, TMDb's the first time, all at once; TMDb's list asked again once a month, its pictures read before
+    they show), Aplicaciones' banners (let go as Ajustes closes), Juegos' cores and its library, Salvapantallas'
+    scenes. A section shows only once its own is read, whole; the rest show at once. Drawn on the PC frame by frame
+    (`ajustesPaso`: each Down shows the next section whole in the key's first frame). A fade of the whole side at each
+    move (160 ms) was drawn too: its first frame showed nothing and each step blinked, so the side changes at once.
   - **Pantalla y aspecto.** The three modes are each drawn small in their own colours, with the eight
     accents under them. OK applies one at once to every screen, and the device keeps it
     (SharedPreferences `look`). The panel under them shows what the focused accent marks: a switch, a
@@ -975,9 +1011,11 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   Back hides them,
   and they go by themselves 5 s after the last key. The remote's media keys work too.
 - **The controls.** The V and "Reproducción directa · 4K · Dolby Vision" (Vesper never converts) top
-  left; when it ends and the clock top right; the logo, or the name, and an episode's line; the bar,
-  with the played part in the accent and the chapters' ticks from Jellyfin; where it is and what is
-  left; the pills Pausa and Audio y subtítulos.
+  left, and under it what plays: the logo, or the name, and an episode's line; when it ends and the clock top
+  right; at the foot the bar, with the played part in the accent and the chapters' ticks from Jellyfin, where
+  it is and what is left, and the pills Pausa and Audio y subtítulos. What plays sat at the foot, over the bar,
+  until 8 December 2026; it went to the top, as Netflix and Disney+ keep it, so the foot holds only what must be
+  there (an opening's skip, the bar and its times, the pills) and the subtitles keep their place over it.
 - **The pause screen.** A pause left 5 s, as the controls go, dims the frame and says what plays: the
   logo, the facts, the plot in four lines, where it is and when it would end now. Any key only closes
   it, back to the paused player with its bar.
@@ -990,21 +1028,39 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
 - **The panels' groups** (the user, 8 December 2026: «el menú de audio y subtítulos y en general los menús de durante la
   reproducción son messy»; «no hay secciones bien definidas, con muchas opciones es difícil leer a qué pertenece cada
   cosa»). Audio y subtítulos lists its options in three groups, Audio, Subtítulos (the translation with them) and Más,
-  each under its heading on a faint card of its own (`PanelGroup`), the groups 30 px apart; the choice in use has a
-  veil within its group besides its tick, and the translation's spark follows its name, so the group's names keep one
-  column. Info's Reproducción rows take the same card, and the Temporizador's, Sincronización's and Versión's choices
-  one card each. The subtitles keep left of the next episode's card, which they crossed (an anime's ending sings its
-  lines over the credits). Drawn on the PC with invented tracks (`osd`, `osd-pausa`, `osd-serie`); not yet seen on
-  the TV.
+  each under its quiet heading (`PanelGroup`), the groups 30 px apart, over nothing; the translation's spark follows
+  its name, so the group's names keep one column. Info's Reproducción rows are a group alike. The subtitles keep left
+  of the next episode's card, which they crossed (an anime's ending sings its lines over the credits).
+  - For an evening each group lay on a faint card of its own, the choice in use under a veil. On the TV: «una caja
+    extraña que se acopla mal al efecto de selección»: the focused row grew past the card's edges and its light fill
+    lay over the veil, two rounded shapes one inside the other. Now nothing is behind a row at rest: the choice in use
+    is told by its tick and its name a little bolder (660 where the rest are 560), never a box.
+  - Every row of a side panel (Audio y subtítulos, Info, the Temporizador's, Sincronización's and Versión's choices,
+    Episodios, Reparto, ¿Quién es este?, Buscar una escena, and Juegos' pause menu) takes the focus as Ajustes' rows do
+    (`panelFocus`, after `SettingsRow`): the light fill comes in over 220 ms and the row grows 3 %, no shadow.
+  - The lists run the panel's whole height (`PanelColumn`: 56 px of room at the top, 48 at the foot, as `.side`'s
+    padding) and scroll as little as they must to keep the focused row 24 px from the screen's edges (`KeepRoom`):
+    brought only just into view, a grown row was cut where the list ended. Ajustes › Reproducción's rows keep 16.
+  - Drawn on the PC with invented tracks (`osd`, `osd-pausa`, `osd-serie`, and `osdPaneles`' strips of a move in
+    each panel); not yet seen on the TV.
 - **Subtitles that set themselves** (Kodyfin's rule, `TrackRules`, tested): Spanish when the audio is in
   another language, a full track before a forced one; with Spanish audio only the forced ones. A track's
   language is its code, else its title's words, as many files have none. The user had seen no
   subtitles on the TV: Media3 picks only a track the file marks as default.
 - **The player closes itself** when the film ends or cannot play, back to the page it came from.
-- **The subtitles keep away from the controls.** While the controls show, paused or playing, the lines (Media3's,
-  libass's and the translation's) fade out in 180 ms and come back as the controls go; until 8 December 2026 they rose
-  340 px over the bar, to the middle of the picture. Beside a side panel they stay at their height, left of it, so a
-  choice made there can be judged; the pause screen, ¿Qué me he perdido? and the end panel hide them as before.
+- **The subtitles stay over the controls** (the user, 8 December 2026: «No me gusta que desaparezcan los subtítulos al
+  pausar y navegar por las opciones de reproducción»). While the controls show, paused or playing, the lines of the
+  picture's lower half keep 24 px over the controls' foot, whose top the controls measure as they lay out (the skip
+  when it shows, else the parts' names over the bar, else the bar), rising and coming down with the controls' fade
+  (180 ms, a move alone) and following the foot as the skip comes or goes (220 ms). Text rises from where its last
+  line ends (the look's margin under it), PGS and VobSub pictures (in a view of their own) from where the lowest on
+  show ends, as their own place and height say, and libass's lines, which nothing tells, from the picture's foot,
+  where they may sit. The upper half stays where it is, so a sign at the top never leaves the screen: the layer draws each view's
+  upper half in place and its lower half lifted (`SubtitleLayer.drawChild`), as libass draws a whole picture in one
+  view. Until that day they faded out under the controls, and before that the whole layer rose 340 px to the
+  picture's middle. Beside a side panel they stay at their height, left of it, so a choice made there can be judged;
+  the pause screen, ¿Qué me he perdido? and the end panel hide them as before. Drawn on the PC frame by frame
+  (`osd-letrero`, `osd-pgs`, `osd-ass`); not yet seen on the TV.
 - **The picture's shape on Android 14** (the user, 8 December 2026: «los vídeos tienen una relación de aspecto extraña
   hasta que pauso y reanudo»). PlayerView fits its SurfaceView to the video's aspect once Media3 tells the video's size.
   Android 14, the Streamer's, moves a resized SurfaceView's picture only with the app's next frame, and inside Compose
@@ -1620,15 +1676,19 @@ The user: «No hay spinner ni animación de carga cuando la pantalla carga víde
 todas las apps e incluso en Kodyfin». Nothing showed while a video opened or stalled (PlayerView's own buffering view
 is off), nor while a screen waited for its data.
 
-- **The mark** (`ui/look/Loading.kt`) is tvOS's activity indicator: eight short rounded spokes, the light ticking
-  round them once a second, a spoke a step, opacity alone (nothing turns or grows).
-  - One node draws it, centred in the room it is given, so a screen places it where its content will come.
-  - Its infinite transition runs only while it shows, and its spoke is an Int: it draws again eight times a second,
-    not every frame.
+- **The mark** (`ui/look/Loading.kt`) is a ring: a short arc (96 degrees, round caps) in the household's accent,
+  turning steadily once a second over a faint track of the text's colour. Until 9 December 2026 it was tvOS's activity
+  indicator, eight spokes with the light ticking round them (the user: «El spinner es bastante feo y poco
+  tematizado»).
+  - It is centred in the room it is given, so a screen places it where its content will come. The track and the glow
+    are drawn once; only the arc's own layer turns (`rotationZ`, read in the layer: no recomposition, nothing drawn
+    again), the one thing in Vesper that turns. Its turn runs only while it shows (`MarkTiming.angle`).
   - It shows only once a wait has lasted 400 ms, so a quick load never flashes it; it comes in over 200 ms and goes
-    over 160 (`MarkTiming`, tested in `LoadingMarkTest`).
-  - Three sizes: 32 inline, 56 for a page's area, 88 for the player. In the page's text colour; over video light in
-    every mode, with a soft dark shadow baked once (`Glows`) and a thin rim, so it reads on a bright picture too.
+    over 160 (`MarkTiming`, tested in `LoadingMarkTest` with the turn and the ring's stroke).
+  - Three sizes: 32 inline, 56 for a page's area, 88 for the player; the stroke 9 % of the size, kept inside its square.
+    On a page the arc takes the page's accent (Claro's darker one); a light colour (Look.Dark.text) says it lies on
+    video or artwork, where the arc takes the accent's bright shade and the track is a little stronger, with a soft dark
+    glow under the ring baked once (`Glows`), so it reads on a bright picture too.
 - **The player** draws it from one place (`player/PlayerWait.kt`, called once in PlayerScreen over the video and under
   the controls, so the end panel and the side panels lie over it):
   - from the opening until the first frame, and again while the next episode loads, on a cover: the title's backdrop
@@ -1665,7 +1725,8 @@ is off), nor while a screen waited for its data.
 - Pages opened from Inicio, a season tab changed on a series' page, someone's page the first time (TMDb's career), a
   request in Buscar with the Gemini key, Mi lista and Películas the first time after the app starts, Inicio as the TV
   wakes: the mark only where something waits more than 0.4 s.
-- The mark's look upscaled to 4K (its round ends, the shadow over a bright picture), and no drop in fps while it turns.
+- The ring upscaled to 4K (its round caps, the glow over a bright picture) in each accent, and no drop in fps while
+  it turns.
 
 ## En directo (phase 1, 8 December 2026: built, not yet seen on the TV)
 

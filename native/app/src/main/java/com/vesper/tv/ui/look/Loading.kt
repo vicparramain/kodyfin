@@ -4,14 +4,10 @@ import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.animateValue
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -20,14 +16,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -35,27 +35,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
 import kotlinx.coroutines.delay
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /** The loading mark's sizes, in board pixels: inline (in a button, a row's line), a page's area, the player. */
 enum class MarkSize(val px: Int) { SMALL(32), MEDIUM(56), LARGE(88) }
 
 /**
  * When and how the loading mark shows (pure: LoadingMarkTest). Only once a wait has lasted [DELAY_MS], so a quick load
- * never flashes it; then it comes in over [IN_MS] and goes over [OUT_MS] once the wait ends, opacity alone. The light
- * goes round its [SPOKES] spokes once a [TURN_MS], a spoke a step, as tvOS's activity indicator ticks.
+ * never flashes it; then it comes in over [IN_MS] and goes over [OUT_MS] once the wait ends, opacity alone. Its arc turns
+ * steadily, once round every [TURN_MS].
  */
 internal object MarkTiming {
     const val DELAY_MS = 400L
     const val IN_MS = 200L
     const val OUT_MS = 160L
-    const val TURN_MS = 1000
-    const val SPOKES = 8
-    /** The spoke the light reaches next: the faintest. */
-    const val FAINTEST = .22f
+    const val TURN_MS = 1000L
 
     /** The mark's opacity [waitedMs] into a wait that began with nothing on show. */
     fun opacity(waitedMs: Long): Float = if (waitedMs < DELAY_MS) 0f else coming(waitedMs - DELAY_MS, 0f)
@@ -66,8 +60,25 @@ internal object MarkTiming {
     /** Going, [sinceMs] after the wait ended with the mark at [from]: as fast as a whole mark goes in [OUT_MS]. */
     fun going(sinceMs: Long, from: Float): Float = (from - sinceMs.coerceAtLeast(0L).toFloat() / OUT_MS).coerceIn(0f, 1f)
 
-    /** Spoke [index]'s opacity (0 at the top, then clockwise) while the light is on spoke [lit]: whole there, fainter the further behind it. */
-    fun spoke(index: Int, lit: Int): Float = 1f - (1f - FAINTEST) * Math.floorMod(lit - index, SPOKES) / (SPOKES - 1)
+    /** Where the arc has turned [ms] after it began, in degrees clockwise: a whole turn each [TURN_MS], steady. */
+    fun angle(ms: Long): Float = (Math.floorMod(ms, TURN_MS) * 360f / TURN_MS)
+}
+
+/** The ring's shape, as parts of the mark's size (pure: LoadingMarkTest). */
+internal object MarkRing {
+    /** The stroke of the track and the arc. */
+    const val STROKE = .09f
+    /** How much of the ring the arc covers, in degrees, round caps beyond it. */
+    const val SWEEP = 96f
+    /** The track under the arc: the mark's colour at this opacity, a little more over video. */
+    const val TRACK = .16f
+    const val TRACK_ON_ART = .24f
+
+    /** The stroke for a mark [size] across, at least a pixel and a half so the smallest stays crisp. */
+    fun stroke(size: Float): Float = (size * STROKE).coerceAtLeast(1.5f)
+
+    /** The ring's diameter: the stroke kept inside the mark's square. */
+    fun diameter(size: Float): Float = size - stroke(size)
 }
 
 /**
@@ -95,48 +106,71 @@ fun rememberLoadingShown(loading: Boolean): State<Float> {
 }
 
 /**
- * Vesper's loading mark, tvOS's activity indicator: eight short rounded spokes round a ring, the light ticking round
- * them once a second, opacity alone (nothing turns or grows). It shows only after [loading] has held 400 ms, comes in
- * over 200 ms and goes over 160 ([rememberLoadingShown]). One node draws it, centred in whatever room [modifier] gives
- * it (its own [size] at least), so a screen places it where its content will come. In the page's text colour; over
- * video or artwork [color] is light in every mode (Look.Dark.text), and a [halo] keeps it on a bright picture: a soft
- * dark glow under it (baked once, [Glows]) and a thin rim round each spoke, both in that colour.
+ * Vesper's loading mark: a short arc in the household's accent, round at its ends, turning steadily over a faint ring
+ * (the user, 8 December 2026: tvOS's eight spokes were «bastante feo y poco tematizado»). It shows only after [loading]
+ * has held 400 ms, comes in over 200 ms and goes over 160 ([rememberLoadingShown]). It is drawn centred in whatever room
+ * [modifier] gives it (its own [size] at least), so a screen places it where its content will come. On a page, the arc
+ * in the page's accent over a track of the text's colour; a light [color] (Look.Dark.text) says it lies on video or
+ * artwork, where the arc takes the accent's bright shade, the track is a little stronger, and a [halo] keeps both on a
+ * bright picture: a soft dark glow under the ring, baked once ([Glows]). The ring and its glow are drawn once; only the
+ * arc's layer turns, a rotation of one node (Motion's one exception: a mark that waits turns).
  */
 @Composable
 fun LoadingMark(loading: Boolean, modifier: Modifier = Modifier, size: MarkSize = MarkSize.MEDIUM,
                 color: Color = LocalLook.current.text, halo: Color? = null) {
+    val look = LocalLook.current
     val shown = rememberLoadingShown(loading)
     val visible by remember { derivedStateOf { shown.value > 0f } }
-    // The light goes round only while the mark shows: a transition left running would ask for every frame. Its spoke (0 at
-    // the top, then clockwise) is an Int, so the mark draws again eight times a second, not at every frame
-    val lit = if (visible) {
-        rememberInfiniteTransition(label = "mark").animateValue(0, MarkTiming.SPOKES, Int.VectorConverter,
-            infiniteRepeatable(tween(MarkTiming.TURN_MS, easing = LinearEasing)), label = "lit")
-    } else null
+    val arc = if (color.luminance() > .5f) look.accentOnArt else look.accent
+    val track = color.copy(alpha = color.alpha * if (halo != null) MarkRing.TRACK_ON_ART else MarkRing.TRACK)
+    // The arc turns only while the mark shows: frames are asked for then alone
+    val turn = remember { mutableFloatStateOf(0f) }
+    if (visible) {
+        LaunchedEffect(Unit) {
+            val begun = withFrameMillis { it }
+            while (true) turn.floatValue = MarkTiming.angle(withFrameMillis { it } - begun)
+        }
+    }
     val words = stringResource(R.string.loading)
-    Spacer(modifier
+    Box(modifier
         .defaultMinSize(size.px.dp, size.px.dp)
         .then(if (visible) Modifier.semantics { contentDescription = words } else Modifier)
         .drawBehind {
             val opacity = shown.value
-            val spoke = lit?.value ?: return@drawBehind
             if (opacity <= 0f) return@drawBehind
-            val diameter = size.px.dp.toPx()
+            val side = size.px.dp.toPx()
             if (halo != null) {
-                val glow = Glows.of(diameter.roundToInt(), halo)
+                val glow = Glows.of(side.roundToInt(), halo)
                 drawImage(glow, Offset(center.x - glow.width / 2f, center.y - glow.height / 2f), alpha = opacity)
             }
-            spokes(diameter, spoke, opacity, color, halo)
-        })
+            val stroke = MarkRing.stroke(side)
+            drawCircle(track, radius = MarkRing.diameter(side) / 2, center = center, alpha = opacity, style = Stroke(stroke))
+        }, contentAlignment = Alignment.Center) {
+        if (visible) {
+            Spacer(Modifier
+                .size(size.px.dp)
+                .graphicsLayer {
+                    rotationZ = turn.floatValue
+                    alpha = shown.value
+                }
+                .drawBehind {
+                    val stroke = MarkRing.stroke(this.size.width)
+                    val inset = stroke / 2
+                    drawArc(arc, startAngle = -90f - MarkRing.SWEEP / 2, sweepAngle = MarkRing.SWEEP, useCenter = false,
+                        topLeft = Offset(inset, inset), size = Size(this.size.width - stroke, this.size.height - stroke),
+                        style = Stroke(stroke, cap = StrokeCap.Round))
+                })
+        }
+    }
 }
 
 /**
- * The glow under a mark over video: this many times the mark's diameter across, and how much of its colour shows from
- * its middle out ([GLOW_STOPS], parts of its radius): a soft shadow that fades smoothly, not a disc.
+ * The glow under a mark over video: this many times the mark's size across, and how much of its colour shows from its
+ * middle out ([GLOW_STOPS], parts of its radius): a soft shadow that fades smoothly, darkest under the ring.
  */
 private const val GLOW = 2.2f
-private val GLOW_STOPS = floatArrayOf(0f, .3f, .6f, 1f)
-private val GLOW_SHARES = floatArrayOf(.75f, .6f, .22f, 0f)
+private val GLOW_STOPS = floatArrayOf(0f, .3f, .45f, .7f, 1f)
+private val GLOW_SHARES = floatArrayOf(.45f, .7f, .7f, .25f, 0f)
 
 /**
  * The soft dark glow under a mark over video, made once a size and colour on the CPU and then only copied (a gradient
@@ -157,34 +191,5 @@ private object Glows {
         android.graphics.Canvas(bitmap).drawCircle(half, half, half, paint)
         bitmap.prepareToDraw()
         bitmap.asImageBitmap()
-    }
-}
-
-/** A spoke's width, and where it starts and ends, as parts of the mark's diameter (UIActivityIndicatorView's .large). */
-private const val SPOKE_WIDTH = .1f
-private const val SPOKE_FROM = .2f
-private const val SPOKE_TO = .5f
-/** How much wider than its spoke a halo is, in board pixels. */
-private const val HALO = 3
-
-/** The eight spokes round the node's centre, [diameter] across, the light on spoke [lit]; halos first, under them all. */
-private fun DrawScope.spokes(diameter: Float, lit: Int, opacity: Float, color: Color, halo: Color?) {
-    val width = diameter * SPOKE_WIDTH
-    // The round ends stay within the ring: the line runs half a width short at both ends
-    val from = diameter * SPOKE_FROM + width / 2
-    val to = diameter * SPOKE_TO - width / 2
-    val haloWidth = width + HALO.dp.toPx()
-    for (pass in 0..1) {
-        if (pass == 0 && halo == null) continue
-        for (index in 0 until MarkTiming.SPOKES) {
-            val angle = 2 * PI * index / MarkTiming.SPOKES - PI / 2
-            val x = cos(angle).toFloat()
-            val y = sin(angle).toFloat()
-            val start = Offset(center.x + x * from, center.y + y * from)
-            val end = Offset(center.x + x * to, center.y + y * to)
-            val alpha = opacity * MarkTiming.spoke(index, lit)
-            if (pass == 0) drawLine(halo!!, start, end, haloWidth, StrokeCap.Round, alpha = alpha)
-            else drawLine(color, start, end, width, StrokeCap.Round, alpha = alpha)
-        }
     }
 }

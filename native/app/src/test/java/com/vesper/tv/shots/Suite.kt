@@ -43,6 +43,13 @@ class Suite : ShotTest() {
         "down shot:saga down shot:similares")
 
     /**
+     * Reparto's faces frame by frame: Down into the row (the first face lifts), Right along it (the picture moves inside
+     * its circle, never uncovering its edge), on to someone with no photo, Iconos' Persona in its place.
+     */
+    @Test
+    fun fichaReparto() = play(Screens.named("ficha"), "down@0,60,120,220 right@0,60,120,220 right*3 shot:sin-foto")
+
+    /**
      * A series at rest, Marcar como vista's tray (the series or the season on show), then its seasons, its
      * episodes and Reparto (where the backdrop once went away).
      */
@@ -58,6 +65,16 @@ class Suite : ShotTest() {
 
     @Test
     fun buscarFaro() = play(Screens.named("buscar-faro"), "shot:resultados")
+
+    /**
+     * Buscar's results read from the sofa: Para lo que pides, Películas with a service's film, Series and Personas, the
+     * focus going from the keys into them, along Para lo que pides to Más ideas and down the rows (each move frame by
+     * frame), then up again to a row whose name must show.
+     */
+    @Test
+    fun buscarTodo() = play(Screens.named("buscar-todo"), "shot:teclas right*7 shot:pides right*4 shot:mas-ideas left*4 " +
+        "down@0,60,120,220 shot:peliculas down@0,60,120,220 shot:series down@0,60,120,220 shot:personas up up " +
+        "shot:peliculas-arriba")
 
     /** Someone's page on its first title, along Para ver, down to the rest of the career and up to the filters. */
     @Test
@@ -135,6 +152,17 @@ class Suite : ShotTest() {
     fun salvapantallasSonando() = play(Screens.named("salvapantallas-sonando"), "wait:2s shot:escena")
 
     /**
+     * Ajustes' sections walked down frame by frame: at each Down the right side comes whole in the key's first frame, its
+     * heading, note and panel together (Mis servicios' logos and Aplicaciones' banners with them, read as Ajustes opens).
+     */
+    @Test
+    fun ajustesPaso() = play(Screens.named("ajustes"), "shot:reproduccion " + "down@0,16,50,100,160,240 ".repeat(7).trim())
+
+    /** Reproducción's rows, the focus coming in and moving down a row frame by frame, then down to the last. */
+    @Test
+    fun ajustesFilas() = play(Screens.named("ajustes-filas"), "right down@0,60,120,220 down*9 shot:ultima")
+
+    /**
      * Reproducción's rows down to Aspecto de los subtítulos, and its page: Kodyfin's look, then each row's other choices
      * tried in the sample as the focus reaches them (Grande, Muy grande, Amarillo, Sombra, Fondo, Contorno grueso, Más
      * alta), and Back to the row. OK is pressed on none, so every mode starts from Kodyfin's look.
@@ -145,7 +173,7 @@ class Suite : ShotTest() {
         "right shot:grueso down right shot:alta back shot:vuelta")
 
     /**
-     * The player at rest over its frame with two lines of dialogue, its controls (Down: the seek bar; the lines go),
+     * The player at rest over its frame with two lines of dialogue, its controls (Down: the seek bar; the lines rise over it),
      * the pills (Down lands on the first, play and pause), Audio y subtítulos (the lines left of it) down to the
      * translation's row, its Sincronización and Temporizador, Información with Versión's copies, and Reparto. OK here
      * only opens panels and pages: the stand-in plays nothing and reaches no server.
@@ -155,6 +183,30 @@ class Suite : ShotTest() {
         "right ok shot:audio-subtitulos down*8 shot:audio-subtitulos-abajo down ok shot:sincronizacion back " +
         "down ok shot:temporizador back back right ok shot:informacion down*3 ok shot:version back back " +
         "right ok shot:reparto")
+
+    /**
+     * A focus move inside each side panel, frame by frame: Audio y subtítulos from the audio playing down a row and to the
+     * foot of its list, Información and Reparto down a row; the rows light up and grow as Ajustes' do, over nothing.
+     */
+    @Test
+    fun osdPaneles() = play(Screens.named("osd"), "down down right ok shot:audio down@0,60,120,220 down*7 " +
+        "down@0,60,120,220 shot:audio-pie back right ok down@0,60,120,220 shot:info back right ok down@0,60,120,220 shot:reparto")
+
+    /**
+     * The subtitles as the controls come and go, frame by frame: playing, Down (the controls fade in and the lines rise
+     * just over their foot), Down to a pill, OK (paused: the lines stay where they are), Back (the controls fade out and
+     * the lines come down). Two lines of dialogue with a sign at the top, which stays where it is.
+     */
+    @Test
+    fun osdLetrero() = play(Screens.named("osd-letrero"), SUBTITLES_PLAN)
+
+    /** The same with a PGS picture, which sits lower than text and rises as far as the picture's foot asks. */
+    @Test
+    fun osdPgs() = play(Screens.named("osd-pgs"), SUBTITLES_PLAN)
+
+    /** The same with libass's lines: the dialogue rises, the sign at the top stays on screen. */
+    @Test
+    fun osdAss() = play(Screens.named("osd-ass"), SUBTITLES_PLAN)
 
     /**
      * The player waiting paused: the controls, the pause screen 5 s on, then Up to the paused pills (¿Quién es este?
@@ -288,10 +340,11 @@ class Suite : ShotTest() {
 
     /**
      * The loading mark alone: a wait shows nothing for 400 ms, then the mark comes in over 200 ms (the frames at 390, 450,
-     * 500 and 600 ms), ticks round, and goes over 160 ms once the wait ends.
+     * 500 and 600 ms), its arc turning steadily (a quarter of a second apart), and goes over 160 ms once the wait ends.
      */
     @Test
-    fun marca() = play(Screens.named("marca"), "shot:quieta ok@0,200,390,450,500,600 shot:esperando ok@0,80,160")
+    fun marca() = play(Screens.named("marca"), "shot:quieta ok@0,200,390,450,500,600 frames:giro@0,125,250,375,500 " +
+        "shot:esperando ok@0,80,160")
 
     /** The player waiting: before the next episode's first frame, on its cover; then stalled mid-play, the mark alone. */
     @Test
@@ -319,3 +372,10 @@ class Suite : ShotTest() {
     @Test
     fun buscarIa() = play(Screens.named("buscar-ia"), "shot:pidiendo")
 }
+
+/**
+ * The subtitles' walk with the controls: playing; Down, the controls fading in (180 ms) as the lines rise; Down to the
+ * play pill; OK, paused; Back, the controls fading out as the lines come down.
+ */
+private const val SUBTITLES_PLAN = "shot:reproduce down@0,60,120,180,240 shot:controles down shot:pildora ok shot:pausado " +
+    "back@0,60,120,180,240 shot:fuera"

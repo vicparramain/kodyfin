@@ -114,6 +114,7 @@ import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.PersonPhoto
 import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
@@ -952,11 +953,15 @@ private fun clockTime(seconds: Int): String =
 
 // ----- the rows ---------------------------------------------------------------------------------------
 
-/** Reparto (docs/redesign: Pelicula): round photos with the name and the part, the director last. */
+/**
+ * Reparto (docs/redesign: Pelicula): round photos with the name and the part, the director last; each face framed
+ * ([PersonPhoto]), Iconos' Persona where there is no photo.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CastRow(cast: List<Person>, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: () -> Unit,
                     onClick: (Person) -> Unit) {
+    val look = LocalLook.current
     val styles = LocalStyles.current
     val directed = stringResource(R.string.directed_by)
     Box(Modifier.fillMaxWidth().height(CAST_ROW_H.dp)) {
@@ -976,13 +981,7 @@ private fun CastRow(cast: List<Person>, pivot: BringIntoViewSpec, focus: RowFocu
                     LiftCard(CardShape.PERSON, onClick = { onClick(person) }, onFocused = onFocused,
                         modifier = focus.card(index, cast.size),
                         art = { modifier ->
-                            if (person.photo != null) {
-                                Picture(person.photo, Server.PHOTO, Server.PHOTO, modifier)
-                            } else {
-                                Box(modifier, contentAlignment = Alignment.Center) {
-                                    BasicText(initials(person.name), style = styles.rowTitle.copy(color = styles.meta.color))
-                                }
-                            }
+                            PersonPhoto(person.photo, Server.PHOTO, Server.PHOTO, look.surface, look.meta, modifier)
                         })
                     Spacer(Modifier.height(14.dp))
                     val centred = TextAlign.Center
