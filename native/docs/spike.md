@@ -14,7 +14,7 @@ lives alongside Kodi and the companion during the transition.
 | Inicio | `ui/Inicio.kt` | Compose for TV on the Streamer: a full-bleed hero (the focused card's backdrop, crossfaded after the focus rests), the apps row with the TV's banners, four Jellyfin rows (Seguir viendo, Siguientes episodios, Películas añadidas, Series) with focus lift and scale. Focused cards stay at the row's start, the focused row near the top third. |
 | Glass | `ui/Glass.kt` | Six panels over a backdrop: plain tint, RenderEffect blur over a still backdrop, the same over a drifting backdrop, a CPU blur made once, Jellyfin's server-side blur. And a tinted panel over playing video (`player/PlayerScreen.kt`). |
 | Player | `player/Playback.kt` | Media3 1.11.1 on Jellyfin's files as they are: platform decoders and passthrough first, Jellyfin's FFmpeg decoder (1.9.0+1) for DTS, libass through ass-media 0.5.1 (MKV fonts included), display-mode switching three ways, Pluto TV's stitched HLS. Every run writes one report. |
-| Jellyfin | `jellyfin/Server.kt`, `Guard.kt` | The official SDK 1.9.4 (the first for the server's API 12.4.0). `Guard` lets reads (GET, HEAD) through, but not the routes that mark titles, set favourites or user data, or open a session socket; and of the writes only an allowlist (`Guard.WRITES`), each to one host. Jellyfin's writes the household approved on 8 December 2026 go to the configured server's host and port alone, under its path, with no query but the rating's `likes`: the playback reports (POST `/Sessions/Playing`, `/Sessions/Playing/Progress` and `/Sessions/Playing/Stopped`) and the marks (`jellyfin/Marks.kt`: POST and DELETE `/UserFavoriteItems/{itemId}`, `/UserPlayedItems/{itemId}` and `/UserItems/{itemId}/Rating`). A question to Gemini's `generateContent` route (the recaps) holds nothing of Jellyfin's. Everything else fails there: user data, capabilities, the socket, the legacy `/Users/{userId}/...` routes, any other POST, PUT or DELETE; nothing goes to Trakt. The spike's own runs from the computer are never reported. |
+| Jellyfin | `jellyfin/Server.kt`, `Guard.kt` | The official SDK 1.9.4 (the first for the server's API 12.4.0). `Guard` lets reads (GET, HEAD) through, but not the routes that mark titles, set favourites or user data, or open a session socket; and of the writes only an allowlist (`Guard.WRITES`), each to one host. Jellyfin's writes the household approved on 8 December 2026 go to the configured server's host and port alone, under its path, with no query but the rating's `likes` and a play's `datePlayed` (one brought from Trakt): the playback reports (POST `/Sessions/Playing`, `/Sessions/Playing/Progress` and `/Sessions/Playing/Stopped`) and the marks (`jellyfin/Marks.kt`: POST and DELETE `/UserFavoriteItems/{itemId}`, `/UserPlayedItems/{itemId}` and `/UserItems/{itemId}/Rating`). A question to Gemini's `generateContent` route (the recaps) holds nothing of Jellyfin's. Everything else fails there: user data, capabilities, the socket, the legacy `/Users/{userId}/...` routes, any other POST, PUT or DELETE. Trakt's few writes go by POST to its own two hosts alone, with no query (see Trakt, below). The spike's own runs from the computer are never reported. |
 | Benches | `bench/` | Frame timings from FrameMetrics (UI thread, render thread, GPU, deadline) and an autopilot that presses the D-pad at a set pace, tapped or held. |
 | The computer's way in | `dev/DevProvider.kt` | `content write` takes the config from adb's stdin, so the token is never in a command line or log. `content call` runs a bench or turns the HOME alias on or off. It answers the shell and root users only. |
 | HOME | `AndroidManifest.xml` | A HOME activity-alias that stays disabled until `tvspike.py home apply` asks the app to enable it. |
@@ -1721,8 +1721,8 @@ opened by OK held on a card:
   took the place of the one gone. The apps' row moves an app, or loses one, in place. No screen loads
   again for a pick.
 - **Ver tráiler** (a film or a series, Jellyfin's or a service's): see Trailers, below.
-- **Not built.** Elegir versión (to come, from Copies' Versión); Kodyfin's Ya la he visto,
-  which wrote to Trakt's history; a menu on También en su carrera's posters (OK opens their sheet).
+- **Not built.** Elegir versión (to come, from Copies' Versión); a menu on También en su carrera's posters (OK opens
+  their sheet). Ya la he visto came with Trakt (see Trakt, below).
 
 ## Loading feedback (phase 1, 8 December 2026: built, not yet seen on the TV)
 
@@ -2835,6 +2835,113 @@ What changed:
 4. Películas nuevas and a library's row with watched titles: the tick top left. Próximamente's series the household is
    up to date on now carry it too (Jellyfin's every episode played): say whether that row should go without.
 5. The log after Inicio loads: `seen: N copies of films watched, M copies in several libraries, in X ms`.
+
+## Trakt (9 December 2026: built, not yet seen on the TV)
+
+Kodyfin's Trakt, ported to Vesper (`trakt/`, from Kodyfin's `trakt.py`, `traktsync.py`, `traktimport.py`, `traktlogin.py`
+and `traktservice.py`), approved by the household on 9 December 2026. Nothing has reached Trakt from the PC: the tests
+answer with made-up replies, the shots stand in an invented account and code, and `check_routes.py` reads Trakt's API
+document alone.
+
+**The account** (`TraktApi.kt`, `TraktSession.kt`, `TraktStore.kt`, `Trakt.kt`).
+
+- Ajustes › Trakt › Conectar Trakt asks Trakt for a device code and shows it, with Trakt's address, in Vesper's own
+  dialog; the household types it on the phone or the computer (Vesper never asks for a password). Vesper polls at
+  Trakt's interval, a second slower after each 429, for the code's ten minutes at most; Cancelar or Back stop it.
+- The household's Trakt app takes its Client ID alone, no secret: `.env`'s `TRAKT_CLIENT_ID`, which `tvspike.py config`
+  writes as `"trakt"` with the rest of the config (never printed or logged). Without it Ajustes says Sin Client ID.
+- The token lasts 7 days and is renewed 2 days before its end with its single-use refresh token, written back at once;
+  a token Trakt turns down is renewed once and the request asked again; a renewal Trakt refuses (invalid_grant) loses
+  the account: Ajustes says Conectar de nuevo, and nothing more goes until then.
+- One request at a time; writes a second apart; after a failure Trakt is left alone (Retry-After's seconds, else 30 s
+  doubling to 30 minutes, with jitter). The log keeps a failure's status, X-Ratelimit and Retry-After, never a token,
+  a name or a title.
+- Desconectar asks first (Cancelar focused), revokes the token and deletes everything Vesper kept of the account
+  (`files/trakt/`: the token, the ledger, Trakt's lists, what waited in the outbox, the switch). What is on Trakt stays.
+
+**What goes to Trakt while an account is connected** (the switch below aside):
+
+- **Scrobbles** (`TraktLive.kt`, `Scrobble`). Only what plays from Jellyfin through a title's page: the playback
+  reports' queue hands each report over as it goes, so live TV, music, games, trailers and the bench's local files never
+  scrobble. Start once the title is known and plays, pause, start again after a pause or a seek, stop with the progress
+  (Trakt counts a play past 80 %; nothing is sent under 1 %). The title is Jellyfin's (its ids; an episode by its own
+  ids, else by its show's ids and numbers in a series numbered as it aired); one Trakt could not know surely is not
+  scrobbled. A stop past 80 % that cannot reach Trakt waits and goes to the history later; one Trakt counted goes in
+  the ledger, so the catch-up never sends it again.
+- **Ratings**: once Jellyfin has Valorar's or the end panel's thumb, No me gusta, Me gusta and Me encanta go as 3, 7 and
+  10 out of 10. Taken back, Trakt's rating goes only when Vesper gave it and Trakt still holds that one.
+- **Ya la he visto** on a card of the household's services (its menu, Mi lista's too): never suggested again (put
+  aside at once, as No me interesa) and, with an account, to Trakt's history: a film, or a whole series by its show. A
+  line says Marcada como vista en Trakt.
+- Ratings and Ya la he visto wait in an outbox (`files/trakt/outbox/`) while something plays or Trakt cannot be
+  reached; Desconectar or a lost account empties it.
+
+**The look** (`TraktKeeper.kt`): 75 s after Vesper comes to the front, then every 3 hours (at once after a sign-in or the
+switch turned on), each request after a pause and only while nobody presses a key and nothing plays. Trakt's
+last_activities first; its watched lists (films, shows, and episodes by their own ids, in pages) and its ratings only
+when they moved. The films and series Trakt has watched, by TMDb id (`files/trakt/titles.json`), join PutAside's skip
+set: every row of suggestions, a person's Para ver and Próximamente leave them out, as they leave out No me interesa
+(Seguir viendo is untouched).
+
+**Sincronizar lo visto con Trakt**, both ways, off until the household turns it on:
+
+- **Trakt to Jellyfin** (`TraktImport.kt`). The first import reads Trakt's whole history of episodes; later ones what
+  moved since its snapshot, a hundred look-ups at most each time. Films by their TMDb id through the daily index: every
+  copy not yet watched is marked at Trakt's date (POST `/UserPlayedItems/{itemId}?datePlayed=`, the one query the Guard
+  allows there), a copy whose ids contradict Trakt's left alone. Episodes by their own ids, in every series that shares
+  the show's ids; by season and number only in a series in its aired order where every episode matched by ids sits at
+  the same numbers (specials never, absolute anime by ids alone); a double episode only with both halves watched.
+  Nothing is ever unmarked. What the server lacks waits (the latest 1000 plays), looked at again when its series' newest
+  arrival moves. Each mark goes in the ledger: it never goes back to Trakt. Pages and Inicio show the marks when the
+  import ends (`VesperApp.changed`).
+- **Jellyfin to Trakt** (the catch-up). Jellyfin's played films and episodes since the last catch-up (everything the
+  first time; another server or user starts again), one play per title at its newest date however many copies the
+  server keeps, episodes by their own ids only (Kodyfin's first-sync plan of 29 November would otherwise have sent
+  about 1,500 plays Trakt had), and only those neither the ledger nor Trakt's own lists have within 2 hours, 50 a
+  request.
+
+**The dry run** (`DryRun`): the Guard answers every write to the account (scrobbles, history, ratings, the revoke) with a
+204, unsent and logged, as it answers Jellyfin's writes; the sign-in's own requests go, as they change nothing on the
+account. Nothing of a dry run is kept: the import plans and logs what it would mark, the catch-up's batches stop at the
+Guard and its counts go to the log, and no ledger, rating, waiting play or snapshot is written.
+
+**For the computer**: `content call --uri content://com.vesper.tv.dev --method trakt` gives yes or no and counts (app,
+connected, lost, sync, outbox, watched, titles, ratings, ledger, waiting, rated, caught_up, imported,
+waiting_for_server), never a name, an id or a token; `--arg look` asks for the look at once. `status` says whether an
+account is connected.
+
+**Checked on the PC**: the unit tests (TraktApiTest, TraktSessionTest, TraktStoreTest, TraktSyncTest, TraktImportTest,
+TraktGuardTest, and MarksTest's play at its date: 34 new tests, every one against made-up answers); `check_routes.py`
+(Trakt's routes, hosts and fields against developer.trakt.tv's `openapi.json`, nothing sent to Trakt; the new Jellyfin
+reads and `datePlayed` against the server's document); the shots `ajustesTrakt`, `ajustesTraktConectar` and `ajustes` in
+Oscuro and Claro.
+
+**To see on the TV, in order** (the household's OK first; the dry run on until step 7):
+
+1. `tvspike.py config` with `.env`'s `TRAKT_CLIENT_ID`, then the install. `--method trakt`: app true, connected false.
+2. The dry run on (`--method dryrun --arg on`). Ajustes › Trakt: Conectar Trakt. The household signs in: the code and
+   trakt.tv/activate in the dialog, typed on their phone; the dialog says Trakt conectado and goes; Ajustes shows the
+   account's name and Sincronizar off.
+3. A Jellyfin film from its page for a few minutes: pause, play, a seek, Back. Logcat: `trakt: start of a film at N %:
+   dry run, not sent`, then pause and stop; an episode the same. Live TV, music and a trailer: no `trakt:` line.
+4. Valorar Me gusta and taken back, and Ya la he visto on a service's card: `trakt: a rating of a film: 7 (dry run, not
+   sent)`, `trakt: Ya la he visto of a film: in the history (dry run, not sent)`; the card leaves the rows.
+5. `--method trakt --arg look`: `trakt: watched lists read, …` and `trakt: ratings read, …`; the counts' titles above 0.
+   Inicio's suggestion rows leave out what Trakt watched.
+6. Sincronizar lo visto con Trakt on, still in the dry run: `trakt: import (dry run, nothing marked), …` and
+   `trakt: catch-up, … (dry run, not sent)`. These counts are the first sync's plan both ways: show them to the user.
+7. With the user's OK, the dry run off: the first real sync (`imported` and `caught_up` true), then a film played to its
+   end scrobbles for real (`ledger` grows).
+8. Desconectar, only if the user wants it: the counts go back to nothing, and Trakt's connected apps no longer list Vesper.
+
+**Decisions left for the user**:
+
+- Ya la he visto on a series marks every episode of it watched on Trakt (a show without seasons, as Trakt documents
+  it), as Kodyfin did; or only put aside on the TV?
+- Marcar como vista (Vesper's, or another Jellyfin app's) counts for the catch-up as a play at that moment, as in Kodyfin:
+  Trakt then shows a play of that day.
+- Scrobbles, ratings and Ya la he visto go whenever an account is connected; only the import and the catch-up wait for
+  the switch (as in Kodyfin).
 
 ## Limits worth knowing
 
