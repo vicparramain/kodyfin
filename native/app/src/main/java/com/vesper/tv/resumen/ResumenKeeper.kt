@@ -15,9 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.UUID
 
 /**
@@ -126,7 +124,8 @@ object ResumenKeeper {
         }
         val start = Resumen.epochOf(period.start, zone)
         val end = Resumen.epochOf(period.end, zone)
-        val since = LocalDateTime.ofEpochSecond(start, 0, ZoneOffset.UTC)
+        // The SDK sends a date as the device's wall time (Server.epochOf): the period's first midnight here
+        val since = period.start.atStartOfDay()
         val played = ArrayList<Resumen.Watched>()
         for (episodes in listOf(false, true)) {
             var at = 0

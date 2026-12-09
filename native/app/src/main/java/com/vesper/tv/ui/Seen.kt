@@ -19,8 +19,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  * mark set on this device first ([Marked]), else Jellyfin's, a film's from any of its copies (docs/spec.md's Duplicates,
  * Copies.marks; a series' from its own item, every episode played). A list holds one copy of a film in several
  * libraries, the first it met (OneEach; a saga's and a person's titles the daily index's first), while Jellyfin says
- * watched only of the copy played, unless Vesper played it (Server.watchedEverywhere marks the others): so which copies
- * of such films are watched is heard in the background (Server.playedAmong, those copies alone), spread to every copy
+ * watched only of the copy played, unless Vesper played it (Server.watchedEverywhere marks the others) or the day's sweep
+ * came since (DailyKeeper's markCopies, for a play elsewhere): so which copies of such films are watched is heard in the
+ * background (Server.playedAmong, those copies alone), spread to every copy
  * of each and kept a while, as [Freshness] keeps the new episodes. Cards read it as they draw, and a mark comes on once
  * it is heard.
  */

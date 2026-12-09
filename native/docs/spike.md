@@ -391,9 +391,21 @@ device's size. After a playback Inicio and the page load again.
   back to Seguir viendo, and the pages read again. The player's Info names the copy playing and what
   else there is («4K HDR · hay otra en HD», ReproductorInfo), and its Versión lists the copies: a pick goes
   on in that one from where the video is (Kodyfin's Elegir versión), as Jellyfin hears the old one stop
-  and the new one start. Not built: Elegir versión from a page or a card's menu, and Kodyfin's daily sweep
-  of the films watched in one copy alone (they were marked after each sync), which writes many marks at
-  once and waits for the household's word.
+  and the new one start. Not built: Elegir versión from a page or a card's menu.
+- **The daily sweep of watched copies (`DailyKeeper.markCopies`, `Copies.sweep`; Kodyfin's mark_copies,
+  the household's choice of 9 December 2026).** Once a day, before the taste is read: the films watched
+  (their ids, 500 a request), the daily index's films in several libraries among them with a copy not
+  watched, those copies' marks and lengths (a hundred a request), and a mark on each copy of the watched
+  one's length (within 10 %: a copy cut short, or another film under the same TMDb id, is left) at the
+  date of that play, 300 a day at most, a pause before each. At the play's date, never now: Trakt's
+  catch-up and Tu resumen see the play they had (a copy whose twins carry no date is left). Read only
+  on 9 December: 857 films in several libraries, 105 watched, and no copy left to mark, as Kodyfin swept
+  daily; so it marks a film watched on Jellyfin's phone app. After a play in Vesper the copies of the
+  same length are marked at once, as before (`Copies.toMark`). The dry run counts and marks nothing.
+- **The SDK's dates are the device's wall time.** Its DateTimeSerializer turns the server's UTC into
+  the system's zone, and back as it sends one; Server.kt read them as UTC (an hour or two late), so Tu
+  resumen counted a play at half past eleven at night on the next day, and a page's «Visto el» could
+  name the next day. `Server.epochOf` reads them in the device's zone.
 
 On the TV a film page played its film (24 Hz, E-AC3 passed through, first frame in 1.6 s). Back went
 to the page on Reproducir, and Back again to Inicio on Ver ficha. The Guard kept Jellyfin's resume point
@@ -2864,8 +2876,8 @@ What was wrong, place by place:
 - **Jellyfin's mark alone.** Buscar's results and the end panel's cards and line read the listing's mark only: a mark set
   from a card's menu or a page's button (`Marked`) did not show there until the next listing.
 - **A film in several libraries.** Jellyfin says watched only of the copy played. Vesper marks the others after its own
-  plays (`Server.watchedEverywhere`), Kodyfin did it daily for everything, and a play on the phone's Jellyfin app marks
-  one copy. A list holds one copy, the first it met (`OneEach`; Mi lista the copy saved, a saga's and someone's titles
+  plays (`Server.watchedEverywhere`) and, since 9 December, daily for everything as Kodyfin did (`DailyKeeper.markCopies`),
+  but a play on the phone's Jellyfin app marks one copy until the day's sweep. A list holds one copy, the first it met (`OneEach`; Mi lista the copy saved, a saga's and someone's titles
   the daily index's first), so a film watched in its other copy showed unwatched there while its page said Vista
   (`Copies.marks`, any copy). The grids had it only when both copies were in the same listing (`Shelves.merge`).
 - **A mark set here on one copy.** `Marked` went by the id pressed: another copy's card in another list kept the old

@@ -78,7 +78,6 @@ import org.jellyfin.sdk.model.api.SortOrder
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 
@@ -467,7 +466,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      */
     suspend fun followedSeries(days: Long): List<UUID> = coroutineScope {
         val user = userId()
-        val since = LocalDateTime.now(ZoneOffset.UTC).minusDays(days)
+        val since = LocalDateTime.now().minusDays(days)
         val played = async {
             api.libraryApi.getItems(
                 userId = user, includeItemTypes = listOf(BaseItemKind.EPISODE), recursive = true, isPlayed = true,
@@ -681,7 +680,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             id = item.id, episode = episode, name = item.name.orEmpty(), year = item.productionYear, genres = item.genres.orEmpty(),
             runtime = (item.runTimeTicks ?: 0L) / 600_000_000.0, tmdb = if (episode) null else tmdbOf(item),
             seriesId = item.seriesId, seriesName = item.seriesName, season = item.parentIndexNumber, number = item.indexNumber,
-            played = data?.played == true, lastPlayed = data?.lastPlayedDate?.toEpochSecond(ZoneOffset.UTC),
+            played = data?.played == true, lastPlayed = data?.lastPlayedDate?.let(::epochOf),
             position = (data?.playbackPositionTicks ?: 0L) / 600_000_000.0, favourite = data?.isFavorite == true,
             likes = likesOf(item), rating = item.communityRating?.toDouble() ?: 0.0,
         )
@@ -707,7 +706,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             played = data?.played == true,
             percent = data?.playedPercentage ?: 0.0,
             resumed = (data?.playbackPositionTicks ?: 0L) > 0L,
-            lastPlayed = data?.lastPlayedDate?.toEpochSecond(ZoneOffset.UTC),
+            lastPlayed = data?.lastPlayedDate?.let(::epochOf),
             // Jellyfin keeps a like as a rating of 10 and a dislike as 1: its Likes is a rating of 6.5 or more
             likes = data?.likes ?: data?.rating?.let { it >= LIKE_FROM },
             favourite = data?.isFavorite == true,
@@ -771,7 +770,6 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val saga = if (item.type != BaseItemKind.MOVIE) null else async { runCatching { sagaOf(item, sagaTitle, user) }.getOrNull() }
         val directors = people.filter { it.type == PersonKind.DIRECTOR }
         val actors = people.filter { it.type == PersonKind.ACTOR || it.type == PersonKind.GUEST_STAR }
-        val zone = ZoneId.systemDefault()
         val shown = title(item).let { it.copy(minutes = bestMinutes ?: it.minutes) }.copy(badges = badges(best),
             logo = logo(item, PAGE_LOGO_W, PAGE_LOGO_H), blurred = backdrop(item, BLURRED_W, BLURRED_H, blur = BLUR)).let { own ->
             val watched = own.played || copies.any { it.played }
@@ -801,8 +799,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             },
             seasons = seasons?.await().orEmpty().map { season(it) },
             next = next?.await(),
-            lastPlayed = (resumed ?: item).userData?.lastPlayedDate?.atZone(ZoneId.of("UTC"))?.withZoneSameInstant(zone)
-                ?.toLocalDate(),
+            // The SDK's dates are already the device's wall time ([epochOf])
+            lastPlayed = (resumed ?: item).userData?.lastPlayedDate?.toLocalDate(),
             saga = sagaShown,
             marks = if (copies.isNotEmpty()) Copies.marks(copies, id) else item.userData.let { data ->
                 TitleMarks(favourite = data?.isFavorite == true, played = data?.played == true,
@@ -1108,7 +1106,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      */
     suspend fun fresh(): Map<UUID, Fresh> = coroutineScope {
         val user = userId()
-        val now = LocalDateTime.now(ZoneOffset.UTC)
+        val now = LocalDateTime.now()
         val since = now.minusDays(FreshRule.DAYS)
         val next = api.showApi.getNextUp(
             userId = user, limit = NEXT_LIMIT, fields = listOf(ItemFields.DATE_CREATED), enableImages = false,
@@ -1156,7 +1154,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val order = Shelves.orderKey(item.name.orEmpty())
         val added = (if (item.type == BaseItemKind.SERIES) item.dateLastMediaAdded else null) ?: item.dateCreated
         ShelfTitle(title = title(item), order = order, letter = Shelves.letterOf(order), played = item.userData?.played == true,
-            is4k = item.id in fourK, genres = Genres.distinct(item.genres), added = added?.toEpochSecond(ZoneOffset.UTC) ?: 0L)
+            is4k = item.id in fourK, genres = Genres.distinct(item.genres), added = added?.let(::epochOf) ?: 0L)
     }, tmdbKeys())
 
     private fun part(kind: PersonKind): Part = when (kind) {
@@ -1253,7 +1251,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         return Copies.Copy(item.id, width = video?.width ?: 0, height = video?.height ?: 0,
             bitrate = source?.bitrate ?: video?.bitRate ?: 0,
             positionTicks = data?.playbackPositionTicks ?: 0L,
-            lastPlayed = data?.lastPlayedDate?.toEpochSecond(ZoneOffset.UTC),
+            lastPlayed = data?.lastPlayedDate?.let(::epochOf),
             favourite = data?.isFavorite == true, played = data?.played == true,
             likes = Ratings.likesOf(data?.likes, data?.rating),
             hdr = "DOVI" in range || "HDR" in range || "HLG" in range || video?.videoRange?.toString()?.uppercase() == "HDR",
@@ -1295,6 +1293,22 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         for (copy in marked) played(copy, true)
         return marked.size
     }
+
+    /**
+     * A page of the films the household watched, by name, their ids alone: what the daily sweep of copies starts from
+     * (DailyKeeper's markCopies, Copies.sweep).
+     */
+    suspend fun playedFilms(start: Int, limit: Int): List<UUID> =
+        api.libraryApi.getItems(userId = userId(), includeItemTypes = listOf(BaseItemKind.MOVIE), recursive = true, isPlayed = true,
+            sortBy = listOf(ItemSortBy.SORT_NAME), startIndex = start, limit = limit, enableImages = false, enableUserData = true,
+            enableTotalRecordCount = false).content.items.filter { it.userData?.played == true }.map { it.id }
+
+    /** These films' copies with the household's marks and their lengths (no media source), a hundred a request, each after [pause]. */
+    suspend fun copiesWithMarks(ids: List<UUID>, pause: suspend () -> Unit): List<Copies.Copy> =
+        ids.chunked(IDS_A_REQUEST).flatMap { chunk ->
+            pause()
+            readCopies(chunk, sources = false).map(::copyOf)
+        }
 
     /**
      * Trakt's side (trakt/TraktJellyfin.kt): these items with their ids and the household's marks (a series' DisplayOrder and
@@ -1479,7 +1493,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         api.showApi.getEpisodes(seriesId = seriesId, userId = userId(), startItemId = startId, isMissing = false,
             enableImages = false, enableUserData = true).content.items.map { item ->
             com.vesper.tv.marathon.PlanEpisode(item.id, item.parentIndexNumber, item.runTimeTicks, item.userData?.played == true,
-                item.userData?.playbackPositionTicks ?: 0L, item.userData?.lastPlayedDate?.toInstant(ZoneOffset.UTC))
+                item.userData?.playbackPositionTicks ?: 0L, item.userData?.lastPlayedDate?.atZone(ZoneId.systemDefault())?.toInstant())
         }
 
     /**
@@ -1604,7 +1618,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             remainingMinutes = remaining,
             nextUp = kind == Kind.EPISODE && played == null,
             resumeSeconds = (position / 10_000_000L).toInt(),
-            dateAdded = ((if (kind == Kind.SERIES) item.dateLastMediaAdded else null) ?: item.dateCreated)?.toEpochSecond(ZoneOffset.UTC),
+            dateAdded = ((if (kind == Kind.SERIES) item.dateLastMediaAdded else null) ?: item.dateCreated)?.let(::epochOf),
         )
     }
 
@@ -1725,6 +1739,13 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val EPISODE_IMAGES = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB)
     }
 }
+
+/**
+ * A date of Jellyfin's as epoch seconds. The SDK's dates are the device's wall time (its DateTimeSerializer turns the
+ * server's UTC into the system's zone, and back as it sends one): read as UTC they were an hour or two late, and Tu
+ * resumen counted a play at half past eleven at night on the next day.
+ */
+internal fun epochOf(date: LocalDateTime): Long = date.atZone(ZoneId.systemDefault()).toEpochSecond()
 
 /** One of Jellyfin's pictures: whose ([item]), which ([type]) and its version ([tag]). */
 internal data class ImageRef(val item: UUID, val type: ImageType, val tag: String)

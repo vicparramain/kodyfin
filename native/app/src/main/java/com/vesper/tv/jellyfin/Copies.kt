@@ -11,8 +11,9 @@ import java.util.UUID
  *   unfinished, else among those as long as the film on TMDb;
  * - a page goes on from where the latest unfinished play of any copy was left ([resumed]), and its marks are the
  *   title's: in Mi lista or watched when any copy is, the rating of the copy opened, else another's ([marks]);
- * - once a copy is watched, the others are marked watched too ([toMark]), which also drops a resume point left on one:
- *   Seguir viendo would bring the film back;
+ * - once a copy is watched, the others of its length are marked watched too ([toMark]), which also drops a resume point
+ *   left on one: Seguir viendo would bring the film back; and each day those watched elsewhere (Jellyfin's phone app),
+ *   at the date of that play ([sweep]);
  * - the player's Info names the copy playing and lists them all in Versión ([label], [plain], [ordered], [names]), where
  *   a pick goes on in another from where the video is (Kodyfin's Elegir versión).
  * Kept pure for the tests.
@@ -140,10 +141,35 @@ object Copies {
     fun playedTargets(copies: List<Copy>, id: UUID, on: Boolean): List<UUID> =
         listOf(id) + copies.filter { it.id != id && it.played != on }.map { it.id }
 
-    /** After [watched] was played: the other copies to mark watched, those not marked yet; none unless it is watched. */
-    fun toMark(copies: List<Copy>, watched: UUID): List<UUID> =
-        if (copies.none { it.id == watched && it.played }) emptyList()
-        else copies.filter { it.id != watched && !it.played }.map { it.id }
+    /**
+     * After [watched] was played: the other copies to mark watched, those not marked yet and of its length ([sameLength]);
+     * none unless it is watched.
+     */
+    fun toMark(copies: List<Copy>, watched: UUID): List<UUID> {
+        val played = copies.firstOrNull { it.id == watched && it.played } ?: return emptyList()
+        return copies.filter { it.id != watched && !it.played && sameLength(it, played) }.map { it.id }
+    }
+
+    /**
+     * Whether two copies are one film by their lengths: within [COPIES_SPREAD] of each other, or a length unknown. A copy
+     * cut short, or another film under the same TMDb id ([disagree]), is not watched for the other's play.
+     */
+    fun sameLength(a: Copy, b: Copy): Boolean =
+        a.minutes <= 0 || b.minutes <= 0 || minOf(a.minutes, b.minutes) >= (1 - COPIES_SPREAD) * maxOf(a.minutes, b.minutes)
+
+    /**
+     * The daily sweep of one film's [copies] (Kodyfin's mark_copies, the household's choice of 9 December 2026): each copy
+     * not watched beside a watched one of its length ([sameLength]), with the latest date of those plays (epoch seconds),
+     * so Trakt and Tu resumen see the play they had, not a new one. A copy whose watched twins carry no date is left:
+     * marked now, it would be a play today.
+     */
+    fun sweep(copies: List<Copy>): List<Pair<UUID, Long>> {
+        val watched = copies.filter { it.played }
+        if (watched.isEmpty()) return emptyList()
+        return copies.filter { !it.played }.mapNotNull { copy ->
+            watched.filter { sameLength(it, copy) }.mapNotNull { it.lastPlayed }.maxOrNull()?.let { copy.id to it }
+        }
+    }
 
     /**
      * What a card shows watched though its listing may say it only of another copy (ui/Seen.kt): each film Jellyfin

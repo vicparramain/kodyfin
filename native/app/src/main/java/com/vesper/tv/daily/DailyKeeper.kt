@@ -13,7 +13,9 @@ import com.vesper.tv.ai.DailyAi
 import com.vesper.tv.ai.History
 import com.vesper.tv.ai.LibraryTitle
 import com.vesper.tv.ai.Taste
+import com.vesper.tv.dev.DryRun
 import com.vesper.tv.jellyfin.Coming
+import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.LibraryMembers
 import com.vesper.tv.jellyfin.Server
@@ -33,6 +35,7 @@ import com.vesper.tv.tmdb.TmdbRef
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
@@ -44,7 +47,7 @@ import java.util.UUID
 /**
  * The work done once a day while Vesper is in front (Kodyfin's dailyrows): the library's index by TMDb
  * id (with each title's genres, rating and day), the server's libraries and the titles of those switched off
- * ([LibraryMembers]), then Top 10 de la semana from TMDb's trending titles, Termina la saga from the films finished and
+ * ([LibraryMembers]), the films watched in one copy marked watched in their others ([markCopies]), then Top 10 de la semana from TMDb's trending titles, Termina la saga from the films finished and
  * their TMDb collections, Próximamente from the followed series' next episodes, where Mi lista's titles
  * from elsewhere are, Recomendado para ti, De tus géneros and Explorar por género ([Discovery]), the titles of the
  * household's services for Top 10, Porque viste, Recomendado, De tus géneros and Termina la saga ([Outside]), the titles
@@ -74,6 +77,15 @@ object DailyKeeper {
     private const val LOOKS_FILE = "outside-looks.json"
     /** What Buscar's AI row chooses from, made with the AI rows (Kodyfin's prepared search pool). */
     private const val POOL_FILE = "search-pool.json"
+    /** The day the films watched in one copy last had their other copies marked ([markCopies]). */
+    private const val SWEPT_FILE = "copies-swept.txt"
+    /** The day the dry run last counted them: once a day too, though it keeps no day on the device. */
+    @Volatile
+    private var countedOn = -1L
+    /** The films watched, a request: their ids alone. */
+    private const val PLAYED_PAGE = 500
+    /** Copies marked a day at most: the rest the next day. */
+    private const val MARKS_A_DAY = 300
     private val KINDS = listOf(Kind.MOVIE, Kind.SERIES)
 
     suspend fun run(context: Context) {
@@ -197,6 +209,8 @@ object DailyKeeper {
             }
         }
         guarded("the libraries switched off") { LibraryMembers.refresh(context, server) { pause() } }
+        // Before the taste is read: a copy watched elsewhere is no title never played
+        guarded("the watched copies") { markCopies(context, server, index, today) }
         val tmdb = server.config.tmdbKey?.let { Tmdb(app.http, it) }
         // TMDb's part failing leaves the rest their turn: they read what it made, or none of it
         var trending: List<TmdbRef>? = null
@@ -226,6 +240,53 @@ object DailyKeeper {
     } catch (failed: Exception) {
         Out.failure("daily: $what failed", failed)
         null
+    }
+
+    /**
+     * The films watched in one copy and not in another of their length (Copies.sweep; Kodyfin's mark_copies, the household's
+     * choice of 9 December 2026), once a day: the films watched (a request per [PLAYED_PAGE]), the daily index's films in
+     * several libraries among them with a copy not watched, those copies' marks and lengths (a request a hundred), then a
+     * mark on each copy at the date of the play, [MARKS_A_DAY] at most, each after a pause. Kodyfin swept every day, so
+     * most days there is nothing to mark: a film watched on Jellyfin's phone app. The dry run counts and marks nothing, nor
+     * keeps the day. The log counts; it never names a title.
+     */
+    private suspend fun markCopies(context: Context, server: Server, index: ServerIndex, today: Long) {
+        if (read(context, SWEPT_FILE)?.trim()?.toLongOrNull() == today || (DryRun.on && countedOn == today)) return
+        val groups = index.filmGroups()
+        val watched = HashSet<UUID>()
+        if (groups.isNotEmpty()) {
+            var start = 0
+            while (true) {
+                pause()
+                val page = withContext(Dispatchers.IO) { server.playedFilms(start, PLAYED_PAGE) }
+                watched += page
+                if (page.size < PLAYED_PAGE) break
+                start += PLAYED_PAGE
+            }
+        }
+        val films = watched.mapNotNull { groups[it] }.distinct().filter { ids -> ids.any { it !in watched } }
+        val copies = if (films.isEmpty()) emptyMap()
+            else server.copiesWithMarks(films.flatten()) { pause() }.associateBy { it.id }
+        val marks = films.flatMap { ids -> Copies.sweep(ids.mapNotNull { copies[it] }) }
+        if (DryRun.on) {
+            countedOn = today
+            Out.i("daily: the watched copies (dry run, nothing marked), ${marks.size} to mark in ${films.size} films")
+            return
+        }
+        var marked = 0
+        try {
+            for ((id, at) in marks.take(MARKS_A_DAY)) {
+                pause()
+                withContext(Dispatchers.IO) { server.playedOn(id, at) }
+                marked++
+            }
+        } finally {
+            // What Jellyfin now has as watched shows on the pages and in Inicio (ui/Seen.kt reads again)
+            if (marked > 0) VesperApp.of(context).changed.update { it + 1 }
+        }
+        withContext(Dispatchers.IO) { write(context, SWEPT_FILE, today.toString()) }
+        Out.i("daily: the watched copies, $marked marked at their play's date (${films.size} films with a copy not watched, " +
+            "${watched.size} films watched)")
     }
 
     /** Top 10, Termina la saga, Próximamente and Mi lista's titles from elsewhere: TMDb's trending titles as read, or null. */

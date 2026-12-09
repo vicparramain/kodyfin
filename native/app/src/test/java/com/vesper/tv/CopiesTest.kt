@@ -109,6 +109,35 @@ class CopiesTest {
         assertEquals(listOf(id(2)), Copies.toMark(listOf(played, begun, done), id(1)))
         // A play that did not finish marks nothing
         assertEquals(emptyList<UUID>(), Copies.toMark(listOf(Copy(id(1)), begun), id(1)))
+        // A copy of another length is another cut, or another film under the same TMDb id: not watched for this play
+        val film = Copy(id(1), played = true, minutes = 167)
+        assertEquals(listOf(id(3)), Copies.toMark(listOf(film, Copy(id(2), minutes = 101), Copy(id(3), minutes = 160)), id(1)))
+    }
+
+    @Test
+    fun twoCopiesAreOneFilmWithinATenthOfTheirLengthsOrWithALengthUnknown() {
+        assertEquals(true, Copies.sameLength(Copy(id(1), minutes = 120), Copy(id(2), minutes = 108)))
+        assertEquals(false, Copies.sameLength(Copy(id(1), minutes = 120), Copy(id(2), minutes = 107)))
+        assertEquals(true, Copies.sameLength(Copy(id(1), minutes = 120), Copy(id(2))))
+        assertEquals(true, Copies.sameLength(Copy(id(1)), Copy(id(2))))
+    }
+
+    @Test
+    fun theDailySweepMarksTheCopiesNotWatchedAtTheLatestDateOfTheirTwins() {
+        val early = Copy(id(1), played = true, lastPlayed = 1_000L, minutes = 120)
+        val late = Copy(id(2), played = true, lastPlayed = 5_000L, minutes = 118)
+        val hd = Copy(id(3), minutes = 121)
+        val short = Copy(id(4), minutes = 90)
+        val unknown = Copy(id(5))
+        assertEquals(listOf(id(3) to 5_000L, id(5) to 5_000L), Copies.sweep(listOf(early, late, hd, short, unknown)))
+        // Its twin of the same length only: the other's date is not this one's play
+        val cut = Copy(id(6), played = true, lastPlayed = 9_000L, minutes = 90)
+        assertEquals(listOf(id(3) to 5_000L, id(4) to 9_000L, id(5) to 9_000L), Copies.sweep(listOf(early, late, cut, hd, short, unknown)))
+        // Nothing watched, or every copy watched: nothing to mark
+        assertEquals(emptyList<Pair<UUID, Long>>(), Copies.sweep(listOf(hd, short)))
+        assertEquals(emptyList<Pair<UUID, Long>>(), Copies.sweep(listOf(early, late)))
+        // A watched twin with no date leaves the copy: marked now, it would be a play today
+        assertEquals(emptyList<Pair<UUID, Long>>(), Copies.sweep(listOf(Copy(id(1), played = true, minutes = 120), hd)))
     }
 
     @Test
