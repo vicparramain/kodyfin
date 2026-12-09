@@ -1,5 +1,6 @@
 package com.vesper.tv
 
+import com.vesper.tv.dev.DryRun
 import com.vesper.tv.jellyfin.Guard
 import com.vesper.tv.jellyfin.Marks
 import kotlinx.coroutines.runBlocking
@@ -13,7 +14,9 @@ import org.jellyfin.sdk.api.client.HttpClientOptions
 import org.jellyfin.sdk.api.okhttp.OkHttpFactory
 import org.jellyfin.sdk.model.ClientInfo
 import org.jellyfin.sdk.model.DeviceInfo
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -37,8 +40,8 @@ class MarksTest {
     private val id = "0f1e2d3c4b5a49788796a5b4c3d2e1f0"
     private val home = Guard.Home("media.example.test", 8096, "")
 
-    /** A made-up server behind the Guard: what reached it, answered with the title's user data (or [status]). */
-    private class Server(status: Int = 200) {
+    /** A made-up server behind the Guard: what reached it, answered with the title's user data (or [status], [empty]). */
+    private class Server(status: Int = 200, empty: Boolean = false) {
         val heard: MutableList<String> = Collections.synchronizedList(mutableListOf())
         val api: ApiClient
 
@@ -52,13 +55,42 @@ class MarksTest {
                     val body = """{"PlaybackPositionTicks":0,"PlayCount":1,"IsFavorite":true,"Played":true,"Likes":true,""" +
                         """"Key":"k","ItemId":"0f1e2d3c4b5a49788796a5b4c3d2e1f0"}"""
                     Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(status).message("Answer")
-                        .body(body.toResponseBody("application/json".toMediaType())).build()
+                        .body((if (empty) "" else body).toResponseBody("application/json".toMediaType())).build()
                 }
                 .build()
             val factory = OkHttpFactory(client)
             api = factory.create("http://media.example.test:8096", "t0k3n", ClientInfo("Vesper", "0.0.1"),
                 DeviceInfo("d3v1c3", "TV"), HttpClientOptions(), factory)
         }
+    }
+
+    @After
+    fun dryRunOff() {
+        DryRun.standIn(false)
+    }
+
+    @Test
+    fun inTheDryRunAMarkStandsAsAskedAndNothingIsSent() {
+        val server = Server()
+        DryRun.standIn(true)
+        runBlocking {
+            assertTrue(Marks.played(server.api, film, true).played)
+            assertFalse(Marks.played(server.api, film, false).played)
+            assertTrue(Marks.favourite(server.api, film, true).isFavorite)
+            assertFalse(Marks.favourite(server.api, film, false).isFavorite)
+            assertEquals(true, Marks.likes(server.api, film, true).likes)
+            assertEquals(false, Marks.likes(server.api, film, false).likes)
+            assertNull(Marks.likes(server.api, film, null).likes)
+            assertTrue(Marks.playedOn(server.api, film, 1_796_000_000L).played)
+        }
+        assertEquals(listOf<String>(), server.heard)
+    }
+
+    @Test
+    fun outOfTheDryRunAnAnswerWithNoUserDataIsAFailure() {
+        val server = Server(status = 204, empty = true)
+        assertTrue(runBlocking { runCatching { Marks.played(server.api, film, true) } }.isFailure)
+        assertEquals(1, server.heard.size)
     }
 
     @Test
