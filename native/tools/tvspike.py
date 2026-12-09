@@ -462,6 +462,11 @@ def cmd_install(spike, args):
     compiled = spike.shell("cmd package compile -m speed-profile -f " + APP, write=True, timeout=300)
     state = spike.shell("dumpsys package {} | grep -A3 -i 'dexopt state' | head -6".format(APP)).out
     spike.say("Compilada: {}. {}".format(compiled.out.strip()[:80] or "(nada)", " ".join(state.split())[:200]))
+    # The stop left whatever task lay under the app in front (Android's Apps screen of Ajustes, the TV, 9 December
+    # 2026): the TV's home again, Vesper when it is the home. Starting an activity does not wake a TV asleep.
+    spike.shell("am start -a android.intent.action.MAIN -c android.intent.category.HOME", write=True)
+    time.sleep(3)
+    spike.say("Delante ahora: {}.".format(spike.front()))
     # Android drops the key service a moment after the update, not as pm install returns (the TV, 9 December 2026: still
     # listed right after it, gone once the app had started, stopped and compiled): looked at again here
     after_update(spike, keys_before or keys_journaled_on(ctx.session.path.parent), grant_before)
