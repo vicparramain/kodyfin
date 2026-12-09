@@ -54,12 +54,16 @@ import java.net.Proxy
  *   UDP): an SSDP M-SEARCH for Sonos players to the home network's multicast group, which names no one, and the
  *   players' replies to it.
  * - The first-run wizard's sign-in (setup/; 9 December 2026), to the Jellyfin it is signing into alone ([SIGN_IN]).
+ * - OpenSubtitles.com (subs/; the player's Buscar subtítulos, 9 December 2026), by POST with no query on its documented
+ *   servers alone ([OPENSUBTITLES_WRITES]): the login, which makes a token for the household's account, and a subtitle's
+ *   download link, which counts against that account's daily quota. Its search and the file itself are GETs.
  *
  * Everything else fails here, whatever the code above it does: user data, /Sessions/Capabilities, the socket, the
  * legacy /Users/{userId}/... routes, any other POST, PUT or DELETE, a write to another host.
  *
  * The PC's dry run ([DryRun]) answers here, unsent, every write to Jellyfin, every Trakt write that changes the account
- * (the scrobbles, the history, the ratings, the revoke) and a speaker's SetEQ: the sign-in's own requests change nothing
+ * (the scrobbles, the history, the ratings, the revoke), a speaker's SetEQ and an OpenSubtitles download, which would spend
+ * the household's quota (its login goes, as it changes nothing): the sign-in's own requests change nothing
  * and go, Trakt's and Jellyfin's ([SIGN_IN]) alike, as do a speaker's description and GetEQ, so the switches show the
  * speaker's own values.
  */
@@ -99,8 +103,10 @@ class Guard(
         val signingIn = target != null && allowed(SIGN_IN, request.method, url.encodedPath, url.host, url.port,
             url.encodedQuery, target)
         val jellyfinWrite = !signingIn && home != null && url.host == home.host && url.port == home.port
-        if (DryRun.on && (jellyfinWrite || traktAccountWrite(request.method, url.host, url.encodedPath))) {
-            Out.i("dry run: not sent ${request.method} ${masked(url.encodedPath)}" + if (jellyfinWrite) "" else " (Trakt)")
+        val subtitleDownload = openSubtitlesDownload(request.method, url.host, url.encodedPath)
+        if (DryRun.on && (jellyfinWrite || subtitleDownload || traktAccountWrite(request.method, url.host, url.encodedPath))) {
+            Out.i("dry run: not sent ${request.method} ${masked(url.encodedPath)}" +
+                if (jellyfinWrite) "" else if (subtitleDownload) " (OpenSubtitles)" else " (Trakt)")
             return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(204).message(DRY_RUN)
                 .body(ByteArray(0).toResponseBody(null)).build()
         }
@@ -207,6 +213,24 @@ class Guard(
         fun traktAccountWrite(method: String, host: String, path: String): Boolean =
             method == "POST" && (host == TRAKT_API || host == TRAKT_AUTH) && TRAKT_ACCOUNT.matches(path)
 
+        /** OpenSubtitles.com's two documented servers (its OpenAPI document): the default one, and the VIP one a login may name. */
+        const val OPENSUBTITLES_API = "api.opensubtitles.com"
+        const val OPENSUBTITLES_VIP = "vip-api.opensubtitles.com"
+
+        /**
+         * The writes OpenSubtitles may hear (subs/OpenSubtitles.kt; native/tools/check_opensubtitles.py checks them against
+         * its OpenAPI document), by POST on port 443 with no query: the login on the default server alone, and a subtitle's
+         * download link on the server the login names (its base_url, one of the two).
+         */
+        val OPENSUBTITLES_WRITES = mapOf(
+            "/api/v1/login" to setOf(OPENSUBTITLES_API),
+            "/api/v1/download" to setOf(OPENSUBTITLES_API, OPENSUBTITLES_VIP),
+        )
+
+        /** Whether a request asks for a subtitle's download, which spends the household's daily quota (the dry run keeps it). */
+        fun openSubtitlesDownload(method: String, host: String, path: String): Boolean =
+            method == "POST" && path == "/api/v1/download" && host in OPENSUBTITLES_WRITES.getValue("/api/v1/download")
+
         private val ID = Regex("[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}")
 
         /** A path for the log: ids out. */
@@ -231,10 +255,11 @@ class Guard(
             if (method == "POST" && host in YOUTUBE_HOSTS && YOUTUBE_READS.matches(path)) return null
             if (method == "POST" && host.endsWith(STREAM_HOST) && path == "/videoplayback") return null
             if (method == "POST" && query.isNullOrEmpty() && TRAKT_WRITES[host]?.matches(path) == true) return null
+            if (method == "POST" && query.isNullOrEmpty() && port == 443 && OPENSUBTITLES_WRITES[path]?.contains(host) == true) return null
             if (home != null && allowed(WRITES, method, path, host, port, query, home)) return null
             if (method != "GET" && method != "HEAD") {
-                return "only reads, Jellyfin's approved writes, Gemini's question, YouTube's reads and Trakt's few writes " +
-                    "leave Vesper ($method)"
+                return "only reads, Jellyfin's approved writes, Gemini's question, YouTube's reads, Trakt's few writes and " +
+                    "OpenSubtitles' login and download leave Vesper ($method)"
             }
             val lower = path.lowercase()
             return NEVER.firstOrNull { lower.contains(it) }?.let { "no marks, favourites, user data, capabilities or sockets ($it)" }
