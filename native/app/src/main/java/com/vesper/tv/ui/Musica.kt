@@ -195,12 +195,15 @@ internal class MusicFocus {
  * drawn as Vesper's other places: glass over the artwork's light, every mode). Its tabs: Para ti (YouTube Music's own
  * home, the household's mixes and suggestions once signed in), Biblioteca (their lists, albums, artists and the songs
  * they liked) and Buscar (keys, as Buscar's). An album, a playlist or an artist opens over them, and Sonando ahora with
- * the cover, the queue, the controls and the lyrics. [nowPlaying] opens it on Sonando ahora.
+ * the cover, the queue, the controls and the lyrics. [nowPlaying] opens it on Sonando ahora; [alone] on it alone (the
+ * clock's capsule's mark, over any place: Back goes back there).
  */
 @Composable
-internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBack: () -> Unit, opening: MusicView? = null) {
+internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBack: () -> Unit, opening: MusicView? = null,
+                          alone: Boolean = false) {
     var stack by remember {
-        mutableStateOf<List<MusicView>>(listOfNotNull(MusicView.Tabs, MusicView.Playing.takeIf { nowPlaying }, opening))
+        mutableStateOf<List<MusicView>>(if (alone) listOf(MusicView.Playing)
+            else listOfNotNull(MusicView.Tabs, MusicView.Playing.takeIf { nowPlaying }, opening))
     }
     val focus = remember { MusicFocus() }
     var signedIn by remember { mutableStateOf<Boolean?>(null) }
@@ -221,6 +224,8 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
         return true
     }
     val top = stack.last()
+    // The clock's capsule's mark opens Sonando ahora here, over the tabs or a page, as their own buttons do
+    CompositionLocalProvider(LocalNowPlaying provides { if (stack.last() != MusicView.Playing) push(MusicView.Playing) }) {
     key(top) {
         when (top) {
             MusicView.Tabs -> MusicTabs(focus, signedIn, onOpen = { item -> openItem(context, item, ::push) },
@@ -231,7 +236,7 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
                     AccountName.forget()
                     signedIn = false
                 },
-                onPlaying = { push(MusicView.Playing) }, onPlace = onPlace, onBack = onBack)
+                onPlace = onPlace, onBack = onBack)
             is MusicView.Page -> CollectionView(top.collection, onPlaying = { push(MusicView.Playing) },
                 onArtist = { push(MusicView.ArtistOpen(it)) }, onPlace = ::railPick, onBack = ::pop)
             is MusicView.ArtistOpen -> ArtistView(top.artist, onOpen = { item -> openItem(context, item, ::push) },
@@ -245,6 +250,7 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
                 pop()
             }
         }
+    }
     }
 }
 
@@ -283,7 +289,7 @@ private suspend fun <T> musicLoad(block: suspend () -> T): MusicLoad<T> = try {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem) -> Unit, onSignIn: () -> Unit,
-                      onSignOut: () -> Unit, onPlaying: () -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+                      onSignOut: () -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
     val styles = LocalStyles.current
@@ -403,7 +409,7 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
         }
         if (tab != MusicTab.SEARCH) MusicHero(subject, focus.focusedRow >= 0)
 
-        // The tabs, Sonando ahora while something is queued, and the account's pill
+        // The tabs and the account's pill (what plays is on the clock's capsule, as on every screen)
         Row(Modifier.offset(GUTTER.dp, 56.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.height(52.dp).onFocusChanged { if (it.hasFocus) focus.focusedRow = -1 }
@@ -424,10 +430,6 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
                 }
             }
             val notEdge = Modifier.onFocusChanged { if (it.isFocused) atEdge = false }
-            if (MusicHub.active) {
-                PillButton(stringResource(R.string.music_now_playing), MusicIcons.playing, onClick = onPlaying, height = 52,
-                    iconColor = look.accent, modifier = notEdge)
-            }
             when (signedIn) {
                 false -> PillButton(stringResource(R.string.music_sign_in), Icons.user, onClick = onSignIn, height = 52, modifier = notEdge)
                 true -> PillButton(stringResource(R.string.music_sign_out), MusicIcons.signOut, onClick = { askSignOut = true },

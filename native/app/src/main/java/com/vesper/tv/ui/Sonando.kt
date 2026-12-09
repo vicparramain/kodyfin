@@ -244,7 +244,8 @@ private fun SonandoContent(onBack: () -> Unit) {
                 SonandoPane.QUEUE -> QueuePane()
             }
         }
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        // What plays is this screen: the capsule holds the clock alone
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp), music = false)
     }
 }
 

@@ -69,10 +69,13 @@ private val FOCUS = tween<Float>(220, easing = FastOutSlowInEasing)
 @Composable
 fun focusLift(focused: Boolean): State<Float> = animateFloatAsState(if (focused) 1f else 0f, FOCUS, label = "lift")
 
-/** Glass with nothing blurred behind it: the tint, a lighter top, the light top edge and a faint rim. */
-fun DrawScope.glass(look: Look, radius: Float) {
+/**
+ * Glass with nothing blurred behind it: the tint, a lighter top, the light top edge and a faint rim. [tint] the look's
+ * glass, or its denser one where it lies on any artwork (the clock's capsule: Look.glassDense).
+ */
+fun DrawScope.glass(look: Look, radius: Float, tint: Color = look.glassTint) {
     val corner = CornerRadius(radius)
-    drawRoundRect(look.glassTint, cornerRadius = corner)
+    drawRoundRect(tint, cornerRadius = corner)
     drawRoundRect(Brush.verticalGradient(listOf(look.glassSheenTop, look.glassSheenBottom)), cornerRadius = corner)
     innerRing(look.glassEdge, radius)
     topLight(look.glassTopLine, radius)

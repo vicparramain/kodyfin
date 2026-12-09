@@ -27,7 +27,7 @@ import org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptPlayerMana
 
 /**
  * The music that plays, app-wide (MusicService's player through a MediaController): the queue and the song on show for
- * Música, Sonando ahora and Inicio's mark, and what a pick starts. A radio's queue grows as it nears its end; a song that
+ * Música, Sonando ahora and the clock's capsule, and what a pick starts. A radio's queue grows as it nears its end; a song that
  * plays 5 s goes into the account's YouTube Music history (its ping, signed in only: what the household wants). A video
  * or a trailer stops it ([pause]). Its calls are the main thread's.
  */
@@ -46,7 +46,7 @@ object MusicHub {
         private set
 
     val current: Song? get() = queue.getOrNull(index)
-    /** Something is queued: Inicio's mark and Sonando ahora have something to show. */
+    /** Something is queued: the clock's capsule's mark and Sonando ahora have something to show. */
     val active: Boolean get() = current != null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

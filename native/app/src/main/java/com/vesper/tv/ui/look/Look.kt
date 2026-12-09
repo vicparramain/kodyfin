@@ -67,6 +67,12 @@ class Look(val mode: Mode, val accentName: Accent) {
     val glassSheenBottom = if (light) Color(0x00FFFFFF) else Color(0x08FFFFFF)
     val glassEdge = if (light) Color(0x1C111318) else Color(0x12FFFFFF)
     val glassTopLine = if (light) Color(0xFFFFFFFF) else Color(0x3DFFFFFF)
+    /**
+     * The clock's capsule's tint: the glass denser, as it lies on whatever artwork a screen has under its top right (the
+     * household lost the clock over bright ones, 9 December 2026): the board's top of 80 % over a bright picture
+     * (Cristal: "Tinte 56–80 % según el brillo de debajo"), Claro's white at 90 % (its 74–90 %).
+     */
+    val glassDense = if (light) Color(0xE6FFFFFF) else if (mode == Mode.NEGRO) Color(0xCC08090C) else Color(0xC712141A)
 
     /**
      * Vesper's own colours (docs/redesign: Marca, "Colores de la marca (no son los acentos)"), the same in every mode:

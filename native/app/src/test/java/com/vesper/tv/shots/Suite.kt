@@ -30,7 +30,12 @@ class Suite : ShotTest() {
      */
     @Test
     fun inicioEscuchando() = play(Screens.named("inicio-escuchando"), "wait:3s down shot:escuchando right@0,60,120,200,300 " +
-        "right shot:escuchando-derecha down shot:debajo")
+        "right shot:escuchando-derecha down shot:debajo up*2 up shot:ver-ficha up shot:capsula-sonando right shot:capsula-pausa " +
+        "left back shot:capsula-vuelta")
+
+    /** The clock's capsule over a white sky, a busy picture and the dark: the time alone, with the music and with a pad. */
+    @Test
+    fun capsula() = play(Screens.named("capsula"), "shot:fondos")
 
     /** Inicio según la hora in the evening: Elegidas para ti, Recomendado and Top 10 right after Seguir viendo. */
     @Test
@@ -250,6 +255,10 @@ class Suite : ShotTest() {
     fun juegos() = play(Screens.named("juegos"), "shot:botones right*2 ok shot:partidas back down shot:seguir right " +
         "shot:seguir-derecha down shot:nes right*5 shot:nes-sin-portada down shot:sega up*4 shot:vuelta left shot:rail")
 
+    /** Juegos while a song plays: Up from its buttons to the capsule's mark (Juegos takes Up itself), Back down again. */
+    @Test
+    fun juegosSonando() = play(Screens.named("juegos-sonando"), "up shot:capsula right shot:pausa back shot:vuelta")
+
     /** Juegos without All files access: the line that says so and its button. */
     @Test
     fun juegosPermiso() = play(Screens.named("juegos-permiso"), "shot:permiso")
@@ -272,6 +281,10 @@ class Suite : ShotTest() {
         "shot:pestana-buscar left*2 down shot:seleccion right*2 shot:seleccion-derecha down shot:escuchar down shot:artistas " +
         "down shot:mixes right@0,60,120,200,300 right*2 right@0,60,120,200,300 shot:mixes-derecha right*4 shot:mixes-final " +
         "back right ok shot:biblioteca right ok shot:buscar down right*8 shot:resultados down shot:albumes down shot:artistas-busqueda")
+
+    /** Música's tabs while a song plays: Up from Para ti to the capsule's mark, Right to its pause, Back to the tabs. */
+    @Test
+    fun musicaCapsula() = play(Screens.named("musica"), "up shot:capsula right shot:capsula-pausa back shot:capsula-vuelta")
 
     /** An album's page: Reproducir focused, then Right into its songs and down them. */
     @Test

@@ -1,8 +1,5 @@
 package com.vesper.tv.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,7 +19,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -43,7 +39,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -253,27 +248,6 @@ internal fun SongLine(song: Song, number: Int?, modifier: Modifier, showCover: B
             Spacer(Modifier.width(16.dp))
             BasicText("%d:%02d".format(seconds / 60, seconds % 60), style = styles.caption.copy(color = quiet), maxLines = 1)
         }
-    }
-}
-
-/**
- * The music that plays, beside Inicio's clock (the household's wish: a small "Sonando" mark): the bars in the accent and
- * "Sonando · <canción>", gone while nothing plays. Read from [MusicHub] alone: no request, nothing that moves.
- */
-@Composable
-fun MusicMark(modifier: Modifier = Modifier) {
-    val song = MusicHub.current
-    val shown by animateFloatAsState(if (song != null && MusicHub.playing) 1f else 0f, tween(240, easing = FastOutSlowInEasing),
-        label = "music mark")
-    if (song == null && shown < .01f) return
-    val styles = LocalStyles.current
-    GlassPill(modifier.graphicsLayer {
-        alpha = shown
-        compositingStrategy = CompositingStrategy.ModulateAlpha
-    }, height = 44) {
-        Icon(MusicIcons.playing, LocalLook.current.accent, size = 20.dp)
-        val words = song?.let { stringResource(R.string.music_now_mark, it.title) }.orEmpty()
-        BasicText(words, style = styles.pill, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 360.dp))
     }
 }
 

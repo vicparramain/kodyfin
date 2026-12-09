@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -841,9 +842,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                     data.picks.isNotEmpty() -> pick = (pick + step + data.picks.size) % data.picks.size
                 }
             })
+        // The clock's capsule, and on it the music that plays (Up from Ver ficha reaches its mark)
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
-        // The music that plays, under the clock (MusicaParts.kt's mark): nothing while none plays
-        MusicMark(Modifier.align(Alignment.TopEnd).padding(top = 104.dp, end = 96.dp))
         if (Tuning.on("rail")) Rail(Place.HOME, railOpen,
             onPick = { place ->
                 railOpen = false
@@ -1994,10 +1994,12 @@ private const val PICTURE_RETRY_MS = 2000L
 
 /**
  * The time at the top right, 24-hour, moving once a minute, and before it the sky and the temperature
- * while a recent forecast is kept (docs/redesign: .clock and .wx; WeatherKeeper asks for it).
+ * while a recent forecast is kept (docs/redesign: .clock and .wx; WeatherKeeper asks for it), on the glass capsule that
+ * holds what sits beside them ([TopCapsule]: the music that plays where [music], Sonando ahora's own leaving it out;
+ * [lead], Juegos' pad).
  */
 @Composable
-internal fun Clock(modifier: Modifier) {
+internal fun Clock(modifier: Modifier, music: Boolean = true, lead: (@Composable RowScope.() -> Unit)? = null) {
     var now by remember { mutableStateOf(LocalTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -2010,7 +2012,7 @@ internal fun Clock(modifier: Modifier) {
     // Read as the minute changes: a forecast too old goes, and the moon comes at sunset
     val epoch = System.currentTimeMillis() / 1000
     val sky = Weather.shown(WeatherKeeper.sky, WeatherKeeper.spot, epoch)
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    TopCapsule(modifier, music, lead) {
         if (sky != null) {
             com.vesper.tv.ui.look.Icon(skyIcon(sky, epoch), look.body, size = 28.dp)
             Spacer(Modifier.width(10.dp))
