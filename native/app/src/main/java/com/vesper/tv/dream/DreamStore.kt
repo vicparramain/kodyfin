@@ -16,7 +16,7 @@ import java.util.UUID
  * What the screensaver keeps, so it asks for nothing but pictures (Kodyfin's): Seguir viendo, the Top 10 and
  * the new films and series as Inicio last listed them, and Mi lista as its page last listed it (Jellyfin's
  * titles alone), each trimmed to what a slide needs, in the app's own files. The screensaver asks Mi lista
- * itself only when no copy of a day is kept.
+ * itself only when no copy of a day is kept. Buscar shows the Top 10 kept so while nothing is typed.
  */
 object DreamStore {
     private const val INICIO = "dream_inicio.json"
@@ -48,6 +48,13 @@ object DreamStore {
         write(File(context.filesDir, INICIO), JSONObject().put("version", VERSION).put("saved", System.currentTimeMillis())
             .put("rows", rows).put("posters", posterJson(posters)).put("upcoming", JSONArray(upcoming)))
     }
+
+    /**
+     * This week's Top 10 as Inicio last listed it, Jellyfin's titles alone, read from what it kept: Buscar shows them with
+     * nothing typed, with no request. None when Inicio kept no such row (hidden in Ajustes, or not listed yet).
+     */
+    fun top10(context: Context): List<Title> =
+        TitleJson.list(readJson(File(context.filesDir, INICIO))?.optJSONObject("rows")?.optJSONArray("top10"))
 
     fun keepMyList(context: Context, list: MyList) {
         val titles = DreamOrder.alternate(list.movies, list.series).filter { it.elsewhere == null }.take(KEEP)
@@ -111,7 +118,7 @@ object DreamStore {
     }
 }
 
-/** A title as the screensaver keeps it: what its slide draws and its line needs, nothing else. */
+/** A title as the screensaver keeps it: what its slide draws and its line needs, and its poster for Buscar's Top 10. */
 internal object TitleJson {
     fun write(title: Title): JSONObject = JSONObject().apply {
         put("id", title.id.toString())
@@ -127,6 +134,7 @@ internal object TitleJson {
         title.seasons?.let { put("seasons", it) }
         title.backdrop?.let { put("backdrop", it) }
         title.logo?.let { put("logo", it) }
+        title.art?.let { put("art", it) }
         title.remainingMinutes?.let { put("remaining", it) }
         if (title.nextUp) put("next_up", true)
         title.dateAdded?.let { put("added", it) }
@@ -148,6 +156,7 @@ internal object TitleJson {
             seasons = json.int("seasons"),
             backdrop = json.text("backdrop"),
             logo = json.text("logo"),
+            art = json.text("art"),
             remainingMinutes = json.int("remaining"),
             nextUp = json.optBoolean("next_up"),
             dateAdded = if (json.isNull("added")) null else json.getLong("added"),

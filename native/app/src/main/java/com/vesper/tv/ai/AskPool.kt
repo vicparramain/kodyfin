@@ -114,24 +114,35 @@ class AskPool(
         const val SHORT_EPISODE = 30
         /** A length asks for an evening's film, not a short subject. */
         const val SHORT_SUBJECT = 40
+        /** "Una peli larga": a film of this many minutes or more. */
+        const val LONG_FILM = 120
         const val VERSION = 1
 
         private val YEAR_IN_NAME = Regex("\\s*\\((?:19|20)\\d\\d\\)\\s*$")
 
         fun nameOf(title: LibraryTitle): String = YEAR_IN_NAME.replace(title.name, "").trim()
 
+        /** Whether a wish sets a length for a title of [kind]: a long one ("una serie larga") none of a series' episodes. */
+        fun timed(wish: Wish, kind: Kind): Boolean =
+            wish.short || wish.minutes != null || wish.least != null || (wish.long && kind != Kind.SERIES)
+
         /**
-         * Whether a title runs as a wish asks: any length when it sets none; else its runtime known, a film or
-         * an episode no longer than the shorter of what was said ("cortito": [SHORT_FILM], [SHORT_EPISODE]),
-         * and a film no short subject when a length was said (Kodyfin's Pool.short_only).
+         * Whether a title runs as a wish asks: any length when it sets none ([timed]); else its runtime known, a film or
+         * an episode no longer than the shorter of what was said ("cortito": [SHORT_FILM], [SHORT_EPISODE]), and a
+         * film no short subject when a most was said (Kodyfin's Pool.short_only); no shorter than a least said, and a
+         * long film ("una peli larga") of [LONG_FILM] or more.
          */
         fun lasts(title: LibraryTitle, wish: Wish): Boolean {
-            if (!wish.short && wish.minutes == null) return true
+            if (!timed(wish, title.kind)) return true
             val minutes = title.minutes ?: return false
             val film = title.kind != Kind.SERIES
-            val limit = listOfNotNull(if (wish.short) (if (film) SHORT_FILM else SHORT_EPISODE) else null, wish.minutes).min()
-            if (film && wish.minutes != null && minutes < SHORT_SUBJECT) return false
-            return minutes <= limit
+            if (wish.short || wish.minutes != null) {
+                val limit = listOfNotNull(if (wish.short) (if (film) SHORT_FILM else SHORT_EPISODE) else null, wish.minutes).min()
+                if (film && wish.minutes != null && minutes < SHORT_SUBJECT) return false
+                if (minutes > limit) return false
+            }
+            val floor = listOfNotNull(wish.least, if (wish.long && film) LONG_FILM else null).maxOrNull() ?: return true
+            return minutes >= floor
         }
 
         /**
@@ -243,15 +254,16 @@ class AskPool(
          * Porque viste's, Termina la saga's and the themed rows' candidates, of the services theirs now): of the
          * wish's kinds and years, sharing its genres when it names any (a series by what TMDb files it under),
          * none the library has ([inLibrary]), the household saw ([seen]) or is on show ([exclude]), the best
-         * matched and rated first, [count] at most. None for a length: only the library's runtimes are known.
+         * matched and rated first, [count] at most. None a length is set for ([timed]): only the library's runtimes
+         * are known.
          */
         fun theirs(cards: List<OutsideCard>, wish: Wish, wanted: Map<String, Double>, kinds: Set<Kind>, seen: Set<String>,
                    inLibrary: (TmdbRef) -> Boolean, exclude: Set<TmdbRef>, year: Int, count: Int = Ask.THEIRS_SENT): List<OutsideCard> {
-            if (wish.short || wish.minutes != null) return emptyList()
             val taken = HashSet<TmdbRef>()
             val scored = ArrayList<Pair<Double, OutsideCard>>()
             for (card in cards) {
                 if (!taken.add(card.ref) || card.ref in exclude || card.ref.kind !in kinds || inLibrary(card.ref)) continue
+                if (timed(wish, card.ref.kind)) continue
                 if (keyOf(card.name, card.year) in seen) continue
                 if (wish.years != null && (card.year == null || card.year !in wish.years)) continue
                 val genres = Genres.distinct(card.genres)

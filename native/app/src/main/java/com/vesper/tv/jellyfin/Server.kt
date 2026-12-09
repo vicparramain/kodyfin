@@ -1053,6 +1053,24 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     }
 
     /**
+     * The day's Top 10 de la semana ([ids], DailyKeeper's ranking) as Inicio lists it: the titles as they are now, those
+     * finished since left out, none when fewer than its row shows. Buscar with nothing typed asks for it only when
+     * Inicio kept none (DreamStore: the row hidden in Ajustes, or Inicio not listed yet).
+     */
+    suspend fun topTitles(ids: List<UUID>): List<Title> {
+        val off = off()
+        val top = ids.visible(off)
+        if (top.isEmpty()) return emptyList()
+        val found = api.libraryApi.getItems(userId = userId(), ids = top,
+            fields = listOf(ItemFields.OVERVIEW, ItemFields.GENRES, ItemFields.CHILD_COUNT),
+            enableImageTypes = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO), imageTypeLimit = 1,
+            enableUserData = true, enableTotalRecordCount = false,
+        ).content.items.shown(off).associateBy { it.id }
+        return top.mapNotNull { found[it] }.filter { it.userData?.played != true }.take(Top10.SHOWN).map { title(it) }
+            .takeIf { it.size >= Top10.FEWEST }.orEmpty()
+    }
+
+    /**
      * Mi lista (docs/redesign: MiLista): the household's favourite films and series, Jellyfin's
      * IsFavorite, which every Jellyfin app shares, asked at once. Jellyfin keeps no date for a favourite:
      * [dates] (MyListDates, Kodyfin's mylist.json) put the last saved first, then the rest come in the
@@ -1453,6 +1471,18 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             enableUserData = true).content.items.map { episode(it) }
 
     /**
+     * Plan de maratón's count: every episode of a series from [startId] on, in its order, with where the household is in
+     * each and when it was last played; no pictures, and none the library only lists as missing. None when Jellyfin no
+     * longer has [startId]. A read: nothing of a plan is written to Jellyfin.
+     */
+    suspend fun planEpisodes(seriesId: UUID, startId: UUID): List<com.vesper.tv.marathon.PlanEpisode> =
+        api.showApi.getEpisodes(seriesId = seriesId, userId = userId(), startItemId = startId, isMissing = false,
+            enableImages = false, enableUserData = true).content.items.map { item ->
+            com.vesper.tv.marathon.PlanEpisode(item.id, item.parentIndexNumber, item.runTimeTicks, item.userData?.played == true,
+                item.userData?.playbackPositionTicks ?: 0L, item.userData?.lastPlayedDate?.toInstant(ZoneOffset.UTC))
+        }
+
+    /**
      * The end panel's rating, read ahead of the credits: a title's marks as Jellyfin has them (GET /Items/{itemId}),
      * and for a series whether it has ended (its status: Has terminado, else Estás al día).
      */
@@ -1642,6 +1672,29 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val BLURRED_W = 480
         const val BLURRED_H = 270
         const val BLUR = 14
+
+        /**
+         * A backdrop's address ([backdrop], at any size) as the light behind a screen asks for it: [BLURRED_W] by
+         * [BLURRED_H], blurred [BLUR] by Jellyfin; its picture and version as they were. For a title kept without one
+         * (Buscar's Top 10, from what Inicio kept).
+         */
+        fun blurred(backdrop: String): String {
+            val at = backdrop.indexOf('?')
+            val base = if (at < 0) backdrop else backdrop.substring(0, at)
+            val asked = if (at < 0) emptyList() else backdrop.substring(at + 1).split('&').filter { it.isNotEmpty() }
+            val sized = asked.filterNot { it.startsWith("blur=") }.map { part ->
+                when {
+                    part.startsWith("fillWidth=") -> "fillWidth=$BLURRED_W"
+                    part.startsWith("fillHeight=") -> "fillHeight=$BLURRED_H"
+                    else -> part
+                }
+            }
+            val size = listOf("fillWidth=$BLURRED_W", "fillHeight=$BLURRED_H").filter { wanted ->
+                sized.none { it.substringBefore('=') == wanted.substringBefore('=') }
+            }
+            return base + "?" + (sized + size + "blur=$BLUR").joinToString("&")
+        }
+
         /** A grid's first cards, asked alone so they show at once; then the rest, a page at a time. */
         const val FIRST_PAGE = 60
         /** A tile's picture (docs/redesign: .tile 320x180) with the focus's zoom. */

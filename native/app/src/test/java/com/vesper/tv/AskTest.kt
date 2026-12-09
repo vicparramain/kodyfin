@@ -146,6 +146,41 @@ class AskTest {
         assertNull(Wishes.minutesIn(Plain.of("algo de miedo")))
     }
 
+    @Test
+    fun aLongOneOrALeastSaidSetsTheShortestATitleMayRun() {
+        val long = Wishes.read("una peli larga", year = year)
+        assertTrue(long.long)
+        assertEquals(setOf(Kind.MOVIE), long.kinds)
+        assertNull(long.least)
+        assertTrue(long.words.isEmpty())
+        // A series said long: its kind, and nothing of its episodes (AskPool.timed)
+        val series = Wishes.read("una serie larga", year = year)
+        assertTrue(series.long)
+        assertEquals(setOf(Kind.SERIES), series.kinds)
+        // Words of a length that ask for none, or for the other
+        for (none in listOf("algo para un fin de semana largo", "una peli no muy larga", "ni muy larga ni muy corta",
+                "una serie a lo largo de la historia", "una peli corta o una larga", "una de una hora larga")) {
+            val wish = Wishes.read(none, year = year)
+            assertFalse(none, wish.long)
+            assertFalse(none, wish.short)
+        }
+        // The shortest said: before or after the length, never a most
+        assertEquals(120, Wishes.read("una peli de más de dos horas", year = year).least)
+        assertNull(Wishes.minutesIn(Plain.of("una peli de más de dos horas")))
+        assertEquals(120, Wishes.leastIn(Plain.of("dos horas o más")))
+        assertNull(Wishes.minutesIn(Plain.of("dos horas o más")))
+        assertEquals(90, Wishes.leastIn(Plain.of("al menos hora y media")))
+        assertEquals(90, Wishes.leastIn(Plain.of("hora y media como mínimo")))
+        assertEquals(100, Wishes.leastIn(Plain.of("una peli de más de 100 minutos")))
+        // "Una hora larga": an hour and more
+        assertEquals(60, Wishes.leastIn(Plain.of("una de una hora larga")))
+        for (most in listOf("menos de dos horas", "no más de dos horas", "dos horas o menos", "más o menos dos horas",
+                "algo de miedo")) {
+            assertNull(most, Wishes.leastIn(Plain.of(most)))
+        }
+        assertEquals(120, Wishes.minutesIn(Plain.of("no más de dos horas")))
+    }
+
     // ----- what a request sends -----
 
     @Test
@@ -171,6 +206,26 @@ class AskTest {
         // Más ideas: without what is on show
         assertEquals(listOf(echo, short, valley), pool.candidates(scary, year, exclude = setOf(mountain.key)))
         assertEquals(setOf("hielo fino|2019", "orilla norte|2022"), pool.seen)
+    }
+
+    @Test
+    fun aLongFilmOrALeastSendsOnlyTitlesThatRunSoLong() {
+        val pool = pool()
+        // A long film: two hours or more, its runtime known
+        assertEquals(listOf(tide), pool.candidates(pool.wish("una peli larga", year), year))
+        // A least: films and episodes no shorter, none of unknown length
+        assertEquals(setOf(mountain, tide, lift, lighthouse),
+            pool.candidates(pool.wish("algo de más de hora y media", year), year).toSet())
+        // A series said long: its episodes of any length
+        assertEquals(listOf(valley), pool.candidates(pool.wish("una serie larga de misterio", year), year))
+        // The services' titles: none a length is set for (only the library's runtimes are known); a long series' come
+        val film = pool.wish("una peli larga", year)
+        assertTrue(AskPool.theirs(listOf(woods), film, pool.wanted(film), pool.kinds(film), pool.seen, { false }, emptySet(),
+            year).isEmpty())
+        val show = woods.copy(ref = TmdbRef(Kind.SERIES, 9408), name = "Valle largo", genres = listOf("Mystery"))
+        val series = pool.wish("una serie larga de misterio", year)
+        assertEquals(listOf("Valle largo"), AskPool.theirs(listOf(woods, show), series, pool.wanted(series), pool.kinds(series),
+            pool.seen, { false }, emptySet(), year).map { it.name })
     }
 
     @Test
@@ -299,6 +354,15 @@ class AskTest {
         // Its own title, never; a word of its own, enough
         assertEquals("", Reasons.check("Una huida por la selva sin descanso", forest, history, "algo"))
         assertEquals("Una huida entre lianas sin descanso", Reasons.check("Una huida entre lianas sin descanso", forest, history, "algo"))
+        // Long, said: only of a film sent for a request that asked a long one (its films all run two hours or more)
+        val epic = "Una aventura larga entre lianas"
+        assertEquals(epic, Reasons.check(epic, forest, history, "una peli larga"))
+        assertEquals(epic, Reasons.check(epic, forest, history, "algo de más de dos horas"))
+        assertEquals("", Reasons.check(epic, forest, history, "algo de aventura"))
+        assertEquals("", Reasons.check(epic, forest, history, "una peli no muy larga"))
+        assertEquals("", Reasons.check(epic, forest.copy(kind = Kind.SERIES), history, "una serie larga"))
+        assertEquals("A lo largo de un río, una huida entre lianas",
+            Reasons.check("A lo largo de un río, una huida entre lianas", forest, history, "algo de aventura"))
         // The prompt's own example, copied (Flash-Lite's, 8 December 2026): dropped; its form alone is no copy
         assertEquals(5, Ask.EXAMPLES.size)
         assertTrue(Ask.copied("Un faro, una tormenta y un secreto familiar"))

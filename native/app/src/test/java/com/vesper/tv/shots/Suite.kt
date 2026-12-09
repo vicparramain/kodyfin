@@ -33,6 +33,22 @@ class Suite : ShotTest() {
         "right shot:escuchando-derecha down shot:debajo up*2 up shot:ver-ficha up shot:capsula-sonando right shot:capsula-pausa " +
         "left back shot:capsula-vuelta")
 
+    /**
+     * ¿Qué vemos? on the clock's capsule while music plays: Up from the apps to Ver ficha and on to the pill, Right to the
+     * music's mark, Left back to the pill, Down to Ver ficha.
+     */
+    @Test
+    fun inicioIa() = play(Screens.named("inicio-ia"), "wait:3s up shot:ver-ficha up shot:pildora right shot:pildora-sonando " +
+        "left shot:pildora-vuelta down shot:abajo")
+
+    /** ¿Qué vemos? beside the time alone (no music): Up from Ver ficha reaches it, Down goes back. */
+    @Test
+    fun inicioIaReloj() = play(Screens.named("inicio-ia-reloj"), "wait:3s up up shot:pildora down shot:abajo")
+
+    /** A Plan de maratón running: the day's share said as Inicio shows, its series' card first in Seguir viendo. */
+    @Test
+    fun inicioMaraton() = play(Screens.named("inicio-maraton"), "wait:2s shot:aviso down shot:seguir-viendo")
+
     /** The clock's capsule over a white sky, a busy picture and the dark: the time alone, with the music and with a pad. */
     @Test
     fun capsula() = play(Screens.named("capsula"), "shot:fondos")
@@ -81,11 +97,26 @@ class Suite : ShotTest() {
     fun serie() = play(Screens.named("serie"), "shot:cabecera right*3 ok shot:marcar-vista back left*3 " +
         "down shot:temporadas down shot:episodios right*2 shot:episodios-derecha down shot:reparto down shot:similares")
 
+    /**
+     * Plan de maratón on a series' page: its round calendar after Seguir con, the goals with their pace (the premiere's eve,
+     * three days, a week, two), Otra fecha moved three days on, the plan made (its line at the top, the calendar in the
+     * accent), then Tu maratón.
+     */
+    @Test
+    fun serieMaraton() = play(Screens.named("serie-maraton"), "right shot:boton ok shot:metas down*4 ok shot:otra-fecha " +
+        "right*3 shot:otra-fecha-mas ok shot:hecho ok shot:tu-maraton")
+
+    /** Tu maratón while the series' plan runs: where it stands, Cambiar la fecha's goals, Back to the calendar. */
+    @Test
+    fun serieTuMaraton() = play(Screens.named("serie-tu-maraton"), "right shot:boton ok shot:estado ok shot:cambiar " +
+        "back shot:vuelta")
+
     @Test
     fun milista() = play(Screens.named("milista"), "shot:peliculas right*2 shot:peliculas-derecha down shot:series")
 
+    /** Buscar before typing: the keys, and this week's Top 10 where the results come, Right from the keys into it. */
     @Test
-    fun buscar() = play(Screens.named("buscar"), "shot:teclado")
+    fun buscar() = play(Screens.named("buscar"), "shot:teclado right*7 shot:top10")
 
     @Test
     fun buscarFaro() = play(Screens.named("buscar-faro"), "shot:resultados")

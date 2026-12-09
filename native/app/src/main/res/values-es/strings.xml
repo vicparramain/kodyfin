@@ -286,6 +286,9 @@
     <string name="search_ai_more_asking">Buscando más…</string>
     <string name="search_ai_more_reason">Vuelve a preguntar lo mismo sin lo que ya ves</string>
     <string name="search_ai_note">Solo el título, el año, los géneros y el tipo de tus títulos van a Gemini; lo que escribes como título no sale de la tele.</string>
+    <string name="search_top_place">N.º %1$d</string>
+    <string name="ask_pill">¿Qué vemos?</string>
+    <string name="ask_prompt">¿Qué te apetece ver?</string>
     <string name="section_services">Mis servicios</string>
     <string name="section_services_note">Las filas te proponen, después de lo tuyo, lo que tienen tus servicios. Se activan solos si su app está en la tele; aquí puedes cambiarlo.</string>
     <string name="section_apps">Aplicaciones</string>
@@ -477,6 +480,43 @@
     <string name="chip_new_season">Nueva temporada</string>
     <string name="catch_up">Ponme al día</string>
     <string name="catch_up_hint">Ponme al día te cuenta hasta el minuto %1$d, sin destripes</string>
+    <!-- Plan de maratón (ui/Maraton.kt, marathon/Marathons.kt) -->
+    <string name="marathon_title">Plan de maratón</string>
+    <string name="marathon_running">Tu maratón</string>
+    <string name="marathon_premiere">Estreno de la T%1$d, %2$s</string>
+    <string name="marathon_until">hasta %1$s</string>
+    <string name="marathon_weekday">el %1$s %2$d</string>
+    <string name="marathon_date">el %1$d de %2$s</string>
+    <string name="marathon_date_year">el %1$d de %2$s de %3$d</string>
+    <string name="marathon_per_day">%1$d al día</string>
+    <string name="marathon_minutes">unos %1$d min</string>
+    <string name="marathon_hours">unas %1$s h</string>
+    <string name="marathon_decimal">,</string>
+    <plurals name="marathon_left">
+        <item quantity="one">Te queda %1$d episodio</item>
+        <item quantity="many">Te quedan %1$d episodios</item>
+        <item quantity="other">Te quedan %1$d episodios</item>
+    </plurals>
+    <plurals name="marathon_pace">
+        <item quantity="one">%1$d episodio al día</item>
+        <item quantity="many">%1$d episodios al día</item>
+        <item quantity="other">%1$d episodios al día</item>
+    </plurals>
+    <string name="marathon_to_go">%1$d por ver %2$s</string>
+    <string name="marathon_today">Hoy llevas %1$d de %2$d</string>
+    <plurals name="marathon_notice">
+        <item quantity="one">Hoy te toca uno de «%2$s»</item>
+        <item quantity="many">Hoy te tocan %1$d de «%2$s»</item>
+        <item quantity="other">Hoy te tocan %1$d de «%2$s»</item>
+    </plurals>
+    <string name="marathon_finished">Has terminado «%1$s» a tiempo</string>
+    <string name="marathon_other_date">Otra fecha</string>
+    <string name="marathon_when">¿Para cuándo?</string>
+    <string name="marathon_step_note">◀ ▶ cambian el día · OK empieza el plan</string>
+    <string name="marathon_change_date">Cambiar la fecha</string>
+    <string name="marathon_cancel">Cancelar el plan</string>
+    <string name="marathon_replaces">Sustituye el plan de «%1$s»</string>
+    <string name="marathon_failed">Jellyfin no ha respondido. Prueba otra vez dentro de un momento.</string>
     <string name="player_missed">¿Qué me he perdido?</string>
     <string name="recap_until_minute">Hasta el minuto %1$d</string>
     <string name="recap_until_episode_minute">Hasta %1$s, minuto %2$d</string>

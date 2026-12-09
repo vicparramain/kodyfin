@@ -15,14 +15,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.vesper.tv.dream.DreamScreen
+import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Ficha
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.LibraryPrefs
 import com.vesper.tv.jellyfin.Shelf
+import com.vesper.tv.marathon.Marathons
+import com.vesper.tv.marathon.Plan
+import com.vesper.tv.marathon.PlanEpisode
+import com.vesper.tv.marathon.PlanReads
+import com.vesper.tv.marathon.PlanWords
 import com.vesper.tv.ui.AiRow
 import com.vesper.tv.ui.AjustesScreen
 import com.vesper.tv.ui.BuscarContent
+import com.vesper.tv.ui.SearchTop
 import com.vesper.tv.ui.CardMenuHost
 import com.vesper.tv.ui.CardMenus
 import com.vesper.tv.ui.FichaContent
@@ -63,6 +70,15 @@ internal object Screens {
         Screen("inicio-escuchando", Place.HOME, "Inicio while music plays: Seguir escuchando first, its covers square and whole") {
             Inicio(listening = true)
         },
+        Screen("inicio-ia", Place.HOME, "Inicio's ¿Qué vemos? on the clock's capsule while music plays: Up from Ver ficha, Right to the mark") {
+            Inicio(listening = true, ask = true)
+        },
+        Screen("inicio-ia-reloj", Place.HOME, "Inicio's ¿Qué vemos? beside the time alone, no music: Up from Ver ficha and Down back") {
+            Inicio(ask = true)
+        },
+        Screen("inicio-maraton", Place.HOME, "Inicio while a Plan de maratón runs: its series first in Seguir viendo, the day's share said") {
+            Inicio(plan = true)
+        },
         Screen("capsula", Place.HOME, "the clock's glass capsule over the brightest and darkest pictures: the time alone, with the music, with a pad") {
             CapsuleShot()
         },
@@ -71,10 +87,16 @@ internal object Screens {
         },
         Screen("ficha", Place.HOME, "a film's page: its marks, Valorar's tray, its saga") { Page(Fakes.filmPage) },
         Screen("serie", Place.HOME, "a series' page: seasons, episodes, Reparto") { Page(Fakes.seriesPage, Fakes.seriesEpisodes) },
+        Screen("serie-maraton", Place.HOME, "a series' Plan de maratón: its goals with their pace, Otra fecha, the plan made") {
+            MarathonSeries(running = false)
+        },
+        Screen("serie-tu-maraton", Place.HOME, "Tu maratón: where a series' plan stands, Cambiar la fecha, Cancelar el plan") {
+            MarathonSeries(running = true)
+        },
         Screen("milista", Place.MY_LIST, "Mi lista: Películas and Series") {
             MiListaContent(ListLoad.Ready(Fakes.myList), onOpen = {}, onPlace = { false }, onBack = {})
         },
-        Screen("buscar", Place.SEARCH, "Buscar before typing") { Buscar("") },
+        Screen("buscar", Place.SEARCH, "Buscar before typing: this week's Top 10 where the results come") { Buscar("") },
         Screen("buscar-faro", Place.SEARCH, "Buscar with results for \"faro\"") { Buscar("faro") },
         Screen("buscar-todo", Place.SEARCH, "Buscar with every kind of result: Para lo que pides, films, series and people") {
             BuscarAll()
@@ -259,10 +281,12 @@ private val EVENING = LocalDateTime.of(2026, 12, 8, 21, 0)
  * Inicio as InicioScreen draws it once its rows have come, at [moment] (Inicio según la hora), what En directo keeps
  * stood in (LiveFakes: Ahora en directo fills from it as the focus nears it) at its own time. With [listening], music
  * plays and Seguir escuchando comes from YouTube Music's recent listens as MusicShelf reads them (Para ti's Vuelve a
- * escucharlo, the shots' own); without, it stays folded away.
+ * escucharlo, the shots' own); without, it stays folded away. With [ask], Gemini can answer: ¿Qué vemos? on the capsule.
+ * With [plan], a Plan de maratón of Cronistas del Norte runs: Inicio's listing led Seguir viendo with it and found the
+ * day's share to say (Marathons.lead and offer, as InicioScreen calls them).
  */
 @Composable
-private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false) {
+private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, ask: Boolean = false, plan: Boolean = false) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
@@ -273,7 +297,13 @@ private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false) 
         }
         com.vesper.tv.ui.InicioShelves.listening = if (listening) com.vesper.tv.music.MusicShelf else null
     }
-    val data = remember { Fakes.inicio(context) }
+    val data = remember {
+        val made = Fakes.inicio(context)
+        val line = if (!plan) null else Marathons.Told(PlanWords(context).notice(2, Fakes.cronistas.name), java.time.LocalDate.now())
+        // Every Inicio here says what its own listing found: none but the plan's
+        Marathons.offer(line)
+        if (!plan) made else Marathons.lead(made, Marathons.Standing(Fakes.cronistas.id, null, line), "")
+    }
     val apps = remember { Fakes.apps(context) }
     remember { LiveFakes.standIn(context) }
     // Inicio's load bakes the scrims of the mode it loaded in, and the household may pick another in Ajustes later: the
@@ -282,7 +312,7 @@ private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false) 
     val focusStart = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(look.ground)) {
         InicioContent(data, apps, scrims, focusStart, onPlay = { _, _ -> }, onOpen = {}, onPlace = { false }, onReady = {},
-            liveClock = LiveFakes.now, momentAt = moment)
+            liveClock = LiveFakes.now, momentAt = moment, onAsk = if (ask) ({}) else null)
     }
 }
 
@@ -338,11 +368,54 @@ private fun traktStandIn(context: android.content.Context, case: TraktCase) {
 /** Buscar with [start] typed: its results come at once for "faro", none for anything else. */
 @Composable
 private fun Buscar(start: String) {
+    val context = LocalContext.current
     var query by remember { mutableStateOf(start) }
     val faro = query.trim().equals("faro", ignoreCase = true)
+    // With nothing typed, Inicio's Top 10 de la semana (SearchTop)
+    val top = remember { SearchTop.of(Fakes.inicio(context).rows.first { it.key == "top10" }.titles) }
     BuscarContent(query, onQuery = { query = it }, results = if (faro) Fakes.search() else null,
         outside = if (faro) Fakes.outside() else null, onOpen = {}, onPerson = {}, onPlace = { false }, onBack = {},
-        onOutside = {})
+        onOutside = {}, top = top)
+}
+
+/**
+ * Distrito Bruma's page with Plan de maratón, its reads invented ([ShotPlanReads]). [running]: a plan of the series under
+ * way since Season 2's third episode, watched today, its last day a week from today counted; else none kept.
+ */
+@Composable
+private fun MarathonSeries(running: Boolean) {
+    val context = LocalContext.current
+    remember {
+        val today = java.time.LocalDate.now()
+        if (running) {
+            Marathons.save(context, Plan(Fakes.bruma.id, Fakes.bruma.name, Fakes.id("Distrito Bruma:2:3"), today.plusDays(6), 0,
+                today.minusDays(2), today))
+        } else Marathons.clear(context)
+    }
+    val page = Fakes.seriesPage
+    val marks = rememberPageMarks(page.title.id, true, page, elsewhere = false)
+    FichaContent(page.title, page, marks, onPlay = { _, _ -> }, onOpen = {}, onPerson = { _, _ -> }, onPlace = { false },
+        onHome = {}, onBack = {}, episodes = Fakes.seriesEpisodes, planReads = ShotPlanReads)
+}
+
+/**
+ * Plan de maratón's reads in the shots: Distrito Bruma's episodes from the one asked for, as its page lists them (Season 2's
+ * third watched today), and its fourth season's premiere twenty days from today.
+ */
+private object ShotPlanReads : PlanReads {
+    override suspend fun episodes(series: UUID, start: UUID): List<PlanEpisode> {
+        val all = Fakes.brumaSeasons.flatMap { Fakes.seriesEpisodes[it.id].orEmpty() }
+        val from = all.indexOfFirst { it.id == start }
+        if (from < 0) return emptyList()
+        val today = Fakes.id("Distrito Bruma:2:3")
+        return all.drop(from).map { episode ->
+            PlanEpisode(episode.id, episode.season, (episode.minutes ?: 0) * 600_000_000L, episode.played,
+                episode.resumeSeconds * 10_000_000L, if (episode.id == today) java.time.Instant.now() else null)
+        }
+    }
+
+    override suspend fun coming(series: UUID, tmdb: Int?): Coming =
+        Coming(4, 1, java.time.LocalDate.now().plusDays(20).toEpochDay())
 }
 
 /**

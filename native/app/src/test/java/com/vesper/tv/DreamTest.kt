@@ -102,7 +102,8 @@ class DreamTest {
     @Test
     fun aKeptTitleReadsBackWithWhatASlideNeeds() {
         val kept = title("Lantern Hill", Kind.EPISODE, season = 2, episode = 5, left = 17, added = 1_799_000_000L)
-            .copy(episodeName = "The Long Way", genres = listOf("Drama", "Misterio"), overview = "A plot.", logo = "https://pictures.invalid/logo.png")
+            .copy(episodeName = "The Long Way", genres = listOf("Drama", "Misterio"), overview = "A plot.", logo = "https://pictures.invalid/logo.png",
+                art = "https://pictures.invalid/poster.png")
         val back = TitleJson.read(TitleJson.write(kept))
         assertEquals(kept, back)
         val bare = title("Saltmarsh", year = null, backdrop = false)

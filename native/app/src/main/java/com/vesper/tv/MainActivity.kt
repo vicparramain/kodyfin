@@ -258,7 +258,9 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                 onPlace = ::goTo, onReady = { Out.ready("inicio") },
                                                 // A tile's grid (a library's, a genre's) over Inicio; a channel of Ahora en directo
                                                 onGrid = { shelf -> pages = pages + Layer.Grid(shelf) },
-                                                onWatch = ::watchLive)
+                                                onWatch = ::watchLive,
+                                                // ¿Qué vemos?: Buscar, listening as it opens
+                                                onAsk = { pages = listOf(Layer.Ask) })
                                         }
                                     }
                                     pages.forEachIndexed { index, page ->
@@ -297,10 +299,10 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                             onPlay = ::play,
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
-                                                        Layer.Search -> BuscarScreen(onOpen = ::open,
+                                                        Layer.Search, Layer.Ask -> BuscarScreen(onOpen = ::open,
                                                             onPerson = { person -> pages = pages + Layer.People(person, null) },
                                                             onPlace = ::goTo,
-                                                            onBack = { pages = pages.dropLast(1) })
+                                                            onBack = { pages = pages.dropLast(1) }, listen = page == Layer.Ask)
                                                         Layer.Live -> DirectoScreen(onWatch = ::watchLive,
                                                             onGuide = { channel -> pages = pages + Layer.Guide(channel?.key) },
                                                             onPlace = ::goTo,
@@ -516,7 +518,7 @@ class MainActivity : ComponentActivity(), BenchHost {
 
     /** The rail's place over the pages: the bottom layer's, Inicio's under a page opened from Inicio. */
     private fun placeOf(layer: Layer): Place = when (layer) {
-        Layer.Search -> Place.SEARCH
+        Layer.Search, Layer.Ask -> Place.SEARCH
         Layer.MyList -> Place.MY_LIST
         Layer.Settings -> Place.SETTINGS
         is Layer.Grid -> layer.shelf.place()
@@ -556,6 +558,8 @@ class MainActivity : ComponentActivity(), BenchHost {
     /** What opens over Inicio: Buscar, Mi lista, Ajustes, one of the rail's grids, a title's page, or someone's. */
     private sealed interface Layer {
         data object Search : Layer
+        /** ¿Qué vemos? (Inicio's pill): Buscar, listening as it opens. */
+        data object Ask : Layer
         data object MyList : Layer
         data object Settings : Layer
         data class Grid(val shelf: Shelf) : Layer

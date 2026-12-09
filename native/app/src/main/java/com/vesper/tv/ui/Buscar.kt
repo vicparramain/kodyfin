@@ -48,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -96,6 +97,7 @@ import com.vesper.tv.ai.AskRow
 import com.vesper.tv.ai.BuscarAsk
 import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.daily.DailyKeeper
+import com.vesper.tv.dream.DreamStore
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Person
 import com.vesper.tv.jellyfin.RowShape
@@ -196,15 +198,32 @@ internal data class AiRow(val words: String, val row: AskRow? = null, val asking
 }
 
 /**
+ * Buscar with nothing typed (just opened, or after Borrar todo): this week's Top 10, Kodyfin's rule (docs/spec.md's
+ * Borrar todo), Jellyfin's [titles] in their order, and the first one's backdrop small and blurred by Jellyfin for the
+ * light behind them ([ambient]), as the results' first title gives theirs.
+ */
+internal data class SearchTop(val titles: List<Title>, val ambient: String?) {
+    companion object {
+        /** None without a title of Jellyfin's. */
+        fun of(titles: List<Title>): SearchTop? = titles.filter { it.elsewhere == null }.takeIf { it.isNotEmpty() }?.let { shown ->
+            SearchTop(shown, shown.firstNotNullOfOrNull { it.blurred ?: it.backdrop?.let(Server::blurred) })
+        }
+    }
+}
+
+/**
  * Buscar (docs/redesign: Buscar): the words typed with the keys on the left, the remote's digits or a
  * keyboard, or said (Voz, the TV's own recogniser); Jellyfin's films, series and people with those words
  * on the right, a few suggestions under the keys. OK on a title opens its page; on someone, theirs.
  * Words that read as a request ("una serie como … pero más adulta") also ask Gemini once the keys rest
  * (Buscar con IA, docs/redesign: BuscarIA, ai/Ask.kt): its picks show over the results, Para lo que pides,
- * each with its reason, and Más ideas asks again without them. Jellyfin's titles never wait for it.
+ * each with its reason, and Más ideas asks again without them. Jellyfin's titles never wait for it. With nothing
+ * typed, this week's Top 10 stands where the results come ([SearchTop]). Opened from Inicio's ¿Qué vemos? ([listen]), it
+ * listens at once: what is heard is the request, and nothing said takes it away again.
  */
 @Composable
-fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit,
+                 listen: Boolean = false) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     // Said with Voz, not typed: Gemini is asked almost at once, and the field shows the mic
@@ -214,6 +233,20 @@ fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (
     var searching by remember { mutableStateOf(false) }
     // The films watched in another copy, for the results' ticks (Seen), unless heard a moment ago
     LaunchedEffect(Unit) { VesperApp.of(context).server()?.let { Seen.refresh(it) } }
+    // Nothing typed: this week's Top 10 as Inicio last listed it (DreamStore), asked for only when Inicio kept none, or
+    // kept it before its posters were (no card of it has one)
+    val top by produceState<SearchTop?>(null) {
+        value = withContext(Dispatchers.IO) {
+            DreamStore.top10(context).takeIf { kept -> kept.any { it.art != null } }?.let(SearchTop::of) ?: try {
+                VesperApp.of(context).server()?.let { SearchTop.of(it.topTitles(DailyKeeper.top10(context))) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                Out.failure("buscar: the Top 10 did not come", failed)
+                null
+            }
+        }
+    }
     LaunchedEffect(query.trim()) {
         val words = query.trim()
         if (words.isEmpty()) {
@@ -315,14 +348,19 @@ fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (
                 }
             }
         }, onMore = { row -> if (moreFor == null && ai?.row === row) moreFor = row },
-        onKey = { keyAt[0] = SystemClock.uptimeMillis() }, onResultsFocus = { resultsFocused = it })
+        onKey = { keyAt[0] = SystemClock.uptimeMillis() }, onResultsFocus = { resultsFocused = it }, top = top, listen = listen)
 }
 
 /** Whether a place of Buscar is among the results on the right (a title, someone, the AI row's cards). */
 private fun inResults(place: String): Boolean =
-    place.startsWith("title:") || place.startsWith("out:") || place.startsWith("person:") || place.startsWith("ai:")
+    place.startsWith("title:") || place.startsWith("out:") || place.startsWith("person:") || place.startsWith("ai:") ||
+        place.startsWith("top:")
 
-/** Buscar's screen; [searching] while Jellyfin is asked for the words (the loading mark until the first results). */
+/**
+ * Buscar's screen; [searching] while Jellyfin is asked for the words (the loading mark until the first results); [top] where
+ * the results come while nothing is typed; [listen]: Voz at once, asking ¿Qué te apetece ver?, and [onBack] when nothing
+ * was said (¿Qué vemos?).
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (String) -> Unit = onQuery,
@@ -330,7 +368,8 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
                            aiNote: Boolean = false, aiPending: String? = null, moreAsking: Boolean = false, searching: Boolean = false,
                            onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean,
                            onBack: () -> Unit, onOutside: (OnServiceTitle) -> Unit, onElsewhere: (Title) -> Unit = {},
-                           onMore: (AskRow) -> Unit = {}, onKey: () -> Unit = {}, onResultsFocus: (Boolean) -> Unit = {}) {
+                           onMore: (AskRow) -> Unit = {}, onKey: () -> Unit = {}, onResultsFocus: (Boolean) -> Unit = {},
+                           top: SearchTop? = null, listen: Boolean = false) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val density = LocalDensity.current
@@ -367,10 +406,29 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         awaitFrame()
         aiAfterMore(row)?.let { card -> runCatching { requesters[card]?.requestFocus() } }
     }
+    // ¿Qué vemos?'s listening: nothing said (cancelled, or silence) takes Buscar away again, the focus back on Inicio's pill
+    var asking by remember { mutableStateOf(false) }
     val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { onSpoken(it) }
-        }
+        val heard = if (result.resultCode != Activity.RESULT_OK) null
+        else result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.takeIf { it.isNotBlank() }
+        val fromAsk = asking
+        asking = false
+        if (heard != null) onSpoken(heard) else if (fromAsk) onBack()
+    }
+
+    /** Voz: the TV's recogniser ([VoiceInput.aimed]), saying [prompt] where one is asked; false when there is none. */
+    fun hear(prompt: String? = null): Boolean = runCatching {
+        voice.launch(VoiceInput.aimed(context, Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            .apply { if (prompt != null) putExtra(RecognizerIntent.EXTRA_PROMPT, prompt) }))
+    }.onFailure { Out.i("buscar: no voice recogniser (${it.javaClass.simpleName})") }.isSuccess
+
+    // Opened from ¿Qué vemos?: listening once Buscar is drawn; with no recogniser the keys stay, for the request typed
+    LaunchedEffect(Unit) {
+        if (!listen) return@LaunchedEffect
+        awaitFrame()
+        asking = hear(context.getString(R.string.ask_prompt))
     }
     LaunchedEffect(Unit) {
         awaitFrame()
@@ -431,7 +489,9 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         .onFocusChanged { holding = it.hasFocus }
         .focusable()
     ) {
-        results?.ambient?.let { Ambient(it) }
+        // The results' light, or the Top 10's while nothing is typed and until the first results come
+        val blank = query.isBlank()
+        (if (blank) top?.ambient else results?.ambient ?: top?.ambient?.takeIf { results == null })?.let { Ambient(it) }
 
         // The words: one line, or two smaller ones once they outgrow it (a request: the board BuscarIA), the field
         // 28 taller and the keys under it gliding down as much; said with Voz, the mic before them. Weight 620 (.qfield), not the
@@ -502,13 +562,7 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         Row(Modifier.offset { IntOffset(GUTTER.dp.roundToPx(), (194 + FIELD_GROWS * grown).dp.roundToPx()) },
             horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
             Key(icon = Icons.mic, label = stringResource(R.string.search_voice), width = KEY, glassy = true,
-                modifier = place("fn:voice")) {
-                runCatching {
-                    voice.launch(VoiceInput.aimed(context, Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())))
-                }.onFailure { Out.i("buscar: no voice recogniser (${it.javaClass.simpleName})") }
-            }
+                modifier = place("fn:voice")) { hear() }
             Key(text = stringResource(R.string.search_space), width = KEY * 3 + KEY_GAP * 2, glassy = true, small = true,
                 modifier = place("fn:space")) { if (query.isNotEmpty() && !query.endsWith(" ")) type(" ") }
             Key(text = stringResource(R.string.search_clear), width = KEY * 2 + KEY_GAP, glassy = true, small = true,
@@ -566,7 +620,15 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         // Before Jellyfin's first results: the loading mark where they come (Para lo que pides has its own), under them
         LoadingMark(searching && results == null && ai == null,
             Modifier.offset(RESULTS_X.dp, 92.dp).size((1920 - RESULTS_X - 96).dp, (NOTE_TOP - 92).dp))
-        if (results != null || ai != null) {
+        if (blank && top != null) {
+            ResultsColumn(scroll, null) {
+                val pivot = remember(density) { PivotSpec(with(density) { 24.dp.toPx() }) }
+                CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+                    TopBlock(top, libraryMark, ::place, onOpen)
+                }
+            }
+        }
+        if (!blank && (results != null || ai != null)) {
             ResultsColumn(scroll, if (aiNote && ai != null) stringResource(R.string.search_ai_note) else null) {
                 ai?.let { shown ->
                     val pivot = remember(density) { PivotSpec(with(density) { 24.dp.toPx() }) }
@@ -684,6 +746,43 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
                 railOpen = false
                 focusBack()
             })
+    }
+}
+
+/**
+ * This week's Top 10 with nothing typed ([SearchTop]): Inicio's row's name and note over the results' posters, Jellyfin's
+ * titles with the V and the watched tick (Seen), each one's place and year under it. In with a fade as Para lo que
+ * pides; a letter typed takes it away for the results.
+ */
+@Composable
+private fun TopBlock(top: SearchTop, libraryMark: ImageBitmap, place: (String) -> Modifier, onOpen: (Title) -> Unit) {
+    val styles = LocalStyles.current
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
+    Column(Modifier.graphicsLayer { alpha = shown.value }) {
+        ResultsTitle(stringResource(R.string.row_top10), stringResource(R.string.row_top10_note))
+        val rowState = rememberLazyListState()
+        LazyRow(Modifier.fillMaxWidth().height((TITLES_ROW - NAME_H).dp).offset(y = (CARDS_TOP - NAME_H - LIFT_ROOM_TOP).dp),
+            state = rowState,
+            contentPadding = PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
+            horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp)) {
+            itemsIndexed(top.titles, key = { _, title -> "top:${title.id}" }) { index, title ->
+                Column(Modifier.liftedItem().leavingFade(rowState, index, CARD_GAP.dp)) {
+                    LiftCard(CardShape.POSTER, onClick = { onOpen(title) }, modifier = place("top:${title.id}"),
+                        art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
+                        overlay = {
+                            val seen = Seen.of(title)
+                            Spacer(Modifier.matchParentSize().drawBehind {
+                                drawLibraryMark(libraryMark)
+                                if (seen) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
+                            })
+                        })
+                    Spacer(Modifier.height(LINE_GAP.dp))
+                    BasicText(listOfNotNull(stringResource(R.string.search_top_place, index + 1), title.year?.toString())
+                        .joinToString(" · "), style = styles.caption, maxLines = 1, modifier = Modifier.zIndex(2f))
+                }
+            }
+        }
     }
 }
 

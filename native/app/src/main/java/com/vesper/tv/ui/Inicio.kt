@@ -193,7 +193,12 @@ import androidx.compose.runtime.derivedStateOf
 import android.content.Context
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.res.pluralStringResource
+import com.vesper.tv.ai.BuscarAsk
+import com.vesper.tv.marathon.Marathons
+import com.vesper.tv.marathon.PlanWords
+import kotlinx.coroutines.flow.first
 import com.vesper.tv.ai.Plain
 import com.vesper.tv.jellyfin.InicioRows
 import com.vesper.tv.jellyfin.Libraries
@@ -300,8 +305,12 @@ private const val UPCOMING = "upcoming"
  */
 @Composable
 fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
-                onPlace: (Place) -> Boolean, onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {}) {
+                onPlace: (Place) -> Boolean, onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {},
+                onAsk: () -> Unit = {}) {
     val context = LocalContext.current
+    // ¿Qué vemos? while Gemini can answer (a key: Buscar's own rule), read again each time Inicio shows (Ajustes may set one)
+    val inicioCovered = LocalCovered.current
+    val askOn = remember(inicioCovered) { BuscarAsk.available(context) }
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val titles = RowTitles(stringResource(R.string.row_continue), stringResource(R.string.row_new_movies),
@@ -324,7 +333,9 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
     val appsVersion = AppRowStore.version
     // Ajustes › Inicio › Bibliotecas de Jellyfin: a library switched off or on (or its titles read) lists every row again
     val librariesVersion = LibraryPrefs.version
-    val load by produceState<Load>(Load.Loading, refresh, rowsVersion, appsVersion, librariesVersion) {
+    // Plan de maratón made, moved or cancelled on a series' page: Seguir viendo again, its series first
+    val planVersion = Marathons.version
+    val load by produceState<Load>(Load.Loading, refresh, rowsVersion, appsVersion, librariesVersion, planVersion) {
         val server = VesperApp.of(context).server()
         if (server == null) {
             value = Load.NotConfigured
@@ -335,6 +346,8 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
             var wait = FIRST_RETRY_MS
             while (!heard) {
                 val shown = value
+                // Plan de maratón's line for Inicio's notice, as this listing found it
+                var planLine: Marathons.Told? = null
                 val next = withContext(Dispatchers.IO) {
                     val started = System.nanoTime()
                     try {
@@ -343,6 +356,8 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
                         val outside = async { runCatching { DailyKeeper.outside(context) }.getOrNull() }
                         // Elegidas para ti, the carousel's reasons and the themed rows: the day's AI pass, with a Gemini key
                         val ai = async { runCatching { DailyKeeper.ai(context) }.getOrNull() }
+                        // Plan de maratón: where it stands and its series' card, asked beside the rows only while one runs
+                        val plan = async { runCatching { Marathons.stand(context, server, PlanWords(context)) }.getOrNull() }
                         val apps = AppCatalog.tvApps(context)
                         // What the cards' menus took off or put aside, read before the rows first draw
                         ContinueHidden.load(context)
@@ -357,8 +372,11 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
                             DailyKeeper.sagas(context).takeIf { "saga" !in hidden },
                             DailyKeeper.upcoming(context).takeIf { "upcoming" !in hidden }, outside.await(), hidden, ai.await(),
                             discovery.await(), libraries)
-                        // In the household's order (Ajustes › Inicio's Mover)
-                        val data = made.copy(rows = RowOrder.sort(made.rows, InicioPrefs.order(context)) { it.key })
+                        // The plan's series first in Seguir viendo; in the household's order (Ajustes › Inicio's Mover)
+                        val standing = plan.await()
+                        planLine = standing?.line
+                        val led = Marathons.lead(made, standing, titles.resume)
+                        val data = led.copy(rows = RowOrder.sort(led.rows, InicioPrefs.order(context)) { it.key })
                         DreamStore.keepInicio(context, data)
                         Out.i("inicio: ${data.picks.size} picks, ${data.rows.size} rows, ${data.rows.sumOf { it.titles.size }} cards, " +
                             "${apps.size} apps in ${(System.nanoTime() - started) / 1_000_000} ms")
@@ -371,6 +389,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
                     }
                 }
                 heard = next is Load.Ready
+                if (heard) Marathons.offer(planLine)
                 value = if (next is Load.Failed && shown is Load.Ready) shown else next
                 if (!heard) {
                     delay(wait)
@@ -397,7 +416,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
             Load.NotConfigured -> Message(stringResource(R.string.not_configured))
             is Load.Failed -> Message(stringResource(R.string.load_failed, state.why))
             is Load.Ready -> InicioContent(state.data, state.apps, state.scrims, focusStart, onPlay, onOpen, onPlace, onReady,
-                onGrid, onWatch, home = home)
+                onGrid, onWatch, home = home, onAsk = onAsk.takeIf { askOn })
         }
     }
 }
@@ -414,7 +433,7 @@ fun Message(text: String) {
 internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBitmap, focusStart: FocusRequester,
                           onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
                           onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {},
-                          liveClock: Long? = null, momentAt: LocalDateTime? = null, home: Int = 0) {
+                          liveClock: Long? = null, momentAt: LocalDateTime? = null, home: Int = 0, onAsk: (() -> Unit)? = null) {
     val look = LocalLook.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -430,6 +449,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     /** The carousel's Ver tráiler, and whether the focus goes back to it as the trailer over Inicio closes. */
     val heroTrailer = remember { FocusRequester() }
     var trailerBack by remember { mutableStateOf(false) }
+    /** ¿Qué vemos? on the clock's capsule ([onAsk]: Buscar listening), and whether the focus goes back to it as Inicio shows again. */
+    val askFocus = remember { FocusRequester() }
+    var askBack by remember { mutableStateOf(false) }
     /** Each row's focus by its key, kept across reloads (the player's refresh), so a focused card stays focusable. */
     val rowFocus = remember { HashMap<String, RowFocus>() }
     val appsFocus = remember { RowFocus() }
@@ -492,6 +514,10 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
 
     /** The focus on [item]: the hero's button, the apps or a row's card; false when that is not there. */
     fun focusBack(item: Int = focusedItem): Boolean = when {
+        item == 0 && askBack -> {
+            askBack = false
+            runCatching { askFocus.requestFocus() }.getOrDefault(false) || runCatching { heroButton.requestFocus() }.getOrDefault(false)
+        }
         item == 0 && trailerBack -> {
             trailerBack = false
             runCatching { heroTrailer.requestFocus() }.getOrDefault(false) || runCatching { heroButton.requestFocus() }.getOrDefault(false)
@@ -917,8 +943,16 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                     data.picks.isNotEmpty() -> pick = (pick + step + data.picks.size) % data.picks.size
                 }
             })
-        // The clock's capsule, and on it the music that plays (Up from Ver ficha reaches its mark)
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        // The clock's capsule, and on it ¿Qué vemos? and the music that plays (Up from Ver ficha reaches the first)
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp), ask = onAsk?.let { open ->
+            AskPart(askFocus, open = {
+                askBack = true
+                open()
+            }, onFocused = {
+                focusedItem = 0
+                atEdge = false
+            })
+        })
         if (Tuning.on("rail")) Rail(Place.HOME, railOpen,
             onPick = { place ->
                 railOpen = false
@@ -952,8 +986,23 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         }
             ?: return@LaunchedEffect
         delay(ARRIVAL_AFTER_MS)
+        // Plan de maratón's line may be on show: this one after it
+        snapshotFlow { notice }.first { it == null }
         arrival = told
         notice = told
+    }
+
+    // Plan de maratón's line, the day's share once a day or its end in time, as the rows' listing found it: once Inicio
+    // shows, after any other notice on show
+    val planLine = Marathons.pending
+    LaunchedEffect(planLine, covered) {
+        val line = planLine ?: return@LaunchedEffect
+        if (covered) return@LaunchedEffect
+        delay(ARRIVAL_AFTER_MS)
+        snapshotFlow { notice }.first { it == null }
+        if (!Marathons.told(context, line)) return@LaunchedEffect
+        arrival = line.text
+        notice = line.text
     }
 
     // Home pressed while Inicio shows (Vesper as the TV's home): back to its top, the focus on the first app
@@ -2129,7 +2178,8 @@ private const val PICTURE_RETRY_MS = 2000L
  * [lead], Juegos' pad).
  */
 @Composable
-internal fun Clock(modifier: Modifier, music: Boolean = true, lead: (@Composable RowScope.() -> Unit)? = null) {
+internal fun Clock(modifier: Modifier, music: Boolean = true, lead: (@Composable RowScope.() -> Unit)? = null,
+                   ask: AskPart? = null) {
     var now by remember { mutableStateOf(LocalTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -2142,7 +2192,7 @@ internal fun Clock(modifier: Modifier, music: Boolean = true, lead: (@Composable
     // Read as the minute changes: a forecast too old goes, and the moon comes at sunset
     val epoch = System.currentTimeMillis() / 1000
     val sky = Weather.shown(WeatherKeeper.sky, WeatherKeeper.spot, epoch)
-    TopCapsule(modifier, music, lead) {
+    TopCapsule(modifier, music, lead, ask) {
         if (sky != null) {
             com.vesper.tv.ui.look.Icon(skyIcon(sky, epoch), look.body, size = 28.dp)
             Spacer(Modifier.width(10.dp))

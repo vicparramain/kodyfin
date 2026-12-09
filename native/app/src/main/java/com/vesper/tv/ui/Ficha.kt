@@ -105,6 +105,8 @@ import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.Saga
 import com.vesper.tv.jellyfin.spokenMinutes
+import com.vesper.tv.marathon.PlanReads
+import com.vesper.tv.marathon.ServerPlanReads
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Icons
@@ -198,7 +200,10 @@ fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen:
         // A newer read took over when this one was cancelled: it says when it is done
         if (isActive) asking = false
     }
-    FichaContent(start, ficha, marks, onPlay, onOpen, onPerson, onPlace, onHome, onBack, loading = asking && ficha == null)
+    // Plan de maratón's reads: Jellyfin's episodes, and what comes next from Próximamente's list or TMDb
+    val planReads = remember { ServerPlanReads(context) }
+    FichaContent(start, ficha, marks, onPlay, onOpen, onPerson, onPlace, onHome, onBack, loading = asking && ficha == null,
+        planReads = planReads)
 }
 
 /**
@@ -221,12 +226,16 @@ private class PageFocus {
     var trailerBack = false
 }
 
-/** The page; [loading] while Jellyfin's first answer for it has not come (the loading mark where the rest will). */
+/**
+ * The page; [loading] while Jellyfin's first answer for it has not come (the loading mark where the rest will); a series'
+ * Plan de maratón with [planReads] (MarathonPage).
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
                          onPerson: (Person, Title) -> Unit, onPlace: (Place) -> Boolean, onHome: () -> Unit,
-                         onBack: () -> Unit, episodes: Map<UUID, List<Episode>> = emptyMap(), loading: Boolean = false) {
+                         onBack: () -> Unit, episodes: Map<UUID, List<Episode>> = emptyMap(), loading: Boolean = false,
+                         planReads: PlanReads? = null) {
     val look = LocalLook.current
     val density = LocalDensity.current
     val scale = density.density
@@ -261,6 +270,11 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
     fun closeCatchUp() {
         catchingUp = false
         catchUpBack = true
+    }
+    // Plan de maratón (a series): its round calendar before the marks, its dialogs over the page
+    val marathon = rememberMarathonPage(title, ficha, planReads)
+    val planButton: (@Composable () -> Unit)? = marathon?.takeIf { it.shows(ficha) }?.let { page ->
+        { MarathonButton(page, Modifier.onFocusChanged { if (it.hasFocus) focus.headPart = 0 }.underTray(marks)) }
     }
     val resumable = title.progress != null && title.resumeSeconds > 0
     val onCatchUp: (() -> Unit)? = if (!recapsOn) null else if (series) {
@@ -353,6 +367,8 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
+            // Plan de maratón's dialog takes the keys while it shows, Back included
+            if (marathon?.dialog != null) return@onPreviewKeyEvent false
             // Valorar's tray, or a series' Marcar como vista's, takes the keys while it shows (PageMarks.key)
             if (marks.key(event)) return@onPreviewKeyEvent true
             if (event.type != KeyEventType.KeyDown || railOpen) return@onPreviewKeyEvent false
@@ -414,7 +430,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                 onEpisodeMenu = { episode ->
                                     menus.title(context, episodeTitle(title, episode), MenuAt.SERIES_PAGE, actions,
                                         focusBack = { focusBack() })
-                                }, trailer = trailerButton)
+                                }, trailer = trailerButton, plan = planButton)
                             else FilmHead(title, ficha, focus.button, onPlay, onCatchUp, catchUpButton, marks, trailerButton)
                         }
                     }
@@ -454,6 +470,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         })
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp).graphicsLayer { alpha = 1f - recapShown })
         MarkNote(marks)
+        marathon?.let { MarathonDialogs(it, onLost = { runCatching { focus.button.requestFocus() } }) }
         AnimatedVisibility(catchingUp, enter = fadeIn(tween(PANEL_MS, easing = SOFT)), exit = fadeOut(tween(220))) {
             // A film goes on from the copy it was left in (Copies): Ponme al día reads that one
             CatchUpScreen(if (series) title else ficha?.resumedFrom?.let { title.copy(id = it) } ?: title, film = !series,
@@ -528,7 +545,8 @@ private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, o
 private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (UUID, Int) -> Unit,
                        pivot: BringIntoViewSpec, onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester, marks: PageMarks,
                        known: Map<UUID, List<Episode>> = emptyMap(), loading: Boolean = false,
-                       onEpisodeMenu: (Episode) -> Unit = {}, trailer: (@Composable () -> Unit)? = null) {
+                       onEpisodeMenu: (Episode) -> Unit = {}, trailer: (@Composable () -> Unit)? = null,
+                       plan: (@Composable () -> Unit)? = null) {
     val styles = LocalStyles.current
     val context = LocalContext.current
     val seasons = ficha?.seasons.orEmpty()
@@ -587,6 +605,8 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
                         .underTray(marks),
                     iconColor = LocalLook.current.accent)
             }
+            // Plan de maratón's round calendar (Serie: between Ponme al día and the heart)
+            plan?.let { FadedIn(it) }
             MarkButtons(marks, season = shownSeason, onFocused = { focus.headPart = 0 })
             trailer?.let { FadedIn(it) }
         }
