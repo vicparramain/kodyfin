@@ -95,9 +95,11 @@ internal object CapsuleKeys {
 
 /**
  * Inicio's ¿Qué vemos? on the capsule (docs/redesign: Main's sparkle pill beside the weather and the time): [open] opens
- * Buscar listening; [focus] is its own, for the focus to come back to it; [onFocused] as it takes the focus.
+ * Buscar listening; [focus] is its own, for the focus to come back to it; [onFocused] as it takes the focus; [returning]
+ * while Inicio shows again after it, when the focus may come in whatever way Android brings it.
  */
-internal class AskPart(val focus: FocusRequester, val open: () -> Unit, val onFocused: () -> Unit = {})
+internal class AskPart(val focus: FocusRequester, val open: () -> Unit, val onFocused: () -> Unit = {},
+                       val returning: () -> Boolean = { false })
 
 /** On the screen's root, outside every page: the capsule's keys first while it holds the focus. */
 fun Modifier.capsuleKeys(): Modifier = onPreviewKeyEvent { CapsuleKeys.key(it) }
@@ -229,10 +231,11 @@ private fun AskPill(ask: AskPart) {
     Row(Modifier
         .onGloballyPositioned { group.coordinates = it }
         .focusProperties {
-            // Up alone enters it (and a request: the pill's own, as Inicio shows again)
+            // Up alone enters it (and a request: the pill's own, as Inicio shows again). Coming back from Buscar, Inicio
+            // asks for it as the focus enters Inicio, inside whatever move Android makes then: let in then too
             onEnter = {
                 val way = requestedFocusDirection
-                if (way != FocusDirection.Up && way != FocusDirection.Enter) cancelFocusChange()
+                if (way != FocusDirection.Up && way != FocusDirection.Enter && !ask.returning()) cancelFocusChange()
             }
             focusRect = group.local(corner)
         }

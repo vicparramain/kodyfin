@@ -514,14 +514,13 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
 
     /** The focus on [item]: the hero's button, the apps or a row's card; false when that is not there. */
     fun focusBack(item: Int = focusedItem): Boolean = when {
-        item == 0 && askBack -> {
-            askBack = false
+        // The pill and Ver tráiler are kept until Inicio's way back is done (LaunchedEffect(covered) lets go): it asks here
+        // twice, as the focus enters Inicio and a frame later, and the second went on to Ver ficha once the first had let go
+        // (the TV, 9 December 2026: ¿Qué vemos? cancelled came back to Ver ficha)
+        item == 0 && askBack ->
             runCatching { askFocus.requestFocus() }.getOrDefault(false) || runCatching { heroButton.requestFocus() }.getOrDefault(false)
-        }
-        item == 0 && trailerBack -> {
-            trailerBack = false
+        item == 0 && trailerBack ->
             runCatching { heroTrailer.requestFocus() }.getOrDefault(false) || runCatching { heroButton.requestFocus() }.getOrDefault(false)
-        }
         item == 0 -> runCatching { heroButton.requestFocus() }.getOrDefault(false)
         item < firstRowItem -> appsFocus.restore()
         else -> rows.getOrNull(item - firstRowItem)?.let { rowFocus[it.key]?.restore() } == true
@@ -576,6 +575,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         // Usually there already, as the focus entered Inicio (the column's onEnter below)
         focusBack(comingBack)
         comingBack = -1
+        askBack = false
+        trailerBack = false
     }
     // Inicio según la hora: the moment is read again while the focus is at the top (the carousel, the apps), never while it
     // is in the rows, so no row moves where the household is looking; while music plays, Seguir escuchando rises
@@ -951,7 +952,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
             }, onFocused = {
                 focusedItem = 0
                 atEdge = false
-            })
+            }, returning = { askBack && comingBack == 0 })
         })
         if (Tuning.on("rail")) Rail(Place.HOME, railOpen,
             onPick = { place ->
