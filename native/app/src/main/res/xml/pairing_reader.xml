@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vesper's pairing reader (apps/PairingReader.kt): the code on Android's own wireless debugging pairing screen, while a
+     pairing started in Ajustes waits for it, three minutes at most. Android's settings alone; on only for that moment. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/pairing_reader_description"
+    android:notificationTimeout="200"
+    android:packageNames="com.android.tv.settings,com.android.settings" />

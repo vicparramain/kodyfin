@@ -19,11 +19,12 @@ lives alongside Kodi and the companion during the transition.
 | The computer's way in | `dev/DevProvider.kt` | `content write` takes the config from adb's stdin, so the token is never in a command line or log. `content call` runs a bench or turns the HOME alias on or off. It answers the shell and root users only. |
 | HOME | `AndroidManifest.xml` | A HOME activity-alias that stays disabled until `tvspike.py home apply` asks the app to enable it. |
 | The remote's buttons | `keys/KeyService.kt` | A key-filtering accessibility service for YouTube, Netflix and the star, for when launcherx is off. Enabled only by `home keys`. |
-| Cast's keeper | `apps/CastKeeper.kt`, `CastRitual.kt`, `CastWatch.kt`, `SelfAdb.kt` | Cast's credentials back by itself after every reboot without Google TV: Vesper's own adb connection (dadb), allowed once on the TV, runs the ritual at every boot and when its watch sees the receiver restarted or failing ([launcher.md](launcher.md#cast-without-google-tv-vespers-keeper)). |
+| Cast's keeper | `apps/CastKeeper.kt`, `CastRitual.kt`, `CastWatch.kt`, `SelfAdb.kt`, `AdbRoute.kt`, `AdbTls.kt`, `AdbFinder.kt`, `PairingReader.kt` | Cast's credentials back by itself after every reboot without Google TV: Vesper's own adb connection (dadb at the legacy port; after a reboot, wireless debugging's TLS with libadb-android, and `tcpip:5555` last), allowed once on the TV, runs the ritual at every boot and when its watch sees the receiver restarted or failing ([launcher.md](launcher.md#cast-without-google-tv-vespers-keeper)). |
 
 The stack is Kotlin 2.5, AGP 9.5.3, compileSdk 37.2, minSdk 31, Compose BOM 2026.12.00, tv-material
 1.1.0 and Coil 3.6.3. The APK is armeabi-v7a only, since the Streamer's userland is 32-bit. These are
-the versions jellyfin-androidtv ships together. Cast's keeper adds dadb 2.0.0 (pure JVM, Apache-2.0).
+the versions jellyfin-androidtv ships together. Cast's keeper adds dadb 2.0.0 (pure JVM, Apache-2.0), and for
+wireless debugging libadb-android 3.1.1 (GPL-3.0-or-later OR Apache-2.0) with Conscrypt 2.10.0 and BouncyCastle 1.81.
 
 ## Build
 
@@ -2276,6 +2277,39 @@ alone. The design, its safety rules and costs, the first night's steps and the w
 cast; a reboot and the boot's run (`home selfadb` reads «Último: fixed (boot)»), a cast; a receiver restart and the
 watch's run; a second reboot. Also: the TV's question on screen and Ajustes' «Necesita tu permiso en la tele» meanwhile,
 a refusal read as one, and how many seconds the signer takes after a boot.
+
+### After a reboot: wireless debugging (9 December 2026: built, checked on the emulator, not yet seen on the TV)
+
+The night Vesper became the home, adbd listened on 5555 only because `service.adb.tcp.port` was set at runtime: gone at
+the next reboot, and this build refuses `persist.adb.tcp.port`. After a power cut neither Vesper nor the computer could
+reach adbd, and Cast would have stayed broken. The user: «Haz la B, necesito que esto funcione sí o sí.» The design,
+the library and its costs are in [launcher.md](launcher.md#cast-without-google-tv-vespers-keeper). In short:
+
+- **One key, two ways in** (`apps/AdbRoute.kt`, tested in `AdbRouteTest` over a fake TV): the legacy port while adbd
+  listens there; else wireless debugging, turned on again if Android left it off (WRITE_SECURE_SETTINGS, granted once
+  by `tvspike.py home pairing --yes`), found on the device by mDNS (or a sweep of the loopback that asks each open port
+  adb's CONNECT), joined by TLS with the key the TV already trusts (`apps/AdbTls.kt`, libadb-android 3.1.1 with
+  Conscrypt 2.10.0; the APK grows by 2.0 MB).
+- **The boot's run**: the way in, the ritual (or one harmless read when Vesper is not the home alone), and last
+  `tcpip:5555`, so the computer's port is back. Any later run that finds 5555 silent does the same (with USB debugging
+  off, Android stops adbd whenever the Wi-Fi drops or changes access point). Three failed tries a boot at most.
+- **The Wi-Fi**: Android trusts a network for wireless debugging by its access point, the ones allowed with «Permitir
+  siempre en esta red»; on another it asks on the TV and keeps it off meanwhile. `home pairing` reads whether the
+  access point the TV is on now is trusted (yes or no, nothing of the network printed).
+- **The pairing**, only when the TV does not trust Vesper's key by TLS: the household cannot type the code into
+  Vesper (Android's TV settings stop pairing when their screen is left, and hide other apps' windows over it), so
+  Vesper's pairing reader, an accessibility service of its own, reads it there for at most three minutes
+  (`apps/PairingReader.kt`); or the computer hands it over (`home pairing --yes --code`).
+- **Ajustes › Ajustes de Android › Chromecast**: a second row, «Conexión con la tele» (Emparejado, Sin emparejar,
+  Falta el permiso del ordenador, Depuración inalámbrica apagada, Sin red, Emparejando…), with Emparejar.
+- **The key service** back after an update, at each start while Vesper is the home alone, and by `install --yes`.
+- **The emulator** (Google TV's Android 14 image): after a reboot wireless debugging was off (Android turns it off as
+  the boot ends when the Wi-Fi is not up yet); Vesper's boot run turned it on, got in by TLS with the key allowed at the
+  legacy port (no pairing), ran its read and had 5555 back 8.6 s after it started. A key never allowed was refused and
+  read as Sin emparejar; the reader paired half a second after the pairing screen showed its port.
+
+**To see on the TV**: [launcher.md's steps](launcher.md#on-the-tv-the-first-time): `home pairing --yes` (its Wi-Fi line
+«de confianza»), a reboot with the computer's adb gone and back within two minutes, the phone casting.
 
 ## Trailers (phase 1, 8 December 2026: built, not yet seen on the TV)
 

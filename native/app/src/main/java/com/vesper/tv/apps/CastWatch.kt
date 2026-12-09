@@ -94,13 +94,27 @@ object CastWatch {
         return attempts.count { now - it < 3_600_000L } < MAX_PER_HOUR
     }
 
-    /** Why Cast cannot be kept, as Ajustes says it. */
+    /** Why Cast cannot be kept, or Vesper's adb cannot get in, as Ajustes says it. */
     enum class Reason {
-        DEBUGGING_OFF, REFUSED, NO_ANSWER, CONNECTION, ERROR, NO_SIGNER, RESCUE, RECENT_RESTART, KEPT_GOOGLE_TV, TRIES;
+        DEBUGGING_OFF, REFUSED, NO_ANSWER, CONNECTION, ERROR, NO_SIGNER, RESCUE, RECENT_RESTART, KEPT_GOOGLE_TV, TRIES,
+        /** Wireless debugging refused Vesper's key: pairing needed. */
+        NOT_PAIRED,
+        /** Wireless debugging off, and Android turned it back off when Vesper turned it on. */
+        WIRELESS_OFF,
+        /** Wireless debugging off, and Vesper may not turn it on: the computer's grant is missing. */
+        NO_PERMISSION,
+        NO_NETWORK,
+        /** Wireless debugging on, its port found nowhere on the device. */
+        NOT_FOUND,
+        /** A pairing turned down: the code was not the TV's. */
+        WRONG_CODE;
 
         /** The connection's reasons hold until a connection gets through; the ritual's are this boot's. */
-        val lasting get() = this == DEBUGGING_OFF || this == REFUSED || this == NO_ANSWER
+        val lasting get() = this in CONNECTION_REASONS
     }
+
+    private val CONNECTION_REASONS = setOf(Reason.DEBUGGING_OFF, Reason.REFUSED, Reason.NO_ANSWER, Reason.NOT_PAIRED,
+        Reason.WIRELESS_OFF, Reason.NO_PERMISSION, Reason.NO_NETWORK, Reason.NOT_FOUND)
 
     fun reasonOf(failure: SelfAdb.Failure): Reason = when (failure) {
         SelfAdb.Failure.DEBUGGING_OFF -> Reason.DEBUGGING_OFF
@@ -108,6 +122,12 @@ object CastWatch {
         SelfAdb.Failure.REFUSED -> Reason.REFUSED
         SelfAdb.Failure.CLOSED -> Reason.CONNECTION
         SelfAdb.Failure.ERROR -> Reason.ERROR
+        SelfAdb.Failure.NOT_PAIRED -> Reason.NOT_PAIRED
+        SelfAdb.Failure.NO_NETWORK -> Reason.NO_NETWORK
+        SelfAdb.Failure.NO_PERMISSION -> Reason.NO_PERMISSION
+        SelfAdb.Failure.WIRELESS_OFF -> Reason.WIRELESS_OFF
+        SelfAdb.Failure.NOT_FOUND -> Reason.NOT_FOUND
+        SelfAdb.Failure.WRONG_CODE -> Reason.WRONG_CODE
     }
 
     /** A ritual's result as a reason, null when it left Cast as it should be. */
@@ -127,7 +147,9 @@ object CastWatch {
     /**
      * What the keeper keeps between runs (cast-keeper.json in the app's private storage): whether the TV trusts
      * Vesper's key, this boot's knowledge of the receiver, where the log was read up to, what a ritual cut short
-     * left on, this boot's automatic attempts and failures, the last run and the counts.
+     * left on, this boot's automatic attempts and failures, the last run and the counts. And Vesper's adb: the way the
+     * last connection got in ([via]: "legacy" or "tls"), whether this boot's legacy port is still to be brought back
+     * and the tries at it, and when Vesper last paired itself by wireless debugging.
      */
     data class Record(
         val allowed: Boolean = false,
@@ -142,10 +164,17 @@ object CastWatch {
         val fixedAt: Long = 0L,
         val last: Run? = null,
         val counts: Map<String, Int> = emptyMap(),
+        val via: String = "",
+        val legacyDue: Boolean = false,
+        val legacyTries: Int = 0,
+        val pairedAt: Long = 0L,
     ) {
-        /** A new boot: the receiver is a new one; what a ritual left on and the connection's reasons stay. */
+        /**
+         * A new boot: the receiver is a new one, and Android forgot the legacy port (to bring back, [legacyDue]); what
+         * a ritual left on and the connection's reasons stay.
+         */
         fun newBoot(boot: Int, known: Known, mark: Long) = copy(boot = boot, known = known, pid = null, mark = mark,
-            attempts = emptyList(), failures = 0, failure = failure?.takeIf { it.lasting })
+            attempts = emptyList(), failures = 0, failure = failure?.takeIf { it.lasting }, legacyDue = true, legacyTries = 0)
 
         fun counted(key: String) = copy(counts = counts + (key to (counts[key] ?: 0) + 1))
 
@@ -156,6 +185,7 @@ object CastWatch {
             .put("last", last?.let { JSONObject().put("at", it.at).put("why", it.why).put("result", it.result)
                 .put("seconds", it.seconds).put("retries", it.retries) } ?: JSONObject.NULL)
             .put("counts", JSONObject(counts))
+            .put("via", via).put("legacyDue", legacyDue).put("legacyTries", legacyTries).put("pairedAt", pairedAt)
             .toString()
 
         companion object {
@@ -180,6 +210,10 @@ object CastWatch {
                     last = last?.let { Run(it.optLong("at"), it.optString("why"), it.optString("result"),
                         it.optInt("seconds"), it.optInt("retries")) },
                     counts = counts?.let { c -> c.keys().asSequence().associateWith { c.optInt(it) } }.orEmpty(),
+                    via = o.optString("via"),
+                    legacyDue = o.optBoolean("legacyDue"),
+                    legacyTries = o.optInt("legacyTries"),
+                    pairedAt = o.optLong("pairedAt"),
                 )
             }
         }
@@ -188,7 +222,47 @@ object CastWatch {
     /** What Ajustes shows of Cast. */
     enum class Phase { HIDDEN, GOOGLE_TV, READY, FIXING, ASKING, NEEDS_PERMISSION, FAILED }
 
-    data class View(val phase: Phase, val reason: Reason? = null, val tries: Int = 0, val fixedAt: Long = 0L)
+    /** How Vesper reaches the TV's adbd, as Ajustes' second line says it. */
+    enum class Link {
+        /** A connection got through with Vesper's key and nothing failed since: the TV trusts it. */
+        PAIRED,
+        /** The TV does not trust Vesper's key: never allowed, or wireless debugging refused it. */
+        NOT_PAIRED,
+        /** The computer's grant is missing: Vesper cannot turn wireless debugging on after a reboot. */
+        NO_PERMISSION,
+        /** Android turned wireless debugging back off when Vesper turned it on. */
+        WIRELESS_OFF,
+        NO_NETWORK,
+        /** Wireless debugging on, its port found nowhere. */
+        NOT_FOUND,
+        /** A pairing under way. */
+        PAIRING,
+    }
+
+    /** A pairing from Ajustes: waiting for the TV's pairing screen, pairing, or how it ended. */
+    enum class Pairing { IDLE, WAITING, PAIRING, PAIRED, FAILED }
+
+    data class View(val phase: Phase, val reason: Reason? = null, val tries: Int = 0, val fixedAt: Long = 0L,
+                    val link: Link = Link.PAIRED, val pairing: Pairing = Pairing.IDLE, val pairingReason: Reason? = null)
+
+    /**
+     * Ajustes' second line: a pairing under way first; then whether the TV trusts Vesper's key; then whether Vesper
+     * could get back in after a reboot (the computer's grant, which turns wireless debugging on); then the last way in's
+     * trouble, else paired.
+     */
+    fun link(record: Record, mayWrite: Boolean, pairing: Pairing): Link {
+        val failure = record.failure
+        return when {
+            pairing == Pairing.WAITING || pairing == Pairing.PAIRING -> Link.PAIRING
+            !record.allowed || failure == Reason.NOT_PAIRED || failure == Reason.REFUSED || failure == Reason.NO_ANSWER ->
+                Link.NOT_PAIRED
+            !mayWrite || failure == Reason.NO_PERMISSION -> Link.NO_PERMISSION
+            failure == Reason.WIRELESS_OFF -> Link.WIRELESS_OFF
+            failure == Reason.NO_NETWORK -> Link.NO_NETWORK
+            failure == Reason.NOT_FOUND -> Link.NOT_FOUND
+            else -> Link.PAIRED
+        }
+    }
 
     /**
      * Ajustes' Chromecast from what the keeper knows: hidden until Vesper is the home ([home]); asking while the TV
@@ -207,7 +281,7 @@ object CastWatch {
             !alone && record.pending.isNotEmpty() -> View(Phase.FAILED, Reason.KEPT_GOOGLE_TV)
             !alone -> View(Phase.GOOGLE_TV)
             failure == Reason.REFUSED || failure == Reason.DEBUGGING_OFF -> View(Phase.FAILED, failure)
-            !record.allowed -> View(Phase.NEEDS_PERMISSION, failure)
+            !record.allowed || failure == Reason.NOT_PAIRED -> View(Phase.NEEDS_PERMISSION, failure)
             failure == Reason.RESCUE -> View(Phase.FAILED, failure)
             failure != null && thisBoot && record.failures >= MAX_FAILURES -> View(Phase.FAILED, Reason.TRIES, record.failures)
             failure != null -> View(Phase.FAILED, failure)

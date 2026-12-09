@@ -107,6 +107,17 @@ dependencies {
     // without Google TV (docs/launcher.md). mobile.dev's dadb 2.0.0 (June 2026), Apache-2.0, pure JVM: okio and the
     // Kotlin stdlib, no adb binary, no adb server; it logs nothing unless DADB_LOGGING=true is in the environment
     implementation("dev.mobile:dadb:2.0.0")
+    // The same key over wireless debugging when the legacy port is gone after a reboot (apps/AdbTls.kt, docs/launcher.md):
+    // ADB's pairing (SPAKE2 over TLS 1.3 and its RFC 5705 exporter) and its TLS connection. libadb-android 3.1.1 (JitPack),
+    // App Manager's adb library: GPL-3.0-or-later OR Apache-2.0; its SPAKE2 (spake2-android 2.2.1, LGPL-3.0) BoringSSL's,
+    // a 29 KB native library on armeabi-v7a; its HKDF and AES-GCM from BouncyCastle (MIT). Google's Conscrypt as a provider
+    // of its own for that connection alone (never installed as the app's default): the exporter pairing needs, without
+    // reaching the platform's hidden Conscrypt class. With them the release APK grew by 2.0 MB (Conscrypt's 1.8 MB library)
+    implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
+    implementation("org.conscrypt:conscrypt-android:2.10.0")
+    // The self-signed certificate around Vesper's adb key that the TLS connection presents (BouncyCastle's PKIX, MIT),
+    // the version libadb-android's own BouncyCastle has
+    implementation("org.bouncycastle:bcpkix-jdk15to18:1.81")
     // The screensaver's Sonando ahora reads Vesper's own music session as any controller would (dream/NowPlaying.kt)
     implementation("androidx.media3:media3-session:$media3")
 

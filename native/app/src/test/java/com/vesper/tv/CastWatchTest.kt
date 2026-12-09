@@ -4,6 +4,8 @@ import com.vesper.tv.apps.CastRitual
 import com.vesper.tv.apps.CastWatch
 import com.vesper.tv.apps.CastWatch.Event
 import com.vesper.tv.apps.CastWatch.Known
+import com.vesper.tv.apps.CastWatch.Link
+import com.vesper.tv.apps.CastWatch.Pairing
 import com.vesper.tv.apps.CastWatch.Phase
 import com.vesper.tv.apps.CastWatch.Reason
 import com.vesper.tv.apps.CastWatch.Record
@@ -183,6 +185,63 @@ class CastWatchTest {
         assertEquals(Reason.RESCUE, CastWatch.reasonOf(CastRitual.Result.RESCUE))
         for (failure in Failure.entries) CastWatch.reasonOf(failure)
         assertEquals(Reason.DEBUGGING_OFF, CastWatch.reasonOf(Failure.DEBUGGING_OFF))
+    }
+
+    // ----- the wireless way in -------------------------------------------------------------------------------
+
+    @Test
+    fun theWayInIsKeptWithTheRecord() {
+        val record = Record(allowed = true, boot = 12, via = "tls", legacyDue = true, legacyTries = 2, pairedAt = 1765230000000L)
+        assertEquals(record, Record.parse(record.json()))
+        // A record kept before the wireless way in reads as one with none of it
+        assertEquals(Record(allowed = true), Record.parse("""{"allowed":true}"""))
+    }
+
+    @Test
+    fun aNewBootHasItsLegacyPortToBringBack() {
+        val record = Record(allowed = true, boot = 12, via = "tls", legacyDue = false, legacyTries = 3, pairedAt = 99L,
+            failure = Reason.NOT_PAIRED)
+        val next = record.newBoot(13, Known.MISSING, mark = 0L)
+        assertTrue(next.legacyDue)
+        assertEquals(0, next.legacyTries)
+        assertEquals(99L, next.pairedAt)
+        // Not paired holds across a boot, as the connection's reasons do
+        assertEquals(Reason.NOT_PAIRED, next.failure)
+    }
+
+    @Test
+    fun ajustesSaysHowVesperReachesTheTv() {
+        val paired = Record(allowed = true, boot = 12, known = Known.READY)
+        assertEquals(Link.PAIRED, CastWatch.link(paired, mayWrite = true, pairing = Pairing.IDLE))
+        assertEquals(Link.PAIRING, CastWatch.link(paired, true, Pairing.WAITING))
+        assertEquals(Link.PAIRING, CastWatch.link(Record(), true, Pairing.PAIRING))
+        assertEquals(Link.NOT_PAIRED, CastWatch.link(Record(), true, Pairing.IDLE))
+        assertEquals(Link.NOT_PAIRED, CastWatch.link(paired.copy(failure = Reason.NOT_PAIRED), true, Pairing.IDLE))
+        // A pairing that failed leaves a key the TV already trusts trusted (the note says how it failed)
+        assertEquals(Link.PAIRED, CastWatch.link(paired, true, Pairing.FAILED))
+        // Trusted, but without the computer's grant a reboot could leave Vesper out
+        assertEquals(Link.NO_PERMISSION, CastWatch.link(paired, mayWrite = false, pairing = Pairing.IDLE))
+        assertEquals(Link.WIRELESS_OFF, CastWatch.link(paired.copy(failure = Reason.WIRELESS_OFF), true, Pairing.IDLE))
+        assertEquals(Link.NO_NETWORK, CastWatch.link(paired.copy(failure = Reason.NO_NETWORK), true, Pairing.IDLE))
+        assertEquals(Link.NOT_FOUND, CastWatch.link(paired.copy(failure = Reason.NOT_FOUND), true, Pairing.IDLE))
+        // A ritual's trouble is Cast's line, not this one
+        assertEquals(Link.PAIRED, CastWatch.link(paired.copy(failure = Reason.NO_SIGNER), true, Pairing.IDLE))
+        // Cast's line: a key wireless debugging refused needs the pairing
+        val view = CastWatch.view(true, true, paired.copy(failure = Reason.NOT_PAIRED), 12, running = false, asking = false)
+        assertEquals(Phase.NEEDS_PERMISSION, view.phase)
+        assertEquals(Reason.NOT_PAIRED, view.reason)
+    }
+
+    @Test
+    fun theWirelessWaysReasonsHoldUntilAConnectionGetsThrough() {
+        for (reason in listOf(Reason.NOT_PAIRED, Reason.WIRELESS_OFF, Reason.NO_PERMISSION, Reason.NO_NETWORK, Reason.NOT_FOUND)) {
+            assertTrue(reason.name, reason.lasting)
+        }
+        assertFalse(Reason.WRONG_CODE.lasting)
+        assertFalse(Reason.NO_SIGNER.lasting)
+        assertEquals(Reason.NOT_PAIRED, CastWatch.reasonOf(Failure.NOT_PAIRED))
+        assertEquals(Reason.WRONG_CODE, CastWatch.reasonOf(Failure.WRONG_CODE))
+        assertEquals(Reason.NO_PERMISSION, CastWatch.reasonOf(Failure.NO_PERMISSION))
     }
 
     // ----- the connection ------------------------------------------------------------------------------------

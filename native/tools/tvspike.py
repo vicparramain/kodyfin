@@ -31,6 +31,11 @@ In this order (ask before each step):
      home keys --yes             Vesper's key service (the remote's app buttons), launcherx still on
      home selfadb [--yes]        Vesper's own adb connection, which the TV asks for once (before apply); without
                                  --yes, the Cast keeper's state, counts and last run
+     home pairing [--yes] [--code]   Vesper's way back after a reboot: WRITE_SECURE_SETTINGS granted (Vesper turns
+                                 wireless debugging on again by itself), whether Android trusts this Wi-Fi for it,
+                                 wireless debugging's TLS proved with Vesper's key, and the pairing if the TV does not
+                                 trust it there (Vesper reads the code on the TV's pairing screen; --code: this
+                                 computer reads it and hands it over)
      home apply --yes --replace-google-tv   NOT YET (native/docs/launcher.md): Vesper as the real home
      home cast --yes             Cast's credentials back now: through Vesper's keeper once selfadb is done, else
                                  from this computer, with launcherx shielding Home
@@ -77,6 +82,7 @@ APP = "com.vesper.tv"
 ACTIVITY = APP + "/.MainActivity"
 HOME_ALIAS = APP + "/.HomeAlias"
 KEY_SERVICE = APP + "/com.vesper.tv.keys.KeyService"
+SECURE_SETTINGS = "android.permission.WRITE_SECURE_SETTINGS"
 DEV_URI = "content://com.vesper.tv.dev"
 APK_ON_TV = "/data/local/tmp/vesper.apk"
 LAUNCHERX = tvnight.LAUNCHERX
@@ -424,6 +430,10 @@ def cmd_install(spike, args):
     was = spike.installed()
     spike.say("APK: {} ({} MB). En la tele: {}.".format(apk.name, apk.stat().st_size // 1_000_000,
                                                       "ya instalada, versión " + str(spike.version()) if was else "no está"))
+    # An update drops Vesper's key service from Android's accessibility list (the TV, 9 December 2026): what it was, to
+    # put back after; and the computer's grant, which an update keeps, checked all the same
+    keys_before = was and has_component(spike.shell("settings get secure enabled_accessibility_services").out, KEY_SERVICE)
+    grant_before = was and has_grant(spike)
     ident = None
     if ctx.writes and not was:
         ident = ctx.session.journal.plan(ctx.session.run, STEP_SPIKE, "install", APP, ["adb push", "pm install -r"],
@@ -444,6 +454,7 @@ def cmd_install(spike, args):
         return 1
     spike.say("Instalada, versión {}. La abro una vez (su perfil de arranque) y la compilo como lo haría Android.".format(
         spike.version()))
+    after_update(spike, keys_before or keys_journaled_on(ctx.session.path.parent), grant_before)
     since = spike.mark()
     spike.start({"screen": "inicio"})
     time.sleep(8)
@@ -1103,6 +1114,8 @@ def cmd_home_check(spike, args, short=False):
 HOME_PLAN = (
     "Antes, con Google TV aún de inicio: home selfadb --yes (la conexión adb propia de Vesper, que la tele pregunta"
     " una vez; con ella Vesper devuelve a Cast sus credenciales tras cada reinicio).",
+    "Y home pairing --yes: el permiso con el que Vesper enciende la depuración inalámbrica tras un reinicio (Android olvida"
+    " el puerto 5555 al reiniciar), su entrada por ella probada, y el emparejamiento si la tele no reconoce su clave.",
     "Vesper como inicio de verdad (sin redirección), en este orden, cada paso con su deshacer escrito antes:",
     "  1. alias HOME de Vesper encendido (la app lo enciende ella misma; deshacer: apagado)",
     "  2. la redirección del companion apagada, si está (deshacer: la accesibilidad como estaba)",
@@ -1137,7 +1150,9 @@ def cmd_home(spike, args):
         return home_cast(spike)
     if action == "selfadb":
         return home_selfadb(spike)
-    spike.say("home check|plan|keys|apply|cast|selfadb|restore")
+    if action == "pairing":
+        return home_pairing(spike, args)
+    spike.say("home check|plan|keys|apply|cast|selfadb|pairing|restore")
     return 1
 
 
@@ -1305,7 +1320,25 @@ def keeper_lines(state):
         lines.append("  Último: {} ({}), {} s, {} reintentos del receptor vistos, hace {} min.".format(
             state["last_result"], state.get("last_why", "?"), state.get("last_seconds", "?"), state.get("last_retries", "0"),
             rescue_number(state.get("last_ago_s")) // 60))
+    if state.get("link"):
+        lines.append("  Conexión con la tele: {}; depuración inalámbrica {}; permiso del ordenador: {}; última entrada: {};"
+                     " puerto 5555: {}; botones del mando: {}.".format(
+                         LINK_STATES.get(state["link"], state["link"]), "encendida" if state.get("wireless") == "true" else "apagada",
+                         "sí" if state.get("may_write") == "true" else "no", VIAS.get(state.get("via", ""), "ninguna aún"),
+                         "escucha" if state.get("legacy_listening") == "true" else
+                         ("por devolver" if state.get("legacy_due") == "true" else "callado"),
+                         "activos" if state.get("keys") == "true" else "apagados"))
+        lines.append("  Entradas por depuración inalámbrica {}; encendida por Vesper {}; puerto 5555 devuelto {}"
+                     " (sin volver {}); emparejamientos {} (fallidos {}).".format(
+                         state.get("tls", "0"), state.get("wireless_on", "0"), state.get("legacy_back", "0"),
+                         state.get("legacy_not_back", "0"), state.get("paired", "0"), state.get("pair_failed", "0")))
     return lines
+
+
+LINK_STATES = {"paired": "emparejado", "not_paired": "sin emparejar", "no_permission": "falta el permiso del ordenador",
+               "wireless_off": "depuración inalámbrica apagada", "no_network": "sin red",
+               "not_found": "la depuración inalámbrica no responde", "pairing": "emparejando"}
+VIAS = {"legacy": "el puerto 5555", "tls": "la depuración inalámbrica"}
 
 
 SELFADB_ASK = ("En la tele sale «¿Permitir la depuración por USB?» (o «inalámbrica»), con la huella de una clave RSA:"
@@ -1350,6 +1383,255 @@ def home_selfadb(spike):
     done(spike, ident, outcome == "allowed", outcome)
     spike.say(SELFADB_OUTCOMES.get(outcome, "Vesper dice: " + outcome))
     return 0 if outcome == "allowed" else 1
+
+
+def has_grant(spike):
+    """Whether Vesper holds WRITE_SECURE_SETTINGS (dumpsys package's runtime and install permissions alike)."""
+    text = spike.shell("dumpsys package {} | grep -m1 '{}'".format(APP, SECURE_SETTINGS)).out
+    return "granted=true" in text
+
+
+def same_component(a, b):
+    """"pkg/.cls" and "pkg/pkg.cls" are one component."""
+    def normal(name):
+        package, _, cls = name.strip().partition("/")
+        return package + "/" + (package + cls if cls.startswith(".") else cls)
+    return normal(a) == normal(b)
+
+
+def has_component(text, component):
+    return any(same_component(entry, component) for entry in tvnight.parse_accessibility(text))
+
+
+def keys_journaled_on(root):
+    """Whether the home journals, every session's under `root`, leave Vesper's key service on: the last home keys
+    change applied and not undone since."""
+    root = Path(root)
+    state, last = False, ""
+    folders = sorted(folder for folder in root.iterdir() if folder.is_dir()) if root.is_dir() else []
+    for folder in folders:
+        for entry in tvnight.Journal(folder / "journal.jsonl").entries():
+            if entry.get("step") != STEP_HOME or entry.get("part") != "keys":
+                continue
+            kinds = [event["event"] for event in entry["events"]]
+            if "applying" not in kinds:
+                continue
+            undone = any(event["event"] == "undone" and event.get("ok") for event in entry["events"])
+            stamp = (entry["events"][-1].get("at") or entry.get("at") or "") if entry["events"] else entry.get("at", "")
+            if stamp >= last:
+                state, last = not undone, stamp
+    return state
+
+
+def after_update(spike, keys_wanted, grant_before):
+    """After pm install -r: Vesper's key service back among the accessibility services when it was on (the others
+    kept), and the computer's grant again should the update have dropped it."""
+    if not spike.ctx.writes:
+        return
+    if keys_wanted:
+        listed = spike.shell("settings get secure enabled_accessibility_services").out.strip() or "null"
+        if not has_component(listed, KEY_SERVICE):
+            services = tvnight.parse_accessibility(listed)
+            spike.shell("settings put secure enabled_accessibility_services " + shlex.quote(":".join(services + [KEY_SERVICE])),
+                        write=True)
+            spike.shell("settings put secure accessibility_enabled 1", write=True)
+            spike.say("El servicio de botones del mando se apagó con la actualización: encendido otra vez ({} en total).".format(
+                len(services) + 1))
+    if grant_before and not has_grant(spike):
+        spike.shell("pm grant {} {}".format(APP, SECURE_SETTINGS), write=True)
+        spike.say("La actualización quitó el permiso WRITE_SECURE_SETTINGS: concedido otra vez.")
+
+
+PAIRING_ON_SCREEN = ("En la tele, con el mando: en Vesper, Ajustes › Ajustes de Android › Chromecast › Emparejar. Se abren las"
+                     " opciones para desarrolladores: Depuración inalámbrica (si está apagada, actívala; si Android pregunta,"
+                     " «Permitir siempre en esta red») › «Vincular dispositivo con código de vinculación». Quédate en esa"
+                     " pantalla: Vesper lee el código y vuelve sola. Hay 4 minutos.")
+PAIRING_BY_CODE = ("En la tele, con el mando: Ajustes de Android › Opciones para desarrolladores › Depuración inalámbrica"
+                   " (actívala si está apagada; si Android pregunta, «Permitir siempre en esta red») › «Vincular dispositivo con"
+                   " código de vinculación». Deja esa pantalla abierta hasta que esto diga «Hecho».")
+TLS_OUTCOMES = {
+    "not_paired": "La depuración inalámbrica no reconoce la clave de Vesper: hay que emparejarla.",
+    "no_permission": "Vesper no tiene el permiso para encender la depuración inalámbrica (el grant no llegó).",
+    "wireless_off": "Vesper encendió la depuración inalámbrica y Android la volvió a apagar: en la tele, actívala a mano y"
+                    " marca «Permitir siempre en esta red»; luego repite este paso.",
+    "no_network": "La tele no tiene red: Wi-Fi o Ethernet antes de repetir.",
+    "not_found": "La depuración inalámbrica está encendida pero su puerto no responde: apágala y enciéndela en las opciones"
+                 " para desarrolladores y repite.",
+    "busy": "Vesper está a mitad de otro arreglo: repite en un minuto.",
+}
+PAIR_OUTCOMES = {
+    "paired": "Hecho: Vesper está emparejada.",
+    "wrong_code": "La tele rechazó el código: repite el paso con la pantalla de vinculación recién abierta.",
+    "not_found": "No encontré la pantalla de vinculación abierta (su puerto no responde): ábrela y repite.",
+    "no_permission": "Vesper no puede encender su lector sin el permiso: repite este paso (concede el permiso primero).",
+}
+PAIRING_WAIT_S = 240
+CODE_LINE = re.compile(r"pairing code: (\d{6})")
+PORT_LINE = re.compile(r"pairing code port=(\d+)|port=(\d+)")
+# Android trusts a Wi-Fi network for wireless debugging by its access point's BSSID, which «Permitir siempre en esta
+# red» keeps in adbd's keystore (dumpsys adb prints it, as XML or as Android's binary XML): on any other access point
+# it turns wireless debugging off and asks on the TV (AdbDebuggingManager), so a reboot onto another one of a mesh
+# leaves Vesper outside until someone answers
+BSSID_LINE = re.compile(r"BSSID: ([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})")
+MAC = re.compile(r"(?<![0-9a-f:])[0-9a-f]{2}(?::[0-9a-f]{2}){5}(?![0-9a-f:])")
+HIDDEN_BSSID = "02:00:00:00:00:00"
+TRUST_LINES = {
+    "trusted": "Red Wi-Fi de confianza para la depuración inalámbrica («Permitir siempre en esta red»): tras un reinicio"
+               " Vesper la enciende sin que la tele pregunte nada.",
+    "untrusted": "Ojo: Android no tiene esta red Wi-Fi (su punto de acceso) como de confianza para la depuración inalámbrica."
+                 " Tras un reinicio, cuando Vesper la encienda, la tele preguntará «¿Permitir la depuración inalámbrica en"
+                 " esta red?» y la dejará apagada hasta que alguien diga que sí.",
+    "no_wifi": "Ojo: la tele no está en Wi-Fi. La depuración inalámbrica solo va por Wi-Fi: tras un reinicio Vesper no podría"
+               " entrar ni devolver el puerto 5555.",
+    "unknown": "No pude leer si esta red Wi-Fi es de confianza para la depuración inalámbrica. Si tras un reinicio la tele"
+               " pregunta «¿Permitir la depuración inalámbrica en esta red?», marca «Permitir siempre en esta red».",
+}
+TRUST_TODO = {
+    "untrusted": "Falta una cosa antes de reiniciar, en la tele con el mando: Opciones para desarrolladores › Depuración"
+                 " inalámbrica: apágala, vuelve a encenderla y marca «Permitir siempre en esta red» (el adb del ordenador se"
+                 " corta un momento: adb connect otra vez). Luego repite home pairing: debe decir «de confianza».",
+    "no_wifi": "Falta una cosa antes de reiniciar: la tele en Wi-Fi (Ajustes de Android › Red e Internet); luego repite home"
+               " pairing.",
+}
+
+
+def network_trust(spike):
+    """Whether wireless debugging comes back on by itself on the TV's Wi-Fi after a reboot: "trusted" when the access
+    point the TV is on now is one the household allowed always, "untrusted", "no_wifi" (Ethernet, or none), or "unknown"
+    when either side cannot be read. Read only; nothing of the network is printed or kept."""
+    status = spike.shell("cmd wifi status", quiet=True).out
+    if re.search(r"(?i)wi-?fi is (disabled|not connected)", status):
+        return "no_wifi"
+    found = BSSID_LINE.search(status) or BSSID_LINE.search(
+        spike.shell("dumpsys wifi | grep -m1 -o -E 'BSSID: [0-9a-fA-F:]{17}'", quiet=True).out)
+    bssid = found.group(1).lower() if found else ""
+    if not bssid or bssid == HIDDEN_BSSID:
+        return "unknown"
+    text = spike.shell("dumpsys adb", quiet=True).out.lower()
+    at = text.find("keystore")
+    if at < 0:
+        return "unknown"
+    return "trusted" if bssid in MAC.findall(text[at:]) else "untrusted"
+
+
+def trust_said(spike, trust):
+    """The pairing's end: what is left before a reboot, if anything (1), else 0."""
+    if trust in TRUST_TODO:
+        spike.say(TRUST_TODO[trust])
+        return 1
+    return 0
+
+
+def tls_check(spike):
+    """Vesper's way in by wireless debugging alone, proved now: "tls" when it got in, else why not."""
+    answer, result = spike.call("cast", "tls", write=True)
+    return "dry" if result.dry else answer.get("tls", "?")
+
+
+def read_code(spike, since, seconds=90):
+    """The pairing code and port Android's TV settings log as their pairing screen opens (WirelessDebuggingFrag), else
+    (None, None)."""
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        text = spike.shell("logcat -d -v brief -T {} -s WirelessDebuggingFrag:V".format(shlex.quote(since)), quiet=True).out
+        codes = CODE_LINE.findall(text)
+        ports = [a or b for a, b in PORT_LINE.findall(text)]
+        if codes and ports:
+            return codes[-1], int(ports[-1])
+        time.sleep(2)
+    return None, None
+
+
+def home_pairing(spike, args):
+    """Vesper's way back after a reboot (apps/AdbRoute.kt, native/docs/launcher.md: Cast). Android forgets the legacy port
+    at every reboot; wireless debugging stays, or Vesper turns it on again with WRITE_SECURE_SETTINGS, which only this
+    computer grants (journaled first, home restore revokes it). Then Vesper proves its way in by TLS with its key: a key
+    the TV trusts (the «Permitir siempre» of home selfadb) needs no pairing. If wireless debugging refuses it, the
+    pairing: Vesper reads the code on the TV's own pairing screen (Ajustes › Chromecast › Emparejar), or, with --code,
+    this computer reads the code Android logs and hands it to Vesper, which pairs itself. It also reads whether Android
+    trusts the TV's Wi-Fi access point for wireless debugging always: on another one, a reboot leaves wireless debugging
+    off until someone answers on the TV, and the step says what is left (exit 1). Without --yes it only reads."""
+    ctx = spike.ctx
+    ctx.dry_note()
+    if not spike.installed():
+        spike.say("Vesper no está instalada: install --yes primero.")
+        return 1
+    state = keeper_status(spike)
+    for line in keeper_lines(state):
+        spike.say(line)
+    if not state:
+        return 1
+    if state.get("key") != "true":
+        spike.say("Vesper aún no tiene su clave de adb: home selfadb --yes primero.")
+        return 1
+    if has_grant(spike):
+        spike.say("Vesper ya tiene el permiso WRITE_SECURE_SETTINGS.")
+    else:
+        ident = journal(spike, "pairing", "vesper-secure-settings", ["pm grant {} {}".format(APP, SECURE_SETTINGS)],
+                        [{"shell": "pm revoke {} {}".format(APP, SECURE_SETTINGS)}], "revoked")
+        result = spike.shell("pm grant {} {}".format(APP, SECURE_SETTINGS), write=True)
+        if not result.dry:
+            granted = has_grant(spike)
+            done(spike, ident, result.ok and granted, (result.out + result.err).strip())
+            if not granted:
+                spike.say("Android no concedió el permiso: {}".format((result.out + result.err).strip()[:200]))
+                return 1
+            spike.say("Permiso concedido: Vesper puede encender la depuración inalámbrica tras un reinicio.")
+    wireless = spike.shell("settings get global adb_wifi_enabled").out.strip() or "null"
+    if wireless != "1":
+        # Vesper turns it on for its check: as it was, on the way back
+        ident = journal(spike, "pairing", "wireless-debugging", ["(Vesper) settings put global adb_wifi_enabled 1"],
+                        [{"shell": "settings put global adb_wifi_enabled 0"}], wireless)
+        done(spike, ident, True, "Vesper turns it on as it needs it")
+    trust = network_trust(spike)
+    spike.say(TRUST_LINES[trust])
+    spike.say("Vesper prueba su entrada por la depuración inalámbrica (sin tocar el puerto 5555)…")
+    outcome = tls_check(spike)
+    if outcome == "dry":
+        spike.say("  (prueba) después, si la tele no reconoce la clave: " + (PAIRING_BY_CODE if args.code else PAIRING_ON_SCREEN))
+        return 0
+    if outcome == "tls":
+        spike.say("Hecho: Vesper entra por la depuración inalámbrica con su clave. Tras un reinicio la enciende si hace falta,"
+                  " entra, devuelve a Cast sus credenciales y deja el puerto 5555 escuchando otra vez.")
+        return trust_said(spike, trust)
+    if outcome != "not_paired":
+        spike.say(TLS_OUTCOMES.get(outcome, "Vesper dice: " + outcome))
+        return 1
+    spike.say(TLS_OUTCOMES["not_paired"])
+    if args.code:
+        spike.say(PAIRING_BY_CODE)
+        since = spike.mark()
+        code, port = read_code(spike, since)
+        if code is None:
+            typed = input("Código de 6 cifras y puerto que muestra la tele (p. ej. 123456 41234): ").split()
+            code, port = (typed[0], int(typed[1])) if len(typed) == 2 and typed[1].isdigit() else (typed[0] if typed else "", None)
+        if not re.match(r"^\d{6}$", code or ""):
+            spike.say("Eso no es un código de 6 cifras: repite el paso.")
+            return 1
+        # The code lives as long as its screen: never in the log all the same
+        ctx.session.secrets.insert(0, (code, "<código>"))
+        answer, _ = spike.call("cast", "pair:{}{}".format(code, ":{}".format(port) if port else ""), write=True)
+        word = answer.get("pair", "?")
+    else:
+        spike.say(PAIRING_ON_SCREEN)
+        word = "timeout"
+        deadline = time.time() + PAIRING_WAIT_S
+        while time.time() < deadline:
+            time.sleep(3)
+            now = keeper_status(spike)
+            if now.get("pairing") == "paired":
+                word = "paired"
+                break
+            if now.get("pairing") == "failed":
+                word = now.get("pairing_reason") or "failed"
+                break
+    if word != "paired":
+        spike.say(PAIR_OUTCOMES.get(word, "No se emparejó ({}). Con el ordenador: home pairing --yes --code".format(word)))
+        return 1
+    spike.say(PAIR_OUTCOMES["paired"])
+    proved = tls_check(spike)
+    spike.say("Entrada por la depuración inalámbrica: {}.".format("sí" if proved == "tls" else "no (" + proved + ")"))
+    return trust_said(spike, trust) if proved == "tls" else 1
 
 
 def home_cast(spike):
@@ -1448,9 +1730,11 @@ def build_parser():
     sub.add_parser("apks", parents=[common])
     home = sub.add_parser("home", parents=[common])
     home.add_argument("action", nargs="?", default="check",
-                      choices=("check", "plan", "keys", "apply", "cast", "selfadb", "restore"))
+                      choices=("check", "plan", "keys", "apply", "cast", "selfadb", "pairing", "restore"))
     home.add_argument("--replace-google-tv", action="store_true", help="apply: yes, really replace Google TV's home")
     home.add_argument("--seconds", type=int, help="keys: how long to listen for the remote's buttons")
+    home.add_argument("--code", action="store_true",
+                      help="pairing: this computer reads the code the TV logs (or asks for it) and hands it to Vesper")
     sub.add_parser("restore", parents=[common])
     return parser
 

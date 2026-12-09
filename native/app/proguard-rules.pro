@@ -42,3 +42,9 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+
+# libadb-android (apps/AdbTls.kt), Vesper's adb by wireless debugging: its TLS context emptied by reflection after a key is
+# forgotten (AdbTls.forget), and its pairing's SPAKE2. Both small: kept whole, so nothing reflective breaks on the TV.
+# Conscrypt keeps its own classes (its AAR's rules); libadb-android finds it by name (org.conscrypt.OpenSSLProvider).
+-keep class io.github.muntashirakon.adb.** { *; }
+-keep class io.github.muntashirakon.crypto.** { *; }
