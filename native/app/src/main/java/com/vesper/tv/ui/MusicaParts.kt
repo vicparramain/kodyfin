@@ -98,6 +98,9 @@ internal object MusicIcons {
     val lyrics = stroke("M4 6h16M4 10h10M4 14h16M4 18h8")
     val queue = stroke("M3 6h12M3 12h12M3 18h7", "M17 14v7l5-3.5Z")
     val signOut = stroke("M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "M16 17l5-5-5-5", "M21 12H9")
+    /** A song liked (Sonando ahora's Me gusta): the board's thumb (Icons.thumb) filled, its cuff apart, as Mi lista's heart. */
+    val liked = solid("M4 10h2v12H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z",
+        "M8 9.6a2 2 0 0 0 .6-.7L12 2a3.1 3.1 0 0 1 3 3.9L14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8A2 2 0 0 1 17.5 22H8Z")
     /** Three bars, the mark of what plays (still: nothing moves by itself). */
     val playing = solid("M4.5,10H6.5A1,1 0 0 1 7.5,11V19A1,1 0 0 1 6.5,20H4.5A1,1 0 0 1 3.5,19V11A1,1 0 0 1 4.5,10Z",
         "M11,4H13A1,1 0 0 1 14,5V19A1,1 0 0 1 13,20H11A1,1 0 0 1 10,19V5A1,1 0 0 1 11,4Z",

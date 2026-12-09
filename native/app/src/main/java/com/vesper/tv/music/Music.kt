@@ -90,8 +90,12 @@ data class ArtistPage(
     val radio: Start?,
 )
 
-/** What plays next: the queue YouTube Music makes from a song or a playlist, the token for more, and its lyrics' page. */
-data class Queue(val songs: List<Song>, val more: String?, val lyrics: String?, val playlistId: String?)
+/**
+ * What plays next: the queue YouTube Music makes from a song or a playlist, the token for more, and its lyrics' page;
+ * [likes] the Me gusta of the songs it names, where it says them (MusicParse.likes).
+ */
+data class Queue(val songs: List<Song>, val more: String?, val lyrics: String?, val playlistId: String?,
+                 val likes: Map<String, Boolean> = emptyMap())
 
 /** A line of lyrics at its moment (ms from the song's start); -1 where the lyrics have no times. */
 data class LyricLine(val ms: Long, val text: String)

@@ -40,8 +40,11 @@ import java.net.Proxy
  *   of 8 December 2026): a video's player answer, what comes next, a page, a search, a visitor's id, the account menu
  *   (its name, which Música leaves out of YouTube Music's lines), on YouTube's and
  *   YouTube Music's hosts alone; and the streams' own requests to googlevideo (POST /videoplayback, as YouTube's apps
- *   ask for their bytes). Nothing that writes to an account: no like, playlist, subscription, feedback or setting.
- *   What plays counts in YouTube Music's history through its GET ping, as the household wants.
+ *   ask for their bytes). What plays counts in YouTube Music's history through its GET ping, as the household wants.
+ * - YouTube Music's one write to the account (music/MusicLikes.kt; the household's wish of 9 December 2026, "un botón
+ *   de me gusta en las canciones"): a song's Me gusta and its undoing (like/like, like/removelike), by POST on YouTube
+ *   Music's host alone, with no query but the one InnerTube sends every call ([youtubeLike]). No dislike, playlist,
+ *   subscription, feedback or setting.
  * - The household's Sonos soundbar (sonos/; Kodyfin's, the household's wish of 2 December 2026, brought to Vesper on 9
  *   December): Modo noche and Mejora de diálogos are the speaker's own local control, plain HTTP on port 1400 of its
  *   private address on the home network (RFC 1918), asked by its name (sonos/SpeakerName: 10.0.0.5 is
@@ -62,7 +65,8 @@ import java.net.Proxy
  * legacy /Users/{userId}/... routes, any other POST, PUT or DELETE, a write to another host.
  *
  * The PC's dry run ([DryRun]) answers here, unsent, every write to Jellyfin, every Trakt write that changes the account
- * (the scrobbles, the history, the ratings, the revoke), a speaker's SetEQ and an OpenSubtitles download, which would spend
+ * (the scrobbles, the history, the ratings, the revoke), a song's like or its undoing on YouTube Music, a speaker's SetEQ
+ * and an OpenSubtitles download, which would spend
  * the household's quota (its login goes, as it changes nothing): the sign-in's own requests change nothing
  * and go, Trakt's and Jellyfin's ([SIGN_IN]) alike, as do a speaker's description and GetEQ, so the switches show the
  * speaker's own values.
@@ -98,15 +102,17 @@ class Guard(
             return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(204).message(DRY_RUN)
                 .body(ByteArray(0).toResponseBody(null)).build()
         }
-        // The PC's emulator (DryRun): a write to Jellyfin, or one to the Trakt account, is logged and answered here, never
-        // sent; the sign-in changes nothing and goes, as Trakt's does
+        // The PC's emulator (DryRun): a write to Jellyfin, or one to the Trakt or YouTube Music account, is logged and
+        // answered here, never sent; the sign-in changes nothing and goes, as Trakt's does
         val signingIn = target != null && allowed(SIGN_IN, request.method, url.encodedPath, url.host, url.port,
             url.encodedQuery, target)
         val jellyfinWrite = !signingIn && home != null && url.host == home.host && url.port == home.port
         val subtitleDownload = openSubtitlesDownload(request.method, url.host, url.encodedPath)
-        if (DryRun.on && (jellyfinWrite || subtitleDownload || traktAccountWrite(request.method, url.host, url.encodedPath))) {
+        val like = youtubeLike(request.method, url.host, url.encodedPath, url.encodedQuery)
+        if (DryRun.on && (jellyfinWrite || subtitleDownload || like ||
+                traktAccountWrite(request.method, url.host, url.encodedPath))) {
             Out.i("dry run: not sent ${request.method} ${masked(url.encodedPath)}" +
-                if (jellyfinWrite) "" else if (subtitleDownload) " (OpenSubtitles)" else " (Trakt)")
+                if (jellyfinWrite) "" else if (subtitleDownload) " (OpenSubtitles)" else if (like) " (YouTube Music)" else " (Trakt)")
             return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(204).message(DRY_RUN)
                 .body(ByteArray(0).toResponseBody(null)).build()
         }
@@ -189,6 +195,21 @@ class Guard(
         val YOUTUBE_HOSTS = setOf("www.youtube.com", "youtubei.googleapis.com", "music.youtube.com")
         private val YOUTUBE_READS =
             Regex("/youtubei/v1/(player|next|browse|search|visitor_id|guide|music/get_search_suggestions|account/account_menu)")
+
+        /** YouTube Music's host, where its one write goes (music/InnerTube.kt asks every call there). */
+        const val YOUTUBE_MUSIC_HOST = "music.youtube.com"
+        /** A song's Me gusta and its undoing: never a dislike, nor any other of the account's routes. */
+        private val YOUTUBE_LIKES = Regex("/youtubei/v1/like/(like|removelike)")
+        /** The one query InnerTube sends with every call (music/InnerTube.kt), and so with a like. */
+        private const val YOUTUBE_LIKE_QUERY = "prettyPrint=false"
+
+        /**
+         * Whether a request likes a song or takes its like back: by POST on YouTube Music's host, with no query but
+         * InnerTube's own. The Guard lets it through, and the PC's dry run keeps it unsent.
+         */
+        fun youtubeLike(method: String, host: String, path: String, query: String?): Boolean =
+            method == "POST" && host == YOUTUBE_MUSIC_HOST && YOUTUBE_LIKES.matches(path) &&
+                (query.isNullOrEmpty() || query == YOUTUBE_LIKE_QUERY)
         /** Where a video's bytes come from: its stream hosts' one route. */
         private const val STREAM_HOST = ".googlevideo.com"
 
@@ -253,13 +274,14 @@ class Guard(
             if (signIn != null && allowed(SIGN_IN, method, path, host, port, query, signIn)) return null
             if (method == "POST" && host == GEMINI_HOST && GEMINI_ASK.matches(path)) return null
             if (method == "POST" && host in YOUTUBE_HOSTS && YOUTUBE_READS.matches(path)) return null
+            if (youtubeLike(method, host, path, query)) return null
             if (method == "POST" && host.endsWith(STREAM_HOST) && path == "/videoplayback") return null
             if (method == "POST" && query.isNullOrEmpty() && TRAKT_WRITES[host]?.matches(path) == true) return null
             if (method == "POST" && query.isNullOrEmpty() && port == 443 && OPENSUBTITLES_WRITES[path]?.contains(host) == true) return null
             if (home != null && allowed(WRITES, method, path, host, port, query, home)) return null
             if (method != "GET" && method != "HEAD") {
-                return "only reads, Jellyfin's approved writes, Gemini's question, YouTube's reads, Trakt's few writes and " +
-                    "OpenSubtitles' login and download leave Vesper ($method)"
+                return "only reads, Jellyfin's approved writes, Gemini's question, YouTube's reads, a song's like, Trakt's " +
+                    "few writes and OpenSubtitles' login and download leave Vesper ($method)"
             }
             val lower = path.lowercase()
             return NEVER.firstOrNull { lower.contains(it) }?.let { "no marks, favourites, user data, capabilities or sockets ($it)" }

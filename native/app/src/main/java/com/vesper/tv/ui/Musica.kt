@@ -93,6 +93,7 @@ import com.vesper.tv.music.CollectionPage
 import com.vesper.tv.music.MusicException
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.MusicItem
+import com.vesper.tv.music.MusicLikes
 import com.vesper.tv.music.MusicParse
 import com.vesper.tv.music.MusicRecent
 import com.vesper.tv.music.MusicSearch
@@ -241,6 +242,7 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
                     MusicStore.clear(context)
                     MusicCache.forget()
                     AccountName.forget()
+                    MusicLikes.forget()
                     signedIn = false
                 },
                 onPlace = onPlace, onBack = onBack)
@@ -252,6 +254,7 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
             MusicView.SignIn -> MusicSignIn { done ->
                 if (done) {
                     MusicCache.forget()
+                    MusicLikes.forget()
                     signedIn = true
                 }
                 pop()

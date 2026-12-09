@@ -107,7 +107,10 @@ object MusicRecent {
             null
         }
         if (queue != null) {
-            withContext(Dispatchers.Main) { MusicHub.play(context, queue.songs, 0, queue.playlistId ?: item.playlistId, queue.more) }
+            withContext(Dispatchers.Main) {
+                MusicLikes.learn(queue.likes)
+                MusicHub.play(context, queue.songs, 0, queue.playlistId ?: item.playlistId, queue.more)
+            }
             return true
         }
         val page = runCatching { MusicParse.collection(item.id, tube.browse(item.id)) }.getOrNull() ?: return false

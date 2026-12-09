@@ -501,6 +501,17 @@ class Suite : ShotTest() {
     @Test
     fun sonandoPausa() = play(Screens.named("sonando-pausa"), "shot:reproducir right*2 shot:detener")
 
+    /**
+     * Sonando ahora signed in: Me gusta last of the row, nothing before it moved and the lyrics clear of it; focused, then
+     * Detener beside it.
+     */
+    @Test
+    fun sonandoMeGusta() = play(Screens.named("sonando-me-gusta"), "shot:fila right*3 shot:me-gusta left shot:detener")
+
+    /** The song liked: Me gusta's thumb filled, at rest and focused. */
+    @Test
+    fun sonandoTeGusta() = play(Screens.named("sonando-te-gusta"), "shot:fila right*3 shot:me-gusta")
+
     /** Radio en directo: down from the tabs to its row (the hero tells the station), along it, then the row under it. */
     @Test
     fun musicaRadio() = play(Screens.named("musica-radio"), "shot:pestanas down*2 shot:radio right*3 shot:radio-derecha " +

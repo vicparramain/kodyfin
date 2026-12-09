@@ -204,6 +204,12 @@ internal object Screens {
         Screen("sonando-pausa", Place.MUSIC, "Sonando ahora paused: Reproducir in the pill Pausa had, nothing moved") {
             MusicShot(com.vesper.tv.ui.MusicView.Playing, playing = false)
         },
+        Screen("sonando-me-gusta", Place.MUSIC, "Sonando ahora signed in: Me gusta last of the row, the song not liked yet") {
+            MusicShot(com.vesper.tv.ui.MusicView.Playing, liked = false)
+        },
+        Screen("sonando-te-gusta", Place.MUSIC, "Sonando ahora signed in, the song liked: Me gusta's thumb filled") {
+            MusicShot(com.vesper.tv.ui.MusicView.Playing, liked = true)
+        },
         Screen("musica-radio", Place.MUSIC, "Radio en directo in Para ti: its stations' logos, the hero telling one") { RadioShot() },
         Screen("sonando-radio", Place.MUSIC, "a station on air: its logo, what its stream says plays, Pausa, Emisoras") {
             RadioShot(com.vesper.tv.ui.MusicView.Playing)
