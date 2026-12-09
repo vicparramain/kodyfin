@@ -9,6 +9,7 @@ import com.vesper.tv.apps.AppTile
 import com.vesper.tv.daily.AiRows
 import com.vesper.tv.daily.ServerIndex
 import com.vesper.tv.jellyfin.Coming
+import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.Credit
 import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.jellyfin.Episode
@@ -362,6 +363,18 @@ internal object Fakes {
         // Jellyfin's YouTube link (an invented video): the page's Ver tráiler, found with no request
         trailers = com.vesper.tv.trailer.TrailerInfo(remote = listOf(
             com.vesper.tv.trailer.RemoteTrailer("https://www.youtube.com/watch?v=altamarDos1", "Tráiler oficial"))))
+
+    /**
+     * That film in three libraries (Elegir versión): its 4K, left at 56:24, an HD of the same cut and a longer cut in HD,
+     * so the versions say their lengths and the longer one starts from the beginning.
+     */
+    val versionPage: Ficha = altamar2.started(.4f, 85).let { title ->
+        filmPage.copy(title = title, copies = listOf(
+            Copies.Copy(title.id, 3840, 1608, bitrate = 42_000_000, positionTicks = title.resumeSeconds * 10_000_000L,
+                lastPlayed = 1_795_800_000L, hdr = true, minutes = 141),
+            Copies.Copy(id("film:altamar2:hd"), 1920, 804, bitrate = 11_600_000, minutes = 141),
+            Copies.Copy(id("film:altamar2:extendida"), 1920, 1080, bitrate = 9_400_000, minutes = 168)))
+    }
 
     val brumaSeasons = listOf(Season(id("bruma:s1"), 1, "Temporada 1", 8, 8), Season(id("bruma:s2"), 2, "Temporada 2", 8, 3),
         Season(id("bruma:s3"), 3, "Temporada 3", 6, 0))

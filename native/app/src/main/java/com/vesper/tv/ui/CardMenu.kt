@@ -40,6 +40,7 @@ import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.spokenMinutes
 import com.vesper.tv.live.Reminders
 import com.vesper.tv.live.episodeId
+import com.vesper.tv.player.PickedCopy
 import com.vesper.tv.services.Elsewhere
 import com.vesper.tv.services.MyListDates
 import com.vesper.tv.services.PutAside
@@ -51,12 +52,15 @@ import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.LocalStyles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
@@ -66,7 +70,10 @@ private const val NOTE_HOLD_MS = 3200L
 
 /** A line of a card's menu (Kodyfin's item menu; spec: Item menu), in the order a menu lists them. */
 internal enum class Choice {
-    RESUME, PLAY, RESTART, PAGE, SERIES, WATCH_ON, CONTINUE_ON, TRAILER, ADD_TO_LIST, REMOVE_FROM_LIST, MARK_WATCHED,
+    RESUME, PLAY, RESTART,
+    /** Elegir versión: a film of Jellyfin's in several copies (Copies), picked before it plays. */
+    VERSION,
+    PAGE, SERIES, WATCH_ON, CONTINUE_ON, TRAILER, ADD_TO_LIST, REMOVE_FROM_LIST, MARK_WATCHED,
     MARK_UNWATCHED, HIDE_FROM_CONTINUE, HIDE_SERVICE_CARD,
     /** A title of the household's services: Ya la he visto (to the Trakt account's history too) and No me interesa. */
     SEEN_IT, NOT_INTERESTED,
@@ -92,8 +99,9 @@ internal enum class MenuAt {
 /**
  * What each card's menu offers (Kodyfin's item menu; spec: Item menu):
  *
- * - a film of Jellyfin's: Reproducir, or Reanudar and Desde el principio where it has a resume point; Ver ficha;
- *   Añadir a, or Quitar de, Mi lista; Marcar como vista or no vista; in Seguir viendo, Quitar de Seguir viendo;
+ * - a film of Jellyfin's: Reproducir, or Reanudar and Desde el principio where it has a resume point; Elegir versión where
+ *   it is in several copies ([versions]); Ver ficha; Añadir a, or Quitar de, Mi lista; Marcar como vista or no vista; in
+ *   Seguir viendo, Quitar de Seguir viendo;
  * - a series: Ver ficha, Mi lista, Marcar la serie como vista or no vista;
  * - an episode: its playing, Ir a la serie (not on the series' own page), Marcar como visto or no visto, and in
  *   Seguir viendo Quitar de Seguir viendo;
@@ -110,7 +118,7 @@ internal enum class MenuAt {
  */
 internal object CardChoices {
     fun of(title: Title, at: MenuAt, favourite: Boolean, played: Boolean, saved: Boolean, resumable: Boolean,
-           reminded: Boolean? = null, trailer: Boolean = false): List<Choice> {
+           reminded: Boolean? = null, trailer: Boolean = false, versions: Boolean = false): List<Choice> {
         val trailers = Choice.TRAILER.takeIf { trailer && (title.kind == Kind.MOVIE || title.kind == Kind.SERIES) }
         if (title.elsewhere != null) {
             return if (at == MenuAt.CONTINUE) listOf(Choice.CONTINUE_ON, Choice.HIDE_SERVICE_CARD)
@@ -126,7 +134,9 @@ internal object CardChoices {
                 list, mark)
             Kind.EPISODE -> playing + listOfNotNull(Choice.SERIES.takeIf { at != MenuAt.SERIES_PAGE && title.seriesId != null },
                 mark, hide)
-            else -> playing + listOfNotNull(Choice.PAGE, trailers, list, mark, hide)
+            // Elegir versión after the playing, as another way of playing (Kodyfin's had it after Ver tráiler)
+            else -> playing + listOfNotNull(Choice.VERSION.takeIf { versions && title.kind == Kind.MOVIE }, Choice.PAGE, trailers,
+                list, mark, hide)
         }
     }
 
@@ -142,8 +152,15 @@ internal object CardChoices {
         Choice.GAME_SAVES.takeIf { moments }, Choice.GAME_DELETE)
 }
 
-/** A card's menu on show: the line over its heading, the heading, its lines, and the way back to the card. */
-internal class CardMenu(val eyebrow: String, val title: String, val items: List<MenuItem>, val focusBack: () -> Unit)
+/**
+ * A card's menu on show: the line over its heading, the heading, its lines ([focusAt] focused as it opens), and the way
+ * back to the card; [back], where Back goes a step back instead (Elegir versión's second step, to the versions).
+ */
+internal class CardMenu(val eyebrow: String, val title: String, val items: List<MenuItem>, val focusBack: () -> Unit,
+                        val focusAt: Int = 0, val back: (() -> Unit)? = null) {
+    /** A line was picked: it closes for that, not for Back. */
+    var picked = false
+}
 
 internal class MenuItem(val choice: Choice, val label: String, val hint: String? = null, val act: () -> Unit)
 
@@ -173,6 +190,30 @@ internal class CardMenus {
 
     fun closed(menu: CardMenu) {
         if (shown === menu) shown = null
+    }
+
+    /** What a pick asked to follow the menu on show once it has gone (Elegir versión's next step), with that menu. */
+    private var following: Pair<CardMenu, () -> Unit>? = null
+
+    /** [next] once the menu on show has faded out, in place of the focus back on its card. */
+    fun follow(next: () -> Unit) {
+        following = shown?.let { it to next }
+    }
+
+    /**
+     * [menu] has faded out: what a pick in it asked to follow ([follow]), else Back's step back ([CardMenu.back]), else
+     * the focus back where it was.
+     */
+    fun gone(menu: CardMenu) {
+        closed(menu)
+        val next = following?.takeIf { it.first === menu }?.second
+        if (following?.first === menu) following = null
+        val back = menu.back
+        when {
+            next != null -> next()
+            !menu.picked && back != null -> back()
+            else -> menu.focusBack()
+        }
     }
 
     fun say(text: String) {
@@ -205,12 +246,21 @@ internal fun CardMenus.title(context: Context, title: Title, at: MenuAt, actions
     // What comes of a followed series (Próximamente's card): Avísame
     if (title.coming != null) Reminders.load(context.applicationContext)
     val reminded = title.coming?.takeIf { mark == null }?.let { Reminders.has(episodeId(title.id.toString(), it.season, it.episode)) }
-    val choices = CardChoices.of(title, at, favourite, played, saved, resumable, reminded, trailer = trailer != null)
+    // A film of Jellyfin's in several copies, as the daily index knows them (Seen's groups, in memory): Elegir versión,
+    // its copies read as the menu opens, so the pick finds them
+    val several = title.kind == Kind.MOVIE && mark == null && Seen.copiesOf(title.id).size > 1
+    val copies = if (several) readCopies(context, title) else null
+    val choices = CardChoices.of(title, at, favourite, played, saved, resumable, reminded, trailer = trailer != null,
+        versions = several)
     val items = choices.map { choice ->
         MenuItem(choice, label(context, choice, title), hint(context, choice)) {
             when (choice) {
                 Choice.RESUME -> actions.play(title.id, title.resumeSeconds)
                 Choice.PLAY, Choice.RESTART -> actions.play(title.id, 0)
+                // Once this menu has gone: its resume point is any copy's, unless a mark set here cleared it
+                Choice.VERSION -> copies?.let { read ->
+                    follow { versions(context, title, read, resumable = marked == null, actions.play, focusBack) }
+                }
                 Choice.PAGE -> actions.open(title)
                 Choice.SERIES -> seriesOf(title)?.let(actions.open)
                 Choice.WATCH_ON, Choice.CONTINUE_ON -> mark?.let { actions.outside(it, title.name) }
@@ -277,6 +327,99 @@ internal fun CardMenus.game(context: Context, game: Game, saved: Boolean, moment
     show(CardMenu(Systems.BY_KEY[game.system]?.name.orEmpty().uppercase(), game.title, items, focusBack))
 }
 
+// ----- Elegir versión ---------------------------------------------------------------------------------
+
+/** The copies a card's menu offers Elegir versión for, read as the menu opens, off the screen's thread. */
+private val versionReads = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+/** A film's copies with their media sources and marks (Server.filmCopies, one request), for its card's Elegir versión. */
+private fun readCopies(context: Context, title: Title): Deferred<List<Copies.Copy>> {
+    val app = context.applicationContext
+    return versionReads.async {
+        val server = VesperApp.of(app).server() ?: throw IOException("no server configured")
+        server.filmCopies(title.id)
+    }
+}
+
+/** How long a card's Elegir versión waits for copies still on their way before it says they could not be read. */
+private const val VERSIONS_WAIT_MS = 5_000L
+
+/**
+ * A card's Elegir versión once its menu has gone: the copies read as the menu opened, at once when they have come. Still
+ * on their way, the focus goes back to the card meanwhile, so no key is lost, and the versions show as they come, within
+ * [VERSIONS_WAIT_MS]; none read, the quiet line says so, the focus back on the card.
+ */
+private fun CardMenus.versions(context: Context, title: Title, read: Deferred<List<Copies.Copy>>, resumable: Boolean,
+                               play: (UUID, Int) -> Unit, focusBack: () -> Unit) {
+    val waiting = !read.isCompleted
+    if (waiting) focusBack()
+    // In place when they have come (Main.immediate on the screen's thread)
+    versionWaits.launch {
+        val outcome = runCatching { withTimeout(VERSIONS_WAIT_MS) { read.await() } }
+        val copies = outcome.getOrNull().orEmpty()
+        if (copies.isEmpty()) {
+            outcome.exceptionOrNull()?.let { Out.failure("menu: the film's versions not read", it) }
+            say(context.getString(R.string.version_not_read))
+            if (!waiting) focusBack()
+        } else versions(context, title, copies, resumable, play, focusBack)
+    }
+}
+
+/**
+ * Where a card's Elegir versión waits for its copies: the screen's thread, as the menus show. Made at its first use, as
+ * the JVM tests of this file's rules have no main thread to make it with.
+ */
+private val versionWaits by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+
+/**
+ * Elegir versión (Kodyfin's; a film page's button and a film's card menu): the film's name over it, its copies in
+ * Versión's order with Copies' names ([Copies.versions]), [focusAt] focused (the copy picked, back from the next step). A
+ * pick plays that copy as it is ([PickedCopy]) through the screen's own way of playing ([play]): from the start, or,
+ * where the household left the film unfinished in a copy of its length, after Reanudar or Desde el principio, as the
+ * page's buttons ([versionStart]); a copy of another cut says it starts from the beginning. Back closes it, the focus
+ * back where it was ([focusBack]). Jellyfin hears nothing but the play.
+ */
+internal fun CardMenus.versions(context: Context, title: Title, copies: List<Copies.Copy>, resumable: Boolean,
+                                play: (UUID, Int) -> Unit, focusBack: () -> Unit, focusAt: Int = 0) {
+    val lines = Copies.versions(copies, resumable)
+    val resuming = lines.any { it.resumeAt > 0 }
+    val fromStart = context.getString(R.string.version_from_start)
+    val items = lines.mapIndexed { index, line ->
+        MenuItem(Choice.PLAY, line.name, hint = fromStart.takeIf { resuming && line.resumeAt == 0 }) {
+            if (line.resumeAt > 0) {
+                follow {
+                    versionStart(context, title, line, play, focusBack,
+                        back = { versions(context, title, copies, resumable, play, focusBack, focusAt = index) })
+                }
+            } else playCopy(line.id, 0, play)
+        }
+    }
+    Out.i("menu: Elegir versión, ${lines.size} copies${if (resuming) ", left unfinished" else ""}")
+    show(CardMenu(title.name.uppercase(), context.getString(R.string.version_choose), items, focusBack,
+        focusAt = focusAt.coerceIn(0, (items.size - 1).coerceAtLeast(0))))
+}
+
+/**
+ * Elegir versión's second step, for a copy the household can go on in: Reanudar en 1:34:10 or Desde el principio, as the
+ * page's buttons, under the copy's name. Back goes back to the versions ([back]).
+ */
+private fun CardMenus.versionStart(context: Context, title: Title, line: Copies.Version, play: (UUID, Int) -> Unit,
+                                   focusBack: () -> Unit, back: () -> Unit) {
+    val items = listOf(
+        MenuItem(Choice.RESUME, context.getString(R.string.resume_at, clockTime(line.resumeAt))) {
+            playCopy(line.id, line.resumeAt, play)
+        },
+        MenuItem(Choice.RESTART, context.getString(R.string.restart)) { playCopy(line.id, 0, play) },
+    )
+    show(CardMenu(title.name.uppercase(), line.name, items, focusBack, back = back))
+}
+
+/** The copy picked plays as it is: noted for the play that follows at once ([PickedCopy]), then played the screen's way. */
+private fun playCopy(id: UUID, startS: Int, play: (UUID, Int) -> Unit) {
+    PickedCopy.pick(id)
+    play(id, startS)
+}
+
 private fun label(context: Context, choice: Choice, title: Title?): String {
     val kind = title?.kind
     val service = title?.elsewhere?.serviceName.orEmpty()
@@ -284,6 +427,7 @@ private fun label(context: Context, choice: Choice, title: Title?): String {
         Choice.RESUME -> context.getString(R.string.resume)
         Choice.PLAY -> context.getString(R.string.play)
         Choice.RESTART -> context.getString(R.string.restart)
+        Choice.VERSION -> context.getString(R.string.version_choose)
         Choice.PAGE -> context.getString(R.string.view_page)
         Choice.SERIES -> context.getString(R.string.menu_series)
         Choice.WATCH_ON -> context.getString(R.string.menu_watch_on, service)
@@ -509,12 +653,13 @@ internal fun CardMenuHost(menus: CardMenus) {
     Box(Modifier.fillMaxSize()) {
         menus.shown?.let { menu ->
             key(menu) {
-                GlassDialog(menu.title, menu.items.map { DialogChoice(it.label, hint = it.hint) }, focusAt = 0,
-                    onPick = { index -> menu.items.getOrNull(index)?.act?.invoke() },
-                    onClose = {
-                        menus.closed(menu)
-                        menu.focusBack()
+                GlassDialog(menu.title, menu.items.map { DialogChoice(it.label, hint = it.hint) }, focusAt = menu.focusAt,
+                    onPick = { index ->
+                        menu.picked = true
+                        menu.items.getOrNull(index)?.act?.invoke()
                     },
+                    // What follows it (Elegir versión's next step), Back's step back, or the focus back on its card
+                    onClose = { menus.gone(menu) },
                     eyebrow = menu.eyebrow)
             }
         }

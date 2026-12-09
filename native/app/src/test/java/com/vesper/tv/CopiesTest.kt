@@ -6,9 +6,13 @@ import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.Copies.Copy
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.TitleMarks
+import com.vesper.tv.player.PickedCopy
+import com.vesper.tv.player.PlayerArgs
 import com.vesper.tv.tmdb.TmdbRef
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.UUID
 
@@ -165,6 +169,68 @@ class CopiesTest {
         assertEquals(listOf("4K", "1080p · 12 Mb/s", "1080p · 8 Mb/s"), Copies.names(ordered))
         // Twins of an unknown bitrate keep their bare names
         assertEquals(listOf("1080p", "1080p"), Copies.names(listOf(Copy(id(4), 1920, 1080), Copy(id(5), 1920, 1080))))
+    }
+
+    @Test
+    fun versionsWhoseLengthsDisagreeSayTheirLengths() {
+        // A 4K cut short beside the whole film: the names alone would read as the same film
+        val cut = Copy(id(1), 3840, 2160, bitrate = 30_000_000, minutes = 101)
+        val whole = Copy(id(2), 1920, 1080, bitrate = 8_000_000, minutes = 167)
+        assertEquals(listOf("4K · 1 h 41 min", "1080p · 2 h 47 min"), Copies.names(listOf(cut, whole)))
+        // Twins of one class: the bitrate first, then the length; a copy of an unknown length says none
+        val richer = Copy(id(3), 1920, 1080, bitrate = 12_000_000, minutes = 120)
+        val unknown = Copy(id(4), 1280, 720)
+        assertEquals(listOf("1080p · 12 Mb/s · 2 h", "1080p · 8 Mb/s · 2 h 47 min", "720p"),
+            Copies.names(listOf(richer, whole, unknown)))
+        // Lengths within a tenth: the names as before
+        assertEquals(listOf("4K", "1080p"), Copies.names(listOf(cut.copy(minutes = 160), whole)))
+    }
+
+    @Test
+    fun elegirVersionGoesOnWhereTheFilmWasLeftInACopyOfItsLength() {
+        val uhd = Copy(id(1), 3840, 2160, bitrate = 30_000_000, minutes = 170)
+        // Left at 1:35:10 in the HD copy
+        val hd = Copy(id(2), 1920, 1080, bitrate = 8_000_000, minutes = 171, positionTicks = 5_710 * 10_000_000L, lastPlayed = 5L)
+        assertEquals(listOf(Copies.Version(id(1), "4K", 5_710), Copies.Version(id(2), "1080p", 5_710)),
+            Copies.versions(listOf(hd, uhd), resumable = true))
+        // A mark set since cleared the resume point: both from the start
+        assertEquals(listOf(0, 0), Copies.versions(listOf(hd, uhd), resumable = false).map { it.resumeAt })
+        // Nothing left unfinished
+        assertEquals(listOf(0, 0), Copies.versions(listOf(hd.copy(positionTicks = 0L), uhd), resumable = true).map { it.resumeAt })
+        // The latest unfinished play counts, whichever copy it was in
+        val older = uhd.copy(positionTicks = 600 * 10_000_000L, lastPlayed = 1L)
+        assertEquals(5_710, Copies.resumeIn(listOf(older, hd), id(1)))
+        // Left in another cut (a 4K of 226 minutes beside a 1080p of 177): only that cut goes on, the other from the start
+        val long = Copy(id(3), 3840, 2160, bitrate = 22_000_000, minutes = 226, positionTicks = 36 * 600_000_000L, lastPlayed = 9L)
+        val short = Copy(id(4), 1920, 1080, bitrate = 8_000_000, minutes = 177)
+        assertEquals(listOf(Copies.Version(id(3), "4K · 3 h 46 min", 2_160), Copies.Version(id(4), "1080p · 2 h 57 min", 0)),
+            Copies.versions(listOf(short, long), resumable = true))
+        // A copy not among them goes on nowhere
+        assertEquals(0, Copies.resumeIn(listOf(long, short), id(9)))
+        assertEquals(emptyList<Copies.Version>(), Copies.versions(emptyList(), resumable = true))
+    }
+
+    @Test
+    fun theCopyPickedPlaysAsItIsOnlyInThePlayThatFollows() {
+        // Picked and played at once: that copy, as it is
+        PickedCopy.pick(id(1), now = 1_000L)
+        assertTrue(PickedCopy.take(id(1), now = 1_400L))
+        // Taken once: the next play of it is the film's again
+        assertFalse(PickedCopy.take(id(1), now = 1_500L))
+        // Another play first takes the pick away
+        PickedCopy.pick(id(1), now = 2_000L)
+        assertFalse(PickedCopy.take(id(2), now = 2_100L))
+        assertFalse(PickedCopy.take(id(1), now = 2_200L))
+        // A play long after finds none
+        PickedCopy.pick(id(1), now = 3_000L)
+        assertFalse(PickedCopy.take(id(1), now = 3_000L + PickedCopy.HOLD_MS + 1))
+        // The player's arguments carry it: the best copy plays otherwise
+        assertFalse(PlayerArgs.play(id(1), 60).exact)
+        PickedCopy.pick(id(1))
+        val picked = PlayerArgs.play(id(1), 60)
+        assertTrue(picked.exact)
+        assertEquals(60, picked.startS)
+        assertTrue(picked.reports)
     }
 
     @Test

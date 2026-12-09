@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Elegir versión (jellyfin/Copies.kt): a film's copies picked before it plays, from its page and its card's menu -->
+<resources>
+    <string name="version_choose">Choose version</string>
+    <string name="version_from_start">from the start</string>
+    <string name="version_not_read">Couldn\'t read its versions</string>
+</resources>

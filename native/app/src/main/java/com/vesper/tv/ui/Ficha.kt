@@ -224,6 +224,8 @@ private class PageFocus {
     /** Ver tráiler, and whether the focus goes back to it as the trailer over the page closes. */
     val trailer = FocusRequester()
     var trailerBack = false
+    /** Elegir versión, which its versions give the focus back to as they close. */
+    val version = FocusRequester()
 }
 
 /**
@@ -325,6 +327,14 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         {
             TrailerButton(ask, Modifier.focusRequester(focus.trailer).onFocusChanged { if (it.hasFocus) focus.headPart = 0 }
                 .underTray(marks), onOpen = { focus.trailerBack = true })
+        }
+    }
+    // Elegir versión (a film in several copies, Copies): its versions over the page as a card's menu shows them, a pick
+    // played as the page's own buttons play, from where any copy was left (Reanudar) or from the start
+    val onVersions: (() -> Unit)? = ficha?.copies?.takeIf { !series && it.size > 1 }?.let { copies ->
+        {
+            menus.versions(context, title, copies, resumable, onPlay,
+                focusBack = { runCatching { focus.version.requestFocus() } })
         }
     }
 
@@ -431,7 +441,8 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                     menus.title(context, episodeTitle(title, episode), MenuAt.SERIES_PAGE, actions,
                                         focusBack = { focusBack() })
                                 }, trailer = trailerButton, plan = planButton)
-                            else FilmHead(title, ficha, focus.button, onPlay, onCatchUp, catchUpButton, marks, trailerButton)
+                            else FilmHead(title, ficha, focus.button, onPlay, onCatchUp, catchUpButton, marks, trailerButton,
+                                onVersions, focus.version)
                         }
                     }
                 }
@@ -496,11 +507,15 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
 
 // ----- the head ---------------------------------------------------------------------------------------
 
-/** A film's head (docs/redesign: Pelicula): kind, logo, facts, plot, credits, progress, buttons, when it was begun. */
+/**
+ * A film's head (docs/redesign: Pelicula): kind, logo, facts, plot, credits, progress, buttons, when it was begun. Elegir
+ * versión ([onVersions]) comes with the page's marks, before them, so neither moves the other.
+ */
 @Composable
 private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, onPlay: (UUID, Int) -> Unit,
                      onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester, marks: PageMarks,
-                     trailer: (@Composable () -> Unit)? = null) {
+                     trailer: (@Composable () -> Unit)? = null, onVersions: (() -> Unit)? = null,
+                     versionButton: FocusRequester = remember { FocusRequester() }) {
     val styles = LocalStyles.current
     val resumable = title.progress != null && title.resumeSeconds > 0
     Box(Modifier.fillMaxWidth().height(FILM_HEAD.dp)) {
@@ -526,6 +541,12 @@ private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, o
             if (onCatchUp != null) {
                 PillButton(stringResource(R.string.catch_up), Icons.spark, onClick = onCatchUp,
                     modifier = Modifier.focusRequester(catchUpButton).underTray(marks), iconColor = LocalLook.current.accent)
+            }
+            if (onVersions != null) {
+                FadedIn {
+                    PillButton(stringResource(R.string.version_choose), Icons.layers, onClick = onVersions,
+                        modifier = Modifier.focusRequester(versionButton).underTray(marks))
+                }
             }
             MarkButtons(marks, season = null)
             trailer?.let { FadedIn(it) }
@@ -975,7 +996,8 @@ private fun CompactHeader(title: Title, ficha: Ficha?, modifier: Modifier) {
     }
 }
 
-private fun clockTime(seconds: Int): String =
+/** "1:34:10", "48:05": where a title goes on (the compact header, Elegir versión's Reanudar en). */
+internal fun clockTime(seconds: Int): String =
     if (seconds >= 3600) "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60)
     else "%d:%02d".format(seconds / 60, seconds % 60)
 

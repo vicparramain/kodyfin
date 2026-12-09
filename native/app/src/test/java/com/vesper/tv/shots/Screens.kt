@@ -86,6 +86,9 @@ internal object Screens {
             Ajustes()
         },
         Screen("ficha", Place.HOME, "a film's page: its marks, Valorar's tray, its saga") { Page(Fakes.filmPage) },
+        Screen("ficha-version", Place.HOME, "a film in three libraries, begun: Elegir versión and its two steps") {
+            Page(Fakes.versionPage)
+        },
         Screen("serie", Place.HOME, "a series' page: seasons, episodes, Reparto") { Page(Fakes.seriesPage, Fakes.seriesEpisodes) },
         Screen("serie-maraton", Place.HOME, "a series' Plan de maratón: its goals with their pace, Otra fecha, the plan made") {
             MarathonSeries(running = false)
