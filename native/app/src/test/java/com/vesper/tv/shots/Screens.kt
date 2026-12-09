@@ -241,6 +241,22 @@ internal object Screens {
         Screen("buscar-ia", Place.SEARCH, "Buscar while Gemini answers a request: Para lo que pides' places and the mark") {
             AskingShot()
         },
+        // Panel rápido (QuickShots) over a painted frame, its states invented
+        Screen("panel", Place.HOME, "Panel rápido: an invented Wi-Fi, two devices paired and one connected, the volume, Ajustes") {
+            QuickShot(QuickCase.HOME)
+        },
+        Screen("panel-pelicula", Place.HOME, "Panel rápido over a film: a cable, a pad's battery, the TV's volume, the Temporizador") {
+            QuickShot(QuickCase.FILM)
+        },
+        Screen("panel-sin-red", Place.HOME, "Panel rápido with no network, Bluetooth off and a fixed volume") {
+            QuickShot(QuickCase.NO_NETWORK)
+        },
+        Screen("panel-sin-emparejar", Place.HOME, "Panel rápido: a Wi-Fi whose name Android hides, nothing paired, muted") {
+            QuickShot(QuickCase.NOTHING_PAIRED)
+        },
+        Screen("panel-permiso", Place.HOME, "Panel rápido before the devices are allowed, a Wi-Fi with no internet") {
+            QuickShot(QuickCase.NOT_ALLOWED)
+        },
     )
 
     fun named(name: String): Screen = all.firstOrNull { it.name == name }

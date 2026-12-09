@@ -53,6 +53,37 @@ class Suite : ShotTest() {
     @Test
     fun capsula() = play(Screens.named("capsula"), "shot:fondos")
 
+    /** Inicio's time and weather, Panel rápido's way in: alone on the capsule, Up from Ver ficha reaches them, Down goes back. */
+    @Test
+    fun inicioPanel() = play(Screens.named("inicio"), "wait:3s up up shot:reloj down shot:abajo")
+
+    /** With ¿Qué vemos? and the music on the capsule: Right from the pill, the mark and the pause to the time, Left back. */
+    @Test
+    fun inicioIaPanel() = play(Screens.named("inicio-ia"), "wait:3s up up right*3 shot:reloj left shot:marca")
+
+    /**
+     * Panel rápido over a painted frame: the focus on Sonido as it opens, down to Red and along to Bluetooth, its list (OK)
+     * down to Emparejar, Back to its tile, then Ajustes.
+     */
+    @Test
+    fun panel() = play(Screens.named("panel"), "shot:sonido down shot:red right shot:bluetooth ok shot:lista down*2 " +
+        "shot:lista-emparejar back shot:vuelta down shot:ajustes")
+
+    /** Over a film: the TV's volume, the Temporizador at the end and OK moving it on, then Bluetooth's list with a pad. */
+    @Test
+    fun panelPelicula() = play(Screens.named("panel-pelicula"), "shot:sonido down down right shot:temporizador ok " +
+        "shot:quince up ok shot:lista")
+
+    @Test
+    fun panelSinRed() = play(Screens.named("panel-sin-red"), "shot:apagado")
+
+    /** Nothing paired: the tile says so, and its list holds the pairing alone. */
+    @Test
+    fun panelSinEmparejar() = play(Screens.named("panel-sin-emparejar"), "shot:nada down right ok shot:lista")
+
+    @Test
+    fun panelPermiso() = play(Screens.named("panel-permiso"), "shot:permiso")
+
     /**
      * The hero following the focus along Elegidas para ti, frame by frame: from a title with its backdrop to one Jellyfin has
      * none for (its white poster washed in, never the last picture), on to the next and back; each settles, after its rest
