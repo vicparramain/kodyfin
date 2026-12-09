@@ -37,17 +37,24 @@ class LibrariesTest {
     }
 
     @Test
-    fun estrenosCineGetsNeitherTileNorRowAndNovedadesItsTileAlone() {
-        assertEquals(listOf(novedades, peliculas, series, anime), Libraries.tiles(all, emptySet()))
-        assertEquals(listOf(peliculas, series, anime), Libraries.rows(all, emptySet()))
+    fun everyLibraryOnHasItsTileAndRowAndNovedadesItsTileAlone() {
+        // Estrenos cine too: its switch decides, as every library's
+        assertEquals(listOf(novedades, estrenos, peliculas, series, anime), Libraries.tiles(all, emptySet()))
+        assertEquals(listOf(estrenos, peliculas, series, anime), Libraries.rows(all, emptySet()))
         assertEquals(novedades, Libraries.novedades(all))
     }
 
     @Test
+    fun estrenosCineSwitchedOffHasNeither() {
+        assertEquals(listOf(novedades, peliculas, series, anime), Libraries.tiles(all, setOf(estrenos.id)))
+        assertEquals(listOf(peliculas, series, anime), Libraries.rows(all, setOf(estrenos.id)))
+    }
+
+    @Test
     fun aLibrarySwitchedOffLosesItsTileAndRowAndNovedadesStaysTheSame() {
-        assertEquals(listOf(peliculas, anime), Libraries.tiles(all, setOf(novedades.id, series.id)))
+        assertEquals(listOf(estrenos, peliculas, anime), Libraries.tiles(all, setOf(novedades.id, series.id)))
         // Novedades switched off: the next library of films does not lose its row in its place
-        assertEquals(listOf(peliculas, anime), Libraries.rows(all, setOf(novedades.id, series.id)))
+        assertEquals(listOf(estrenos, peliculas, anime), Libraries.rows(all, setOf(novedades.id, series.id)))
     }
 
     @Test

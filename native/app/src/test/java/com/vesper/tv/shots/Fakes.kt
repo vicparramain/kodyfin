@@ -218,7 +218,7 @@ internal object Fakes {
 
     // ----- Inicio's rows of 8 December 2026: Bibliotecas, Explorar por género, Recomendado para ti, De tus géneros -----
 
-    /** The household's libraries in the server's order: Novedades (a tile, no row), Estrenos cine (neither), the rest. */
+    /** The household's libraries in the server's order: Novedades (a tile, no row), Estrenos cine (switched off in the shots), the rest. */
     val libraries = listOf(
         Library(id("library:novedades"), "01.- Novedades Películas", series = false),
         Library(id("library:estrenos"), "02.- Estrenos cine", series = false),

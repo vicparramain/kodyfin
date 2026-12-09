@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vesper.tv.Out
 import com.vesper.tv.VesperApp
-import com.vesper.tv.ai.Plain
 import com.vesper.tv.daily.ServerIndex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -36,26 +35,20 @@ object Libraries {
     /** "01.- Novedades Películas", "1. Cine", "03 - Estrenos": digits and punctuation, or a spaced dash, go; "4K Películas" stays. */
     private val PREFIX = Regex("""^\s*\d+\s*(?:[.)\]:_]+\s*[-–—]?|[-–—])\s*""")
 
-    /**
-     * Libraries with no tile in Bibliotecas and no row of their own (the household's choice, Kodyfin's HIDDEN_LIBRARIES):
-     * Estrenos cine holds poor copies nobody watches. Its switch in Ajustes still takes it out of everything else.
-     */
-    private val NO_TILE = setOf("estrenos cine")
-
     fun stripPrefix(name: String): String = PREFIX.replaceFirst(name, "").ifEmpty { name }
 
-    /** Whether a library gets neither a tile nor a row. */
-    fun untiled(library: Library): Boolean = Plain.of(library.shown) in NO_TILE
-
-    /** Bibliotecas' tiles: every library on (none of [off]), in the server's order, but those that get none. */
-    fun tiles(libraries: List<Library>, off: Set<UUID>): List<Library> =
-        libraries.filter { it.id !in off && !untiled(it) }
+    /**
+     * Bibliotecas' tiles: every library on (none of [off]), in the server's order. Its switch in Ajustes decides alone:
+     * Kodyfin gave Estrenos cine neither a tile nor a row (its HIDDEN_LIBRARIES), and with its switch on the household
+     * found it nowhere on Inicio (9 December 2026).
+     */
+    fun tiles(libraries: List<Library>, off: Set<UUID>): List<Library> = libraries.filter { it.id !in off }
 
     /**
      * The library Novedades en pelis already shows, so it keeps its tile but gets no row (Kodyfin's novedades_library):
      * the server's first library of films, whether on or not, so switching it off moves the rule to no other library.
      */
-    fun novedades(libraries: List<Library>): Library? = libraries.firstOrNull { !it.series && !untiled(it) }
+    fun novedades(libraries: List<Library>): Library? = libraries.firstOrNull { !it.series }
 
     /** The libraries with a row of their own after Bibliotecas: the tiles' but the one Novedades en pelis shows. */
     fun rows(libraries: List<Library>, off: Set<UUID>): List<Library> {
