@@ -15,7 +15,10 @@ data class TrackInfo(
     val forcedFlag: Boolean = false,
 )
 
-/** The words a track's name takes, from the strings (Spanish on the TV). */
+/**
+ * The words a track's name takes, from the strings (Spanish on the TV): [captions] names a channel's closed captions
+ * when nothing says their language, and [captionsNote] goes under those the stream never declared.
+ */
 data class TrackWords(
     val mono: String,
     val stereo: String,
@@ -23,6 +26,8 @@ data class TrackWords(
     val forcedNote: String,
     val full: String,
     val unknown: String,
+    val captions: String,
+    val captionsNote: String,
 )
 
 /** A row of the Audio y subtítulos panel: its name and, under it, a smaller line. */
@@ -71,6 +76,17 @@ object TrackRules {
 
     fun forced(track: TrackInfo) = track.forcedFlag || FORCED_WORDS.containsMatchIn(track.label.orEmpty())
 
+    /** Closed captions carried in the picture's stream (a channel's CEA-608 or 708), not a subtitle file's lines. */
+    fun captions(track: TrackInfo) = track.mime?.lowercase(Locale.ROOT) in CAPTIONS
+
+    private val CAPTIONS = setOf("application/cea-608", "application/cea-708", "application/x-mp4-cea-608")
+
+    /**
+     * Whether Audio y subtítulos has anything to choose among [audios] sounds and [texts] subtitles: another sound, or
+     * subtitles to put on. A channel with one sound and none opens no panel (En directo's Right only shows its strip).
+     */
+    fun offersChoice(audios: Int, texts: Int) = audios > 1 || texts > 0
+
     /** The track's language, two letters: its code, else its title's words; null when neither says. */
     fun language(track: TrackInfo): String? {
         val code = track.language?.lowercase(Locale.ROOT)?.substringBefore('-')?.substringBefore('_')
@@ -108,9 +124,16 @@ object TrackRules {
     /**
      * A subtitle row: "Español (forzados)" over what it holds; a full track beside a forced one of its
      * language is "Español completos"; the file's title under it when it says more than the language.
+     * A channel's closed captions are "Español (CC)", or "Subtítulos (CC)" when nothing says their
+     * language; those its stream never declared (Media3 supposes them in any HLS stream of MPEG-TS pieces
+     * that names none) say under them that they show if the channel sends them.
      */
     fun subtitleName(track: TrackInfo, all: List<TrackInfo>, locale: Locale, words: TrackWords): TrackName {
         val code = language(track)
+        if (captions(track)) {
+            val name = if (code != null) languageName(code, locale, words) else words.captions
+            return TrackName("$name (CC)", words.captionsNote.takeIf { code == null && track.label.isNullOrBlank() })
+        }
         val name = languageName(code, locale, words)
         if (forced(track)) return TrackName("$name ${words.forced}", words.forcedNote)
         val besideForced = code != null && all.any { it !== track && forced(it) && language(it) == code }

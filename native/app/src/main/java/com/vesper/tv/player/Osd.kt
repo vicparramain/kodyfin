@@ -142,7 +142,7 @@ private const val SETTLE_MS = 650L
 private const val OSD_MS = 180
 internal const val RISE_MS = 220
 internal const val PANEL_MS = 260
-private const val FADE_MS = 220
+internal const val FADE_MS = 220
 /** Vesper's ease-out (Movimiento: salida suave, cubic-bezier(.2, .8, .2, 1)): it arrives quickly and settles. */
 internal val SOFT = CubicBezierEasing(.2f, .8f, .2f, 1f)
 private val PILL_LIFT = listOf(Shadow(14f, 28f, -10f, Look.Player.focusShadow))
@@ -1449,7 +1449,6 @@ private fun PauseFacts(now: NowPlaying, modifier: Modifier) {
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Playback) {
-    val changes = playback.trackChanges
     // Más › Temporizador lists its choices in the panel's place (as Episodios its seasons), Back going back
     var timer by remember { mutableStateOf(false) }
     // The way back from them focuses the Temporizador's row, not the audio playing
@@ -1484,13 +1483,8 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
         controls.panelBack = back
         onDispose { if (controls.panelBack === back) controls.panelBack = null }
     }
-    val audios = remember(changes) { playback.trackChoices(C.TRACK_TYPE_AUDIO) }
-    val texts = remember(changes) { playback.trackChoices(C.TRACK_TYPE_TEXT) }
-    val subtitlesOn = remember(changes) { playback.subtitlesOn() }
     val locale = LocalConfiguration.current.locales[0]
-    val words = trackWords()
     val first = remember { FocusRequester() }
-    val startAudio = audios.indexOfFirst { it.selected }.takeIf { it >= 0 } ?: 0
     SidePanel(playback, paused = !sync, clear = sync) {
         if (timer) {
             SleepChoices(playback, onPicked = {
@@ -1507,33 +1501,7 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
         PanelColumn {
             BasicText(stringResource(R.string.player_audio_subtitles), style = PlayerStyles.panelTitle,
                 modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
-            if (audios.isNotEmpty()) {
-                PanelGroup(stringResource(R.string.player_audio), first = true) {
-                    audios.forEachIndexed { index, choice ->
-                        val name = TrackRules.audioName(choice.info, locale, words)
-                        PanelRow(name.name, name.note, choice.selected, onClick = { playback.choose(choice) },
-                            modifier = (if (index == startAudio) Modifier.focusRequester(first) else Modifier)
-                                .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier))
-                    }
-                }
-            }
-            PanelGroup(stringResource(R.string.player_subtitles), first = audios.isEmpty()) {
-                val infos = texts.map { it.info }
-                // The translation on screen is the subtitles: no other row is checked then
-                val ai = playback.aiSubs.row
-                texts.forEach { choice ->
-                    val name = TrackRules.subtitleName(choice.info, infos, locale, words)
-                    PanelRow(name.name, name.note, choice.selected && !ai.on, onClick = { playback.choose(choice) })
-                }
-                PanelRow(stringResource(R.string.player_subtitles_off), null, !subtitlesOn && !ai.on, onClick = { playback.subtitlesOff() },
-                    modifier = if (audios.isEmpty()) Modifier.focusRequester(first) else Modifier)
-                // Español · traducidos con IA (ReproductorAudio), with what the translation is doing under it; its spark after
-                // its name keeps the names of the group in one column
-                if (ai.offered) {
-                    PanelRow(stringResource(R.string.ai_subs_row), aiSubsNote(ai, locale), ai.on, onClick = { playback.aiSubtitlesOn() },
-                        icon = Icons.spark, iconTint = LocalLook.current.accentOnArt, iconAfter = true)
-                }
-            }
+            TrackGroups(playback, first)
             // Más (ReproductorAudio): Sincronización and the Temporizador, with what each is set to
             PanelGroup(stringResource(R.string.player_more)) {
                 val decimal = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparator }
@@ -1555,6 +1523,56 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
                     else -> first
                 }.requestFocus()
             }
+        }
+    }
+}
+
+/**
+ * Audio y subtítulos' sounds and subtitles, each group under its heading: the audio tracks, then the subtitles with
+ * Desactivados and the translation. [first] is the row the panel opens on: the audio playing, or, with no sound to
+ * choose, the subtitles on (Desactivados while none). Over a channel ([live], En directo's panel) there is no
+ * translation and the list ends at Desactivados; a channel with one sound opens on its subtitles.
+ */
+@Composable
+internal fun ColumnScope.TrackGroups(playback: Playback, first: FocusRequester, live: Boolean = false) {
+    val changes = playback.trackChanges
+    val audios = remember(changes) { playback.trackChoices(C.TRACK_TYPE_AUDIO) }
+    val texts = remember(changes) { playback.trackChoices(C.TRACK_TYPE_TEXT) }
+    val subtitlesOn = remember(changes) { playback.subtitlesOn() }
+    val locale = LocalConfiguration.current.locales[0]
+    val words = trackWords()
+    val onSubtitles = audios.isEmpty() || live && audios.size < 2
+    val startAudio = audios.indexOfFirst { it.selected }.takeIf { it >= 0 } ?: 0
+    if (audios.isNotEmpty()) {
+        PanelGroup(stringResource(R.string.player_audio), first = true) {
+            audios.forEachIndexed { index, choice ->
+                val name = TrackRules.audioName(choice.info, locale, words)
+                PanelRow(name.name, name.note, choice.selected, onClick = { playback.choose(choice) },
+                    modifier = (if (!onSubtitles && index == startAudio) Modifier.focusRequester(first) else Modifier)
+                        .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier))
+            }
+        }
+    }
+    PanelGroup(stringResource(R.string.player_subtitles), first = audios.isEmpty()) {
+        val infos = texts.map { it.info }
+        // The translation on screen is the subtitles: no other row is checked then
+        val ai = playback.aiSubs.row
+        val aiOn = !live && ai.on
+        val startText = if (onSubtitles && !aiOn) texts.indexOfFirst { it.selected } else -1
+        texts.forEachIndexed { index, choice ->
+            val name = TrackRules.subtitleName(choice.info, infos, locale, words)
+            PanelRow(name.name, name.note, choice.selected && !aiOn, onClick = { playback.choose(choice) },
+                modifier = (if (index == startText) Modifier.focusRequester(first) else Modifier)
+                    .then(if (index == 0 && audios.isEmpty()) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier))
+        }
+        PanelRow(stringResource(R.string.player_subtitles_off), null, !subtitlesOn && !aiOn, onClick = { playback.subtitlesOff() },
+            modifier = (if (onSubtitles && startText < 0) Modifier.focusRequester(first) else Modifier)
+                .then(if (live) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
+        // Español · traducidos con IA (ReproductorAudio), with what the translation is doing under it; its spark after
+        // its name keeps the names of the group in one column
+        if (!live && ai.offered) {
+            PanelRow(stringResource(R.string.ai_subs_row), aiSubsNote(ai, locale), ai.on, onClick = { playback.aiSubtitlesOn() },
+                icon = Icons.spark, iconTint = LocalLook.current.accentOnArt, iconAfter = true)
         }
     }
 }

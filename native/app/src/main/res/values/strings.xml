@@ -148,6 +148,8 @@
     <string name="track_forced_note">Only signs and other languages</string>
     <string name="track_full">full</string>
     <string name="track_unknown">Unknown language</string>
+    <string name="track_captions">Subtitles</string>
+    <string name="track_captions_note">If the channel sends them</string>
     <string name="player_skip_intro">Skip intro</string>
     <string name="player_skip_recap">Skip recap</string>
     <string name="player_intro_ends">Intro · ends in %1$s</string>

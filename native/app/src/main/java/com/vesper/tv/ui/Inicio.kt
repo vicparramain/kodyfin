@@ -155,6 +155,7 @@ import com.vesper.tv.ui.look.Rating
 import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.android.awaitFrame
@@ -209,6 +210,7 @@ import com.vesper.tv.live.Guide
 import com.vesper.tv.live.LiveChannels
 import com.vesper.tv.live.LiveFavourites
 import com.vesper.tv.live.LiveKeeper
+import com.vesper.tv.live.LiveWatched
 import com.vesper.tv.live.Origin
 import com.vesper.tv.live.Schedule
 import java.time.LocalDateTime
@@ -557,6 +559,33 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
             delay(MOMENT_EVERY_MS)
         }
     }
+    // Seguir escuchando and Seguir jugando as their parts change them (a collection played, a game left), each row's version
+    // as its items were last read: read again while Inicio is out of sight (a page, the player or a game over it, another
+    // app in front) or as it comes back (a game's layer goes in the frame its version moves), so the one just played is
+    // first as Inicio shows again; never while it shows, where a card would move under the focus (music put on from the
+    // row's own card waits so). Ahora en directo follows the channels' history by itself (LiveWatched, a state)
+    val shelvesRead = remember { HashMap<String, Int>() }
+    val shelfVersions = mapOf(InicioRows.LISTENING to (InicioShelves.listening?.version ?: 0),
+        InicioRows.GAMES to (InicioShelves.games?.version ?: 0))
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val away = covered || !lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    val wasAway = remember { booleanArrayOf(false) }
+    LaunchedEffect(away, shelfVersions) {
+        val back = wasAway[0] && !away
+        wasAway[0] = away
+        for (row in InicioShelves.stale(shelvesRead, shelfVersions, away, back)) {
+            val provider = InicioShelves.of(row) ?: continue
+            val version = shelfVersions.getValue(row)
+            try {
+                shelfItems[row] = withContext(Dispatchers.IO) { provider.recent(context.applicationContext) }
+                shelvesRead[row] = version
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                Out.failure("inicio: a row of its own failed", failed)
+            }
+        }
+    }
     // Inicio's own rows (Ahora en directo, Seguir escuchando and jugando, each library's tile and row), filled one at a
     // time as the focus comes within two rows of them or while nobody presses a key, never as Inicio loads: one light
     // request a library, none for the channels (what En directo keeps) or the other parts' items (theirs)
@@ -586,11 +615,14 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                     is RowFill.Live -> liveNow = withContext(Dispatchers.IO) {
                         LiveKeeper.load(app)
                         LiveFavourites.load(app)
+                        LiveWatched.load(app)
                         val tv = LiveApps.last ?: LiveApps.read(app)
                         LiveNow(LiveChannels.offered(LiveKeeper.lineup, tv.labels), LiveKeeper.guide, tv)
                     }
                     is RowFill.Items -> InicioShelves.of(fill.row)?.let { provider ->
+                        val version = provider.version
                         shelfItems[fill.row] = withContext(Dispatchers.IO) { provider.recent(app) }
+                        shelvesRead[fill.row] = version
                     }
                     is RowFill.Lib -> VesperApp.of(app).server()?.let { server ->
                         asked++
@@ -995,8 +1027,8 @@ private const val MOMENT_EVERY_MS = 60_000L
 
 /**
  * What Ahora en directo draws, as En directo keeps it (read as the row fills, never as Inicio loads): the channels offered,
- * the guide and the TV's apps. Its cards are the household's favourite channels among them, in Directo's order, then
- * Vesper's own channels made of the library ([liveRowChannels]).
+ * the guide and the TV's apps. Its cards are the channels watched last among them, then the household's favourites in
+ * Directo's order, then Vesper's own channels made of the library ([liveRowChannels]).
  */
 internal class LiveNow(val offered: List<Channel>, val guide: Guide, val apps: LiveApps) {
     private val byKey = offered.associateBy { it.key }
@@ -1036,8 +1068,9 @@ private fun fills(data: InicioData, have: Set<UUID>): List<RowFill> {
 
 /**
  * A row of Inicio with what Inicio filled itself: Bibliotecas' tiles with their library's count, picture and newest
- * ([shelves]); a library's row with its newest; Ahora en directo with the household's favourite channels and Vesper's
- * own library channels ([live], [liveRowChannels]); Seguir
+ * ([shelves]); a library's row with its newest; Ahora en directo with the channels watched last (LiveWatched, a state:
+ * the row follows as the player notes one), the household's favourite channels and Vesper's own library channels
+ * ([live], [liveRowChannels]); Seguir
  * escuchando and jugando with their part's items ([items]). A row still empty stays waiting, taking no room.
  */
 internal fun filledRow(row: MediaRowData, shelves: Map<UUID, LibraryShelf>, live: LiveNow?,
@@ -1049,7 +1082,10 @@ internal fun filledRow(row: MediaRowData, shelves: Map<UUID, LibraryShelf>, live
     val titles = when {
         row.key.startsWith("${Libraries.ROWS_KEY}:") ->
             runCatching { UUID.fromString(row.key.substringAfter(':')) }.getOrNull()?.let { shelves[it]?.titles }
-        row.key == InicioRows.LIVE -> live?.let { now -> liveRowChannels(now.offered, LiveFavourites.current, now.guide).map(::channelTitle) }
+        row.key == InicioRows.LIVE -> live?.let { now ->
+            liveRowChannels(now.offered, LiveFavourites.current, now.guide, LiveWatched.current.recent(LiveWatched.nowSeconds()))
+                .map(::channelTitle)
+        }
         else -> items[row.key]?.map { InicioShelves.title(row.key, it) }
     }
     return if (titles.isNullOrEmpty()) row else row.copy(titles = titles, pending = false)
@@ -1064,11 +1100,19 @@ private fun tileOf(tile: Title, shelf: LibraryShelf): Title {
 }
 
 /**
- * Ahora en directo's channels: the household's favourites in Directo's order, then Vesper's own channels made of the
- * library (Tu biblioteca) that are not among them, each with its days in the guide.
+ * Ahora en directo's channels: those the household watched last, the newest first ([watched]: LiveWatched's keys), then
+ * its favourites not among them in Directo's order, then Vesper's own channels made of the library (Tu biblioteca) not
+ * among either; a library channel watched only while it has its days in the guide, as nothing else of it can be put on.
  */
-internal fun liveRowChannels(offered: List<Channel>, favourites: Favourites, guide: Guide): List<Channel> =
-    favourites.of(offered) + offered.filter { it.origin == Origin.LIBRARY && it.key !in favourites && guide[it.key].isNotEmpty() }
+internal fun liveRowChannels(offered: List<Channel>, favourites: Favourites, guide: Guide,
+                             watched: List<String> = emptyList()): List<Channel> {
+    val byKey = offered.associateBy { it.key }
+    val recent = watched.distinct().mapNotNull { byKey[it] }
+        .filter { it.origin != Origin.LIBRARY || guide[it.key].isNotEmpty() }
+    val first = recent.mapTo(HashSet()) { it.key }
+    return recent + favourites.of(offered).filter { it.key !in first } +
+        offered.filter { it.origin == Origin.LIBRARY && it.key !in favourites && it.key !in first && guide[it.key].isNotEmpty() }
+}
 
 /** A channel as a card of Ahora en directo: what is on is read as it is drawn. */
 private fun channelTitle(channel: Channel): Title = Title(id = UUID.nameUUIDFromBytes("live:${channel.key}".toByteArray()),

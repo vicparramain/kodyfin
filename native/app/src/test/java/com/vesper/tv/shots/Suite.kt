@@ -316,6 +316,15 @@ class Suite : ShotTest() {
         "down*3 shot:lista-abajo right shot:corazon left up*13 shot:filtro ok shot:favoritos ok shot:grupo back shot:cerrada")
 
     /**
+     * Audio y subtítulos over a channel playing (a broadcaster's two sounds and the captions Media3 supposes): Right
+     * opens it frame by frame on the sound playing, the strip making way, Down to the captions and Desactivados, Back
+     * closes it. OK is never pressed on a track: it would keep it for the channel.
+     */
+    @Test
+    fun directoAudio() = play(Screens.named("directo-audio"), "shot:tira right@0,130,260 shot:panel down*2 shot:subtitulos " +
+        "down shot:desactivados back@0,110,220 shot:cerrado")
+
+    /**
      * Juegos on Seguir jugando's first game (its buttons: Continuar, Desde el principio, Partidas, which OK opens and Back
      * closes), down Seguir jugando, along NES' row to its game with no picture, down to Sega's, back up and the rail.
      */

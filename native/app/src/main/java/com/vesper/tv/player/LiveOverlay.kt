@@ -1,8 +1,11 @@
 package com.vesper.tv.player
 
 import android.view.KeyEvent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -131,6 +134,7 @@ private val FILTER = inter(19, 600, Look.Dark.text)
  * the channel list, which Up and Down open and walk without changing anything; OK puts the focused channel on (or
  * opens its app), Back closes it, Right reaches its heart (Canal favorito). The list's pill picks what it lists: all the
  * channels (the favourites first), the favourites, or a group. There is nothing to seek: live TV plays at its edge.
+ * With the list closed, Right opens Audio y subtítulos (LiveTracks.kt) where the stream has anything to choose.
  */
 @Composable
 internal fun LiveControls(playback: Playback, rest: FocusRequester) {
@@ -159,6 +163,10 @@ internal fun LiveControls(playback: Playback, rest: FocusRequester) {
     }
     var open by remember { mutableStateOf(false) }
     var stripShown by remember { mutableStateOf(true) }
+    // Audio y subtítulos, offered while the stream has another sound or any subtitles (its tracks change as it is tuned)
+    var tracksOpen by remember { mutableStateOf(false) }
+    val trackChanges = playback.trackChanges
+    val tracksOffered = remember(trackChanges, playing?.key) { playback.hasTrackChoice() }
     /** A key whose press was taken here: its release goes nowhere else (Back's would leave the player). */
     var swallowed by remember { mutableIntStateOf(-1) }
     var lastKey by remember { mutableIntStateOf(0) }
@@ -175,6 +183,7 @@ internal fun LiveControls(playback: Playback, rest: FocusRequester) {
     }
 
     fun openOn(target: Channel?) {
+        tracksOpen = false
         open = true
         stripShown = true
         scope.launch {
@@ -190,6 +199,7 @@ internal fun LiveControls(playback: Playback, rest: FocusRequester) {
 
     fun close() {
         open = false
+        tracksOpen = false
         scope.launch {
             awaitFrame()
             runCatching { rest.requestFocus() }
@@ -219,10 +229,8 @@ internal fun LiveControls(playback: Playback, rest: FocusRequester) {
     }
 
     val dim by animateFloatAsState(if (open) 1f else 0f, tween(220), label = "list")
-    val strip by animateFloatAsState(if (stripShown || open) 1f else 0f, tween(220), label = "strip")
-    // A library channel's lines (an anime's, a film's in another language; the broadcasters' have none): under the list's
-    // dim, away while it is open, and left of the strip while it shows
-    Subtitles(playback, aside = if (stripShown && !open) STRIP_ASIDE else 0f, hidden = open)
+    // The strip makes way for Audio y subtítulos, which takes the screen's right
+    val strip by animateFloatAsState(if ((stripShown || open) && !tracksOpen) 1f else 0f, tween(220), label = "strip")
     Box(Modifier
         .fillMaxSize()
         .onPreviewKeyEvent { event ->
@@ -243,11 +251,13 @@ internal fun LiveControls(playback: Playback, rest: FocusRequester) {
                     true
                 }
                 KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                    // Audio y subtítulos lists the channel's own tracks: it goes as another is put on
+                    if (tracksOpen) close()
                     neighbour(if (code == KeyEvent.KEYCODE_CHANNEL_UP) -1 else 1)?.let { put(it) }
                     true
                 }
                 KeyEvent.KEYCODE_BACK -> when {
-                    open -> {
+                    open || tracksOpen -> {
                         close()
                         swallowed = code
                         true
@@ -263,6 +273,18 @@ internal fun LiveControls(playback: Playback, rest: FocusRequester) {
                 else -> false
             }
         }) {
+        // Audio y subtítulos over the channel, which plays on (LiveTracks.kt); Back closes it
+        AnimatedVisibility(tracksOpen, enter = fadeIn(tween(PANEL_MS, easing = SOFT)), exit = fadeOut(tween(FADE_MS))) {
+            LiveTracksPanel(playback, channelLine(playing, guide, now))
+        }
+        // The channel's lines (a library channel's file's; a broadcaster's subtitles or captions once put on): over the
+        // panel's dim and left of it, so a pick there can be judged, as the video player's are; left of the strip while it
+        // shows; under the list's dim, away while it is open
+        Subtitles(playback, aside = when {
+            tracksOpen -> PANEL_ASIDE
+            stripShown && !open -> STRIP_ASIDE
+            else -> 0f
+        }, hidden = open)
         // The list's dim and hairline, then the list
         if (dim > .01f) {
             Box(Modifier
@@ -316,7 +338,7 @@ internal fun LiveControls(playback: Playback, rest: FocusRequester) {
 
         // The strip of the channel on (docs/redesign: DirectoReproductor's .tint)
         if (playing != null && strip > .01f) {
-            Strip(playing, guide, now, apps, failed, Modifier
+            Strip(playing, guide, now, apps, failed, tracksOffered, Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 96.dp, bottom = 96.dp)
                 .graphicsLayer {
@@ -325,7 +347,8 @@ internal fun LiveControls(playback: Playback, rest: FocusRequester) {
                 })
         }
 
-        // Where the focus rests with the list closed: Up and Down open it on the channel on, OK shows the strip
+        // Where the focus rests with the list closed: Up and Down open it on the channel on, OK shows the strip, Right opens
+        // Audio y subtítulos
         Box(Modifier
             .size(1.dp)
             .focusRequester(rest)
@@ -340,7 +363,18 @@ internal fun LiveControls(playback: Playback, rest: FocusRequester) {
                         stripShown = !stripShown || open
                         true
                     }
-                    KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    // Right is the one key the channel leaves free: Up and Down are the list's, OK the strip's, the channel
+                    // keys zap and Back leaves, while Left and Right only showed the strip. The panel comes in from the
+                    // screen's right edge, where Right points, as the video player's side panels do, and the list keeps
+                    // the left. With one sound and no subtitles there is nothing to choose: Right shows the strip, as before
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        if (tracksOffered && !failed) {
+                            stripShown = false
+                            tracksOpen = true
+                        } else stripShown = true
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
                         stripShown = true
                         true
                     }
@@ -497,9 +531,12 @@ private fun HeartButton(marked: Boolean, modifier: Modifier, rowLit: Float, onCl
 /**
  * What is on the channel on and what comes after (DirectoReproductor's strip): the red dot with the channel and where
  * it comes from, "Ahora · …", how much is left, "Después · 22:30 · …"; for a channel that cannot be put on, that.
+ * Where its stream has anything to choose ([tracks]), the subtitles' mark and a chevron at its top right say that
+ * Right opens Audio y subtítulos.
  */
 @Composable
-private fun Strip(channel: Channel, guide: Guide, now: Long, apps: LiveApps, failed: Boolean, modifier: Modifier) {
+private fun Strip(channel: Channel, guide: Guide, now: Long, apps: LiveApps, failed: Boolean, tracks: Boolean,
+                  modifier: Modifier) {
     val look = LocalLook.current
     val programmes = guide[channel.key]
     val on = Schedule.now(programmes, now)
@@ -514,7 +551,12 @@ private fun Strip(channel: Channel, guide: Guide, now: Long, apps: LiveApps, fai
                 Spacer(Modifier.width(10.dp))
             }
             BasicText("${channel.name} · ${sourceOf(channel, apps)}".uppercase(), style = STRIP_EYEBROW, maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (tracks && !failed) {
+                Spacer(Modifier.width(16.dp))
+                Icon(Icons.subs, Look.Dark.meta, size = 22.dp)
+                Icon(Icons.chevron, Look.Dark.meta, size = 18.dp)
+            }
         }
         Spacer(Modifier.height(12.dp))
         val line = when {
@@ -542,4 +584,10 @@ private fun Strip(channel: Channel, guide: Guide, now: Long, apps: LiveApps, fai
             BasicText(text, style = STRIP_NEXT, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
+}
+
+/** What Audio y subtítulos says top left over a channel: its name and what is on ("La 1 · Telediario 2"). */
+private fun channelLine(channel: Channel?, guide: Guide, now: Long): String {
+    channel ?: return ""
+    return listOfNotNull(channel.name, Schedule.now(guide[channel.key], now)?.let(::fullTitle)).joinToString(" · ")
 }

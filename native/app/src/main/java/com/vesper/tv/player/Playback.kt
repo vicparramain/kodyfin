@@ -66,10 +66,12 @@ import kotlinx.coroutines.withContext
 import com.vesper.tv.live.Channel
 import com.vesper.tv.live.LibraryKeeper
 import com.vesper.tv.live.LiveKeeper
+import com.vesper.tv.live.LiveWatched
 import com.vesper.tv.live.Origin
 import com.vesper.tv.live.PlutoGuide
 import com.vesper.tv.live.Rakuten
 import com.vesper.tv.live.RakutenTv
+import com.vesper.tv.live.WatchMinute
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
@@ -241,6 +243,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     private var liveStopped = false
     /** A library channel's programme playing (live/Library.kt), by its start: at its end the next one follows. */
     private var libraryOn = -1L
+    /** Ahora en directo's history: the channel on is noted once its picture has run a minute here (LiveWatched). */
+    private val watchMinute = WatchMinute()
     /** The streams' data source, kept so that another channel's user agent can take over. */
     private var httpSource: OkHttpDataSource.Factory? = null
 
@@ -321,6 +325,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     val skips = SkipMemory(activity)
     /** What each series was watched with (Recordar audio y subtítulos por serie). */
     private val seriesTracks = SeriesTracks(File(activity.filesDir, SERIES_FILE))
+    /** What each channel was last watched with (Audio y subtítulos over En directo), by its key, on the device. */
+    private val channelTracks = SeriesTracks(File(activity.filesDir, CHANNEL_FILE))
     private val t0 = SystemClock.elapsedRealtime()
     private val events = JSONArray()
     private val report = JSONObject()
@@ -532,6 +538,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         // En directo names its channel by LiveKeeper's key ("tdt:la1", "pluto:<id>"); the spike's runs by a name
         args.channel?.takeIf { ':' in it }?.let { key ->
             LiveKeeper.load(activity.applicationContext)
+            // The channels' picks, read before a stream's tracks are known
+            withContext(Dispatchers.IO) { channelTracks.load() }
             val wanted = LiveKeeper.find(key) ?: error("no such channel")
             channel = wanted
             tunedAt = now()
@@ -654,8 +662,13 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             if (channel != next || stopped) return@launch
             val player = exo ?: return@launch
             httpSource?.setUserAgent(source.headers["User-Agent"] ?: USER_AGENT)
-            // A library channel's lines show (its episodes in other languages); the broadcasters' streams carry none of ours
+            // A library channel's lines show (its episodes in other languages); a broadcaster's subtitles stay off unless
+            // the channel was watched with some. Its tracks are chosen anew as they become known, by the channel's picks
+            // (Audio y subtítulos), the last channel's picks gone with it
+            tracksChosen = false
+            subsPicked = false
             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .clearOverridesOfType(C.TRACK_TYPE_AUDIO).clearOverridesOfType(C.TRACK_TYPE_TEXT)
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, args.subs == "none" && next.origin != Origin.LIBRARY).build()
             val item = MediaItem.Builder().setUri(source.uri).setMimeType(source.mime).setSubtitleConfigurations(source.subtitles).build()
             if (source.startMs > 0) player.setMediaItem(item, source.startMs) else player.setMediaItem(item)
@@ -968,11 +981,12 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
      * with, else Ajustes' language; the subtitles the series was watched with, else Ajustes' mode (the rule by
      * default, Kodyfin's: Spanish when the audio is in another language, with Spanish audio only the forced
      * ones); and, where they want Spanish and the file has none, the translation by itself (Traducir con IA si
-     * faltan). The panel's choices come after.
+     * faltan). The panel's choices come after. A channel takes its own picks first (Audio y subtítulos over En directo).
      */
     private fun chooseTracks(tracks: Tracks) {
         val player = exo ?: return
-        val remembered = seriesChoice()
+        val remembered = keptChoice()
+        val whose = if (channel != null) "the channel's" else "the series'"
         val audios = trackChoices(tracks, C.TRACK_TYPE_AUDIO)
         val infos = audios.map { it.info }
         val wanted = (remembered?.audio?.let { SeriesMemory.audioIn(it, infos) }
@@ -980,25 +994,28 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         if (wanted != null && !wanted.selected) {
             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                 .setOverrideForType(TrackSelectionOverride(wanted.group.mediaTrackGroup, wanted.index)).build()
-            mark("audio", "${TrackRules.language(wanted.info) ?: "?"}, ${if (remembered?.audio != null) "the series'" else "ajustes"}")
+            mark("audio", "${TrackRules.language(wanted.info) ?: "?"}, ${if (remembered?.audio != null) whose else "ajustes"}")
         }
         val audio = wanted?.info ?: selectedAudio(tracks)
         val language = audio?.let { TrackRules.language(it) }
         // A library channel's episode takes its lines by the rules, never the translation (no question to Gemini for a
         // channel on in the background)
         val library = channel?.origin == Origin.LIBRARY
+        val texts = trackChoices(tracks, C.TRACK_TYPE_TEXT)
         if (args.subs != "auto" && !library) {
+            // A broadcaster's subtitles stay off unless the channel was watched with some its stream has (its captions)
+            val pick = remembered?.subtitles?.let { SeriesMemory.subtitleIn(it, texts.map { t -> t.info }) }
+            if (pick is SubtitlePick.Track) setSubtitles(texts[pick.index], whose)
             aiSubs.tracksKnown(language, false)
             return
         }
-        val texts = trackChoices(tracks, C.TRACK_TYPE_TEXT)
         val wantsSpanish = when (val pick = remembered?.subtitles?.let { SeriesMemory.subtitleIn(it, texts.map { t -> t.info }) }) {
             SubtitlePick.Off -> {
-                setSubtitles(null, "the series'")
+                setSubtitles(null, whose)
                 false
             }
             is SubtitlePick.Track -> {
-                setSubtitles(texts[pick.index], "the series'")
+                setSubtitles(texts[pick.index], whose)
                 false
             }
             // The translation the series was watched with, where the file has no full Spanish track
@@ -1078,8 +1095,25 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     private fun seriesChoice(): SeriesChoice? =
         if (settings.rememberSeries) nowPlaying?.seriesId?.let { seriesTracks.get(it.toString()) } else null
 
-    /** A pick in the panel, kept for the series while Ajustes says so. */
+    /**
+     * What the tracks are chosen by as they become known: over a channel its own picks (Audio y subtítulos over En
+     * directo, kept whatever Ajustes says of the series'), and on a library channel the programme's series' where the
+     * channel has none of that kind; else the series'.
+     */
+    private fun keptChoice(): SeriesChoice? {
+        val on = channel ?: return seriesChoice()
+        val mine = channelTracks.get(on.key)
+        if (on.origin != Origin.LIBRARY) return mine
+        val series = seriesChoice() ?: return mine
+        return mine?.copy(audio = mine.audio ?: series.audio, subtitles = mine.subtitles ?: series.subtitles) ?: series
+    }
+
+    /** A pick in the panel: kept for the channel on, or for the series while Ajustes says so. */
     private fun rememberPick(change: (SeriesChoice?) -> SeriesChoice) {
+        channel?.let { on ->
+            scope.launch(Dispatchers.IO) { channelTracks.change(on.key, change) }
+            return
+        }
         if (!settings.rememberSeries) return
         val series = nowPlaying?.seriesId?.toString() ?: return
         scope.launch(Dispatchers.IO) { seriesTracks.change(series, change) }
@@ -1206,6 +1240,10 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     /** Whether any subtitles show. */
     fun subtitlesOn(): Boolean = exo?.currentTracks?.groups.orEmpty().any { it.type == C.TRACK_TYPE_TEXT && it.isSelected }
 
+    /** Whether Audio y subtítulos has anything to choose in what plays (En directo's Right opens it only then). */
+    fun hasTrackChoice(): Boolean =
+        TrackRules.offersChoice(trackChoices(C.TRACK_TYPE_AUDIO).size, trackChoices(C.TRACK_TYPE_TEXT).size)
+
     private fun infoOf(format: Format) = TrackInfo(format.language, format.label, format.channelCount.coerceAtLeast(0),
         format.sampleMimeType, format.selectionFlags and C.SELECTION_FLAG_FORCED != 0)
 
@@ -1254,7 +1292,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     private suspend fun ticks() {
         while (!stopped) {
-            delay(1000)
+            delay(TICK_MS)
             val player = exo ?: continue
             scaleAss()
             if (args.live) trackDiscontinuities(player)
@@ -1267,6 +1305,12 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                     channelFailed = on.key
                     player.stop()
                     fallBack(on)
+                }
+                // Ahora en directo puts the channels watched last first: one counts once its picture has run a minute,
+                // the household's plays alone (never the spike's runs from the computer)
+                if (args.page && tunePictured && !liveStopped && channelFailed == null && watchMinute.add(on.key, TICK_MS)) {
+                    mark("watched", on.origin.name.lowercase())
+                    LiveWatched.note(activity.applicationContext, on.key)
                 }
             } else if (firstFrameAt < 0 && now() > 45_000) {
                 stop("no picture in 45 s")
@@ -1606,6 +1650,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         const val USER_AGENT = "Vesper/0.0.1 (spike)"
         /** A channel whose picture has not come this long after it was put on cannot be put on now. */
         private const val LIVE_PICTURE_MS = 20_000L
+        /** The player's ticks: the reports' progress, a channel's wait for its picture and its minute watched. */
+        private const val TICK_MS = 1000L
         /** A track of only the signs on screen, named so (Kodyfin's kodyfin.tracks reads the same words). */
         private val FORCED_WORDS = Regex("forzad|forced|signs|carteles|letreros", RegexOption.IGNORE_CASE)
         private val PCM = setOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_24BIT, C.ENCODING_PCM_32BIT,
@@ -1627,6 +1673,8 @@ private const val AI_LOOK_MS = 250L
 private const val AI_MIN_MS = 10L
 /** What each series was watched with, in the app's files. */
 private const val SERIES_FILE = "series_tracks.json"
+/** What each channel was last watched with, beside it. */
+private const val CHANNEL_FILE = "channel_tracks.json"
 internal const val SLEEP_FADE_MS = 1_500L
 /** How often "al terminar" looks at where playback is. */
 private const val SLEEP_POLL_MS = 500L
