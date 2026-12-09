@@ -2512,12 +2512,13 @@ The household: "el reloj y el tiempo a veces no se ven dependiendo del fondo; ¿
   Sonando ahora's capsule holds the clock alone. The player and the trailer keep their own clocks over the video.
 - **Its focus.** Up from a place's top reaches the mark, and only from the top: for the page's own focus search the
   capsule stands at the screen's top left corner (`FocusProperties.focusRect`), so anything of the page above the key
-  is nearer and wins, and Left, Right and Down never enter it (`onEnter`). OK on the mark opens Sonando ahora over the
-  place (`LocalNowPlaying`: MainActivity opens it as a layer of its own, Back coming back there; inside Música, Música's
-  own). Right reaches the pause: OK pauses and plays again without leaving. Down and Back go back to the page's top,
-  searched from its left edge at the gutter (Inicio's Ver ficha, Música's Para ti). While the capsule has the focus its
-  keys come to it first (`Modifier.capsuleKeys()` at MainActivity's root and the shots'), so a page's own handlers
-  (the rail on Left at its edge, Back leaving it) never take them.
+  is nearer and wins, and Left, Right and Down never enter it (`onEnter`); Juegos, En directo and the Guía, which move
+  their focus by hand and take Up themselves, hand it over at their top (`CapsuleKeys.reach`). OK on the mark opens
+  Sonando ahora over the place (`LocalNowPlaying`: MainActivity opens it as a layer of its own, Back coming back there;
+  inside Música, Música's own). Right reaches the pause: OK pauses and plays again without leaving. Down and Back go
+  back to the page's top, searched from its left edge at the gutter (Inicio's Ver ficha, Música's Para ti). While the
+  capsule has the focus its keys come to it first (`Modifier.capsuleKeys()` at MainActivity's root and the shots'), so
+  a page's own handlers (the rail on Left at its edge, Back leaving it) never take them.
 
 ## Limits worth knowing
 

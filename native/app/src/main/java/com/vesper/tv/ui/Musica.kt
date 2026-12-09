@@ -732,9 +732,10 @@ private fun MusicSearchView(onOpen: (MusicItem) -> Unit, onUp: () -> Unit, onRai
                     MusicKey(KEY, text = if (digits) "abc" else "123", small = true, glassy = true) { digits = !digits }
                     MusicKey(KEY, icon = Icons.mic, glassy = true) {
                         runCatching {
-                            voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                            // Google's speech recognition where the TV has it, as Buscar's mic: Android asked which every time
+                            voice.launch(VoiceInput.aimed(context, Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES"))
+                                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES")))
                         }.onFailure { Out.i("music: no voice (${it.javaClass.simpleName})") }
                     }
                     MusicKey(KEY * 2 + KEY_GAP, text = stringResource(R.string.search_space), small = true, glassy = true) { query += " " }
