@@ -39,13 +39,9 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
@@ -71,6 +67,7 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.liftFill
 
 /**
  * What the capsule's Sonando mark opens: Sonando ahora over the place on show (MainActivity gives it), or inside Música
@@ -185,22 +182,6 @@ internal fun TopCapsule(modifier: Modifier, music: Boolean, lead: (@Composable R
         else clock()
     }
 }
-
-/**
- * A focused part's fill: the part's pill grown by the same few pixels on every side as it lifts, never scaled about its
- * middle; only the words and icons inside take the 6 %. A part rests [INSET] inside the capsule with its ends' curves
- * concentric with the capsule's. Scaled 6 % about its middle, ¿Qué vemos? grew 5 px at its ends and 1.4 px at its top and
- * bottom, and its left end all but touched the capsule's edge (the user, 9 December 2026). Grown evenly, it stays
- * concentric, 6.6 px from the edge all round.
- */
-private fun DrawScope.liftFill(color: Color, p: Float) {
-    val grow = LIFT_GROW * size.height * p
-    drawRoundRect(color.copy(alpha = p), topLeft = Offset(-grow, -grow), size = Size(size.width + 2 * grow, size.height + 2 * grow),
-        cornerRadius = CornerRadius(size.height / 2 + grow))
-}
-
-/** How much of its height a focused part's fill grows on each side: 6 % in all, as the words in it. */
-private const val LIFT_GROW = .03f
 
 /** A hairline between the capsule's parts. */
 @Composable

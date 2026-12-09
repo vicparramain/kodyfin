@@ -114,6 +114,7 @@ import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.SoftLight
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.liftFill
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -601,11 +602,7 @@ private fun MusicTabPill(label: String, on: Boolean, modifier: Modifier, onFocus
             if (it.isFocused) onFocused()
         }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + .05f * p
-            scaleY = 1f + .05f * p
-        }
+        // The fill grows evenly in its case (liftFill), the name alone scales
         .drawBehind {
             val p = lift.value
             val corner = CornerRadius(size.height / 2)
@@ -613,7 +610,12 @@ private fun MusicTabPill(label: String, on: Boolean, modifier: Modifier, onFocus
                 drawRoundRect(look.on, cornerRadius = corner)
                 drawRoundRect(look.hair, cornerRadius = corner, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
             }
-            if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = corner)
+            if (p > .01f) liftFill(look.fill, p)
+        }
+        .graphicsLayer {
+            val p = lift.value
+            scaleX = 1f + .05f * p
+            scaleY = 1f + .05f * p
         }
         .padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
         BasicText(label, style = styles.pill.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)

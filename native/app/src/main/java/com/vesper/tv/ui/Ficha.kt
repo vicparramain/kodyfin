@@ -120,6 +120,7 @@ import com.vesper.tv.ui.look.PersonPhoto
 import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.liftFill
 import com.vesper.tv.trailer.TrailerAsk
 import com.vesper.tv.trailer.TrailerButton
 import com.vesper.tv.trailer.TrailerRef
@@ -691,11 +692,7 @@ private fun TabPill(label: String, on: Boolean, onFocused: () -> Unit, modifier:
             if (it.isFocused) onFocused()
         }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onFocused)
-        .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + .05f * p
-            scaleY = 1f + .05f * p
-        }
+        // The fill grows evenly in its case (liftFill), the name alone scales
         .drawBehind {
             val p = lift.value
             val corner = CornerRadius(size.height / 2)
@@ -703,7 +700,12 @@ private fun TabPill(label: String, on: Boolean, onFocused: () -> Unit, modifier:
                 drawRoundRect(look.on, cornerRadius = corner)
                 drawRoundRect(look.hair, cornerRadius = corner, style = Stroke(1.dp.toPx()))
             }
-            if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = corner)
+            if (p > .01f) liftFill(look.fill, p)
+        }
+        .graphicsLayer {
+            val p = lift.value
+            scaleX = 1f + .05f * p
+            scaleY = 1f + .05f * p
         }
         .padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
         BasicText(label, style = styles.pill.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)
