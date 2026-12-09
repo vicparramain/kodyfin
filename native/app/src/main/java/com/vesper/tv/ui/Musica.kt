@@ -170,7 +170,10 @@ internal object MusicCache {
     }
 }
 
-/** Where each of Música's views keeps its focus, so Back from a page finds the card it was opened from. */
+/**
+ * Where each of Música's views keeps its focus, so Back from a page finds the card it was opened from; [tab] is the tab
+ * on show, which only OK on a tab changes.
+ */
 @Stable
 internal class MusicFocus {
     var tab by mutableStateOf(MusicTab.HOME)
@@ -392,11 +395,17 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
             Row(Modifier.height(52.dp).onFocusChanged { if (it.hasFocus) focus.focusedRow = -1 }
                 .drawBehind { glass(look, size.height / 2) }.padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Walking the tabs keeps the page on show (the TV, 9 December 2026: passing over them switched the whole
+                // page, three times along the bar); OK shows a tab, the focus staying on it
                 MusicTab.entries.forEach { each ->
                     MusicTabPill(stringResource(each.label), on = each == tab, modifier = Modifier.focusRequester(focus.tabRequesters.getValue(each)),
-                        onFocused = {
-                            focus.tab = each
-                            atEdge = each == MusicTab.HOME
+                        onFocused = { atEdge = each == MusicTab.entries.first() },
+                        onClick = {
+                            if (each != tab) {
+                                focus.tab = each
+                                focusedItem = null
+                                restedItem = null
+                            }
                         })
                 }
             }
@@ -494,9 +503,12 @@ private suspend fun libraryShelves(context: Context): List<Shelf> = coroutineSco
     asks.awaitAll().filterNotNull().filter { it.items.isNotEmpty() }
 }
 
-/** A tab of Música's (Ficha's season tabs' look): the page's fill with the focus, a light mark on the one on show. */
+/**
+ * A tab of Música's (Ficha's season tabs' look): the page's fill with the focus, a light mark on the one on show. OK shows
+ * it ([onClick]); the focus alone only lights it.
+ */
 @Composable
-private fun MusicTabPill(label: String, on: Boolean, modifier: Modifier, onFocused: () -> Unit) {
+private fun MusicTabPill(label: String, on: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     var focused by remember { mutableStateOf(false) }
@@ -507,7 +519,7 @@ private fun MusicTabPill(label: String, on: Boolean, modifier: Modifier, onFocus
             focused = it.isFocused
             if (it.isFocused) onFocused()
         }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onFocused)
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
             scaleX = 1f + .05f * p
