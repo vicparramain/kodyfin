@@ -136,27 +136,37 @@ rings, lifts and fades, with the focus moved by the same keys as on the TV. It c
 
 ## The Android Emulator
 
-The closest thing to the TV would be Google's Android TV emulator: it runs without admin rights (WHPX
-answers `emulator -accel-check` as usable on this PC), and the Android 14 TV image (`system-images;
-android-34;android-tv;x86`) translates ARM code (`ro.product.cpu.abilist=x86,armeabi-v7a,armeabi`, with
-`libndk_translation`), so the armeabi-v7a APK would install as it is.
-
-It does not fit on this PC: the image unpacks to 8.1 GB and the emulator to 1 GB, which left C: with
-1.3 GB, and the emulator refused to start ("Your device does not have enough disk space"). The other
-drives are the company's network shares, no place for a VM's disks. Nor is there memory for it: 15.5 GB
-shared by up to five agents, 0.5 GB free while a shot run's test worked, and Gradle's daemons already
-stopped between runs "to reclaim system physical memory"; the TV image asks for 2 GB more. It was
-uninstalled again (8 December 2026). On a machine with about 15 GB of disk and 4 GB of memory free, with
-the portable SDK of `tools/gradle.ps1`:
+Google's TV emulator runs on this PC without admin rights (WHPX answers `emulator -accel-check` as
+usable): the AVD `vesper-tv`, Google TV's Android 14 image (`system-images;android-34;google-tv;x86`,
+1920x1080 at 320 dpi, 2 GB of memory) in the portable SDK of `tools/gradle.ps1`. The image translates ARM
+code (`ro.product.cpu.abilist=x86,armeabi-v7a,armeabi`, with `libndk_translation`), so the release APK
+installs as it is. On 8 December 2026 it did not fit (C: left with 1.3 GB, five agents in 15.5 GB of
+memory); on 9 December, with about 54 GB free and no agent running, it booted in 24 s with a window the
+household drove from the PC's keyboard:
 
 ```bash
 SDK="$LOCALAPPDATA/kodyfin-launcher-tools/android-sdk"
-"$SDK/cmdline-tools/latest/bin/sdkmanager.bat" --sdk_root="$SDK" --install emulator "system-images;android-34;android-tv;x86"
-"$SDK/cmdline-tools/latest/bin/avdmanager.bat" create avd -n vesper_tv -k "system-images;android-34;android-tv;x86" -d tv_1080p
-"$SDK/emulator/emulator.exe" -avd vesper_tv -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -port 5584
+ANDROID_SDK_ROOT="$SDK" "$SDK/emulator/emulator.exe" -avd vesper-tv -gpu host -no-boot-anim -no-snapshot -port 5584
+TVNIGHT_TV=emulator-5584 python native/tools/tvspike.py install --yes --session emulador
+adb -s emulator-5584 shell cmd locale set-app-locales com.vesper.tv --user 0 --locales es-ES
 ```
 
-Then `adb -s emulator-5584` installs the debug APK, `input keyevent` presses keys and `exec-out screencap
--p` captures, always naming the emulator: the TV answers adb too. With the household's server configured
-there (`tools/tvspike.py config`), never press OK on Seguir viendo or a play button: playback reports
-would change the household's watch history.
+- `-gpu host` draws with the PC's graphics card and held; `swiftshader_indirect` crashed twice as Vesper's
+  screen opened (launcher.md).
+- The PC's keyboard reaches Android only with `hw.keyboard = yes` in the AVD's `config.ini` (it was `no`,
+  and keys did nothing): the arrows, Enter for OK, Esc for Back (Android's fallback for Escape), Alt+Esc
+  for Home. A change there needs the emulator started again.
+- The image's Android is in English: `cmd locale set-app-locales` gives Vesper alone Spanish, as the TV
+  shows it, and it lasts across boots.
+- `TVNIGHT_TV` sends tvspike.py's adb to the emulator, and a session of its own (`--session emulador`, a
+  name no TV run picks as its newest) keeps its journal apart: a `restore` of the TV's session never
+  replays the emulator's steps (`config`'s undo clears the config).
+- Vesper there is not the home: making it so is the TV's ritual (`home apply`, three Google apps
+  disabled). `am start -n com.vesper.tv/.MainActivity` brings it in front, and logcat's `VESPER_READY`
+  says when it is.
+
+Then `adb -s emulator-5584` presses keys (`input keyevent`) and captures (`exec-out screencap -p`), always
+naming the emulator: the TV answers adb too. Vesper there has the household's server configured
+(`tools/tvspike.py config`) and the dry run on (`content call --uri content://com.vesper.tv.dev --method
+dryrun --arg on`, kept across updates): still never press OK on Seguir viendo or a play button, which
+streams the household's files from the server.
