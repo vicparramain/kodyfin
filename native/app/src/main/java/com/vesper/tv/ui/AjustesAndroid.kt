@@ -7,16 +7,12 @@ import android.content.Intent
 import android.os.SystemClock
 import android.content.pm.PackageManager
 import android.provider.Settings
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -25,7 +21,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -97,12 +92,9 @@ internal fun AndroidPanel(first: FocusRequester, section: FocusRequester, onFocu
     remember { CastKeeper.peek(context) }
     val cast by CastKeeper.view.collectAsState()
     val castShown = cast.phase != CastWatch.Phase.HIDDEN
-    val appear = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
     Column(Modifier
         .offset(640.dp, 228.dp)
         .width(PANEL_ROWS_W.dp)
-        .graphicsLayer { alpha = appear.value }
         .onFocusChanged { onFocusIn(it.hasFocus) }
         .focusGroup(),
         verticalArrangement = Arrangement.spacedBy(PANEL_ROW_GAP.dp)) {

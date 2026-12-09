@@ -133,6 +133,8 @@ class MainActivity : ComponentActivity(), BenchHost {
      *  so it loads and says ready again (a bench's start while Inicio showed waited for nothing). */
     private var opening by mutableIntStateOf(0)
     private var openedAsHome = false
+    /** One more at each press of Home (Vesper as the TV's home): Inicio goes back to its top, on the first app. */
+    private var homePresses by mutableIntStateOf(0)
     private lateinit var recorder: FrameRecorder
     private val autopilot by lazy { Autopilot(this) }
     private val focusStart = FocusRequester()
@@ -243,7 +245,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     val inicioCovered = pages.isNotEmpty() || playing != null || gaming != null || trailer != null
                                     Box(Modifier.fillMaxSize().coverable(inicioCovered)) {
                                         CompositionLocalProvider(LocalCovered provides inicioCovered) {
-                                            InicioScreen(focusStart, refresh, onPlay = ::play, onOpen = ::open,
+                                            InicioScreen(focusStart, refresh, home = homePresses, onPlay = ::play, onOpen = ::open,
                                                 onPlace = ::goTo, onReady = { Out.ready("inicio") },
                                                 // A tile's grid (a library's, a genre's) over Inicio; a channel of Ahora en directo
                                                 onGrid = { shelf -> pages = pages + Layer.Grid(shelf) },
@@ -422,6 +424,7 @@ class MainActivity : ComponentActivity(), BenchHost {
         route = Route.of(intent)
         if (intent?.hasExtra("screen") == true) opening++
         // Home, or a screen named by the bench, starts from Inicio itself
+        if (openedAsHome) homePresses++
         if (openedAsHome || intent?.hasExtra("screen") == true) {
             pages = emptyList()
             playing = null

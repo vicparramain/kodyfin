@@ -7,8 +7,11 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.ResolveInfo
 import android.graphics.drawable.BitmapDrawable
+import com.vesper.tv.services.ProviderLogos
+import com.vesper.tv.services.Services
 import com.vesper.tv.ui.SystemPages
 import org.robolectric.Shadows.shadowOf
+import java.io.File
 
 /**
  * The TV's side of Ajustes on Robolectric's device, which has no apps and no settings pages: invented apps
@@ -33,6 +36,9 @@ internal object Device {
     private const val SETTINGS = "com.android.tv.settings"
 
     fun standIn(context: Context) {
+        // TMDb's logos as the device keeps them, painted (Mis servicios shows them with its rows)
+        val logos = Services.ALL.mapIndexed { index, service -> service.providers.first() to Pictures.path(Art.SERVICE, 80 + index, service.name) }
+        File(context.filesDir, "providers.json").writeText(ProviderLogos.encode(System.currentTimeMillis() / 1000, logos.toMap()))
         val pm = shadowOf(context.packageManager)
         // Once for the test: each mode composes the screen again
         if (runCatching { context.packageManager.getPackageInfo(APPS.first().first, 0) }.isSuccess) return

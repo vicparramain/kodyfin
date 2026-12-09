@@ -48,15 +48,22 @@ import java.lang.reflect.Proxy
 internal enum class PlayerCase { FILM, PAUSED, EPISODE }
 
 /**
+ * What the subtitles' layer shows: two lines of dialogue as Media3 hands them ([LINES]); the same with a sign at the top,
+ * as an {\an8} line or a sign read as text comes ([SIGN]); a PGS picture at the picture's foot ([PICTURE]); and libass's
+ * lines, a sign at the top and a line of dialogue at the foot, drawn on a canvas as libass's view draws them ([ASS]).
+ */
+internal enum class SubsCase { LINES, SIGN, PICTURE, ASS }
+
+/**
  * The player's controls (Osd.kt) as PlayerScreen layers them, over a painted frame where the video would be:
  * a Playback never started, its title and its start set by hand, and a stand-in for ExoPlayer that tells a
- * place, a length and invented tracks and plays nothing. Two lines of dialogue are on screen, as Media3 hands
- * them to the subtitles' layer. Down or Up opens the controls, as on the TV.
+ * place, a length and invented tracks and plays nothing, but pauses and plays as asked. The subtitles' layer shows
+ * what [subs] says. Down or Up opens the controls, as on the TV.
  */
 @Composable
-internal fun PlayerShot(case: PlayerCase = PlayerCase.FILM) {
+internal fun PlayerShot(case: PlayerCase = PlayerCase.FILM, subs: SubsCase = SubsCase.LINES) {
     val context = LocalContext.current
-    val playback = remember { standIn(context.activity(), case) }
+    val playback = remember { standIn(context.activity(), case, subs) }
     val rest = remember { FocusRequester() }
     val frame = remember {
         Pictures.paint(context, Pictures.url(Art.BACKDROP, if (case == PlayerCase.EPISODE) 41 else 32), 1920, 1080).asImageBitmap()
@@ -88,7 +95,7 @@ private const val EPISODE_AT_MS = 3_100_000L
 private val episode = Fakes.bruma.copy(id = Fakes.id("Distrito Bruma:2:4"), kind = Kind.EPISODE, episodeName = "El puente de los cuervos",
     season = 2, episode = 4, minutes = 52, seasons = null, seriesId = Fakes.bruma.id)
 
-private fun standIn(activity: ComponentActivity, case: PlayerCase): Playback {
+private fun standIn(activity: ComponentActivity, case: PlayerCase, subs: SubsCase = SubsCase.LINES): Playback {
     val playback = Playback(activity, PlayerArgs(item = null, case = "shots", startS = 0, seconds = 0, refresh = "off",
         overlay = "osd", subs = "auto", muted = true, channel = null, ass = "off"))
     val texts = listOf(TextTrack(3, "spa", "subrip", "Forzados", forced = true), TextTrack(4, "spa", "subrip"),
@@ -124,9 +131,82 @@ private fun standIn(activity: ComponentActivity, case: PlayerCase): Playback {
     }
     // No full Spanish track on screen: the translation is offered under Desactivados (ReproductorAudio)
     aiRow(playback.aiSubs).value = AiSubsRow(offered = true, source = "en")
-    field(playback, "exo").set(playback, standInPlayer(case))
-    playback.subtitles.setCues(listOf(Cue.Builder().setText("—¿Ves la luz del faro?\n—Todavía no. Espera a que pase la niebla.").build()))
+    // Its OK on the play pill pauses and plays, as Media3 would tell the playback
+    field(playback, "exo").set(playback, standInPlayer(case) { paused -> state(playback, "paused").value = paused })
+    val dialogue = Cue.Builder().setText("—¿Ves la luz del faro?\n—Todavía no. Espera a que pase la niebla.").build()
+    when (subs) {
+        SubsCase.LINES -> playback.subtitles.setCues(listOf(dialogue))
+        SubsCase.SIGN -> playback.subtitles.setCues(listOf(dialogue, Cue.Builder().setText("FARO DE CABO ALTAMAR · 1789")
+            .setLine(.06f, Cue.LINE_TYPE_FRACTION).setLineAnchor(Cue.ANCHOR_TYPE_START).build()))
+        SubsCase.PICTURE -> playback.subtitles.setCues(listOf(pgsCue(activity)))
+        SubsCase.ASS -> playback.subtitles.setAss(AssStandIn(activity))
+    }
     return playback
+}
+
+/**
+ * A PGS subtitle as Media3's parser hands it: the line drawn into a picture of the disc's 1920x1080 frame, placed by its
+ * own corner (from the left and the top, as parts of the frame) near the picture's foot.
+ */
+private fun pgsCue(context: Context): Cue {
+    val lines = listOf("Si la niebla no levanta,", "esperaremos al alba.")
+    val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = android.graphics.Typeface.create(context.resources.getFont(com.vesper.tv.R.font.inter_variable), 600, false)
+        textSize = 46f
+        textAlign = android.graphics.Paint.Align.CENTER
+    }
+    val width = 900
+    val step = 58
+    val bitmap = android.graphics.Bitmap.createBitmap(width, step * lines.size + 16, android.graphics.Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    lines.forEachIndexed { index, line ->
+        val y = 48f + index * step
+        // A disc's subtitles are pictures with their own black edge, a little yellowish white inside
+        paint.style = android.graphics.Paint.Style.STROKE
+        paint.strokeWidth = 6f
+        paint.color = 0xFF101010.toInt()
+        canvas.drawText(line, width / 2f, y, paint)
+        paint.style = android.graphics.Paint.Style.FILL
+        paint.color = 0xFFF2F0E4.toInt()
+        canvas.drawText(line, width / 2f, y, paint)
+    }
+    val top = 1080f - 70f - bitmap.height
+    return Cue.Builder().setBitmap(bitmap)
+        .setPosition((1920f - width) / 2f / 1920f).setPositionAnchor(Cue.ANCHOR_TYPE_START)
+        .setLine(top / 1080f, Cue.LINE_TYPE_FRACTION).setLineAnchor(Cue.ANCHOR_TYPE_START)
+        .setSize(width / 1920f).setBitmapHeight(bitmap.height / 1080f).build()
+}
+
+/**
+ * libass's view as the player holds it (AssSubtitleView draws each frame's lines on a canvas over the picture), stood in:
+ * a sign at the top in the file's own font and colour, and a line of dialogue at the foot with libass's usual margin.
+ */
+private class AssStandIn(context: Context) : android.view.View(context) {
+    private val sign = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = context.resources.getFont(com.vesper.tv.R.font.instrument_serif)
+        color = 0xFFFFD36B.toInt()
+        textAlign = android.graphics.Paint.Align.CENTER
+        setShadowLayer(4f, 0f, 2f, 0xCC000000.toInt())
+    }
+    private val line = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = android.graphics.Typeface.create(context.resources.getFont(com.vesper.tv.R.font.inter_variable), 600, false)
+        textAlign = android.graphics.Paint.Align.CENTER
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        val unit = height / 1080f
+        sign.textSize = 54f * unit
+        canvas.drawText("La isla de los faros apagados", width / 2f, 96f * unit, sign)
+        line.textSize = 48f * unit
+        val y = height - 40f * unit
+        line.style = android.graphics.Paint.Style.STROKE
+        line.strokeWidth = 5f * unit
+        line.color = 0xFF000000.toInt()
+        canvas.drawText("—Rema hacia la luz, Nerea. No mires atrás.", width / 2f, y, line)
+        line.style = android.graphics.Paint.Style.FILL
+        line.color = 0xFFFFFFFF.toInt()
+        canvas.drawText("—Rema hacia la luz, Nerea. No mires atrás.", width / 2f, y, line)
+    }
 }
 
 private fun field(playback: Playback, name: String) = Playback::class.java.getDeclaredField(name).apply { isAccessible = true }
@@ -162,17 +242,26 @@ private fun tracks(): Tracks {
     ))
 }
 
-/** ExoPlayer's stand-in: its place and length, ready, playing or paused, its tracks; every other call does nothing. */
-internal fun standInPlayer(case: PlayerCase = PlayerCase.FILM): ExoPlayer {
+/**
+ * ExoPlayer's stand-in: its place and length, ready, playing or paused, its tracks; pause and play change which, and
+ * [onPause] tells; every other call does nothing.
+ */
+internal fun standInPlayer(case: PlayerCase = PlayerCase.FILM, onPause: (Boolean) -> Unit = {}): ExoPlayer {
     val tracks = tracks()
     val episode = case == PlayerCase.EPISODE
+    val paused = booleanArrayOf(case == PlayerCase.PAUSED)
     return Proxy.newProxyInstance(ExoPlayer::class.java.classLoader, arrayOf(ExoPlayer::class.java)) { proxy, method, args ->
         when (method.name) {
             "getCurrentPosition", "getContentPosition" -> if (episode) EPISODE_AT_MS else POSITION_MS
             "getDuration", "getContentDuration" -> if (episode) EPISODE_MS else LENGTH_MS
             "getBufferedPosition", "getContentBufferedPosition" -> (if (episode) EPISODE_AT_MS else POSITION_MS) + 20_000L
             "getTotalBufferedDuration" -> 20_000L
-            "isPlaying", "getPlayWhenReady" -> case != PlayerCase.PAUSED
+            "isPlaying", "getPlayWhenReady" -> !paused[0]
+            "pause", "play" -> {
+                paused[0] = method.name == "pause"
+                onPause(paused[0])
+                null
+            }
             "isCurrentMediaItemSeekable" -> true
             "getPlaybackState" -> Player.STATE_READY
             "getCurrentTracks" -> tracks

@@ -1,10 +1,14 @@
 package com.vesper.tv
 
+import com.vesper.tv.ui.look.MarkRing
 import com.vesper.tv.ui.look.MarkTiming
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The loading mark's timing (ui/look/Loading.kt): a quick load never flashes it; it comes and goes by its opacity. */
+/**
+ * The loading mark (ui/look/Loading.kt): a quick load never flashes it; it comes and goes by its opacity, and its arc turns
+ * steadily round a ring kept within its square.
+ */
 class LoadingMarkTest {
     private val near = 1e-4f
 
@@ -43,16 +47,26 @@ class LoadingMarkTest {
     }
 
     @Test
-    fun theLightIsWholeOnItsSpokeAndFainterBehindIt() {
-        val lit = 3
-        assertEquals(1f, MarkTiming.spoke(lit, lit), near)
-        // The one it left a step ago, then on round the ring to the one it reaches next, the faintest
-        assertEquals(1f - (1f - MarkTiming.FAINTEST) / 7, MarkTiming.spoke(lit - 1, lit), near)
-        assertEquals(MarkTiming.FAINTEST, MarkTiming.spoke(lit + 1, lit), near)
-        // Round the top: the spoke before the first is the last
-        assertEquals(MarkTiming.FAINTEST, MarkTiming.spoke(0, MarkTiming.SPOKES - 1), near)
-        assertEquals(1f, MarkTiming.spoke(0, MarkTiming.SPOKES), near)
-        val all = (0 until MarkTiming.SPOKES).map { MarkTiming.spoke(it, lit) }
-        assertEquals(MarkTiming.SPOKES, all.distinct().size)
+    fun theArcTurnsSteadilyOnceASecond() {
+        assertEquals(0f, MarkTiming.angle(0), near)
+        assertEquals(90f, MarkTiming.angle(250), near)
+        assertEquals(180f, MarkTiming.angle(500), near)
+        // Round again with no jump
+        assertEquals(0f, MarkTiming.angle(1000), near)
+        assertEquals(36f, MarkTiming.angle(1100), near)
+        // Steady: the same turn in every frame, wherever in the turn
+        val step = MarkTiming.angle(16) - MarkTiming.angle(0)
+        assertEquals(step, MarkTiming.angle(516) - MarkTiming.angle(500), near)
+        assertEquals(step, MarkTiming.angle(5_016) - MarkTiming.angle(5_000), near)
+    }
+
+    @Test
+    fun theRingKeepsItsStrokeInsideItsSquare() {
+        // 56: a 5 px stroke, the ring's middle 51 across, so the stroke stays in the mark's square
+        assertEquals(5.04f, MarkRing.stroke(56f), .01f)
+        assertEquals(56f - 5.04f, MarkRing.diameter(56f), .01f)
+        // The smallest keeps a stroke a pixel and a half wide at least
+        assertEquals(2.88f, MarkRing.stroke(32f), .01f)
+        assertEquals(1.5f, MarkRing.stroke(10f), .01f)
     }
 }

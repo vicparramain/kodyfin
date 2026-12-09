@@ -165,13 +165,6 @@ class Look(val mode: Mode, val accentName: Accent) {
         /** The pill whose panel is open (QuienEsEste): a veil of .16 inside a ring of .55. */
         val pillActive = Color(0x29FFFFFF)
         val pillActiveRing = Color(0x8CFFFFFF)
-        /**
-         * A side panel's group of rows (Audio, Subtítulos, Más): a faint card of .06 with a rim of .09, and the choice in
-         * use within it, a veil of .10 (as Ajustes marks the section on show).
-         */
-        val group = Color(0x0FFFFFFF)
-        val groupEdge = Color(0x17FFFFFF)
-        val rowOn = Color(0x1AFFFFFF)
         /** Ponme al día's dim over the paused frame or the title's backdrop, from the left: .94, .90, .72. */
         val recapDim = listOf(Color(0xF0050608), Color(0xE6050608), Color(0xB8050608))
         /** The end panel's scrim over the credits (ReproductorFinal), from its top: clear, .92 at 38 %, .96 at the foot. */

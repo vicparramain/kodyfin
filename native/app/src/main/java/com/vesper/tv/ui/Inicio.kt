@@ -283,7 +283,7 @@ private const val UPCOMING = "upcoming"
  * The rail lies over everything at the left edge and opens on Left from a row's first card.
  */
 @Composable
-fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
+fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
                 onPlace: (Place) -> Boolean, onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {}) {
     val context = LocalContext.current
     val look = LocalLook.current
@@ -379,7 +379,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, onPlay: (UUID, Int) -
             Load.NotConfigured -> Message(stringResource(R.string.not_configured))
             is Load.Failed -> Message(stringResource(R.string.load_failed, state.why))
             is Load.Ready -> InicioContent(state.data, state.apps, state.scrims, focusStart, onPlay, onOpen, onPlace, onReady,
-                onGrid, onWatch)
+                onGrid, onWatch, home = home)
         }
     }
 }
@@ -396,7 +396,7 @@ fun Message(text: String) {
 internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBitmap, focusStart: FocusRequester,
                           onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
                           onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {},
-                          liveClock: Long? = null, momentAt: LocalDateTime? = null) {
+                          liveClock: Long? = null, momentAt: LocalDateTime? = null, home: Int = 0) {
     val look = LocalLook.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -767,7 +767,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                 item(key = "hero") { Spacer(Modifier.fillMaxWidth().height(HERO_H.dp)) }
                 if (tiles.isNotEmpty()) item(key = "apps") {
                     Faded(shown = focusedItem <= 1) {
-                        AppsRow(tiles, pivotSpec, focusStart, appsFocus, moving,
+                        AppsRow(tiles, pivotSpec, focusStart, appsFocus, moving, home = home,
                             onFocused = { index ->
                                 focusedItem = 1
                                 atEdge = index == 0
@@ -881,6 +881,14 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         notice = told
     }
 
+    // Home pressed while Inicio shows (Vesper as the TV's home): back to its top, the focus on the first app
+    LaunchedEffect(home) {
+        if (home == 0) return@LaunchedEffect
+        listState.scrollToItem(0)
+        awaitFrame()
+        awaitFrame()
+        runCatching { (if (tiles.isEmpty() && rows.isEmpty()) heroButton else focusStart).requestFocus() }
+    }
     LaunchedEffect(Unit) {
         awaitFrame()
         // Android's splash may fade into Inicio now that its rows are there (MainActivity's Startup)
@@ -1583,12 +1591,14 @@ internal fun RowTitle(text: String, modifier: Modifier = Modifier, note: String?
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusRequester, focus: RowFocus, moving: String?,
+private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusRequester, focus: RowFocus, moving: String?, home: Int = 0,
                     onFocused: (Int) -> Unit, onLongClick: (Int, AppTile) -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
     val styles = LocalStyles.current
     val rowState = rememberLazyListState()
+    // Home: the row back to its first app, so Inicio's focus finds it composed
+    LaunchedEffect(home) { if (home > 0) rowState.scrollToItem(0) }
     val gap = 28.dp
     Box(Modifier.fillMaxWidth().height(APPS_H.dp)) {
         RowTitle(stringResource(R.string.row_apps))

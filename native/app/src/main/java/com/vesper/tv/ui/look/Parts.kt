@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +54,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -68,6 +70,37 @@ private val FOCUS = tween<Float>(220, easing = FastOutSlowInEasing)
 /** How far a focused card has risen, 0 to 1, animated as the focus comes and goes. */
 @Composable
 fun focusLift(focused: Boolean): State<Float> = animateFloatAsState(if (focused) 1f else 0f, FOCUS, label = "lift")
+
+/**
+ * A list that scrolls as little as it must to show the focused row whole with [before] px over it and [after] px under it
+ * (Compose's own rule, plus the room): a focused row grows and lights up, and brought only just into view, its growth was
+ * cut at the list's edge (the user, 8 December 2026). The list's content keeps that room at its two ends too, for its
+ * first and last rows. Buscar's column keeps a card's row name over it and its line under it so.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+class KeepRoom(private val before: Float, private val after: Float = before) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val leading = offset - before
+        val trailing = offset + size + after
+        return when {
+            leading >= 0f && trailing <= containerSize -> 0f
+            // Taller than the list with its room: its top, with the room over it
+            trailing - leading >= containerSize -> leading
+            leading < 0f -> leading
+            else -> trailing - containerSize
+        }
+    }
+}
+
+/** [KeepRoom] with [before] and [after] in the board's pixels, for a list's LocalBringIntoViewSpec. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun rememberKeepRoom(before: Dp, after: Dp = before): BringIntoViewSpec {
+    val density = LocalDensity.current
+    val over = with(density) { before.toPx() }
+    val under = with(density) { after.toPx() }
+    return remember(over, under) { KeepRoom(over, under) }
+}
 
 /**
  * Glass with nothing blurred behind it: the tint, a lighter top, the light top edge and a faint rim. [tint] the look's
@@ -189,15 +222,20 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
         Box(Modifier.matchParentSize().then(if (Tuning.on("clip")) Modifier.clip(corner) else Modifier).background(look.surface)) {
             art(Modifier.matchParentSize().graphicsLayer {
                 val p = lift.value
-                translationX = -5.dp.toPx() * p
-                translationY = -3.dp.toPx() * p
-                scaleX = 1f + .05f * p
-                scaleY = 1f + .05f * p
+                // The picture moves the other way, never past what its zoom gained: on a card narrower than 200 (a round
+                // face, 150) 5 px uncovered its right edge, a crescent of the card's ground
+                translationX = -minOf(5.dp.toPx(), size.width * ART_ZOOM / 2) * p
+                translationY = -minOf(3.dp.toPx(), size.height * ART_ZOOM / 2) * p
+                scaleX = 1f + ART_ZOOM * p
+                scaleY = 1f + ART_ZOOM * p
             })
             overlay()
         }
     }
 }
+
+/** How much a focused card's picture grows within it (Foco: Paralaje). */
+private const val ART_ZOOM = .05f
 
 /**
  * A pill button (docs/redesign: .btn): glass at rest; focused, the page's fill with its ink, 6 % larger
