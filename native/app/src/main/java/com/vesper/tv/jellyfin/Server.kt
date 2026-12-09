@@ -1506,7 +1506,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             minutes = runtime,
             rating = item.communityRating?.takeIf { it > 0f },
             ageRating = spanishAge(item.officialRating),
-            genres = item.genres.orEmpty().take(2),
+            // One Spanish name per genre, as the grids say them: the server keeps some of TMDb's series genres in English
+            // ("Action & Adventure", "Sci-Fi & Fantasy"), which the hero showed beside Spanish ones
+            genres = Genres.distinct(item.genres, 2),
             // TMDb's Spanish plot where Jellyfin's reads as English (SpanishPlots)
             overview = SpanishPlots.over(context, item, tmdb) ?: item.overview?.trim()?.takeIf { it.isNotEmpty() },
             seasons = if (kind == Kind.SERIES) item.childCount?.takeIf { it > 0 } else null,
