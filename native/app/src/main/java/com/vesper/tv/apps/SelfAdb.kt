@@ -16,11 +16,18 @@ import java.net.ConnectException
 import java.net.SocketException
 import java.net.SocketTimeoutException
 
-/** A shell on the TV: Vesper's own adb connection ([SelfAdb]), or a fake TV in the tests. */
+/** A shell on the TV: Vesper's own adb connection ([SelfAdb], [AdbTls]), or a fake TV in the tests. */
 interface AdbShell : Closeable {
     /** Runs [command] to its end; an IOException when the connection fails on the way. */
     @Throws(IOException::class)
     fun run(command: String): ShellResult
+
+    /**
+     * adb's tcpip service: adbd answers ("restarting in TCP mode port: 5555") and restarts listening on [port], the
+     * connection that asked going with it. Only wireless debugging's connection asks ([AdbRoute.restoreLegacy]).
+     */
+    @Throws(IOException::class)
+    fun tcpip(port: Int): String = throw IOException("tcpip: not on this connection")
 }
 
 /** A command's exit code and what it printed (its errors after its output). */
@@ -58,7 +65,7 @@ object SelfAdb {
     /** adb keeps a key with its comment: Vesper's name in place of dadb's "unknown@unknown". */
     private const val COMMENT = "vesper@tv"
 
-    /** Why a connection did not get through. */
+    /** Why a connection did not get through, by either way in ([AdbRoute]), or why a pairing did not ([AdbTls.pair]). */
     enum class Failure {
         /** Nothing listens on 5555: USB debugging is off, or adbd is down. */
         DEBUGGING_OFF,
@@ -69,6 +76,18 @@ object SelfAdb {
         /** adbd closed the connection on the way. */
         CLOSED,
         ERROR,
+        /** Wireless debugging's TLS refused Vesper's key: the TV trusts it no longer (or never did). */
+        NOT_PAIRED,
+        /** No network: wireless debugging has nothing to listen on. */
+        NO_NETWORK,
+        /** Wireless debugging is off and Vesper may not turn it on (WRITE_SECURE_SETTINGS not granted). */
+        NO_PERMISSION,
+        /** Vesper turned wireless debugging on and Android turned it off again (a network not trusted always). */
+        WIRELESS_OFF,
+        /** Wireless debugging is on but its port answered nowhere on the device (or, pairing, the TV's screen closed). */
+        NOT_FOUND,
+        /** The pairing code was not the one the TV shows. */
+        WRONG_CODE,
     }
 
     /** A connection that did not get through, and why. */
@@ -76,21 +95,58 @@ object SelfAdb {
 
     private fun keyDir(context: Context) = File(context.noBackupFilesDir, "adb")
 
+    /**
+     * The private half of Vesper's key as dadb keeps it (PKCS#8 in PEM), for wireless debugging's TLS ([AdbTls]): one
+     * key, so a key the TV trusts by either way is trusted by both. Made first if it is not there yet.
+     */
+    @Synchronized
+    fun privateKeyPem(context: Context): ByteArray {
+        keys(context)
+        return File(keyDir(context), PRIVATE).readBytes()
+    }
+
+    /** Whether anything listens on the legacy port: a socket's connect alone, no adb handshake, so the TV never asks. */
+    fun legacyListening(): Boolean = runCatching {
+        java.net.Socket().use { it.connect(java.net.InetSocketAddress(HOST, PORT), CONNECT_MS) }
+        true
+    }.getOrDefault(false)
+
     fun hasKey(context: Context): Boolean = File(keyDir(context), PRIVATE).isFile && File(keyDir(context), PUBLIC).isFile
 
-    /** Vesper's key pair (RSA 2048, as adb's own), made the first time and read from the app's private storage after. */
+    /**
+     * Vesper's key pair (RSA 2048, as adb's own), made the first time and read from the app's private storage after.
+     * Made whole or not at all: written beside, flushed to the disk, then renamed into place, so a power cut while it is
+     * made leaves no half key. A key that cannot be read any more is made anew (the emulator lost one to a crash of its
+     * own, 9 December 2026): the TV then asks for the new one, by its question or a pairing, as for a first key.
+     */
     @Synchronized
     fun keys(context: Context): AdbKeyPair {
         val dir = keyDir(context)
         val privateKey = File(dir, PRIVATE)
         val publicKey = File(dir, PUBLIC)
-        if (!privateKey.isFile || !publicKey.isFile) {
-            dir.mkdirs()
-            AdbKeyPair.generate(privateKey, publicKey)
-            publicKey.writeText(publicKey.readText().replace("unknown@unknown", COMMENT))
-            Out.i("adb: Vesper's key made")
+        if (privateKey.isFile && publicKey.isFile) {
+            try {
+                return AdbKeyPair.read(privateKey, publicKey).also { checkKey(privateKey) }
+            } catch (e: Exception) {
+                Out.w("adb: Vesper's key could not be read (${e.javaClass.simpleName}), made anew")
+            }
         }
+        dir.mkdirs()
+        val newPrivate = File(dir, "$PRIVATE.new")
+        val newPublic = File(dir, "$PUBLIC.new")
+        AdbKeyPair.generate(newPrivate, newPublic)
+        newPublic.writeText(newPublic.readText().replace("unknown@unknown", COMMENT))
+        for (file in listOf(newPrivate, newPublic)) java.io.FileOutputStream(file, true).use { it.fd.sync() }
+        // The public half first: a key counts only once both are there (hasKey)
+        check(newPublic.renameTo(publicKey) && newPrivate.renameTo(privateKey)) { "key not renamed" }
+        Out.i("adb: Vesper's key made")
         return AdbKeyPair.read(privateKey, publicKey)
+    }
+
+    /** The private key file's PKCS#8 bytes, parsed as the TLS side parses them: a key half written fails here. */
+    private fun checkKey(file: File) {
+        java.security.KeyFactory.getInstance("RSA")
+            .generatePrivate(java.security.spec.PKCS8EncodedKeySpec(AdbTls.pkcs8(file.readText(Charsets.US_ASCII))))
     }
 
     /** The key pair gone: Vesper can no longer get in, whatever the TV still trusts (tvspike.py home restore). */

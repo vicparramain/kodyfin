@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Jellyfin (GET requests only: jellyfin/Guard.kt refuses anything else) and the apps' banners -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -17,6 +18,12 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <!-- Cast's keeper at every boot (apps/CastKeeper.kt) takes RECEIVE_BOOT_COMPLETED, declared once above for the
          reminders; its adb connection to 127.0.0.1 needs INTERNET alone -->
+    <!-- Wireless debugging turned on again after a reboot (Settings.Global adb_wifi_enabled), and the key service back
+         among the accessibility services after an update (apps/SecureSettings.kt). A development permission: only the
+         computer grants it, once (tvspike.py home pairing: pm grant), and home restore takes it back -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -134,6 +141,21 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/key_service" />
+        </service>
+
+        <!-- The code on Android's wireless debugging pairing screen, while a pairing started in Ajustes waits for it
+             (apps/PairingReader.kt). Off but for those minutes: Vesper turns it on and off itself (WRITE_SECURE_SETTINGS). -->
+        <service
+            android:name=".apps.PairingReader"
+            android:exported="true"
+            android:label="@string/pairing_reader_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/pairing_reader" />
         </service>
     </application>
 </manifest>
