@@ -70,6 +70,7 @@ import com.vesper.tv.live.LiveCatalog
 import com.vesper.tv.live.Origin
 import com.vesper.tv.live.PlutoGuide
 import com.vesper.tv.live.Programme
+import com.vesper.tv.live.Rakuten
 import com.vesper.tv.live.Samsung
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Inter
@@ -150,6 +151,7 @@ internal fun fullTitle(programme: Programme): String =
 internal fun sourceOf(channel: Channel, apps: LiveApps): String = when (channel.origin) {
     Origin.PLUTO -> PlutoGuide.NAME
     Origin.SAMSUNG -> Samsung.NAME
+    Origin.RAKUTEN -> Rakuten.NAME
     Origin.YOUTUBE -> "YouTube"
     Origin.APP -> channel.app?.let { apps.labels[it] } ?: stringResource(channel.group.label)
     Origin.BROADCASTER, Origin.LIBRARY -> stringResource(channel.group.label)
@@ -238,7 +240,7 @@ internal fun ChannelMark(channel: Channel, apps: LiveApps, side: Int, radius: In
 
 /**
  * What a channel's card shows (docs/redesign: Directo's .card.land): what is on, where the guide has its picture
- * (Pluto's, Samsung's), else the channel's tone with its letters large in its corner (.neutral).
+ * (Pluto's, Samsung's, Rakuten's), else the channel's tone with its letters large in its corner (.neutral).
  */
 @Composable
 internal fun ChannelArt(channel: Channel, programme: Programme?, width: Int, height: Int, modifier: Modifier) {

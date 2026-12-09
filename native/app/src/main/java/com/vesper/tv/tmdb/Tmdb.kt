@@ -37,6 +37,14 @@ data class CareerCredit(val ref: TmdbRef, val name: String, val date: String, va
 data class Discovered(val ids: List<Int>, val pages: Int)
 
 /**
+ * A title of discover's answer as a grid's card needs it (the free titles of the household's services): its name and
+ * year, poster, genres' ids, original language, TMDb's rating with its votes, and how popular it is.
+ */
+data class DiscoveredTitle(val ref: TmdbRef, val name: String, val year: Int?, val poster: String?, val genres: List<Int>,
+                           val language: String, val rating: Float?, val votes: Int, val popularity: Double,
+                           val adult: Boolean = false)
+
+/**
  * A title's details for its sheet and Mi lista's hero: its genres' names, length, plot, a trailer on YouTube
  * (its video key), its backdrop's path and TMDb's rating (0 to 10, none without votes); for a card of
  * Inicio's rows, its name, poster, year, how many voted, whether it is for adults and a series' seasons.
@@ -121,6 +129,25 @@ object TmdbRead {
         val results = data.getJSONArray("results")
         Discovered((0 until results.length()).mapNotNull { results.optJSONObject(it)?.optInt("id", 0)?.takeIf { id -> id > 0 } },
             data.optInt("total_pages", 1).coerceAtLeast(1))
+    } catch (_: JSONException) {
+        null
+    }
+
+    /** A page of discover's answer with each title's card ([DiscoveredTitle]) and the number of pages. */
+    fun discoverTitles(body: String, kind: Kind): Pair<List<DiscoveredTitle>, Int>? = try {
+        val data = JSONObject(body)
+        val results = data.getJSONArray("results")
+        (0 until results.length()).mapNotNull { position ->
+            val result = results.optJSONObject(position) ?: return@mapNotNull null
+            val id = result.optInt("id", 0).takeIf { it > 0 } ?: return@mapNotNull null
+            val name = result.text(if (kind == Kind.MOVIE) "title" else "name").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val date = result.text(if (kind == Kind.MOVIE) "release_date" else "first_air_date")
+            val votes = result.optInt("vote_count", 0)
+            DiscoveredTitle(TmdbRef(kind, id), name, date.take(4).toIntOrNull(), result.text("poster_path").takeIf { it.startsWith("/") },
+                result.optJSONArray("genre_ids")?.let { ids -> (0 until ids.length()).map { ids.optInt(it) }.filter { it > 0 } }.orEmpty(),
+                result.text("original_language"), result.optDouble("vote_average", 0.0).takeIf { it > 0 && votes > 0 }?.toFloat(),
+                votes, result.optDouble("popularity", 0.0), result.optBoolean("adult"))
+        } to data.optInt("total_pages", 1).coerceAtLeast(1)
     } catch (_: JSONException) {
         null
     }
@@ -337,6 +364,17 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
                 "&watch_region=${Services.REGION}&with_watch_monetization_types=${kinds.joinToString("|")}" +
                 "&sort_by=popularity.desc&include_adult=false&vote_count.gte=$MIN_VOTES&page=$page")
             ?.let { if (it == GONE) Discovered(emptyList(), 1) else TmdbRead.discover(it) }
+
+    /**
+     * A page of the films or series ([kind]) one of [providers] has in Spain free or with ads, the most popular first (the
+     * grids' free titles of the household's services); null when TMDb did not answer. Discover matches the provider and the
+     * kind of offer each on its own: a title free elsewhere and for rent on [providers] comes back too (Services.looked).
+     */
+    suspend fun freeTitles(kind: Kind, providers: List<Int>, page: Int): Pair<List<DiscoveredTitle>, Int>? =
+        get(if (kind == Kind.SERIES) "discover/tv" else "discover/movie",
+            "with_watch_providers=${providers.joinToString("|")}&watch_region=${Services.REGION}" +
+                "&with_watch_monetization_types=free|ads&sort_by=popularity.desc&include_adult=false&page=$page")
+            ?.let { if (it == GONE) emptyList<DiscoveredTitle>() to 1 else TmdbRead.discoverTitles(it, kind) }
 
     /** Films and series for Buscar's words, the first page (TMDb's 20); null when TMDb did not answer. */
     suspend fun search(query: String): List<Found>? =

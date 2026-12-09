@@ -474,6 +474,8 @@ still to be checked against the boards.
     last, under #.
   - **Kept between visits.** The order is kept per shelf. A shelf opened again draws what was heard last
     while it asks again.
+  - **Gratis en tus servicios** (9 December 2026): after Jellyfin's titles, those free on the household's services
+    (below, "The household's free services").
 - **Buscar** (`ui/Buscar.kt`, the board Buscar). It opens from the rail.
   - **Typing.** Words come from the keys on the left, which have a page of digits and signs. The
     remote's digits and a keyboard type too. Voz uses the TV's own recogniser
@@ -569,9 +571,10 @@ still to be checked against the boards.
       switch wins over that. Mostrar alquiler y compra counts a service's rentals and purchases too.
       Both are kept on the device. JustWatch is credited under them.
     - **The services.** The board's twelve, then RTVE Play, Pluto TV, Plex, FlixOlé, WOW Presents
-      Plus and Runtime, with TMDb's providers in Spain and their apps' packages (the TV's were read
+      Plus, Runtime and Mediaset Infinity, with TMDb's providers in Spain and their apps' packages (the TV's were read
       on 8 December). An app named as its service counts too, or with a tail such as TV, but Plexamp
-      is not Plex.
+      is not Plex. Mediaset Infinity has no provider in Spain on TMDb: its row draws its app's own icon and says
+      "solo sus canales" (9 December 2026), with no "OK lo activa": its switch changes nothing until TMDb lists it.
     - **The order.** Those with their app on the TV come first. The order holds for the visit, so a
       switch never moves the rows. Six lines show at once, and the rest move up under the focus.
     - **The logos.** TMDb's list of providers in Spain (two requests) is kept for a month.
@@ -1677,7 +1680,8 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   by a rule over its categories; Samsung TV Plus's free channels picked by hand (`LiveCatalog.SAMSUNG`), from
   the community mirror on GitHub, none with DRM. Where the household's DNS does not resolve Samsung's redirect
   host (jmp2.uk), Samsung's channels are simply not offered; a channel that shows no picture in 20 s is told as
-  "Este canal no se puede ver ahora".
+  "Este canal no se puede ver ahora". Since 9 December 2026 also RTVE Play's own channels and Rakuten TV's, and
+  Runtime's through Samsung (below, "The household's free services").
 - **What opens an app.** Atresmedia's channels (Antena 3, laSexta, Neox, Nova, Atreseries, Mega) in
   atresplayer, Mediaset's (Telecinco, Cuatro, FDF, Boing, Divinity, Energy, Be Mad) in Mediaset Infinity,
   Telemadrid and Aragón TV in theirs, with the app's own icon as its mark (`ui/LiveParts.kt`'s `LiveApps`). A
@@ -1685,7 +1689,8 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   Infinity's `/directo/` pages; Telemadrid and Aragón TV open their app's TV entry until the TV's APKs tell theirs
   (`tvspike.py apks`, live-tv.md). A channel whose app is not on the TV still shows: its line says "Instala … para
   verlo" and OK opens the app's Play Store page. An app that does not open says so at the top ("atresplayer no se ha
-  abierto").
+  abierto"). Since 9 December 2026 also Mediaset Infinity's own channels, and Plex's live TV as one door (below, "The
+  household's free services").
 - **La Séptima, from YouTube live in Vesper** (8 December 2026, the household's "se abre en YouTube y no en En
   directo"): it airs only as a YouTube live, so it is a channel of its own kind (`Origin.YOUTUBE`,
   `LiveCatalog.ON_YOUTUBE`, key `yt:laseptima`), offered always among the general channels right after laSexta, no
@@ -1724,6 +1729,14 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   half ahead, in the app's files (`live-guide.json`, `live-lineup.json`). The first lineup is made as Directo
   first opens ("Preparando los canales…"). Logs carry counts and times only; Pluto's session token and boot's
   answer are never kept nor logged.
+  - **A channel new to its guide** (9 December 2026; `live/GuideFile.kt`'s `GuideDue`, tested in `GuideDueTest`): La
+    Séptima's guide showed only "En directo" on the TV. Its key became `yt:laseptima` that day, and the guide kept only
+    the lineup's and the apps' channels, so its programmes were dropped at every read. Now the guide keeps every channel
+    offered (`LiveChannels.guided`: the broadcasters' on YouTube live too), and the file remembers which channels each
+    source was read for. A source is read again within the hour, at most once an hour, when a channel offered from it was
+    not among those and has nothing kept for the next three hours: a channel newly offered (Rakuten TV's, a new pick, an
+    app installed) or one whose key changed. A channel the source was read for and gave nothing waits for the next day's
+    read, so a guide that lacks a channel is never read every hour for it.
 - **Favourites** (`live/Favourites.kt`): on the device only (the app's preferences), never sent anywhere.
 - **Tu biblioteca: Vesper's own channels** (the user's wish, 8 December 2026; `live/Library.kt`,
   `live/LibraryKeeper.kt`): channels made of the household's library, to have on in the background, a group of their
@@ -1831,6 +1844,101 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
 - **Not built.** The list's pill as a dropdown (OK cycles it now); the deep links into each app's channel;
   a channel number to type; a library channel running a series in order (whole seasons from its first episode);
   pictures for the broadcasters' programmes (TDTChannels' guide has none Vesper draws).
+
+## The household's free services: their channels and their free titles (phase 1, 9 December 2026: built, not yet seen on the TV)
+
+The user, 8 December 2026: "Ya he instalado y me he registrado en Atresplayer, Plex, RTVE, Mediaset, Rakuten y Runtime; […]
+La tele en directo, siempre que se pueda redirigir a Vesper, debería ir a En directo, y el contenido gratuito meterse en mi
+contenido de biblioteca (siempre dando prioridad a lo que ya esté en Jellyfin)." What each service answered, and why each went
+its way: [live-tv.md §6](live-tv.md#6-rakuten-tv-plex-and-runtime-live-and-the-free-titles-in-the-grids-9-december-2026).
+
+- **En directo, in Vesper.**
+  - **Rakuten TV's channels** (`live/Rakuten.kt`, `Origin.RAKUTEN`): its public listing gives the line-up, each channel
+    in Directo's group by Rakuten's tags (anime before series, crime among the series), in Spanish or with no words, 8 a
+    group at most in Rakuten's numbering (about 55 of its 129), its white logo; its own channels' names lose their "-
+    Rakuten TV". Its guide comes from the same listing, half a day ahead, read again as it runs short (3 pages of about
+    700 KB), with pictures where it has them (its smaller webp copies). A channel's stream is asked for as it plays, as
+    Rakuten's web player asks with no account (`web:HLS-NONE:NONE`): HLS, Rakuten's own channels under AES-128 with the
+    key their playlist names, its partners' in the clear; asked for once more when it fails (as Pluto's session). The
+    device serial is made for each run and never kept; a stream's address is never logged.
+  - **RTVE Play's own channels**: Cuéntame, La Promesa, Somos Cine, RTVE Cocina, La Revuelta and Conciertos Radio 3,
+    RTVE's open streams as TDTChannels lists them (`LiveCatalog.Broadcast.listed`: "Cuéntame (RTVE)" there), with its guide.
+  - **Runtime's channels** come through Samsung TV Plus (its own app needs its account): Runtime Romance and Runtime
+    Clásicos join Runtime, Runtime Acción and Runtime Comedia.
+  - **One channel per name** (`LiveChannels.sameChannel`): the broadcaster's own stream, else Rakuten's, else Samsung's,
+    else Pluto's.
+- **En directo, in their apps.** Mediaset Infinity's own channels (Infinity Comedia, Infinity En la calle, Infinity Top
+  Series, Infinity Viajes, mtmad) on each one's live page, with TDTChannels' guide; **Plex** as one door in Entretenimiento
+  that opens Plex on its live TV (its channels answer only a token its anonymous sign-in gives Plex's own apps alone).
+- **Mis servicios**: Mediaset Infinity joins (above).
+- **Gratis en tus servicios** (`services/FreeTitles.kt`, `daily/FreeKeeper.kt`, `ui/Rejilla.kt`; tested in `FreeTitlesTest`).
+  Películas, Series, Anime and Documentales, after Jellyfin's titles, show under their own heading the titles the household's
+  services have free or with ads in Spain: "Gratis en tus servicios · 1.230 títulos · según JustWatch · OK la abre en su app".
+  - **Which services.** Those of Mis servicios with a free catalogue (`Service.free`): RTVE Play, Pluto TV, Plex, Runtime,
+    Rakuten TV's free section and atresplayer's free tier. Never a subscription's catalogue (Netflix's and Prime Video's
+    "with ads" plans are subscriptions), never a rental or a purchase, whatever Mostrar alquiler y compra says: the block
+    is what costs nothing.
+  - **Made in the background** (DailyKeeper's turn, its pause before each request, so only while nobody presses a key and
+    nothing plays; never as a grid opens): each service's films and series from TMDb's discover (`free|ads`, `watch_region`
+    ES), the most popular first, 25 pages of films and 15 of series at most (500 and 300), read again every 7 days, a
+    service switched on within the hour; 60 requests a turn at most, a part read whole in one turn. Where discover cannot
+    tell (Rakuten's films are mostly to rent there, atresplayer's in its paid plan: `Service.looked`), each title's offers
+    are looked at first, 100 a day, the most popular first, each look kept a month. Kept in `free-titles.json` (a few
+    hundred kilobytes); the log counts, never a title. For this household, about 164 requests over three turns, then the
+    looks over five days.
+  - **Jellyfin first.** A title the daily index has (by TMDb id, wherever it is in the library) or the grid shows (by name
+    and year) is Jellyfin's alone; a title on two free services is the first's in Vesper's order; one put aside (No me
+    interesa) is not offered.
+  - **Which grid.** Películas the films, Series the series, Anime the animation in Japanese, Documentales TMDb's
+    documentaries; a library's or a genre's grid (Inicio's tiles) none. Series of news, talk shows and the children's are
+    left out (the household's wish: no children's titles mixed in).
+  - **The grid.** The block sorts and filters as Jellyfin's does: Recién añadidas by the day a title came to the
+    catalogue (the most popular first within it), Título, Año, Valoración (TMDb's, with 10 votes), Sin ver (all of them),
+    4K (none), Género (counting both blocks). A pill, **Solo en Vesper**, hides the block; Quitar filtros brings it back. The
+    count says it: "5.214 películas · 1.230 gratis en tus servicios · recién añadidas primero". Each card is TMDb's poster
+    with its service's official logo where the library's tick goes.
+  - **OK** opens the title in its service's app, on its search where the app has one (none of these free services' is
+    known yet: their app's home), as Inicio's, Buscar's and Mi lista's service titles; OK held gives the card's menu (Ver en
+    …, Mi lista on the device, No me interesa). RTVE Play's titles are not played in Vesper: RTVE's API gives each video's
+    files to fill with `_PROVIDER_` and `_TOKEN_`, its own scheme, and has no search to find a TMDb title's programme.
+- **Hosts added**: gizmo.rakuten.tv (the listing, the streams), *.fast.rakuten.tv, prod-fast-pmd-tedge.cdn.rakuten.tv and
+  prod-kami.wuaki.tv (Rakuten's own channels' playlists, segments and keys), its partners' (*.amagi.tv, daiconnect.com,
+  *.tcscdn.net), images-*.rakuten.tv (logos and pictures). TMDb's discover is the one the rows already use.
+- **What the lead must read from the TV** (`python native/tools/tvspike.py apks`, read only, now including Plex, Rakuten TV,
+  Runtime and Pluto TV; or by hand, `aapt2 dump xmltree --file AndroidManifest.xml <apk>` on each pulled APK):
+  1. Plex (`com.plexapp.android`): whether a VIEW filter takes `https://watch.plex.tv/live-tv` (the door's link), and its
+     search or title links (`watch.plex.tv/movie/…`, `plex://`), for `Services.searchUri`.
+  2. Rakuten TV (`tv.wuaki.apptv`, or the package the household installed: the Play Store refused `tv.wuaki` on 7
+     December): its filters for `www.rakuten.tv/es/…` titles and search.
+  3. Runtime (`com.ammo.runtime.tv`), RTVE Play (`rtve.tablet.android`: `/v/`, `/d/`, `/pr/` seen before; a search?),
+     Pluto TV (`tv.pluto.android`) and atresplayer (`com.antena3.atresplayer.tv`): their search or title links.
+  4. Mediaset Infinity (`tv.accedo.mitele_xdk`): that its filter takes `mediasetinfinity.es/directo/mitele-comedia/` and the
+     other channels' live pages.
+- **To see on the TV, in order.**
+  0. Within the hour of the update (the keeper looks two minutes after the start), the log's "live: tdt guide, …" and La
+     Séptima's programmes in Directo and the guide, no longer "En directo" alone; the same for each new channel below.
+  1. The live keeper's lineup (the log: "live: lineup of … channels (… Rakuten) in … ms") and Directo's rows with
+     Rakuten's channels among the others, their logos; one Rakuten channel of its own (Pelis Top) and one partner's
+     (AnimeVisión): picture, sound, the display at 25 Hz or 50 Hz as the stream says, its ad breaks; the guide's Rakuten
+     programmes after the keeper's next quiet moment ("live: rakuten guide, … programmes").
+  2. RTVE Play's own channels (Cuéntame, Somos Cine): picture and guide; Samsung's copies gone from Directo.
+  3. Runtime Romance and Clásicos where Samsung's channels show at home.
+  4. Mediaset Infinity's own channels and Plex's door: each app opening on the channel's live page or Plex's live TV.
+  5. Mis servicios: Mediaset Infinity with its app's icon and "App en la tele · solo sus canales"; Rakuten TV and Runtime on.
+  6. The free titles' first runs (the log: "daily: the free titles, … parts read, … titles of … services, … looked at;
+     … requests"), then Películas, Series, Anime and Documentales: the block after Jellyfin's, its heading and count, the
+     services' logos, Solo en Vesper, the orders and Género; OK on a title of each service opening its app (and which open
+     on the title).
+  7. The grids' speed with the block: opening Películas and changing its order (the log's "rejilla: MOVIES, … free titles
+     in … ms").
+- **Seen on the PC** (`python native/tools/shots.py rejilla-gratis directo-gratis --modes oscuro,claro`, invented titles and
+  channels): Películas with its count ("21 películas · 12 gratis en tus servicios · recién añadidas primero"), down to the
+  block's heading and its posters with their services' marks, and Solo en Vesper on (the block gone, Quitar filtros
+  offered); Directo's Cine (Somos Cine, then Rakuten TV's, Samsung's and Pluto's) and Entretenimiento (Mediaset Infinity's
+  own channels with its mark, RTVE Cocina and La Revuelta, Plex's door with no guide, "Se abre en Plex"). Mis servicios
+  lists Mediaset Infinity below the first six lines.
+- **Not built.** Plex's channels one by one (they need Plex's token); RTVE Play's and Pluto TV's titles played in Vesper;
+  the free services' search links (the TV's manifests first); Mediaset Infinity's titles (TMDb has none).
 
 ## Juegos (phase 1, 8 December 2026: built, not yet seen on the TV)
 

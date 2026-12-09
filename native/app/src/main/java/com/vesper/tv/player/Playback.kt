@@ -68,6 +68,8 @@ import com.vesper.tv.live.LibraryKeeper
 import com.vesper.tv.live.LiveKeeper
 import com.vesper.tv.live.Origin
 import com.vesper.tv.live.PlutoGuide
+import com.vesper.tv.live.Rakuten
+import com.vesper.tv.live.RakutenTv
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
@@ -562,14 +564,19 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
 
     /**
      * A channel's stream: the broadcaster's own and Samsung TV Plus's as listed (with the user agent Samsung's mirror
-     * names), Pluto TV's from its anonymous session, a broadcaster's on YouTube live from its live page ([fresh]: asked
-     * for again). Never logged: the addresses carry Pluto's session, and YouTube's its own.
+     * names), Pluto TV's from its anonymous session, Rakuten TV's asked for as it plays, as its web player does with no
+     * account, a broadcaster's on YouTube live from its live page ([fresh]: asked for again). Never logged: the addresses
+     * carry Pluto's session, Rakuten's ad parameters and YouTube's its own.
      */
     private suspend fun channelSource(channel: Channel, fresh: Boolean = false): Source = when (channel.origin) {
         Origin.PLUTO -> {
             val id = PlutoGuide.idOf(channel.key) ?: error("not Pluto's")
             Source(Pluto.stream(id, Pluto.session(app.http, fresh)), MimeTypes.APPLICATION_M3U8,
                 mapOf("User-Agent" to Pluto.AGENT), channel.fps)
+        }
+        Origin.RAKUTEN -> {
+            val id = Rakuten.idOf(channel.key) ?: error("not Rakuten's")
+            Source(RakutenTv.stream(app.http, id), MimeTypes.APPLICATION_M3U8, mapOf("User-Agent" to USER_AGENT), channel.fps)
         }
         Origin.BROADCASTER, Origin.SAMSUNG -> Source(channel.stream ?: error("no stream"), MimeTypes.APPLICATION_M3U8,
             mapOf("User-Agent" to (channel.agent ?: USER_AGENT)), channel.fps)
@@ -869,8 +876,9 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 exo?.prepare()
             } else if (untunnel(error)) {
                 mark("tunneling off", error.errorCodeName)
-            } else if (on != null && (on.origin == Origin.PLUTO || on.origin == Origin.YOUTUBE) && !plutoRetried) {
-                // Pluto's session may have gone stale, a YouTube live's address expired: asked for once more
+            } else if (on != null && (on.origin == Origin.PLUTO || on.origin == Origin.RAKUTEN || on.origin == Origin.YOUTUBE) &&
+                !plutoRetried) {
+                // Pluto's session, the stream Rakuten gave or a YouTube live's address may have gone stale: asked for once more
                 plutoRetried = true
                 tune(on, fresh = true)
             } else if (on != null) {

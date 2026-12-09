@@ -86,6 +86,8 @@ import androidx.compose.ui.unit.dp
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
+import com.vesper.tv.daily.FreeKeeper
+import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.jellyfin.LibraryPrefs
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Shelf
@@ -135,6 +137,8 @@ private enum class Panel { SORT, GENRE }
  */
 private object ShelfCache {
     val shelves = HashMap<Shelf, Pair<Int, ShelfData>>()
+    /** Each shelf's free block as last worked out, drawn at once as the grid opens again. */
+    val free = HashMap<Shelf, Pair<Int, List<ShelfTitle>>>()
 }
 
 /** The rail's place a grid marks: its own, or Inicio's for a library's or a genre's, opened from Inicio's tiles. */
@@ -157,9 +161,11 @@ fun Place.shelf(): Shelf? = when (this) {
 
 /**
  * One of the rail's grids (docs/redesign: Rejilla and its kin): the place's name and count, its pills
- * (Anime's and Documentales' kinds, the order, Sin ver, 4K, Género, Quitar filtros), its titles six to a
+ * (Anime's and Documentales' kinds, the order, Sin ver, 4K, Género, Solo en Vesper, Quitar filtros), its titles six to a
  * row, and with Título's order the letters down the right. Jellyfin sends the shelf once; every order and
- * filter is the device's ([Shelves]). The order is kept per shelf; the filters last while it is open.
+ * filter is the device's ([Shelves]). The order is kept per shelf; the filters last while it is open. After Jellyfin's
+ * titles, those free on the household's services (Gratis en tus servicios: FreeKeeper's catalogue, made in the
+ * background, never asked for as the grid opens), sorted and filtered the same way; OK on one opens its service's app.
  */
 @Composable
 fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> Unit, onPlace: (Place) -> Boolean,
@@ -198,14 +204,32 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
         // A newer read took over when this one was cancelled: it says when it is done
         if (isActive) asking = false
     }
-    RejillaContent(shelf, data, onOpen, onPlace, onBack, onPlay, loading = asking && data == null)
+    // The free titles after Jellyfin's, once its shelf is whole: one entry a title, Jellyfin's first
+    var free by remember(shelf, libraries) { mutableStateOf(ShelfCache.free[shelf]?.takeIf { it.first == libraries }?.second.orEmpty()) }
+    val whole = data?.takeIf { it.done }
+    LaunchedEffect(shelf, libraries, whole?.titles?.size) {
+        val titles = whole?.titles ?: return@LaunchedEffect
+        val started = SystemClock.uptimeMillis()
+        val block = runCatching { withContext(Dispatchers.IO) { FreeKeeper.block(context, shelf, titles) } }
+            .onFailure { if (it !is CancellationException) Out.failure("rejilla: the free titles", it) }.getOrNull() ?: return@LaunchedEffect
+        free = block
+        ShelfCache.free[shelf] = libraries to block
+        if (block.isNotEmpty()) Out.i("rejilla: $shelf, ${block.size} free titles in ${SystemClock.uptimeMillis() - started} ms")
+    }
+    val scope = rememberCoroutineScope()
+    RejillaContent(shelf, data, onOpen, onPlace, onBack, onPlay, loading = asking && data == null, free = free,
+        onOutside = { mark, name -> openOnService(context, scope, mark, name) })
 }
 
-/** A shelf's grid; [loading] while Jellyfin's first titles for it have not come (the loading mark where they will). */
+/**
+ * A shelf's grid; [loading] while Jellyfin's first titles for it have not come (the loading mark where they will). [free]:
+ * the titles free on the household's services, after Jellyfin's under their own heading; OK on one goes to [onOutside].
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
-                           onBack: () -> Unit, onPlay: (UUID, Int) -> Unit = { _, _ -> }, loading: Boolean = false) {
+                           onBack: () -> Unit, onPlay: (UUID, Int) -> Unit = { _, _ -> }, loading: Boolean = false,
+                           free: List<ShelfTitle> = emptyList(), onOutside: (ElsewhereMark, String) -> Unit = { _, _ -> }) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val context = LocalContext.current
@@ -223,6 +247,11 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
     }
     val all = data?.titles.orEmpty()
     val shown = remember(all, view) { Shelves.apply(all, view) }
+    // The free block, sorted and filtered as Jellyfin's; none with Solo en Vesper
+    val freeShown = remember(free, view) { if (view.onlyVesper) emptyList() else Shelves.apply(free, view) }
+    val total = shown.size + freeShown.size
+    /** A card by its place: Jellyfin's first, then the free block's. */
+    fun cardAt(index: Int): ShelfTitle? = shown.getOrNull(index) ?: freeShown.getOrNull(index - shown.size)
     val withLetters = view.sort == Sort.TITLE
     val letters = remember(shown, withLetters) { if (withLetters) Shelves.letters(shown) else emptyMap() }
     val gap = if (withLetters) GAP_LETTERS else GAP_PLAIN
@@ -241,13 +270,13 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
     var railOpen by remember { mutableStateOf(false) }
 
     val menus = LocalCardMenus.current
-    /** What the cards' menus do here: a title's page over the grid, the player (a grid holds only the library's titles). */
-    val actions = remember(onOpen, onPlay) { CardActions(open = onOpen, play = onPlay, outside = { _, _ -> }) }
+    /** What the cards' menus do here: a title's page over the grid, the player, a free title's service's app. */
+    val actions = remember(onOpen, onPlay, onOutside) { CardActions(open = onOpen, play = onPlay, outside = onOutside) }
 
     fun focusCard(index: Int): Boolean = runCatching { cards[index]?.requestFocus() == true }.getOrDefault(false)
     /** The focus back where it was: a card, the letters or the pills; the page itself while it loads. */
     fun focusBack() {
-        if (focusedCard >= 0 && focusCard(focusedCard.coerceAtMost(shown.lastIndex))) return
+        if (focusedCard >= 0 && focusCard(focusedCard.coerceAtMost(total - 1))) return
         if (pillFocus.restore()) return
         if (focusCard(0)) return
         runCatching { root.requestFocus() }
@@ -258,8 +287,8 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
     }
     // Its first title takes the focus once it shows, as the page's own first place
     var placed by remember { mutableStateOf(false) }
-    LaunchedEffect(shown.isNotEmpty()) {
-        if (placed || shown.isEmpty()) return@LaunchedEffect
+    LaunchedEffect(total > 0) {
+        if (placed || total == 0) return@LaunchedEffect
         repeat(5) {
             awaitFrame()
             if (focusCard(0)) {
@@ -331,9 +360,9 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
                         Row(Modifier.offset(y = 70.dp).height(66.dp), verticalAlignment = Alignment.CenterVertically) {
                             BasicText(shelfName(shelf), style = styles.title, maxLines = 1)
                             Spacer(Modifier.width(32.dp))
-                            if (data?.done == true) Count(shelf, view, shown.size, all.size, Modifier.offset(y = 7.dp))
+                            if (data?.done == true) Count(shelf, view, shown.size, all.size, freeShown.size, Modifier.offset(y = 7.dp))
                         }
-                        Pills(shelf, view, pillFocus, Modifier.offset(y = 164.dp),
+                        Pills(shelf, view, pillFocus, Modifier.offset(y = 164.dp), withFree = free.isNotEmpty(),
                             onFocus = { focusedCard = -1 },
                             onChange = { next ->
                                 change(next)
@@ -359,7 +388,24 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
                         art = { Picture(each.title.art, Server.POSTER_W, Server.POSTER_H, it) },
                         overlay = { Marks(each) })
                 }
-                if (data?.done == true && shown.isEmpty()) {
+                if (freeShown.isNotEmpty()) {
+                    item(key = "free", span = { GridItemSpan(COLUMNS) }) { FreeHead(freeShown.size) }
+                    itemsIndexed(freeShown, key = { _, each -> each.title.id }) { at, each ->
+                        val index = shown.size + at
+                        val requester = remember(index) { FocusRequester() }
+                        cards[index] = requester
+                        LiftCard(CardShape.POSTER, onClick = { each.title.elsewhere?.let { onOutside(it, each.title.name) } },
+                            modifier = Modifier.focusRequester(requester),
+                            onFocused = {
+                                focusedCard = index
+                                inLetters = false
+                            },
+                            onLongClick = { menus.title(context, each.title, MenuAt.ROW, actions, focusBack = { focusBack() }) },
+                            art = { Picture(each.title.art, Server.POSTER_W, Server.POSTER_H, it) },
+                            overlay = { each.title.elsewhere?.let { FreeMark(it) } })
+                    }
+                }
+                if (data?.done == true && total == 0) {
                     item(key = "empty", span = { GridItemSpan(COLUMNS) }) {
                         BasicText(stringResource(R.string.shelf_empty), style = styles.body, modifier = Modifier.padding(top = 24.dp))
                     }
@@ -368,7 +414,7 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
         }
 
         if (withLetters && letters.isNotEmpty()) {
-            val current = if (inLetters) jumped else shown.getOrNull(focusedCard)?.letter
+            val current = if (inLetters) jumped else cardAt(focusedCard)?.letter
             Letters(letters, current, inLetters, letterFocus, Modifier.offset(LETTERS_X.dp, FIRST_ROW.dp),
                 onEntered = { letter ->
                     inLetters = true
@@ -384,7 +430,8 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
 
         panel?.let { open ->
-            SidePanel(open, shelf, view, all,
+            // Género counts the free titles too while they show
+            SidePanel(open, shelf, view, if (view.onlyVesper) all else all + free,
                 onPick = { next ->
                     change(next)
                     panel = null
@@ -442,21 +489,27 @@ private fun shelfName(shelf: Shelf): String = when (shelf) {
     else -> stringResource(shelf.place().label)
 }
 
-/** "5.214 películas · recién añadidas primero", "86 de 5.214 · sin ver, por título" (docs/redesign). */
+/**
+ * "5.214 películas · recién añadidas primero", "86 de 5.214 · sin ver, por título" (docs/redesign); with the free block,
+ * "5.214 películas · 1.230 gratis en tus servicios · recién añadidas primero".
+ */
 @Composable
-private fun Count(shelf: Shelf, view: ShelfView, shown: Int, total: Int, modifier: Modifier) {
+private fun Count(shelf: Shelf, view: ShelfView, shown: Int, total: Int, free: Int, modifier: Modifier) {
     val styles = LocalStyles.current
     val number = { n: Int -> String.format(Locale.getDefault(), "%,d", n) }
     val count = number(shown)
     val head = when {
-        view.filtered -> stringResource(R.string.shelf_of, count, number(total))
+        view.copy(onlyVesper = false).filtered -> stringResource(R.string.shelf_of, count, number(total))
         shelf == Shelf.MOVIES || (shelf is Shelf.Library && !shelf.series) -> stringResource(R.string.shelf_movies, count)
         shelf == Shelf.SERIES || (shelf is Shelf.Library && shelf.series) -> stringResource(R.string.shelf_series, count)
         else -> count
     }
+    // The free block's count beside Jellyfin's, the view's notes after them
+    val freeCount = if (free > 0) stringResource(R.string.shelf_free_count, number(free)) else null
     val notes = buildList {
+        if (view.onlyVesper) add(stringResource(R.string.only_vesper_note))
         if (shelf.mixed) when (view.show) {
-            Show.ALL -> if (!view.filtered) add(stringResource(R.string.shelf_mixed))
+            Show.ALL -> if (!view.copy(onlyVesper = false).filtered) add(stringResource(R.string.shelf_mixed))
             Show.MOVIES -> add(stringResource(R.string.kind_movies_note))
             Show.SERIES -> add(stringResource(R.string.kind_series_note))
         }
@@ -472,6 +525,10 @@ private fun Count(shelf: Shelf, view: ShelfView, shown: Int, total: Int, modifie
             withStyle(SpanStyle(color = styles.metaBody.color)) { append(count) }
             append(head.substring(bold + count.length))
         } else append(head)
+        freeCount?.let {
+            append(" · ")
+            append(it)
+        }
         append(" · ")
         append(notes.joinToString(", "))
     }
@@ -494,11 +551,11 @@ private fun sortNote(sort: Sort) = when (sort) {
 
 /**
  * The grid's pills (docs/redesign): Anime's and Documentales' Todo, Películas and Series, then Ordenar,
- * Sin ver, 4K, Género and, with a filter on, Quitar filtros. OK switches a filter; Ordenar and Género
- * open their panel.
+ * Sin ver, 4K, Género, Solo en Vesper while the grid has free titles ([withFree]) and, with a filter on, Quitar filtros.
+ * OK switches a filter; Ordenar and Género open their panel.
  */
 @Composable
-private fun Pills(shelf: Shelf, view: ShelfView, focus: RowFocus, modifier: Modifier, onFocus: () -> Unit,
+private fun Pills(shelf: Shelf, view: ShelfView, focus: RowFocus, modifier: Modifier, withFree: Boolean, onFocus: () -> Unit,
                   onChange: (ShelfView) -> Unit, onPanel: (Panel) -> Unit) {
     data class Pill(val label: String, val on: Boolean, val click: () -> Unit)
     val pills = buildList {
@@ -513,6 +570,9 @@ private fun Pills(shelf: Shelf, view: ShelfView, focus: RowFocus, modifier: Modi
         add(Pill(view.genre?.let { stringResource(R.string.genre_is, it) } ?: stringResource(R.string.genre), view.genre != null) {
             onPanel(Panel.GENRE)
         })
+        if (withFree || view.onlyVesper) {
+            add(Pill(stringResource(R.string.only_vesper), view.onlyVesper) { onChange(view.copy(onlyVesper = !view.onlyVesper)) })
+        }
         if (view.filtered) add(Pill(stringResource(R.string.clear_filters), false) { onChange(ShelfView(sort = view.sort)) })
     }
     Row(focus.row(modifier.onFocusChanged { if (it.hasFocus) onFocus() }), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -558,6 +618,28 @@ private fun GridPill(label: String, on: Boolean, modifier: Modifier, onClick: ()
         .padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
         BasicText(label, style = styles.pill.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)
     }
+}
+
+/**
+ * The free block's heading, the whole width (Inicio's row titles: docs/redesign's .rowtitle): "Gratis en tus servicios",
+ * how many, and whose data it is, then OK's way, quieter.
+ */
+@Composable
+private fun FreeHead(count: Int) {
+    val styles = LocalStyles.current
+    val number = String.format(Locale.getDefault(), "%,d", count)
+    Row(Modifier.fillMaxWidth().padding(top = 32.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
+        BasicText(stringResource(R.string.free_block), style = styles.rowTitle, maxLines = 1)
+        Spacer(Modifier.width(16.dp))
+        BasicText(stringResource(R.string.free_block_note, number), style = styles.rowNote, maxLines = 1,
+            overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A free title's mark: its service's official logo where the library's tick goes (docs/redesign: .slogo). */
+@Composable
+private fun FreeMark(mark: ElsewhereMark) {
+    ServiceMark(mark.logo, mark.serviceName, Modifier.padding(start = 12.dp, top = 12.dp))
 }
 
 /** What lies on a poster: 4K at its top right, the watched mark at its top left, the bar of a film begun. */

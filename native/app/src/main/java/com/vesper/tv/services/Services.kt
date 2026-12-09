@@ -1,15 +1,19 @@
 package com.vesper.tv.services
 
 import android.content.Context
+import com.vesper.tv.jellyfin.Kind
 import java.text.Normalizer
 
 /**
  * A service of Mis servicios (Kodyfin's providers.SERVICES): its TMDb providers in Spain (its plans, and the
  * store whose rentals play in its app), its Android packages (the TV's first), and which of its providers
- * only rent and sell.
+ * only rent and sell. [free]: its providers whose titles free or with ads cost nothing (a free service's, never a
+ * subscription's with ads), the grids' "Gratis en tus servicios"; [looked]: the kinds of those whose free titles TMDb's
+ * discover cannot tell from the rest (it matches a provider and a kind of offer each on its own, and the service also
+ * rents, sells or has a paid plan for them), so each one's offers are looked at before it counts.
  */
 data class Service(val key: String, val name: String, val providers: List<Int>, val packages: List<String>,
-                   val stores: List<Int> = emptyList())
+                   val stores: List<Int> = emptyList(), val free: List<Int> = emptyList(), val looked: Set<Kind> = emptySet())
 
 /**
  * The services Vesper knows (docs/redesign: Ajustes, Mis servicios) and which are the household's: each by
@@ -21,8 +25,12 @@ object Services {
 
     /**
      * The board's twelve in its order, then the free ones and those the household named (WOW Presents Plus,
-     * Runtime). Packages checked on the TV's apps (8 December 2026: atresplayer's TV app, RTVE Play's
-     * rtve.tablet.android) and Kodyfin's notes; an app named as its service is found by its name too.
+     * Runtime, Mediaset Infinity). Packages checked on the TV's apps (8 December 2026: atresplayer's TV app, RTVE Play's
+     * rtve.tablet.android) and Kodyfin's notes; an app named as its service is found by its name too. The free titles
+     * (TMDb's ES discover, 9 December 2026, read against each title's offers): rtve's, Pluto TV's, Plex's and Runtime's
+     * are all free or with ads; Rakuten TV's films are mostly to rent there (2 of 12 free) and atresplayer's in its paid
+     * plan (1 of 12), their series all with ads. Mediaset Infinity has no provider in Spain on TMDb (JustWatch tracks
+     * only its paid Infinity+ inside Prime Video, 2811, and Italy's 359): its live channels are Vesper's, its titles none.
      */
     val ALL = listOf(
         Service("netflix", "Netflix", listOf(8, 1796, 175), listOf("com.netflix.ninja")),
@@ -33,17 +41,20 @@ object Services {
         Service("movistar", "Movistar Plus+", listOf(2241, 149), listOf("es.plus.yomvi")),
         Service("filmin", "Filmin", listOf(63, 64), listOf("com.filmin.androidtv", "com.filmin.filmin")),
         Service("skyshowtime", "SkyShowtime", listOf(1773), listOf("com.skyshowtime.skyshowtime.google")),
-        Service("atresplayer", "atresplayer", listOf(62), listOf("com.antena3.atresplayer.tv", "com.a3.sgt")),
+        Service("atresplayer", "atresplayer", listOf(62), listOf("com.antena3.atresplayer.tv", "com.a3.sgt"),
+            free = listOf(62), looked = setOf(Kind.MOVIE)),
         Service("crunchyroll", "Crunchyroll", listOf(283), listOf("com.crunchyroll.crunchyroid")),
         // Rakuten TV's one provider rents, sells and has free titles with ads
-        Service("rakuten", "Rakuten TV", listOf(35), listOf("tv.wuaki.apptv", "tv.wuaki"), stores = listOf(35)),
+        Service("rakuten", "Rakuten TV", listOf(35), listOf("tv.wuaki.apptv", "tv.wuaki"), stores = listOf(35),
+            free = listOf(35), looked = setOf(Kind.MOVIE)),
         Service("mubi", "MUBI", listOf(11), listOf("com.mubi")),
-        Service("rtve", "RTVE Play", listOf(541), listOf("rtve.tablet.android", "com.rtve.rtveplay")),
-        Service("pluto", "Pluto TV", listOf(300), listOf("tv.pluto.android")),
-        Service("plex", "Plex", listOf(538), listOf("com.plexapp.android")),
+        Service("rtve", "RTVE Play", listOf(541), listOf("rtve.tablet.android", "com.rtve.rtveplay"), free = listOf(541)),
+        Service("pluto", "Pluto TV", listOf(300), listOf("tv.pluto.android"), free = listOf(300)),
+        Service("plex", "Plex", listOf(538), listOf("com.plexapp.android"), free = listOf(538)),
         Service("flixole", "FlixOlé", listOf(393), emptyList()),
         Service("wow", "WOW Presents Plus", listOf(546), emptyList()),
-        Service("runtime", "Runtime", listOf(1875), listOf("com.ammo.runtime.tv")),
+        Service("runtime", "Runtime", listOf(1875), listOf("com.ammo.runtime.tv"), free = listOf(1875)),
+        Service("mediaset", "Mediaset Infinity", emptyList(), listOf("tv.accedo.mitele_xdk")),
     )
 
     private val byKey = ALL.associateBy { it.key }

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -44,8 +45,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -83,8 +86,12 @@ private const val GROWTH = 8
 /** An app installed this recently is "nueva". */
 private const val NEW_FOR_MS = 7 * 86_400_000L
 
-/** What Mis servicios shows, read off the main thread: the TV's apps, the services in their order, the logos kept. */
-private class ServicesData(val installed: Map<String, InstalledApp>, val order: List<Service>, val logos: Map<Int, String>)
+/**
+ * What Mis servicios shows, read off the main thread: the TV's apps, the services in their order, the logos kept, and the
+ * app's own icon for a service TMDb lists no provider of (Mediaset Infinity), by its key.
+ */
+private class ServicesData(val installed: Map<String, InstalledApp>, val order: List<Service>, val logos: Map<Int, String>,
+                           val icons: Map<String, ImageBitmap> = emptyMap())
 
 /**
  * What Mis servicios read last: Ajustes reads it as it opens ([prefetchServices]), so the section shows its rows at once
@@ -101,8 +108,14 @@ private suspend fun readServices(context: Context): ServicesData = withContext(D
     val installed = AppCatalog.installed(context)
     val labels = installed.mapValues { it.value.label }
     val onTv = Services.ALL.filter { Services.packageOnTv(it, labels) != null }
-    ServicesData(installed, onTv + (Services.ALL - onTv.toSet()), ProviderLogos.kept(context))
+    val icons = Services.ALL.filter { it.providers.isEmpty() }.mapNotNull { service ->
+        Services.packageOnTv(service, labels)?.let { AppCatalog.icon(context, it, ICON_PX) }?.let { service.key to it }
+    }.toMap()
+    ServicesData(installed, onTv + (Services.ALL - onTv.toSet()), ProviderLogos.kept(context), icons)
 }
+
+/** An app's icon as a service's mark: 48 board pixels, twice that for a 4K picture. */
+private const val ICON_PX = 96
 
 /** Mis servicios' rows read ahead, as Ajustes opens. */
 internal suspend fun prefetchServices(context: Context) {
@@ -128,7 +141,7 @@ fun ServicesPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
         val app = VesperApp.of(context)
         val tmdb = app.server()?.config?.tmdbKey?.let { Tmdb(app.http, it) }
         val logos = ProviderLogos.fresh(context, tmdb)
-        data = data?.takeIf { it.logos != logos }?.let { ServicesData(it.installed, it.order, logos).also { kept -> ServicesKept.data = kept } }
+        data = data?.takeIf { it.logos != logos }?.let { ServicesData(it.installed, it.order, logos, it.icons).also { kept -> ServicesKept.data = kept } }
             ?: data
     }
     val shown = data ?: return
@@ -165,7 +178,7 @@ fun ServicesPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
                                 // Up from the first line would find the sections
                                 if (line == 0) up = FocusRequester.Cancel
                             }
-                        ServiceRow(service, Services.logoOf(service, shown.logos), on, app,
+                        ServiceRow(service, Services.logoOf(service, shown.logos), shown.icons[service.key], on, app,
                             fresh = app != null && now - app.installedAt in 0 until NEW_FOR_MS, modifier) {
                             my.choose(service.key, !on)
                             choices = choices + (service.key to !on)
@@ -185,10 +198,13 @@ fun ServicesPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
     }
 }
 
-/** A service: its logo, its name, whether its app is on the TV, its switch; lifted and filled with the focus. */
+/**
+ * A service: its logo, its name, whether its app is on the TV, its switch; lifted and filled with the focus. One TMDb lists
+ * no provider of ([icon] its app's own mark) says that only its live channels come to Vesper.
+ */
 @Composable
-private fun ServiceRow(service: Service, logo: String?, on: Boolean, app: InstalledApp?, fresh: Boolean, modifier: Modifier,
-                       onClick: () -> Unit) {
+private fun ServiceRow(service: Service, logo: String?, icon: ImageBitmap?, on: Boolean, app: InstalledApp?, fresh: Boolean,
+                       modifier: Modifier, onClick: () -> Unit) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     var focused by remember { mutableStateOf(false) }
@@ -197,10 +213,11 @@ private fun ServiceRow(service: Service, logo: String?, on: Boolean, app: Instal
         app == null -> stringResource(R.string.service_no_app)
         fresh -> stringResource(R.string.service_app_new)
         else -> stringResource(R.string.service_app)
-    }
-    val note = if (focused && !on) stringResource(R.string.service_turn_on, where) else where
+    }.let { if (service.providers.isEmpty()) stringResource(R.string.service_channels_only, it) else it }
+    // One with no titles to find has no use for its switch's hint: its line stays whole
+    val note = if (focused && !on && service.providers.isNotEmpty()) stringResource(R.string.service_turn_on, where) else where
     LiftedRow(lift, modifier.width(SERVICE_W.dp), onFocused = { focused = it }, onClick = onClick) {
-        ServiceLogo(service, logo)
+        ServiceLogo(service, logo, icon)
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
             BasicText(service.name, style = styles.serviceName.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1,
@@ -259,9 +276,12 @@ private fun LiftedRow(lift: State<Float>, modifier: Modifier, onFocused: (Boolea
         verticalAlignment = Alignment.CenterVertically, content = content)
 }
 
-/** The service's mark from TMDb (48, rounded, a hairline round it); its initial until the logo is known. */
+/**
+ * The service's mark from TMDb (48, rounded, a hairline round it), or its app's own icon where TMDb has none; its initial
+ * until the logo is known.
+ */
 @Composable
-private fun ServiceLogo(service: Service, logo: String?) {
+private fun ServiceLogo(service: Service, logo: String?, icon: ImageBitmap? = null) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val shape = RoundedCornerShape(12.dp)
@@ -269,6 +289,8 @@ private fun ServiceLogo(service: Service, logo: String?) {
         contentAlignment = Alignment.Center) {
         if (logo != null) {
             AsyncImage(Services.logoUrl(logo), contentDescription = null, modifier = Modifier.size(48.dp))
+        } else if (icon != null) {
+            Image(icon, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(48.dp))
         } else {
             BasicText(service.name.take(1).uppercase(), style = styles.serviceName.copy(textAlign = TextAlign.Center))
         }
