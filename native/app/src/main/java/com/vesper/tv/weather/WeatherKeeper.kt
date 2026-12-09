@@ -45,6 +45,12 @@ object WeatherKeeper {
         private set
     private var loaded = false
 
+    /** The shots' sky, at a public place: no request. */
+    internal fun standIn(sky: Sky) {
+        spot = sky.spot
+        this.sky = sky
+    }
+
     /** What was kept, at once (before Inicio's first frame): the clock can show a recent sky straight away. */
     fun load(context: Context) {
         if (loaded) return

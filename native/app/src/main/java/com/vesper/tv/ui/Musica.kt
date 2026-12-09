@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -74,12 +75,16 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.size.Scale
 import com.vesper.tv.Out
 import com.vesper.tv.R
+import com.vesper.tv.music.AccountName
+import com.vesper.tv.music.AccountWords
 import com.vesper.tv.music.Artist
 import com.vesper.tv.music.ArtistPage
 import com.vesper.tv.music.Collection
@@ -168,11 +173,16 @@ internal object MusicCache {
     }
 }
 
-/** Where each of Música's views keeps its focus, so Back from a page finds the card it was opened from. */
+/**
+ * Where each of Música's views keeps its focus, so Back from a page finds the card it was opened from; [tab] is the tab
+ * on show, which only OK on a tab changes.
+ */
 @Stable
 internal class MusicFocus {
     var tab by mutableStateOf(MusicTab.HOME)
     val rows = HashMap<String, RowFocus>()
+    /** Each row's scroll, kept while the row is out of the composition (only the rows round the focus are composed). */
+    val rowStates = HashMap<String, LazyListState>()
     var focusedRow by mutableIntStateOf(-1)
     val tabRequesters = MusicTab.entries.associateWith { FocusRequester() }
 
@@ -185,17 +195,22 @@ internal class MusicFocus {
  * drawn as Vesper's other places: glass over the artwork's light, every mode). Its tabs: Para ti (YouTube Music's own
  * home, the household's mixes and suggestions once signed in), Biblioteca (their lists, albums, artists and the songs
  * they liked) and Buscar (keys, as Buscar's). An album, a playlist or an artist opens over them, and Sonando ahora with
- * the cover, the queue, the controls and the lyrics. [nowPlaying] opens it on Sonando ahora.
+ * the cover, the queue, the controls and the lyrics. [nowPlaying] opens it on Sonando ahora; [alone] on it alone (the
+ * clock's capsule's mark, over any place: Back goes back there).
  */
 @Composable
-internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBack: () -> Unit, opening: MusicView? = null) {
+internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBack: () -> Unit, opening: MusicView? = null,
+                          alone: Boolean = false) {
     var stack by remember {
-        mutableStateOf<List<MusicView>>(listOfNotNull(MusicView.Tabs, MusicView.Playing.takeIf { nowPlaying }, opening))
+        mutableStateOf<List<MusicView>>(if (alone) listOf(MusicView.Playing)
+            else listOfNotNull(MusicView.Tabs, MusicView.Playing.takeIf { nowPlaying }, opening))
     }
     val focus = remember { MusicFocus() }
     var signedIn by remember { mutableStateOf<Boolean?>(null) }
     val context = LocalContext.current
     LaunchedEffect(Unit) { signedIn = withContext(Dispatchers.IO) { MusicStore.load(context) != null } }
+    // Signed in, the account's own name, which Música's lines leave out (AccountWords): kept, else asked once
+    LaunchedEffect(signedIn) { if (signedIn == true) AccountName.learn(context) }
     fun push(view: MusicView) {
         stack = stack + view
     }
@@ -209,6 +224,8 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
         return true
     }
     val top = stack.last()
+    // The clock's capsule's mark opens Sonando ahora here, over the tabs or a page, as their own buttons do
+    CompositionLocalProvider(LocalNowPlaying provides { if (stack.last() != MusicView.Playing) push(MusicView.Playing) }) {
     key(top) {
         when (top) {
             MusicView.Tabs -> MusicTabs(focus, signedIn, onOpen = { item -> openItem(context, item, ::push) },
@@ -216,9 +233,10 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
                 onSignOut = {
                     MusicStore.clear(context)
                     MusicCache.forget()
+                    AccountName.forget()
                     signedIn = false
                 },
-                onPlaying = { push(MusicView.Playing) }, onPlace = onPlace, onBack = onBack)
+                onPlace = onPlace, onBack = onBack)
             is MusicView.Page -> CollectionView(top.collection, onPlaying = { push(MusicView.Playing) },
                 onArtist = { push(MusicView.ArtistOpen(it)) }, onPlace = ::railPick, onBack = ::pop)
             is MusicView.ArtistOpen -> ArtistView(top.artist, onOpen = { item -> openItem(context, item, ::push) },
@@ -232,6 +250,7 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
                 pop()
             }
         }
+    }
     }
 }
 
@@ -270,7 +289,7 @@ private suspend fun <T> musicLoad(block: suspend () -> T): MusicLoad<T> = try {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem) -> Unit, onSignIn: () -> Unit,
-                      onSignOut: () -> Unit, onPlaying: () -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+                      onSignOut: () -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
     val styles = LocalStyles.current
@@ -320,6 +339,9 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
         MusicTab.LIBRARY -> (library as? MusicLoad.Ready)?.value.orEmpty()
         MusicTab.SEARCH -> emptyList()
     }
+    // The hero tells the card that rests, and before any has the focus the tab's first one: the band under the tabs was
+    // left empty while they had the focus (the TV, 9 December 2026)
+    val subject = restedItem ?: focusedItem ?: shelves.firstOrNull()?.items?.firstOrNull()
     // A row that plays: Sonando ahora first in Para ti while something plays
     LaunchedEffect(focusedItem) {
         if (restedItem != null) delay(HERO_REST_MS)
@@ -332,6 +354,12 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
     val pivot = remember(density) { PivotSpec(with(density) { GUTTER.dp.toPx() }) }
     val scrims by produceState<ImageBitmap?>(null, look, density.density) {
         value = withContext(Dispatchers.Default) { Baked.listScrims(look, density.density) }
+    }
+    // Every row's first covers into Coil's memory once the rows have come, so a row's cards show theirs as they come
+    LaunchedEffect(shelves) {
+        if (shelves.isEmpty()) return@LaunchedEffect
+        delay(PRELOAD_AFTER_MS)
+        preloadCovers(context, shelves)
     }
     fun focusBack() {
         val row = shelves.getOrNull(focus.focusedRow)
@@ -374,32 +402,34 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
                 else -> false
             }
         }) {
-        Ambient((restedItem ?: focusedItem)?.cover ?: MusicHub.current?.cover, Modifier.fillMaxWidth().height(MUSIC_AMBIENT.dp))
+        Ambient(subject?.cover ?: MusicHub.current?.cover, Modifier.fillMaxWidth().height(MUSIC_AMBIENT.dp))
         scrims?.let {
             Image(it, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height((MUSIC_AMBIENT + 4).dp))
         }
-        if (tab != MusicTab.SEARCH) MusicHero(restedItem ?: focusedItem, focus.focusedRow >= 0)
+        if (tab != MusicTab.SEARCH) MusicHero(subject, focus.focusedRow >= 0)
 
-        // The tabs, Sonando ahora while something is queued, and the account's pill
+        // The tabs and the account's pill (what plays is on the clock's capsule, as on every screen)
         Row(Modifier.offset(GUTTER.dp, 56.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.height(52.dp).onFocusChanged { if (it.hasFocus) focus.focusedRow = -1 }
                 .drawBehind { glass(look, size.height / 2) }.padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Walking the tabs keeps the page on show (the TV, 9 December 2026: passing over them switched the whole
+                // page, three times along the bar); OK shows a tab, the focus staying on it
                 MusicTab.entries.forEach { each ->
                     MusicTabPill(stringResource(each.label), on = each == tab, modifier = Modifier.focusRequester(focus.tabRequesters.getValue(each)),
-                        onFocused = {
-                            focus.tab = each
-                            atEdge = each == MusicTab.HOME
+                        onFocused = { atEdge = each == MusicTab.entries.first() },
+                        onClick = {
+                            if (each != tab) {
+                                focus.tab = each
+                                focusedItem = null
+                                restedItem = null
+                            }
                         })
                 }
             }
             val notEdge = Modifier.onFocusChanged { if (it.isFocused) atEdge = false }
-            if (MusicHub.active) {
-                PillButton(stringResource(R.string.music_now_playing), MusicIcons.playing, onClick = onPlaying, height = 52,
-                    iconColor = look.accent, modifier = notEdge)
-            }
             when (signedIn) {
                 false -> PillButton(stringResource(R.string.music_sign_in), Icons.user, onClick = onSignIn, height = 52, modifier = notEdge)
                 true -> PillButton(stringResource(R.string.music_sign_out), MusicIcons.signOut, onClick = { askSignOut = true },
@@ -420,19 +450,28 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
                     load is MusicLoad.Failed -> MusicNote(stringResource(if (load.signedOut) R.string.music_signed_out else R.string.music_failed))
                     load is MusicLoad.Ready && shelves.isEmpty() -> MusicNote(stringResource(R.string.music_empty))
                 }
-                Column(Modifier
-                    .fillMaxWidth()
-                    .offset(y = MUSIC_TOP.dp)
-                    .graphicsLayer { translationY = -scroll.value.dp.toPx() }) {
-                    shelves.forEachIndexed { index, shelf ->
-                        Faded(shown = focus.focusedRow <= index) {
-                            MusicRowView(shelf, pivot, focus.rows.getOrPut(rowKey(tab, index, shelf)) { RowFocus() },
-                                onFocused = { card, item ->
-                                    focus.focusedRow = index
-                                    focusedItem = item
-                                    atEdge = card == 0
-                                },
-                                onClick = { _, item -> onOpen(item) })
+                // Only the rows round the focus are composed, each in its place (Juegos' way): Para ti brings a dozen rows and
+                // more, and all of them composed asked for every row's covers at once as it opened and drew them all again
+                // on every move along a row (the TV, 9 December 2026: "el scroll horizontal de mix novedades no va bien")
+                val near = focus.focusedRow.coerceAtLeast(0)
+                shelves.forEachIndexed { index, shelf ->
+                    if (index < near - ROWS_ABOVE || index > near + ROWS_BELOW) return@forEachIndexed
+                    val rowId = rowKey(tab, index, shelf)
+                    key(rowId) {
+                        Box(Modifier
+                            .fillMaxWidth()
+                            .offset(y = (MUSIC_TOP + index * MUSIC_ROW_H).dp)
+                            .graphicsLayer { translationY = -scroll.value.dp.toPx() }) {
+                            Faded(shown = focus.focusedRow <= index) {
+                                MusicRowView(shelf, pivot, focus.rows.getOrPut(rowId) { RowFocus() },
+                                    onFocused = { card, item ->
+                                        focus.focusedRow = index
+                                        focusedItem = item
+                                        atEdge = card == 0
+                                    },
+                                    onClick = { _, item -> onOpen(item) },
+                                    rowState = focus.rowStates.getOrPut(rowId) { LazyListState() })
+                            }
                         }
                     }
                 }
@@ -468,6 +507,27 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
 
 private fun rowKey(tab: MusicTab, index: Int, shelf: Shelf) = "${tab.name}:$index:${shelf.title}"
 
+/** The rows composed round the focused one: the one above (fading away) and two under it. */
+private const val ROWS_ABOVE = 1
+private const val ROWS_BELOW = 2
+/** The covers ahead: after the first rows' own, this many of each row, one at a time. */
+private const val PRELOAD_AFTER_MS = 600L
+private const val PRELOAD_CARDS = 10
+
+/**
+ * Each row's first covers into Coil's memory, one at a time, a column across the rows before the next (Inicio's preload):
+ * the requests are the cards' own (MusicCover at 260), so a card finds its cover by its key.
+ */
+private suspend fun preloadCovers(context: Context, shelves: List<Shelf>) {
+    val loader = SingletonImageLoader.get(context)
+    val order = (0 until PRELOAD_CARDS).flatMap { column -> shelves.mapNotNull { it.items.getOrNull(column) } }
+    for (item in order) {
+        val url = MusicParse.sized(item.cover, 260) ?: continue
+        loader.execute(ImageRequest.Builder(context).data(url).size(260, 260).scale(Scale.FILL).build())
+        delay(20)
+    }
+}
+
 /** The library's rows (signed in): Tus listas, Álbumes, Artistas and Canciones que te gustan, asked at once. */
 private suspend fun libraryShelves(context: Context): List<Shelf> = coroutineScope {
     val tube = MusicHub.tube(context)
@@ -489,9 +549,12 @@ private suspend fun libraryShelves(context: Context): List<Shelf> = coroutineSco
     asks.awaitAll().filterNotNull().filter { it.items.isNotEmpty() }
 }
 
-/** A tab of Música's (Ficha's season tabs' look): the page's fill with the focus, a light mark on the one on show. */
+/**
+ * A tab of Música's (Ficha's season tabs' look): the page's fill with the focus, a light mark on the one on show. OK shows
+ * it ([onClick]); the focus alone only lights it.
+ */
 @Composable
-private fun MusicTabPill(label: String, on: Boolean, modifier: Modifier, onFocused: () -> Unit) {
+private fun MusicTabPill(label: String, on: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     var focused by remember { mutableStateOf(false) }
@@ -502,7 +565,7 @@ private fun MusicTabPill(label: String, on: Boolean, modifier: Modifier, onFocus
             focused = it.isFocused
             if (it.isFocused) onFocused()
         }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onFocused)
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
             scaleX = 1f + .05f * p
@@ -534,30 +597,45 @@ private fun Ambient(cover: String?, modifier: Modifier) {
     }
 }
 
-/** What the hero says of the focused card: its kind, its name, the line under it. */
+/**
+ * What the hero says of its card, as Inicio's hero tells a title (no board draws Música): its cover whole (an artist's
+ * round), then its kind, its name and the line under it, and in the rows what OK does. It fills the band between the tabs
+ * and the first row ([HERO_TOP] to the cover's foot, 32 over the row's name).
+ */
 @Composable
 private fun MusicHero(item: MusicItem?, inRows: Boolean) {
     val styles = LocalStyles.current
     FadeSwap(item) { shown ->
-        Column(Modifier.offset(GUTTER.dp, 156.dp).width(1300.dp)) {
-            val kind = when (shown) {
-                is Song -> stringResource(R.string.music_song)
-                is Collection -> kindWord(shown.kind)
-                is Artist -> stringResource(R.string.music_artist)
-            }
-            BasicText(kind.uppercase(), style = styles.eyebrow, maxLines = 1)
-            Spacer(Modifier.height(10.dp))
-            BasicText(shown.title, style = styles.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(10.dp))
-            BasicText(shown.line(), style = styles.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (inRows) {
+        Row(Modifier.offset(GUTTER.dp, HERO_TOP.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The cards' own request (260), so the hero's cover is the card's, already loaded
+            MusicCover(shown.cover, 260, Modifier.size(HERO_COVER.dp)
+                .clip(if (shown is Artist) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(18.dp)))
+            Spacer(Modifier.width(36.dp))
+            Column(Modifier.width(HERO_TEXT_W.dp)) {
+                val kind = when (shown) {
+                    is Song -> stringResource(R.string.music_song)
+                    is Collection -> kindWord(shown.kind)
+                    is Artist -> stringResource(R.string.music_artist)
+                }
+                BasicText(kind.uppercase(), style = styles.eyebrow, maxLines = 1)
                 Spacer(Modifier.height(10.dp))
-                BasicText(stringResource(if (shown is Song) R.string.music_hint_song else R.string.music_hint_open),
-                    style = styles.caption, maxLines = 1)
+                BasicText(shown.title, style = styles.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(10.dp))
+                BasicText(shown.line(), style = styles.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (inRows) {
+                    Spacer(Modifier.height(10.dp))
+                    BasicText(stringResource(if (shown is Song) R.string.music_hint_song else R.string.music_hint_open),
+                        style = styles.caption, maxLines = 1)
+                }
             }
         }
     }
 }
+
+/** The hero's place: its top, its cover's side and how wide its words go (to the clock's column). */
+private const val HERO_TOP = 136
+private const val HERO_COVER = 224
+private const val HERO_TEXT_W = 1300
 
 @Composable
 private fun MusicNote(text: String) {
@@ -654,9 +732,10 @@ private fun MusicSearchView(onOpen: (MusicItem) -> Unit, onUp: () -> Unit, onRai
                     MusicKey(KEY, text = if (digits) "abc" else "123", small = true, glassy = true) { digits = !digits }
                     MusicKey(KEY, icon = Icons.mic, glassy = true) {
                         runCatching {
-                            voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                            // Google's speech recognition where the TV has it, as Buscar's mic: Android asked which every time
+                            voice.launch(VoiceInput.aimed(context, Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES"))
+                                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES")))
                         }.onFailure { Out.i("music: no voice (${it.javaClass.simpleName})") }
                     }
                     MusicKey(KEY * 2 + KEY_GAP, text = stringResource(R.string.search_space), small = true, glassy = true) { query += " " }
@@ -665,9 +744,11 @@ private fun MusicSearchView(onOpen: (MusicItem) -> Unit, onUp: () -> Unit, onRai
                 }
             }
         }
-        // The results, each kind a row, the focused one brought into view
+        // The results, each kind a row; the focused row's name comes to the column's top as Inicio's rows settle
         val found = results
-        LoadingMark(asking && found == null, Modifier.offset(744.dp, 130.dp).size((1920 - 744 - 96).dp, MUSIC_ROW_H.dp))
+        val rowsPivot = remember(density) { PivotSpec(with(density) { SEARCH_ROW_PIVOT.dp.toPx() }) }
+        LoadingMark(asking && found == null, Modifier.offset(744.dp, 130.dp).size((1920 - 744 - 96).dp, SEARCH_ROW_H.dp))
+        CompositionLocalProvider(LocalBringIntoViewSpec provides rowsPivot) {
         Column(Modifier.offset(744.dp, 130.dp).width(1176.dp).height(950.dp).verticalScroll(rememberScrollState())) {
             if (found != null && found.empty) {
                 BasicText(stringResource(R.string.music_search_none, found.query), style = styles.body, modifier = Modifier.padding(start = 24.dp))
@@ -688,43 +769,59 @@ private fun MusicSearchView(onOpen: (MusicItem) -> Unit, onUp: () -> Unit, onRai
                         }
                     }
             }
+            // Room under the last row, so it too can come to the column's top
+            Spacer(Modifier.height(SEARCH_ROW_H.dp))
+        }
         }
     }
 }
 
-/** What Buscar of Música had last, so it opens again as it was left. */
-private object MusicSearchState {
+/** What Buscar of Música had last, so it opens again as it was left (the shots set it). */
+internal object MusicSearchState {
     @Volatile var query = ""
     @Volatile var results: MusicSearch? = null
 }
 
 
-/** A search's row of results: smaller covers (Buscar's 168), two lines under each. */
+/**
+ * A search's row of results, as readable as Buscar's (its titles at Inicio's 240x360 posters since 9 December 2026, the
+ * household finding them "muy pequeños"): square covers of a poster's size (300, an artist's round), the name at 20 px and
+ * the line under it at 19.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SearchRow(shelf: Shelf, focus: RowFocus, onOpen: (MusicItem) -> Unit) {
     val styles = LocalStyles.current
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().height(SEARCH_ROW_H.dp)) {
         BasicText(shelf.title, style = styles.rowTitleSmall, maxLines = 1, modifier = Modifier.padding(start = 24.dp, top = 8.dp))
         val state = rememberLazyListState()
         androidx.compose.foundation.lazy.LazyRow(state = state,
-            modifier = Modifier.fillMaxWidth().height((LIFT_ROOM_TOP + 168 + 14 + 50 + 20).dp).then(focus.row()),
+            modifier = Modifier.fillMaxWidth().height((LIFT_ROOM_TOP + SEARCH_COVER + 14 + 52 + 20).dp).then(focus.row()),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             itemsIndexed(shelf.items, key = { index, item -> "${item.key}#$index" }) { index, item ->
-                Column(Modifier.width(168.dp).liftedItem().leavingFade(state, index, 20.dp)) {
-                    com.vesper.tv.ui.look.LiftCard(if (item is Artist) com.vesper.tv.ui.look.CardShape.MUSIC_SMALL_ARTIST
-                        else com.vesper.tv.ui.look.CardShape.MUSIC_SMALL, onClick = { onOpen(item) },
+                Column(Modifier.width(SEARCH_COVER.dp).liftedItem().leavingFade(state, index, 24.dp)) {
+                    com.vesper.tv.ui.look.LiftCard(if (item is Artist) com.vesper.tv.ui.look.CardShape.MUSIC_SEARCH_ARTIST
+                        else com.vesper.tv.ui.look.CardShape.MUSIC_SEARCH, onClick = { onOpen(item) },
                         modifier = focus.card(index, shelf.items.size),
-                        art = { MusicCover(item.cover, 180, it) })
+                        art = { MusicCover(item.cover, SEARCH_COVER + 20, it) })
                     Spacer(Modifier.height(14.dp))
-                    BasicText(item.title, style = styles.captionStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    BasicText(item.line(), style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    BasicText(item.title, style = styles.castName, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.zIndex(2f))
+                    Spacer(Modifier.height(4.dp))
+                    BasicText(item.line(), style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.zIndex(2f))
                 }
             }
         }
     }
 }
+
+/** A search result's cover, and its row from its name to the next one's: the name, the lift's room, the cover, two lines. */
+private const val SEARCH_COVER = 300
+private const val SEARCH_ROW_H = 8 + 36 + LIFT_ROOM_TOP + SEARCH_COVER + 14 + 52 + 20
+/** Where the focused card's top settles in the results' column: its row's name above it, at the column's top. */
+private const val SEARCH_ROW_PIVOT = 8 + 36 + LIFT_ROOM_TOP
 
 /** The four searches at once: songs, albums, artists and featured and community lists (YouTube Music's filters). */
 private suspend fun searchAll(context: Context, words: String): MusicSearch = coroutineScope {
@@ -868,7 +965,8 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
             Spacer(Modifier.height(8.dp))
             BasicText(shown?.title ?: collection.title, style = styles.sheetTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
-            val by = shown?.by?.name ?: collection.subtitle
+            // Who made it, unless it is the account itself (one of the household's own lists)
+            val by = AccountWords.line(shown?.by?.name ?: collection.subtitle, AccountName.current)
             BasicText(listOfNotNull(by.takeIf { it.isNotEmpty() }, shown?.detail?.takeIf { it.isNotEmpty() }).joinToString(" · "),
                 style = styles.meta, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(26.dp))

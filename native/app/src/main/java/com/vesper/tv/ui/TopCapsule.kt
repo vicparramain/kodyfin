@@ -1,0 +1,299 @@
+package com.vesper.tv.ui
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusProperties
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.vesper.tv.R
+import com.vesper.tv.music.MusicHub
+import com.vesper.tv.music.Song
+import com.vesper.tv.ui.look.Icon
+import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.focusLift
+import com.vesper.tv.ui.look.glass
+
+/**
+ * What the capsule's Sonando mark opens: Sonando ahora over the place on show (MainActivity gives it), or inside Música
+ * its own (MusicaScreen gives that). Nothing where neither does (the shots).
+ */
+val LocalNowPlaying = compositionLocalOf<() -> Unit> { {} }
+
+/**
+ * The capsule's keys while it holds the focus, before any page's: the screens' own handlers (the rail on Left at their
+ * edge, Back leaving them) would otherwise take them from it. MainActivity's root, and the shots', hand every key here
+ * first ([capsuleKeys]); with no capsule focused nothing is taken. [reach] puts the focus on the mark of the screen on
+ * top, for the screens that move their focus by hand and take Up themselves (Juegos, En directo, the Guía): at their top,
+ * Up comes here.
+ */
+internal object CapsuleKeys {
+    @Volatile
+    var holder: ((KeyEvent) -> Boolean)? = null
+
+    /** The mark of the capsule on the screen on top, while a song is queued. */
+    @Volatile
+    var mark: (() -> Boolean)? = null
+
+    fun key(event: KeyEvent): Boolean = holder?.invoke(event) ?: false
+
+    /** The focus on the mark, if a song is queued: false where there is none. */
+    fun reach(): Boolean = mark?.invoke() ?: false
+}
+
+/** On the screen's root, outside every page: the capsule's keys first while it holds the focus. */
+fun Modifier.capsuleKeys(): Modifier = onPreviewKeyEvent { CapsuleKeys.key(it) }
+
+// The capsule's measures, in board pixels: its height, the round focusable parts inside it (concentric, 8 in), its sides
+private const val CAPSULE_H = 64
+private const val PART_H = 48
+private const val INSET = 8
+private const val SIDE = 24
+/** A part's name ends at this width ("Sonando · <canción>", a pad's name): the capsule never runs across the page. */
+private const val WORDS_MAX = 360
+/** Down and Back from the mark search from the page's left, where its own top begins (Inicio's Ver ficha, Música's Para ti). */
+private const val FROM_LEFT_W = 48
+
+/**
+ * The top right's glass (the household, 9 December 2026: "el reloj y el tiempo a veces no se ven dependiendo del fondo;
+ * ¿qué te parece meterlo en un cristal?"): the time and the weather, and what sits beside them on a screen (Juegos' pad,
+ * the music that plays), on one capsule of the look's glass with its denser tint ([com.vesper.tv.ui.look.Look.glassDense],
+ * the board's Cristal: 56 to 80 % by what lies under it), so it reads over the brightest artwork in every mode. Nothing is
+ * blurred behind it: over video Android cannot, and over still artwork a blur would cost the Streamer every frame it moves.
+ *
+ * While music is queued ([music] where the screen allows it; Sonando ahora itself does not) it carries "Sonando ·
+ * <canción>" and the round pause beside it: Up from a page's top reaches the mark (and only from the top: for the page's
+ * own search the capsule stands at the screen's top left corner, so anything of the page above the key comes first, and
+ * Left, Right and Down never enter it), OK on it opens Sonando ahora ([LocalNowPlaying]), Right reaches the pause, which
+ * pauses and plays again without leaving; Down or Back go back to the page's top.
+ */
+@Composable
+internal fun TopCapsule(modifier: Modifier, music: Boolean, lead: (@Composable RowScope.() -> Unit)?,
+                        clock: @Composable RowScope.() -> Unit) {
+    val look = LocalLook.current
+    val song = if (music) MusicHub.current else null
+    // The music's part fades in and out with the queue; the last song stays on it while it fades
+    val shown by animateFloatAsState(if (song != null) 1f else 0f, tween(240, easing = FastOutSlowInEasing), label = "capsule music")
+    val last = remember { arrayOfNulls<Song>(1) }
+    if (song != null) last[0] = song
+    val onShow = song ?: last[0]?.takeIf { shown > .01f && music }
+    Row(modifier
+        .height(CAPSULE_H.dp)
+        .drawBehind { glass(look, size.height / 2, look.glassDense) }
+        .padding(start = if (onShow != null) INSET.dp else SIDE.dp, end = SIDE.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        onShow?.let {
+            MusicPart(it, queued = song != null, shown = { shown })
+            CapsuleDivider()
+        }
+        lead?.let {
+            it()
+            CapsuleDivider()
+        }
+        clock()
+    }
+}
+
+/** A hairline between the capsule's parts. */
+@Composable
+private fun CapsuleDivider() {
+    Box(Modifier.padding(horizontal = 18.dp).size(1.dp, 28.dp).background(LocalLook.current.hair))
+}
+
+/** Where a part of the capsule is on the screen, for the focus's search (read as it searches, never drawn). */
+@OptIn(ExperimentalComposeUiApi::class)
+private class CapsulePlace {
+    var coordinates: LayoutCoordinates? = null
+
+    /** [root] (the screen's own pixels) in this part's own, as FocusProperties' focusRect wants it. */
+    fun local(root: Rect): Rect {
+        val at = coordinates?.takeIf { it.isAttached }?.positionInRoot() ?: return FocusProperties.UnsetFocusRect
+        return root.translate(-at.x, -at.y)
+    }
+}
+
+/**
+ * "Sonando · <canción>" and its pause: the bars in the accent while it plays (quiet while it waits paused), the words
+ * never moving as it pauses (only the button's icon changes). The mark is found by Up alone (see [TopCapsule]).
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    val open = LocalNowPlaying.current
+    val focusManager = LocalFocusManager.current
+    val density = LocalDensity.current
+    val mark = remember { FocusRequester() }
+    val pause = remember { FocusRequester() }
+    var inside by remember { mutableStateOf(false) }
+    var markFocused by remember { mutableStateOf(false) }
+    var pauseFocused by remember { mutableStateOf(false) }
+    var fromLeft by remember { mutableStateOf(false) }
+    val group = remember { CapsulePlace() }
+    val markAt = remember { CapsulePlace() }
+    val pauseAt = remember { CapsulePlace() }
+    val corner = Rect(0f, 0f, 1f, 1f)
+    val left = with(density) { Rect(GUTTER.dp.toPx(), 0f, (GUTTER + FROM_LEFT_W).dp.toPx(), 1f) }
+
+    /** Back to the page: its top's first control, searched from its left edge. */
+    fun leave() {
+        fromLeft = true
+        runCatching { focusManager.moveFocus(FocusDirection.Down) }
+        fromLeft = false
+    }
+
+    val keys: (KeyEvent) -> Boolean = remember {
+        { event ->
+            val down = event.type == KeyEventType.KeyDown
+            when (event.key) {
+                Key.DirectionLeft -> {
+                    if (down && pauseFocused) runCatching { mark.requestFocus() }
+                    true
+                }
+                Key.DirectionRight -> {
+                    if (down && markFocused) runCatching { pause.requestFocus() }
+                    true
+                }
+                Key.DirectionUp -> true
+                Key.DirectionDown, Key.Back, Key.Escape -> {
+                    if (down) leave()
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+    DisposableEffect(Unit) { onDispose { if (CapsuleKeys.holder === keys) CapsuleKeys.holder = null } }
+    // The screen on top lends its mark to the screens that take Up themselves (CapsuleKeys.reach)
+    val covered = com.vesper.tv.ui.look.LocalCovered.current
+    DisposableEffect(covered) {
+        val reach = { runCatching { mark.requestFocus(FocusDirection.Enter) }.getOrDefault(false) }
+        if (!covered) CapsuleKeys.mark = reach
+        onDispose { if (CapsuleKeys.mark === reach) CapsuleKeys.mark = null }
+    }
+    // The queue ended while the mark had the focus: back to the page before the mark goes
+    LaunchedEffect(queued) { if (!queued && inside) leave() }
+
+    Row(Modifier
+        .onGloballyPositioned { group.coordinates = it }
+        .focusProperties {
+            // Up alone enters it (and a request: the mark's own); for the page's search it lies in the screen's top left
+            // corner, so whatever of the page stands above the key is nearer
+            onEnter = {
+                val way = requestedFocusDirection
+                if (!queued || (way != FocusDirection.Up && way != FocusDirection.Enter)) cancelFocusChange()
+            }
+            focusRect = group.local(corner)
+        }
+        .focusGroup()
+        .onFocusChanged {
+            inside = it.hasFocus
+            if (it.hasFocus) CapsuleKeys.holder = keys else if (CapsuleKeys.holder === keys) CapsuleKeys.holder = null
+        }
+        .graphicsLayer {
+            alpha = shown()
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        },
+        verticalAlignment = Alignment.CenterVertically) {
+        val markLift = focusLift(markFocused)
+        Row(Modifier
+            .height(PART_H.dp)
+            .onGloballyPositioned { markAt.coordinates = it }
+            .focusRequester(mark)
+            .focusProperties { if (fromLeft) focusRect = markAt.local(left) }
+            .onFocusChanged { markFocused = it.isFocused }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = open)
+            .graphicsLayer {
+                val p = markLift.value
+                scaleX = 1f + .06f * p
+                scaleY = 1f + .06f * p
+            }
+            .drawBehind {
+                val p = markLift.value
+                if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(size.height / 2))
+            }
+            .padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val p = markLift.value
+            Icon(com.vesper.tv.ui.MusicIcons.playing, lerp(if (MusicHub.playing) look.accent else look.meta, look.ink, p), size = 20.dp)
+            BasicText(stringResource(R.string.music_now_mark, song.title), style = styles.pill.copy(color = lerp(look.text, look.ink, p)),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = WORDS_MAX.dp))
+        }
+        Spacer(Modifier.width(4.dp))
+        val pauseLift = focusLift(pauseFocused)
+        Box(Modifier
+            .size(PART_H.dp)
+            .onGloballyPositioned { pauseAt.coordinates = it }
+            .focusRequester(pause)
+            .focusProperties {
+                // Reached from the mark alone, never by the page's search
+                canFocus = inside && !fromLeft
+                if (fromLeft) focusRect = pauseAt.local(left)
+            }
+            .onFocusChanged { pauseFocused = it.isFocused }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { MusicHub.toggle() }
+            .graphicsLayer {
+                val p = pauseLift.value
+                scaleX = 1f + .06f * p
+                scaleY = 1f + .06f * p
+            }
+            .drawBehind {
+                val p = pauseLift.value
+                if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(size.height / 2))
+            }, contentAlignment = Alignment.Center) {
+            Icon(if (MusicHub.playing) Icons.pause else Icons.play, lerp(look.text, look.ink, pauseLift.value), size = 22.dp)
+        }
+    }
+}

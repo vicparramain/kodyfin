@@ -72,20 +72,35 @@ object PadInput {
 data class Pad(val name: String, val battery: Int?)
 
 object Pads {
-    /** The pads connected now: Android's input devices that are gamepads (the remote and the pad's touchpad aside). */
+    /** The pads connected now: Android's input devices that are game pads ([isPad]), each with its battery where known. */
     fun connected(context: Context): List<Pad> {
         val input = context.getSystemService(Context.INPUT_SERVICE) as? InputManager ?: return emptyList()
         return input.inputDeviceIds.toList().mapNotNull { id -> input.getInputDevice(id) }
-            .filter { !it.isVirtual && it.supportsSource(InputDevice.SOURCE_GAMEPAD) && it.controllerNumber > 0 }
+            .filter { isPad(it.name, it.sources, it.controllerNumber, it.isVirtual) }
             .distinctBy { it.descriptor }
             .map { device ->
                 val battery = runCatching {
                     val state = device.batteryState
-                    if (state.isPresent && !state.capacity.isNaN()) (state.capacity * 100).toInt().coerceIn(0, 100) else null
+                    percent(state.isPresent, state.capacity)
                 }.getOrNull()
                 Pad(shortName(device.name), battery)
             }
     }
+
+    /**
+     * Whether an input device is a pad to show: a gamepad with a controller's number and a joystick (its sticks or its
+     * D-pad's hat), never a virtual one. The phone's remote (Google TV's app, "virtual-remote") has a gamepad's buttons
+     * and was shown as a pad with a battery of 0 % (the TV, 9 December 2026); the remote and a pad's touchpad have no
+     * gamepad's buttons. Pure, tested.
+     */
+    fun isPad(name: String, sources: Int, controller: Int, virtual: Boolean): Boolean =
+        !virtual && controller > 0 && !name.contains("virtual", ignoreCase = true) &&
+            (sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD &&
+            (sources and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+
+    /** A battery's percentage, or null where Android does not know it (none, or none it reads: 0 % is no pad on). Pure. */
+    fun percent(present: Boolean, capacity: Float): Int? =
+        if (!present || capacity.isNaN() || capacity <= 0f) null else (capacity * 100).toInt().coerceIn(1, 100)
 
     /** "DualSense Wireless Controller" is a DualSense, "Xbox Wireless Controller" an Xbox pad: the board's pill is short. */
     fun shortName(name: String): String = name

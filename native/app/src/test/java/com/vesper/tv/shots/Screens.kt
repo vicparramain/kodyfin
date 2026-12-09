@@ -36,6 +36,7 @@ import com.vesper.tv.ui.Place
 import com.vesper.tv.ui.RejillaContent
 import com.vesper.tv.ui.TuResumenContent
 import com.vesper.tv.ui.VesperTheme
+import com.vesper.tv.ui.capsuleKeys
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Board
 import com.vesper.tv.ui.look.LocalCovered
@@ -58,6 +59,12 @@ internal object Screens {
         Screen("inicio", Place.HOME, "Inicio: carousel, apps, rows (Ahora en directo, Explorar por género, Bibliotecas...)") { Inicio() },
         Screen("inicio-tarde", Place.HOME, "Inicio según la hora in the evening: the film suggestions after Seguir viendo") {
             Inicio(EVENING)
+        },
+        Screen("inicio-escuchando", Place.HOME, "Inicio while music plays: Seguir escuchando first, its covers square and whole") {
+            Inicio(listening = true)
+        },
+        Screen("capsula", Place.HOME, "the clock's glass capsule over the brightest and darkest pictures: the time alone, with the music, with a pad") {
+            CapsuleShot()
         },
         Screen("ajustes-inicio", Place.SETTINGS, "Ajustes › Inicio: the rows, Inicio según la hora, Bibliotecas de Jellyfin") {
             Ajustes()
@@ -118,6 +125,10 @@ internal object Screens {
         Screen("aviso", Place.LIVE, "a reminder told in Vesper: a programme starting, over Directo") { NoticeShot(video = false) },
         Screen("aviso-video", Place.HOME, "a reminder told over the player: an episode that reached Vesper") { NoticeShot(video = true) },
         Screen("juegos", Place.GAMES, "Juegos: the hero of the game in focus, Seguir jugando, a row per console") { JuegosShot() },
+        Screen("juegos-sonando", Place.GAMES, "Juegos while a song plays: Up from its buttons reaches the clock's capsule") {
+            remember { MusicFakes.preset() }
+            JuegosShot()
+        },
         Screen("juegos-permiso", Place.GAMES, "Juegos without All files access: what to do") {
             JuegosShot(com.vesper.tv.games.Access.MISSING)
         },
@@ -132,6 +143,9 @@ internal object Screens {
         },
         Screen("sonando", Place.MUSIC, "Sonando ahora: the cover, the controls, synced lyrics, what comes next") {
             MusicShot(com.vesper.tv.ui.MusicView.Playing)
+        },
+        Screen("sonando-pausa", Place.MUSIC, "Sonando ahora paused: Reproducir in the pill Pausa had, nothing moved") {
+            MusicShot(com.vesper.tv.ui.MusicView.Playing, playing = false)
         },
         // The screensaver's scenes (dream/), dark in every mode: Cielo Vesper at four moments of a December day in Madrid
         Screen("cielo-atardecer", Place.HOME, "Cielo Vesper at dusk: the brand's gradient, the evening star") {
@@ -211,7 +225,7 @@ internal fun Stage(look: Look, place: Place, content: @Composable () -> Unit) {
     remember { com.vesper.tv.music.MusicHub.preset(emptyList(), -1) }
     VesperTheme {
         CompositionLocalProvider(LocalLook provides look, LocalCardMenus provides menus) {
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().capsuleKeys()) {
                 Board {
                     Box(Modifier.fillMaxSize()) {
                         CompositionLocalProvider(LocalCovered provides false, LocalPlace provides place) {
@@ -231,13 +245,22 @@ private val EVENING = LocalDateTime.of(2026, 12, 8, 21, 0)
 
 /**
  * Inicio as InicioScreen draws it once its rows have come, at [moment] (Inicio según la hora), what En directo keeps
- * stood in (LiveFakes: Ahora en directo fills from it as the focus nears it) at its own time.
+ * stood in (LiveFakes: Ahora en directo fills from it as the focus nears it) at its own time. With [listening], music
+ * plays and Seguir escuchando comes from YouTube Music's recent listens as MusicShelf reads them (Para ti's Vuelve a
+ * escucharlo, the shots' own); without, it stays folded away.
  */
 @Composable
-private fun Inicio(moment: LocalDateTime = MORNING) {
+private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
+    remember {
+        if (listening) {
+            MusicFakes.preset()
+            com.vesper.tv.music.MusicRecent.noteHome(com.vesper.tv.music.MusicHome(MusicFakes.home, null))
+        }
+        com.vesper.tv.ui.InicioShelves.listening = if (listening) com.vesper.tv.music.MusicShelf else null
+    }
     val data = remember { Fakes.inicio(context) }
     val apps = remember { Fakes.apps(context) }
     remember { LiveFakes.standIn(context) }

@@ -24,6 +24,19 @@ class Suite : ShotTest() {
         "back down up shot:ver-ficha wait:6s shot:relleno " +
         "frames:carrusel@7500,7700,7850,8000,8200")
 
+    /**
+     * Inicio while music plays: Seguir escuchando first of the rows, its covers square and whole with their names and lines
+     * (the account's own name left out), along it, and its hero.
+     */
+    @Test
+    fun inicioEscuchando() = play(Screens.named("inicio-escuchando"), "wait:3s down shot:escuchando right@0,60,120,200,300 " +
+        "right shot:escuchando-derecha down shot:debajo up*2 up shot:ver-ficha up shot:capsula-sonando right shot:capsula-pausa " +
+        "left back shot:capsula-vuelta")
+
+    /** The clock's capsule over a white sky, a busy picture and the dark: the time alone, with the music and with a pad. */
+    @Test
+    fun capsula() = play(Screens.named("capsula"), "shot:fondos")
+
     /** Inicio según la hora in the evening: Elegidas para ti, Recomendado and Top 10 right after Seguir viendo. */
     @Test
     fun inicioTarde() = play(Screens.named("inicio-tarde"), "down shot:seguir-viendo down shot:elegidas down shot:recomendado " +
@@ -294,6 +307,10 @@ class Suite : ShotTest() {
     fun juegos() = play(Screens.named("juegos"), "shot:botones right*2 ok shot:partidas back down shot:seguir right " +
         "shot:seguir-derecha down shot:nes right*5 shot:nes-sin-portada down shot:sega up*4 shot:vuelta left shot:rail")
 
+    /** Juegos while a song plays: Up from its buttons to the capsule's mark (Juegos takes Up itself), Back down again. */
+    @Test
+    fun juegosSonando() = play(Screens.named("juegos-sonando"), "up shot:capsula right shot:pausa back shot:vuelta")
+
     /** Juegos without All files access: the line that says so and its button. */
     @Test
     fun juegosPermiso() = play(Screens.named("juegos-permiso"), "shot:permiso")
@@ -307,12 +324,19 @@ class Suite : ShotTest() {
     fun trailer() = play(Screens.named("trailer"), "shot:cargando ok shot:controles")
 
     /**
-     * Música: Para ti as it opens (the tabs focused), down its rows (the hero tells the card), along a row, Back to the
-     * tabs and Right to Biblioteca (signed out: its line) and Buscar's keys.
+     * Música: Para ti as it opens (the tabs focused, the hero telling the first card), Right along the tabs (the page stays:
+     * only OK changes it), down its rows (the hero tells the card), along a row, down to Mixes para ti and along it frame by
+     * frame, Back to the tabs, then OK on Biblioteca (signed out: its line) and on Buscar (its results for "mar").
      */
     @Test
-    fun musica() = play(Screens.named("musica"), "shot:pestanas down shot:seleccion right*2 shot:seleccion-derecha " +
-        "down shot:escuchar down shot:artistas back right shot:biblioteca right shot:buscar")
+    fun musica() = play(Screens.named("musica"), "shot:pestanas right@0,60,120,200 shot:pestana-biblioteca right " +
+        "shot:pestana-buscar left*2 down shot:seleccion right*2 shot:seleccion-derecha down shot:escuchar down shot:artistas " +
+        "down shot:mixes right@0,60,120,200,300 right*2 right@0,60,120,200,300 shot:mixes-derecha right*4 shot:mixes-final " +
+        "back right ok shot:biblioteca right ok shot:buscar down right*8 shot:resultados down shot:albumes down shot:artistas-busqueda")
+
+    /** Música's tabs while a song plays: Up from Para ti to the capsule's mark, Right to its pause, Back to the tabs. */
+    @Test
+    fun musicaCapsula() = play(Screens.named("musica"), "up shot:capsula right shot:capsula-pausa back shot:capsula-vuelta")
 
     /** An album's page: Reproducir focused, then Right into its songs and down them. */
     @Test
@@ -325,6 +349,10 @@ class Suite : ShotTest() {
     /** Sonando ahora: the cover and the controls (Pausa focused), the synced lyrics, then A continuación. */
     @Test
     fun sonando() = play(Screens.named("sonando"), "shot:letra up shot:pestanas right shot:a-continuacion down shot:cola")
+
+    /** Sonando ahora paused: Reproducir focused in the pill Pausa had, the round buttons at their size, then Detener. */
+    @Test
+    fun sonandoPausa() = play(Screens.named("sonando-pausa"), "shot:reproducir right*2 shot:detener")
 
     /** Tu resumen de noviembre card by card, Down along Tu top 5's titles and Tus favoritos', to the close. */
     @Test

@@ -1,5 +1,6 @@
 package com.vesper.tv
 
+import com.vesper.tv.music.AccountWords
 import com.vesper.tv.music.Artist
 import com.vesper.tv.music.Collection
 import com.vesper.tv.music.CollectionKind
@@ -28,7 +29,8 @@ import javax.crypto.KeyGenerator
 /**
  * YouTube Music in Vesper (music/): InnerTube's answers as read, in the shapes YouTube Music gave on 8 December 2026
  * (Para ti's rows, a search, an album, an artist, a queue, lyrics timed and plain), the session's hash, LRC and LRCLIB,
- * the sealing of the account and the recent listens. Every answer, id, name and cookie here is invented.
+ * the sealing of the account, its name left out of the lines, and the recent listens. Every answer, id, name and cookie
+ * here is invented.
  */
 class MusicTest {
     private fun runs(vararg parts: Pair<String, JSONObject?>) = JSONObject().put("runs", JSONArray().apply {
@@ -331,6 +333,44 @@ class MusicTest {
         assertEquals(listOf("VLPLb", "MPREb_a", "VLRDTMAKc"), MusicRecent.merge(ours, theirs).map { it.id })
         // Para ti with no row of collections gives none
         assertTrue(MusicRecent.listenAgain(MusicHome(listOf(Shelf("Selección rápida", listOf(Song("vidZ0000009", "Z")))), null)).isEmpty())
+    }
+
+    @Test
+    fun theAccountsNameFromItsMenu() {
+        // account/account_menu's shape (ytmusicapi's get_account_info): an invented name, wherever its header sits
+        val answer = JSONObject().put("actions", JSONArray().put(JSONObject().put("openPopupAction", JSONObject().put("popup",
+            JSONObject().put("multiPageMenuRenderer", JSONObject().put("header", JSONObject().put("activeAccountHeaderRenderer",
+                JSONObject().put("accountName", runs("Ana Ejemplo Ruiz" to null))
+                    .put("channelHandle", runs("@anaejemplo" to null)))))))))
+        assertEquals("Ana Ejemplo Ruiz", MusicParse.accountName(answer))
+        assertNull(MusicParse.accountName(JSONObject().put("actions", JSONArray())))
+    }
+
+    @Test
+    fun linesLeaveOutTheAccountsOwnName() {
+        val name = "Ana Ejemplo Ruiz"
+        // A row's strapline is only the name, in YouTube Music's capitals and without its accent
+        assertNull(AccountWords.note("ANA EJEMPLO RUIZ", name))
+        assertNull(AccountWords.note("Ána Ejemplo Ruiz", name))
+        assertEquals("Basado en lo que escuchas", AccountWords.note("Basado en lo que escuchas", name))
+        // A list of theirs, with and without its kind
+        assertEquals("29 canciones", AccountWords.line("Ana Ejemplo Ruiz • 29 canciones", name))
+        assertEquals("Lista • 12 canciones", AccountWords.line("Lista • Ana Ejemplo Ruiz • 12 canciones", name))
+        // Made for them: as Vesper says it
+        assertEquals("Creado para ti", AccountWords.line("Creado para Ana Ejemplo Ruiz", name))
+        assertEquals("Lista • Creado para ti", AccountWords.line("Lista • Creado para Ana Ejemplo Ruiz", name))
+        // Any other part naming them goes; someone else's name stays
+        assertEquals("Mix", AccountWords.line("Mix • Lo mejor de Ana Ejemplo Ruiz", name))
+        assertEquals("Álbum • Laria • 2025", AccountWords.line("Álbum • Laria • 2025", name))
+        assertEquals("Anabel Ejemplos • 4 canciones", AccountWords.line("Anabel Ejemplos • 4 canciones", name))
+        // The song page's own separator
+        assertEquals("El faro", AccountWords.line("Ana Ejemplo Ruiz · El faro", name))
+        // A name of one word goes only where it is a part on its own
+        assertEquals("Canciones de Ana • 8 canciones", AccountWords.line("Canciones de Ana • 8 canciones", "Ana"))
+        assertEquals("8 canciones", AccountWords.line("Ana • 8 canciones", "Ana"))
+        // Signed out, or a name not known yet: the line as it came
+        assertEquals("Ana Ejemplo Ruiz • 29 canciones", AccountWords.line("Ana Ejemplo Ruiz • 29 canciones", null))
+        assertEquals("", AccountWords.line("Ana Ejemplo Ruiz", name))
     }
 
     @Test

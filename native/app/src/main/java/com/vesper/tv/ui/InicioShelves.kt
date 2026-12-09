@@ -9,8 +9,9 @@ import java.util.UUID
 
 /**
  * An item another part of Vesper offers a row of Inicio (Seguir escuchando: YouTube Music; Seguir jugando: Juegos): its
- * own [key], what its card shows (its [title], a line under it, its picture as an address Coil loads, 16:9, and how far
- * it went, 0 to 1) and the picture its hero shows ([backdrop], its card's when none).
+ * own [key], what its card shows (its [title], a line under it, its picture as an address Coil loads, in its row's shape:
+ * Seguir escuchando's square covers, Seguir jugando's 16:9, and how far it went, 0 to 1) and the picture its hero shows
+ * ([backdrop], its card's when none).
  */
 data class ShelfItem(val key: String, val title: String, val subtitle: String? = null, val art: String? = null,
                      val backdrop: String? = null, val progress: Float? = null)

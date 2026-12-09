@@ -63,6 +63,8 @@ import com.vesper.tv.trailer.TrailerAsk
 import com.vesper.tv.trailer.TrailerScreen
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.ui.MusicaScreen
+import com.vesper.tv.ui.LocalNowPlaying
+import com.vesper.tv.ui.capsuleKeys
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import androidx.lifecycle.Lifecycle
@@ -131,6 +133,9 @@ class MainActivity : ComponentActivity(), BenchHost {
      *  so it loads and says ready again (a bench's start while Inicio showed waited for nothing). */
     private var opening by mutableIntStateOf(0)
     private var openedAsHome = false
+    /** Vesper is the TV's home (its alias on): Back stays on Inicio however it was opened, even from the
+     *  apps list or a bench's start, which run in a task of their own over whatever was there before. */
+    private var isHome by mutableStateOf(false)
     /** One more at each press of Home (Vesper as the TV's home): Inicio goes back to its top, on the first app. */
     private var homePresses by mutableIntStateOf(0)
     private lateinit var recorder: FrameRecorder
@@ -230,12 +235,15 @@ class MainActivity : ComponentActivity(), BenchHost {
                 key(opening) {
                 when (val shown = route) {
                     Route.Inicio -> {
-                        // As Android's home, Back stays on Inicio; opened from the apps list it leaves
-                        BackHandler(enabled = openedAsHome) {}
+                        // As Android's home, Back stays on Inicio; opened from the apps list it leaves, unless
+                        // Vesper is the TV's home (Back would show whatever lay under its task: Android's app info)
+                        BackHandler(enabled = openedAsHome || isHome) {}
                         // Inicio stays composed under the pages and the player, drawn only when on top, so
                         // Back finds it as it was left; the player draws outside the board, at the device's size
-                        CompositionLocalProvider(LocalCardMenus provides menus, LocalTrailers provides ::openTrailer) {
-                        Box(Modifier.fillMaxSize()) {
+                        CompositionLocalProvider(LocalCardMenus provides menus, LocalTrailers provides ::openTrailer,
+                            LocalNowPlaying provides ::openNowPlaying) {
+                        // The clock's capsule takes its keys first while it has the focus (ui/TopCapsule.kt)
+                        Box(Modifier.fillMaxSize().capsuleKeys()) {
                             Board {
                                 Box(Modifier.fillMaxSize()) {
                                     val inicioCovered = pages.isNotEmpty() || playing != null || gaming != null || trailer != null
@@ -296,7 +304,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
                                                         is Layer.Music -> MusicaScreen(page.nowPlaying, onPlace = ::goTo,
-                                                            onBack = { pages = pages.dropLast(1) })
+                                                            onBack = { pages = pages.dropLast(1) }, alone = page.alone)
                                                         Layer.Games -> JuegosScreen(gamesRefresh, onPlay = {
                                                                 // Music gives way to a game as to a video
                                                                 MusicHub.pause()
@@ -462,6 +470,14 @@ class MainActivity : ComponentActivity(), BenchHost {
         }
     }
 
+    /**
+     * Sonando ahora over whatever shows, from the clock's capsule's mark (any place's top): Back comes back there. Música
+     * opens it inside itself instead (MusicaScreen gives its own).
+     */
+    private fun openNowPlaying() {
+        pages = pages + Layer.Music(nowPlaying = true, alone = true)
+    }
+
     /** A trailer over whatever shows; music that plays gives way to it (its own audio focus). */
     private fun openTrailer(ask: TrailerAsk) {
         MusicHub.pause()
@@ -547,8 +563,8 @@ class MainActivity : ComponentActivity(), BenchHost {
         data class Guide(val start: String?) : Layer
         /** Tu resumen of a month or a year (its key, "2026-11"), opened from Ajustes › Inicio. */
         data class Resumen(val key: String) : Layer
-        /** Música (YouTube Music), opened on Sonando ahora with [nowPlaying]. */
-        data class Music(val nowPlaying: Boolean = false) : Layer
+        /** Música (YouTube Music), opened on Sonando ahora with [nowPlaying]; [alone], Sonando ahora alone (the capsule's mark). */
+        data class Music(val nowPlaying: Boolean = false, val alone: Boolean = false) : Layer
     }
 
     override fun onStart() {
@@ -564,6 +580,7 @@ class MainActivity : ComponentActivity(), BenchHost {
 
     override fun onResume() {
         super.onResume()
+        isHome = com.vesper.tv.dev.DevProvider.homeEnabled(packageManager, packageName)
         VesperApp.of(this).bench.host = this
     }
 

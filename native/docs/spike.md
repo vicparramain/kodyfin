@@ -659,8 +659,8 @@ still to be checked against the boards.
 - **The weather beside the clock** (`weather/`, the boards' `.clock .wx`). It follows Kodyfin's
   kodyfin.weather, with the names its `tools/check_server.py` checks against Open-Meteo's document.
   - **What it shows.** The sky's icon (a moon at night, by today's sunrise and sunset) and the
-    temperature, before the time on every screen with a clock. A forecast older than 90 minutes is
-    not shown.
+    temperature, before the time on every screen with a clock, on the clock's glass capsule (below). A forecast older
+    than 90 minutes is not shown.
   - **Where.** The network's place (GeoJS), asked once a day at most, or within the hour while there
     is none. Without one, the capital of the device's time zone. The coordinates are kept to 0.01
     degrees in the app's own preferences. They never reach a log, and the log names only the service
@@ -2052,8 +2052,11 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
   abre la pausa" (or "Sin empezar"). Its picture behind, under Mi lista's scrims at Juegos' sizes. Then **Seguir
   jugando** (the games left last, newest first, twelve at most, each card showing where it was left) and a row per
   console ("Nintendo · Game Boy Advance", "3 juegos"), cards of 220 with the console and the name over their shade;
-  a game with no picture is a plate in the page's look with the pad's mark. The pad beside the clock ("DualSense ·
-  80 %", Android's battery, read every 5 s while Juegos shows). Up and Down go between the buttons and the rows by
+  a game with no picture is a plate in the page's look with the pad's mark. The pad on the clock's capsule ("DualSense ·
+  80 %", Android's battery, read every 5 s while Juegos shows; its name alone where Android does not know the battery).
+  Only real pads show: a gamepad with a joystick (its sticks or its D-pad's hat) and a controller's number, never a
+  virtual one: the phone's remote (Google TV's app, "virtual-remote") has a gamepad's buttons and showed as
+  "virtual-remote · 0 %" (the TV, 9 December 2026). Up and Down go between the buttons and the rows by
   hand, the rows rising under the hero as Directo's; Left at an edge opens the rail; Back leaves. Partidas lists
   the game's saved moments with their pictures; OK starts from one.
 - **Without All files access** Juegos says so ("Vesper necesita permiso para ver tus juegos") with **Dar permiso**,
@@ -2117,7 +2120,8 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
      carries its own empty memory, and Continuar would load it over the pushed one. The hero then offers Jugar, which
      boots the game with the household's save. It is the same libretro memory (mGBA's, in Kodi and here).
   4. Pair the DualSense (with it off, hold Create and then PS until the light bar blinks; Google TV's Ajustes ›
-     Mandos y accesorios › Vincular accesorio). Juegos shows it beside the clock with its battery.
+     Mandos y accesorios › Vincular accesorio). Juegos shows it on the clock's capsule with its battery; the phone's
+     remote (Google TV's app) never shows there.
   5. Open Juegos from the rail: the household's GBA game listed (its name by fingerprint and its pictures within a
      minute or two of quiet: the log's `games:` lines count them).
   6. The first core: OK on a free game of each console the household has (Kodyfin's free games are in Juegos
@@ -2382,7 +2386,15 @@ that it may break whenever YouTube changes something, and that it goes against Y
 
 - **Música** opens from the rail, after En directo. No board draws it, so it is drawn as Vesper's other places: the
   focused cover's light behind (asked at 24 px and drawn large, which blurs it for nothing) under Mi lista's scrims,
-  the hero telling the card that rests, rows of square covers (240) with two lines under each, every mode. Its tabs:
+  the hero telling the card that rests as Inicio's tells a title (before any card has the focus, the tab's first one: its
+  cover whole, its kind, its name and its line, filling the band under the tabs), rows of square covers (240) with two
+  lines under each, every mode. Only the rows round the focus are composed (the one above, fading, and two under it),
+  each keeping its scroll, and every row's first ten covers come into Coil's memory one at a time once the rows are
+  there: Para ti brings a dozen rows and more, and composing them all asked for every cover at once and drew them all on
+  every move (the household found the walk along a row of mixes rough, 9 December 2026). A row's walk is Inicio's: the
+  focused card at the gutter, the one it leaves fading out behind the rail. Its tabs change on OK: walking them keeps the
+  page as it is and the focus never jumps into the content by itself (passing over them switched the whole page, three
+  times along the bar). Its tabs:
   - **Para ti**: YouTube Music's own home (`browse FEmusic_home`, then two pages more), signed in the household's: its
     Selección rápida, Escuchar de nuevo, their mixes and suggestions. Signed out, YouTube Music's home for anyone in
     Spain.
@@ -2390,19 +2402,30 @@ that it may break whenever YouTube changes something, and that it goes against Y
     (`FEmusic_library_corpus_track_artists`) and Canciones que te gustan (the `LM` list), asked at once.
   - **Buscar**: Buscar's keys (letters, digits and signs, space, delete, clear, and the TV's voice) and, half a second
     after the typing rests, four searches at once with YouTube Music's own filters: songs, albums, artists, lists; each
-    kind a row at the right, kept by its words.
-  - **Sonando ahora** while something is queued, and Iniciar sesión, or the round Cerrar sesión (asked first).
+    kind a row at the right, kept by its words, as readable as Buscar's results: covers of 300 (a poster's area, artists
+    round), the name at 20 px and its line at 19, the focused row coming to the column's top.
+  - Iniciar sesión, or the round Cerrar sesión (asked first), beside them. What plays is on the clock's capsule, as on
+    every screen (its Sonando ahora pill went).
   An album, a playlist or a mix opens its page: the cover, the name, who made it and its length, Reproducir, Aleatorio
   and the artist, its songs at the right (more as the list nears its end; OK plays the list from that song). An artist
   opens theirs: the banner as the page's light, Aleatorio and Mix, their rows (songs, albums, singles, videos...). Both
   keep the rail and the clock, as a title's page does (Left at their left edge opens the rail; Música there goes back to
   the tabs), and Down at a list's last song stays on it. A song on a card plays with its radio after it (`next` with
   `RDAMVM<id>`).
-- **Sonando ahora** (dark in every mode, as the player): the cover on the song's own light, its name, artist and album,
-  the bar and its times, Anterior, Pausa, Siguiente and Detener; at the right the lyrics or what comes next (OK plays
-  it). Synced lyrics follow the song, the line that plays lit and kept a third of the way down; plain ones go along with
-  Up and Down; whose they are at the foot. Back goes back where it was opened, and the music goes on. Inicio shows a
-  small "Sonando · <canción>" under the clock while something plays (`MusicMark`).
+- **Sonando ahora** (dark in every mode, as the player): the cover (480) on the song's own light, its name, artist and
+  album, the bar and its times, Anterior, Pausa, Siguiente and Detener; at the right the lyrics or what comes next (OK
+  plays it). The play pill has one width for Pausa and Reproducir (both measured) and the row is never narrowed: with the
+  song paused it grew and pressed Detener into a narrow capsule (the household's photo, 9 December 2026); nothing moves
+  as it pauses. Synced lyrics follow the song, the line that plays lit and kept a third of the way down; plain ones go
+  along with Up and Down; each line wraps at 1000, three lines at most, so the lit one (6 % larger, from its left) ends
+  inside the panes (lines ran past the screen's right edge); whose they are at the foot. Back goes back where it was
+  opened, and the music goes on. Every place's clock capsule carries "Sonando · <canción>" and its pause while something
+  is queued (`ui/TopCapsule.kt`, below).
+- **The account's own name.** YouTube Music writes it under rows and lists ("Vuelve a escucharlo" over it, "<lista> ·
+  <nombre> · 29 canciones", "Creado para <nombre>"): on a family TV it only repeats itself. Música reads it once from
+  the account menu (`account/account_menu`, a read the Guard lets through), keeps it sealed with the session, and its
+  lines leave it out as they draw (`AccountWords`: a part that is the name goes, "Creado para ti"), Inicio's Seguir
+  escuchando too. It is never written in the code, the tests or the docs: the tests use invented names.
 - **Waits** (main's loading mark): where Para ti's and Biblioteca's rows come until they do, on an album's or an
   artist's page until it comes, in Buscar while it asks (a line instead where YouTube Music did not answer), and over
   Sonando ahora's cover while a song is fetched (large and light, as the player's).
@@ -2432,13 +2455,18 @@ that it may break whenever YouTube changes something, and that it goes against Y
   mixes, newest first: what Vesper played (kept on the device, 40) and then YouTube Music's own Escuchar de nuevo, one
   entry each, with what a card needs (`RecentMusic`: id, title, subtitle, artwork at 544, its playlist, its kind, when);
   `MusicRecent.play(context, item)` plays one from its start. "Is music playing now": `MusicHub.playing` and
-  `MusicHub.current` (Compose state; `MusicMark` reads them). `MusicShelf` is all of it as main's `InicioShelf`
-  (ui/InicioShelves.kt: covers cut to 16:9 for the cards and the hero, OK plays, `active` while music plays), to wire
-  as the app starts: `InicioShelves.listening = MusicShelf`.
+  `MusicHub.current` (Compose state; the clock's capsule reads them). `MusicShelf` is all of it as main's `InicioShelf`
+  (ui/InicioShelves.kt: the covers square and whole on the row's cards, `RowShape.COVER` at the posters' height with
+  their name and line under them, as the household asked, "como son carátulas se verían mucho mejor"; cut to 16:9 only
+  for the hero's light; OK plays, `active` while music plays), wired as the app starts: `InicioShelves.listening =
+  MusicShelf`.
 
-- **Shots** (`shots.py musica musica-album musica-artista sonando`): Para ti with its hero and tabs, a row walked,
-  Biblioteca signed out, Buscar's keys, an album's songs, an artist's rows, Sonando ahora's synced lyrics and its queue,
-  in Oscuro and Claro (Sonando ahora dark in both). Invented songs and painted covers; nothing reaches YouTube.
+- **Shots** (`shots.py musica musica-album musica-artista sonando sonando-pausa inicio-escuchando capsula`): Para ti with
+  its hero and tabs (walked: the page stays), a row walked, Mixes para ti along a long row frame by frame, Biblioteca
+  signed out, Buscar's results for "mar", an album's songs, an artist's rows, Sonando ahora's synced lyrics (a long line
+  playing), its queue and its paused pill, Inicio's Seguir escuchando, the clock's capsule over bright and dark pictures,
+  in Oscuro and Claro (Sonando ahora dark in both). Invented songs, an invented account's name and painted covers;
+  nothing reaches YouTube.
 
 ### Signing in (the household does it on the TV, never anyone else)
 
@@ -2476,21 +2504,55 @@ signs out elsewhere or changes the password; then Música says "YouTube Music ha
 
 ### To see on the TV, in order
 
-1. Música from the rail, signed out: Para ti from YouTube Music, a song's card plays (Sonando ahora opens), the sound on
-   the soundbar, the time to the first sound; Back, and the music goes on while Inicio, a page and Ajustes are walked;
-   Inicio's mark under the clock.
-2. A film from a page: the music stops before its first frame and does not come back by itself; the same for a
+1. Música from the rail, signed out: Para ti from YouTube Music, its hero filling the band under the tabs; Right and
+   Left along the tabs change nothing until OK; a row of mixes walked along with the key held (smooth, its covers there
+   as they come); a song's card plays (Sonando ahora opens), the sound on the soundbar, the time to the first sound; Back,
+   and the music goes on while Inicio, a page and Ajustes are walked, the capsule's "Sonando · <canción>" on each.
+2. The capsule: Up from Inicio's Ver ficha, from Música's tabs, from a film's buttons and from Juegos' reaches its mark
+   (and from nowhere else: Up along Inicio's rows goes to the row above as before); OK opens Sonando ahora over the place
+   and Back comes back to it; Right and OK pause without leaving, OK again plays; Down and Back go back to the page's top.
+   Over the brightest carousel picks and backdrops, in Oscuro, Negro and Claro, the time and the weather read.
+3. Sonando ahora paused: Reproducir in the pill Pausa had, Detener round; a song with long synced lyrics (they wrap,
+   inside the screen), LRCLIB's credit under them.
+4. A film from a page: the music stops before its first frame and does not come back by itself; the same for a
    trailer and a channel.
-3. Iniciar sesión (the household, on the TV): the keyboard and the phone's check; the page closing by itself. Para ti
-   becomes theirs (their mixes); Biblioteca's four rows.
-4. An album and a playlist from Biblioteca: Reproducir, Aleatorio, a song from the middle; a long list's songs coming
+5. Iniciar sesión (the household, on the TV): the keyboard and the phone's check; the page closing by itself. Para ti
+   becomes theirs (their mixes); Biblioteca's four rows; no line says the account's name (Vuelve a escucharlo, their
+   lists, the year's recap "Creado para ti"), nor Inicio's Seguir escuchando, its covers square and whole.
+6. An album and a playlist from Biblioteca: Reproducir, Aleatorio, a song from the middle; a long list's songs coming
    as it scrolls (Canciones que te gustan).
-5. Buscar: typing and voice, the four rows; an artist's page, Aleatorio and Mix.
-6. Sonando ahora: synced lyrics following the song (and LRCLIB's where YouTube Music has only plain text), plain ones
+7. Buscar: typing and voice, the four rows at their new size; an artist's page, Aleatorio and Mix.
+8. Sonando ahora: synced lyrics following the song (and LRCLIB's where YouTube Music has only plain text), plain ones
    with Up and Down, A continuación's OK; the remote's media keys; a radio going on past its first 50 songs.
-7. The history: a song played 5 s shows in YouTube Music's history on the phone.
-8. Cerrar sesión, and Música back to anyone's.
-9. The log: `music:` lines say counts and kinds, never a song, a query or a cookie.
+9. The history: a song played 5 s shows in YouTube Music's history on the phone.
+10. Cerrar sesión, and Música back to anyone's.
+11. The log: `music:` lines say counts and kinds, never a song, a query, a cookie or the account's name.
+12. Juegos with the phone's remote connected (Google TV's app): no pad on the capsule; the DualSense paired, its name
+    and battery.
+
+## The clock's glass capsule (9 December 2026: built, not yet seen on the TV)
+
+The household: "el reloj y el tiempo a veces no se ven dependiendo del fondo; ¿qué te parece meterlo en un cristal?"
+(approved). The time, the weather before it and what sits beside them on a screen (`ui/TopCapsule.kt`; `Clock` in
+`ui/Inicio.kt` draws it, so every screen with a clock has it):
+
+- **The glass.** One capsule of the look's glass (its tint, the lighter top, the light top edge and the rim), with a
+  denser tint of its own (`Look.glassDense`): the board's Cristal says 56 to 80 % by how bright what lies under it is,
+  and the capsule lies on any artwork, so it takes the top of it (Oscuro 78 %, Negro 80 %, Claro's white at 90 %).
+  Nothing is blurred behind it: over video Android cannot, and over still artwork a blur would cost the Streamer each
+  frame a backdrop fades. The shots' `capsula` shows it over a white sky, a busy picture and the dark in each mode.
+- **What it holds.** While a song is queued (playing or paused), "Sonando · <canción>" with the bars (the accent while
+  it plays, quiet while it waits) and a round pause beside it; Juegos' pad ("DualSense · 80 %"); the weather; the time.
+  Sonando ahora's capsule holds the clock alone. The player and the trailer keep their own clocks over the video.
+- **Its focus.** Up from a place's top reaches the mark, and only from the top: for the page's own focus search the
+  capsule stands at the screen's top left corner (`FocusProperties.focusRect`), so anything of the page above the key
+  is nearer and wins, and Left, Right and Down never enter it (`onEnter`); Juegos, En directo and the Guía, which move
+  their focus by hand and take Up themselves, hand it over at their top (`CapsuleKeys.reach`). OK on the mark opens
+  Sonando ahora over the place (`LocalNowPlaying`: MainActivity opens it as a layer of its own, Back coming back there;
+  inside Música, Música's own). Right reaches the pause: OK pauses and plays again without leaving. Down and Back go
+  back to the page's top, searched from its left edge at the gutter (Inicio's Ver ficha, Música's Para ti). While the
+  capsule has the focus its keys come to it first (`Modifier.capsuleKeys()` at MainActivity's root and the shots'), so
+  a page's own handlers (the rail on Left at its edge, Back leaving it) never take them.
 
 ## Limits worth knowing
 

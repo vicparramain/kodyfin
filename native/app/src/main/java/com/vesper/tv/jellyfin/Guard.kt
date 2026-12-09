@@ -22,7 +22,8 @@ import java.io.IOException
  * - A question to Gemini (Ponme al día, ¿Qué me he perdido?): a POST to Google's generateContent route alone, which
  *   holds no Jellyfin address, token or id.
  * - YouTube's reads, which its internal API (InnerTube) asks by POST (youtube/, trailer/, music/; the household's choice
- *   of 8 December 2026): a video's player answer, what comes next, a page, a search, a visitor's id, on YouTube's and
+ *   of 8 December 2026): a video's player answer, what comes next, a page, a search, a visitor's id, the account menu
+ *   (its name, which Música leaves out of YouTube Music's lines), on YouTube's and
  *   YouTube Music's hosts alone; and the streams' own requests to googlevideo (POST /videoplayback, as YouTube's apps
  *   ask for their bytes). Nothing that writes to an account: no like, playlist, subscription, feedback or setting.
  *   What plays counts in YouTube Music's history through its GET ping, as the household wants.
@@ -96,7 +97,8 @@ class Guard(
 
         /** YouTube's InnerTube hosts (NewPipe Extractor's and music/InnerTube.kt's) and the reads asked there. */
         val YOUTUBE_HOSTS = setOf("www.youtube.com", "youtubei.googleapis.com", "music.youtube.com")
-        private val YOUTUBE_READS = Regex("/youtubei/v1/(player|next|browse|search|visitor_id|guide|music/get_search_suggestions)")
+        private val YOUTUBE_READS =
+            Regex("/youtubei/v1/(player|next|browse|search|visitor_id|guide|music/get_search_suggestions|account/account_menu)")
         /** Where a video's bytes come from: its stream hosts' one route. */
         private const val STREAM_HOST = ".googlevideo.com"
 
