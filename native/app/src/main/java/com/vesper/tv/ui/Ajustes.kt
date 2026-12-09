@@ -88,6 +88,8 @@ private enum class Section(val icon: ImageVector, val label: Int, val panel: Boo
     SOUND(Icons.soundbar, R.string.section_sound, panel = true),
     GAMES(Icons.game, R.string.section_games, panel = true),
     ANDROID(Icons.gear, R.string.section_android, panel = true),
+    // Tu Jellyfin and the keys, and Volver a configurar: the first-run wizard again (setup/)
+    SETUP(Icons.restart, R.string.section_setup, panel = true),
     ABOUT(Icons.info, R.string.section_about),
 }
 
@@ -134,7 +136,8 @@ internal object AjustesOpening {
  * with what they set.
  */
 @Composable
-fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit, onResumen: (String) -> Unit = {}) {
+fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit, onResumen: (String) -> Unit = {},
+                  onSetup: () -> Unit = {}) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val focusManager = LocalFocusManager.current
@@ -149,6 +152,8 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
      * open: it takes the keys.
      */
     var traktAsk by remember { mutableStateOf<Pair<TraktAsk, FocusRequester>?>(null) }
+    /** Volver a configurar's question and the row it goes back to, while it is open: it takes the keys. */
+    var setupAsk by remember { mutableStateOf<FocusRequester?>(null) }
     val panelFirst = remember { FocusRequester() }
     /** Aspecto de los subtítulos, opened from Reproducción's row over the whole page. */
     var subtitleLook by remember { mutableStateOf(false) }
@@ -201,7 +206,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         .background(look.ground)
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown || railOpen || subtitleLook || asking != null || traktAsk != null ||
-                panelMoving || dreaming) {
+                setupAsk != null || panelMoving || dreaming) {
                 return@onPreviewKeyEvent false
             }
             when (event.key) {
@@ -244,7 +249,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     onFocused = { shown = section }) {
                     when (section) {
                         Section.PLAYBACK, Section.HOME, Section.SERVICES, Section.TRAKT, Section.APPS, Section.LOOK,
-                        Section.SCREENSAVER, Section.SOUND, Section.GAMES, Section.ANDROID ->
+                        Section.SCREENSAVER, Section.SOUND, Section.GAMES, Section.ANDROID, Section.SETUP ->
                             runCatching { panelFirst.requestFocus() }
                         Section.ABOUT -> Unit
                     }
@@ -288,6 +293,10 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     DreamPanel(panelFirst, rows.getValue(Section.SCREENSAVER), onFocusIn = { inPanel = it }, onAsk = { asking = it },
                         onPreview = { dreaming = true })
                 }
+                if (right == Section.SETUP) {
+                    com.vesper.tv.setup.SetupPanel(panelFirst, rows.getValue(Section.SETUP), onFocusIn = { inPanel = it },
+                        onAgain = { from -> setupAsk = from })
+                }
             }
         }
         if (subtitleLook) SubtitleLookPage(onClose = {
@@ -318,6 +327,12 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 traktAsk = null
                 // Back to the row that asked; after Desconectar to the first, the account's row going
                 runCatching { (if (toFirst) panelFirst else from).requestFocus() }
+            })
+        }
+        setupAsk?.let { from ->
+            com.vesper.tv.setup.SetupAgainDialog(onAgain = onSetup, onClose = {
+                setupAsk = null
+                runCatching { from.requestFocus() }
             })
         }
         if (dreaming) DreamPreview(onClose = {
@@ -356,6 +371,7 @@ private fun RightSide(section: Section, look: Look, styles: com.vesper.tv.ui.loo
         Section.SOUND -> stringResource(R.string.section_sound_note)
         Section.GAMES -> stringResource(R.string.section_games_note)
         Section.ANDROID -> stringResource(R.string.section_android_note)
+        Section.SETUP -> stringResource(R.string.section_setup_note)
         Section.ABOUT -> stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME)
     }
     // Acerca de: Vesper's name as its brand sets it (docs/redesign: Marca), over what it is and whose data and art it shows

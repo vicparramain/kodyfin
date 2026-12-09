@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first-run wizard (setup/; docs/redesign Asistente) and its page on the phone. Never "servidor": tu Jellyfin. -->
+<resources>
+    <string name="setup_title">Configuración</string>
+    <string name="setup_later">Todo se puede cambiar luego en Ajustes › Configuración.</string>
+    <string name="setup_eyebrow">Paso %1$d de %2$d · %3$s</string>
+
+    <string name="setup_step_welcome">Bienvenida</string>
+    <string name="setup_step_welcome_sub">Cómo quieres ver Vesper</string>
+    <string name="setup_step_welcome_done">Aspecto: %1$s</string>
+    <string name="setup_step_jellyfin">Jellyfin</string>
+    <string name="setup_step_jellyfin_sub">Obligatorio</string>
+    <string name="setup_step_jellyfin_done">Conectado</string>
+    <string name="setup_step_keys">Cuentas opcionales</string>
+    <string name="setup_step_keys_sub">TMDb, Gemini, Trakt</string>
+    <string name="setup_step_keys_done">%1$d de 3 claves</string>
+    <string name="setup_step_done">Listo</string>
+    <string name="setup_step_done_sub">A ver algo</string>
+
+    <string name="setup_welcome_title">Hola, esto es Vesper</string>
+    <string name="setup_welcome_body">Vamos a dejarlo listo en unos minutos: tu Jellyfin y, si quieres, las claves para lo demás. Primero, elige cómo quieres verlo.</string>
+    <string name="setup_start">Empezar</string>
+
+    <string name="setup_find_title">Busca tu Jellyfin</string>
+    <string name="setup_find_searching">Buscando Jellyfin en la red de casa…</string>
+    <string name="setup_find_found">Elige tu Jellyfin, o escribe su dirección si es otro.</string>
+    <string name="setup_find_none">No hay ningún Jellyfin en la red de casa. Escribe su dirección aquí o desde el móvil, tal como la abres en el navegador.</string>
+    <string name="setup_found_unnamed">Jellyfin</string>
+    <string name="setup_type">Escribir la dirección</string>
+    <string name="setup_from_phone">Desde el móvil</string>
+    <string name="setup_search_again">Buscar otra vez</string>
+
+    <string name="setup_type_title">La dirección de tu Jellyfin</string>
+    <string name="setup_type_body">La que abres en el navegador para ver Jellyfin. Con OK sale el teclado de la tele.</string>
+    <string name="setup_address_hint">https://jellyfin.tu-casa.es</string>
+    <string name="setup_connect">Conectar</string>
+    <string name="setup_back">Volver</string>
+
+    <string name="setup_phone_title_address">Escríbela en el móvil</string>
+    <string name="setup_phone_title_account">Entra desde el móvil</string>
+    <string name="setup_phone_body">Apunta la cámara del móvil a este código, o abre la dirección de abajo en su navegador. El móvil tiene que estar en la misma red que la tele.</string>
+    <string name="setup_phone_code">Código %1$s</string>
+    <string name="setup_phone_waiting">Esperando al móvil…</string>
+    <string name="setup_phone_none_title">La tele no está en una red de casa</string>
+    <string name="setup_phone_none_body">Para usar el móvil, la tele y el móvil tienen que estar en la misma red. Escríbelo aquí.</string>
+    <string name="setup_phone_locked_title">Esa página se ha cerrado</string>
+    <string name="setup_phone_locked_body">Alguien escribió mal el código demasiadas veces. Abre otra página: tendrá otro código.</string>
+    <string name="setup_phone_new_page">Otra página</string>
+    <string name="setup_type_here">Escribir aquí</string>
+
+    <string name="setup_checking">Conectando con tu Jellyfin…</string>
+
+    <string name="setup_problem_invalid">Esa dirección no parece válida</string>
+    <string name="setup_problem_invalid_body">Escríbela como en el navegador, por ejemplo https://jellyfin.tu-casa.es.</string>
+    <string name="setup_problem_offline">La tele no tiene conexión</string>
+    <string name="setup_problem_offline_body">Comprueba la wifi o el cable de red de la tele y prueba otra vez.</string>
+    <string name="setup_problem_not_found">No encuentro tu Jellyfin</string>
+    <string name="setup_problem_not_found_body">Nada responde en %1$s. Comprueba la dirección, o que tu Jellyfin esté encendido.</string>
+    <string name="setup_problem_not_jellyfin">Ahí no hay un Jellyfin</string>
+    <string name="setup_problem_not_jellyfin_body">%1$s responde, pero no como Jellyfin. Comprueba la dirección.</string>
+    <string name="setup_problem_insecure">Esa dirección no es segura</string>
+    <string name="setup_problem_insecure_body">Vesper solo entra en tu Jellyfin por https. Usa su dirección https.</string>
+    <string name="setup_problem_certificate">La tele no se fía de esa dirección</string>
+    <string name="setup_problem_certificate_body">El certificado de %1$s no es válido. Comprueba la dirección, o usa la de casa.</string>
+    <string name="setup_problem_server">Tu Jellyfin no respondió bien</string>
+    <string name="setup_problem_server_body">Prueba otra vez en un momento.</string>
+    <string name="setup_try_again">Probar otra vez</string>
+    <string name="setup_change_address">Cambiar la dirección</string>
+
+    <string name="setup_code_title">Entra con tu cuenta de Jellyfin</string>
+    <string name="setup_code_body">Abre Jellyfin en el móvil o en el ordenador, ve a Ajustes › Quick Connect y escribe este código. Sin contraseñas en la tele.</string>
+    <string name="setup_code_expires">Caduca en %1$d min · luego sale otro solo</string>
+    <string name="setup_code_expires_soon">Caduca en menos de un minuto · luego sale otro solo</string>
+    <string name="setup_code_status">Conectado con %1$s · esperando el código</string>
+    <string name="setup_code_status_home">Conectado con tu Jellyfin · esperando el código</string>
+    <string name="setup_code_trouble">Tu Jellyfin no responde · lo sigo intentando</string>
+    <string name="setup_code_asking">Pidiendo un código a tu Jellyfin…</string>
+    <string name="setup_code_expired_title">El código ha caducado</string>
+    <string name="setup_code_expired_body">Nadie lo aprobó en una hora. Pide otro cuando vayas a escribirlo.</string>
+    <string name="setup_new_code">Otro código</string>
+    <string name="setup_other_address">Usar otra dirección</string>
+    <string name="setup_use_password">Con usuario y contraseña</string>
+
+    <string name="setup_password_title">Entra con tu usuario</string>
+    <string name="setup_password_body_off">Quick Connect está apagado en este Jellyfin: entra con tu usuario y contraseña, aquí o desde el móvil.</string>
+    <string name="setup_password_body">Tu usuario y contraseña de Jellyfin, aquí o desde el móvil.</string>
+    <string name="setup_user">Usuario</string>
+    <string name="setup_password">Contraseña</string>
+    <string name="setup_sign_in">Entrar</string>
+    <string name="setup_password_warning">Jellyfin bloquea la cuenta tras varios intentos fallidos: aquí se puede probar dos veces.</string>
+    <string name="setup_password_refused">Usuario o contraseña incorrectos. Te queda un intento.</string>
+    <string name="setup_password_locked_title">Mejor no probar más aquí</string>
+    <string name="setup_password_locked_body">Otro intento fallido podría bloquear tu cuenta. Comprueba la contraseña en la app de Jellyfin del móvil, o entra con Quick Connect.</string>
+    <string name="setup_use_quick">Usar Quick Connect</string>
+    <string name="setup_signing_in">Entrando…</string>
+
+    <string name="setup_signed_title">Hola, %1$s</string>
+    <string name="setup_signed_title_plain">Ya estás dentro</string>
+    <string name="setup_signed_body">Vesper ya entra en %1$s con tu cuenta. Ahora, si quieres, las claves para lo demás.</string>
+    <string name="setup_next">Seguir</string>
+
+    <string name="setup_current_title">Ya estás conectado</string>
+    <string name="setup_current_body">Vesper entra en tu Jellyfin de %1$s con tu cuenta. Puedes seguir así, entrar de nuevo o usar otro.</string>
+    <string name="setup_sign_in_again">Entrar de nuevo</string>
+
+    <string name="setup_keys_title">Claves para lo demás</string>
+    <string name="setup_keys_body">Con ellas, Vesper enseña el Top 10 de la semana, te pone al día de tus series y conecta Trakt. Todas son opcionales: pégalas en el móvil.</string>
+    <string name="setup_key_tmdb">TMDb</string>
+    <string name="setup_key_tmdb_for">Top 10, sagas y lo que hay en tus servicios</string>
+    <string name="setup_key_gemini">Gemini</string>
+    <string name="setup_key_gemini_for">Ponme al día, ¿Qué me he perdido? y las filas con IA</string>
+    <string name="setup_key_trakt">Trakt</string>
+    <string name="setup_key_trakt_for">El Client ID de tu app de Trakt, para conectarlo en Ajustes</string>
+    <string name="setup_key_missing">Sin clave</string>
+    <string name="setup_key_set">Guardada</string>
+    <string name="setup_key_new">Recibida</string>
+    <string name="setup_keys_phone_none">La tele no está en una red de casa: las claves se pueden añadir luego desde Ajustes › Configuración.</string>
+    <string name="setup_keys_locked">Alguien escribió mal el código demasiadas veces: la página se ha cerrado.</string>
+    <string name="setup_not_now">Ahora no</string>
+
+    <string name="setup_done_title">Todo listo</string>
+    <string name="setup_done_body">Vesper entra en %1$s como %2$s.</string>
+    <string name="setup_done_body_plain">Vesper entra en %1$s con tu cuenta.</string>
+    <string name="setup_done_keys">Con clave: %1$s.</string>
+    <string name="setup_done_no_keys">Sin claves: lo que las necesita no aparece hasta que las añadas.</string>
+    <string name="setup_go_home">Ir a Inicio</string>
+
+    <string name="section_setup">Configuración</string>
+    <string name="section_setup_note">Tu Jellyfin y las claves para lo demás. Volver a configurar abre el asistente del primer día.</string>
+    <string name="setup_panel_jellyfin">Jellyfin</string>
+    <string name="setup_panel_connected">%1$s</string>
+    <string name="setup_panel_none">Sin conectar</string>
+    <string name="setup_panel_tmdb">Clave de TMDb</string>
+    <string name="setup_panel_gemini">Clave de Gemini</string>
+    <string name="setup_panel_trakt">Client ID de Trakt</string>
+    <string name="setup_again">Volver a configurar</string>
+    <string name="setup_again_question">Se abre el asistente del primer día. Tu Jellyfin y tus claves siguen como están hasta que cambies algo.</string>
+    <string name="setup_cancel">Cancelar</string>
+
+    <string name="setup_phone_eyebrow">Vesper en la tele</string>
+    <string name="setup_phone_address_title">La dirección de tu Jellyfin</string>
+    <string name="setup_phone_address_intro">La que abres en el navegador para ver Jellyfin. La tele comprueba que responde.</string>
+    <string name="setup_phone_account_title">Entra en Jellyfin</string>
+    <string name="setup_phone_account_intro">Tu usuario y contraseña de Jellyfin. Van solo a la tele, que entra con ellos.</string>
+    <string name="setup_phone_keys_title">Claves para Vesper</string>
+    <string name="setup_phone_keys_intro">Pega las que tengas: todas son opcionales. Lo que dejes en blanco se queda como está.</string>
+    <string name="setup_phone_address_label">Dirección</string>
+    <string name="setup_key_tmdb_label">Clave de TMDb</string>
+    <string name="setup_key_gemini_label">Clave de Gemini</string>
+    <string name="setup_key_trakt_label">Client ID de Trakt</string>
+    <string name="setup_key_optional">Opcional</string>
+    <string name="setup_phone_code_label">Código de la tele</string>
+    <string name="setup_phone_code_hint">Los 6 números de la pantalla</string>
+    <string name="setup_phone_send">Enviar a la tele</string>
+    <string name="setup_phone_privacy">Va solo a la tele, por la red de casa. Esta página se cierra en cuanto la tele lo recibe.</string>
+    <string name="setup_phone_done_title">Listo</string>
+    <string name="setup_phone_wrong_code">Ese código no es el de la tele. Mira el que sale en pantalla.</string>
+    <string name="setup_phone_empty">No has escrito nada.</string>
+    <string name="setup_phone_too_long">Eso es demasiado largo.</string>
+    <string name="setup_phone_failed">La tele no pudo leerlo. Prueba otra vez.</string>
+    <string name="setup_phone_closed_title">Esta página se ha cerrado</string>
+    <string name="setup_phone_closed_note">Vuelve a la tele: allí sale otra si hace falta.</string>
+
+    <string name="setup_note_taken_address">La tele ya ha encontrado tu Jellyfin. Sigue en la tele.</string>
+    <string name="setup_note_taken_account">Hola, %1$s. Ya estás dentro: sigue en la tele.</string>
+    <string name="setup_note_taken_keys">Claves guardadas. Sigue en la tele.</string>
+    <string name="setup_note_wrong_password">Usuario o contraseña incorrectos.</string>
+    <string name="setup_note_last_try">Usuario o contraseña incorrectos. Te queda un intento.</string>
+    <string name="setup_note_no_more_tries">Vesper no prueba más contraseñas: otro fallo podría bloquear tu cuenta. Entra con Quick Connect.</string>
+    <string name="setup_note_bad_tmdb">Esa clave de TMDb no está entera: cópiala otra vez.</string>
+    <string name="setup_note_bad_gemini">Esa clave de Gemini no está entera: cópiala otra vez.</string>
+    <string name="setup_note_bad_trakt">El Client ID de Trakt son 64 letras y números: cópialo entero.</string>
+    <string name="setup_note_not_saved">La tele no pudo guardarlo. Prueba otra vez.</string>
+</resources>

@@ -6,8 +6,9 @@ Reads JELLYFIN_URL from that file and downloads /api-docs/openapi.json (one GET,
 route names and verdicts, never the address. Keep ROUTES in step with the app's jellyfin/Server.kt,
 player/Playback.kt and ui/Glass.kt (through the SDK 1.9.4) and with native/tools/tvspike.py (items,
 history). ROUTES are reads. WRITES are the writes jellyfin/Guard.kt lets through to the configured server
-alone (the playback reports, the favourites, the watched marks and the rating), each checked in the
-document only, its body's schema and fields too: nothing is ever sent to them from here.
+alone (the playback reports, the favourites, the watched marks and the rating), and SIGN_IN the first-run
+wizard's sign-in, which it lets through to the Jellyfin being signed into alone (setup/SignIn.kt), each
+checked in the document only, its body's schema and fields too: nothing is ever sent to them from here.
 
 Then TMDb's routes (tmdb/Tmdb.kt) against TMDb's public API document, and with TMDB_API_KEY one live page
 of each: counts only, never the key (it goes in the address).
@@ -94,6 +95,10 @@ ROUTES = [
      "credits start)"),
     ("get", "/Items/{itemId}/Images/{imageType}", ["tag", "fillWidth", "fillHeight", "quality", "blur", "maxWidth",
                                                    "maxHeight"], "app: cards, backdrops, logos, the server's blur"),
+    ("get", "/System/Info/Public", [],
+     "app: the first-run wizard, whether an address is a Jellyfin and where its routes start (setup/SignIn.kt; no token)"),
+    ("get", "/QuickConnect/Connect", ["secret"],
+     "app: the first-run wizard, whether Quick Connect's code was approved on the phone (every 5 s; no token)"),
 ]
 FIELDS = ["Overview", "MediaSources", "MediaStreams", "Genres", "ChildCount", "People", "DateCreated",
           "DateLastMediaAdded", "ProviderIds", "RecursiveItemCount"]
@@ -127,6 +132,16 @@ WRITES = [
     ("post", "/UserItems/{itemId}/Rating", ["likes"], None, [],
      "app: No me gusta and Me gusta (likes), the page's Valorar and the end panel's"),
     ("delete", "/UserItems/{itemId}/Rating", [], None, [], "app: a rating taken back"),
+]
+# The first-run wizard's sign-in (setup/SignIn.kt; 9 December 2026), which jellyfin/Guard.kt's SIGN_IN lets through, by
+# POST with no query, to the Jellyfin being signed into alone: they sign in and change none of the household's data.
+# Approving a code (/QuickConnect/Authorize) is a signed-in user's, on the phone: never Vesper's.
+SIGN_IN = [
+    ("post", "/QuickConnect/Initiate", [], None, [], "app: Quick Connect's code for the TV (401 where it is off)"),
+    ("post", "/Users/AuthenticateWithQuickConnect", [], "QuickConnectDto", ["Secret"],
+     "app: the token, once the household approved the code on the phone"),
+    ("post", "/Users/AuthenticateByName", [], "AuthenticateUserByName", ["Username", "Pw"],
+     "app: the user name and password, where Quick Connect is off (two wrong ones at most)"),
 ]
 # The values the reports' enums take: Vesper plays the file as it is, repeats nothing and plays in order
 ENUM_VALUES = {"PlayMethod": "DirectPlay", "RepeatMode": "RepeatNone", "PlaybackOrder": "Default"}
@@ -182,7 +197,8 @@ def main():
     absent += ["MediaUrl." + p for p in ("Url", "Name") if p not in url]
     print("item's trailers ok" if not absent else "item's trailers MISSING: " + ", ".join(absent))
     failures += bool(absent)
-    failures += check_writes(spec)
+    failures += check_writes(spec, WRITES, "writes, in the document only:")
+    failures += check_writes(spec, SIGN_IN, "the first-run wizard's sign-in, in the document only:")
     failures += check_tmdb(read_env(sys.argv[1]).get("TMDB_API_KEY", "").strip().strip('"'))
     failures += check_filler()
     failures += check_trakt()
@@ -202,15 +218,15 @@ def _refs(node):
             yield from _refs(value)
 
 
-def check_writes(spec):
+def check_writes(spec, writes, heading):
     """
     The writes against the document alone (none is sent): the route, not legacy nor deprecated, its query parameters,
     its body's schema, each field the app fills and the enums' values it gives.
     """
-    print("writes, in the document only:")
+    print(heading)
     schemas = spec.get("components", {}).get("schemas", {})
     failures = 0
-    for method, path, params, body, fields, who in WRITES:
+    for method, path, params, body, fields, who in writes:
         if path.startswith(LEGACY):
             print("LEGACY ", method.upper(), path)
             failures += 1
