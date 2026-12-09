@@ -373,12 +373,14 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
             }
         }
     }
-    // What is new in the series the household watches: heard once Inicio has its rows, and again after playback
+    // What is new in the series the household watches, and the films watched in another copy (Seen): heard once Inicio
+    // has its rows, and again after playback
     val ready = load is Load.Ready
     LaunchedEffect(refresh, ready) {
         if (!ready) return@LaunchedEffect
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         delay(FRESH_AFTER_MS)
+        launch { Seen.refresh(server, force = refresh > 0) }
         Freshness.refresh(server, force = refresh > 0)
     }
     Box(Modifier.fillMaxSize().background(look.ground)) {
@@ -1736,6 +1738,7 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                                 val coming = title.coming
                                 if (row.key == UPCOMING && coming != null) ComingChip(coming) else PosterChip(title)
                                 ServiceCorner(title)
+                                SeenCorner(title)
                             })
                     }
                 }
@@ -1824,6 +1827,15 @@ private fun ServiceCorner(title: Title) {
     title.elsewhere?.let { ServiceMark(it.logo, it.serviceName, Modifier.padding(start = 12.dp, top = 12.dp)) }
 }
 
+/**
+ * A title watched carries the tick top left (docs/redesign: PeliculaFilas' Más como esta, .seen), as its page says it
+ * ([Seen]); a poster here has no V there. Only a card watched adds the node.
+ */
+@Composable
+private fun SeenCorner(title: Title) {
+    if (Seen.of(title)) Spacer(Modifier.padding(start = 12.dp, top = 12.dp).size(32.dp).drawBehind { seenMark(Offset.Zero) })
+}
+
 /** A series' Nuevo episodio or Nueva temporada, low on its poster. */
 @Composable
 private fun BoxScope.PosterChip(title: Title) {
@@ -1855,6 +1867,7 @@ private fun RankedCard(rank: Int, title: Title, modifier: Modifier, onFocused: (
                 overlay = {
                     PosterChip(title)
                     ServiceCorner(title)
+                    SeenCorner(title)
                 })
         }
     }
