@@ -109,7 +109,22 @@ internal object Pictures {
         Colours(0xFF1B1B3A, 0xFF693668, 0xFFF2C6DE, 0xFF3A2D5C, 0xFF120E24),  // violet storm
     )
 
-    private fun colours(seed: Int) = PALETTES[abs(seed) % PALETTES.size]
+    /**
+     * The brightest art Vesper may get, for what is drawn over it (Claro's hero, the clock, a card's shade): a bright midday
+     * sky, and a poster nearly all white. The hundred seeds from [BRIGHT_SEEDS] paint them in turn, far from the episodes'
+     * stills (a series' seed times a hundred and more).
+     */
+    private val BRIGHT = listOf(
+        Colours(0xFF9FD3FF, 0xFFF7FBFF, 0xFFFFFFFF, 0xFFD9E6EE, 0xFF8FA6B2),  // a bright sky
+        Colours(0xFFF6F5F1, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFEDEAE3, 0xFFD6D0C4),  // nearly white
+    )
+
+    const val BRIGHT_SEEDS = 90_000
+
+    private fun bright(seed: Int) = seed in BRIGHT_SEEDS until BRIGHT_SEEDS + 100
+
+    private fun colours(seed: Int) =
+        if (bright(seed)) BRIGHT[(seed - BRIGHT_SEEDS) % BRIGHT.size] else PALETTES[abs(seed) % PALETTES.size]
 
     private fun Long.argb(): Int = toInt()
 
@@ -158,6 +173,8 @@ internal object Pictures {
                 mix(p.far, p.near, min(1f, t + 0.4f)), Shader.TileMode.CLAMP)
             c.drawPath(ridge, paint)
         }
+        // The bright ones stay bright to their corners
+        if (bright(seed)) return
         paint.shader = RadialGradient(fw / 2f, fh / 2f, max(fw, fh) * 0.75f, intArrayOf(0, 0x73000000), floatArrayOf(0.5f, 1f),
             Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, fw, fh, paint)
@@ -174,13 +191,17 @@ internal object Pictures {
     /** A film's poster: its landscape, darker at the foot, and its name over it. */
     private fun poster(context: Context, c: Canvas, w: Int, h: Int, seed: Int, words: String) {
         scene(c, w, h, seed)
+        val bright = bright(seed)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.shader = LinearGradient(0f, h * 0.45f, 0f, h.toFloat(), 0, 0xD9000000.toInt(), Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        // A white poster keeps its foot white, its name in ink
+        if (!bright) {
+            paint.shader = LinearGradient(0f, h * 0.45f, 0f, h.toFloat(), 0, 0xD9000000.toInt(), Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        }
         if (words.isEmpty()) return
         val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = serif(context)
-            color = 0xFFFFFFFF.toInt()
+            color = if (bright) 0xFF1E1E22.toInt() else 0xFFFFFFFF.toInt()
             textSize = w * 0.15f
         }
         val margin = (w * 0.08f).toInt()

@@ -196,6 +196,13 @@ internal object Fakes {
     val academia = series(48, "La academia de los sueños", 2020, 3, 6.8f, "7", listOf("Drama", "Música"),
         "Una escuela de artes escénicas en Sevilla y sus alumnos, a un curso de cumplir su sueño o de dejarlo.")
 
+    /**
+     * A film Jellyfin has no backdrop for, its poster nearly all white (Pictures' bright seeds): the hero washes its poster
+     * in where the backdrop goes, never the last title's picture (the TV's No salgas under a Christmas film).
+     */
+    val nieve = film(Pictures.BRIGHT_SEEDS + 1, "Nieve en agosto", 2023, 96, 7.0f, "12", listOf("Drama"),
+        "Un verano en el Pirineo, una nevada imposible y dos hermanas que vuelven a hablarse.").copy(backdrop = null, logo = null)
+
     val films = listOf(valdecuervo, comillas, cartografia, mandarina, cometa, tanger, faro, cobalto, albufera, finisterre, jardin,
         irati, brujula, sinfonia, lisboa, retiro, olivos, marea, altamar1, altamar2, altamar3)
     val allSeries = listOf(bruma, aurora, cronistas, ciudad, pasaporte, mendieta, hoshikaze, academia)
@@ -254,7 +261,7 @@ internal object Fakes {
         // The day's AI pass (DailyKeeper.ai, with a Gemini key): the picks' reasons, Elegidas para ti and a themed
         // row, each in its place among the others as Server.inicio puts them, none of Top 10's or Porque viste's
         val gemini = context.getString(R.string.row_ai_note)
-        val chosen = listOf(cartografia to "Drama de 2021 con un 7,8 en TMDb",
+        val chosen = listOf(cartografia to "Drama de 2021 con un 7,8 en TMDb", nieve to "Drama de 2023 con un 7,0 en TMDb",
             jardin to "Si te gustó «La teoría del faro», más fantasía", olivos to "Un 7,7 en TMDb para ver en familia",
             comillas to "Si te gustó «Hotel Aurora», más drama", irati to "Animación de 2022 para una tarde de aventura",
             mandarina to "Si te gustó «Los Mendieta», más comedia", academia to "Si te gustó «La última sinfonía de Elena», más música")
@@ -279,7 +286,9 @@ internal object Fakes {
             libraryTile(peliculas, 18, 5214, listOf(cobalto, sinfonia, retiro)), libraryTile(seriesLibrary, 41, 412, listOf(ciudad, bruma, aurora)),
             libraryTile(anime, 47, 96, listOf(hoshikaze)), libraryTile(infantil, 22, 230, listOf(irati, olivos, faro)))
         return InicioData(
-            picks = listOf(cometa.copy(reason = "Un 8,2 en TMDb para una noche de ciencia ficción"), bruma,
+            // The first pick over a bright midday sky: what the hero writes over it must read in every mode
+            picks = listOf(cometa.copy(reason = "Un 8,2 en TMDb para una noche de ciencia ficción",
+                backdrop = Pictures.url(Art.BACKDROP, Pictures.BRIGHT_SEEDS)), bruma,
                 retiro.copy(reason = "Si te gustó «Niebla sobre Valdecuervo», más suspense"), ciudad,
                 sinfonia.copy(reason = "Drama de 2024 con un 8,0 en TMDb")),
             rows = listOf(

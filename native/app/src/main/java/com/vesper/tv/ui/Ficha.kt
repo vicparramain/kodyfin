@@ -380,7 +380,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                 alpha = 1f - .15f * rowsShown
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }) {
-                HeroBackdrop(title.backdrop)
+                HeroBackdrop(title.backdrop, standIn = title.art)
             }
             Image(scrims, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height((backdropHeight + 4).dp))

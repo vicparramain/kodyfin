@@ -333,7 +333,7 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         .focusRequester(root)
         .focusable()
     ) {
-        Box(Modifier.fillMaxWidth().height(LIST_BACKDROP.dp)) { HeroBackdrop(subject?.backdrop) }
+        Box(Modifier.fillMaxWidth().height(LIST_BACKDROP.dp)) { HeroBackdrop(subject?.backdrop, standIn = subject?.art) }
         scrims?.let {
             Image(it, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height((LIST_BACKDROP + 4).dp))

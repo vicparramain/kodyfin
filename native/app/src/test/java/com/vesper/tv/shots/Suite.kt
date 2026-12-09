@@ -37,6 +37,15 @@ class Suite : ShotTest() {
     @Test
     fun capsula() = play(Screens.named("capsula"), "shot:fondos")
 
+    /**
+     * The hero following the focus along Elegidas para ti, frame by frame: from a title with its backdrop to one Jellyfin has
+     * none for (its white poster washed in, never the last picture), on to the next and back; each settles, after its rest
+     * and fade, on its own name or logo, facts and plot.
+     */
+    @Test
+    fun inicioHeroe() = play(Screens.named("inicio"), "down*3 shot:primera right@0,120,240,360,480,600,800,1100 " +
+        "right@0,360,600,1100 left@0,360,600,1100 right*3 shot:tras-paseo")
+
     /** Inicio según la hora in the evening: Elegidas para ti, Recomendado and Top 10 right after Seguir viendo. */
     @Test
     fun inicioTarde() = play(Screens.named("inicio-tarde"), "down shot:seguir-viendo down shot:elegidas down shot:recomendado " +
