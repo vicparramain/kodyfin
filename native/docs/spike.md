@@ -3449,6 +3449,85 @@ menu (`ui/CardMenu.kt`'s `versions`; `CopiesTest`, `CardMenuTest`).
 6. The log: `menu: Elegir versión, 2 copies, left unfinished`, `player: the copy picked plays, of 2`; then a plain
    Reproducir on the page plays the best copy again (`player: a better copy of the film plays` when the card was the HD).
 
+## Ahora no and the weather's city (9 December 2026: built, not yet seen on the TV)
+
+**Ahora no** (`setup/AppsOnly.kt`). A first start's Bienvenida has Ahora no beside Empezar, and a line under the modes
+that says what it does. Pressed, the wizard goes and Inicio shows with the apps alone, for a day the household's Jellyfin
+cannot be reached. The device keeps it (the app's own preferences), so Vesper starts on that Inicio from then on, not
+the wizard, until a config is saved: Ajustes › Configuración › Volver a configurar runs the wizard (its Bienvenida there
+has no Ahora no, and Back leaves it, the apps alone still), and its sign-in ends it; a config written by the computer
+(`tvspike.py config`) ends it at the next start, or as Inicio loads again.
+
+- **Inicio with the apps alone** (`ui/InicioAlone.kt`, `ui/Inicio.kt`'s `appsOnly`). The wizard's sky in the hero's
+  place, under the hero's scrims, with Vesper's name, «Tus aplicaciones, por ahora sin Jellyfin» and where to connect
+  it; no Ver ficha, no carousel, no ¿Qué vemos? (it needs Jellyfin's titles). The focus starts on the first app. Up
+  reaches the clock's capsule (time and weather; OK opens Panel rápido). Down goes to Inicio's own rows that need no
+  Jellyfin: Ahora en directo, Seguir escuchando and Seguir jugando, each only once it has something (they take no room
+  until then, as on any Inicio), in the household's order, unless hidden in Ajustes › Inicio. Back from a row, and the
+  rail's Inicio, go back to the apps. Of Inicio's notices only Google TV's return shows: the others tell Jellyfin's
+  titles.
+- **The rail** lists only Inicio, En directo, Música, Juegos and Ajustes, on every screen (`Rail.kt` reads
+  `AppsOnly.on`), Inicio in its usual place; Buscar, Mi lista, Películas, Series, Anime and Documentales come back with
+  a config, at once.
+- **Nothing asks a server**: there is no config, so `VesperApp.server()` is null and every request to Jellyfin stays
+  unmade; the daily pass and the library channels wait for a config, as before.
+- **Logs**: `setup: ahora no, the apps alone`, `inicio: the apps alone, N apps`, `setup: Jellyfin again, ahora no
+  ended`. `content call --uri content://com.vesper.tv.dev --method status` says `apps_only`; `clear` forgets Ahora no
+  too, so the next start is a first start again.
+
+**The weather's city** (`weather/Weather.kt`, `weather/WeatherKeeper.kt`, `ui/AjustesTiempo.kt`). Ajustes › Inicio opens
+on EL TIEMPO (after Tu resumen's summaries when there are any) and its row, Ciudad del tiempo: Automático (por la red),
+or the city kept with its region and country. OK opens a dialog in the glass dialogs' look, high on the screen so the
+TV's keyboard leaves its field and first places in sight. The field takes the focus; OK on it brings up the keyboard,
+and the keyboard's search key asks Open-Meteo's geocoding for that name, in Spanish: six places at most, the likeliest
+first, each with its region and country to tell namesakes apart, and the first takes the focus as the keyboard goes. A
+name followed by a comma and its region or country («Santiago, España») narrows it, as the document allows. OK on a
+place keeps it on the device (the app's own preferences); Automático first, the one in use ticked, goes back to the
+network's place. Back closes the keyboard first, then the dialog, the focus back on its row. The route and its names are
+those of Open-Meteo's own document (`open-meteo/geocoding-api`, `openapi/geocoding.yml`: `name`, `count`, `language`,
+`format`; `results` with `name`, `latitude`, `longitude`, `admin1`, `country`, left out when nothing matches; one
+character finds nothing, so it is never asked), checked by reading it on 9 December 2026, with no live request.
+
+- **Where the weather is for**: the city typed, else the network's (GeoJS, not asked at all while a city is kept),
+  else the time zone's capital. The clock, Panel rápido and the screensaver follow it at once: the old place's sky
+  stops showing, and the new place's forecast is asked by the background rules (no key for 10 s, nothing playing, a
+  pause before it), so it shows some seconds after Ajustes is left alone.
+- **The search** is the household's own request and goes at once, one at a time. Too short: «Escribe al menos dos
+  letras»; nothing found: «Ninguna ciudad se llama así…»; no answer: «La búsqueda no ha respondido…».
+- **Privacy**: only the name typed goes to Open-Meteo's geocoding, and the coordinates (to 0.01 degrees) to its
+  forecast, as before. The log says `weather: Open-Meteo's geocoding offered N places`, `weather: a city chosen in
+  Ajustes`, `weather: the network's place again`, and a failure by the service's name and the error's kind; never the
+  name typed, the city or the coordinates (`City` prints as `City(not shown)`). The row and the dialog show the city: on
+  the TV and the emulator, capture them only with a public city (Madrid), never the household's.
+- **Tests** (`WeatherCityTest`, `AppsOnlyTest`): invented places and answers only.
+
+### To see on the TV, in order
+
+1. Ahora no, on a first start: with the household's OK, `content call --uri content://com.vesper.tv.dev --method
+   clear` (this forgets the config; `tvspike.py config --yes` writes it back at the end), `am force-stop com.vesper.tv`,
+   then Home. Bienvenida shows Ahora no beside Empezar, and its line under the modes.
+2. Ahora no: the wizard goes; Inicio shows the sky with Vesper's name and the two lines, the apps under them, the focus
+   on the first app (`setup: ahora no, the apps alone`, `inicio: the apps alone, N apps`). No error, no empty row.
+3. Up from the apps: the clock's capsule (time and weather); OK opens Panel rápido. Down comes back to the apps.
+4. Left from the first app: the rail with Inicio, En directo, Música, Juegos and Ajustes alone. Each opens and works,
+   and their own rails list the same five.
+5. Down from the apps: Ahora en directo (and Seguir escuchando, Seguir jugando where they have something); Back goes
+   back to the apps.
+6. `am force-stop com.vesper.tv`, then Home: Inicio with the apps alone again, not the wizard; `status` says
+   `apps_only=true`.
+7. Ajustes › Configuración › Volver a configurar: the wizard, with no Ahora no; Back leaves it, the apps alone still.
+   Again, and sign in (Quick Connect, the household's OK): Listo, Ir a Inicio, Jellyfin's Inicio and the whole rail
+   (`setup: Jellyfin again, ahora no ended`). Or `tvspike.py config --yes` and a restart.
+8. The weather's city: Ajustes › Inicio, its first row, Ciudad del tiempo, says Automático (por la red). OK: the dialog,
+   the field focused; OK brings up the keyboard; type «Madrid», then the keyboard's search key: Madrid with its region
+   and country first, its namesakes after (`weather: Open-Meteo's geocoding offered N places`). OK on it: the row says
+   Madrid with its region and country (`weather: a city chosen in Ajustes`).
+9. Leave Ajustes and press nothing for 15 s: the clock's weather comes back, Madrid's (`weather: forecast heard`).
+10. «x» and search: «Escribe al menos dos letras»; a made-up name: «Ninguna ciudad se llama así…». Back closes the
+    keyboard, then the dialog, the focus back on its row.
+11. Automático: the row says Automático (por la red) again (`weather: the network's place again`), and the network's
+    place's weather comes back (GeoJS asked only if its place is a day old).
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's

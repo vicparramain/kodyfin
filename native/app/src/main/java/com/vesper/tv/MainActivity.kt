@@ -175,8 +175,10 @@ class MainActivity : ComponentActivity(), BenchHost {
         Startup.hold(this, quick = intent?.hasExtra("screen") == true)
         recorder = FrameRecorder(window)
         take(intent)
-        // No config yet (a first start, a reinstall): the wizard instead of an Inicio with nothing to show
-        if (route == Route.Inicio && com.vesper.tv.dev.ConfigStore.load(this) == null) setupAgain = false
+        // No config yet (a first start, a reinstall): the wizard instead of an Inicio with nothing to show; after its Ahora
+        // no, Inicio with the apps alone until a config is saved (setup/AppsOnly)
+        val appsAlone = com.vesper.tv.setup.AppsOnly.load(this)
+        if (route == Route.Inicio && !appsAlone && com.vesper.tv.dev.ConfigStore.load(this) == null) setupAgain = false
         look = Looks.load(this)
         // The weather beside the clock: what was kept shows at once; asked for only while Vesper is started
         WeatherKeeper.load(applicationContext)
@@ -423,7 +425,14 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                 pages = emptyList()
                                                 refresh++
                                             },
-                                            onCancel = { setupAgain = null })
+                                            onCancel = { setupAgain = null },
+                                            // Ahora no: Inicio with the apps alone, from now on until a config is saved
+                                            onLater = {
+                                                com.vesper.tv.setup.AppsOnly.choose(this@MainActivity)
+                                                setupAgain = null
+                                                pages = emptyList()
+                                                refresh++
+                                            })
                                     }
                                 }
                             }

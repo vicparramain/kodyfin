@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.vesper.tv.R
+import com.vesper.tv.setup.AppsOnly
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
@@ -97,22 +98,26 @@ private val MOVE = tween<Float>(240, easing = FastOutSlowInEasing)
  *
  * Up and Down move along the places in order, Right and Back give the focus back to the page
  * ([onLeave]), OK opens a place ([onPick]). The page opens the rail ([open]) on Left at its left edge,
- * and the rail then focuses the place on show.
+ * and the rail then focuses the place on show. With the apps alone (the wizard's Ahora no: setup/AppsOnly) it lists
+ * only the places that work without Jellyfin.
  */
 @Composable
 fun Rail(current: Place, open: Boolean, onPick: (Place) -> Unit, onLeave: () -> Unit, modifier: Modifier = Modifier) {
     val look = LocalLook.current
     val scale = LocalDensity.current.density
-    val places = Place.entries
-    val requesters = remember { places.map { FocusRequester() } }
-    var focusedIndex by remember { mutableIntStateOf(places.indexOf(current)) }
+    val alone = AppsOnly.on
+    val places = remember(alone) { AppsOnly.places(Place.entries, alone) }
+    val requesters = remember(places) { places.map { FocusRequester() } }
+    /** The place on show, or Inicio where the place on show is not listed. */
+    fun shownIndex() = places.indexOf(current).takeIf { it >= 0 } ?: places.indexOf(Place.HOME).coerceAtLeast(0)
+    var focusedIndex by remember { mutableIntStateOf(shownIndex()) }
     val opened by animateFloatAsState(if (open) 1f else 0f, MOVE, label = "rail")
     val rest = remember(look, scale) { Baked.railRest(look, scale) }
     val panel = remember(look, scale) { Baked.railOpen(look, scale) }
 
     LaunchedEffect(open) {
         if (open) {
-            focusedIndex = places.indexOf(current)
+            focusedIndex = shownIndex()
             awaitFrame()
             runCatching { requesters[focusedIndex].requestFocus() }
         }

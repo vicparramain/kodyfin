@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ahora no y la ciudad del tiempo escrita en Ajustes: la interfaz en español, de tú. -->
+<resources>
+    <string name="ahora_welcome_note">Ahora no: Inicio solo con tus aplicaciones, para un día en que tu Jellyfin no responde. Lo conectas cuando quieras en Ajustes › Configuración.</string>
+    <string name="ahora_alone_title">Tus aplicaciones, por ahora sin Jellyfin</string>
+    <string name="ahora_alone_note">En directo, Música y Juegos van como siempre. Para conectar tu Jellyfin: Ajustes › Configuración › Volver a configurar.</string>
+
+    <string name="weather_group">El tiempo</string>
+    <string name="weather_city_row">Ciudad del tiempo</string>
+    <string name="weather_city_auto">Automático (por la red)</string>
+    <string name="weather_city_eyebrow">El tiempo junto al reloj</string>
+    <string name="weather_city_title">Ciudad del tiempo</string>
+    <string name="weather_city_sub">El de la ciudad que elijas, o el del lugar de tu red.</string>
+    <string name="weather_city_hint">Escribe una ciudad</string>
+    <string name="weather_city_searching">Buscando…</string>
+    <string name="weather_city_short">Escribe al menos dos letras</string>
+    <string name="weather_city_none">Ninguna ciudad se llama así. Prueba a escribirla de otra forma.</string>
+    <string name="weather_city_failed">La búsqueda no ha respondido. Prueba de nuevo en un momento.</string>
+    <string name="weather_city_note">Escribe su nombre y pulsa buscar en el teclado. Los lugares son de Open-Meteo, que solo recibe el nombre; la ciudad se queda en este televisor.</string>
+</resources>
