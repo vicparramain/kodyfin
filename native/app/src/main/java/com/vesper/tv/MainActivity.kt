@@ -186,6 +186,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                 launch { com.vesper.tv.apps.CastKeeper.watch(applicationContext) }
                 // The screensaver's clips, paintings and photos, by the same rules
                 launch { com.vesper.tv.dream.DreamKeeper.run(applicationContext) }
+                // Trakt's lists, and with the household's switch what is watched both ways, by the same rules
+                launch { com.vesper.tv.trakt.TraktKeeper.run(applicationContext) }
             }
         }
         // The background work waits while something plays
