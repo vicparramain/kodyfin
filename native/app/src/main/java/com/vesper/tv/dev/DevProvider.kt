@@ -138,6 +138,8 @@ class DevProvider : ContentProvider() {
                 Out.i("dry run: ${if (DryRun.on) "on" else "off"}")
             }
             "cast" -> out.putAll(CastKeeper.call(context, arg.orEmpty()))
+            // The soundbar, for the TV's checks (spike.md: Sonos): states and counts, never the speaker's address or name
+            "sonos" -> out.putAll(app.soundbar.call(arg.orEmpty()))
             // Trakt, for the TV's checks (spike.md: Trakt): what is kept, as counts and yes or no alone, never a name or a
             // token; "look" asks for the look at once
             "trakt" -> {

@@ -82,8 +82,13 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
             playLog.heard(report)
             // Trakt's scrobbles go as the reports do: only Jellyfin's titles have them (trakt/TraktLive.kt)
             trakt.heard(report)
+            // The soundbar's night hours: a play starting in them, and its end (sonos/Soundbar.kt)
+            soundbar.heard(report)
         })
     }
+
+    /** The household's Sonos soundbar: Modo noche and Mejora de diálogos, by hand and by the night's hours (sonos/Soundbar.kt). */
+    val soundbar: com.vesper.tv.sonos.Soundbar by lazy { com.vesper.tv.sonos.Soundbar.of(this, http) }
 
     /** Trakt: the account, the scrobbles, the outbox and the look (trakt/Trakt.kt). Nothing goes there without an account. */
     val trakt: com.vesper.tv.trakt.Trakt by lazy { com.vesper.tv.trakt.Trakt(this) }
