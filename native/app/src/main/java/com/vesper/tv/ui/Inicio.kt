@@ -953,7 +953,11 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                 focusedItem = 0
                 atEdge = false
             }, returning = { askBack && comingBack == 0 })
-        })
+        }, quick = QuickPart(open = { com.vesper.tv.quick.QuickLaunch.open(context, "inicio") }, onFocused = {
+            // Panel rápido from the time and the weather, last on the capsule (ui/TopCapsule.kt's QuickClock)
+            focusedItem = 0
+            atEdge = false
+        }))
         if (Tuning.on("rail")) Rail(Place.HOME, railOpen,
             onPick = { place ->
                 railOpen = false
@@ -2180,7 +2184,7 @@ private const val PICTURE_RETRY_MS = 2000L
  */
 @Composable
 internal fun Clock(modifier: Modifier, music: Boolean = true, lead: (@Composable RowScope.() -> Unit)? = null,
-                   ask: AskPart? = null) {
+                   ask: AskPart? = null, quick: QuickPart? = null) {
     var now by remember { mutableStateOf(LocalTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -2193,7 +2197,7 @@ internal fun Clock(modifier: Modifier, music: Boolean = true, lead: (@Composable
     // Read as the minute changes: a forecast too old goes, and the moon comes at sunset
     val epoch = System.currentTimeMillis() / 1000
     val sky = Weather.shown(WeatherKeeper.sky, WeatherKeeper.spot, epoch)
-    TopCapsule(modifier, music, lead, ask) {
+    TopCapsule(modifier, music, lead, ask, quick) {
         if (sky != null) {
             com.vesper.tv.ui.look.Icon(skyIcon(sky, epoch), look.body, size = 28.dp)
             Spacer(Modifier.width(10.dp))

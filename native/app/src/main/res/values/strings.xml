@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name" translatable="false">Vesper</string>
     <string name="keys_label">Vesper: the remote\'s app buttons</string>
-    <string name="keys_description">Opens YouTube, Netflix or Vesper from the remote\'s buttons while Google TV\'s launcher is off. Reads no screen content.</string>
+    <string name="keys_description">Opens YouTube, Netflix or Vesper from the remote\'s buttons while Google TV\'s launcher is off, and Vesper\'s quick panel when Home is held. Reads no screen content.</string>
 
     <string name="row_apps">Apps</string>
     <string name="row_continue">Continue watching</string>
@@ -1102,4 +1102,51 @@
     <string name="trakt_expired">The code expired. Try again.</string>
     <string name="trakt_denied">The connection was turned down on Trakt.</string>
     <string name="trakt_close">Close</string>
+    <!-- Panel rápido (quick/QuickPanel.kt; docs/redesign: PanelRapido) -->
+    <string name="quick_pair" translatable="false">%1$s · %2$s</string>
+    <string name="quick_network">Network</string>
+    <string name="quick_bluetooth" translatable="false">Bluetooth</string>
+    <string name="quick_picture">Picture</string>
+    <string name="quick_settings_line">All of Vesper\'s</string>
+    <string name="quick_foot">Hold Home to open it from anywhere · Back closes it</string>
+    <string name="quick_foot_film">Hold Home to open it · Back closes it and the film goes on</string>
+    <string name="quick_foot_episode">Hold Home to open it · Back closes it and the episode goes on</string>
+    <string name="quick_foot_channel">Hold Home to open it · Back closes it and the channel goes on</string>
+    <string name="quick_sound">Sound</string>
+    <string name="quick_sound_named">Sound · %1$s</string>
+    <string name="quick_sound_muted">Muted</string>
+    <string name="quick_sound_hint">◀ ▶ change the volume · OK mutes it</string>
+    <string name="quick_sound_tv">◀ ▶ change the TV\'s volume</string>
+    <string name="quick_sound_tv_note">OK mutes it · the TV shows the level</string>
+    <string name="quick_sound_fixed">The volume is fixed on this device</string>
+    <string name="quick_sound_fixed_note">Change it with the TV\'s remote</string>
+    <string name="quick_wifi" translatable="false">Wi-Fi</string>
+    <string name="quick_no_internet">no internet</string>
+    <string name="quick_signal_excellent">excellent</string>
+    <string name="quick_signal_good">good</string>
+    <string name="quick_signal_fair">fair</string>
+    <string name="quick_signal_weak">weak</string>
+    <string name="quick_cable">Cable · connected</string>
+    <string name="quick_cable_no_internet">Cable · no internet</string>
+    <string name="quick_net_other">Connected</string>
+    <string name="quick_net_other_no_internet">Connected · no internet</string>
+    <string name="quick_net_none">Not connected</string>
+    <string name="quick_bt_absent">This TV has none</string>
+    <string name="quick_bt_off">Off · OK turns it on</string>
+    <string name="quick_bt_ask">OK to see your devices</string>
+    <string name="quick_bt_none">Nothing paired</string>
+    <plurals name="quick_bt_none_connected">
+        <item quantity="one">%d paired · not connected</item>
+        <item quantity="other">%d paired · none connected</item>
+    </plurals>
+    <string name="quick_bt_battery">%1$s · %2$d%%</string>
+    <string name="quick_bt_more">and %d more</string>
+    <string name="quick_bt_note">What is paired with the TV. OK opens each one\'s options: connect, disconnect or forget.</string>
+    <string name="quick_bt_none_note">Nothing paired yet: pair a controller, headphones or a speaker.</string>
+    <string name="quick_bt_connected">Connected</string>
+    <string name="quick_bt_paired">Paired</string>
+    <string name="quick_bt_row_connected">Connected</string>
+    <string name="quick_bt_row_battery">Connected · %d%%</string>
+    <string name="quick_bt_row_paired">Not connected</string>
+    <string name="quick_picture_matches">Follows the video</string>
 </resources>

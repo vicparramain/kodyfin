@@ -213,6 +213,8 @@ class MainActivity : ComponentActivity(), BenchHost {
         }
         // A card's menu offers its title's trailer
         menus.trailer = { title -> openTrailer(TrailerAsk.of(title)) }
+        // Panel rápido's Temporizador: the video playing while Vesper shows (started), none while another app is in front
+        com.vesper.tv.quick.QuickHooks.lend(this) { playback?.takeIf { lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) } }
         // Inicio's Seguir escuchando: YouTube Music's last played, OK playing (music/MusicShelf.kt)
         InicioShelves.listening = com.vesper.tv.music.MusicShelf
         // Inicio's Seguir jugando: Juegos' games left last, OK going on where each was left (InicioShelves)
@@ -480,6 +482,14 @@ class MainActivity : ComponentActivity(), BenchHost {
             // A game playing writes where it was left first, then closes (JugarScreen's leave)
             if (gaming != null) GameKeys.leave()
         }
+        // Panel rápido's Ajustes (quick/QuickActivity.kt): Vesper's own, whatever was left open, as Home leaves it
+        if (intent?.getStringExtra(com.vesper.tv.quick.QuickLaunch.EXTRA_OPEN) == com.vesper.tv.quick.QuickLaunch.OPEN_SETTINGS) {
+            playing = null
+            playerPerson = null
+            trailer = null
+            if (gaming != null) GameKeys.leave()
+            goTo(Place.SETTINGS)
+        }
         intent?.getIntExtra("rows", 0)?.takeIf { it > 0 }?.let { rows = it }
         Out.i("screen: ${route.name}${if (openedAsHome) " (home)" else ""}" +
             if (Tuning.off.isEmpty()) "" else " without ${Tuning.off.sorted().joinToString(",")}")
@@ -642,6 +652,7 @@ class MainActivity : ComponentActivity(), BenchHost {
     override fun onDestroy() {
         autopilot.cancel()
         recorder.release()
+        com.vesper.tv.quick.QuickHooks.release(this)
         super.onDestroy()
     }
 

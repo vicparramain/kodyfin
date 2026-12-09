@@ -22,8 +22,10 @@
     <string name="sound_auto_note">Lo que empieces de %1$s a %2$s</string>
     <string name="sound_hours">Horario de noche</string>
     <string name="sound_hours_sub">Cuándo actúan los automáticos</string>
-    <string name="sound_hours_note">Un minuto después de terminar, la barra vuelve a como estaba. Si apagas uno por la noche, sigue apagado hasta la mañana.</string>
+    <string name="sound_hours_note">Un minuto después de terminar, o al salir de Vesper, la barra vuelve a como estaba. Si apagas uno por la noche, sigue apagado hasta la mañana.</string>
     <string name="sound_hours_value">De %1$s a %2$s</string>
     <string name="player_soundbar">Barra de sonido</string>
     <string name="player_soundbar_model">Barra de sonido · %1$s</string>
+    <string name="quick_sound_on">Activado</string>
+    <string name="quick_sound_off">Desactivado</string>
 </resources>

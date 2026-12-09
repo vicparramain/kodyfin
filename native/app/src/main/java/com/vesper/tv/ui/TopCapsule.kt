@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusProperties
 import androidx.compose.ui.focus.FocusRequester
@@ -39,6 +40,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -91,7 +93,21 @@ internal object CapsuleKeys {
 
     /** The focus on the mark, if a song is queued: false where there is none. */
     fun reach(): Boolean = mark?.invoke() ?: false
+
+    /** Inicio's time and weather as Panel rápido's way in ([QuickPart]), last on the capsule: Right from the part before. */
+    @Volatile
+    var quick: (() -> Boolean)? = null
+
+    /** The focus on Inicio's time and weather: false where they are no part ([QuickPart]). */
+    fun toQuick(): Boolean = quick?.invoke() ?: false
 }
+
+/**
+ * Inicio's way into Panel rápido (quick/QuickPanel.kt) on the capsule, where Google TV kept its settings at its home's top
+ * right: the time and the weather become a part as ¿Qué vemos? is (9 December 2026). [open] opens the panel; [onFocused]
+ * as they take the focus.
+ */
+internal class QuickPart(val open: () -> Unit, val onFocused: () -> Unit = {})
 
 /**
  * Inicio's ¿Qué vemos? on the capsule (docs/redesign: Main's sparkle pill beside the weather and the time): [open] opens
@@ -131,11 +147,11 @@ private const val ASK_SEARCH_Y = 8f
  * own search the capsule stands at the screen's top left corner, so anything of the page above the key comes first, and
  * Left, Right and Down never enter it), OK on it opens Sonando ahora ([LocalNowPlaying]), Right reaches the pause, which
  * pauses and plays again without leaving; Down or Back go back to the page's top. On Inicio, [ask] first: ¿Qué vemos?
- * ([AskPill]).
+ * ([AskPill]); and with [quick] the time and the weather last, a part of their own that opens Panel rápido ([QuickClock]).
  */
 @Composable
 internal fun TopCapsule(modifier: Modifier, music: Boolean, lead: (@Composable RowScope.() -> Unit)?, ask: AskPart? = null,
-                        clock: @Composable RowScope.() -> Unit) {
+                        quick: QuickPart? = null, clock: @Composable RowScope.() -> Unit) {
     val look = LocalLook.current
     val song = if (music) MusicHub.current else null
     // The music's part fades in and out with the queue; the last song stays on it while it fades
@@ -146,7 +162,8 @@ internal fun TopCapsule(modifier: Modifier, music: Boolean, lead: (@Composable R
     Row(modifier
         .height(CAPSULE_H.dp)
         .drawBehind { glass(look, size.height / 2, look.glassDense) }
-        .padding(start = if (onShow != null || ask != null) INSET.dp else SIDE.dp, end = SIDE.dp),
+        .padding(start = if (onShow != null || ask != null || quick != null) INSET.dp else SIDE.dp,
+            end = if (quick != null) INSET.dp else SIDE.dp),
         verticalAlignment = Alignment.CenterVertically) {
         ask?.let {
             AskPill(it)
@@ -160,7 +177,8 @@ internal fun TopCapsule(modifier: Modifier, music: Boolean, lead: (@Composable R
             it()
             CapsuleDivider()
         }
-        clock()
+        if (quick != null) QuickClock(quick, alone = ask == null && onShow == null, before = ask?.focus, clock = clock)
+        else clock()
     }
 }
 
@@ -214,7 +232,7 @@ private fun AskPill(ask: AskPart) {
             val down = event.type == KeyEventType.KeyDown
             when (event.key) {
                 Key.DirectionRight -> {
-                    if (down) CapsuleKeys.reach()
+                    if (down && !CapsuleKeys.reach()) CapsuleKeys.toQuick()
                     true
                 }
                 Key.DirectionLeft, Key.DirectionUp -> true
@@ -318,6 +336,7 @@ private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, 
                 }
                 Key.DirectionRight -> {
                     if (down && markFocused) runCatching { pause.requestFocus() }
+                    else if (down && pauseFocused) CapsuleKeys.toQuick()
                     true
                 }
                 Key.DirectionUp -> true
@@ -408,6 +427,110 @@ private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, 
                 if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(size.height / 2))
             }, contentAlignment = Alignment.Center) {
             Icon(if (MusicHub.playing) Icons.pause else Icons.play, lerp(look.text, look.ink, pauseLift.value), size = 22.dp)
+        }
+    }
+}
+
+/**
+ * Inicio's time and weather as a part of the capsule ([QuickPart]): focused, the page's fill with its ink (the screens'
+ * own colours of the time and the sky covered by it) and 6 % larger, as ¿Qué vemos? is; OK opens Panel rápido. Right from
+ * the part before reaches it, Left goes back there ([before], or the music's mark); Up from the page's top only where it is
+ * alone on the capsule ([alone]): for the page's search it lies just above the screen's top left corner, behind the pill
+ * and the mark. Down and Back go back to the page's top.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?, clock: @Composable RowScope.() -> Unit) {
+    val look = LocalLook.current
+    val focusManager = LocalFocusManager.current
+    val density = LocalDensity.current
+    val part = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    var fromLeft by remember { mutableStateOf(false) }
+    val group = remember { CapsulePlace() }
+    val partAt = remember { CapsulePlace() }
+    val corner = Rect(0f, -ASK_SEARCH_Y, 1f, 1f - ASK_SEARCH_Y)
+    val left = with(density) { Rect(GUTTER.dp.toPx(), 0f, (GUTTER + FROM_LEFT_W).dp.toPx(), 1f) }
+    val onItsOwn by rememberUpdatedState(alone)
+    val ask by rememberUpdatedState(before)
+
+    /** Back to the page: its top's first control, searched from its left edge. */
+    fun leave() {
+        fromLeft = true
+        runCatching { focusManager.moveFocus(FocusDirection.Down) }
+        fromLeft = false
+    }
+
+    val keys: (KeyEvent) -> Boolean = remember {
+        { event ->
+            val down = event.type == KeyEventType.KeyDown
+            when (event.key) {
+                Key.DirectionLeft -> {
+                    if (down && !CapsuleKeys.reach()) ask?.let { pill -> runCatching { pill.requestFocus() } }
+                    true
+                }
+                Key.DirectionRight, Key.DirectionUp -> true
+                Key.DirectionDown, Key.Back, Key.Escape -> {
+                    if (down) leave()
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+    DisposableEffect(Unit) { onDispose { if (CapsuleKeys.holder === keys) CapsuleKeys.holder = null } }
+    // Lent to the parts before it while Inicio is on top (CapsuleKeys.toQuick)
+    val covered = com.vesper.tv.ui.look.LocalCovered.current
+    DisposableEffect(covered) {
+        val reach = { runCatching { part.requestFocus(FocusDirection.Enter) }.getOrDefault(false) }
+        if (!covered) CapsuleKeys.quick = reach
+        onDispose { if (CapsuleKeys.quick === reach) CapsuleKeys.quick = null }
+    }
+
+    Row(Modifier
+        .onGloballyPositioned { group.coordinates = it }
+        .focusProperties {
+            // A request enters it (Right from the part before); Up only where nothing else is on the capsule
+            onEnter = {
+                val way = requestedFocusDirection
+                if (way != FocusDirection.Enter && !(way == FocusDirection.Up && onItsOwn)) cancelFocusChange()
+            }
+            focusRect = group.local(corner)
+        }
+        .focusGroup()
+        .onFocusChanged {
+            if (it.hasFocus) CapsuleKeys.holder = keys else if (CapsuleKeys.holder === keys) CapsuleKeys.holder = null
+        },
+        verticalAlignment = Alignment.CenterVertically) {
+        val lift = focusLift(focused)
+        Row(Modifier
+            .height(PART_H.dp)
+            .onGloballyPositioned { partAt.coordinates = it }
+            .focusRequester(part)
+            .focusProperties { if (fromLeft) focusRect = partAt.local(left) }
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) quick.onFocused()
+            }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = quick.open)
+            .graphicsLayer {
+                val p = lift.value
+                scaleX = 1f + .06f * p
+                scaleY = 1f + .06f * p
+                // Drawn apart while it lifts, so the ink covers the time and the sky alone and the fill goes under them
+                compositingStrategy = if (p > .01f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+            }
+            .drawWithContent {
+                drawContent()
+                val p = lift.value
+                if (p > .01f) {
+                    drawRect(look.ink.copy(alpha = p), blendMode = BlendMode.SrcAtop)
+                    drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(size.height / 2), blendMode = BlendMode.DstOver)
+                }
+            }
+            .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            clock()
         }
     }
 }

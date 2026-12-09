@@ -26,7 +26,7 @@ class FakeTV(object):
 
     def __init__(self, installed=True, keeper=True, allowed=False, answer="allowed", rescue="1", crashes="0",
                  disabled=(), stubborn=(), granted=False, wireless="1", tls="tls", pairing=(), pair="paired",
-                 logged_code=None, services="null", drop_keys_on_install=False, wifi="trusted"):
+                 logged_code=None, services="null", drop_keys_on_install=False, wifi="trusted", panel=()):
         self.installed, self.keeper, self.allowed, self.answer = installed, keeper, allowed, answer
         self.rescue, self.crashes = rescue, crashes
         # Vesper's wireless way in: the computer's grant, wireless debugging's switch, what `cast tls` answers (each
@@ -42,6 +42,8 @@ class FakeTV(object):
         self.wifi = wifi
         # The packages' states, and those pm cannot turn off
         self.disabled, self.stubborn = set(disabled), set(stubborn)
+        # Panel rápido's runtime permissions Vesper holds
+        self.panel = set(panel)
         self.calls = []
         self.casts = []
 
@@ -132,6 +134,16 @@ class FakeTV(object):
             return "Success\n"
         if command.startswith(("rm -f ", "am start ", "am force-stop ", "cmd package compile ")):
             return "Success\n"
+        for permission in tvspike.PANEL_PERMISSIONS:
+            if command == "dumpsys package com.vesper.tv | grep -m1 '{}: granted='".format(permission):
+                return "      {}: granted={}, flags=[ USER_SENSITIVE_WHEN_GRANTED ]\n".format(
+                    permission, str(permission in self.panel).lower())
+            if command == "pm grant com.vesper.tv " + permission:
+                self.panel.add(permission)
+                return ""
+            if command == "pm revoke com.vesper.tv " + permission:
+                self.panel.discard(permission)
+                return ""
         if command.startswith("dumpsys package com.vesper.tv | grep"):
             return "    versionName=0.0.1-spike\n"
         if command.startswith("logcat -d -b crash "):
@@ -152,6 +164,9 @@ class FakeTV(object):
             "settings get secure enabled_accessibility_services": "null\n",
             "settings get secure accessibility_enabled": "null\n",
             tvnight.LOGCAT_MARK: "12-08 21:00:00.000\n",
+            # What is in front after an install brings the home back (install's "Delante ahora")
+            "dumpsys activity activities | grep -E 'topResumedActivity'":
+                "  topResumedActivity=ActivityRecord{1a2b3c u0 com.vesper.tv/.MainActivity t41}\n",
         }
         if command in answers:
             return answers[command]
@@ -511,6 +526,40 @@ def test_install_leaves_the_key_service_off_when_it_was_never_on(root, tmp_path)
     code, said = run(["install", "--yes", "--apk", str(fake_apk(tmp_path))], tv)
     assert code == 0, said
     assert tv.services == "null"
+
+
+# ----- install: Panel rápido's permissions ----------------------------------------------------------------------------
+
+
+def test_install_grants_the_panels_permissions_each_undo_written_first(root, tmp_path):
+    tv = FakeTV(granted=True)
+    code, said = run(["install", "--yes", "--apk", str(fake_apk(tmp_path))], tv)
+    assert code == 0, said
+    assert tv.panel == set(tvspike.PANEL_PERMISSIONS)
+    assert "Permisos del Panel rápido: 3 de 3 concedidos." in said
+    folder = session_folder(root)
+    entries = [entry for entry in tvnight.Journal(folder / "journal.jsonl").entries() if entry["step"] == "spike"]
+    assert [entry["undo"] for entry in entries] == [[{"shell": "pm revoke com.vesper.tv " + permission}]
+                                                    for permission in tvspike.PANEL_PERMISSIONS]
+    assert all([event["event"] for event in entry["events"]] == ["applying", "done"] for entry in entries)
+    script = (folder / "restore-spike.sh").read_text(encoding="utf-8")
+    assert all("pm revoke com.vesper.tv " + permission in script for permission in tvspike.PANEL_PERMISSIONS)
+
+
+def test_install_grants_nothing_the_panel_holds_already(root, tmp_path):
+    tv = FakeTV(granted=True, panel=tvspike.PANEL_PERMISSIONS)
+    code, said = run(["install", "--yes", "--apk", str(fake_apk(tmp_path))], tv)
+    assert code == 0, said
+    assert not any(call[0] == "shell" and call[1].startswith("pm grant") for call in tv.calls)
+    assert "El Panel rápido ya tiene sus permisos" in said
+
+
+def test_install_without_yes_only_says_the_panels_grants(root, tmp_path):
+    tv = FakeTV()
+    code, said = run(["install", "--apk", str(fake_apk(tmp_path))], tv)
+    assert code == 0, said
+    assert tv.panel == set()
+    assert "pm grant com.vesper.tv android.permission.BLUETOOTH_CONNECT" in said
 
 
 def test_the_home_journal_says_whether_the_key_service_was_on(root):

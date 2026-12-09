@@ -28,9 +28,20 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Panel rápido (quick/QuickReader.kt): the devices paired with the TV and which are connected (Dispositivos
+         cercanos), and the Wi-Fi's name, which Android tells only an app with the location permission while the TV's
+         location is on. Shown on the screen alone, never logged. Granted at install by tvspike.py (pm grant), with its undo;
+         where it was not, the panel asks Android's own question for the devices and shows the Wi-Fi without its name -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <!-- Panel rápido's permissions ask for no hardware: a TV without Bluetooth shows the tile so, and none has a GPS -->
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <!-- Android 11+ package visibility: the apps row, the remote's app buttons, the launcher check -->
     <queries>
@@ -77,6 +88,18 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Panel rápido (docs/redesign: PanelRapido): a see-through window in a task of its own over whatever shows,
+             opened by Home held (keys/KeyService.kt) and by Inicio's clock; never in Recientes -->
+        <activity
+            android:name=".quick.QuickActivity"
+            android:configChanges="density|keyboard|keyboardHidden|navigation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:resizeableActivity="false"
+            android:taskAffinity="com.vesper.tv.quick"
+            android:theme="@style/Theme.Vesper.Panel" />
 
         <!-- Vesper as Android's HOME. Off until tools/tvspike.py's home step asks the app to turn it on
              (DevProvider "home"), so the spike is never a home candidate on the TV before that. -->

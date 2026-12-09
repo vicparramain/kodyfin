@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import com.vesper.tv.Out
+import com.vesper.tv.quick.HomeHold
 
 /**
  * The remote's app buttons once Google TV's launcher is off. Android sends them as global keys to the
@@ -13,14 +14,22 @@ import com.vesper.tv.Out
  * disabled they would go nowhere. A key-filtering accessibility service sees every key first; this
  * one keeps only YouTube (190), Netflix (191) and the star (313) and lets everything else through at
  * once. Its cost on the rest (held volume and arrows repeating) is what the TV test measures.
+ *
+ * Home it only watches, never takes (Android goes home on it): held for Android's long press, it opens Panel rápido
+ * (quick/QuickHold.kt), as Google TV's launcher opened its own panel (9 December 2026).
  */
 class KeyService : AccessibilityService() {
+    private val hold by lazy { HomeHold(this) }
 
     override fun onServiceConnected() {
         Out.i("keys: connected")
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_HOME) {
+            hold.key(event)
+            return false
+        }
         val target = targets(packageName)[event.keyCode] ?: return false
         if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
             val started = SystemClock.uptimeMillis()

@@ -22,8 +22,10 @@
     <string name="sound_auto_note">What you start from %1$s to %2$s</string>
     <string name="sound_hours">Night hours</string>
     <string name="sound_hours_sub">When the automatic switches act</string>
-    <string name="sound_hours_note">A minute after it ends, the soundbar goes back to how it was. If you turn one off at night, it stays off until the morning.</string>
+    <string name="sound_hours_note">A minute after it ends, or as you leave Vesper, the soundbar goes back to how it was. If you turn one off at night, it stays off until the morning.</string>
     <string name="sound_hours_value">%1$s to %2$s</string>
     <string name="player_soundbar">Soundbar</string>
     <string name="player_soundbar_model">Soundbar · %1$s</string>
+    <string name="quick_sound_on">On</string>
+    <string name="quick_sound_off">Off</string>
 </resources>

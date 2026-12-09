@@ -3322,6 +3322,84 @@ Bienvenida offer Ahora no (Inicio without Jellyfin: the apps alone) for a day th
 reached? The household's answer (9 December 2026): yes, Ahora no to Inicio with the apps alone, built after the TV
 session.
 
+## Panel rápido (9 December 2026: built, not yet seen on the TV)
+
+Google TV's settings panel made Vesper's (docs/redesign: PanelRapido), so the household reaches the volume, the network,
+the Bluetooth devices, the picture and the Temporizador without leaving Vesper or what plays (`quick/`). Only what a normal
+app may do: everything else opens Android's own screens, or is left out.
+
+- **Opening.** Home held, from anywhere (`keys/KeyService.kt`, `quick/QuickHold.kt`). The key filter only watches Home and
+  lets every Home through: Android's long press of Home goes to the notification-handler panel, which only Google TV's
+  launcher answered, so with launcherx off nothing opens and Android keeps that Home (it never reaches the home). The
+  filter never sees Android's repeats, so the press is timed from its own start: still held 60 ms past Android's
+  long-press timeout, the panel opens; let go past the long press before that look, it opens on the release. Held again
+  while it shows, it closes. On Inicio the time and the weather are now a part of the capsule, as ¿Qué vemos? is (where
+  Google TV kept its settings, at its home's top right): Up from Ver ficha reaches them where they are alone on the
+  capsule, else Right from the pill, the music's mark or its pause; OK opens the panel, Left goes back, Down and Back go
+  back to Ver ficha (`ui/TopCapsule.kt`'s `QuickClock`).
+- **Its window.** `QuickActivity`: see-through (`Theme.Vesper.Panel`), in a task of its own, never in Recientes, with no
+  move of Android's own (the panel comes in from the right as the dim fades in, 260 ms, and leaves in 160). Over Vesper's
+  player the activity under it is only paused, and the player stops at its onStop alone, so the video plays on. Back
+  closes it (the Bluetooth list first); Home, or anything that takes the screen, closes it too. An Android screen opened
+  from it comes back to it on Back; being opaque, it stops Vesper under it, and a film there waits paused, as with any
+  app in front.
+- **Its look.** As the board, dark in every mode like the player's side panels: the baked dim and side (one-pixel
+  gradients, stretched), the tiles on the player's tint, a focused one light and 3 % larger over its lift. The time and
+  the day with the weather at the top; the foot ends as what plays behind does (la película, el episodio, el canal sigue).
+- **The tiles.** Sonido across the panel, first and focused: Left and Right change the volume, OK mutes it. Where Android
+  knows the level, its bar and number; over HDMI-CEC the TV or the soundbar keeps it and Android's own reads its top
+  (`AudioManager.adjustStreamVolume`: AudioService sends CEC's volume keys), so the tile says which keys change it and
+  the TV shows its own bar. Then Red and Bluetooth, and Imagen with the Temporizador while a Vesper video plays, else
+  with Vesper's Ajustes: two full rows either way (Ajustes over a video would leave it).
+  - **Red**: the Wi-Fi's name and its signal in words, Cable · conectado, sin internet where Android found none, Sin
+    conexión. OK opens Android's Red e Internet.
+  - **Bluetooth**: the first connected device with its battery and "y N más", "N emparejados · ninguno conectado", Nada
+    emparejado; Desactivado · OK lo activa (Android's own question); without the permission, OK asks Android's. OK lists
+    them: Conectados and Emparejados by kind (a pad first, the TV's remote last), then Emparejar un mando o accesorio.
+    OK on one opens its own page of Android's settings (TvSettings' `BluetoothAccessoryActivity`: Conectar,
+    Desconectar, Cambiar nombre, Olvidar), as no app but Android's may connect one; where it is missing, the pairing.
+  - **Imagen**: the mode's height (4K) and the best HDR the display takes, and under them "Se ajusta al vídeo" with
+    Android's frame-rate matching on. OK opens Pantalla y sonido.
+  - **Temporizador**: the player's own (`Playback.setSleepTimer`): OK goes Al acabar (not on a channel), 15, 30, 60, 90
+    minutes and off, as the player's panel.
+- **Left out.** Entrada: no app but Android's may read or switch the TV's input (HdmiControlManager is a system API,
+  Google TV's input picker lived in launcherx, and TvSettings' inputs screen sets them up, it switches nothing). La barra
+  de sonido waits for `agent/sonos`: `QuickHooks.soundbar` (`Soundbar`, marked TODO(sonos)) names it on the tile, gives
+  it Left, Right and OK, its volume and what it plays, and its Modo noche and Mejora de diálogos go where the tile's hint
+  is.
+- **Permissions.** BLUETOOTH_CONNECT (the paired devices, which are connected, their battery) and ACCESS_FINE_LOCATION
+  with ACCESS_COARSE_LOCATION (the Wi-Fi's name: Android tells it only to an app with the location permission, and only
+  while the TV's location is on). `tvspike.py install --yes` grants them once (`pm grant`, each journaled first;
+  `restore --yes` revokes them). Without them the panel still works: Bluetooth asks Android's question, and the Wi-Fi
+  shows without its name.
+- **Privacy.** Names and addresses only on the screen (a device's address only to open its page): the log says states
+  and counts, `quick: opened by home held net=wifi bt=on paired=2 connected=1 sound=tv`.
+- Shots (all invented): `panel` (a Wi-Fi, two devices, one connected, the level known; down the tiles, the list, back),
+  `panel-pelicula` (over a film: a cable, a pad's battery, the TV's volume, the Temporizador moved on, the list),
+  `panel-sin-red`, `panel-sin-emparejar`, `panel-permiso`; `inicioPanel` and `inicioIaPanel` (Inicio's capsule).
+
+### To see on the TV, in order
+
+1. `tvspike.py install --yes`: "Permisos del Panel rápido: 3 de 3 concedidos."
+2. On Inicio, Home held for a second: the panel comes in from the right, the focus on Sonido (log
+   `quick: opened by home held net=... bt=on paired=N connected=N sound=...`). A short Home still goes to Inicio and
+   opens nothing.
+3. Sonido: Left and Right, the TV's own volume bar (or the tile's level where Android knows it); OK mutes
+   (`quick: mute toggled (...)`), OK again unmutes.
+4. Red's line (the Wi-Fi's name, or Cable); OK opens Android's Red e Internet (`quick: Android's network page`), Back
+   comes back to the panel.
+5. Bluetooth's line (the remote connected); OK lists the devices; OK on one opens its page of Android's settings
+   (`quick: Android's page of a remote (connected)`), Back comes back to the list's panel.
+6. A film playing, Home held: the film goes on under the panel, the Temporizador's tile in Ajustes' place; OK moves it
+   on; Back closes the panel and the film goes on, never paused.
+7. Home held again while the panel shows closes it (`quick: closed by home held`).
+8. Inicio: Up from Ver ficha to the time and the weather (light pill, dark ink); OK opens the panel
+   (`quick: opened by inicio`). With ¿Qué vemos? or music on the capsule, Right along it reaches them.
+9. Imagen opens Pantalla y sonido; Ajustes opens Vesper's Ajustes (`quick: Vesper's Ajustes`).
+
+**Decisions for the household**: Sonido first and focused as the panel opens (the board showed the Temporizador
+focused); over a video the Temporizador takes Ajustes' place; Inicio's time and weather open the panel too.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's
