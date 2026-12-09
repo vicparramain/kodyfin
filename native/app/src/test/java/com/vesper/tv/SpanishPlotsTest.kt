@@ -2,11 +2,14 @@ package com.vesper.tv
 
 import com.vesper.tv.jellyfin.PlotLanguage
 import com.vesper.tv.jellyfin.SpanishPlots
+import com.vesper.tv.tmdb.SeasonEpisode
+import com.vesper.tv.tmdb.TmdbRead
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.util.UUID
 
 /** The Spanish plots kept on the device, and when a title TMDb had none for is asked again: invented ids and plots. */
@@ -47,5 +50,44 @@ class SpanishPlotsTest {
         assertFalse(PlotLanguage.looksEnglish("the the the"))
         assertFalse(PlotLanguage.looksEnglish(""))
         assertFalse(PlotLanguage.looksEnglish(null))
+    }
+
+    private val season = listOf(
+        SeasonEpisode(1, "2031-03-04", "Una cartógrafa encuentra en el desván un mapa de un pueblo que no existe."),
+        SeasonEpisode(2, "2031-03-11", "The mapmaker follows the old road north, where the river has changed its course."),
+        SeasonEpisode(3, "2031-03-18", ""),
+        SeasonEpisode(4, "", "Nadie recuerda quién trazó la última línea del mapa."),
+    )
+
+    @Test
+    fun anEpisodesPlotIsTakenOnlyWhereItsNumberAndDateAgree() {
+        val first = LocalDate.parse("2031-03-04")
+        assertEquals(season[0].overview, SpanishPlots.episodePlot(season, 1, first))
+        // A day apart: a premiere at midnight in another time zone
+        assertEquals(season[0].overview, SpanishPlots.episodePlot(season, 1, first.plusDays(1)))
+        assertEquals(season[0].overview, SpanishPlots.episodePlot(season, 1, first.minusDays(1)))
+        // Three days apart, the numbering may not agree: nothing
+        assertNull(SpanishPlots.episodePlot(season, 1, first.plusDays(3)))
+        // An English plot, an empty one, a missing date or number: nothing
+        assertNull(SpanishPlots.episodePlot(season, 2, LocalDate.parse("2031-03-11")))
+        assertNull(SpanishPlots.episodePlot(season, 3, LocalDate.parse("2031-03-18")))
+        assertNull(SpanishPlots.episodePlot(season, 4, LocalDate.parse("2031-03-25")))
+        assertNull(SpanishPlots.episodePlot(season, 9, first))
+    }
+
+    @Test
+    fun aSeasonReadsItsEpisodesNumbersDatesAndPlots() {
+        val body = """{"episodes": [
+            {"episode_number": 1, "air_date": "2031-03-04", "overview": "Una cartógrafa encuentra un mapa."},
+            {"episode_number": 2, "air_date": null, "overview": null},
+            {"episode_number": 0, "air_date": "2031-03-18", "overview": "Un especial sin número."},
+            {"name": "Sin número"}
+        ]}"""
+        assertEquals(
+            listOf(SeasonEpisode(1, "2031-03-04", "Una cartógrafa encuentra un mapa."), SeasonEpisode(2, "", "")),
+            TmdbRead.seasonEpisodes(body),
+        )
+        assertEquals(emptyList<SeasonEpisode>(), TmdbRead.seasonEpisodes("{}"))
+        assertNull(TmdbRead.seasonEpisodes("not json"))
     }
 }

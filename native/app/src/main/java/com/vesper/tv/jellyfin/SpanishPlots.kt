@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import com.vesper.tv.Out
 import com.vesper.tv.daily.DailyKeeper
 import com.vesper.tv.daily.ServerIndex
+import com.vesper.tv.tmdb.SeasonEpisode
 import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.tmdb.TmdbRef
 import kotlinx.coroutines.CompletableDeferred
@@ -31,7 +32,8 @@ import java.util.concurrent.ConcurrentHashMap
  * Every title Vesper makes asks here ([over]): one not known yet goes in a queue that one worker drains, a request a
  * quarter of a second apart, and the title reads in Spanish the next time it is made, Inicio's hero at once (it reads
  * [of], which Compose follows). A page asks at once and waits a moment ([now]). Kept on the device (spanish-plots.json);
- * a title TMDb has no Spanish plot for is asked again after [RETRY_DAYS].
+ * a title TMDb has no Spanish plot for is asked again after [RETRY_DAYS]. An episode's comes from its season's page on
+ * TMDb (one request a season a day), taken only where TMDb's episode of its number aired when Jellyfin's did.
  */
 object SpanishPlots {
     private const val FILE = "spanish-plots.json"
@@ -52,7 +54,14 @@ object SpanishPlots {
     @Volatile
     private var saving = false
 
-    private class Ask(val id: UUID, val ref: TmdbRef, val client: Tmdb)
+    /** A title's TMDb reference ([ref]), or an episode's place on TMDb ([episode]). */
+    private class Ask(val id: UUID, val ref: TmdbRef?, val episode: EpisodeAt?, val client: Tmdb)
+
+    /** An episode's place on TMDb: its series' TMDb id, its season and number as Jellyfin numbers them, when it aired. */
+    private class EpisodeAt(val series: Int, val season: Int, val number: Int, val aired: LocalDate)
+
+    /** Seasons read from TMDb today, by series and season, with the day: one request serves all their episodes. */
+    private val seasons = ConcurrentHashMap<Pair<Int, Int>, Pair<Long, List<SeasonEpisode>>>()
 
     /** The Spanish plot found for item [id], drawn instead of its own; null while none is known. */
     fun of(id: UUID): String? = plots[id]
@@ -62,10 +71,12 @@ object SpanishPlots {
      * it is queued for TMDb.
      */
     fun over(context: Context, item: BaseItemDto, client: Tmdb?): String? {
-        val ref = englishRef(context, item) ?: return null
+        val ref = englishRef(context, item)
+        val episode = if (ref == null) englishEpisode(context, item) else null
+        if (ref == null && episode == null) return null
         start(context)
         plots[item.id]?.let { return it }
-        if (client != null && !missedLately(item.id) && asked.add(item.id)) queue.trySend(Ask(item.id, ref, client))
+        if (client != null && !missedLately(item.id) && asked.add(item.id)) queue.trySend(Ask(item.id, ref, episode, client))
         return null
     }
 
@@ -92,7 +103,8 @@ object SpanishPlots {
             load(app)
             for (ask in queue) {
                 if (plots.containsKey(ask.id) || missedLately(ask.id)) continue
-                ask(app, ask.id, ask.ref, ask.client)
+                if (ask.ref != null) ask(app, ask.id, ask.ref, ask.client)
+                else if (ask.episode != null) askEpisode(app, ask.id, ask.episode, ask.client)
                 delay(PAUSE_MS)
             }
         }
@@ -108,6 +120,48 @@ object SpanishPlots {
         if (!PlotLanguage.looksEnglish(item.overview)) return null
         val raw = ServerIndex.tmdbOf(item.providerIds?.get("Tmdb")) ?: DailyKeeper.index(context)?.entries?.get(item.id)?.tmdb
         return raw?.toIntOrNull()?.let { TmdbRef(kind, it) }
+    }
+
+    /**
+     * An episode's place on TMDb when its plot reads as English: its series' TMDb id from the daily index, its season and
+     * number, and when it aired, which TMDb's must agree with for the numbers to be trusted ([episodePlot]).
+     */
+    private fun englishEpisode(context: Context, item: BaseItemDto): EpisodeAt? {
+        if (item.type != BaseItemKind.EPISODE || !PlotLanguage.looksEnglish(item.overview)) return null
+        val season = item.parentIndexNumber ?: return null
+        val number = item.indexNumber ?: return null
+        val aired = item.premiereDate?.toLocalDate() ?: return null
+        val series = item.seriesId?.let { DailyKeeper.index(context)?.entries?.get(it)?.tmdb }?.toIntOrNull() ?: return null
+        return EpisodeAt(series, season, number, aired)
+    }
+
+    private suspend fun askEpisode(context: Context, id: UUID, at: EpisodeAt, client: Tmdb): String? {
+        val key = at.series to at.season
+        val today = today()
+        // Null when TMDb did not answer: asked again in the next run
+        val episodes = seasons[key]?.takeIf { it.first == today }?.second
+            ?: client.season(at.series, at.season)?.also { seasons[key] = today to it } ?: return null
+        val text = episodePlot(episodes, at.number, at.aired)
+        if (text != null) {
+            plots[id] = text
+            missed.remove(id)
+        } else {
+            missed[id] = today
+        }
+        saveSoon(context)
+        return text
+    }
+
+    /**
+     * The Spanish plot of episode [number] among a season's [episodes] as TMDb has them, only where TMDb's episode of that
+     * number aired within a day of [aired]: numbers are trusted only where the two numberings surely agree (anime is often
+     * numbered otherwise); null where they do not, or TMDb has no plot in Spanish.
+     */
+    internal fun episodePlot(episodes: List<SeasonEpisode>, number: Int, aired: LocalDate): String? {
+        val episode = episodes.firstOrNull { it.number == number } ?: return null
+        val date = runCatching { LocalDate.parse(episode.date) }.getOrNull() ?: return null
+        if (kotlin.math.abs(date.toEpochDay() - aired.toEpochDay()) > 1) return null
+        return episode.overview.trim().takeIf { it.isNotEmpty() && !PlotLanguage.looksEnglish(it) }
     }
 
     private suspend fun ask(context: Context, id: UUID, ref: TmdbRef, client: Tmdb): String? {

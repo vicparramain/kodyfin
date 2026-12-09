@@ -60,6 +60,9 @@ data class DetailsAndOffers(val details: TitleDetails, val offers: List<Pair<Str
 /** An episode of a series by its numbers, with its air date as TMDb writes it ("2027-01-16", "" for none). */
 data class EpisodeDate(val season: Int, val episode: Int, val date: String)
 
+/** An episode of a season's page: its number, its air date ("" for none) and its plot in Tmdb.LANGUAGE ("" for none). */
+data class SeasonEpisode(val number: Int, val date: String, val overview: String)
+
 /**
  * What TMDb says comes next of a series (Próximamente): its status ("Returning Series", "Ended"...), the
  * next episode to air and the last one aired, and its seasons' numbers with their air dates.
@@ -239,6 +242,18 @@ object TmdbRead {
         val season = data.optInt("season_number", -1)
         val episode = data.optInt("episode_number", 0)
         return if (season < 0 || episode <= 0) null else EpisodeDate(season, episode, data.text("air_date"))
+    }
+
+    /** A season's episodes (episodes.episode_number, air_date and overview), as TMDb numbers them; null when unreadable. */
+    fun seasonEpisodes(body: String): List<SeasonEpisode>? = try {
+        val episodes = JSONObject(body).optJSONArray("episodes")
+        (0 until (episodes?.length() ?: 0)).mapNotNull { at ->
+            val episode = episodes!!.optJSONObject(at) ?: return@mapNotNull null
+            val number = episode.optInt("episode_number", 0)
+            if (number <= 0) null else SeasonEpisode(number, episode.text("air_date"), episode.text("overview"))
+        }
+    } catch (_: JSONException) {
+        null
     }
 
     /** A string field, "" when missing or null (org.json's optString gives "null" for a JSON null). */
@@ -426,6 +441,14 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
     /** A collection's name and films, none for one TMDb no longer has; null when TMDb did not answer. */
     suspend fun collection(id: String): TmdbCollection? = get("collection/$id", null)?.let { body ->
         if (body == GONE) TmdbCollection("", emptyList()) else TmdbRead.collection(body)
+    }
+
+    /**
+     * A season's episodes with their plots in Spanish where TMDb has them (jellyfin/SpanishPlots.kt): none for a season
+     * TMDb does not have; null when TMDb did not answer.
+     */
+    suspend fun season(series: Int, season: Int): List<SeasonEpisode>? = get("tv/$series/season/$season", null)?.let { body ->
+        if (body == GONE) emptyList() else TmdbRead.seasonEpisodes(body)
     }
 
     private suspend fun get(route: String, query: String?): String? = withContext(Dispatchers.IO) {
