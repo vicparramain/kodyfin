@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.tmdb.TmdbRef
+import com.vesper.tv.trakt.TraktFiles
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,25 +17,32 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * The services' titles put aside with a card's No me interesa (Kodyfin's dismissed): kept on the device and never
- * sent anywhere, a title put aside never shows again as a suggestion (Inicio's rows, a person's Para ver, Próximamente).
- * Mi lista is the household's own list, not a suggestion: a title saved there stays.
+ * The services' titles put aside with a card's No me interesa or Ya la he visto (Kodyfin's dismissed): kept on the device
+ * and never sent anywhere (Ya la he visto goes to the Trakt account's history on its own way, trakt/Trakt.kt), a title put
+ * aside never shows again as a suggestion (Inicio's rows, a person's Para ver, Próximamente). Mi lista is the household's
+ * own list, not a suggestion: a title saved there stays.
  *
  * The file is Kodyfin's dismissed.json in its own format, {"titles": {"Movie:603": {"why": "no", "at": seconds}}},
- * the newest [KEEP] kept; what Kodyfin put aside (KodyfinImport's copy, its Ya la he visto too) counts as well.
+ * the newest [KEEP] kept; what Kodyfin put aside (KodyfinImport's copy, its Ya la he visto too) counts as well, and so
+ * does what the Trakt account has watched (trakt/titles.json, as the last look read it): never suggest what the household
+ * watched, as far as Vesper can know.
  */
 object PutAside {
     const val FILE = "dismissed.json"
     /** Titles kept, the newest: years of No me interesa (Kodyfin's KEEP). */
     const val KEEP = 5000
-    /** Why a title was put aside: No me interesa (Kodyfin's NOT_FOR_ME; its other, "seen", came from Trakt). */
+    /** Why a title was put aside: No me interesa (Kodyfin's NOT_FOR_ME)... */
     const val NOT_FOR_ME = "no"
+    /** ...or Ya la he visto (Kodyfin's SEEN). */
+    const val SEEN = "seen"
 
     data class Entry(val why: String, val at: Long)
 
     private var own: Map<String, Entry>? = null
     private var kodyfin: Set<TmdbRef> = emptySet()
     private var kodyfinRead = Long.MIN_VALUE
+    private var trakt: Set<TmdbRef> = emptySet()
+    private var traktRead = Long.MIN_VALUE
     @OptIn(ExperimentalCoroutinesApi::class)
     private val writes = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
@@ -42,7 +50,10 @@ object PutAside {
     var version by mutableIntStateOf(0)
         private set
 
-    /** Every title put aside, Vesper's and Kodyfin's. Reads the files the first time (on a background thread where it can). */
+    /**
+     * Every title put aside, Vesper's and Kodyfin's, and every one the Trakt account watched. Reads the files the first time
+     * and again as they change (on a background thread where it can).
+     */
     fun refs(context: Context): Set<TmdbRef> = synchronized(this) {
         val entries = load(context)
         val imported = KodyfinImport.kept(context, KodyfinImport.DISMISSED)
@@ -52,14 +63,24 @@ object PutAside {
                 else runCatching { refsOf(imported.readText()) }.getOrDefault(emptySet())
             kodyfinRead = changed
         }
-        entries.keys.mapNotNullTo(HashSet(), ::refOf) + kodyfin
+        // Desconectar deletes the file: nothing of the account counts after
+        val watched = File(File(context.filesDir, TraktFiles.FOLDER), TraktFiles.TITLES)
+        val stamp = if (watched.isFile) watched.lastModified() else 0L
+        if (stamp != traktRead) {
+            trakt = if (stamp == 0L) emptySet() else TraktFiles.readTitles(runCatching { watched.readText() }.getOrNull())
+            traktRead = stamp
+        }
+        entries.keys.mapNotNullTo(HashSet(), ::refOf) + kodyfin + trakt
     }
 
-    /** No me interesa: [ref] put aside now, at once for what is on show, in the file a moment later. */
-    fun add(context: Context, ref: TmdbRef, now: Long = System.currentTimeMillis() / 1000) {
+    /**
+     * No me interesa ([why] [NOT_FOR_ME]) or Ya la he visto ([SEEN]): [ref] put aside now, at once for what is on show, in
+     * the file a moment later.
+     */
+    fun add(context: Context, ref: TmdbRef, now: Long = System.currentTimeMillis() / 1000, why: String = NOT_FOR_ME) {
         val app = context.applicationContext
         val next = synchronized(this) {
-            added(load(app), keyOf(ref), Entry(NOT_FOR_ME, now)).also { own = it }
+            added(load(app), keyOf(ref), Entry(why, now)).also { own = it }
         }
         version++
         writes.launch {
@@ -77,6 +98,8 @@ object PutAside {
         own = null
         kodyfin = emptySet()
         kodyfinRead = Long.MIN_VALUE
+        trakt = emptySet()
+        traktRead = Long.MIN_VALUE
     }
 
     private fun load(context: Context): Map<String, Entry> = own ?: run {

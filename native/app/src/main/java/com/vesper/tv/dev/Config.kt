@@ -9,7 +9,8 @@ import java.io.File
  * Where Vesper reaches Jellyfin, as the computer wrote it (tools/tvspike.py config, through
  * DevProvider): the server's address, the dev token and the identity that token was made with, so
  * the server sees the same device as Kodyfin's dev tools (tools/devenv.py: client, device, version)
- * and renames nothing; and the household's TMDb and Gemini keys. Kept in the app's private files only; never logged.
+ * and renames nothing; the household's TMDb and Gemini keys; and the Client ID of the household's Trakt app. Kept in the
+ * app's private files only; never logged.
  */
 data class Config(
     val server: String,
@@ -22,6 +23,11 @@ data class Config(
     val tmdbKey: String? = null,
     /** The household's Gemini key (.env's GEMINI_API_KEY), for Ponme al día and ¿Qué me he perdido?; null without one. */
     val geminiKey: String? = null,
+    /**
+     * The Client ID of the household's Trakt app (.env's TRAKT_CLIENT_ID), for Ajustes' Conectar Trakt; null without one.
+     * The app has no secret: Trakt's device sign-in takes the Client ID alone (trakt/TraktApi.kt).
+     */
+    val traktClientId: String? = null,
 ) {
     /** The server's host, for logs that must not carry the address: "j…n.example" -> length only. */
     val masked: String get() = "server(${server.length} chars)"
@@ -46,6 +52,7 @@ data class Config(
                 version = json.optString("version").ifBlank { "0.1.0" },
                 tmdbKey = json.optString("tmdb").trim().takeIf { it.isNotEmpty() },
                 geminiKey = json.optString("gemini").trim().takeIf { it.isNotEmpty() },
+                traktClientId = json.optString("trakt").trim().takeIf { it.isNotEmpty() },
             )
         } catch (e: JSONException) {
             null

@@ -67,7 +67,10 @@ private const val NOTE_HOLD_MS = 3200L
 /** A line of a card's menu (Kodyfin's item menu; spec: Item menu), in the order a menu lists them. */
 internal enum class Choice {
     RESUME, PLAY, RESTART, PAGE, SERIES, WATCH_ON, CONTINUE_ON, TRAILER, ADD_TO_LIST, REMOVE_FROM_LIST, MARK_WATCHED,
-    MARK_UNWATCHED, HIDE_FROM_CONTINUE, HIDE_SERVICE_CARD, NOT_INTERESTED, OPEN_APP, MOVE_APP, REMOVE_APP, SORT_APPS,
+    MARK_UNWATCHED, HIDE_FROM_CONTINUE, HIDE_SERVICE_CARD,
+    /** A title of the household's services: Ya la he visto (to the Trakt account's history too) and No me interesa. */
+    SEEN_IT, NOT_INTERESTED,
+    OPEN_APP, MOVE_APP, REMOVE_APP, SORT_APPS,
     /** Próximamente's: Avísame when what comes of the series reaches Vesper (live/Reminders.kt), or Quitar aviso. */
     REMIND, UNREMIND,
     /** A game of Juegos': Continuar (Jugar, never left), Desde el principio, Partidas and Eliminar de la tele. */
@@ -94,8 +97,9 @@ internal enum class MenuAt {
  * - a series: Ver ficha, Mi lista, Marcar la serie como vista or no vista;
  * - an episode: its playing, Ir a la serie (not on the series' own page), Marcar como visto or no visto, and in
  *   Seguir viendo Quitar de Seguir viendo;
- * - a title of the household's services: Ver en <servicio> (as OK), Mi lista (kept on the device) and No me interesa
- *   (not in Mi lista, where nothing is a suggestion); never Ya la he visto, which went to Trakt in Kodyfin;
+ * - a title of the household's services: Ver en <servicio> (as OK), Mi lista (kept on the device), Ya la he visto (never
+ *   suggested again, and to the Trakt account's history while one is connected, as Kodyfin's) and No me interesa (not in
+ *   Mi lista, where nothing is a suggestion);
  * - a service's card in Seguir viendo: Seguir en <servicio> (as OK) and Ocultar de Seguir viendo;
  * - an app of Inicio's row: Abrir, Mover, Quitar de Inicio (never the Play Store) and Ordenar en Ajustes;
  * - a series of Próximamente ([reminded] not null): Avísame, or Quitar aviso, after Ver ficha;
@@ -111,7 +115,7 @@ internal object CardChoices {
         if (title.elsewhere != null) {
             return if (at == MenuAt.CONTINUE) listOf(Choice.CONTINUE_ON, Choice.HIDE_SERVICE_CARD)
                 else listOfNotNull(Choice.WATCH_ON, trailers, if (saved) Choice.REMOVE_FROM_LIST else Choice.ADD_TO_LIST,
-                    Choice.NOT_INTERESTED.takeIf { at != MenuAt.MY_LIST })
+                    Choice.SEEN_IT, Choice.NOT_INTERESTED.takeIf { at != MenuAt.MY_LIST })
         }
         val playing = if (resumable) listOf(Choice.RESUME, Choice.RESTART) else listOf(Choice.PLAY)
         val list = if (favourite) Choice.REMOVE_FROM_LIST else Choice.ADD_TO_LIST
@@ -217,6 +221,7 @@ internal fun CardMenus.title(context: Context, title: Title, at: MenuAt, actions
                 Choice.MARK_WATCHED, Choice.MARK_UNWATCHED -> markPlayed(context, this, title, choice == Choice.MARK_WATCHED)
                 Choice.HIDE_FROM_CONTINUE, Choice.HIDE_SERVICE_CARD -> ContinueHidden.hide(context, title)
                 Choice.NOT_INTERESTED -> mark?.let { PutAside.add(context, it.ref) }
+                Choice.SEEN_IT -> mark?.let { seenIt(context, this, title, it) }
                 Choice.TRAILER -> trailer?.invoke(title)
                 Choice.REMIND, Choice.UNREMIND -> if (Reminders.toggleEpisode(context, title)) {
                     say(context.getString(R.string.reminder_episode_set))
@@ -299,6 +304,7 @@ private fun label(context: Context, choice: Choice, title: Title?): String {
         Choice.HIDE_FROM_CONTINUE -> context.getString(R.string.menu_hide_continue)
         Choice.HIDE_SERVICE_CARD -> context.getString(R.string.menu_hide_service)
         Choice.NOT_INTERESTED -> context.getString(R.string.menu_not_interested)
+        Choice.SEEN_IT -> context.getString(R.string.menu_seen_it)
         Choice.OPEN_APP -> context.getString(R.string.apps_open)
         Choice.MOVE_APP -> context.getString(R.string.apps_move)
         Choice.REMOVE_APP -> context.getString(R.string.apps_remove)
@@ -466,6 +472,22 @@ private fun saveOutside(context: Context, title: Title, mark: ElsewhereMark, on:
                 overview = title.overview.orEmpty(), genres = title.genres, minutes = title.minutes, rating = title.rating)
             Elsewhere.change(app, saved, if (on) mapOf(mark.ref to where) else emptyMap())
         }.onFailure { Out.failure("menu: Mi lista's titles from elsewhere not written", it) }
+    }
+}
+
+/**
+ * Ya la he visto on a title of the household's services (Kodyfin's put_aside, seen): never suggested again, at once, and
+ * while a Trakt account is connected it goes to that account's history (a film, or a whole series), which a quiet line
+ * says. In Mi lista it stays: the list is the household's own.
+ */
+private fun seenIt(context: Context, menus: CardMenus, title: Title, mark: ElsewhereMark) {
+    val app = context.applicationContext
+    PutAside.add(app, mark.ref, why = PutAside.SEEN)
+    Out.i("menu: a service's title seen")
+    fileWrites.launch {
+        val told = runCatching { VesperApp.of(app).trakt.seen(mark.ref.kind, mark.ref.id, title.name, title.year) }
+            .onFailure { Out.failure("menu: Ya la he visto not kept for Trakt", it) }.getOrDefault(false)
+        if (told) withContext(Dispatchers.Main) { menus.say(app.getString(R.string.seen_on_trakt)) }
     }
 }
 

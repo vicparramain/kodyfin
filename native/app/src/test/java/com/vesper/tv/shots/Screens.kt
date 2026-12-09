@@ -100,6 +100,12 @@ internal object Screens {
         Screen("ajustes-salvapantallas", Place.SETTINGS, "Ajustes › Salvapantallas: the scenes' switches, the pace, the night, the room") {
             Ajustes()
         },
+        Screen("ajustes-trakt", Place.SETTINGS, "Ajustes › Trakt with an invented account: its name, the sync, Desconectar's question") {
+            Ajustes(trakt = TraktCase.CONNECTED)
+        },
+        Screen("ajustes-trakt-conectar", Place.SETTINGS, "Ajustes › Trakt with no account: Conectar Trakt and its code, invented") {
+            Ajustes(trakt = TraktCase.NONE)
+        },
         Screen("osd", Place.HOME, "the player's controls over a painted frame, its lines and invented tracks") { PlayerShot() },
         Screen("osd-pausa", Place.HOME, "the player waiting paused: its pause screen and its paused pills") { PlayerShot(PlayerCase.PAUSED) },
         Screen("osd-serie", Place.HOME, "an episode at its credits: the next episode's card, Episodios") { PlayerShot(PlayerCase.EPISODE) },
@@ -296,15 +302,37 @@ private fun Page(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap()) {
  * as last heard, Estrenos cine switched off (Bibliotecas de Jellyfin) and Películas Infantil out of Películas' grid.
  */
 @Composable
-private fun Ajustes() {
+private fun Ajustes(trakt: TraktCase? = null) {
     val context = LocalContext.current
     remember {
         Device.standIn(context)
         // Películas Infantil taken out of Películas (Bibliotecas en Películas): it still opens from its tile on Inicio
         LibraryPrefs.standIn(Fakes.libraries, off = setOf(Fakes.libraries[1].id),
             placeOff = mapOf(com.vesper.tv.jellyfin.Shelf.MOVIES to setOf(Fakes.libraries[5].id)))
+        trakt?.let { traktStandIn(context, it) }
     }
     AjustesScreen(onLook = {}, onPlace = { false }, onBack = {})
+}
+
+/** Ajustes › Trakt in the shots: an invented account connected, its sync on, or none. */
+internal enum class TraktCase { NONE, CONNECTED }
+
+/**
+ * Trakt as the shots draw it, with nothing asked of Trakt: an invented Client ID stands for the computer's config, an
+ * invented account (name, tokens) is kept as a sign-in keeps one, and Conectar Trakt's dialog shows an invented code, so
+ * OK on the account or on Conectar Trakt asks Trakt for none. Desconectar's question is never answered here (its OK would
+ * revoke the token).
+ */
+private fun traktStandIn(context: android.content.Context, case: TraktCase) {
+    val trakt = com.vesper.tv.VesperApp.of(context).trakt
+    if (case == TraktCase.CONNECTED) {
+        val now = System.currentTimeMillis() / 1000
+        trakt.session.write(com.vesper.tv.trakt.TraktAccount("t0k3n-inventado", "r3fr3sh-inventado", now, now + 7 * 86_400L,
+            user = "Noa Vidal", username = "noa-vidal"))
+        com.vesper.tv.trakt.TraktFiles.setSync(trakt.folder, true)
+    }
+    trakt.standIn("client-id-inventado")
+    trakt.standInSignIn(com.vesper.tv.trakt.TraktSignIn.Code("7F3K9QX2", "trakt.tv/activate", 0L, 600_000L))
 }
 
 /** Buscar with [start] typed: its results come at once for "faro", none for anything else. */

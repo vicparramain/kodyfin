@@ -203,7 +203,7 @@ class TrailersTest {
         assertEquals(listOf(Choice.PLAY, Choice.PAGE, Choice.TRAILER, Choice.ADD_TO_LIST, Choice.MARK_WATCHED), of(film))
         assertEquals(listOf(Choice.PAGE, Choice.TRAILER, Choice.ADD_TO_LIST, Choice.MARK_WATCHED), of(series))
         assertEquals(listOf(Choice.PLAY, Choice.SERIES, Choice.MARK_WATCHED), of(episode))
-        assertEquals(listOf(Choice.WATCH_ON, Choice.TRAILER, Choice.ADD_TO_LIST, Choice.NOT_INTERESTED), of(outside))
+        assertEquals(listOf(Choice.WATCH_ON, Choice.TRAILER, Choice.ADD_TO_LIST, Choice.SEEN_IT, Choice.NOT_INTERESTED), of(outside))
         assertEquals(listOf(Choice.CONTINUE_ON, Choice.HIDE_SERVICE_CARD), of(outside, MenuAt.CONTINUE))
         // A service's title asks TMDb by its own id; Jellyfin's by the title's
         assertEquals(ref, TrailerAsk.of(outside).tmdb)

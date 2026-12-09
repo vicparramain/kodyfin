@@ -485,11 +485,14 @@ def config_payload():
         raise SystemExit("Faltan en .env: " + ", ".join(missing))
     # The identity the dev token was made with (tools/devenv.py), so the server renames no device
     # The household's TMDb key, for Top 10 de la semana, and Gemini's, for Ponme al día and ¿Qué me he
-    # perdido?: in the app's private files with the token
+    # perdido?, and their Trakt app's Client ID (no secret: the device sign-in takes it alone), for Ajustes'
+    # Conectar Trakt: in the app's private files with the token. Never .env's Trakt tokens: the TV signs in
+    # on its own, with the household's OK
     return json.dumps({"server": env["JELLYFIN_URL"].rstrip("/"), "token": env["JELLYFIN_TOKEN"],
                        "deviceId": env["JELLYFIN_DEVICE_ID"], "client": devenv.CLIENT, "device": devenv.DEVICE,
                        "version": devenv.VERSION, "tmdb": env.get("TMDB_API_KEY", "").strip(),
-                       "gemini": env.get("GEMINI_API_KEY", "").strip()}).encode("utf-8")
+                       "gemini": env.get("GEMINI_API_KEY", "").strip(),
+                       "trakt": env.get("TRAKT_CLIENT_ID", "").strip()}).encode("utf-8")
 
 
 def content_write(spike, payload):

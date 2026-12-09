@@ -11,14 +11,19 @@ import java.io.IOException
 
 /**
  * What may leave Vesper through its OkHttp client (Jellyfin's API, its pictures, its streams; Pluto TV's boot and HLS;
- * TMDb; Gemini). Reads, GET and HEAD, anywhere but the routes that mark titles, set favourites or user data, or open
- * a session's socket. And an allowlist of writes, each to one host alone ([WRITES]):
+ * TMDb; Gemini; Trakt). Reads, GET and HEAD, anywhere but the routes that mark titles, set favourites or user data, or
+ * open a session's socket. And an allowlist of writes, each to one host alone ([WRITES]):
  * - Jellyfin's writes the household approved on 8 December 2026, to the configured server's host and port, under its
- *   path, with no query but the rating's likes: the playback reports (player/PlayReports.kt: POST /Sessions/Playing,
- *   /Sessions/Playing/Progress, /Sessions/Playing/Stopped), so Seguir viendo, the resume points and the watched state
- *   follow what is watched in Vesper; and the marks a page and its menu set (jellyfin/Marks.kt): a favourite (POST and
- *   DELETE /UserFavoriteItems/{itemId}, Mi lista), a watched mark (POST and DELETE /UserPlayedItems/{itemId}) and the
+ *   path, with no query but the rating's likes and a watched mark's date: the playback reports (player/PlayReports.kt:
+ *   POST /Sessions/Playing, /Sessions/Playing/Progress, /Sessions/Playing/Stopped), so Seguir viendo, the resume points
+ *   and the watched state follow what is watched in Vesper; and the marks a page and its menu set (jellyfin/Marks.kt): a
+ *   favourite (POST and DELETE /UserFavoriteItems/{itemId}, Mi lista), a watched mark (POST and DELETE
+ *   /UserPlayedItems/{itemId}; with datePlayed, a play brought from Trakt at Trakt's date, trakt/TraktKeeper.kt) and the
  *   like or dislike (POST /UserItems/{itemId}/Rating?likes=, DELETE to take it back).
+ * - Trakt's (trakt/; the household's choice of 9 December 2026), by POST on its two hosts alone, with no query
+ *   ([TRAKT_WRITES]): on auth.trakt.tv the device sign-in, the token's renewal and Desconectar's revoke; on api.trakt.tv
+ *   the scrobbles (start, pause, stop), plays for its history (the catch-up, Ya la he visto) and the ratings, added or
+ *   taken back. Its reads (the account's name, its activities, watched lists, history and ratings) are GETs.
  * - A question to Gemini (Ponme al día, ¿Qué me he perdido?): a POST to Google's generateContent route alone, which
  *   holds no Jellyfin address, token or id.
  * - YouTube's reads, which its internal API (InnerTube) asks by POST (youtube/, trailer/, music/; the household's choice
@@ -29,7 +34,10 @@ import java.io.IOException
  *   What plays counts in YouTube Music's history through its GET ping, as the household wants.
  *
  * Everything else fails here, whatever the code above it does: user data, /Sessions/Capabilities, the socket, the
- * legacy /Users/{userId}/... routes, any other POST, PUT or DELETE, a write to another host. Nothing goes to Trakt.
+ * legacy /Users/{userId}/... routes, any other POST, PUT or DELETE, a write to another host.
+ *
+ * The PC's dry run ([DryRun]) answers here, unsent, every write to Jellyfin and every Trakt write that changes the
+ * account (the scrobbles, the history, the ratings, the revoke): the sign-in's own requests change nothing and go.
  */
 class Guard(
     /** The configured Jellyfin server's address (Config.server), null while none is: the reports go to its host only. */
@@ -43,9 +51,10 @@ class Guard(
             Out.w("guard refused ${request.method} ${masked(url.encodedPath)}: $why")
             throw IOException("Vesper never sends this: $why")
         }
-        // The PC's emulator (DryRun): a write to Jellyfin is logged and answered here, never sent
-        if (DryRun.on && home != null && url.host == home.host && url.port == home.port) {
-            Out.i("dry run: not sent ${request.method} ${masked(url.encodedPath)}")
+        // The PC's emulator (DryRun): a write to Jellyfin, or one to the Trakt account, is logged and answered here, never sent
+        val jellyfinWrite = home != null && url.host == home.host && url.port == home.port
+        if (DryRun.on && (jellyfinWrite || traktAccountWrite(request.method, url.host, url.encodedPath))) {
+            Out.i("dry run: not sent ${request.method} ${masked(url.encodedPath)}" + if (jellyfinWrite) "" else " (Trakt)")
             return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(204).message("dry run")
                 .body(ByteArray(0).toResponseBody(null)).build()
         }
@@ -83,8 +92,8 @@ class Guard(
             // Mi lista's heart and Me encanta's favourite
             Write("POST", "/UserFavoriteItems/{itemId}"),
             Write("DELETE", "/UserFavoriteItems/{itemId}"),
-            // Marcar como vista, and taken back
-            Write("POST", "/UserPlayedItems/{itemId}"),
+            // Marcar como vista, and taken back; a play brought from Trakt, at its date (datePlayed)
+            Write("POST", "/UserPlayedItems/{itemId}", setOf("datePlayed")),
             Write("DELETE", "/UserPlayedItems/{itemId}"),
             // Valorar: No me gusta and Me gusta (likes false or true), and taken back
             Write("POST", "/UserItems/{itemId}/Rating", setOf("likes")),
@@ -102,6 +111,27 @@ class Guard(
         /** Where a video's bytes come from: its stream hosts' one route. */
         private const val STREAM_HOST = ".googlevideo.com"
 
+        /** Trakt's API and its OAuth host (trakt/TraktApi.kt). */
+        const val TRAKT_API = "api.trakt.tv"
+        const val TRAKT_AUTH = "auth.trakt.tv"
+
+        /**
+         * The writes Trakt may hear, by POST with no query, each on its host (check_routes.py checks them against Trakt's
+         * API document): the device sign-in, its polling, the token's renewal and Desconectar's revoke; the scrobbles, plays
+         * for the history and the ratings.
+         */
+        val TRAKT_WRITES = mapOf(
+            TRAKT_AUTH to Regex("/oauth/(device/code|device/token|token|revoke)"),
+            TRAKT_API to Regex("/scrobble/(start|pause|stop)|/sync/history|/sync/ratings(/remove)?"),
+        )
+
+        /** Of those, what changes the account, which the dry run keeps: all but the sign-in's and the renewal's. */
+        private val TRAKT_ACCOUNT = Regex("/scrobble/(start|pause|stop)|/sync/history|/sync/ratings(/remove)?|/oauth/revoke")
+
+        /** Whether a request writes to the Trakt account (a scrobble, a play, a rating, the revoke). */
+        fun traktAccountWrite(method: String, host: String, path: String): Boolean =
+            method == "POST" && (host == TRAKT_API || host == TRAKT_AUTH) && TRAKT_ACCOUNT.matches(path)
+
         private val ID = Regex("[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}")
 
         /** A path for the log: ids out. */
@@ -116,9 +146,11 @@ class Guard(
             if (method == "POST" && host == GEMINI_HOST && GEMINI_ASK.matches(path)) return null
             if (method == "POST" && host in YOUTUBE_HOSTS && YOUTUBE_READS.matches(path)) return null
             if (method == "POST" && host.endsWith(STREAM_HOST) && path == "/videoplayback") return null
+            if (method == "POST" && query.isNullOrEmpty() && TRAKT_WRITES[host]?.matches(path) == true) return null
             if (home != null && jellyfinWrite(method, path, host, port, query, home)) return null
             if (method != "GET" && method != "HEAD") {
-                return "only reads, Jellyfin's approved writes, Gemini's question and YouTube's reads leave Vesper ($method)"
+                return "only reads, Jellyfin's approved writes, Gemini's question, YouTube's reads and Trakt's few writes " +
+                    "leave Vesper ($method)"
             }
             val lower = path.lowercase()
             return NEVER.firstOrNull { lower.contains(it) }?.let { "no marks, favourites, user data, capabilities or sockets ($it)" }

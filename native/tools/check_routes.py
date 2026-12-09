@@ -15,6 +15,10 @@ of each: counts only, never the key (it goes in the address).
 Then the filler marks' sources (anime/Filler.kt, anime/FillerKeeper.kt): Jikan's route, its query and the answer's
 fields against Jikan's API document and the address it names, one live page of a public entry; and Fribb's
 anime list, the fields AnimeMap.row reads: counts only.
+
+Then Trakt's routes (trakt/TraktApi.kt), their host, the fields sent and those read, against Trakt's current API
+document (developer.trakt.tv's openapi.json; its Apiary blueprint is deprecated). Nothing is sent to Trakt: no
+Client ID, no token, no device code.
 """
 
 import json
@@ -35,6 +39,7 @@ ROUTES = [
     ("get", "/Shows/{seriesId}/Episodes", ["userId", "limit", "enableUserData", "seasonId", "fields", "enableImageTypes",
                                           "imageTypeLimit", "startItemId", "enableImages", "season", "isMissing"],
      "app: a series' first episode, a season's episodes, the episode after the one playing; Ponme al día's whole series; "
+     "a series' episodes with their ids and marks, for what Trakt has watched (trakt/TraktJellyfin.kt); "
      "an anime's episodes for the filler marks, and those past a run of filler (anime/Filler.kt); whether the episode "
      "a reminder waits for has come, by its season, the missing ones left out (live/ReminderAlarms.kt)"),
     ("get", "/MediaSegments/{itemId}", ["includeSegmentTypes"], "app: the player's skips and the next episode's card"),
@@ -49,7 +54,9 @@ ROUTES = [
                        "startIndex", "enableImages", "enableUserData", "isPlayed", "minCommunityRating", "ids",
                        "personIds", "genres", "searchTerm", "isFavorite", "minDateLastSaved", "filters",
                        "minDateLastSavedForUser", "parentIndexNumber", "indexNumber", "isMissing"],
-     "app: Series, the carousel's candidates and their streams, the daily index by TMDb id and what of Top 10 "
+     "app: Trakt's side (trakt/TraktJellyfin.kt): the films and episodes played since the last catch-up, newest first "
+     "(isPlayed, sortBy DatePlayed, minDateLastSavedForUser), a title's copies and a series' ids and DisplayOrder by ids; "
+     "Series, the carousel's candidates and their streams, the daily index by TMDb id and what of Top 10 "
      "is finished, someone's titles, the rail's grids and what is "
      "4K in them, Buscar's titles, Mi lista's favourites, the episode a series was last watched at, "
      "what was watched lately (Porque viste), the films finished and the next of their sagas (Termina la saga), "
@@ -91,8 +98,10 @@ ROUTES = [
 FIELDS = ["Overview", "MediaSources", "MediaStreams", "Genres", "ChildCount", "People", "DateCreated",
           "DateLastMediaAdded", "ProviderIds", "RecursiveItemCount"]
 LEGACY = "/Users/{userId}/"
-# What the app reads of an item for its trailers (jellyfin/Server.kt's trailerInfo): BaseItemDto's own properties
-ITEM_PROPERTIES = ["LocalTrailerCount", "RemoteTrailers", "ProviderIds"]
+# What the app reads of an item for its trailers (jellyfin/Server.kt's trailerInfo): BaseItemDto's own properties;
+# for Trakt (trakt/TraktJellyfin.kt) a series' DisplayOrder (its numbers stand for Trakt's only in the aired order)
+# and a double episode's IndexNumberEnd (both halves go to Trakt's history)
+ITEM_PROPERTIES = ["LocalTrailerCount", "RemoteTrailers", "ProviderIds", "DisplayOrder", "IndexNumberEnd"]
 
 # The writes Vesper sends, which jellyfin/Guard.kt's WRITES lets through to the configured server alone: (method, path,
 # query parameters sent, body schema, body fields sent, who). The bodies' fields as jellyfin/PlayState.kt fills them
@@ -111,6 +120,9 @@ WRITES = [
      "app: Mi lista's heart, Me encanta's favourite, the page's and the end panel's (jellyfin/Marks.kt)"),
     ("delete", "/UserFavoriteItems/{itemId}", [], None, [], "app: out of Mi lista"),
     ("post", "/UserPlayedItems/{itemId}", [], None, [], "app: Marcar como vista"),
+    ("post", "/UserPlayedItems/{itemId}", ["datePlayed"], None, [],
+     "app: a play Trakt has and Jellyfin lacks, marked at Trakt's date (trakt/TraktKeeper.kt, with the household's "
+     "Sincronizar lo visto con Trakt on)"),
     ("delete", "/UserPlayedItems/{itemId}", [], None, [], "app: a watched mark taken back"),
     ("post", "/UserItems/{itemId}/Rating", ["likes"], None, [],
      "app: No me gusta and Me gusta (likes), the page's Valorar and the end panel's"),
@@ -173,6 +185,7 @@ def main():
     failures += check_writes(spec)
     failures += check_tmdb(read_env(sys.argv[1]).get("TMDB_API_KEY", "").strip().strip('"'))
     failures += check_filler()
+    failures += check_trakt()
     sys.exit(1 if failures else 0)
 
 
@@ -565,6 +578,133 @@ def check_filler():
     failures += not kept or bool(missing)
     return failures
 
+
+
+# Trakt (app: trakt/TraktApi.kt; Kodyfin's tools/check_server.py TRAKT_ENDPOINTS): (purpose, method, path in
+# Trakt's API document, host, request body fields sent, answer fields read; dotted: inside a list or object).
+# Every OAuth route takes the Client ID alone: the household's app has no secret.
+TRAKT_OPENAPI = "https://developer.trakt.tv/openapi.json"
+TRAKT_ROUTES = [
+    ("Conectar Trakt: a code for Trakt's activation page", "post", "/oauth/device/code", "auth.trakt.tv",
+     ["client_id"], ["device_code", "user_code", "verification_url", "expires_in", "interval"]),
+    ("Conectar Trakt: polled until approved", "post", "/oauth/device/token", "auth.trakt.tv",
+     ["code", "client_id"], ["access_token", "refresh_token", "expires_in", "created_at", "scope"]),
+    ("The token renewed two days before it ends (single-use refresh token)", "post", "/oauth/token", "auth.trakt.tv",
+     ["client_id", "refresh_token", "redirect_uri", "grant_type"],
+     ["access_token", "refresh_token", "expires_in", "created_at"]),
+    ("Desconectar", "post", "/oauth/revoke", "auth.trakt.tv", ["token", "client_id"], []),
+    ("The account's name (Ajustes)", "get", "/users/settings", "api.trakt.tv", [],
+     ["user.username", "user.name", "user.ids.slug"]),
+    ("What changed on Trakt (the look every few hours)", "get", "/sync/last_activities", "api.trakt.tv", [],
+     ["movies.watched_at", "movies.rated_at", "episodes.watched_at", "shows.rated_at"]),
+    ("Scrobble: start", "post", "/scrobble/start", "api.trakt.tv",
+     ["progress", "movie.ids", "movie.title", "movie.year", "episode.ids"], ["action"]),
+    ("Scrobble: pause", "post", "/scrobble/pause", "api.trakt.tv", ["progress", "movie.ids", "episode.ids"], ["action"]),
+    ("Scrobble: stop (a play past 80 %)", "post", "/scrobble/stop", "api.trakt.tv", ["progress", "movie.ids", "episode.ids"],
+     ["action", "progress"]),
+    # Ya la he visto on a title of the household's services (TraktRefs.seenBody): a film, or a whole series by its
+    # show with watched_at and no seasons, every episode
+    ("Jellyfin to Trakt: plays with when they were watched; Ya la he visto", "post", "/sync/history", "api.trakt.tv",
+     ["movies.ids", "movies.watched_at", "episodes.ids", "episodes.watched_at", "shows.ids", "shows.watched_at",
+      "shows.seasons.number", "shows.seasons.episodes.number", "shows.seasons.episodes.watched_at"],
+     ["added.movies", "added.episodes", "not_found"]),
+    # Films and shows (the shows no longer carry their seasons), and episodes by their own ids, in pages: what
+    # Trakt already has (Jellyfin to Trakt), what is new on it (Trakt to Jellyfin), the rows' titles to leave out
+    ("What Trakt has watched", "get", "/sync/watched/{type}", "api.trakt.tv", [], ["plays", "last_watched_at"]),
+    # Trakt to Jellyfin: the first look reads it all (each play with its episode's and its show's ids); later
+    # ones one episode's latest play, for its show
+    ("Trakt to Jellyfin: the history of plays", "get", "/sync/history/{type}/{id}", "api.trakt.tv", [],
+     ["watched_at", "action", "type"]),
+    ("Ratings: Valorar's and the end panel's three thumbs", "post", "/sync/ratings", "api.trakt.tv",
+     ["movies.ids", "movies.rating", "movies.rated_at", "shows.ids", "shows.rating", "shows.rated_at"],
+     ["added.movies", "added.shows", "not_found"]),
+    ("Ratings: taken back, only one Vesper gave", "post", "/sync/ratings/remove", "api.trakt.tv",
+     ["movies.ids", "shows.ids"], ["deleted.movies", "deleted.shows"]),
+    # Called without the rating: optional in Trakt's routes, every rating then
+    ("Ratings as Trakt holds them (what may be taken back)", "get", "/sync/ratings/{type}/{rating}", "api.trakt.tv", [],
+     ["rating", "rated_at"]),
+]
+# What the current document leaves out of its schemas, though Trakt takes or gives it: an episode without ids of its
+# own scrobbled by its show's ids, season and number; the watched episodes' and the history's movie, episode and
+# show objects (their schemas allow more properties)
+TRAKT_UNDOCUMENTED = {("/scrobble/start", "show"), ("/scrobble/pause", "show"), ("/scrobble/stop", "show"),
+                      ("/sync/watched/{type}", "episode"), ("/sync/history/{type}/{id}", "episode"),
+                      ("/sync/history/{type}/{id}", "show")}
+# Query parameters sent (the document's own names); the watched episodes come in pages though the document gives
+# /sync/watched/{type} none
+TRAKT_QUERY = {"/sync/watched/{type}": ["page", "limit"], "/sync/history/{type}/{id}": ["page", "limit"],
+               "/sync/ratings/{type}/{rating}": ["page", "limit"]}
+
+
+def _resolve(schema, spec):
+    """The schema a local $ref points to (followed until there is none)."""
+    for _ in range(20):
+        if not isinstance(schema, dict) or "$ref" not in schema:
+            break
+        node = spec
+        for part in schema["$ref"].lstrip("#/").split("/"):
+            node = node.get(part) if isinstance(node, dict) else None
+        schema = node
+    return schema if isinstance(schema, dict) else {}
+
+
+def _field_in(schema, parts, spec):
+    """Whether a schema declares a dotted field (parts), through $ref, oneOf, anyOf, allOf and lists."""
+    schema = _resolve(schema, spec)
+    branches = [schema] + [_resolve(s, spec) for key in ("oneOf", "anyOf", "allOf") for s in schema.get(key) or []]
+    for branch in branches:
+        if branch.get("type") == "array":
+            if _field_in(branch.get("items") or {}, parts, spec):
+                return True
+            continue
+        if not parts:
+            return True
+        child = (branch.get("properties") or {}).get(parts[0])
+        if child is not None and _field_in(child, parts[1:], spec):
+            return True
+    return False
+
+
+def check_trakt():
+    """Trakt's routes, their host, and the fields sent and read, against its API document: nothing sent to Trakt."""
+    request = urllib.request.Request(TRAKT_OPENAPI, headers={"User-Agent": "vesper-spike-check"})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            spec = json.loads(response.read())
+    except Exception as error:
+        print("Trakt's API document not read:", type(error).__name__)
+        return 1
+    paths = spec.get("paths", {})
+    print("Trakt API document", spec.get("info", {}).get("version", "?"), "·", len(paths), "paths")
+    failures = 0
+    for purpose, method, path, host, sent, read in TRAKT_ROUTES:
+        operation = (paths.get(path) or {}).get(method)
+        if not operation:
+            print("MISSING", method.upper(), path, "·", purpose)
+            failures += 1
+            continue
+        servers = operation.get("servers") or spec.get("servers") or []
+        hosts = {server.get("url", "").split("://", 1)[-1].rstrip("/") for server in servers}
+        notes = [] if host in hosts else ["not on " + host]
+        try:
+            body = operation["requestBody"]["content"]["application/json"]["schema"]
+        except KeyError:
+            body = {}
+        notes += ["no " + field + " to send" for field in sent
+                  if not _field_in(body, field.split("."), spec) and (path, field.split(".")[0]) not in TRAKT_UNDOCUMENTED]
+        responses = operation.get("responses") or {}
+        answer = next((responses[code] for code in ("200", "201") if code in responses), {})
+        schema = ((answer.get("content") or {}).get("application/json") or {}).get("schema") or {}
+        notes += ["no field " + field for field in read if not _field_in(schema, field.split("."), spec)]
+        declared = {p.get("name") for p in operation.get("parameters", []) if p.get("in") == "query"}
+        notes += ["no {} query".format(name) for name in TRAKT_QUERY.get(path, [])
+                  if name not in declared and path != "/sync/watched/{type}"]
+        if operation.get("deprecated"):
+            notes.append("deprecated")
+        print("ok     " if not notes else "CHECK  ", method.upper(), path, ("(" + ", ".join(notes) + ")") if notes else "",
+              "·", purpose)
+        failures += bool(notes)
+    return failures
 
 if __name__ == "__main__":
     main()
