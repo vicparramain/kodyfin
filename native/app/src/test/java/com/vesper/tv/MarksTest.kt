@@ -69,8 +69,26 @@ class MarksTest {
             "POST /UserPlayedItems/{itemId}", "DELETE /UserPlayedItems/{itemId}",
             "POST /UserItems/{itemId}/Rating", "DELETE /UserItems/{itemId}/Rating",
         ), Guard.WRITES.map { "${it.method} ${it.route}" }.toSet())
-        // Only the rating takes a query: its likes
-        assertEquals(setOf("likes"), Guard.WRITES.flatMap { it.query }.toSet())
+        // Only the rating and a mark brought from Trakt take a query: the likes, and the play's date
+        assertEquals(setOf("likes", "datePlayed"), Guard.WRITES.flatMap { it.query }.toSet())
+        assertEquals(setOf("datePlayed"), Guard.WRITES.single { it.method == "POST" && it.route == "/UserPlayedItems/{itemId}" }.query)
+    }
+
+    @Test
+    fun aPlayBroughtFromTraktIsMarkedAtItsDate() {
+        val server = Server()
+        val at = 1_796_000_000L
+        runBlocking { Marks.playedOn(server.api, film, at) }
+        val heard = server.heard.single()
+        assertTrue(heard, heard.startsWith("POST /UserPlayedItems/{id}?datePlayed="))
+        // The SDK sends the device's wall time with its offset: the same instant
+        val date = java.net.URLDecoder.decode(heard.substringAfter("datePlayed="), "UTF-8")
+        assertEquals(at, java.time.OffsetDateTime.parse(date).toEpochSecond())
+        // The Guard takes that query on that route alone
+        assertNull(Guard.verdict("POST", "/UserPlayedItems/$id", "media.example.test", 8096, "datePlayed=2026-11-29T19%3A21%3A00%2B01%3A00", home))
+        assertNotNull(Guard.verdict("DELETE", "/UserPlayedItems/$id", "media.example.test", 8096, "datePlayed=2026-11-29", home))
+        assertNotNull(Guard.verdict("POST", "/UserFavoriteItems/$id", "media.example.test", 8096, "datePlayed=2026-11-29", home))
+        assertNotNull(Guard.verdict("POST", "/UserPlayedItems/$id", "media.example.test", 8096, "datePlayed=2026-11-29&userId=$id", home))
     }
 
     @Test

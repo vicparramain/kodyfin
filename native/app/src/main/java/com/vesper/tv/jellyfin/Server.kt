@@ -133,6 +133,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     /** Marcar como vista, or taken back ([Marks.played]). Throws when the server does not take it. */
     suspend fun played(id: UUID, on: Boolean) = Marks.played(writesApi, id, on)
 
+    /** A play brought from Trakt, at its date ([Marks.playedOn]; trakt/TraktKeeper.kt). Throws when the server does not take it. */
+    suspend fun playedOn(id: UUID, at: Long) = Marks.playedOn(writesApi, id, at)
+
     /** Valorar's like (true), dislike (false) or none (null) ([Marks.likes]). Throws when the server does not take it. */
     suspend fun likes(id: UUID, likes: Boolean?) = Marks.likes(writesApi, id, likes)
 
@@ -1251,6 +1254,31 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         for (copy in marked) played(copy, true)
         return marked.size
     }
+
+    /**
+     * Trakt's side (trakt/TraktJellyfin.kt): these items with their ids and the household's marks (a series' DisplayOrder and
+     * an episode's numbers come with every item), no picture.
+     */
+    suspend fun traktItems(ids: List<UUID>): List<BaseItemDto> =
+        api.libraryApi.getItems(userId = userId(), ids = ids, fields = listOf(ItemFields.PROVIDER_IDS), enableImages = false,
+            enableUserData = true, enableTotalRecordCount = false).content.items
+
+    /** A series' episodes with their ids, numbers and the household's marks, the missing ones left out (Trakt's import). */
+    suspend fun traktEpisodes(seriesId: UUID): List<BaseItemDto> =
+        api.showApi.getEpisodes(seriesId = seriesId, userId = userId(), fields = listOf(ItemFields.PROVIDER_IDS), isMissing = false,
+            enableImages = false, enableUserData = true).content.items
+
+    /**
+     * A page of the films, or the episodes, the household played, the latest played first, with their ids; with [since]
+     * (the device's time, as the SDK sends it), only those whose user data changed after it (Jellyfin to Trakt).
+     */
+    suspend fun traktPlayed(episodes: Boolean, start: Int, limit: Int, since: LocalDateTime?): List<BaseItemDto> =
+        api.libraryApi.getItems(
+            userId = userId(), includeItemTypes = listOf(if (episodes) BaseItemKind.EPISODE else BaseItemKind.MOVIE), recursive = true,
+            isPlayed = true, minDateLastSavedForUser = since, sortBy = listOf(ItemSortBy.DATE_PLAYED, ItemSortBy.SORT_NAME),
+            sortOrder = listOf(SortOrder.DESCENDING, SortOrder.ASCENDING), startIndex = start, limit = limit,
+            fields = listOf(ItemFields.PROVIDER_IDS), enableImages = false, enableUserData = true, enableTotalRecordCount = false,
+        ).content.items
 
     /** Each film the daily index knows in several libraries, by every copy's id (ServerIndex.filmGroups); none before it. */
     fun filmGroups(): Map<UUID, List<UUID>> = DailyKeeper.index(context)?.filmGroups().orEmpty()
