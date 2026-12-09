@@ -11,7 +11,9 @@ import org.json.JSONObject
  * summary in the daily pass. Only titles, years, genres, types (film or series) and the summary's numbers go to
  * Google (the user's choice, 2 December 2026), at [TEMPERATURE]. Each line is checked against those data before it
  * shows ([check]): the numbers, «titles», weekdays, months and genres it names must be the summary's, it speaks in
- * the singular and it fits its card; one that fails is left out, and the card keeps its own words.
+ * the singular, it fits its card and it says things plainly (Flash-Lite wrote «El peso gordo ha sido para Ciencia
+ * ficción con el 25 %»: [IDIOMS]); one that fails is left out, and the card keeps its own words. A genre named in mid
+ * sentence goes in lower case, as Spanish writes it ([lowerGenres]), and the data name them so.
  */
 object ResumenAi {
     /** At Gemini 3's default 1.0, Flash-Lite misspelt Spanish now and then (Kodyfin's recaps). */
@@ -28,15 +30,17 @@ object ResumenAi {
         "noviembre", "diciembre")
 
     val SYSTEM = """
-        Escribes las frases de «Tu resumen» de Vesper (el del mes, o el del año en diciembre), el resumen de lo que se vio en la tele de una casa de España, al estilo de Spotify Wrapped: cálidas, con chispa y concretas.
+        Escribes las frases de «Tu resumen» de Vesper (el del mes, o el del año en diciembre), el resumen de lo que se vio en la tele de una casa de España, al estilo de Spotify Wrapped: cercanas, claras y concretas.
         Reglas:
         1. Escribe en español de España y habla de tú, en singular, a quien ve la tele («has visto», «tu»), nunca en plural («habéis», «vuestro»).
         2. Cada frase es corta, de 40 a 90 caracteres, natural y sin punto final.
-        3. Usa solo los datos que te doy. No inventes ni deduzcas nada: ni cifras nuevas, ni cuentas, ni equivalencias («casi dos días»), ni comparaciones con otros meses, ni gustos, ni nada de lo que pasa en los títulos.
+        3. Usa solo los datos que te doy. No inventes ni deduzcas nada: ni cifras nuevas, ni cuentas, ni equivalencias («casi dos días», «una de cada tres»), ni comparaciones con otros meses, ni gustos, ni nada de lo que pasa en los títulos.
         4. Las cifras van con números y tal como vienen en los datos. Los títulos van entre «» y tal como vienen.
-        5. Nada de superlativos vacíos («obra maestra», «increíble»), ni emojis.
-        6. Cada frase habla de lo suyo y no repite lo que dice otra.
-        7. Cada tarjeta ya muestra en grande su cifra principal: la frase no la repite sin más, la cuenta desde otro ángulo con otro dato (un título, un género, el día).
+        5. Escribe como le hablarías a un amigo: palabras de todos los días, sin frases hechas, metáforas ni giros rebuscados, sin superlativos vacíos («obra maestra», «increíble») y sin emojis.
+        6. Los géneros van en minúscula, como en los datos («el drama», «la ciencia ficción»).
+        7. Cada frase habla de lo suyo y no repite lo que dice otra.
+        8. Cada tarjeta ya muestra en grande su cifra principal: la frase no la repite sin más, la cuenta desde otro ángulo con otro dato (un título, un género, el día).
+        Así suenan, en otro resumen: «Los domingos fueron tu día, con el 40 % de las horas»; «Mucha comedia este mes, sobre todo con «Barrio Alto»».
     """.trimIndent()
 
     private val TASKS = mapOf(
@@ -50,7 +54,7 @@ object ResumenAi {
 
     private fun line(brief: Resumen.Brief): String {
         val parts = listOfNotNull(brief.year?.toString(), (if (brief.series) "serie" else "película") + if (brief.anime) " de anime" else "",
-            brief.genres.takeIf { it.isNotEmpty() }?.joinToString(", "))
+            brief.genres.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.lowercase() })
         return "«${brief.name}» (${parts.joinToString("; ")})"
     }
 
@@ -78,7 +82,7 @@ object ResumenAi {
             }
             lines += "- La película del mes: ${line(top.brief)}$note"
         }
-        if (summary.genres.isNotEmpty()) lines += "- Géneros: " + summary.genres.joinToString(", ") { "${it.name} ${it.share} %" }
+        if (summary.genres.isNotEmpty()) lines += "- Géneros: " + summary.genres.joinToString(", ") { "${it.name.lowercase()} ${it.share} %" }
         lines += "- El día que más ve: ${WEEKDAYS[summary.weekday]} (${summary.weekdayShare} % de las horas); su racha más larga: " +
             "${summary.streak} días seguidos; ${summary.activeDays} días con algo visto"
         if (Resumen.ANIME in shown) lines += "- Anime: ${summary.animeShare} % de las horas; el resto: ${100 - summary.animeShare} %"
@@ -116,6 +120,11 @@ object ResumenAi {
     private val QUOTED = Regex("«([^»]*)»")
     private val PLURAL = Regex("(?<![\\p{L}\\p{N}])(os|vosotr\\p{L}*|vuestr\\p{L}*|teneis|habeis|visteis|veis|sois|estais)(?![\\p{L}\\p{N}])")
     private val BANNED = Regex("""servidor|catalogo|candidat|\blista\b|\bnumero\b""")
+    /**
+     * Set phrases a line may not use outside its titles: Flash-Lite's «el peso gordo» for the first genre, and their kin.
+     * Words of every day say it better.
+     */
+    private val IDIOMS = Regex("""\bpeso (gordo|pesado)\b|\bla palma\b|\bindiscutibl|\bla guinda\b|\bcorona\b|\bpodio\b|\bmedalla\b|\b(rey|reina)s? de""")
     /** The genres a line may not claim unless the summary has them; words used for other things too (historia) left out. */
     private val GENRE_WORDS = listOf("accion", "animacion", "aventura", "belica", "ciencia ficcion", "comedia", "documental", "drama",
         "fantasia", "romance", "romantica", "suspense", "thriller", "terror", "western", "misterio", "crimen")
@@ -127,12 +136,14 @@ object ResumenAi {
         val folded = Plain.fold(text)
         if (text.isEmpty() || text.length > TEXT_LIMIT || BANNED.containsMatchIn(Plain.of(text)) || PLURAL.containsMatchIn(folded)) return ""
         if (text.count { it == '«' } != text.count { it == '»' }) return ""
+        if (IDIOMS.containsMatchIn(Plain.of(QUOTED.replace(text, " ")))) return ""
         val titles = sent(summary).associateBy { Plain.of(it.name) }
         val quoted = QUOTED.findAll(text).map { it.groupValues[1] }.toList()
         if (quoted.any { Plain.of(it) !in titles }) return ""
         // Numbers outside the titles' names: a title may hold one of its own
         val allowed = allowedNumbers(summary)
         if (NUMBER.findAll(QUOTED.replace(text, "«»")).any { it.value !in allowed }) return ""
+        if (!unitsAgree(Plain.fold(QUOTED.replace(text, "«»")), summary)) return ""
         val weekday = Plain.fold(WEEKDAYS[summary.weekday])
         if (WEEKDAYS.map(Plain::fold).any { it != weekday && word(it).containsMatchIn(folded) }) return ""
         val months = setOf(nextName(summary)) + if (summary.kind == PeriodKind.MONTH) setOf(MONTHS[summary.start.monthValue - 1]) else emptySet()
@@ -147,7 +158,59 @@ object ResumenAi {
         val said = quoted.mapNotNull { titles[Plain.of(it)] }
         if (named.isNotEmpty() && said.any { title -> named.none { name -> title.genres.any { name in Plain.fold(it) } } }) return ""
         if (anime && named.isEmpty() && said.any { !it.anime }) return ""
-        return text.replaceFirstChar { it.uppercase() }
+        return lowerGenres(text, summary.genres.map { it.name } + sent(summary).flatMap { it.genres }).replaceFirstChar { it.uppercase() }
+    }
+
+    /**
+     * Whether each number said with its unit is that unit's in the summary: a number may be the summary's and still be
+     * another's (Flash-Lite called the 9 days with something watched «una racha de 9 días», 9 December 2026). [folded]:
+     * the line without its titles, folded.
+     */
+    private fun unitsAgree(folded: String, summary: Summary): Boolean {
+        val shares = summary.genres.map { it.share }.toMutableSet()
+        shares += summary.weekdayShare
+        if (Resumen.ANIME in Resumen.cards(summary)) shares += listOf(summary.animeShare, 100 - summary.animeShare)
+        val rules = listOf(
+            STREAK to setOf(summary.streak),
+            DAYS_RUNNING to setOf(summary.streak),
+            DAYS to setOf(summary.streak, summary.activeDays),
+            HOURS to setOfNotNull(summary.hours, summary.topSeries?.hours),
+            EPISODES to setOfNotNull(summary.episodes, summary.topSeries?.episodes),
+            FILMS to setOf(summary.films),
+            SERIES to setOf(summary.series),
+            TIMES to setOfNotNull(summary.topFilm?.plays),
+            SHARE to shares,
+        )
+        return rules.all { (pattern, wanted) -> pattern.findAll(folded).all { it.groupValues[1].toIntOrNull() in wanted } }
+    }
+
+    private val STREAK = Regex("""racha\D{0,24}?(\d+)""")
+    private val DAYS_RUNNING = Regex("""(\d+) dias (?:seguid|sin parar|de racha)""")
+    private val DAYS = Regex("""(\d+) dias\b""")
+    private val HOURS = Regex("""(\d+) horas?\b""")
+    private val EPISODES = Regex("""(\d+) (?:episodios?|capitulos?)\b""")
+    private val FILMS = Regex("""(\d+) (?:peliculas?|pelis?)\b""")
+    private val SERIES = Regex("""(\d+) series\b""")
+    private val TIMES = Regex("""(\d+) veces\b""")
+    private val SHARE = Regex("""(\d+) ?(?:%|por ciento)""")
+
+    /**
+     * [text] with each of [genres] named in mid sentence in lower case («para Ciencia ficción»: «para ciencia ficción»),
+     * as Spanish writes them; at a sentence's start, and inside a «title», as it is.
+     */
+    internal fun lowerGenres(text: String, genres: Collection<String>): String {
+        var out = text
+        for (genre in genres.map { it.trim() }.filter { it.isNotEmpty() }.distinct().sortedByDescending { it.length }) {
+            val pattern = Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(genre) + "(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
+            val before = out
+            out = pattern.replace(before) { match ->
+                val head = before.substring(0, match.range.first)
+                val inTitle = head.count { it == '«' } > head.count { it == '»' }
+                val opening = head.trimEnd().let { it.isEmpty() || it.last() in ".!?¡¿" }
+                if (inTitle || opening) match.value else match.value.lowercase()
+            }
+        }
+        return out
     }
 
     /** {card: line} of the answer's lines that pass [check]. */

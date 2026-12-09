@@ -165,10 +165,11 @@ class ResumenTest {
     @Test
     fun theRequestSendsOnlyTitlesYearsGenresTypesAndNumbers() {
         val (_, text, schema) = ResumenAi.prompt(summary())
-        assertTrue(text, "«Orilla Norte» (2024; serie; Drama): 5 episodios, 4 horas" in text)
-        assertTrue(text, "«Faro del Norte» (2021; película; Drama, Misterio), vista 2 veces" in text)
+        assertTrue(text, "«Orilla Norte» (2024; serie; drama): 5 episodios, 4 horas" in text)
+        assertTrue(text, "«Faro del Norte» (2021; película; drama, misterio), vista 2 veces" in text)
+        assertTrue(text, "- Géneros: drama 56 %, misterio 18 %, ciencia ficción 15 %, animación 11 %" in text)
         assertTrue(text, "viernes (34 % de las horas)" in text && "hasta diciembre" in text)
-        assertTrue(text, "«Kaze no Michi» (2025; serie de anime; Animación)" in text)
+        assertTrue(text, "«Kaze no Michi» (2025; serie de anime; animación)" in text)
         for (private in listOf("00000000-", "9001", "7001", "2026-11-0", "T2")) assertFalse(private, private in text)
         val required = schema.getJSONArray("required")
         assertEquals(listOf("hours", "favourites", "genres", "days", "anime", "closing"), (0 until required.length()).map { required.getString(it) })
@@ -196,6 +197,52 @@ class ResumenTest {
         assertEquals("", check("Tu lista de noviembre")) // words the UI never says
         assertEquals("", check("«Orilla Norte» y «Cobalto»»"))
         assertEquals("", check("x".repeat(95)))
+    }
+
+    @Test
+    fun aLineSaysItPlainlyWithItsGenresInLowerCase() {
+        val summary = summary()
+        fun check(text: String) = ResumenAi.check(text, summary)
+        // Flash-Lite's line of 8 December 2026, with this summary's share
+        assertEquals("", check("El peso gordo ha sido para Ciencia ficción con el 15 %"))
+        assertEquals("", check("La reina del mes fue «Orilla Norte»"))
+        assertEquals("", check("El drama, indiscutible, con «Orilla Norte»"))
+        assertEquals("Mucha ciencia ficción este mes, con «Cobalto»", check("Mucha Ciencia ficción este mes, con «Cobalto»"))
+        assertEquals("Drama y más drama con «Orilla Norte»", check("Drama y más Drama con «Orilla Norte»"))
+        // A title keeps its own capitals, and so does a genre that opens a sentence
+        assertEquals("Viste «Drama Total» y mucho drama", ResumenAi.lowerGenres("Viste «Drama Total» y mucho Drama", listOf("Drama")))
+        assertEquals("Mucho cine. Drama a tope", ResumenAi.lowerGenres("Mucho cine. Drama a tope", listOf("Drama")))
+        assertEquals("Tu mes: ciencia ficción", ResumenAi.lowerGenres("Tu mes: Ciencia Ficción", listOf("Ciencia ficción")))
+    }
+
+    @Test
+    fun aNumberSaidWithItsUnitMustBeThatUnits() {
+        val summary = summary()
+        fun check(text: String) = ResumenAi.check(text, summary)
+        // The 9 days with something watched are no streak: the streak is 6
+        assertEquals("", check("Menuda racha de 9 días este noviembre, nos vemos en diciembre"))
+        assertEquals("", check("Sumaste 9 días seguidos de tele"))
+        assertEquals("Tu racha más larga fue de 6 días seguidos", check("Tu racha más larga fue de 6 días seguidos"))
+        assertEquals("", check("Viste 4 episodios de «Orilla Norte»")) // its 4 are hours
+        assertEquals("", check("Pasaste 5 horas con «Orilla Norte»")) // its 5 are episodes
+        assertEquals("Has visto 5 episodios y 4 horas de «Orilla Norte»", check("Has visto 5 episodios y 4 horas de «Orilla Norte»"))
+        assertEquals("El viernes manda con el 34 por ciento y 9 días con algo visto",
+            check("El viernes manda con el 34 por ciento y 9 días con algo visto"))
+    }
+
+    @Test
+    fun flashLitesAnswerToTheAdjustedPromptKeepsItsPlainLines() {
+        // gemini-3.5-flash-lite's answer to this summary's prompt after «Ajusta» (9 December 2026, one live request)
+        val answer = JSONObject()
+            .put("hours", "Tus 11 horas de tele se fueron sobre todo al drama")
+            .put("favourites", "Tu serie del mes fue «Orilla Norte» con 5 episodios")
+            .put("genres", "El drama mandó con el 56 %, como en «Cobalto»")
+            .put("days", "El viernes fue tu día fuerte y sumaste 6 días seguidos")
+            .put("anime", "El anime ocupó el 11 %, con «Kaze no Michi»")
+            .put("closing", "Menuda racha de 9 días este noviembre, nos vemos en diciembre")
+        val kept = ResumenAi.settle(answer, summary())
+        // «Cobalto» is science fiction, not drama; the 9 days are no streak
+        assertEquals(listOf("hours", "favourites", "days", "anime"), kept.keys.toList())
     }
 
     @Test

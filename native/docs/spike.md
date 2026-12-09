@@ -1622,7 +1622,8 @@ Kodyfin Wrapped's month and year, ported (`resumen/`, the board TuResumen, teste
   film. Titles marked watched together (Jellyfin's dates within 90 s of each other) are marks, not
   plays. A summary needs an hour and one whole play. It tells the hours, films and episodes, the series
   and the film of the month, the top five, the genres (four and the others), the weekday, the longest
-  streak, and anime against the rest (the libraries named Anime), then a closing card. No Trakt.
+  streak, and anime against the rest (the libraries named Anime: the household's libraries say what is anime, not
+  Japanese animation, their choice of 9 December 2026), then a closing card. No Trakt.
 - **Once a day, in the background.** `DailyKeeper`'s pass reads what the summaries need: the period's
   played films and episodes (`minDateLastSavedForUser`), the titles begun, and the log's titles and
   their series by id. All reads. It keeps each summary in `resumen.json`, and Inicio's load asks
@@ -1642,6 +1643,17 @@ Kodyfin Wrapped's month and year, ported (`resumen/`, the board TuResumen, teste
 One live request, on the tests' invented titles (8 December 2026): `gemini-3.5-flash-lite` wrote six
 lines in Spanish, tú, 62 to 78 characters. The checks kept five and dropped the genres line, which put
 a science-fiction film under "El drama manda" (`ResumenTest` keeps that answer).
+
+**Ajusta (the household, 9 December 2026).** On the household's own summary Flash-Lite wrote «El peso
+gordo ha sido para Ciencia ficción con el 25 %». The prompt now asks for words of every day (no set
+phrases, metaphors or flourishes), genres in lower case as the data now name them, and shows two lines
+of another summary for the tone. The checks drop set phrases outside the titles (`IDIOMS`: el peso
+gordo, la palma, indiscutible, el rey or la reina de…), put a genre named in mid sentence in lower case
+(`lowerGenres`; a title's and a sentence's first word as they are), and want each number said with its
+unit to be that unit's (`unitsAgree`: a streak, days running, hours, episodes, films, series, times, a
+share). One live request on the invented titles: six plain lines («Tu serie del mes fue «Orilla Norte»
+con 5 episodios»); the checks kept four, dropping a genre said of a title not of it and «Menuda racha de
+9 días», the 9 days with something watched, the streak being 6 (`ResumenTest` keeps that answer too).
 
 Not yet seen on the TV: the screen itself (sizes, the glass tiles, the blur's cost), a real month's
 numbers against Kodyfin's Wrapped of November, the import of Kodyfin's log, and Gemini's lines on the
@@ -2897,7 +2909,8 @@ What changed:
   daily index's groups, `ServerIndex.filmGroups`) Jellyfin counts watched (`GET /Items` by `ids`, a hundred a request,
   `isPlayed`: only those come back, with their user data and no picture or field), spread to every copy of each
   (`Copies.watchedCopies`), kept 10 minutes as `Freshness` keeps the new episodes and asked again after playback;
-  Inicio, Mi lista, the grids and Buscar ask for it. Nothing is asked before the first index, nor when no film is in
+  Inicio, Mi lista, the grids and Buscar ask for it. A mark set on another device (Jellyfin's phone app) shows within
+  those 10 minutes: the household's choice of 9 December 2026, no sooner. Nothing is asked before the first index, nor when no film is in
   two libraries: a listing's own mark is then its page's.
 - **A mark set here goes on every copy** at once, comes back together when Jellyfin refuses it, and is forgotten for all
   of them as one plays (`Marked` through `Seen.copiesOf`), as the server's write already went to every copy.
@@ -3021,10 +3034,10 @@ Oscuro and Claro.
    end scrobbles for real (`ledger` grows).
 8. Desconectar, only if the user wants it: the counts go back to nothing, and Trakt's connected apps no longer list Vesper.
 
-**Decisions left for the user**:
+**Decided by the household (9 December 2026), all as built**:
 
 - Ya la he visto on a series marks every episode of it watched on Trakt (a show without seasons, as Trakt documents
-  it), as Kodyfin did; or only put aside on the TV?
+  it), as Kodyfin did.
 - Marcar como vista (Vesper's, or another Jellyfin app's) counts for the catch-up as a play at that moment, as in Kodyfin:
   Trakt then shows a play of that day.
 - Scrobbles, ratings and Ya la he visto go whenever an account is connected; only the import and the catch-up wait for
