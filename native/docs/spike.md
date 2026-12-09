@@ -2035,7 +2035,12 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
     first track's), kept by path, size and time (`games/crcs.json`); libretro-database's No-Intro (Redump for the
     PlayStation) dat of each console Juegos holds, fetched whole from GitHub's raw files once and asked again a week
     later only while a game is still unknown, with its ETag (`games/dats/`). The household's GBA zip, named in their
-    own words, so gets its dump's name, its versions' tags and its pictures.
+    own words, so gets its dump's name, its versions' tags and its pictures. No-Intro writes names without accents:
+    `Names.accented` gives a brand's back always (Pokémon) and a few Spanish words' (Edición, Misión, Acción,
+    Colección, Película anywhere; Versión, Rubí, Fútbol only in a title its tags say is Spanish: its languages
+    Spanish and not English, or, none told, Spain's or Latin America's), so "Pokemon - Edicion Verde Hoja (Spain)"
+    reads "Pokémon: Edición Verde Hoja" and an English "Emerald Version" stays. Keys fold accents away, so saves,
+    pictures and Seguir jugando keep theirs.
   - **Pictures** (`games/Covers.kt`, Kodyfin's `gamecovers`): libretro-thumbnails' repositories on GitHub (raw,
     `HEAD` as the ref; a picture that is a link followed one step), their listings from GitHub's API (no key, four
     requests a console a month), matched carefully (the dump's own name, else its title's version nearest the

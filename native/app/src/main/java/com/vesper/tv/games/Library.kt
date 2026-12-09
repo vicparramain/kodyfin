@@ -127,9 +127,11 @@ object Scan {
                 order = Names.preference("($label)")
             } else {
                 val official = found?.first.orEmpty()
-                title = known?.title ?: (if (official.isNotEmpty()) Names.clean(official) else "").ifEmpty { Names.titleOf(name) }
                 // Its tags as the database names them, its file's otherwise
                 val tagged = if (official.isNotEmpty()) official + Names.extension(name) else name
+                // Accents given back (Pokémon: Edición Verde Hoja) change no key: fold leaves them out
+                title = known?.title ?: Names.accented((if (official.isNotEmpty()) Names.clean(official) else "")
+                    .ifEmpty { Names.titleOf(name) }, tagged)
                 key = system.key + ":" + Systems.fold(title)
                 label = Names.variantLabel(tagged)
                 order = Names.preference(tagged)
