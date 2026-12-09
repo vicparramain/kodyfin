@@ -3030,6 +3030,124 @@ Oscuro and Claro.
 - Scrobbles, ratings and Ya la he visto go whenever an account is connected; only the import and the catch-up wait for
   the switch (as in Kodyfin).
 
+## The Sonos soundbar: Modo noche and Mejora de diálogos (9 December 2026: built, not yet seen on the TV)
+
+Kodyfin's soundbar (`kodyfin.sonos` and service.kodyfin's `sonosservice.py`; docs/spec.md: Player additions), ported to
+Vesper (`sonos/`): Modo noche (Sonos's NightMode) and Mejora de diálogos (DialogLevel, Sonos's speech enhancement: the
+household's "voz clara") on the household's Sonos soundbar, switched by hand and by the night's hours. Nothing has reached a speaker from the
+PC: the tests answer as invented players, shaped on the answers Sonos documents, the shots stand a soundbar in, and the
+emulator was never started.
+
+**The speaker** (`Sonos.kt`, `Ssdp.kt`, `SonosLink.kt`):
+
+- 20 s after Vesper comes to the front, the speaker kept (`files/soundbar.json`) is read again; with none, or one that
+  does not answer, a search: an SSDP M-SEARCH for Sonos's ZonePlayer, sent twice to 239.255.255.250:1900 on the
+  network Android uses and its answers read for 2 s, then each player's description (GET `/xml/device_description.xml`)
+  and a GetEQ NightMode. The first that reads it is the soundbar, the one kept first (a Sonos player that is no soundbar
+  answers UPnP error 402). While none answers, another search every 15 minutes once nobody presses a key and nothing
+  plays; at once when the speaker stops answering. Ajustes › Sonido's first row searches on OK.
+- Only an address of a private network (10/8, 172.16/12, 192.168/16) on port 1400 is ever asked, and only one a search's
+  answer came from.
+- Kept: the speaker (its address, its UDN, its model for the screen), each switch's last value, the automatic switches
+  and their memory, the night's start. The log says "a speaker", states and counts alone: never its address, name,
+  room, model or id.
+
+**The switches**:
+
+- Ajustes › Sonido, a new section between Salvapantallas and Juegos: Barra de sonido (its model, and En tu red, No
+  responde, Ninguna en tu red or Buscando en tu red…; OK searches again), Modo noche, Mejora de diálogos; then Por la
+  noche: Modo noche automático and Mejora de diálogos automática (both off) and Horario de noche (from 22:00, 23:00,
+  0:00 or 1:00 until 7:00; 23:00 by default).
+- The player's Audio y subtítulos: Barra de sonido · its model under the audio tracks, with Modo noche and Mejora de
+  diálogos, while a soundbar is known and answered as the panel opened (decided as it opens, so rows never come or go
+  under the focus); live TV's panel too.
+- A flip shows at once and the speaker follows, one request at a time; one the speaker does not take shows its own value
+  again, and its row says La barra no respondió: sigue como estaba (Es una prueba: no se ha enviado under the dry run).
+  Ajustes and the panel read both values as they open.
+- For the quick panel's row (not built here): `VesperApp.of(context).soundbar`'s `state`, a StateFlow of SoundbarState
+  (presence UNKNOWN, NONE or FOUND; answers; model; night and speech, null while never read; nightAuto, speechAuto,
+  from, nightNow; turnedOn, pending, refused; `known`, `value(eq)`, `scheduled(eq)`), `suspend set(eq, on)` (true once
+  the speaker took it), `flip(eq)`, `suspend refresh()` as the panel opens, `lookNow()`; `Eq.NIGHT` and `Eq.SPEECH`;
+  the strings `sound_night`, `sound_speech` and `player_soundbar`.
+
+**The night's hours** (`Nights.kt`, Kodyfin's `sonos.Nights`, now one for each switch): a play of a Jellyfin title (the
+playback reports' Start: a film or an episode from its page; never live TV, a trailer, YouTube, music or a game)
+starting in the night's hours reads each switch whose automatic switch is on, and turns it on when it is off. A minute
+after the play ends Vesper turns it off again (a play starting meanwhile keeps it on), or as the next play starts by day,
+or a minute after Vesper starts again should it have ended with one on. What the household sets stays theirs, as in
+Kodyfin:
+
+- a switch already on as the play starts is never put back;
+- one the night turned on and the household turned off in Sonos's app is found off as the next play starts, and stays
+  off until 7:00;
+- one flipped in Vesper is theirs from then on (turned off at night, it stays off until 7:00);
+- a put back the speaker does not take is tried again ten minutes later.
+
+**The Guard** (`jellyfin/Guard.kt`): the soundbar's client asks a speaker by a name of its own, `a-b-c-d.soundbar.invalid`
+(RFC 6761's `.invalid`, which no DNS answers), that it turns into the private address itself (`SpeakerDns`), with no
+proxy, timeouts of 1.5 s a request and 4 s a call, no redirects and no retries. For those names the Guard allows port
+1400 with no query alone, and only the GET of the description or a POST to RenderingControl's control path
+(`/MediaRenderer/RenderingControl/Control`) whose SOAPACTION and envelope agree: GetEQ or SetEQ, InstanceID 0,
+NightMode or DialogLevel, DesiredValue 0 or 1 (none for GetEQ). A private address on port 1400 by any other name is
+refused. The network security config allows cleartext to `soundbar.invalid`'s names alone (Sonos's local API is plain
+HTTP); everything else keeps Android's defaults. The search is UDP and goes past OkHttp and the Guard: the M-SEARCH's
+few lines to the multicast group on port 1900, nothing else.
+
+**The dry run** (`DryRun`): the Guard answers a speaker's SetEQ with a 204, unsent and logged (`dry run: not sent a
+speaker's SetEQ NightMode 1`), while GetEQ and the description go; the switch shows the speaker's value again and its
+row says it was a test. The night's memory goes on as if it had been set, so a check walks the whole schedule (as
+Kodyfin's did).
+
+**For the computer**: `content call --uri content://com.vesper.tv.dev --method sonos` gives states and counts (speaker
+unknown, none or found; looking, answers, night, speech, night_auto, speech_auto, from, night_now, turned_on, held,
+clock_moved, dryrun), never the speaker's address, name, model or id. `--arg look` searches now, `--arg read` reads both
+values, `--arg hour=23` moves the schedule's clock to that hour (in memory, for a check), and `--arg hour=off` gives it
+the device's again and lets go of what a switch turned off at night held.
+
+**Checked on the PC**: the unit tests (SonosTest, SoundbarNightsTest, SoundbarTest, SoundbarGuardTest: 35 new, every
+speaker invented); the shots `ajustesSonido`, `ajustesSonidoNinguna`, `ajustesSonidoBuscando`, `ajustesSonidoRechazo`,
+`osdBarra` and `ajustes` in Oscuro, Negro and Claro.
+
+**To see on the TV, in order** (logcat's tag Vesper; a SetEQ changes the household's sound: the user's OK before step 5):
+
+1. The speaker found: the install, Vesper in front, the soundbar on. 20 s later: `soundbar: looking for a speaker on the
+   network`, then `soundbar: a speaker reads NightMode (N Sonos players answered)` and `soundbar: read: night off,
+   speech off` (as Sonos's app has them). `--method sonos`: speaker found, answers true. `soundbar: no Sonos player
+   answered the search` means no answer reached Vesper (Android's multicast filter: a MulticastLock is the next try);
+   `soundbar: none of N Sonos players reads NightMode (M described)`, that the description or GetEQ did not pass.
+2. Its EQ read: Ajustes › Sonido shows Barra de sonido with the model and En tu red, and Modo noche and Mejora de diálogos
+   as Sonos's app shows them; opening the section logs `soundbar: read: night …, speech …` again. The player's Audio y
+   subtítulos shows Barra de sonido under the audio tracks.
+3. A SetEQ logged by the dry run: `--method dryrun --arg on`, then Modo noche flipped in Ajustes: `dry run: not sent a
+   speaker's SetEQ NightMode 1` and `soundbar: SetEQ NightMode 1 kept by the dry run (the household's switch)`; the
+   switch goes back off, its row says Es una prueba: no se ha enviado, and the sound does not change.
+4. The schedule in the dry run: Modo noche automático on, `--method sonos --arg hour=23` (`soundbar: the schedule's clock
+   moved to 23:MM (a check)`; night_now true), a Jellyfin episode from its page: `soundbar: SetEQ NightMode 1 kept by
+   the dry run (a play starts in the night's hours)`; Back, and a minute later `soundbar: NightMode found off already:
+   nothing to put back`. Then `--arg hour=off`.
+5. The first real SetEQ, with the user's OK: `--method dryrun --arg off`, Modo noche flipped in Ajustes: `soundbar:
+   NightMode on (the household's switch)`, and Sonos's app shows it on; flipped back: `soundbar: NightMode off (the
+   household's switch)`.
+6. The schedule's switch at its hour, with the user's OK: Modo noche automático on, `--arg hour=23`, a Jellyfin episode:
+   `soundbar: NightMode on: a play starts in the night's hours`; Back, and a minute later `soundbar: NightMode off
+   again, as before the night turned it on`. Then the same with Modo noche turned off in Sonos's app while it plays,
+   and the next episode started within the minute after Back: `soundbar: NightMode found off after the night turned it
+   on (Sonos's app): off until 7:00`. `--arg hour=off` at the end (it lets go of that hold too). Mejora de diálogos
+   automática the same way (DialogLevel).
+
+**Decisions left for the user**:
+
+- Mejora de diálogos automática is new (Kodyfin had Modo noche automático alone): off, as Modo noche automático, until
+  the household turns them on.
+- As in Kodyfin, the night acts as a play starts (a film started at 22:50 with the night from 23:00 plays without it),
+  and only for Jellyfin's films and episodes: not live TV, YouTube, trailers or music.
+- What the night turned on goes a minute after the play ends, while Vesper runs: should Android freeze Vesper behind
+  another app or with the TV off, Modo noche may stay on for the TV's other apps until Vesper opens again, as it could
+  with Kodi. Put it back at once as Vesper leaves the front instead?
+- A switch the night turned on and the household turned off in Sonos's app is held off until 7:00 when the next play
+  starts before the put back (Kodyfin's); once the put back has found it off, the next play at night turns it on again.
+  Hold it in both cases?
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's
