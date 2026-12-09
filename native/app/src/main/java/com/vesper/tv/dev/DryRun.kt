@@ -5,8 +5,9 @@ import android.content.Context
 /**
  * The test mode for a device that is not the household's TV (the PC's Android TV emulator): every write Vesper would
  * send to Jellyfin (the playback reports, Mi lista, the watched marks, the ratings) and to the Trakt account (the
- * scrobbles, plays for its history, Ya la he visto, the ratings, Desconectar's revoke) and to the Sonos soundbar (its
- * SetEQ; GetEQ still reads) is logged and answered by the Guard, never sent, as Kodyfin's dry run did. Off unless the computer turns it on (DevProvider's "dryrun"); the TV
+ * scrobbles, plays for its history, Ya la he visto, the ratings, Desconectar's revoke), to the YouTube Music account (a
+ * song's Me gusta and its undoing) and to the Sonos soundbar (its SetEQ; GetEQ still reads) is logged and answered by the
+ * Guard, never sent, as Kodyfin's dry run did. Off unless the computer turns it on (DevProvider's "dryrun"); the TV
  * turns it on only for a check (spike.md: Trakt).
  */
 object DryRun {

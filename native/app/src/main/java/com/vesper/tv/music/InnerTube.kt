@@ -1,6 +1,7 @@
 package com.vesper.tv.music
 
 import com.vesper.tv.Out
+import com.vesper.tv.jellyfin.Guard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -9,6 +10,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.security.MessageDigest
@@ -16,12 +18,16 @@ import java.security.MessageDigest
 /** A request YouTube Music refused or could not answer; [signedOut] when it no longer takes the household's cookies. */
 class MusicException(val code: Int, val signedOut: Boolean = false) : IOException("youtube music answered $code")
 
+/** What became of a like ([InnerTube.like]): YouTube Music took it, or the PC's dry run kept it unsent. */
+enum class LikeSent { SENT, KEPT }
+
 /**
  * YouTube Music's internal API (InnerTube), as its web app asks it (the WEB_REMIX client), signed in with the
  * household's cookies when there are some ([MusicAuth]): Para ti, the library, a page, a search, a queue, a song's lyrics
- * and its history's ping. Reads alone: the Guard lets only these routes through (jellyfin/Guard.kt's YouTube reads), and
- * nothing here likes, saves or changes anything of the account. Not YouTube's public API: it may change without notice
- * (the household's choice, 8 December 2026). The log names routes and codes, never a query, an id or a cookie.
+ * and its history's ping; and one write, a song's Me gusta ([like]). The Guard lets only these routes through
+ * (jellyfin/Guard.kt's YouTube reads and [Guard.youtubeLike]): nothing else here saves or changes anything of the
+ * account. Not YouTube's public API: it may change without notice (the household's choice, 8 December 2026). The log
+ * names routes and codes, never a query, an id or a cookie.
  */
 class InnerTube(private val http: OkHttpClient, private val account: () -> MusicAccount?) {
 
@@ -85,34 +91,69 @@ class InnerTube(private val http: OkHttpClient, private val account: () -> Music
         }
     }
 
+    /**
+     * A song liked, or its like taken back ([liked] false): YouTube Music's own Me gusta (like/like, like/removelike, as
+     * its web app sends them, the song as the target), which puts the song in the account's «Canciones que te gustan»
+     * (the LM list) or takes it out. Signed in only: signed out it is never sent. [LikeSent.KEPT] where the PC's dry run
+     * answered in YouTube's place; a refusal throws [MusicException].
+     */
+    suspend fun like(videoId: String, liked: Boolean): LikeSent = withContext(Dispatchers.IO) {
+        val signed = account() ?: throw MusicException(0, signedOut = true)
+        val body = JSONObject().put("target", JSONObject().put("videoId", videoId))
+        if (exchange(if (liked) "like/like" else "like/removelike", body, WEB, signed) == null) LikeSent.KEPT else LikeSent.SENT
+    }
+
     private suspend fun post(endpoint: String, body: JSONObject, client: Client = WEB): JSONObject = withContext(Dispatchers.IO) {
         val signed = account()
-        val context = JSONObject().put("client", JSONObject()
-            .put("clientName", client.name).put("clientVersion", client.version).put("hl", "es").put("gl", "ES")
-            .apply {
-                (signed?.visitorData ?: visitor)?.let { put("visitorData", it) }
-                if (client == ANDROID) put("androidSdkVersion", 30).put("osName", "Android").put("osVersion", "11")
-            })
-            .put("user", JSONObject().put("lockedSafetyMode", false).apply {
-                // The account (or its brand page) speaks as itself: the data sync id's first part (Metrolist's onBehalfOfUser)
-                signed?.dataSyncId?.substringBefore("||")?.takeIf { it.isNotEmpty() }?.let { put("onBehalfOfUser", it) }
-            })
-        body.put("context", context)
-        val request = Request.Builder()
-            .url("https://music.youtube.com/youtubei/v1/$endpoint?prettyPrint=false")
-            .post(body.toString().toRequestBody(JSON))
-            .apply { headers(this, client) }
-            .build()
+        // Only a write meets the dry run: a read always has its answer
+        val text = exchange(endpoint, body, client, signed) ?: throw MusicException(0)
+        val answer = try {
+            JSONObject(text)
+        } catch (e: JSONException) {
+            Out.i("music: $endpoint failed (${e.javaClass.simpleName})")
+            throw MusicException(0)
+        }
+        if (signed == null) answer.optJSONObject("responseContext")?.optString("visitorData")?.takeIf { it.isNotEmpty() }?.let { visitor = it }
+        answer
+    }
+
+    /**
+     * One call to InnerTube as [signed]'s (or anyone's): the answer's text, or null where the PC's dry run answered in
+     * YouTube's place (the Guard's 204 "dry run", which has no body: a like alone). A refusal, or no answer, throws
+     * [MusicException].
+     */
+    private suspend fun exchange(endpoint: String, body: JSONObject, client: Client, signed: MusicAccount?): String? =
+        withContext(Dispatchers.IO) {
+            val context = JSONObject().put("client", JSONObject()
+                .put("clientName", client.name).put("clientVersion", client.version).put("hl", "es").put("gl", "ES")
+                .apply {
+                    (signed?.visitorData ?: visitor)?.let { put("visitorData", it) }
+                    if (client == ANDROID) put("androidSdkVersion", 30).put("osName", "Android").put("osVersion", "11")
+                })
+                .put("user", JSONObject().put("lockedSafetyMode", false).apply {
+                    // The account (or its brand page) speaks as itself: the data sync id's first part (Metrolist's onBehalfOfUser)
+                    signed?.dataSyncId?.substringBefore("||")?.takeIf { it.isNotEmpty() }?.let { put("onBehalfOfUser", it) }
+                })
+            body.put("context", context)
+            val request = Request.Builder()
+                .url("https://music.youtube.com/youtubei/v1/$endpoint?prettyPrint=false")
+                .post(body.toString().toRequestBody(JSON))
+                .apply { headers(this, client) }
+                .build()
+            call(endpoint, request, signed)
+        }
+
+    /** [request] sent: its answer's text, or null for the dry run's (an empty 204 the Guard made: nothing was sent). */
+    private fun call(endpoint: String, request: Request, signed: MusicAccount?): String? {
         try {
             http.newCall(request).execute().use { response ->
+                if (response.code == 204 && response.message == Guard.DRY_RUN) return null
                 val text = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
                     Out.i("music: $endpoint answered ${response.code}")
                     throw MusicException(response.code, signedOut = signed != null && (response.code == 401 || response.code == 403))
                 }
-                val answer = JSONObject(text)
-                if (signed == null) answer.optJSONObject("responseContext")?.optString("visitorData")?.takeIf { it.isNotEmpty() }?.let { visitor = it }
-                answer
+                return text
             }
         } catch (e: CancellationException) {
             throw e

@@ -321,7 +321,46 @@ object MusicParse {
             str(tab, "tabRenderer", "endpoint", "browseEndpoint", "browseId")?.takeIf { it.startsWith("MPLY") }
         }
         return Queue(songs, str(panel, "continuations", 0, "nextRadioContinuationData", "continuation")
-            ?: str(panel, "continuations", 0, "nextContinuationData", "continuation"), lyrics, str(panel, "playlistId"))
+            ?: str(panel, "continuations", 0, "nextContinuationData", "continuation"), lyrics, str(panel, "playlistId"),
+            likes(answer))
+    }
+
+    /**
+     * The Me gusta of the songs an answer names, by song: true for LIKE, false for INDIFFERENT and DISLIKE (a disliked song
+     * is not among the liked). next says it for the song it answers about in its player's overlay
+     * (playerOverlays.playerOverlayRenderer.actions[].likeButtonRenderer), and for each song of its queue in its menu
+     * (menu.menuRenderer.topLevelButtons[].likeButtonRenderer.likeStatus, as ytmusicapi reads it); a list's rows carry it
+     * the same way. A like button names its song (target.videoId), else it is the song around it, else the answer's own
+     * (currentVideoEndpoint). A playlist's own like is no song's; an unknown status says nothing.
+     */
+    fun likes(answer: JSONObject): Map<String, Boolean> {
+        val found = LinkedHashMap<String, Boolean>()
+        fun read(button: JSONObject, around: String?) {
+            val liked = when (button.optString("likeStatus")) {
+                "LIKE" -> true
+                "INDIFFERENT", "DISLIKE" -> false
+                else -> return
+            }
+            val target = button.optJSONObject("target")
+            val id = str(target, "videoId") ?: if (target?.has("playlistId") == true) return else around ?: return
+            if (id !in found) found[id] = liked
+        }
+        fun walk(node: Any?, around: String?) {
+            when (node) {
+                is JSONObject -> {
+                    // A queue's song names itself (videoId), a list's row its playlistItemData
+                    val here = node.optString("videoId").takeIf { it.isNotEmpty() } ?: str(node, "playlistItemData", "videoId") ?: around
+                    node.optJSONObject("likeButtonRenderer")?.let { read(it, here) }
+                    for (key in node.keys()) if (key != "likeButtonRenderer") walk(node.opt(key), here)
+                }
+                is JSONArray -> for (index in 0 until node.length()) walk(node.opt(index), around)
+            }
+        }
+        val current = str(answer, "currentVideoEndpoint", "watchEndpoint", "videoId")
+        // The player's own first: the song the answer is about, whatever its queue's menu says
+        walk(obj(answer, "playerOverlays"), current)
+        walk(answer, current)
+        return found
     }
 
     /**

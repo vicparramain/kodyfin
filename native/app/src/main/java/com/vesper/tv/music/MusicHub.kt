@@ -149,6 +149,8 @@ object MusicHub {
             val queue = runCatching { MusicParse.queue(tube(context).next(song.id, "RDAMVM${song.id}", "wAEB")) }
                 .onFailure { if (it is CancellationException) throw it; Out.i("music: no radio (${it.javaClass.simpleName})") }.getOrNull()
                 ?: return@launch
+            // Each song's Me gusta, the one that plays and those to come, as the answer says them
+            MusicLikes.learn(queue.likes)
             val after = queue.songs.dropWhile { it.id == song.id }.filter { it.id != song.id }
             if (current?.id != song.id || after.isEmpty()) return@launch
             append(context, after)
@@ -170,17 +172,21 @@ object MusicHub {
                 loading = false
                 return@launch
             }
+            MusicLikes.learn(queue.likes)
             val start = queue.songs.indexOfFirst { it.id == videoId }.coerceAtLeast(0)
             play(context, queue.songs, start, queue.playlistId ?: playlistId, queue.more)
         }
     }
 
-    /** A song's lyrics (MusicLyrics): its lyrics' page from what plays after it (next), then the lyrics themselves. */
+    /**
+     * A song's lyrics (MusicLyrics): its lyrics' page from what plays after it (next), then the lyrics themselves. That
+     * answer says the song's Me gusta too (MusicLikes).
+     */
     suspend fun lyrics(context: Context, song: Song): Lyrics? {
         val words = MusicTube.lyrics(app(context))
         words.cached(song.id)?.let { return it.lyrics }
         val tube = tube(context)
-        val page = runCatching { MusicParse.queue(tube.next(song.id, null)).lyrics }
+        val page = runCatching { MusicParse.queue(tube.next(song.id, null)).also { MusicLikes.learn(it.likes) }.lyrics }
             .onFailure { if (it is CancellationException) throw it }.getOrNull()
         return MusicTube.lyrics(app(context)).of(song, page)
     }
@@ -435,6 +441,7 @@ object MusicHub {
         if (growing?.isActive == true) return
         growing = scope.launch {
             val queue = runCatching { MusicParse.queue(tube(context).nextMore(token, radio)) }.getOrNull() ?: return@launch
+            MusicLikes.learn(queue.likes)
             more = queue.more
             val known = this@MusicHub.queue.map { it.id }.toSet()
             append(context, queue.songs.filter { it.id !in known })
