@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="keys_label">Vesper: los botones de apps del mando</string>
-    <string name="keys_description">Abre YouTube, Netflix o Vesper con los botones del mando mientras el inicio de Google TV está apagado. No lee nada de la pantalla.</string>
+    <string name="keys_description">Abre YouTube, Netflix o Vesper con los botones del mando mientras el inicio de Google TV está apagado, y el Panel rápido de Vesper al mantener Inicio. No lee nada de la pantalla.</string>
 
     <string name="row_apps">Aplicaciones</string>
     <string name="row_continue">Seguir viendo</string>
@@ -1123,4 +1123,49 @@
     <string name="trakt_expired">El código caducó. Vuelve a intentarlo.</string>
     <string name="trakt_denied">Se rechazó la conexión en Trakt.</string>
     <string name="trakt_close">Cerrar</string>
+    <!-- Panel rápido (quick/QuickPanel.kt; docs/redesign: PanelRapido) -->
+    <string name="quick_network">Red</string>
+    <string name="quick_picture">Imagen</string>
+    <string name="quick_settings_line">Todos los de Vesper</string>
+    <string name="quick_foot">Mantén Inicio para abrirlo desde cualquier sitio · Atrás lo cierra</string>
+    <string name="quick_foot_film">Mantén Inicio para abrirlo · Atrás lo cierra y la película sigue</string>
+    <string name="quick_foot_episode">Mantén Inicio para abrirlo · Atrás lo cierra y el episodio sigue</string>
+    <string name="quick_foot_channel">Mantén Inicio para abrirlo · Atrás lo cierra y el canal sigue</string>
+    <string name="quick_sound">Sonido</string>
+    <string name="quick_sound_named">Sonido · %1$s</string>
+    <string name="quick_sound_muted">Silenciado</string>
+    <string name="quick_sound_hint">◀ ▶ cambian el volumen · OK lo silencia</string>
+    <string name="quick_sound_tv">◀ ▶ cambian el volumen de la tele</string>
+    <string name="quick_sound_tv_note">OK lo silencia · el nivel lo enseña la tele</string>
+    <string name="quick_sound_fixed">El volumen es fijo en este aparato</string>
+    <string name="quick_sound_fixed_note">Cámbialo con el mando de la tele</string>
+    <string name="quick_no_internet">sin internet</string>
+    <string name="quick_signal_excellent">excelente</string>
+    <string name="quick_signal_good">buena</string>
+    <string name="quick_signal_fair">regular</string>
+    <string name="quick_signal_weak">débil</string>
+    <string name="quick_cable">Cable · conectado</string>
+    <string name="quick_cable_no_internet">Cable · sin internet</string>
+    <string name="quick_net_other">Conectada</string>
+    <string name="quick_net_other_no_internet">Conectada · sin internet</string>
+    <string name="quick_net_none">Sin conexión</string>
+    <string name="quick_bt_absent">Esta tele no tiene</string>
+    <string name="quick_bt_off">Desactivado · OK lo activa</string>
+    <string name="quick_bt_ask">OK para ver tus dispositivos</string>
+    <string name="quick_bt_none">Nada emparejado</string>
+    <plurals name="quick_bt_none_connected">
+        <item quantity="one">%d emparejado · sin conectar</item>
+        <item quantity="many">%d emparejados · ninguno conectado</item>
+        <item quantity="other">%d emparejados · ninguno conectado</item>
+    </plurals>
+    <string name="quick_bt_battery">%1$s · %2$d %%</string>
+    <string name="quick_bt_more">y %d más</string>
+    <string name="quick_bt_note">Lo que está emparejado con la tele. OK abre las opciones de cada uno: conectar, desconectar u olvidar.</string>
+    <string name="quick_bt_none_note">Nada emparejado todavía: empareja un mando, unos auriculares o un altavoz.</string>
+    <string name="quick_bt_connected">Conectados</string>
+    <string name="quick_bt_paired">Emparejados</string>
+    <string name="quick_bt_row_connected">Conectado</string>
+    <string name="quick_bt_row_battery">Conectado · %d %%</string>
+    <string name="quick_bt_row_paired">Sin conectar</string>
+    <string name="quick_picture_matches">Se ajusta al vídeo</string>
 </resources>

@@ -12,4 +12,18 @@
         <item name="android:windowSplashScreenBackground">@color/brand_night</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_mark</item>
     </style>
+
+    <!-- Panel rápido's window (quick/QuickActivity.kt): see-through over whatever shows, which stays started under it (a
+         video goes on), with no preview, dim or move of Android's own: the panel draws its dim and comes in by itself -->
+    <style name="Theme.Vesper.Panel" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>
