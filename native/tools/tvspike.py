@@ -1534,7 +1534,9 @@ PORT_LINE = re.compile(r"pairing code port=(\d+)|port=(\d+)")
 # it turns wireless debugging off and asks on the TV (AdbDebuggingManager), so a reboot onto another one of a mesh
 # leaves Vesper outside until someone answers
 BSSID_LINE = re.compile(r"BSSID: ([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})")
-MAC = re.compile(r"(?<![0-9a-f:])[0-9a-f]{2}(?::[0-9a-f]{2}){5}(?![0-9a-f:])")
+# An access point's address, never part of a longer fingerprint; in Android's binary XML the next token's byte may
+# be a digit ("3" on the TV, 9 December 2026), so only another ":xx" after it rules it out
+MAC = re.compile(r"(?<![0-9a-f:])[0-9a-f]{2}(?::[0-9a-f]{2}){5}(?!:[0-9a-f]{2})")
 HIDDEN_BSSID = "02:00:00:00:00:00"
 TRUST_LINES = {
     "trusted": "Red Wi-Fi de confianza para la depuración inalámbrica («Permitir siempre en esta red»): tras un reinicio"

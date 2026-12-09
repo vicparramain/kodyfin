@@ -185,7 +185,8 @@ class FakeTV(object):
     def adb_dump(self):
         key = '<adbKey key="QAAAAJx0 vesper@tv" lastConnection="1765230000000" />'
         if self.wifi == "binary":
-            keystore = "ABX\x00\x10\x11keyStore\x2f\x00\x11wifiAP\x2f\x01\x11bssid\x00\x11" + HERE + "\x03\x01"
+            # As the TV writes it: the next token's byte after the address is "3", a digit
+            keystore = "ABX\x00\x10\x11keyStore\x2f\x00\x11wifiAP\x2f\x01\x11bssid\x00\x11" + HERE + "3\x00\x05"
         else:
             trusted = ELSEWHERE if self.wifi == "untrusted" else HERE
             keystore = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<keyStore version=\"1\">{}"
