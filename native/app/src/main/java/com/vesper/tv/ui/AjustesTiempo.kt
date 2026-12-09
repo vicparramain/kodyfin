@@ -48,6 +48,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -103,6 +104,7 @@ internal fun CityDialog(onClose: () -> Unit) {
     var inField by remember { mutableStateOf(false) }
     val field = remember { FocusRequester() }
     val firstPlace = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     val chosen = WeatherKeeper.city
 
     fun leave() {
@@ -141,10 +143,11 @@ internal fun CityDialog(onClose: () -> Unit) {
         awaitFrame()
         runCatching { field.requestFocus() }
     }
-    // Places found: the first takes the focus, and the keyboard goes with the field's
+    // Places found: the keyboard goes and the first takes the focus; none, the keyboard stays for another try
     LaunchedEffect(search) {
         val found = search as? CitySearch.Found ?: return@LaunchedEffect
         if (found.places.isEmpty()) return@LaunchedEffect
+        keyboard?.hide()
         awaitFrame()
         runCatching { firstPlace.requestFocus() }
     }
