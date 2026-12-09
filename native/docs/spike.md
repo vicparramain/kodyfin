@@ -574,7 +574,7 @@ still to be checked against the boards.
       Plus, Runtime and Mediaset Infinity, with TMDb's providers in Spain and their apps' packages (the TV's were read
       on 8 December). An app named as its service counts too, or with a tail such as TV, but Plexamp
       is not Plex. Mediaset Infinity has no provider in Spain on TMDb: its row draws its app's own icon and says
-      "solo sus canales en directo" (9 December 2026).
+      "solo sus canales" (9 December 2026), with no "OK lo activa": its switch changes nothing until TMDb lists it.
     - **The order.** Those with their app on the TV come first. The order holds for the visit, so a
       switch never moves the rows. Six lines show at once, and the rest move up under the focus.
     - **The logos.** TMDb's list of providers in Spain (two requests) is kept for a month.
@@ -1924,7 +1924,7 @@ its way: [live-tv.md §6](live-tv.md#6-rakuten-tv-plex-and-runtime-live-and-the-
   2. RTVE Play's own channels (Cuéntame, Somos Cine): picture and guide; Samsung's copies gone from Directo.
   3. Runtime Romance and Clásicos where Samsung's channels show at home.
   4. Mediaset Infinity's own channels and Plex's door: each app opening on the channel's live page or Plex's live TV.
-  5. Mis servicios: Mediaset Infinity with its app's icon and "solo sus canales en directo"; Rakuten TV and Runtime on.
+  5. Mis servicios: Mediaset Infinity with its app's icon and "App en la tele · solo sus canales"; Rakuten TV and Runtime on.
   6. The free titles' first runs (the log: "daily: the free titles, … parts read, … titles of … services, … looked at;
      … requests"), then Películas, Series, Anime and Documentales: the block after Jellyfin's, its heading and count, the
      services' logos, Solo en Vesper, the orders and Género; OK on a title of each service opening its app (and which open

@@ -307,7 +307,7 @@
     <string name="service_app_new">App en la tele · nueva</string>
     <string name="service_no_app">Sin app en la tele</string>
     <string name="service_turn_on">%1$s · OK lo activa</string>
-    <string name="service_channels_only">%1$s · solo sus canales en directo</string>
+    <string name="service_channels_only">%1$s · solo sus canales</string>
     <string name="services_rentals">Mostrar alquiler y compra</string>
     <string name="services_rentals_note">También lo que puedes alquilar o comprar en tus servicios</string>
     <string name="services_source">Dónde está cada título lo dice JustWatch, a través de TMDb</string>

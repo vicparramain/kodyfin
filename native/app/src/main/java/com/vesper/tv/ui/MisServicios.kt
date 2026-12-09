@@ -214,7 +214,8 @@ private fun ServiceRow(service: Service, logo: String?, icon: ImageBitmap?, on: 
         fresh -> stringResource(R.string.service_app_new)
         else -> stringResource(R.string.service_app)
     }.let { if (service.providers.isEmpty()) stringResource(R.string.service_channels_only, it) else it }
-    val note = if (focused && !on) stringResource(R.string.service_turn_on, where) else where
+    // One with no titles to find has no use for its switch's hint: its line stays whole
+    val note = if (focused && !on && service.providers.isNotEmpty()) stringResource(R.string.service_turn_on, where) else where
     LiftedRow(lift, modifier.width(SERVICE_W.dp), onFocused = { focused = it }, onClick = onClick) {
         ServiceLogo(service, logo, icon)
         Spacer(Modifier.width(18.dp))
