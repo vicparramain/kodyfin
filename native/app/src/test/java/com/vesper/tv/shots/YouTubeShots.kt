@@ -144,6 +144,8 @@ internal object MusicFakes {
         MusicHub.preset(songs, 1, playing)
         MusicTube.presetLyrics(songs[1].id, lyrics)
         AccountName.preset(ACCOUNT)
+        // Radio en directo's row left out, its list not asked for (RadioShots.kt shows it)
+        com.vesper.tv.music.RadioStations.preset(emptyList())
     }
 }
 

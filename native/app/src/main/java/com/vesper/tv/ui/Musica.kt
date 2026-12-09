@@ -38,6 +38,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -97,8 +98,10 @@ import com.vesper.tv.music.MusicRecent
 import com.vesper.tv.music.MusicSearch
 import com.vesper.tv.music.MusicSignIn
 import com.vesper.tv.music.MusicStore
+import com.vesper.tv.music.RadioStations
 import com.vesper.tv.music.Shelf
 import com.vesper.tv.music.Song
+import com.vesper.tv.music.Station
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
@@ -186,6 +189,8 @@ internal class MusicFocus {
     val rowStates = HashMap<String, LazyListState>()
     var focusedRow by mutableIntStateOf(-1)
     val tabRequesters = MusicTab.entries.associateWith { FocusRequester() }
+    /** Radio en directo's row is among Para ti's (it stays once in, so the rows never move under the focus). */
+    var radioIn by mutableStateOf(false)
 
     /** The focus on the tab on show. */
     fun tabs(): Boolean = runCatching { tabRequesters.getValue(tab).requestFocus() }.getOrDefault(false)
@@ -255,7 +260,10 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
     }
 }
 
-/** OK on a card: an album's or a playlist's page, an artist's, or a song with its radio after it (Sonando ahora). */
+/**
+ * OK on a card: an album's or a playlist's page, an artist's, a song with its radio after it, or a live station
+ * (Sonando ahora for the last two).
+ */
 private fun openItem(context: Context, item: MusicItem, push: (MusicView) -> Unit) {
     when (item) {
         is Collection -> push(MusicView.Page(item))
@@ -264,8 +272,20 @@ private fun openItem(context: Context, item: MusicItem, push: (MusicView) -> Uni
             MusicHub.radio(context, item)
             push(MusicView.Playing)
         }
+        is Station -> {
+            // The one that plays already: Sonando ahora, as it is
+            if (MusicHub.station?.id != item.id || MusicHub.stationFailed) MusicHub.playStation(context, item)
+            push(MusicView.Playing)
+        }
     }
 }
+
+/** Where Radio en directo's row goes among Para ti's rows: second, under YouTube Music's first. */
+private const val RADIO_AT = 1
+
+/** Para ti's rows with Radio en directo's among them ([RADIO_AT], or first where YouTube Music has none). */
+private fun withRadio(rows: List<Shelf>, radio: Shelf?): List<Shelf> =
+    if (radio == null) rows else rows.toMutableList().apply { add(minOf(RADIO_AT, size), radio) }
 
 /** A page's state: loading, failed (why, in a word), or ready. */
 private sealed interface MusicLoad<out T> {
@@ -335,8 +355,20 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
         if (loaded is MusicLoad.Ready) MusicCache.library = System.currentTimeMillis() to loaded.value
         value = loaded
     }
+    // Radio en directo (TDTChannels' stations): kept on the device, asked again as Música opens once a day at most
+    val stations by produceState(RadioStations.cached) {
+        value = RadioStations.kept(context)
+        RadioStations.refresh(context)?.let { value = it }
+    }
+    val radioTitle = stringResource(R.string.radio_row)
+    val radioShelf = remember(stations, radioTitle) { stations.takeIf { it.isNotEmpty() }?.let { Shelf(radioTitle, it) } }
+    // Its row comes in once Para ti has its first rows (or could not have them), and only while the focus is above its
+    // place, so it never moves the rows under the focus; once in, it stays
+    val radioShown = radioShelf != null &&
+        (focus.radioIn || (home !is MusicLoad.Loading && focus.focusedRow < RADIO_AT))
+    SideEffect { if (radioShown) focus.radioIn = true }
     val shelves: List<Shelf> = when (tab) {
-        MusicTab.HOME -> (home as? MusicLoad.Ready)?.value.orEmpty()
+        MusicTab.HOME -> withRadio((home as? MusicLoad.Ready)?.value.orEmpty(), radioShelf.takeIf { radioShown })
         MusicTab.LIBRARY -> (library as? MusicLoad.Ready)?.value.orEmpty()
         MusicTab.SEARCH -> emptyList()
     }
@@ -448,7 +480,9 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
                     Modifier.offset(GUTTER.dp, MUSIC_TOP.dp).size(ROW_SPAN.dp, MUSIC_ROW_H.dp))
                 when {
                     tab == MusicTab.LIBRARY && signedIn == false -> MusicNote(stringResource(R.string.music_library_signed_out))
-                    load is MusicLoad.Failed -> MusicNote(stringResource(if (load.signedOut) R.string.music_signed_out else R.string.music_failed))
+                    // Under Radio en directo's row where it shows alone
+                    load is MusicLoad.Failed -> MusicNote(stringResource(if (load.signedOut) R.string.music_signed_out else R.string.music_failed),
+                        rowsAbove = shelves.size)
                     load is MusicLoad.Ready && shelves.isEmpty() -> MusicNote(stringResource(R.string.music_empty))
                 }
                 // Only the rows round the focus are composed, each in its place (Juegos' way): Para ti brings a dozen rows and
@@ -608,25 +642,30 @@ private fun MusicHero(item: MusicItem?, inRows: Boolean) {
     val styles = LocalStyles.current
     FadeSwap(item) { shown ->
         Row(Modifier.offset(GUTTER.dp, HERO_TOP.dp), verticalAlignment = Alignment.CenterVertically) {
-            // The cards' own request (260), so the hero's cover is the card's, already loaded
-            MusicCover(shown.cover, 260, Modifier.size(HERO_COVER.dp)
-                .clip(if (shown is Artist) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(18.dp)))
+            // The cards' own request (260), so the hero's cover is the card's, already loaded; a station's logo whole
+            val shape = if (shown is Artist) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(18.dp)
+            if (shown is Station) MusicCover(shown.cover, 260, Modifier.size(HERO_COVER.dp).clip(shape), fit = true, fallback = MusicIcons.radio)
+            else MusicCover(shown.cover, 260, Modifier.size(HERO_COVER.dp).clip(shape))
             Spacer(Modifier.width(36.dp))
             Column(Modifier.width(HERO_TEXT_W.dp)) {
                 val kind = when (shown) {
                     is Song -> stringResource(R.string.music_song)
                     is Collection -> kindWord(shown.kind)
                     is Artist -> stringResource(R.string.music_artist)
+                    is Station -> stringResource(R.string.radio_station)
                 }
                 BasicText(kind.uppercase(), style = styles.eyebrow, maxLines = 1)
                 Spacer(Modifier.height(10.dp))
                 BasicText(shown.title, style = styles.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(10.dp))
-                BasicText(shown.line(), style = styles.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(shown.shownLine(), style = styles.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (inRows) {
                     Spacer(Modifier.height(10.dp))
-                    BasicText(stringResource(if (shown is Song) R.string.music_hint_song else R.string.music_hint_open),
-                        style = styles.caption, maxLines = 1)
+                    BasicText(stringResource(when (shown) {
+                        is Song -> R.string.music_hint_song
+                        is Station -> R.string.radio_hint
+                        else -> R.string.music_hint_open
+                    }), style = styles.caption, maxLines = 1)
                 }
             }
         }
@@ -639,9 +678,9 @@ private const val HERO_COVER = 224
 private const val HERO_TEXT_W = 1300
 
 @Composable
-private fun MusicNote(text: String) {
+private fun MusicNote(text: String, rowsAbove: Int = 0) {
     BasicText(text, style = LocalStyles.current.body, maxLines = 3,
-        modifier = Modifier.offset(GUTTER.dp, (MUSIC_TOP + 40).dp).width(1100.dp))
+        modifier = Modifier.offset(GUTTER.dp, (MUSIC_TOP + 40 + rowsAbove * MUSIC_ROW_H).dp).width(1100.dp))
 }
 
 // ----- search -----------------------------------------------------------------------------------------------

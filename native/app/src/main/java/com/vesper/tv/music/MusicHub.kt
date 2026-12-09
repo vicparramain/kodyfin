@@ -3,6 +3,7 @@ package com.vesper.tv.music
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -29,9 +32,15 @@ import org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptPlayerMana
  * The music that plays, app-wide (MusicService's player through a MediaController): the queue and the song on show for
  * Música, Sonando ahora and the clock's capsule, and what a pick starts. A radio's queue grows as it nears its end; a song that
  * plays 5 s goes into the account's YouTube Music history (its ping, signed in only: what the household wants). A video
- * or a trailer stops it ([pause]). Its calls are the main thread's.
+ * or a trailer stops it ([pause]). A live radio station plays here too ([playStation]): the queue then holds it alone, as
+ * a song named after it, so the capsule says "Sonando · <emisora>". Its calls are the main thread's.
  */
 object MusicHub {
+    /** A station's song's id ("radio:<station>"): never a YouTube id, so no history, lyrics or radio is asked for it. */
+    const val STATION = "radio:"
+    /** A station paused longer than this comes back to what airs now, not to what its buffer kept. */
+    private const val RETUNE_AFTER_MS = 15_000L
+
     /** The songs queued, the one playing (its place), whether it plays, whether it is being fetched. */
     var queue by mutableStateOf<List<Song>>(emptyList())
         private set
@@ -41,6 +50,9 @@ object MusicHub {
         private set
     var loading by mutableStateOf(false)
         private set
+    /** Whether the player is asked to play, loading or not: a station's Pausa shows while it is, its Reproducir while not. */
+    var wantsPlay by mutableStateOf(false)
+        private set
     /** One more for each song that comes, so a screen that shows the song reads its lyrics again. */
     var changes by mutableIntStateOf(0)
         private set
@@ -48,6 +60,22 @@ object MusicHub {
     val current: Song? get() = queue.getOrNull(index)
     /** Something is queued: the clock's capsule's mark and Sonando ahora have something to show. */
     val active: Boolean get() = current != null
+
+    /**
+     * The station that plays (Radio en directo; null while songs do), what its stream says plays now ([onAir]: its ICY
+     * title, where it sends one), and whether none of its streams could be heard ([stationFailed]: Sonando ahora says so,
+     * and Reproducir tries again from its first).
+     */
+    var station by mutableStateOf<Station?>(null)
+        private set
+    var onAir by mutableStateOf<String?>(null)
+        private set
+    var stationFailed by mutableStateOf(false)
+        private set
+    /** The station's stream that plays, how many failed in a row, and when it was paused (0 while it plays). */
+    private var streamAt = 0
+    private var streamsFailed = 0
+    private var pausedAt = 0L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var controller: MediaController? = null
@@ -98,11 +126,13 @@ object MusicHub {
      */
     fun play(context: Context, songs: List<Song>, start: Int = 0, playlistId: String? = null, moreToken: String? = null) {
         if (songs.isEmpty()) return
+        leaveStation()
         queue = songs
         index = start.coerceIn(0, songs.lastIndex)
         more = moreToken
         radio = playlistId
         loading = true
+        wantsPlay = true
         changes++
         connect(context) { player ->
             player.setMediaItems(songs.map(::item), index, 0L)
@@ -161,6 +191,80 @@ object MusicHub {
         play(context, if (shuffle) songs.shuffled() else songs, 0, playlistId)
     }
 
+    /**
+     * A live radio station from its first stream (Radio en directo): the queue holds it alone, as a song named after it
+     * with its logo, for the capsule and Música's light. No seeking, no history; its song comes from its stream ([onAir]).
+     */
+    fun playStation(context: Context, station: Station) {
+        if (station.streams.isEmpty()) return
+        growing?.cancel()
+        pinging?.cancel()
+        queue = listOf(Song(STATION + station.id, station.title, cover = station.cover))
+        index = 0
+        more = null
+        radio = null
+        this.station = station
+        onAir = null
+        stationFailed = false
+        streamsFailed = 0
+        pausedAt = 0L
+        loading = true
+        wantsPlay = true
+        changes++
+        connect(context) { player -> tune(player, station, 0) }
+        Out.i("radio: a station put on (${station.streams.size} streams, the first ${if (station.streams[0].hls) "HLS" else "a plain stream"})")
+    }
+
+    /** The station's stream [at] put on, at what airs now. */
+    private fun tune(player: MediaController, station: Station, at: Int) {
+        streamAt = at.coerceIn(0, station.streams.lastIndex)
+        // Live from here: the play below must not tune it once more (onPlayWhenReadyChanged)
+        pausedAt = 0L
+        player.setMediaItem(stationItem(station, station.streams[streamAt]))
+        player.prepare()
+        player.play()
+    }
+
+    private fun stationItem(station: Station, stream: RadioStream): MediaItem = MediaItem.Builder()
+        .setMediaId(STATION + station.id)
+        .setUri(stream.url)
+        .apply { if (stream.hls) setMimeType(MimeTypes.APPLICATION_M3U8) }
+        // No title: the stream's own (its ICY StreamTitle) fills it, and the item's would cover it
+        .setMediaMetadata(MediaMetadata.Builder().setStation(station.title).setDisplayTitle(station.title)
+            .setArtworkUri(MusicParse.sized(station.cover, 544)?.let(Uri::parse)).build())
+        .build()
+
+    /**
+     * A station's stream failed: an HLS stream left behind goes back to its live edge; else the station's next stream,
+     * each once in a row. With none left the station waits ([stationFailed]) until Reproducir tries again from its first.
+     */
+    private fun stationError(station: Station, error: PlaybackException) {
+        val player = controller ?: return
+        if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+            player.seekToDefaultPosition()
+            player.prepare()
+            return
+        }
+        streamsFailed++
+        Out.i("radio: a stream failed (${error.errorCodeName}), $streamsFailed of ${station.streams.size}")
+        if (streamsFailed < station.streams.size) {
+            loading = true
+            tune(player, station, (streamAt + 1) % station.streams.size)
+        } else {
+            stationFailed = true
+            loading = false
+        }
+    }
+
+    /** Songs from now on: the station's state goes. */
+    private fun leaveStation() {
+        station = null
+        onAir = null
+        stationFailed = false
+        streamsFailed = 0
+        pausedAt = 0L
+    }
+
     /** More songs at the queue's end, in the player too (through the controller once it is there). */
     private fun append(context: Context, songs: List<Song>) {
         if (songs.isEmpty()) return
@@ -168,8 +272,26 @@ object MusicHub {
         connect(context) { it.addMediaItems(songs.map(::item)) }
     }
 
+    /**
+     * Pause or play. A station pauses and plays as asked (a long pause comes back to what airs now:
+     * onPlayWhenReadyChanged), and one that could not be heard, or stopped, is tried again from its first stream.
+     */
     fun toggle() {
         val player = controller ?: return
+        val now = station
+        if (now != null) {
+            when {
+                stationFailed || player.playbackState == Player.STATE_IDLE -> {
+                    stationFailed = false
+                    streamsFailed = 0
+                    loading = true
+                    tune(player, now, 0)
+                }
+                player.playWhenReady -> player.pause()
+                else -> player.play()
+            }
+            return
+        }
         if (player.isPlaying) player.pause() else player.play()
     }
 
@@ -177,22 +299,27 @@ object MusicHub {
         controller?.takeIf { it.playWhenReady }?.pause()
     }
 
+    /** A song of the queue; a station has none to go to. */
     fun skipTo(position: Int) {
+        if (station != null) return
         val player = controller ?: return
         if (position in 0 until player.mediaItemCount) player.seekTo(position, 0L)
     }
 
     fun next() {
+        if (station != null) return
         controller?.takeIf { it.hasNextMediaItem() }?.seekToNextMediaItem()
     }
 
-    /** Back to the song's start, or to the one before within its first 3 s. */
+    /** Back to the song's start, or to the one before within its first 3 s (a station: nothing, it is live). */
     fun previous() {
+        if (station != null) return
         val player = controller ?: return
         if (player.currentPosition > 3000 || !player.hasPreviousMediaItem()) player.seekTo(0L) else player.seekToPreviousMediaItem()
     }
 
     fun seekBy(ms: Long) {
+        if (station != null) return
         val player = controller ?: return
         val end = player.duration.takeIf { it > 0 } ?: return
         player.seekTo((player.currentPosition + ms).coerceIn(0L, end - 500))
@@ -206,6 +333,15 @@ object MusicHub {
         queue = songs
         index = at
         this.playing = playing
+        wantsPlay = playing
+        leaveStation()
+    }
+
+    /** The shots' station: on show with [onAir]'s line, nothing played; [playing] as if it played (else paused). */
+    internal fun presetStation(station: Station, onAir: String?, playing: Boolean = true) {
+        preset(listOf(Song(STATION + station.id, station.title, cover = station.cover)), 0, playing)
+        this.station = station
+        this.onAir = onAir
     }
 
     /** Everything stops and the queue goes (Sonando ahora's Detener). */
@@ -218,8 +354,10 @@ object MusicHub {
         index = -1
         playing = false
         loading = false
+        wantsPlay = false
         more = null
         radio = null
+        leaveStation()
         changes++
     }
 
@@ -227,11 +365,39 @@ object MusicHub {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             playing = isPlaying
             if (isPlaying) loading = false
+            if (isPlaying && station != null) {
+                streamsFailed = 0
+                stationFailed = false
+            }
             if (isPlaying) ping(context)
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             loading = playbackState == Player.STATE_BUFFERING
+        }
+
+        /** A station paused (by hand, by a video, by the remote's key) and played again a while later: what airs now. */
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            wantsPlay = playWhenReady
+            val now = station ?: return
+            if (!playWhenReady) {
+                pausedAt = SystemClock.elapsedRealtime()
+                return
+            }
+            val paused = pausedAt
+            pausedAt = 0L
+            val player = controller ?: return
+            if (paused != 0L && SystemClock.elapsedRealtime() - paused > RETUNE_AFTER_MS && player.playbackState != Player.STATE_IDLE) {
+                loading = true
+                tune(player, now, streamAt)
+            }
+        }
+
+        /** What a station's stream says plays now (its ICY title), for Sonando ahora's line. */
+        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+            val now = station ?: return
+            if (controller?.currentMediaItem?.mediaId != STATION + now.id) return
+            onAir = RadioNow.line(mediaMetadata.title, mediaMetadata.artist, now.title)
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -243,7 +409,8 @@ object MusicHub {
             ping(context)
         }
 
-        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+        override fun onPlayerError(error: PlaybackException) {
+            station?.let { now -> return stationError(now, error) }
             Out.failure("music: playback failed", error)
             // A song that cannot be had gives way to the next
             val player = controller ?: return
@@ -279,6 +446,7 @@ object MusicHub {
      * (NewPipe's signature timestamp for it), as YouTube Music's own apps send it.
      */
     private fun ping(context: Context) {
+        if (station != null) return
         val song = current ?: return
         if (MusicStore.load(context) == null) return
         if (pinging?.isActive == true && pinged == song.id) return

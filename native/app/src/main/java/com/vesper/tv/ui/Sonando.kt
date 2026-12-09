@@ -117,7 +117,10 @@ fun SonandoScreen(onBack: () -> Unit) {
     // (a Board within a Board would scale the screen twice)
     val dark = remember(look.accentName) { Look(Mode.NEGRO, look.accentName) }
     val styles = remember(dark) { Styles(dark) }
-    CompositionLocalProvider(LocalLook provides dark, LocalStyles provides styles) { SonandoContent(onBack) }
+    CompositionLocalProvider(LocalLook provides dark, LocalStyles provides styles) {
+        // A live station has its own (ui/MusicaRadio.kt): no bar, no lyrics, the stations at the right
+        if (MusicHub.station != null) RadioSonando(onBack) else SonandoContent(onBack)
+    }
 }
 
 @Composable
