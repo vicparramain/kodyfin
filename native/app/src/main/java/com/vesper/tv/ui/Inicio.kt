@@ -49,6 +49,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -888,7 +889,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                                         }
                                     }
                                 },
-                                live = liveNow, now = liveTime,
+                                live = liveNow, now = liveTime, home = home,
                                 // OK held: the card's menu (CardMenu), its focus back on the card as it closes
                                 onLongClick = { title ->
                                     menus.title(context, title, if (row.key == InicioPrefs.CONTINUE) MenuAt.CONTINUE else MenuAt.ROW,
@@ -958,6 +959,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     // Home pressed while Inicio shows (Vesper as the TV's home): back to its top, the focus on the first app
     LaunchedEffect(home) {
         if (home == 0) return@LaunchedEffect
+        // Every row comes in again on its first card (HomeReset scrolls them there)
+        appsFocus.moved(0)
+        rowFocus.values.forEach { it.moved(0) }
         listState.scrollToItem(0)
         awaitFrame()
         awaitFrame()
@@ -1682,6 +1686,21 @@ internal fun RowTitle(text: String, modifier: Modifier = Modifier, note: String?
  * Aplicaciones: the TV's apps, their banners at 320x180 (docs/redesign: Tus apps). No names under them: the
  * logos say which app each is, and the name took a line for nothing (the user, 8 December 2026).
  */
+/**
+ * Home pressed ([home], MainActivity's count of them): a row of Inicio back to its first card, once a press, as Netflix's
+ * rows start at their first title; a row composed again later (scrolled out of Inicio and back) stays where it was left
+ * since. Until 9 December 2026 only the apps went back, and Seguir viendo began at its second title after Home (the TV).
+ */
+@Composable
+private fun HomeReset(home: Int, rowState: LazyListState) {
+    var homed by rememberSaveable { mutableIntStateOf(home) }
+    LaunchedEffect(home) {
+        if (home == homed) return@LaunchedEffect
+        homed = home
+        rowState.scrollToItem(0)
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusRequester, focus: RowFocus, moving: String?, home: Int = 0,
@@ -1691,7 +1710,7 @@ private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusR
     val styles = LocalStyles.current
     val rowState = rememberLazyListState()
     // Home: the row back to its first app, so Inicio's focus finds it composed
-    LaunchedEffect(home) { if (home > 0) rowState.scrollToItem(0) }
+    HomeReset(home, rowState)
     val gap = CardShape.TILE.gap.dp
     Box(Modifier.fillMaxWidth().height(APPS_H.dp)) {
         RowTitle(stringResource(R.string.row_apps))
@@ -1745,7 +1764,7 @@ private fun AppsRow(apps: List<AppTile>, pivot: BringIntoViewSpec, first: FocusR
 @Composable
 internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusRequester?, focus: RowFocus,
                      onFocused: (Int, Title) -> Unit, onClick: (Title) -> Unit, onLongClick: ((Title) -> Unit)? = null,
-                     live: LiveNow? = null, now: Long = 0L) {
+                     live: LiveNow? = null, now: Long = 0L, home: Int = 0) {
     Box(Modifier.fillMaxWidth().height(rowHeight(row).dp)) {
         RowTitle(row.title, note = row.note, spark = row.spark)
         val shape = row.shape.card()
@@ -1756,6 +1775,7 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
             PivotSpec(pivot.leadingPx + with(density) { RANK_CARD_X.dp.toPx() })
         }
         val rowState = rememberLazyListState()
+        HomeReset(home, rowState)
         val gap = shape.gap.dp
         CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
             LazyRow(state = rowState,
