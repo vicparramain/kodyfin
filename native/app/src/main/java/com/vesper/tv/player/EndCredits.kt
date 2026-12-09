@@ -261,14 +261,16 @@ object EndRules {
 
     /**
      * Más como esta: the page's similar titles without the one that played and its other copies, nor those rated
-     * No me gusta ([disliked]: the ratings record's keys), one card a title, those not watched first, eight at most.
+     * No me gusta ([disliked]: the ratings record's keys), one card a title, those not watched first ([seen]: as the
+     * cards show it, ui/Seen.kt), eight at most.
      */
-    fun picks(similar: List<Title>, playing: Title, disliked: Set<String>): List<Title> =
+    fun picks(similar: List<Title>, playing: Title, disliked: Set<String>,
+              seen: (Title) -> Boolean = { it.played }): List<Title> =
         similar.asSequence()
             .filter { it.id != playing.id && it.sameTitle() != playing.sameTitle() }
             .filter { recordKey(it) !in disliked }
             .distinctBy { it.sameTitle() }
-            .sortedBy { it.played }
+            .sortedBy(seen)
             .take(CARDS)
             .toList()
 

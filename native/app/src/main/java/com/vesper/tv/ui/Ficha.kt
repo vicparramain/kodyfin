@@ -731,8 +731,9 @@ private fun SagaRow(saga: Saga, pivot: BringIntoViewSpec, focus: RowFocus, onFoc
             ) {
                 itemsIndexed(saga.titles, key = { _, title -> title.id }) { index, title ->
                     val own = title.id == saga.here
-                    // Watched as this device last set it (a card's menu: [Marked])
-                    val seen = Marked.played(title.id) ?: title.played
+                    // Watched as its page says it: as this device last set it (a card's menu: [Marked]), else in any copy
+                    // ([Seen]: a saga's films are the daily index's first copies)
+                    val seen = Seen.of(title)
                     Column(Modifier.liftedItem().leavingFade(rowState, index, SAGA_GAP.dp).width(CardShape.LAND.w.dp)) {
                         // The page's own film has no menu: its buttons are on the page above
                         LandCard(title, focus.card(index, saga.titles.size), onFocused, { if (own) onHere() else onOpen(title) },

@@ -126,7 +126,8 @@ object Shelves {
 
     /**
      * One card per title (its name and year, or its TMDb id by [tmdbOf]): the 4K version shown when there is one, 4K if
-     * any is.
+     * any is. Its watched mark is its page's: a film's when any copy is watched, a series' its own (each copy of a series
+     * holds its own episodes, and its page says what the household watched of those).
      */
     fun merge(titles: List<ShelfTitle>, tmdbOf: (Title) -> String? = { null }): List<ShelfTitle> {
         val groups = LinkedHashMap<String, ShelfTitle>()
@@ -139,14 +140,17 @@ object Shelves {
             val kept = groups[key]
             groups[key] = when {
                 kept == null -> each
-                // Watched in one version is watched
-                each.is4k && !kept.is4k -> each.copy(played = kept.played || each.played, added = maxOf(kept.added, each.added))
-                else -> kept.copy(is4k = kept.is4k || each.is4k, played = kept.played || each.played,
+                each.is4k && !kept.is4k -> each.copy(played = playedOf(each, kept), added = maxOf(kept.added, each.added))
+                else -> kept.copy(is4k = kept.is4k || each.is4k, played = playedOf(kept, each),
                     added = maxOf(kept.added, each.added))
             }
         }
         return groups.values.toList()
     }
+
+    /** The card [shown] of a title also listed as [other]: a film watched in one version is watched. */
+    private fun playedOf(shown: ShelfTitle, other: ShelfTitle): Boolean =
+        shown.played || (shown.title.kind == Kind.MOVIE && other.played)
 
     /** The titles a view shows, in its order. */
     fun apply(all: List<ShelfTitle>, view: ShelfView): List<ShelfTitle> =

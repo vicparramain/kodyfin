@@ -102,6 +102,7 @@ import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.spokenMinutes
 import com.vesper.tv.jellyfin.spokenRating
+import com.vesper.tv.ui.Marked
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
@@ -353,12 +354,15 @@ private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls,
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
     val p = lift.value
-    // The one playing shows where playback is, not where the server last heard
+    // The one playing shows where playback is, not where the server last heard; the others their tick and bar as the series'
+    // page draws them, a mark set on this device first ([Marked]: it cleared the resume point)
+    val marked = if (playing) null else Marked.played(episode.id)
+    val played = marked ?: episode.played
     val progress = if (playing && controls.duration > 0) (controls.position.toFloat() / controls.duration).coerceIn(0f, 1f)
-    else episode.progress
+    else episode.progress.takeIf { marked == null }
     val remaining = if (playing && controls.duration > 0) {
         ((controls.duration - controls.position) / 60_000.0).roundToInt().coerceAtLeast(1)
-    } else episode.remainingMinutes
+    } else episode.remainingMinutes?.takeIf { marked == null }
     Row(modifier
         .fillMaxWidth()
         .height(110.dp)
@@ -377,7 +381,7 @@ private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls,
                 AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
             Spacer(Modifier.fillMaxSize().drawBehind {
-                if (episode.played && progress == null) seenMark(Offset(8.dp.toPx(), 8.dp.toPx()), 26.dp)
+                if (played && progress == null) seenMark(Offset(8.dp.toPx(), 8.dp.toPx()), 26.dp)
                 if (progress != null) {
                     val bar = 4.dp.toPx()
                     drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))
@@ -392,7 +396,7 @@ private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls,
             val left = remaining?.let { stringResource(R.string.left, spokenMinutes(it)) }
             val note = when {
                 playing -> listOfNotNull(stringResource(R.string.player_playing), left)
-                episode.played && progress == null -> listOfNotNull(episode.minutes?.let { spokenMinutes(it) },
+                played && progress == null -> listOfNotNull(episode.minutes?.let { spokenMinutes(it) },
                     stringResource(R.string.player_watched))
                 else -> listOfNotNull(episode.minutes?.let { spokenMinutes(it) }, left)
             }.joinToString(" · ")

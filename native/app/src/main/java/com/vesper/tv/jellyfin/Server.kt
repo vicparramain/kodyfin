@@ -1265,6 +1265,22 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         return marked.size
     }
 
+    /** Each film the daily index knows in several libraries, by every copy's id (ServerIndex.filmGroups); none before it. */
+    fun filmGroups(): Map<UUID, List<UUID>> = DailyKeeper.index(context)?.filmGroups().orEmpty()
+
+    /**
+     * Which of [ids] Jellyfin counts watched: the copies of the films in several libraries ([filmGroups]), whose mark
+     * ui/Seen.kt spreads to the other copies of each, as a film watched in one library is watched in all. A hundred ids
+     * a request, only the watched coming back (isPlayed, checked again in their user data), no picture or field.
+     */
+    suspend fun playedAmong(ids: Collection<UUID>): List<UUID> {
+        val user = userId()
+        return ids.chunked(IDS_A_REQUEST).flatMap { chunk ->
+            api.libraryApi.getItems(userId = user, ids = chunk, isPlayed = true, enableImages = false, enableUserData = true,
+                enableTotalRecordCount = false).content.items.filter { it.userData?.played == true }.map { it.id }
+        }
+    }
+
     /** Who acts in an item (a series' regulars, for ¿Quién es este?): every one of them, with their roles. */
     suspend fun actors(id: UUID): List<Person> = actorsOf(item(id))
 
@@ -1593,6 +1609,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val LIBRARY_ROW = 20
         const val LIBRARY_FETCH = 24
         const val SHELF_PAGE = 1000
+        /** Ids one request asks about by name (the copies watched, ui/Seen.kt): its address stays a few KB. */
+        const val IDS_A_REQUEST = 100
         /** Titles a row of Mi lista holds, so a long list still opens at once (Kodyfin's mylist.LIMIT). */
         const val LIST_LIMIT = 100
         /**

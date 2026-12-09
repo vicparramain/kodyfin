@@ -175,7 +175,11 @@ fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> 
             if (value !is ListLoad.Ready) value = ListLoad.Failed(it.javaClass.simpleName)
         }
     }
-    LaunchedEffect(Unit) { VesperApp.of(context).server()?.let { Freshness.refresh(it) } }
+    LaunchedEffect(Unit) {
+        val server = VesperApp.of(context).server() ?: return@LaunchedEffect
+        launch { Seen.refresh(server) }
+        Freshness.refresh(server)
+    }
     MiListaContent(load, onOpen, onPlace, onBack, onPlay)
 }
 
@@ -459,7 +463,8 @@ private fun ListRowView(row: ListRow, pivot: BringIntoViewSpec, focus: RowFocus,
 
 /**
  * A poster of Mi lista (docs/redesign: MiLista): the V that says Vesper has it, or a service's logo on a
- * title from elsewhere, and the bar of a film begun, drawn by one node.
+ * title from elsewhere, the tick of a title watched at its top right beside the V (as Buscar's and Persona's posters),
+ * and the bar of a film begun, drawn by one node.
  */
 @Composable
 private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit, onLongClick: () -> Unit) {
@@ -467,14 +472,17 @@ private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, 
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val mark = remember(look, scale) { Baked.libraryMark(look, scale, Inter.serifTypeface(context)) }
-    // A watched mark set here (a card's menu) clears the resume point in Jellyfin: no bar from then on
-    val progress = title.progress.takeIf { Marked.played(title.id) == null }
+    // Watched as its page says it ([Seen]); a watched mark set here (a card's menu) cleared the resume point in Jellyfin,
+    // and a film watched shows its tick, not a bar (as the grids')
+    val seen = Seen.of(title)
+    val progress = title.progress.takeIf { Marked.played(title.id) == null && !seen }
     LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
         art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
         overlay = {
             val elsewhere = title.elsewhere
             Spacer(Modifier.matchParentSize().drawBehind {
                 if (elsewhere == null) drawLibraryMark(mark)
+                if (seen) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
                 if (progress != null) {
                     val bar = 6.dp.toPx()
                     drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))

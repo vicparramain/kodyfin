@@ -207,6 +207,18 @@ internal object Fakes {
         irati, brujula, sinfonia, lisboa, retiro, olivos, marea, altamar1, altamar2, altamar3)
     val allSeries = listOf(bruma, aurora, cronistas, ciudad, pasaporte, mendieta, hoshikaze, academia)
 
+    /**
+     * What the household watched, the same wherever its cards show (Mi lista, the grids, Buscar, a person's page, a page's
+     * rows, Inicio's rows of what came and of each library, the end panel), each with its tick. Inicio's suggestions and
+     * Sin ver keep their cards as they were: on the TV they leave out what was watched.
+     */
+    private val watched: Set<UUID> by lazy {
+        listOf(comillas, tanger, faro, finisterre, sinfonia, altamar1, aurora, mendieta).mapTo(HashSet()) { it.id }
+    }
+
+    /** This title as the household's user data gives it: played when watched. */
+    fun Title.asWatched(): Title = if (id in watched) copy(played = true) else this
+
     private fun person(seed: Int, name: String, role: String?, director: Boolean = false) = Person(id("person:$name"), name, role,
         Pictures.url(Art.PERSON, seed), director, photoLarge = Pictures.url(Art.PERSON, seed))
 
@@ -255,9 +267,11 @@ internal object Fakes {
         val resume = listOf(bruma.episode(2, 4, "El puente de los cuervos", 0.35f, 31), cobalto.started(0.62f, 53).landscape(),
             aurora.episode(1, 7, "La suite nupcial"), cronistas.episode(3, 2, "La batalla que no fue", 0.12f, 44),
             outside, finisterre.started(0.8f, 19).landscape(), mendieta.episode(5, 1, "Mudanza"))
+        // A series the household is up to date on is watched until its next episode comes (Jellyfin's every episode played)
         val upcoming = listOf(ciudad.copy(coming = Coming(2, 1, LocalDate.of(2027, 2, 12).toEpochDay())),
             hoshikaze.copy(coming = Coming(2, 9, LocalDate.of(2026, 12, 14).toEpochDay())),
             mendieta.copy(coming = Coming(6, 1, null)), aurora.copy(coming = Coming(2, 5, LocalDate.of(2026, 12, 10).toEpochDay())))
+            .map { it.asWatched() }
         // The day's AI pass (DailyKeeper.ai, with a Gemini key): the picks' reasons, Elegidas para ti and a themed
         // row, each in its place among the others as Server.inicio puts them, none of Top 10's or Porque viste's
         val gemini = context.getString(R.string.row_ai_note)
@@ -306,10 +320,12 @@ internal object Fakes {
                     note = context.getString(R.string.row_live_note), pending = true),
                 Row(InicioRows.RECOMMENDED, context.getString(R.string.row_recommended), RowShape.POSTER,
                     listOf(albufera, finisterre, marea, tanger, lisboa, pasaporte, guardian)),
+                // What came, watched or not: the watched with their tick
                 Row("movies", context.getString(R.string.row_new_movies), RowShape.POSTER,
-                    listOf(altamar3, retiro, mandarina, cobalto, faro, sinfonia, valdecuervo, olivos, jardin, comillas)),
+                    listOf(altamar3, retiro, mandarina, cobalto, faro, sinfonia, valdecuervo, olivos, jardin, comillas)
+                        .map { it.asWatched() }),
                 Row("series", context.getString(R.string.row_new_episodes), RowShape.POSTER,
-                    listOf(ciudad, hoshikaze, aurora, bruma, cronistas, academia, pasaporte)),
+                    listOf(ciudad, hoshikaze, aurora, bruma, cronistas, academia, pasaporte).map { it.asWatched() }),
                 // Filled by Inicio from YouTube Music's recent listens (MusicShelf) where a screen gives it some
                 Row(InicioRows.LISTENING, context.getString(R.string.row_listening), RowShape.COVER, emptyList(), pending = true),
                 Row(InicioRows.GENRES, context.getString(R.string.row_genres), RowShape.TILE, genres),
@@ -320,11 +336,12 @@ internal object Fakes {
                 Row(InicioRows.GAMES, context.getString(R.string.row_games), RowShape.LANDSCAPE, emptyList(), pending = true),
                 Row("saga", context.getString(R.string.row_finish_saga), RowShape.POSTER, listOf(altamar3, brujula, irati)),
                 Row(Libraries.TILES_KEY, context.getString(R.string.row_libraries), RowShape.TILE, tilesRow),
-                // Each library's row as its request filled it: its newest, one card a title
-                Row(Libraries.rowKey(peliculas.id), peliculas.shown, RowShape.POSTER, films.take(12)),
-                Row(Libraries.rowKey(seriesLibrary.id), seriesLibrary.shown, RowShape.POSTER, allSeries),
+                // Each library's row as its request filled it: its newest, one card a title, the watched with their tick
+                Row(Libraries.rowKey(peliculas.id), peliculas.shown, RowShape.POSTER, films.take(12).map { it.asWatched() }),
+                Row(Libraries.rowKey(seriesLibrary.id), seriesLibrary.shown, RowShape.POSTER, allSeries.map { it.asWatched() }),
                 Row(Libraries.rowKey(anime.id), anime.shown, RowShape.POSTER, listOf(hoshikaze)),
-                Row(Libraries.rowKey(infantil.id), infantil.shown, RowShape.POSTER, listOf(irati, olivos, faro, pasaporte)),
+                Row(Libraries.rowKey(infantil.id), infantil.shown, RowShape.POSTER,
+                    listOf(irati, olivos, faro, pasaporte).map { it.asWatched() }),
             ))
     }
 
@@ -333,10 +350,14 @@ internal object Fakes {
             AppTile("com.shots.app$index", label, Pictures.banner(context, label, 70 + index).asImageBitmap())
         }
 
-    /** A film's page: its people, the titles like it and its saga; in Mi lista, rated Me encanta (a like and the favourite). */
+    /**
+     * A film's page: its people, the titles like it and its saga (the watched with their tick); in Mi lista, rated Me encanta
+     * (a like and the favourite).
+     */
     val filmPage = Ficha(altamar2, headerLogo = altamar2.logo, directors = listOf("Elvira Monteagudo"), cast = cast,
-        similar = listOf(brujula, cometa, irati, cobalto, faro, jardin, marea), seasons = emptyList(), next = null,
-        lastPlayed = LocalDate.of(2026, 11, 22), saga = Saga("Crónicas de Altamar", listOf(altamar1, altamar2, altamar3), altamar2.id),
+        similar = listOf(brujula, cometa, irati, cobalto, faro, jardin, marea).map { it.asWatched() }, seasons = emptyList(),
+        next = null, lastPlayed = LocalDate.of(2026, 11, 22),
+        saga = Saga("Crónicas de Altamar", listOf(altamar1, altamar2, altamar3).map { it.asWatched() }, altamar2.id),
         marks = TitleMarks(favourite = true, likes = true),
         // Jellyfin's YouTube link (an invented video): the page's Ver tráiler, found with no request
         trailers = com.vesper.tv.trailer.TrailerInfo(remote = listOf(
@@ -350,7 +371,7 @@ internal object Fakes {
 
     /** A series' page: its seasons, the episode to go on with, its people and the titles like it. */
     val seriesPage = Ficha(bruma, headerLogo = bruma.logo, directors = listOf("Elvira Monteagudo"), cast = cast,
-        similar = listOf(cronistas, ciudad, valdecuervo, tanger, academia, retiro), seasons = brumaSeasons,
+        similar = listOf(cronistas, ciudad, valdecuervo, tanger, academia, retiro).map { it.asWatched() }, seasons = brumaSeasons,
         next = bruma.episode(2, 4, "El puente de los cuervos", 0.35f, 31), lastPlayed = LocalDate.of(2026, 12, 6))
 
     /** Each season's episodes, as the page would read them. */
@@ -365,11 +386,13 @@ internal object Fakes {
         }
     }
 
-    val myList = MyList(movies = listOf(cometa, faro, sinfonia, altamar1, retiro, olivos, cartografia),
-        series = listOf(bruma, ciudad, hoshikaze, aurora, cronistas))
+    /** Mi lista, with films and a series the household watched (their tick by the V). */
+    val myList = MyList(movies = listOf(cometa, faro, sinfonia, altamar1, retiro, olivos, cartografia).map { it.asWatched() },
+        series = listOf(bruma, ciudad, hoshikaze, aurora, cronistas).map { it.asWatched() })
 
-    fun search(): SearchResults = SearchResults("faro", movies = listOf(faro, tanger, marea), series = listOf(bruma),
-        people = listOf(cast[3], noPhoto, cast[1]), ambient = faro.blurred)
+    /** "faro"'s results, the watched with their tick. */
+    fun search(): SearchResults = SearchResults("faro", movies = listOf(faro, tanger, marea).map { it.asWatched() },
+        series = listOf(bruma), people = listOf(cast[3], noPhoto, cast[1]), ambient = faro.blurred)
 
     fun outside(): OutsideResults = OutsideResults("faro", listOf(OnServiceTitle(
         Found(TmdbRef(Kind.MOVIE, 990_002), "El guardián de la luz", 2017, Pictures.path(Art.POSTER, 62, "El guardián de la luz"), 12.5),
@@ -397,7 +420,7 @@ internal object Fakes {
         overview = "Actriz de teatro antes que de cine, saltó a la pantalla con un papel secundario que acabó siendo el protagonista. " +
             "Ha rodado en cuatro idiomas y dice que su mejor papel sigue siendo el de la inspectora Garay.",
         credits = listOf(Credit(bruma, "Inspectora Garay"), Credit(valdecuervo, "Elena"), Credit(faro, "Madre de Irene"),
-            Credit(altamar2, "Capitana Oria"), Credit(comillas, "Begoña")))
+            Credit(altamar2, "Capitana Oria"), Credit(comillas, "Begoña")).map { it.copy(title = it.title.asWatched()) })
 
     val career = PersonCareer(library = personPage.credits, onServices = listOf(OnService(
         CareerCredit(TmdbRef(Kind.MOVIE, 990_003), "La isla de los relojes", "2016-05-13", Pictures.path(Art.POSTER, 64, "La isla de los relojes"),
@@ -435,8 +458,8 @@ internal object Fakes {
             tmdbOf = { ServerIndex.tmdbKey(null, it) })
     }
 
-    fun shelf(): ShelfData = ShelfData(films.mapIndexed { index, title ->
-        ShelfTitle(title, order = title.name.lowercase(), letter = title.name.first().uppercaseChar(), played = index % 4 == 1,
-            is4k = "4K" in title.badges, genres = title.genres, added = title.dateAdded ?: 0L)
+    fun shelf(): ShelfData = ShelfData(films.map { title ->
+        ShelfTitle(title, order = title.name.lowercase(), letter = title.name.first().uppercaseChar(),
+            played = title.id in watched, is4k = "4K" in title.badges, genres = title.genres, added = title.dateAdded ?: 0L)
     }, ambient = cometa.blurred, done = true)
 }

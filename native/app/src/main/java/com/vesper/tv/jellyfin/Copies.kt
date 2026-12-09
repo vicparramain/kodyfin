@@ -110,4 +110,12 @@ object Copies {
     fun toMark(copies: List<Copy>, watched: UUID): List<UUID> =
         if (copies.none { it.id == watched && it.played }) emptyList()
         else copies.filter { it.id != watched && !it.played }.map { it.id }
+
+    /**
+     * What a card shows watched though its listing may say it only of another copy (ui/Seen.kt): each film Jellyfin
+     * counts watched ([played]) with every copy of it in [groups] (the daily index's films in several libraries, by each
+     * copy's id), as the film's page counts any copy ([marks]).
+     */
+    fun watchedCopies(played: Collection<UUID>, groups: Map<UUID, List<UUID>>): Set<UUID> =
+        played.flatMapTo(HashSet()) { groups[it] ?: listOf(it) }
 }

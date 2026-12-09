@@ -2720,6 +2720,66 @@ What the household and the lead's QA found on the TV the night of 8 to 9 Decembe
    line, Down to También en su carrera and Up back to Para ver.
 10. The fluidity walk (`tvspike.py fluidity`) on Inicio and someone's page: bigger posters are more pixels to draw.
 
+## The watched mark on every card (9 December 2026: built, not yet seen on the TV)
+
+The lead's QA, finding 28 (the user: «Faltan los símbolos de visto en muchas partes… en Mi lista hay contenido que he visto
+que no sale como visto»). Put right on the PC (`agent/vistos`).
+
+What was wrong, place by place:
+
+- **No mark at all.** Mi lista's posters drew the V (or a service's logo) and a begun film's bar, never the tick; Inicio's
+  poster rows (Películas nuevas, each library's row, Próximamente, Top 10) and a title's Más como esta (Inicio's
+  `MediaRow`) drew none either. That was most of what the household missed.
+- **Jellyfin's mark alone.** Buscar's results and the end panel's cards and line read the listing's mark only: a mark set
+  from a card's menu or a page's button (`Marked`) did not show there until the next listing.
+- **A film in several libraries.** Jellyfin says watched only of the copy played. Vesper marks the others after its own
+  plays (`Server.watchedEverywhere`), Kodyfin did it daily for everything, and a play on the phone's Jellyfin app marks
+  one copy. A list holds one copy, the first it met (`OneEach`; Mi lista the copy saved, a saga's and someone's titles
+  the daily index's first), so a film watched in its other copy showed unwatched there while its page said Vista
+  (`Copies.marks`, any copy). The grids had it only when both copies were in the same listing (`Shelves.merge`).
+- **A mark set here on one copy.** `Marked` went by the id pressed: another copy's card in another list kept the old
+  look until its listing came again.
+- **A series in two libraries.** The grids' merge called it watched when its other copy was, while its page, which counts
+  its own episodes, said not.
+- **User data was never missing**: every list's request has it (`enableUserData`, or Jellyfin's default, true), so no
+  request changed.
+
+What changed:
+
+- **One rule** (`ui/Seen.kt`, `Seen.of`): a mark set on this device first, else Jellyfin's; a film's when any of its
+  copies is watched; a series' by its own item (every episode played), as its page. Every card reads it: Inicio's posters
+  and Top 10, Más como esta, La saga, Mi lista, the grids (Sin ver too), Buscar, someone's page, the end panel's cards and
+  their line, and a card's menu (Marcar como vista or como no vista).
+- **The films watched in any copy** are heard in the background: which copies of the films in several libraries (the
+  daily index's groups, `ServerIndex.filmGroups`) Jellyfin counts watched (`GET /Items` by `ids`, a hundred a request,
+  `isPlayed`: only those come back, with their user data and no picture or field), spread to every copy of each
+  (`Copies.watchedCopies`), kept 10 minutes as `Freshness` keeps the new episodes and asked again after playback;
+  Inicio, Mi lista, the grids and Buscar ask for it. Nothing is asked before the first index, nor when no film is in
+  two libraries: a listing's own mark is then its page's.
+- **A mark set here goes on every copy** at once, comes back together when Jellyfin refuses it, and is forgotten for all
+  of them as one plays (`Marked` through `Seen.copiesOf`), as the server's write already went to every copy.
+- **The tick** is Ficha's `seenMark` everywhere (32 px, the .66 disc and its rim, on art in every mode): top left on a
+  poster with no V (Inicio's rows and Más como esta, as PeliculaFilas' board; the grids), top right beside the V (Mi lista,
+  Buscar, someone's page, as Buscar's and Persona's boards), top left on a landscape card where its V goes (La saga, the
+  end panel). A film watched shows its tick, not a bar (Mi lista now as the grids).
+- **The grids' merge**: a film watched in either version is watched; a series keeps its own copy's mark.
+- **The player's Episodios** take a mark set on the series' page, as the page's own episodes do.
+- Seguir viendo still shows no mark (spec), and the suggestion rows still leave out what was marked watched here, now
+  in every copy; the daily pass already leaves out a film watched in any copy (it keys what was watched by name and
+  year).
+
+**To see on the TV, in order:**
+
+1. Mi lista: a film watched (its tick top right, by the V) and a series watched to its last episode.
+2. A film in two libraries (a 4K copy beside the HD one, or Novedades beside Películas) watched in one copy only, saved in
+   Mi lista as the other: the tick in Mi lista, Películas' grid, Buscar, someone's page, its saga and Más como esta, and its
+   page says Vista. Sin ver leaves it out.
+3. Marcar como vista from a card's menu on such a film: the tick at once in the other places; Marcar como no vista takes it
+   off everywhere (the dry run first, as for every write).
+4. Películas nuevas and a library's row with watched titles: the tick top left. Próximamente's series the household is
+   up to date on now carry it too (Jellyfin's every episode played): say whether that row should go without.
+5. The log after Inicio loads: `seen: N copies of films watched, M copies in several libraries, in X ms`.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's

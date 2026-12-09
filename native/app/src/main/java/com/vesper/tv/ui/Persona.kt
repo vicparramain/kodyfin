@@ -646,8 +646,9 @@ private fun LibraryPoster(title: Title, modifier: Modifier, onFocused: () -> Uni
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val mark = remember(look, scale) { Baked.libraryMark(look, scale, Inter.serifTypeface(context)) }
-    // Its tick as this device last set it (a card's menu, a page's button: [Marked])
-    val seen = Marked.played(title.id) ?: title.played
+    // Its tick as its page says it: as this device last set it (a card's menu, a page's button: [Marked]), else in any
+    // copy ([Seen]: a person's titles are the daily index's first copies)
+    val seen = Seen.of(title)
     LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
         art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
         overlay = {
