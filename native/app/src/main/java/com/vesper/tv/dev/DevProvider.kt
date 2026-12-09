@@ -116,6 +116,7 @@ class DevProvider : ContentProvider() {
                 out.putBoolean("keys", keysEnabled(context))
                 out.putBoolean("screen", app.bench.host != null)
                 out.putBoolean("dryrun", DryRun.on)
+                out.putBoolean("trakt", app.trakt.session.connected())
             }
             "home" -> {
                 val on = arg == "on"
@@ -137,6 +138,16 @@ class DevProvider : ContentProvider() {
                 Out.i("dry run: ${if (DryRun.on) "on" else "off"}")
             }
             "cast" -> out.putAll(CastKeeper.call(context, arg.orEmpty()))
+            // Trakt, for the TV's checks (spike.md: Trakt): what is kept, as counts and yes or no alone, never a name or a
+            // token; "look" asks for the look at once
+            "trakt" -> {
+                val trakt = app.trakt
+                if (arg == "look") {
+                    trakt.start()
+                    trakt.nudges.trySend(Unit)
+                }
+                for ((key, value) in trakt.counts()) out.putString(key, value)
+            }
             "imports" -> {
                 // A record adb has just written is taken a moment after it closes: wait for it first
                 val until = SystemClock.uptimeMillis() + IMPORT_WAIT_MS

@@ -34,9 +34,9 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The process's shared pieces: one OkHttp client for Jellyfin's API, its pictures and its streams
- * (every request through [Guard], which lets reads reach the server and, of its writes, the playback
- * reports alone), the server built from the config the computer wrote (dev/DevProvider.kt), the
- * reports' queue, Coil's image loader, and the bench's way in.
+ * (every request through [Guard], which lets reads reach the server and, of its writes, the approved
+ * ones alone), the server built from the config the computer wrote (dev/DevProvider.kt), the
+ * reports' queue, Trakt, Coil's image loader, and the bench's way in.
  */
 class VesperApp : Application(), SingletonImageLoader.Factory {
 
@@ -78,8 +78,15 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
             val server = server() ?: throw IOException("no server configured")
             server.report(report)
             if (report.kind == ReportKind.STOPPED && !report.failed) afterPlay(server, report.itemId)
-        }, clock = SystemClock::elapsedRealtime, heard = { playLog.heard(it) })
+        }, clock = SystemClock::elapsedRealtime, heard = { report ->
+            playLog.heard(report)
+            // Trakt's scrobbles go as the reports do: only Jellyfin's titles have them (trakt/TraktLive.kt)
+            trakt.heard(report)
+        })
     }
+
+    /** Trakt: the account, the scrobbles, the outbox and the look (trakt/Trakt.kt). Nothing goes there without an account. */
+    val trakt: com.vesper.tv.trakt.Trakt by lazy { com.vesper.tv.trakt.Trakt(this) }
 
     /** Tu resumen's play log: each play of a Jellyfin title the reports told, kept on the device (resumen/PlayLog.kt). */
     val playLog: com.vesper.tv.resumen.PlayLog by lazy {
