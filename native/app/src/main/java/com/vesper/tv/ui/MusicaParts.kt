@@ -61,6 +61,8 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.size.Scale
 import com.vesper.tv.R
+import com.vesper.tv.music.AccountName
+import com.vesper.tv.music.AccountWords
 import com.vesper.tv.music.Artist
 import com.vesper.tv.music.Collection
 import com.vesper.tv.music.CollectionKind
@@ -135,12 +137,15 @@ internal fun MusicCover(url: String?, side: Int, modifier: Modifier) {
     AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
 }
 
-/** The line under an item's name: an album's "Álbum • ROSALÍA • 2025", a song's artists, an artist's listeners. */
-internal fun MusicItem.line(): String = when (this) {
+/**
+ * The line under an item's name: an album's "Álbum • ROSALÍA • 2025", a song's artists, an artist's listeners; never the
+ * signed-in account's own name (AccountWords: a list of theirs says "29 canciones", the year's recap "Creado para ti").
+ */
+internal fun MusicItem.line(): String = AccountWords.line(when (this) {
     is Song -> byline
     is Collection -> subtitle
     is Artist -> subtitle
-}
+}, AccountName.current)
 
 /** A card of a row (an album, a playlist, a mix, an artist round, a song): its cover lifting with the focus, two lines under. */
 @Composable
@@ -166,13 +171,17 @@ internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onF
     }
 }
 
-/** A row of Música (Para ti's, the library's, an artist's): its name, its strapline, its covers along it. */
+/**
+ * A row of Música (Para ti's, the library's, an artist's): its name, its strapline (unless it is only the account's own
+ * name, as over Vuelve a escucharlo), its covers along it.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MusicRowView(shelf: Shelf, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: (Int, MusicItem) -> Unit,
                           onClick: (Int, MusicItem) -> Unit) {
     Box(Modifier.fillMaxWidth().height(MUSIC_ROW_H.dp)) {
-        RowTitle(shelf.title.ifEmpty { " " }, note = shelf.subtitle?.lowercase()?.replaceFirstChar { it.uppercase() })
+        RowTitle(shelf.title.ifEmpty { " " },
+            note = AccountWords.note(shelf.subtitle, AccountName.current)?.lowercase()?.replaceFirstChar { it.uppercase() })
         val rowState = rememberLazyListState()
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = rowState,
@@ -233,7 +242,8 @@ internal fun SongLine(song: Song, number: Int?, modifier: Modifier, showCover: B
         Column(Modifier.weight(1f)) {
             BasicText(song.title, style = styles.settingsRow.copy(color = if (playing && !focused) look.accent else ink), maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
-            val line = listOfNotNull(song.byline.takeIf { it.isNotEmpty() }, song.album?.name).joinToString(" · ")
+            val line = AccountWords.line(listOfNotNull(song.byline.takeIf { it.isNotEmpty() }, song.album?.name).joinToString(" · "),
+                AccountName.current)
             if (line.isNotEmpty()) {
                 BasicText(line, style = styles.caption.copy(color = quiet), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

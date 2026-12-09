@@ -23,8 +23,11 @@ object MusicShelf : InicioShelf {
     override suspend fun recent(context: Context): List<ShelfItem> {
         val recent = MusicRecent.load(context)
         listed = recent.associateBy { it.id }
+        // The lines without the account's own name, as Música's (AccountWords)
+        AccountName.learn(context)
+        val name = AccountName.current
         return recent.map { item ->
-            ShelfItem(item.id, item.title, item.subtitle.takeIf { it.isNotEmpty() },
+            ShelfItem(item.id, item.title, AccountWords.line(item.subtitle, name).takeIf { it.isNotEmpty() },
                 art = MusicParse.sizedWide(item.artwork, 640, 360), backdrop = MusicParse.sizedWide(item.artwork, 1920, 1080))
         }
     }

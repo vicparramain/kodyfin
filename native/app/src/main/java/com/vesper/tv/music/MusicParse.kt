@@ -349,7 +349,7 @@ object MusicParse {
     /** The history's ping of a song's player answer (playbackTracking.videostatsPlaybackUrl), if it has one. */
     fun playbackPing(answer: JSONObject): String? = str(answer, "playbackTracking", "videostatsPlaybackUrl", "baseUrl")
 
-    /** The account's name and its photo, as the account menu says them (account/account_menu), else null. */
+    /** The account's name as its menu says it (account/account_menu, signed in), else null. */
     fun accountName(answer: JSONObject): String? =
         find(answer, "activeAccountHeaderRenderer")?.optJSONObject("accountName")?.let(::text)?.trim()?.takeIf { it.isNotEmpty() }
 

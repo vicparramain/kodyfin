@@ -174,6 +174,8 @@ class TrailersTest {
         assertNull(Guard.verdict("POST", "/youtubei/v1/player", host = "youtubei.googleapis.com"))
         assertNull(Guard.verdict("POST", "/youtubei/v1/browse", host = "music.youtube.com"))
         assertNull(Guard.verdict("POST", "/youtubei/v1/music/get_search_suggestions", host = "music.youtube.com"))
+        // The account menu, read for the account's name alone (Música leaves it out of its lines)
+        assertNull(Guard.verdict("POST", "/youtubei/v1/account/account_menu", host = "music.youtube.com"))
         assertNull(Guard.verdict("POST", "/videoplayback", host = "rr3---sn-abc.googlevideo.com"))
         // Writes to the account, other routes, other hosts
         for (path in listOf("/youtubei/v1/like/like", "/youtubei/v1/like/removelike", "/youtubei/v1/browse/edit_playlist",

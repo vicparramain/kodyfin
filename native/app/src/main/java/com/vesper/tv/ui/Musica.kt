@@ -80,6 +80,8 @@ import coil3.request.ImageRequest
 import coil3.size.Scale
 import com.vesper.tv.Out
 import com.vesper.tv.R
+import com.vesper.tv.music.AccountName
+import com.vesper.tv.music.AccountWords
 import com.vesper.tv.music.Artist
 import com.vesper.tv.music.ArtistPage
 import com.vesper.tv.music.Collection
@@ -196,6 +198,8 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
     var signedIn by remember { mutableStateOf<Boolean?>(null) }
     val context = LocalContext.current
     LaunchedEffect(Unit) { signedIn = withContext(Dispatchers.IO) { MusicStore.load(context) != null } }
+    // Signed in, the account's own name, which Música's lines leave out (AccountWords): kept, else asked once
+    LaunchedEffect(signedIn) { if (signedIn == true) AccountName.learn(context) }
     fun push(view: MusicView) {
         stack = stack + view
     }
@@ -216,6 +220,7 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
                 onSignOut = {
                     MusicStore.clear(context)
                     MusicCache.forget()
+                    AccountName.forget()
                     signedIn = false
                 },
                 onPlaying = { push(MusicView.Playing) }, onPlace = onPlace, onBack = onBack)
@@ -868,7 +873,8 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
             Spacer(Modifier.height(8.dp))
             BasicText(shown?.title ?: collection.title, style = styles.sheetTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
-            val by = shown?.by?.name ?: collection.subtitle
+            // Who made it, unless it is the account itself (one of the household's own lists)
+            val by = AccountWords.line(shown?.by?.name ?: collection.subtitle, AccountName.current)
             BasicText(listOfNotNull(by.takeIf { it.isNotEmpty() }, shown?.detail?.takeIf { it.isNotEmpty() }).joinToString(" · "),
                 style = styles.meta, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(26.dp))
