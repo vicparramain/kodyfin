@@ -2036,7 +2036,12 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
     first track's), kept by path, size and time (`games/crcs.json`); libretro-database's No-Intro (Redump for the
     PlayStation) dat of each console Juegos holds, fetched whole from GitHub's raw files once and asked again a week
     later only while a game is still unknown, with its ETag (`games/dats/`). The household's GBA zip, named in their
-    own words, so gets its dump's name, its versions' tags and its pictures.
+    own words, so gets its dump's name, its versions' tags and its pictures. No-Intro writes names without accents:
+    `Names.accented` gives a brand's back always (Pokémon) and a few Spanish words' (Edición, Misión, Acción,
+    Colección, Película anywhere; Versión, Rubí, Fútbol only in a title its tags say is Spanish: its languages
+    Spanish and not English, or, none told, Spain's or Latin America's), so "Pokemon - Edicion Verde Hoja (Spain)"
+    reads "Pokémon: Edición Verde Hoja" and an English "Emerald Version" stays. Keys fold accents away, so saves,
+    pictures and Seguir jugando keep theirs.
   - **Pictures** (`games/Covers.kt`, Kodyfin's `gamecovers`): libretro-thumbnails' repositories on GitHub (raw,
     `HEAD` as the ref; a picture that is a link followed one step), their listings from GitHub's API (no key, four
     requests a console a month), matched carefully (the dump's own name, else its title's version nearest the
@@ -2099,14 +2104,30 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
   gives the games left last, newest first (id, name, console, the card's picture, the picture of where it was left,
   when), from what Vesper keeps alone; `RecentGames.continueGame(context, id)` prepares Continuar on one (its core
   fetched first if needed) and returns the `Launch` MainActivity's game layer opens (`gaming = launch`).
+- **Deleting a game** (`games/Delete.kt`, Kodyfin's `gamedelete`; docs/retro.md, Deleting a game): OK held on a
+  game's card opens its menu (Continuar or Jugar, Desde el principio, Partidas, Eliminar de la tele), and the hero
+  has an Eliminar pill. Both ask first in the glass dialog, Cancelar focused: the console over the game's name, what
+  it frees ("Se borrará de la tele y liberarás 48 MB."), and Eliminar también las partidas where it has saves, which
+  otherwise stay (`.vesper/saves`), so a game added again goes on where it was left. Every file of the game goes and
+  nothing else: its versions; a cue sheet's tracks and an image of its name; an .m3u's discs; a ScummVM or Doom
+  game's folder when no other game lives in it; a version's folder left empty (never a system's); a game Vesper lists
+  at Juegos' top level, its file alone. Only paths inside the systems' folders (links followed), never `.vesper` or
+  `.kodyfin`, never another listed game's file nor the game being started or played. Copies of its files waiting at
+  Juegos' top level or in Download (same name and size) go too, for Kodyfin's intake. Its pictures and its entry go
+  (`games.json`, `covers.json`); the deletion runs in GamesKeeper's own scope, so leaving Juegos meanwhile still
+  finishes it. Juegos: the game's cards and any row it empties fade (200 ms), Juegos lists again in place, the
+  cards and rows after them move into their places (280 ms) and the focus goes to the game now in its place (the
+  row after, else the one before); "«Faro» eliminado · 48 MB liberados" shows at the top. Inicio's Seguir jugando
+  drops its card at once (`GamesKeeper.deleted`).
 - **Built here, not yet tried on the TV:** everything above. The PC cannot run a core (no device, no emulator image
   fits: pc-shots.md), so the shots draw Juegos, its empty states and the pause with invented games and painted
-  pictures (`shots/GamesShots.kt`: `juegos`, `juegos-permiso`, `juegos-pausa`; Ajustes' `juegos` section).
+  pictures (`shots/GamesShots.kt`: `juegos`, `juegosEliminar`, `juegos-permiso`, `juegos-pausa`; Ajustes' `juegos`
+  section).
 - **Not built (phase 2):** Enviar juegos (Kodyfin's page on port 8090 with its pairing code: a small HTTP server, its
-  pairing, the drop page; too much for this pass, and Juegos reads a game copied in by any means); favourites and a
-  game's menu (Eliminar de la tele); the intake that sorted Juegos' top level into consoles' folders (a game dropped
-  there is listed where it is); per-console core options; Nintendo 64; the touchpad, rumble and two pads' ports
-  checked on the TV.
+  pairing, the drop page; too much for this pass, and Juegos reads a game copied in by any means); favourites;
+  Ajustes › Juegos › Espacio ocupado (Kodyfin's games biggest first, each deleted the same way); the intake that
+  sorted Juegos' top level into consoles' folders (a game dropped there is listed where it is); per-console core
+  options; Nintendo 64; the touchpad, rumble and two pads' ports checked on the TV.
 - **The TV session, in order** (ask the household first; nothing here touches Jellyfin):
   1. Install the new build: `python native/tools/tvspike.py install --yes` (it now holds LibretroDroid's library).
   2. All files access for Vesper, once: `adb shell appops set --uid com.vesper.tv MANAGE_EXTERNAL_STORAGE allow`
@@ -2136,6 +2157,12 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
      (the Frame's Game mode on).
   10. Home during a game (it saves and leaves), the TV asleep during a game (the pause on return), and the
       household's GBA game's own save surviving a Salir and a new start.
+  11. Deleting, on a free game only, never the household's own: `adb pull` its file to the PC's temp folder first.
+      OK held on its card, Eliminar de la tele, the dialog (Cancelar focused, its size, Eliminar también las partidas
+      if it was played); Back keeps it. Eliminar: its cards fade, the rows move into place, the focus on its
+      neighbour, the line at the top; `adb shell ls` its console's folder (gone, and nothing else) and
+      `/sdcard/Juegos/.vesper/saves/` (kept). Seguir jugando on Inicio without it; `adb push` the file back, and Juegos
+      lists it again with its pictures and where it was left.
 
 ## Brand and icons (8 December 2026: built, not yet seen on the TV)
 

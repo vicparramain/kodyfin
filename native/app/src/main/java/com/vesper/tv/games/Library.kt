@@ -33,6 +33,9 @@ data class Game(
 
 /** Juegos as last read: its games by system then title, and the games of systems it does not list, counted. */
 data class Library(val games: List<Game>, val hidden: Map<String, Int> = emptyMap(), val made: Long = 0) {
+    /** Juegos without a game deleted from it (GameDelete): its index forgets it at once. */
+    fun without(key: String): Library = copy(games = games.filter { it.key != key })
+
     fun toJson(): JSONObject = JSONObject()
         .put("version", VERSION)
         .put("made", made)
@@ -124,9 +127,11 @@ object Scan {
                 order = Names.preference("($label)")
             } else {
                 val official = found?.first.orEmpty()
-                title = known?.title ?: (if (official.isNotEmpty()) Names.clean(official) else "").ifEmpty { Names.titleOf(name) }
                 // Its tags as the database names them, its file's otherwise
                 val tagged = if (official.isNotEmpty()) official + Names.extension(name) else name
+                // Accents given back (Pokémon: Edición Verde Hoja) change no key: fold leaves them out
+                title = known?.title ?: Names.accented((if (official.isNotEmpty()) Names.clean(official) else "")
+                    .ifEmpty { Names.titleOf(name) }, tagged)
                 key = system.key + ":" + Systems.fold(title)
                 label = Names.variantLabel(tagged)
                 order = Names.preference(tagged)

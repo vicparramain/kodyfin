@@ -94,6 +94,9 @@ object Icons {
     val save = stroke("M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z", "M17 21v-8H7v8M7 3v5h8")
     /** Salir del juego: a door left (Lucide's log-out). */
     val exit = stroke("M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "m16 17 5-5-5-5M21 12H9")
+    /** Eliminar a game from the TV (Lucide's trash-2). */
+    val trash = stroke("M3 6h18", "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6", "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+        "M10 11v6M14 11v6")
 
     // The rest of the board (Iconos), each named by what it means there
     /** Me gusta, No me gusta and Me encanta (ReproductorFinal's ratings, a page's Valorar). */

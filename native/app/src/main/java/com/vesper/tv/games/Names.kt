@@ -109,6 +109,59 @@ object Names {
         val kept = tags(name).filter { !DISC.matches("($it)") }
         return if (kept.isEmpty()) stem(name) else kept.joinToString(", ")
     }
+
+    // ----- Spanish titles' accents ------------------------------------------------------------------------
+
+    /** A brand's own spelling, which No-Intro's plain names leave out: always given back. */
+    private val BRANDS = mapOf("pokemon" to "pokémon")
+    /** Words only Spanish writes so: given back wherever they are, and a title holding one is Spanish. */
+    private val SPANISH_ONLY = mapOf("edicion" to "edición", "mision" to "misión", "accion" to "acción",
+        "coleccion" to "colección", "pelicula" to "película")
+    /** Words other languages write so too (English's and French's Version, Portuguese's rubi, Catalan's futbol): given back only in a Spanish title. */
+    private val SPANISH = mapOf("version" to "versión", "rubi" to "rubí", "futbol" to "fútbol")
+    private val WORD = Regex("[A-Za-z]+")
+    /** The languages No-Intro tags a dump with ("(En,Fr,De,Es,It)"), as told apart from its regions and flags. */
+    private val LANGUAGE_CODES = setOf("en", "ja", "fr", "de", "es", "it", "nl", "pt", "sv", "no", "da", "fi", "zh", "ko", "pl",
+        "ru", "ca", "eu", "gl", "el", "cs", "hu", "tr", "ar", "he", "hr", "sk", "sl", "sr", "ro", "bg", "uk", "et", "lv", "lt",
+        "is", "ga", "cy", "id", "ms", "th", "vi", "hi")
+    private val SPANISH_REGIONS = setOf("spain", "s", "mexico", "argentina", "latin america")
+
+    /**
+     * A title with the accents No-Intro's plain names leave out (Juegos showed "Pokemon: Edicion Verde Hoja"): a brand's
+     * always (Pokémon); a Spanish word of a short list only in a Spanish title, one whose tags in [name] say so (its
+     * languages Spanish and not English; Spain's or Latin America's with no languages told) or that holds a word only
+     * Spanish writes so (Edicion). An English title keeps its words ("Emerald Version"), a French one too ("Version Rubis").
+     * Whole words only, so "Versionado" stays.
+     */
+    fun accented(title: String, name: String): String {
+        val words = WORD.findAll(title).map { it.value.lowercase() }.toList()
+        if (words.none { it in BRANDS || it in SPANISH_ONLY || it in SPANISH }) return title
+        val spanish = words.any { it in SPANISH_ONLY } || spanishTags(name)
+        return WORD.replace(title) { match ->
+            val plain = match.value.lowercase()
+            val accents = BRANDS[plain] ?: SPANISH_ONLY[plain] ?: SPANISH[plain]?.takeIf { spanish }
+            if (accents == null) match.value else sameCase(match.value, accents)
+        }
+    }
+
+    /** Whether a name's tags say it is Spanish: its languages Spanish and not English; or, none told, its region Spanish. */
+    private fun spanishTags(name: String): Boolean {
+        var region = false
+        var languages: List<String>? = null
+        for (tag in tags(name)) {
+            val tokens = tag.lowercase().split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            if (tokens.isEmpty()) continue
+            if (tokens.all { it in LANGUAGE_CODES }) languages = tokens
+            else if (tokens.any { it in SPANISH_REGIONS }) region = true
+        }
+        val told = languages ?: return region
+        return "es" in told && "en" !in told
+    }
+
+    /** [accents] with [original]'s capitals, letter by letter (the two are as long). */
+    private fun sameCase(original: String, accents: String): String = buildString(accents.length) {
+        accents.forEachIndexed { index, char -> append(if (original.getOrNull(index)?.isUpperCase() == true) char.uppercaseChar() else char) }
+    }
 }
 
 /** [Names.preference]'s ranks, compared in order. */

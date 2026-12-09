@@ -93,6 +93,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.vesper.tv.daily.DailyKeeper
 import com.vesper.tv.dream.DreamStore
+import com.vesper.tv.games.GamesKeeper
 import com.vesper.tv.ui.look.glass
 import androidx.compose.ui.zIndex
 import androidx.tv.material3.Text
@@ -925,10 +926,11 @@ private val SUGGESTED = setOf("top10", AiRows.CHOSEN_KEY, "because", "saga", Ini
 
 /**
  * Inicio's rows as the cards' menus left them since they were listed: Seguir viendo without the cards taken off
- * ([ContinueHidden]) or marked watched here, the suggestions without what was marked watched here ([Marked]), and no
- * row but Seguir viendo with a title of the services put aside ([PutAside]); a row left empty goes. A row still waiting
- * to be filled ([MediaRowData.pending]) keeps its place, taking no room. Inicio reads it through derivedStateOf, so a
- * menu's pick changes the rows on show at once, and nothing else moves.
+ * ([ContinueHidden]) or marked watched here, the suggestions without what was marked watched here ([Marked]), no
+ * row but Seguir viendo with a title of the services put aside ([PutAside]), and Seguir jugando without a game deleted
+ * from Juegos ([GamesKeeper.deleted]); a row left empty goes. A row still waiting to be filled ([MediaRowData.pending])
+ * keeps its place, taking no room. Inicio reads it through derivedStateOf, so a menu's pick changes the rows on show
+ * at once, and nothing else moves.
  */
 internal fun shownRows(context: Context, rows: List<MediaRowData>): List<MediaRowData> {
     val putAside = PutAside.refs(context)
@@ -945,7 +947,10 @@ internal fun shownRows(context: Context, rows: List<MediaRowData>): List<MediaRo
 }
 
 /** Whether row [row] still shows [title] (see [shownRows]). */
-internal fun keeps(row: String, title: Title, hidden: List<ContinueHidden.Mark>, putAside: Set<TmdbRef>): Boolean {
+internal fun keeps(row: String, title: Title, hidden: List<ContinueHidden.Mark>, putAside: Set<TmdbRef>,
+                   deletedGames: Set<String> = GamesKeeper.deleted): Boolean {
+    // Seguir jugando forgets a game deleted from Juegos at once
+    if (row == InicioRows.GAMES) return (title.special as? ShelfMark)?.key !in deletedGames
     // Seguir viendo's card of an episode goes with its series marked watched too
     if (row == InicioPrefs.CONTINUE) {
         return ContinueHidden.shows(hidden, title) && Marked.played(title.id) != true &&

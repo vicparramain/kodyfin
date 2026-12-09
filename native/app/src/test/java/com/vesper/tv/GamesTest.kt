@@ -126,6 +126,27 @@ class GamesTest {
         assertEquals("", Names.extension("README"))
     }
 
+    @Test
+    fun spanishTitlesGetTheirAccentsBackAndOthersKeepTheirWords() {
+        // A brand's always; a Spanish word in a title its tags or its words say is Spanish
+        assertEquals("Pokémon: Edición Coral", Names.accented("Pokemon: Edicion Coral", "Pokemon - Edicion Coral (Spain).gba"))
+        assertEquals("Faro Fútbol: Versión Liga", Names.accented("Faro Futbol: Version Liga", "Faro Futbol - Version Liga (Spain).gba"))
+        assertEquals("Faro Rubí", Names.accented("Faro Rubi", "Faro Rubi (Europe) (Es,Pt).gba"))
+        assertEquals("Faro: Edición Versión Rubí", Names.accented("Faro: Edicion Version Rubi", "Faro - Edicion Version Rubi (Europe) (En,Es).gba"))
+        // English titles keep their words, French and Portuguese and Catalan ones too: only the brand changes
+        assertEquals("Pokémon: Coral Version", Names.accented("Pokemon: Coral Version", "Pokemon - Coral Version (USA, Europe).gba"))
+        assertEquals("Pokémon: Version Corail", Names.accented("Pokemon: Version Corail", "Pokemon - Version Corail (France).gba"))
+        assertEquals("Faro: Version 2", Names.accented("Faro: Version 2", "Faro - Version 2 (Europe) (En,Fr,De,Es,It).gba"))
+        assertEquals("The Version Quest", Names.accented("The Version Quest", "Version Quest, The (USA).gba"))
+        assertEquals("Version Quest", Names.accented("Version Quest", "Version Quest.gba"))
+        assertEquals("Faro Rubi", Names.accented("Faro Rubi", "Faro Rubi (Brazil).gba"))
+        assertEquals("Faro Futbol", Names.accented("Faro Futbol", "Faro Futbol (Spain) (Ca).gba"))
+        // Capitals kept letter by letter; whole words only
+        assertEquals("POKÉMON EDICIÓN", Names.accented("POKEMON EDICION", "POKEMON EDICION.gba"))
+        assertEquals("Faro Versionado", Names.accented("Faro Versionado", "Faro Versionado (Spain).gba"))
+        assertEquals("Ya Acentuado: Edición", Names.accented("Ya Acentuado: Edición", "Ya Acentuado - Edición (Spain).gba"))
+    }
+
     // ----- the folder ---------------------------------------------------------------------------------------
 
     @Test
@@ -140,6 +161,17 @@ class GamesTest {
         assertTrue(quest.path.endsWith("Starlight Quest (Europe).gba"))
         assertEquals(listOf("Europe", "USA"), quest.versions.map { it.label })
         assertEquals("gba:starlightquest", quest.key)
+    }
+
+    @Test
+    fun aSpanishTitleShowsItsAccentsUnderTheSameKey() {
+        val root = temp.newFolder("Juegos")
+        file(root, "Game Boy Advance/Pokemon - Edicion Coral (Spain).gba")
+        file(root, "Game Boy Advance/Pokemon - Coral Version (USA).gba")
+        val games = Scan.library(root).games
+        assertEquals(listOf("Pokémon: Coral Version", "Pokémon: Edición Coral"), games.map { it.title })
+        // Seguir jugando, the saves and the pictures find it by the key it always had
+        assertEquals(listOf("gba:pokemoncoralversion", "gba:pokemonedicioncoral"), games.map { it.key })
     }
 
     @Test

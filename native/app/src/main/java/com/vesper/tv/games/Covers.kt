@@ -175,6 +175,10 @@ object Covers {
         return now - entry.optLong("at") > RETRY_DAYS * 86_400_000L
     }
 
+    /** Whether an entry says a game has a picture whose file is no longer kept ([card], [hero]: [files]'). */
+    fun lost(entry: JSONObject?, card: File, hero: File): Boolean =
+        entry != null && ((entry.optBoolean("card") && !card.isFile) || (entry.optBoolean("hero") && !hero.isFile))
+
     /**
      * How many times a small picture of pixel art grows, by whole pixels, so its width reaches at least [minWidth]
      * and stays under [maxWidth] where it can: the screen's scaling then keeps it crisp. 1 for a large one.
