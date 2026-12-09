@@ -15,11 +15,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.vesper.tv.dream.DreamScreen
+import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Ficha
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.LibraryPrefs
 import com.vesper.tv.jellyfin.Shelf
+import com.vesper.tv.marathon.Marathons
+import com.vesper.tv.marathon.Plan
+import com.vesper.tv.marathon.PlanEpisode
+import com.vesper.tv.marathon.PlanReads
 import com.vesper.tv.ui.AiRow
 import com.vesper.tv.ui.AjustesScreen
 import com.vesper.tv.ui.BuscarContent
@@ -78,6 +83,12 @@ internal object Screens {
         },
         Screen("ficha", Place.HOME, "a film's page: its marks, Valorar's tray, its saga") { Page(Fakes.filmPage) },
         Screen("serie", Place.HOME, "a series' page: seasons, episodes, Reparto") { Page(Fakes.seriesPage, Fakes.seriesEpisodes) },
+        Screen("serie-maraton", Place.HOME, "a series' Plan de maratón: its goals with their pace, Otra fecha, the plan made") {
+            MarathonSeries(running = false)
+        },
+        Screen("serie-tu-maraton", Place.HOME, "Tu maratón: where a series' plan stands, Cambiar la fecha, Cancelar el plan") {
+            MarathonSeries(running = true)
+        },
         Screen("milista", Place.MY_LIST, "Mi lista: Películas and Series") {
             MiListaContent(ListLoad.Ready(Fakes.myList), onOpen = {}, onPlace = { false }, onBack = {})
         },
@@ -314,19 +325,57 @@ private fun Ajustes() {
     AjustesScreen(onLook = {}, onPlace = { false }, onBack = {})
 }
 
-/**
- * Buscar with [start] typed: its results come at once for "faro", none for anything else; with nothing typed, Inicio's
- * Top 10 de la semana (SearchTop).
- */
+/** Buscar with [start] typed: its results come at once for "faro", none for anything else. */
 @Composable
 private fun Buscar(start: String) {
     val context = LocalContext.current
     var query by remember { mutableStateOf(start) }
     val faro = query.trim().equals("faro", ignoreCase = true)
+    // With nothing typed, Inicio's Top 10 de la semana (SearchTop)
     val top = remember { SearchTop.of(Fakes.inicio(context).rows.first { it.key == "top10" }.titles) }
     BuscarContent(query, onQuery = { query = it }, results = if (faro) Fakes.search() else null,
         outside = if (faro) Fakes.outside() else null, onOpen = {}, onPerson = {}, onPlace = { false }, onBack = {},
         onOutside = {}, top = top)
+}
+
+/**
+ * Distrito Bruma's page with Plan de maratón, its reads invented ([ShotPlanReads]). [running]: a plan of the series under
+ * way since Season 2's third episode, watched today, its last day a week from today counted; else none kept.
+ */
+@Composable
+private fun MarathonSeries(running: Boolean) {
+    val context = LocalContext.current
+    remember {
+        val today = java.time.LocalDate.now()
+        if (running) {
+            Marathons.save(context, Plan(Fakes.bruma.id, Fakes.bruma.name, Fakes.id("Distrito Bruma:2:3"), today.plusDays(6), 0,
+                today.minusDays(2), today))
+        } else Marathons.clear(context)
+    }
+    val page = Fakes.seriesPage
+    val marks = rememberPageMarks(page.title.id, true, page, elsewhere = false)
+    FichaContent(page.title, page, marks, onPlay = { _, _ -> }, onOpen = {}, onPerson = { _, _ -> }, onPlace = { false },
+        onHome = {}, onBack = {}, episodes = Fakes.seriesEpisodes, planReads = ShotPlanReads)
+}
+
+/**
+ * Plan de maratón's reads in the shots: Distrito Bruma's episodes from the one asked for, as its page lists them (Season 2's
+ * third watched today), and its fourth season's premiere twenty days from today.
+ */
+private object ShotPlanReads : PlanReads {
+    override suspend fun episodes(series: UUID, start: UUID): List<PlanEpisode> {
+        val all = Fakes.brumaSeasons.flatMap { Fakes.seriesEpisodes[it.id].orEmpty() }
+        val from = all.indexOfFirst { it.id == start }
+        if (from < 0) return emptyList()
+        val today = Fakes.id("Distrito Bruma:2:3")
+        return all.drop(from).map { episode ->
+            PlanEpisode(episode.id, episode.season, (episode.minutes ?: 0) * 600_000_000L, episode.played,
+                episode.resumeSeconds * 10_000_000L, if (episode.id == today) java.time.Instant.now() else null)
+        }
+    }
+
+    override suspend fun coming(series: UUID, tmdb: Int?): Coming =
+        Coming(4, 1, java.time.LocalDate.now().plusDays(20).toEpochDay())
 }
 
 /**

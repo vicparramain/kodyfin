@@ -93,6 +93,20 @@ class Suite : ShotTest() {
     fun serie() = play(Screens.named("serie"), "shot:cabecera right*3 ok shot:marcar-vista back left*3 " +
         "down shot:temporadas down shot:episodios right*2 shot:episodios-derecha down shot:reparto down shot:similares")
 
+    /**
+     * Plan de maratón on a series' page: its round calendar after Seguir con, the goals with their pace (the premiere's eve,
+     * three days, a week, two), Otra fecha moved three days on, the plan made (its line at the top, the calendar in the
+     * accent), then Tu maratón.
+     */
+    @Test
+    fun serieMaraton() = play(Screens.named("serie-maraton"), "right shot:boton ok shot:metas down*4 ok shot:otra-fecha " +
+        "right*3 shot:otra-fecha-mas ok shot:hecho ok shot:tu-maraton")
+
+    /** Tu maratón while the series' plan runs: where it stands, Cambiar la fecha's goals, Back to the calendar. */
+    @Test
+    fun serieTuMaraton() = play(Screens.named("serie-tu-maraton"), "right shot:boton ok shot:estado ok shot:cambiar " +
+        "back shot:vuelta")
+
     @Test
     fun milista() = play(Screens.named("milista"), "shot:peliculas right*2 shot:peliculas-derecha down shot:series")
 
