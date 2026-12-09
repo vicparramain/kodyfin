@@ -1738,7 +1738,9 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                                 val coming = title.coming
                                 if (row.key == UPCOMING && coming != null) ComingChip(coming) else PosterChip(title)
                                 ServiceCorner(title)
-                                SeenCorner(title)
+                                // Próximamente tells what comes next: a series the household is up to date on carries
+                                // no tick there, as an episode is on its way
+                                if (row.key != UPCOMING) SeenCorner(title)
                             })
                     }
                 }
