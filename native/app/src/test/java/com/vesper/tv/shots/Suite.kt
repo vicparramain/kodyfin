@@ -307,6 +307,18 @@ class Suite : ShotTest() {
     fun juegos() = play(Screens.named("juegos"), "shot:botones right*2 ok shot:partidas back down shot:seguir right " +
         "shot:seguir-derecha down shot:nes right*5 shot:nes-sin-portada down shot:sega up*4 shot:vuelta left shot:rail")
 
+    /**
+     * Deleting a game in Juegos (docs/retro.md, Deleting a game): the hero's Eliminar and its confirmation (Cancelar
+     * focused, Eliminar también las partidas for a game left), Back to Eliminar; then OK held on Salto de Nube, the last
+     * of its row: its menu, the confirmation, Eliminar frame by frame (its cards and its row fade away, the rows after it
+     * rise, the focus on the row now in its place) and the notice; then the last row's game, the focus up to the row
+     * before it.
+     */
+    @Test
+    fun juegosEliminar() = play(Screens.named("juegos"), "right*3 shot:eliminar ok shot:confirmar back shot:cancelado " +
+        "down*3 hold shot:menu down*3 ok shot:confirmar-tarjeta up*2 ok@0,120,240,360,480,640 shot:eliminado " +
+        "down*2 hold down ok up ok@0,240,480 shot:ultima-fila")
+
     /** Juegos while a song plays: Up from its buttons to the capsule's mark (Juegos takes Up itself), Back down again. */
     @Test
     fun juegosSonando() = play(Screens.named("juegos-sonando"), "up shot:capsula right shot:pausa back shot:vuelta")

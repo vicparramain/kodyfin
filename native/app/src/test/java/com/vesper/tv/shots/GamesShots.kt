@@ -1,20 +1,28 @@
 package com.vesper.tv.shots
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.vesper.tv.games.Access
 import com.vesper.tv.games.CoreState
 import com.vesper.tv.games.Game
+import com.vesper.tv.games.GamesKeeper
 import com.vesper.tv.games.Library
 import com.vesper.tv.games.Pad
 import com.vesper.tv.games.Saves
 import com.vesper.tv.games.Version
+import com.vesper.tv.ui.GameDeletion
 import com.vesper.tv.ui.GamePictures
 import com.vesper.tv.ui.JuegosContent
 import com.vesper.tv.ui.JuegosData
 import com.vesper.tv.ui.PauseShot
 import com.vesper.tv.ui.ShownSlot
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import java.io.File
 
 /**
@@ -23,6 +31,8 @@ import java.io.File
  */
 internal object GameFakes {
     private const val DAY = 86_400_000L
+    /** What deleting any of them frees, as the confirmation and the notice tell it. */
+    const val SIZE = 16_384_000L
 
     val games = listOf(
         Game("gb:saltodenube", "gb", "Salto de Nube", "/Juegos/Game Boy/Salto de Nube.gb", licence = "MIT", author = "Estudio Pez"),
@@ -60,13 +70,32 @@ internal object GameFakes {
         return JuegosData(access, Library(games), played, slots, pictures, listOf(Pad("DualSense", 80)),
             mapOf("nestopia" to CoreState.Downloading(.45f)))
     }
+
+    /** Juegos without a game deleted: its entry, where it was left and its moments go. */
+    fun without(data: JuegosData, key: String) = JuegosData(data.access, data.library?.without(key), data.played - key,
+        data.slots - key, data.pictures, data.pads, data.cores)
 }
 
-/** Juegos as JuegosScreen draws it once its folder was read: the hero on Seguir jugando's first game. */
+/**
+ * Juegos as JuegosScreen draws it once its folder was read: the hero on Seguir jugando's first game. A game deleted goes
+ * from the shots' own Juegos after the rows' fold, as GamesKeeper's deletion takes it from the folder's.
+ */
 @Composable
 internal fun JuegosShot(access: Access = Access.GRANTED) {
-    val data = remember(access) { GameFakes.data(access) }
-    JuegosContent(data, starting = null, problem = null, onStart = {}, onPermission = {}, onPlace = { false }, onBack = {})
+    var data by remember(access) { mutableStateOf(GameFakes.data(access)) }
+    val scope = rememberCoroutineScope()
+    val deletion = remember {
+        GameDeletion(
+            ask = { game -> GamesKeeper.DeleteAsk(game, GameFakes.SIZE, saves = game.key in data.played) },
+            delete = { game, _, after ->
+                scope.async {
+                    delay(after)
+                    data = GameFakes.without(data, game.key)
+                    GamesKeeper.DeleteOutcome(game, GameFakes.SIZE, 0)
+                }
+            })
+    }
+    JuegosContent(data, starting = null, problem = null, deletion, onStart = {}, onPermission = {}, onPlace = { false }, onBack = {})
 }
 
 /** A game's pause over a painted frame: what JugarScreen shows once the PS button or Back froze the game. */

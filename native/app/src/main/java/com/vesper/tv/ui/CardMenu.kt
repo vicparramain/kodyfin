@@ -28,6 +28,10 @@ import com.vesper.tv.VesperApp
 import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.apps.AppRow
 import com.vesper.tv.apps.AppTile
+import com.vesper.tv.games.Game
+import com.vesper.tv.games.GameStart
+import com.vesper.tv.games.StartFrom
+import com.vesper.tv.games.Systems
 import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.jellyfin.Kind
@@ -66,6 +70,8 @@ internal enum class Choice {
     MARK_UNWATCHED, HIDE_FROM_CONTINUE, HIDE_SERVICE_CARD, NOT_INTERESTED, OPEN_APP, MOVE_APP, REMOVE_APP, SORT_APPS,
     /** Próximamente's: Avísame when what comes of the series reaches Vesper (live/Reminders.kt), or Quitar aviso. */
     REMIND, UNREMIND,
+    /** A game of Juegos': Continuar (Jugar, never left), Desde el principio, Partidas and Eliminar de la tele. */
+    GAME_CONTINUE, GAME_PLAY, GAME_RESTART, GAME_SAVES, GAME_DELETE,
 }
 
 /** Where a card's menu opens, for what it offers there. */
@@ -92,7 +98,8 @@ internal enum class MenuAt {
  *   (not in Mi lista, where nothing is a suggestion); never Ya la he visto, which went to Trakt in Kodyfin;
  * - a service's card in Seguir viendo: Seguir en <servicio> (as OK) and Ocultar de Seguir viendo;
  * - an app of Inicio's row: Abrir, Mover, Quitar de Inicio (never the Play Store) and Ordenar en Ajustes;
- * - a series of Próximamente ([reminded] not null): Avísame, or Quitar aviso, after Ver ficha.
+ * - a series of Próximamente ([reminded] not null): Avísame, or Quitar aviso, after Ver ficha;
+ * - a game of Juegos: Continuar or Jugar, Desde el principio, Partidas and Eliminar de la tele ([game]).
  *
  * Ver tráiler ([trailer]: where Vesper can open one) follows Ver ficha on a film or a series (Avísame first where it is
  * offered), and Ver en <servicio> on a service's title; never on an episode, nor on Seguir viendo's card of a service.
@@ -121,6 +128,14 @@ internal object CardChoices {
 
     fun app(removable: Boolean): List<Choice> =
         listOfNotNull(Choice.OPEN_APP, Choice.MOVE_APP, Choice.REMOVE_APP.takeIf { removable }, Choice.SORT_APPS)
+
+    /**
+     * A game of Juegos (Kodyfin's game menu): Continuar where it was left ([saved]), else Jugar; Desde el principio where
+     * it was left; Partidas where it keeps [moments]; Eliminar de la tele, last.
+     */
+    fun game(saved: Boolean, moments: Boolean): List<Choice> = listOfNotNull(
+        if (saved) Choice.GAME_CONTINUE else Choice.GAME_PLAY, Choice.GAME_RESTART.takeIf { saved },
+        Choice.GAME_SAVES.takeIf { moments }, Choice.GAME_DELETE)
 }
 
 /** A card's menu on show: the line over its heading, the heading, its lines, and the way back to the card. */
@@ -235,6 +250,27 @@ internal fun CardMenus.app(context: Context, app: AppTile, index: Int, count: In
     show(CardMenu(context.getString(R.string.apps_menu_sub, index + 1, count).uppercase(), app.label, items, focusBack))
 }
 
+/**
+ * A game's menu in Juegos (Kodyfin's): its console over its name, then [CardChoices.game]'s lines. Playing goes through
+ * Juegos' own start ([onStart]), Partidas opens its sheet ([onSaves]) and Eliminar de la tele its confirmation ([onDelete]).
+ */
+internal fun CardMenus.game(context: Context, game: Game, saved: Boolean, moments: Boolean, onStart: (GameStart) -> Unit,
+                            onSaves: () -> Unit, onDelete: () -> Unit, focusBack: () -> Unit) {
+    val items = CardChoices.game(saved, moments).map { choice ->
+        MenuItem(choice, label(context, choice, null), hint(context, choice)) {
+            when (choice) {
+                Choice.GAME_CONTINUE -> onStart(GameStart(game, StartFrom.Left))
+                Choice.GAME_PLAY, Choice.GAME_RESTART -> onStart(GameStart(game, StartFrom.Beginning))
+                Choice.GAME_SAVES -> onSaves()
+                Choice.GAME_DELETE -> onDelete()
+                else -> Unit
+            }
+        }
+    }
+    Out.i("menu: a game's, ${items.size} choices")
+    show(CardMenu(Systems.BY_KEY[game.system]?.name.orEmpty().uppercase(), game.title, items, focusBack))
+}
+
 private fun label(context: Context, choice: Choice, title: Title?): String {
     val kind = title?.kind
     val service = title?.elsewhere?.serviceName.orEmpty()
@@ -268,6 +304,11 @@ private fun label(context: Context, choice: Choice, title: Title?): String {
         Choice.SORT_APPS -> context.getString(R.string.apps_sort)
         Choice.REMIND -> context.getString(R.string.live_remind)
         Choice.UNREMIND -> context.getString(R.string.live_unremind)
+        Choice.GAME_CONTINUE -> context.getString(R.string.games_continue)
+        Choice.GAME_PLAY -> context.getString(R.string.games_play)
+        Choice.GAME_RESTART -> context.getString(R.string.games_from_start)
+        Choice.GAME_SAVES -> context.getString(R.string.games_saves)
+        Choice.GAME_DELETE -> context.getString(R.string.games_delete_from_tv)
     }
 }
 

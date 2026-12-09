@@ -916,6 +916,15 @@
     <string name="games_empty_note">Put them in Internal storage › Juegos, in a folder per console: Game Boy Advance, NES, Super Nintendo…</string>
     <string name="games_saves_eyebrow">Saves</string>
     <string name="games_saves_note">OK goes on from that moment · Back to return</string>
+    <string name="games_delete">Delete</string>
+    <string name="games_delete_from_tv">Delete from the TV</string>
+    <string name="games_delete_with_saves">Delete its saves too</string>
+    <string name="games_delete_cancel">Cancel</string>
+    <string name="games_delete_sub">It will be deleted from the TV, freeing %1$s.</string>
+    <string name="games_delete_saves_kept">Its saves are kept: add it again and you go on where you left it.</string>
+    <string name="games_deleted">«%1$s» deleted · %2$s freed</string>
+    <string name="games_delete_failed">Some of its files could not be deleted</string>
+    <string name="games_delete_playing">It cannot be deleted while it is being played</string>
     <string name="game_opening">Back to where you left it…</string>
     <string name="game_opening_fresh">From the start…</string>
     <string name="game_failed_core">The %1$s emulator could not start on the TV.</string>

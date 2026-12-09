@@ -27,7 +27,10 @@ import com.vesper.tv.ui.Choice.RESUME
 import com.vesper.tv.ui.Choice.SERIES
 import com.vesper.tv.ui.Choice.SORT_APPS
 import com.vesper.tv.ui.Choice.WATCH_ON
+import com.vesper.tv.jellyfin.InicioRows
 import com.vesper.tv.ui.ContinueHidden
+import com.vesper.tv.ui.InicioShelves
+import com.vesper.tv.ui.ShelfItem
 import com.vesper.tv.ui.InicioPrefs
 import com.vesper.tv.ui.Marked
 import com.vesper.tv.ui.MenuAt
@@ -116,6 +119,24 @@ class CardMenuTest {
         assertEquals(listOf(OPEN_APP, MOVE_APP, SORT_APPS), CardChoices.app(removable = false))
     }
 
+    /** A game of Juegos: as its hero's buttons, then Eliminar de la tele, last (Kodyfin's game menu). */
+    @Test
+    fun aGameGoesOnOrStartsAndCanBeDeleted() {
+        assertEquals(listOf(Choice.GAME_PLAY, Choice.GAME_DELETE), CardChoices.game(saved = false, moments = false))
+        assertEquals(listOf(Choice.GAME_CONTINUE, Choice.GAME_RESTART, Choice.GAME_DELETE), CardChoices.game(saved = true, moments = false))
+        assertEquals(listOf(Choice.GAME_CONTINUE, Choice.GAME_RESTART, Choice.GAME_SAVES, Choice.GAME_DELETE),
+            CardChoices.game(saved = true, moments = true))
+    }
+
+    /** Seguir jugando forgets a game deleted from Juegos at once, before Inicio fills the row again. */
+    @Test
+    fun seguirJugandoLeavesOutADeletedGame() {
+        val card = InicioShelves.title(InicioRows.GAMES, ShelfItem("gba:faro", "Faro de Estano", "Game Boy Advance"))
+        assertTrue(keeps(InicioRows.GAMES, card, emptyList(), emptySet(), deletedGames = emptySet()))
+        assertFalse(keeps(InicioRows.GAMES, card, emptyList(), emptySet(), deletedGames = setOf("gba:faro")))
+        assertTrue(keeps(InicioRows.GAMES, card, emptyList(), emptySet(), deletedGames = setOf("gba:otro")))
+    }
+
     @Test
     fun everyChoiceIsOfferedSomewhere() {
         val offered = MenuAt.entries.flatMap { at ->
@@ -124,7 +145,9 @@ class CardMenuTest {
             }
         } + CardChoices.app(true) +
             // Próximamente's series: Avísame and Quitar aviso
-            listOf(true, false).flatMap { on -> CardChoices.of(series, MenuAt.ROW, false, false, false, false, reminded = on) }
+            listOf(true, false).flatMap { on -> CardChoices.of(series, MenuAt.ROW, false, false, false, false, reminded = on) } +
+            // Juegos' games
+            listOf(true, false).flatMap { on -> CardChoices.game(saved = on, moments = on) }
         assertEquals(Choice.entries.toSet(), offered.toSet())
     }
 

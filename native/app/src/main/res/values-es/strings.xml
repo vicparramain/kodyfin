@@ -933,6 +933,15 @@
     <string name="games_empty_note">Ponlos en Almacenamiento interno › Juegos, en una carpeta por consola: Game Boy Advance, NES, Super Nintendo…</string>
     <string name="games_saves_eyebrow">Partidas</string>
     <string name="games_saves_note">OK sigue desde ese momento · Atrás para volver</string>
+    <string name="games_delete">Eliminar</string>
+    <string name="games_delete_from_tv">Eliminar de la tele</string>
+    <string name="games_delete_with_saves">Eliminar también las partidas</string>
+    <string name="games_delete_cancel">Cancelar</string>
+    <string name="games_delete_sub">Se borrará de la tele y liberarás %1$s.</string>
+    <string name="games_delete_saves_kept">Sus partidas guardadas se conservan: si vuelves a añadirlo, seguirás donde lo dejaste.</string>
+    <string name="games_deleted">«%1$s» eliminado · %2$s liberados</string>
+    <string name="games_delete_failed">No se pudieron borrar algunos de sus archivos</string>
+    <string name="games_delete_playing">No se puede eliminar mientras se juega</string>
     <string name="game_opening">Volviendo a donde lo dejaste…</string>
     <string name="game_opening_fresh">Desde el principio…</string>
     <string name="game_failed_core">El emulador de %1$s no ha podido arrancar en la tele.</string>

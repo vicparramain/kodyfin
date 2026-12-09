@@ -39,10 +39,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -80,6 +80,7 @@ import com.vesper.tv.games.Access
 import com.vesper.tv.games.CoreState
 import com.vesper.tv.games.Cores
 import com.vesper.tv.games.Game
+import com.vesper.tv.games.GameDelete
 import com.vesper.tv.games.GameStart
 import com.vesper.tv.games.GamesKeeper
 import com.vesper.tv.games.Launch
@@ -107,6 +108,7 @@ import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.inter
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
@@ -128,6 +130,10 @@ private const val GAMES_GAP = 24
 private const val ROWS_ABOVE = 1
 private const val ROWS_BELOW = 2
 private const val CONTINUE_MAX = 12
+/** A deleted game's cards, and the rows it leaves empty, fade away this long before Juegos lists again without it... */
+private const val FOLD_MS = 200
+/** ...and the cards and rows after them move into their places this long, as the rows scroll. */
+private const val SLIDE_MS = 280
 
 /** A game's pictures as the rows draw them: its card's, its hero's, and where it was left (its newest automatic state's). */
 internal data class GamePictures(val card: String? = null, val hero: String? = null, val saved: String? = null)
@@ -167,6 +173,29 @@ internal fun gameRows(continueLabel: String, library: Library?, played: Map<Stri
 }
 
 /**
+ * The row that takes the focus when its row is gone ([gone]: a game deleted, the last of its row): the next of the rows
+ * drawn [before] that is still there [now], else the nearest one before it; the first row when nothing is known of it.
+ */
+internal fun rowInPlaceOf(gone: String, before: List<String>, now: List<String>): String? {
+    val at = before.indexOf(gone)
+    if (at >= 0) {
+        before.drop(at + 1).firstOrNull { it in now }?.let { return it }
+        before.take(at).lastOrNull { it in now }?.let { return it }
+    }
+    return now.firstOrNull()
+}
+
+/** The rows' keys as last drawn: no state, read only as the rows change, to tell which row took a gone one's place. */
+private class DrawnRows(var keys: List<String>)
+
+/**
+ * How Juegos deletes a game (GamesKeeper's; the shots' own): what its confirmation says ([ask]), then the deletion itself
+ * ([delete]: the game, its saves too, after how many ms), which goes on whatever screen shows meanwhile.
+ */
+internal class GameDeletion(val ask: suspend (Game) -> GamesKeeper.DeleteAsk,
+                            val delete: (Game, Boolean, Long) -> Deferred<GamesKeeper.DeleteOutcome>)
+
+/**
  * Juegos (docs/redesign: Juegos): the household's games played inside Vesper. A hero for the game in focus (Continuar,
  * Desde el principio, Partidas, where it was left and how to pause), Seguir jugando, then a row per console. It draws
  * what was kept at once, and the folder is read again in the background as it opens (GamesKeeper).
@@ -202,8 +231,11 @@ fun JuegosScreen(refresh: Int, onPlay: (Launch) -> Unit, onPlace: (Place) -> Boo
     }
     var problem by remember { mutableStateOf<Pair<String, PlayProblem>?>(null) }
     var starting by remember { mutableStateOf<String?>(null) }
+    val deletion = remember {
+        GameDeletion({ game -> GamesKeeper.ask(game) }, { game, saves, after -> GamesKeeper.delete(context, game, saves, after) })
+    }
     val data = JuegosData(access, library, kept.first, kept.second, kept.third, pads, cores)
-    JuegosContent(data, starting, problem,
+    JuegosContent(data, starting, problem, deletion,
         onStart = { start ->
             if (starting != null) return@JuegosContent
             starting = start.game.key
@@ -263,18 +295,28 @@ internal fun openAllFilesAccess(context: Context) {
 
 private enum class GamesZone { BUTTONS, ROWS }
 
+/** The hero's buttons, each with its own focus, so the focus stays on one as others come and go (a game never left). */
+private enum class HeroButton { PLAY, RESTART, SAVES, DELETE }
+
+/** The keys that move the focus, which wait while a deleted game's card fades away. */
+private val MOVES = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
+
 /**
  * Juegos as drawn from what it is given (the shots draw it so). Up and Down go by hand between the hero's buttons and
  * the rows (Compose's search would skip the rows faded away above the focus), Left at the start of each opens the rail.
+ * OK held on a game opens its menu. Its Eliminar de la tele, as the hero's Eliminar, asks first (Cancelar focused); then
+ * the game's cards and the rows it leaves empty fade away, Juegos lists again in place, the rows after them move into
+ * their places and the focus goes to the game now in its place (docs/retro.md, Deleting a game).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<String, PlayProblem>?, onStart: (GameStart) -> Unit,
-                           onPermission: () -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<String, PlayProblem>?, deletion: GameDeletion,
+                           onStart: (GameStart) -> Unit, onPermission: () -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
     val density = LocalDensity.current
     val covered = LocalCovered.current
+    val menus = LocalCardMenus.current
     val scope = rememberCoroutineScope()
     val rows = remember(data.library, data.played, data.access) {
         if (data.access == Access.MISSING) emptyList() else gameRows(context.getString(R.string.games_row_continue), data.library, data.played)
@@ -282,10 +324,10 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
     val permission = remember { FocusRequester() }
     val rowFocus = remember { HashMap<String, RowFocus>() }
     val rowStates = remember { HashMap<String, LazyListState>() }
-    val buttons = remember { List(3) { FocusRequester() } }
+    val buttons = remember { HeroButton.entries.associateWith { FocusRequester() } }
     val root = remember { FocusRequester() }
     var zone by remember { mutableStateOf(GamesZone.BUTTONS) }
-    var button by remember { mutableIntStateOf(0) }
+    var button by remember { mutableStateOf(HeroButton.PLAY) }
     var focusedRowKey by remember { mutableStateOf<String?>(null) }
     var focusedGame by remember { mutableStateOf<Game?>(null) }
     var restedGame by remember { mutableStateOf<Game?>(null) }
@@ -295,14 +337,39 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
     var holding by remember { mutableStateOf(false) }
     var onRoot by remember { mutableStateOf(false) }
     var partidas by remember { mutableStateOf<Game?>(null) }
-    val focusedRow = rows.indexOfFirst { it.key == focusedRowKey }.coerceAtLeast(0)
+    /** The game whose deletion was asked for (its menu's Eliminar de la tele, the hero's Eliminar), and what its confirmation says. */
+    var deleteWanted by remember { mutableStateOf<Game?>(null) }
+    var deleteAsk by remember { mutableStateOf<GamesKeeper.DeleteAsk?>(null) }
+    /** The game being deleted: its cards and the rows it leaves empty fade away before Juegos lists again without it. */
+    var leaving by remember { mutableStateOf<String?>(null) }
+    // The focused row by its key; once a deletion took it (its last game), the row now in its place
+    val rowKeys = remember(rows) { rows.map { it.key } }
+    val drawn = remember { DrawnRows(rowKeys) }
+    val focusedKey = focusedRowKey.let { wanted ->
+        when {
+            wanted == null -> rowKeys.firstOrNull()
+            wanted in rowKeys -> wanted
+            else -> rowInPlaceOf(wanted, drawn.keys, rowKeys)
+        }
+    }
+    SideEffect {
+        drawn.keys = rowKeys
+        if (focusedRowKey != focusedKey) focusedRowKey = focusedKey
+    }
+    val focusedRow = rowKeys.indexOf(focusedKey).coerceAtLeast(0)
     val rested = restedGame ?: focusedGame
+    // The game the focus rested on; once it is gone (deleted), the one now in its place in its row
     val subject = rows.takeIf { it.isNotEmpty() }?.let { shown ->
-        rested?.let { wanted -> data.library?.games?.firstOrNull { it.key == wanted.key } } ?: shown.first().games.firstOrNull()
+        rested?.let { wanted -> data.library?.games?.firstOrNull { it.key == wanted.key } }
+            ?: shown.getOrNull(focusedRow)?.let { row ->
+                row.games.getOrNull((rowFocus[row.key]?.current ?: 0).coerceIn(0, maxOf(row.games.lastIndex, 0)))
+            }
+            ?: shown.first().games.firstOrNull()
     }
     val hasSave = subject != null && data.played[subject.key] != null
     val hasSlots = subject != null && !data.slots[subject.key].isNullOrEmpty()
-    val buttonCount = if (!hasSave) 1 else if (hasSlots) 3 else 2
+    val shownButtons = listOfNotNull(HeroButton.PLAY, HeroButton.RESTART.takeIf { hasSave }, HeroButton.SAVES.takeIf { hasSlots },
+        HeroButton.DELETE)
 
     fun focusRow(index: Int) {
         val row = rows.getOrNull(index) ?: return
@@ -313,16 +380,18 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
         }
     }
 
-    fun focusButton(which: Int) {
-        runCatching { buttons[which.coerceIn(0, buttonCount - 1)].requestFocus() }
+    fun focusButton(which: HeroButton) {
+        runCatching { buttons.getValue(if (which in shownButtons) which else HeroButton.PLAY).requestFocus() }
     }
 
     fun focusBack() {
         when {
-            partidas != null -> Unit
+            partidas != null || deleteWanted != null -> Unit
             data.access == Access.MISSING -> runCatching { permission.requestFocus() }
             rows.isEmpty() || subject == null -> runCatching { root.requestFocus() }
             zone == GamesZone.BUTTONS -> focusButton(button)
+            // Its card fades away: the focus waits on the page until Juegos lists again
+            leaving != null -> runCatching { root.requestFocus() }
             else -> focusRow(focusedRow)
         }
     }
@@ -343,22 +412,73 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
         }
     }
 
+    /** A game's deletion asked for: never while it plays; else its confirmation, once what it frees is read. */
+    fun askDelete(game: Game) {
+        if (deleteWanted != null || leaving != null) return
+        if (starting == game.key || GameKeys.run?.launch?.game?.key == game.key) {
+            menus.say(context.getString(R.string.games_delete_playing))
+            return
+        }
+        deleteWanted = game
+        scope.launch {
+            val ask = try {
+                deletion.ask(game)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                Out.failure("games: a deletion not asked", failed)
+                null
+            }
+            if (deleteWanted?.key != game.key) return@launch
+            if (ask != null) {
+                deleteAsk = ask
+            } else {
+                deleteWanted = null
+                focusBack()
+            }
+        }
+    }
+
+    /** Eliminar confirmed: the game's cards and the rows it empties fade, then it goes (its saves too with [saves]). */
+    fun delete(ask: GamesKeeper.DeleteAsk, saves: Boolean) {
+        val game = ask.game
+        leaving = game.key
+        val job = deletion.delete(game, saves, FOLD_MS.toLong())
+        scope.launch {
+            val outcome = try {
+                job.await()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                Out.failure("games: a game not deleted", failed)
+                null
+            }
+            leaving = null
+            val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+            menus.say(if (outcome != null && outcome.failed == 0) {
+                context.getString(R.string.games_deleted, game.title, GameDelete.sizeText(outcome.freed, locale))
+            } else context.getString(R.string.games_delete_failed))
+        }
+    }
+
     // The focus is always somewhere here while Juegos is on top: on the page until it has games, then on the hero's
-    // first button; back where it was as a game or a page over it closes
+    // first button; back where it was as a game, a page, a menu, a sheet or a confirmation over it closes. While a
+    // deleted game's card fades away it waits on the page, then goes to the game now in its place
     val sheetShown = partidas != null
-    LaunchedEffect(holding, onRoot, covered, rows.isEmpty(), subject == null, sheetShown, data.access) {
-        if (covered || sheetShown || (holding && !(onRoot && rows.isNotEmpty() && subject != null))) return@LaunchedEffect
+    val menuShown = menus.shown != null
+    val asked = deleteWanted != null
+    val settled = leaving == null
+    LaunchedEffect(holding, onRoot, covered, rows.isEmpty(), subject == null, sheetShown, data.access, menuShown, asked, settled) {
+        if (covered || sheetShown || menuShown || asked) return@LaunchedEffect
+        if (holding && !(onRoot && settled && rows.isNotEmpty() && subject != null)) return@LaunchedEffect
         awaitFrame()
         focusBack()
     }
-    LaunchedEffect(rows) {
-        if (rows.none { it.key == focusedRowKey }) focusedRowKey = rows.firstOrNull()?.key
-    }
-    // A button gone (the game has no save) leaves the focus on the first
-    LaunchedEffect(buttonCount) {
-        if (zone == GamesZone.BUTTONS && button >= buttonCount) {
-            button = 0
-            if (!covered && !sheetShown) focusButton(0)
+    // A button gone (a game with no save) leaves the focus on the first
+    LaunchedEffect(shownButtons) {
+        if (zone == GamesZone.BUTTONS && button !in shownButtons) {
+            button = HeroButton.PLAY
+            if (!covered && !sheetShown && !menuShown && !asked) focusButton(HeroButton.PLAY)
         }
     }
     // The hero tells the first game at once, then a game only once the focus rests on it (Inicio's rule)
@@ -373,7 +493,7 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
     val scroll = remember { Animatable(0f) }
     val scrolledRow = if (zone == GamesZone.ROWS) focusedRow else 0
     LaunchedEffect(scrolledRow) {
-        scroll.animateTo(scrolledRow * GAMES_ROW.toFloat(), tween(280, easing = FastOutSlowInEasing))
+        scroll.animateTo(scrolledRow * GAMES_ROW.toFloat(), tween(SLIDE_MS, easing = FastOutSlowInEasing))
     }
     val pivotSpec = remember(density) { PivotSpec(with(density) { GUTTER.dp.toPx() }) }
 
@@ -382,7 +502,9 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || railOpen || sheetShown) return@onPreviewKeyEvent false
+            if (event.type != KeyEventType.KeyDown || railOpen || sheetShown || deleteAsk != null) return@onPreviewKeyEvent false
+            // While a deleted game's card fades away the focus stays put
+            if (leaving != null && event.key in MOVES) return@onPreviewKeyEvent true
             when (event.key) {
                 Key.Back -> {
                     onBack()
@@ -430,42 +552,52 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
             data.library != null && data.library.games.isEmpty() -> NoGames()
             subject != null -> {
                 GameHero(subject, data)
-                // Continuar (or Jugar), Desde el principio and Partidas (docs/redesign: Juegos' .btn)
+                // Continuar (or Jugar), Desde el principio, Partidas (docs/redesign: Juegos' .btn) and Eliminar
                 Row(Modifier.offset(GUTTER.dp, 350.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    fun Modifier.button(index: Int) = focusRequester(buttons[index]).onFocusChanged {
+                    fun Modifier.button(which: HeroButton) = focusRequester(buttons.getValue(which)).onFocusChanged {
                         if (it.isFocused) {
                             zone = GamesZone.BUTTONS
-                            button = index
-                            atEdge = index == 0
-                            atEnd = index == buttonCount - 1
+                            button = which
+                            atEdge = which == shownButtons.first()
+                            atEnd = which == shownButtons.last()
                         }
                     }
                     PillButton(stringResource(if (hasSave) R.string.games_continue else R.string.games_play), Icons.play,
                         onClick = { onStart(GameStart(subject, if (hasSave) StartFrom.Left else StartFrom.Beginning)) },
-                        modifier = Modifier.button(0))
+                        modifier = Modifier.button(HeroButton.PLAY))
                     if (hasSave) {
                         PillButton(stringResource(R.string.games_from_start), Icons.restart,
-                            onClick = { onStart(GameStart(subject, StartFrom.Beginning)) }, modifier = Modifier.button(1))
+                            onClick = { onStart(GameStart(subject, StartFrom.Beginning)) }, modifier = Modifier.button(HeroButton.RESTART))
                     }
                     if (hasSlots) {
                         PillButton(stringResource(R.string.games_saves), Icons.save, onClick = { partidas = subject },
-                            modifier = Modifier.button(2))
+                            modifier = Modifier.button(HeroButton.SAVES))
                     }
+                    PillButton(stringResource(R.string.games_delete), Icons.trash, onClick = { askDelete(subject) },
+                        modifier = Modifier.button(HeroButton.DELETE))
                 }
                 HeroLine(subject, data, starting, problem, Modifier.offset(GUTTER.dp, 434.dp))
             }
         }
 
-        // Only the rows round the focus are composed, each in its place
-        rows.forEachIndexed { index, row ->
-            if (index >= focusedRow - ROWS_ABOVE && index <= focusedRow + ROWS_BELOW) key(row.key) {
+        // Only the rows round the focus are composed, each in its place. The rows a deletion leaves empty fade away, and
+        // those after them move into their places as the rows scroll. Each row is a keyed group of one loop with no
+        // condition round it, so a row whose place changed keeps its state (its slot) and glides there
+        val folding = leaving?.let { gone -> rows.filter { row -> row.games.all { it.key == gone } }.mapTo(HashSet()) { it.key } }.orEmpty()
+        val near = rows.withIndex().filter { (index, _) -> index >= focusedRow - ROWS_ABOVE && index <= focusedRow + ROWS_BELOW }
+        for ((index, row) in near) {
+            key(row.key) {
+                val slot = remember { Animatable(index.toFloat()) }
+                LaunchedEffect(index) {
+                    if (slot.targetValue != index.toFloat()) slot.animateTo(index.toFloat(), tween(SLIDE_MS, easing = FastOutSlowInEasing))
+                }
                 Box(Modifier
                     .fillMaxWidth()
                     .offset(y = (GAMES_TOP + index * GAMES_ROW).dp)
-                    .graphicsLayer { translationY = -scroll.value.dp.toPx() }) {
-                    Faded(shown = index >= scrolledRow) {
+                    .graphicsLayer { translationY = ((slot.value - index) * GAMES_ROW - scroll.value).dp.toPx() }) {
+                    Faded(shown = index >= scrolledRow && row.key !in folding) {
                         GamesRow(row, data, pivotSpec, rowFocus.getOrPut(row.key) { RowFocus() },
-                            rowStates.getOrPut(row.key) { LazyListState() },
+                            rowStates.getOrPut(row.key) { LazyListState() }, leaving,
                             onFocused = { card, game ->
                                 zone = GamesZone.ROWS
                                 focusedRowKey = row.key
@@ -475,6 +607,11 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
                             },
                             onClick = { game ->
                                 onStart(GameStart(game, if (data.played[game.key] != null) StartFrom.Left else StartFrom.Beginning))
+                            },
+                            onLongClick = { game ->
+                                menus.game(context, game, saved = data.played[game.key] != null, moments = !data.slots[game.key].isNullOrEmpty(),
+                                    onStart = onStart, onSaves = { partidas = game }, onDelete = { askDelete(game) },
+                                    focusBack = { focusBack() })
                             })
                     }
                 }
@@ -494,9 +631,31 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
                 partidas = null
                 scope.launch {
                     awaitFrame()
-                    focusButton(button)
+                    focusBack()
                 }
             })
+        }
+        // Eliminar's confirmation (Kodyfin's): the console over the game's name, what it frees, Cancelar focused, and
+        // Eliminar también las partidas where it has saves; once its card's menu has gone
+        val ask = deleteAsk
+        if (ask != null && !menuShown) key(ask) {
+            val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+            val choices = listOfNotNull(DialogChoice(stringResource(R.string.games_delete)),
+                DialogChoice(stringResource(R.string.games_delete_with_saves)).takeIf { ask.saves },
+                DialogChoice(stringResource(R.string.games_delete_cancel)))
+            GlassDialog(ask.game.title, choices, focusAt = choices.lastIndex,
+                onPick = { index -> if (index < choices.lastIndex) delete(ask, saves = ask.saves && index == 1) },
+                onClose = {
+                    deleteWanted = null
+                    deleteAsk = null
+                    scope.launch {
+                        awaitFrame()
+                        focusBack()
+                    }
+                },
+                eyebrow = Systems.BY_KEY[ask.game.system]?.name.orEmpty().uppercase(),
+                sub = stringResource(R.string.games_delete_sub, GameDelete.sizeText(ask.size, locale)),
+                note = stringResource(R.string.games_delete_saves_kept).takeIf { ask.saves })
         }
         Rail(Place.GAMES, railOpen,
             onPick = { picked ->
@@ -597,10 +756,13 @@ internal fun spokenWhen(context: Context, at: Long, now: Long = System.currentTi
     }
 }
 
-/** A row of Juegos: its name and how many, then its square cards (docs/redesign: Juegos' .rt and .card 220). */
+/**
+ * A row of Juegos: its name and how many, then its square cards (docs/redesign: Juegos' .rt and .card 220). The card of
+ * the game being deleted ([leaving]) fades away; once it is gone, the cards after it move into their places.
+ */
 @Composable
 private fun GamesRow(row: GameRow, data: JuegosData, pivot: BringIntoViewSpec, focus: RowFocus, state: LazyListState,
-                     onFocused: (Int, Game) -> Unit, onClick: (Game) -> Unit) {
+                     leaving: String?, onFocused: (Int, Game) -> Unit, onClick: (Game) -> Unit, onLongClick: (Game) -> Unit) {
     Box(Modifier.fillMaxWidth().height(GAMES_ROW.dp)) {
         RowTitle(row.label, note = if (row.continuing) null else pluralStringResource(R.plurals.games_count, row.games.size, row.games.size))
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
@@ -614,8 +776,15 @@ private fun GamesRow(row: GameRow, data: JuegosData, pivot: BringIntoViewSpec, f
                     val pictures = data.pictures[game.key]
                     // Seguir jugando shows where each was left; a console's row the game's own picture
                     val picture = if (row.continuing) pictures?.saved ?: pictures?.card else pictures?.card
-                    GameCard(game, picture, focus.card(index, row.games.size).liftedItem().leavingFade(state, index, GAMES_GAP.dp),
-                        { onFocused(index, game) }, { onClick(game) })
+                    val shown by animateFloatAsState(if (game.key == leaving) 0f else 1f, tween(FOLD_MS, easing = FastOutSlowInEasing),
+                        label = "leaving")
+                    GameCard(game, picture, focus.card(index, row.games.size).liftedItem().leavingFade(state, index, GAMES_GAP.dp)
+                        .animateItem(fadeInSpec = null, placementSpec = tween(SLIDE_MS, easing = FastOutSlowInEasing), fadeOutSpec = null)
+                        .graphicsLayer {
+                            alpha = shown
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        },
+                        { onFocused(index, game) }, { onClick(game) }, { onLongClick(game) })
                 }
             }
         }
@@ -624,16 +793,18 @@ private fun GamesRow(row: GameRow, data: JuegosData, pivot: BringIntoViewSpec, f
 
 /**
  * A game's card (docs/redesign: Juegos' .card and .chn): its picture with the console and the name over its shade;
- * one with no picture is a plate in the page's own look, the pad's mark and its name (no tone, as Kodyfin's).
+ * one with no picture is a plate in the page's own look, the pad's mark and its name (no tone, as Kodyfin's). OK held
+ * opens its menu.
  */
 @Composable
-private fun GameCard(game: Game, picture: String?, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+private fun GameCard(game: Game, picture: String?, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
+                     onLongClick: () -> Unit) {
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val shade = remember(scale) { Baked.shade(CardShape.GAME, scale) }
     val system = Systems.BY_KEY[game.system]?.name.orEmpty()
     val onArt = picture != null
-    LiftCard(CardShape.GAME, onClick = onClick, modifier = modifier, onFocused = onFocused,
+    LiftCard(CardShape.GAME, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
         art = { Picture(picture, CardShape.GAME.w * 2, CardShape.GAME.h * 2, it) },
         overlay = {
             if (onArt) {
