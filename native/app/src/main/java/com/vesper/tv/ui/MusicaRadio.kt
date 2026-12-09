@@ -165,7 +165,8 @@ internal fun RadioSonando(onBack: () -> Unit) {
             BasicText(station.title, style = styles.sheetTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
             val line = if (MusicHub.stationFailed) stringResource(R.string.radio_failed) else MusicHub.onAir ?: stationLine(station)
-            BasicText(line, style = styles.meta, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Without the tabular figures meta has: they set a stream's "Artista - Canción" dash apart
+            BasicText(line, style = styles.meta.copy(fontFeatureSettings = null), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(26.dp))
             LiveChip(stringResource(R.string.radio_live))
             Spacer(Modifier.height(28.dp))
