@@ -13,7 +13,8 @@ proves it from this computer.
 In this order (ask before each step):
   1  check                       read only: the device, its display modes and HDR, the sound chain, the home
   2  (this computer)             powershell -File native\\tools\\gradle.ps1 testDebugUnitTest assembleRelease assemblePlain
-  3  install --yes [--variant plain]   the APK, one start, then compiled with its profile as an install would be
+  3  install --yes [--variant plain]   the APK, one start, then compiled with its profile as an install would be;
+                                 Panel rápido's permissions granted once (pm grant, journaled: restore revokes them)
   4  config --yes                Jellyfin's address, the dev token and its identity into the app
   5  items                       read only, from the server: 4K HDR HEVC with E-AC3 or Atmos, an anime episode
                                  with ASS, a DTS film, a 24p film; their resume points kept for step 10
@@ -83,6 +84,10 @@ ACTIVITY = APP + "/.MainActivity"
 HOME_ALIAS = APP + "/.HomeAlias"
 KEY_SERVICE = APP + "/com.vesper.tv.keys.KeyService"
 SECURE_SETTINGS = "android.permission.WRITE_SECURE_SETTINGS"
+# Panel rápido (quick/QuickReader.kt): the paired Bluetooth devices and which are connected, and the Wi-Fi's name, which
+# Android tells only an app with the location permission (COARSE beside FINE, as Android 12 wants them asked together)
+PANEL_PERMISSIONS = ("android.permission.BLUETOOTH_CONNECT", "android.permission.ACCESS_FINE_LOCATION",
+                     "android.permission.ACCESS_COARSE_LOCATION")
 DEV_URI = "content://com.vesper.tv.dev"
 APK_ON_TV = "/data/local/tmp/vesper.apk"
 LAUNCHERX = tvnight.LAUNCHERX
@@ -445,6 +450,8 @@ def cmd_install(spike, args):
     spike.shell("rm -f " + APK_ON_TV, write=True)
     if result.dry:
         spike.say("  (prueba) después: am start (una vez, 8 s), am force-stop, cmd package compile -m speed-profile -f " + APP)
+        spike.say("  (prueba) y los permisos del Panel rápido que falten: " + ", ".join(
+            "pm grant {} {}".format(APP, permission) for permission in PANEL_PERMISSIONS))
         return 0
     ok = "Success" in result.out and spike.installed()
     if ident:
@@ -455,6 +462,7 @@ def cmd_install(spike, args):
     spike.say("Instalada, versión {}. La abro una vez (su perfil de arranque) y la compilo como lo haría Android.".format(
         spike.version()))
     after_update(spike, keys_before or keys_journaled_on(ctx.session.path.parent), grant_before)
+    panel_grants(spike)
     since = spike.mark()
     spike.start({"screen": "inicio"})
     time.sleep(8)
@@ -1394,6 +1402,39 @@ def home_selfadb(spike):
     done(spike, ident, outcome == "allowed", outcome)
     spike.say(SELFADB_OUTCOMES.get(outcome, "Vesper dice: " + outcome))
     return 0 if outcome == "allowed" else 1
+
+
+def holds(spike, permission):
+    """Whether Vesper holds `permission`: its line with a grant in dumpsys package (runtime or install permissions)."""
+    text = spike.shell("dumpsys package {} | grep -m1 '{}: granted='".format(APP, permission)).out
+    return "granted=true" in text
+
+
+def panel_grants(spike):
+    """Panel rápido's permissions (PANEL_PERMISSIONS), granted from this computer as Android's own questions would grant
+    them, each journaled first with its undo (restore revokes it, before the uninstall); an update keeps them. Where one
+    is missing on the TV the panel still works: it asks Android's question for the devices, and shows the Wi-Fi without
+    its name. Nothing it grants reads the screen or sends anything anywhere."""
+    ctx = spike.ctx
+    if not ctx.writes:
+        return
+    missing = [permission for permission in PANEL_PERMISSIONS if not holds(spike, permission)]
+    if not missing:
+        spike.say("El Panel rápido ya tiene sus permisos (los dispositivos Bluetooth y el nombre de la red).")
+        return
+    for permission in missing:
+        command = "pm grant {} {}".format(APP, permission)
+        ident = ctx.session.journal.plan(ctx.session.run, STEP_SPIKE, "install", "vesper-" + permission.rsplit(".", 1)[-1].lower(),
+                                         [command], [{"shell": "pm revoke {} {}".format(APP, permission)}], "revoked")
+        tvnight.restore_script(ctx.session, STEP_SPIKE)
+        ctx.session.journal.mark(ident, "applying")
+        result = spike.shell(command, write=True)
+        granted = holds(spike, permission)
+        ctx.session.journal.mark(ident, "done", result.ok and granted, (result.out + result.err).strip())
+        if not granted:
+            spike.say("Android no concedió {}: {}".format(permission, (result.out + result.err).strip()[:200]))
+    spike.say("Permisos del Panel rápido: {} de {} concedidos.".format(
+        sum(1 for permission in PANEL_PERMISSIONS if holds(spike, permission)), len(PANEL_PERMISSIONS)))
 
 
 def has_grant(spike):
