@@ -773,8 +773,8 @@ private fun MusicSearchView(onOpen: (MusicItem) -> Unit, onUp: () -> Unit, onRai
     }
 }
 
-/** What Buscar of Música had last, so it opens again as it was left. */
-private object MusicSearchState {
+/** What Buscar of Música had last, so it opens again as it was left (the shots set it). */
+internal object MusicSearchState {
     @Volatile var query = ""
     @Volatile var results: MusicSearch? = null
 }

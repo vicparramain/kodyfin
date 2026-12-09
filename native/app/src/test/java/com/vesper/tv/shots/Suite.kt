@@ -255,12 +255,15 @@ class Suite : ShotTest() {
     fun trailer() = play(Screens.named("trailer"), "shot:cargando ok shot:controles")
 
     /**
-     * Música: Para ti as it opens (the tabs focused), down its rows (the hero tells the card), along a row, Back to the
-     * tabs and Right to Biblioteca (signed out: its line) and Buscar's keys.
+     * Música: Para ti as it opens (the tabs focused, the hero telling the first card), Right along the tabs (the page stays:
+     * only OK changes it), down its rows (the hero tells the card), along a row, down to Mixes para ti and along it frame by
+     * frame, Back to the tabs, then OK on Biblioteca (signed out: its line) and on Buscar (its results for "mar").
      */
     @Test
-    fun musica() = play(Screens.named("musica"), "shot:pestanas down shot:seleccion right*2 shot:seleccion-derecha " +
-        "down shot:escuchar down shot:artistas back right shot:biblioteca right shot:buscar")
+    fun musica() = play(Screens.named("musica"), "shot:pestanas right@0,60,120,200 shot:pestana-biblioteca right " +
+        "shot:pestana-buscar left*2 down shot:seleccion right*2 shot:seleccion-derecha down shot:escuchar down shot:artistas " +
+        "down shot:mixes right@0,60,120,200,300 right*2 right@0,60,120,200,300 shot:mixes-derecha right*4 shot:mixes-final " +
+        "back right ok shot:biblioteca right ok shot:buscar down right*8 shot:resultados down shot:albumes down shot:artistas-busqueda")
 
     /** An album's page: Reproducir focused, then Right into its songs and down them. */
     @Test
@@ -273,6 +276,10 @@ class Suite : ShotTest() {
     /** Sonando ahora: the cover and the controls (Pausa focused), the synced lyrics, then A continuación. */
     @Test
     fun sonando() = play(Screens.named("sonando"), "shot:letra up shot:pestanas right shot:a-continuacion down shot:cola")
+
+    /** Sonando ahora paused: Reproducir focused in the pill Pausa had, the round buttons at their size, then Detener. */
+    @Test
+    fun sonandoPausa() = play(Screens.named("sonando-pausa"), "shot:reproducir right*2 shot:detener")
 
     /** Tu resumen de noviembre card by card, Down along Tu top 5's titles and Tus favoritos', to the close. */
     @Test

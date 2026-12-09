@@ -201,11 +201,11 @@ object MusicHub {
     fun position(): Long = controller?.currentPosition?.coerceAtLeast(0L) ?: 0L
     fun duration(): Long = controller?.duration?.takeIf { it > 0 } ?: ((current?.seconds ?: 0) * 1000L)
 
-    /** The shots' queue: songs on show, nothing played. */
-    internal fun preset(songs: List<Song>, at: Int) {
+    /** The shots' queue: songs on show, nothing played; [playing] as if it played (else paused). */
+    internal fun preset(songs: List<Song>, at: Int, playing: Boolean = songs.isNotEmpty()) {
         queue = songs
         index = at
-        playing = songs.isNotEmpty()
+        this.playing = playing
     }
 
     /** Everything stops and the queue goes (Sonando ahora's Detener). */

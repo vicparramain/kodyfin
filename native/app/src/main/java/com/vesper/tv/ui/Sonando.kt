@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -56,6 +57,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -87,6 +90,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private enum class SonandoPane(val label: Int) { LYRICS(R.string.music_lyrics), QUEUE(R.string.music_queue) }
+
+// Sonando ahora's places, in board pixels: the cover's side (the column under it as wide: the controls' row fits it), and
+// the panes from 700 to the safe area's 1824 less what the line that plays grows (6 %, from its left)
+private const val SIDE = 480
+private const val PANES_X = 700
+private const val PANES_W = 1060
+/** The lyrics' lines wrap at this width, so the lit one, 6 % larger, ends inside the panes. */
+private const val LYRIC_W = 1000
+/** PillButton's own measures (look/Parts.kt): its padding, its icon and the gap after it; a little slack for its rounding. */
+private const val PILL_START = 26
+private const val PILL_END = 30
+private const val ICON = 28
+private const val PILL_GAP = 12
+private const val PILL_SLACK = 4
 
 /**
  * Sonando ahora (no board draws it: the player's places and Vesper's glass), dark in every mode as the player is: the
@@ -163,11 +180,11 @@ private fun SonandoContent(onBack: () -> Unit) {
             BasicText(stringResource(R.string.music_nothing_playing), style = styles.body, modifier = Modifier.offset(GUTTER.dp, 480.dp))
             return@Box
         }
-        Column(Modifier.offset(GUTTER.dp, 120.dp).width(440.dp)) {
-            Box(Modifier.size(440.dp)) {
-                MusicCover(song.cover, 544, Modifier.size(440.dp).clip(RoundedCornerShape(22.dp)))
+        Column(Modifier.offset(GUTTER.dp, 120.dp).width(SIDE.dp)) {
+            Box(Modifier.size(SIDE.dp)) {
+                MusicCover(song.cover, 544, Modifier.size(SIDE.dp).clip(RoundedCornerShape(22.dp)))
                 // The song being fetched (its sound resolved, the first bytes): the mark over its cover
-                LoadingMark(MusicHub.loading, Modifier.size(440.dp), MarkSize.LARGE, Look.Dark.text, halo = Look.Player.knobShadow)
+                LoadingMark(MusicHub.loading, Modifier.size(SIDE.dp), MarkSize.LARGE, Look.Dark.text, halo = Look.Player.knobShadow)
             }
             Spacer(Modifier.height(30.dp))
             BasicText(song.title, style = styles.sheetTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -188,12 +205,25 @@ private fun SonandoContent(onBack: () -> Unit) {
                 BasicText(PlayerTime.of(duration), style = styles.caption, maxLines = 1)
             }
             Spacer(Modifier.height(24.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Nothing moves as it pauses: the middle pill holds Pausa and Reproducir alike, and the row is never narrowed, so
+            // the round buttons keep their size (the household's photo, 9 December 2026: with Reproducir the pill grew and
+            // pressed Detener into a narrow capsule)
+            val pauseWord = stringResource(R.string.music_pause)
+            val playWord = stringResource(R.string.music_play)
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val pillWidth = remember(pauseWord, playWord, styles, density) {
+                val words = maxOf(measurer.measure(pauseWord, styles.button, maxLines = 1).size.width,
+                    measurer.measure(playWord, styles.button, maxLines = 1).size.width)
+                with(density) { words.toDp() } + (PILL_START + ICON + PILL_GAP + PILL_END + PILL_SLACK).dp
+            }
+            Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalAlignment = Alignment.CenterVertically) {
                 PillButton(stringResource(R.string.music_previous), MusicIcons.previous, onClick = { MusicHub.previous() }, round = true,
                     modifier = Modifier.focusProperties { left = FocusRequester.Cancel })
-                PillButton(stringResource(if (MusicHub.playing) R.string.music_pause else R.string.music_play),
+                PillButton(if (MusicHub.playing) pauseWord else playWord,
                     if (MusicHub.playing) Icons.pause else Icons.play, onClick = { MusicHub.toggle() },
-                    modifier = Modifier.focusRequester(playButton))
+                    modifier = Modifier.focusRequester(playButton).width(pillWidth))
                 PillButton(stringResource(R.string.music_next), MusicIcons.next, onClick = { MusicHub.next() }, round = true)
                 PillButton(stringResource(R.string.music_stop), MusicIcons.signOut, onClick = {
                     MusicHub.stop()
@@ -202,13 +232,13 @@ private fun SonandoContent(onBack: () -> Unit) {
             }
         }
         // The panes: Letra, A continuación
-        Row(Modifier.offset(700.dp, 120.dp).height(52.dp).drawBehind { glass(look, size.height / 2) }
+        Row(Modifier.offset(PANES_X.dp, 120.dp).height(52.dp).drawBehind { glass(look, size.height / 2) }
             .padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             SonandoPane.entries.forEach { each ->
                 PaneTab(stringResource(each.label), on = each == pane, onFocused = { pane = each })
             }
         }
-        Box(Modifier.offset(700.dp, 210.dp).width(1060.dp).height(830.dp)) {
+        Box(Modifier.offset(PANES_X.dp, 210.dp).width(PANES_W.dp).height(830.dp)) {
             when (pane) {
                 SonandoPane.LYRICS -> LyricsPane(lyrics, position)
                 SonandoPane.QUEUE -> QueuePane()
@@ -289,8 +319,10 @@ private fun LyricsPane(lyrics: Lyrics?, position: Long) {
                 // The line that plays comes up whole and a little larger (opacity and scale alone, 240 ms); the rest stay
                 val alpha by animateFloatAsState(if (now || !lyrics.synced) 1f else if (past) .38f else .6f, tween(240), label = "line")
                 val lit by animateFloatAsState(if (now) 1f else 0f, tween(240), label = "lit")
-                BasicText(line.text.ifEmpty { "♪" }, style = lineStyle,
-                    modifier = Modifier.graphicsLayer {
+                // Each line wraps inside the pane (a long one ran past the screen's right edge on the TV, 9 December 2026), the
+                // lit one growing from its left within it
+                BasicText(line.text.ifEmpty { "♪" }, style = lineStyle, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.width(LYRIC_W.dp).graphicsLayer {
                         this.alpha = alpha
                         transformOrigin = TransformOrigin(0f, .5f)
                         scaleX = 1f + .06f * lit
@@ -300,7 +332,7 @@ private fun LyricsPane(lyrics: Lyrics?, position: Long) {
         }
         lyrics.source?.let {
             Spacer(Modifier.height(18.dp))
-            BasicText(it, style = styles.source, maxLines = 1)
+            BasicText(it, style = styles.source, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(LYRIC_W.dp))
         }
     }
 }

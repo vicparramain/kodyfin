@@ -119,6 +119,9 @@ internal object Screens {
         Screen("sonando", Place.MUSIC, "Sonando ahora: the cover, the controls, synced lyrics, what comes next") {
             MusicShot(com.vesper.tv.ui.MusicView.Playing)
         },
+        Screen("sonando-pausa", Place.MUSIC, "Sonando ahora paused: Reproducir in the pill Pausa had, nothing moved") {
+            MusicShot(com.vesper.tv.ui.MusicView.Playing, playing = false)
+        },
         // The screensaver's scenes (dream/), dark in every mode: Cielo Vesper at four moments of a December day in Madrid
         Screen("cielo-atardecer", Place.HOME, "Cielo Vesper at dusk: the brand's gradient, the evening star") {
             DreamShots.Sky(DreamShots.dusk, SkyKind.PARTLY_CLOUDY)

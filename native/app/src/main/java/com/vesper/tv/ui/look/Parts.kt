@@ -237,7 +237,8 @@ fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier:
         }
         .then(if (round) Modifier.width(height.dp) else Modifier.padding(start = 26.dp, end = 30.dp)),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (round) Arrangement.Center else Arrangement.spacedBy(12.dp),
+        // Centred: a pill given a width wider than its words (Sonando ahora's Pausa and Reproducir) keeps them in its middle
+        horizontalArrangement = if (round) Arrangement.Center else Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
     ) {
         // The spark keeps the accent, at rest and focused (docs/redesign: .spark)
         if (icon != null) Icon(icon, iconColor ?: content)
