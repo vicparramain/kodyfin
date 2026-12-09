@@ -64,6 +64,12 @@ internal object Screens {
         Screen("inicio-escuchando", Place.HOME, "Inicio while music plays: Seguir escuchando first, its covers square and whole") {
             Inicio(listening = true)
         },
+        Screen("inicio-ia", Place.HOME, "Inicio's ¿Qué vemos? on the clock's capsule while music plays: Up from Ver ficha, Right to the mark") {
+            Inicio(listening = true, ask = true)
+        },
+        Screen("inicio-ia-reloj", Place.HOME, "Inicio's ¿Qué vemos? beside the time alone, no music: Up from Ver ficha and Down back") {
+            Inicio(ask = true)
+        },
         Screen("capsula", Place.HOME, "the clock's glass capsule over the brightest and darkest pictures: the time alone, with the music, with a pad") {
             CapsuleShot()
         },
@@ -254,10 +260,10 @@ private val EVENING = LocalDateTime.of(2026, 12, 8, 21, 0)
  * Inicio as InicioScreen draws it once its rows have come, at [moment] (Inicio según la hora), what En directo keeps
  * stood in (LiveFakes: Ahora en directo fills from it as the focus nears it) at its own time. With [listening], music
  * plays and Seguir escuchando comes from YouTube Music's recent listens as MusicShelf reads them (Para ti's Vuelve a
- * escucharlo, the shots' own); without, it stays folded away.
+ * escucharlo, the shots' own); without, it stays folded away. With [ask], Gemini can answer: ¿Qué vemos? on the capsule.
  */
 @Composable
-private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false) {
+private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, ask: Boolean = false) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
@@ -277,7 +283,7 @@ private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false) 
     val focusStart = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(look.ground)) {
         InicioContent(data, apps, scrims, focusStart, onPlay = { _, _ -> }, onOpen = {}, onPlace = { false }, onReady = {},
-            liveClock = LiveFakes.now, momentAt = moment)
+            liveClock = LiveFakes.now, momentAt = moment, onAsk = if (ask) ({}) else null)
     }
 }
 

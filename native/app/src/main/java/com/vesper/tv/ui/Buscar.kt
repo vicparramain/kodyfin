@@ -218,10 +218,12 @@ internal data class SearchTop(val titles: List<Title>, val ambient: String?) {
  * Words that read as a request ("una serie como … pero más adulta") also ask Gemini once the keys rest
  * (Buscar con IA, docs/redesign: BuscarIA, ai/Ask.kt): its picks show over the results, Para lo que pides,
  * each with its reason, and Más ideas asks again without them. Jellyfin's titles never wait for it. With nothing
- * typed, this week's Top 10 stands where the results come ([SearchTop]).
+ * typed, this week's Top 10 stands where the results come ([SearchTop]). Opened from Inicio's ¿Qué vemos? ([listen]), it
+ * listens at once: what is heard is the request, and nothing said takes it away again.
  */
 @Composable
-fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit,
+                 listen: Boolean = false) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     // Said with Voz, not typed: Gemini is asked almost at once, and the field shows the mic
@@ -346,7 +348,7 @@ fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (
                 }
             }
         }, onMore = { row -> if (moreFor == null && ai?.row === row) moreFor = row },
-        onKey = { keyAt[0] = SystemClock.uptimeMillis() }, onResultsFocus = { resultsFocused = it }, top = top)
+        onKey = { keyAt[0] = SystemClock.uptimeMillis() }, onResultsFocus = { resultsFocused = it }, top = top, listen = listen)
 }
 
 /** Whether a place of Buscar is among the results on the right (a title, someone, the AI row's cards). */
@@ -356,7 +358,8 @@ private fun inResults(place: String): Boolean =
 
 /**
  * Buscar's screen; [searching] while Jellyfin is asked for the words (the loading mark until the first results); [top] where
- * the results come while nothing is typed.
+ * the results come while nothing is typed; [listen]: Voz at once, asking ¿Qué te apetece ver?, and [onBack] when nothing
+ * was said (¿Qué vemos?).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -366,7 +369,7 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
                            onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean,
                            onBack: () -> Unit, onOutside: (OnServiceTitle) -> Unit, onElsewhere: (Title) -> Unit = {},
                            onMore: (AskRow) -> Unit = {}, onKey: () -> Unit = {}, onResultsFocus: (Boolean) -> Unit = {},
-                           top: SearchTop? = null) {
+                           top: SearchTop? = null, listen: Boolean = false) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val density = LocalDensity.current
@@ -403,10 +406,29 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         awaitFrame()
         aiAfterMore(row)?.let { card -> runCatching { requesters[card]?.requestFocus() } }
     }
+    // ¿Qué vemos?'s listening: nothing said (cancelled, or silence) takes Buscar away again, the focus back on Inicio's pill
+    var asking by remember { mutableStateOf(false) }
     val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { onSpoken(it) }
-        }
+        val heard = if (result.resultCode != Activity.RESULT_OK) null
+        else result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.takeIf { it.isNotBlank() }
+        val fromAsk = asking
+        asking = false
+        if (heard != null) onSpoken(heard) else if (fromAsk) onBack()
+    }
+
+    /** Voz: the TV's recogniser ([VoiceInput.aimed]), saying [prompt] where one is asked; false when there is none. */
+    fun hear(prompt: String? = null): Boolean = runCatching {
+        voice.launch(VoiceInput.aimed(context, Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            .apply { if (prompt != null) putExtra(RecognizerIntent.EXTRA_PROMPT, prompt) }))
+    }.onFailure { Out.i("buscar: no voice recogniser (${it.javaClass.simpleName})") }.isSuccess
+
+    // Opened from ¿Qué vemos?: listening once Buscar is drawn; with no recogniser the keys stay, for the request typed
+    LaunchedEffect(Unit) {
+        if (!listen) return@LaunchedEffect
+        awaitFrame()
+        asking = hear(context.getString(R.string.ask_prompt))
     }
     LaunchedEffect(Unit) {
         awaitFrame()
@@ -540,13 +562,7 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         Row(Modifier.offset { IntOffset(GUTTER.dp.roundToPx(), (194 + FIELD_GROWS * grown).dp.roundToPx()) },
             horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
             Key(icon = Icons.mic, label = stringResource(R.string.search_voice), width = KEY, glassy = true,
-                modifier = place("fn:voice")) {
-                runCatching {
-                    voice.launch(VoiceInput.aimed(context, Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())))
-                }.onFailure { Out.i("buscar: no voice recogniser (${it.javaClass.simpleName})") }
-            }
+                modifier = place("fn:voice")) { hear() }
             Key(text = stringResource(R.string.search_space), width = KEY * 3 + KEY_GAP * 2, glassy = true, small = true,
                 modifier = place("fn:space")) { if (query.isNotEmpty() && !query.endsWith(" ")) type(" ") }
             Key(text = stringResource(R.string.search_clear), width = KEY * 2 + KEY_GAP, glassy = true, small = true,

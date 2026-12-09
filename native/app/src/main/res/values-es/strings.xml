@@ -287,6 +287,8 @@
     <string name="search_ai_more_reason">Vuelve a preguntar lo mismo sin lo que ya ves</string>
     <string name="search_ai_note">Solo el título, el año, los géneros y el tipo de tus títulos van a Gemini; lo que escribes como título no sale de la tele.</string>
     <string name="search_top_place">N.º %1$d</string>
+    <string name="ask_pill">¿Qué vemos?</string>
+    <string name="ask_prompt">¿Qué te apetece ver?</string>
     <string name="section_services">Mis servicios</string>
     <string name="section_services_note">Las filas te proponen, después de lo tuyo, lo que tienen tus servicios. Se activan solos si su app está en la tele; aquí puedes cambiarlo.</string>
     <string name="section_apps">Aplicaciones</string>

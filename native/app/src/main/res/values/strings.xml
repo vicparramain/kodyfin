@@ -283,6 +283,8 @@
     <string name="search_ai_more_reason">Asks the same again without what you see</string>
     <string name="search_ai_note">Only the title, year, genres and type of your titles go to Gemini; what you type as a title never leaves the TV.</string>
     <string name="search_top_place">No. %1$d</string>
+    <string name="ask_pill">What shall we watch?</string>
+    <string name="ask_prompt">What do you feel like watching?</string>
     <string name="section_services">My services</string>
     <string name="section_services_note">After your own, the rows suggest what your services have. Each turns on by itself when its app is on the TV; you can change it here.</string>
     <string name="section_apps">Apps</string>

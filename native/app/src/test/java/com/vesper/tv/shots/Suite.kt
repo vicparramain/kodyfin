@@ -33,6 +33,18 @@ class Suite : ShotTest() {
         "right shot:escuchando-derecha down shot:debajo up*2 up shot:ver-ficha up shot:capsula-sonando right shot:capsula-pausa " +
         "left back shot:capsula-vuelta")
 
+    /**
+     * ¿Qué vemos? on the clock's capsule while music plays: Up from the apps to Ver ficha and on to the pill, Right to the
+     * music's mark, Left back to the pill, Down to Ver ficha.
+     */
+    @Test
+    fun inicioIa() = play(Screens.named("inicio-ia"), "wait:3s up shot:ver-ficha up shot:pildora right shot:pildora-sonando " +
+        "left shot:pildora-vuelta down shot:abajo")
+
+    /** ¿Qué vemos? beside the time alone (no music): Up from Ver ficha reaches it, Down goes back. */
+    @Test
+    fun inicioIaReloj() = play(Screens.named("inicio-ia-reloj"), "wait:3s up up shot:pildora down shot:abajo")
+
     /** The clock's capsule over a white sky, a busy picture and the dark: the time alone, with the music and with a pad. */
     @Test
     fun capsula() = play(Screens.named("capsula"), "shot:fondos")

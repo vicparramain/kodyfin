@@ -25,6 +25,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -92,6 +93,12 @@ internal object CapsuleKeys {
     fun reach(): Boolean = mark?.invoke() ?: false
 }
 
+/**
+ * Inicio's ¿Qué vemos? on the capsule (docs/redesign: Main's sparkle pill beside the weather and the time): [open] opens
+ * Buscar listening; [focus] is its own, for the focus to come back to it; [onFocused] as it takes the focus.
+ */
+internal class AskPart(val focus: FocusRequester, val open: () -> Unit, val onFocused: () -> Unit = {})
+
 /** On the screen's root, outside every page: the capsule's keys first while it holds the focus. */
 fun Modifier.capsuleKeys(): Modifier = onPreviewKeyEvent { CapsuleKeys.key(it) }
 
@@ -104,6 +111,11 @@ private const val SIDE = 24
 private const val WORDS_MAX = 360
 /** Down and Back from the mark search from the page's left, where its own top begins (Inicio's Ver ficha, Música's Para ti). */
 private const val FROM_LEFT_W = 48
+/**
+ * Where the focus's search takes ¿Qué vemos? to be: the screen's top left corner, as the music's mark, a few pixels lower,
+ * so Up from the page's top comes to it first and Right goes on to the mark (the capsule's order).
+ */
+private const val ASK_SEARCH_Y = 8f
 
 /**
  * The top right's glass (the household, 9 December 2026: "el reloj y el tiempo a veces no se ven dependiendo del fondo;
@@ -116,10 +128,11 @@ private const val FROM_LEFT_W = 48
  * <canción>" and the round pause beside it: Up from a page's top reaches the mark (and only from the top: for the page's
  * own search the capsule stands at the screen's top left corner, so anything of the page above the key comes first, and
  * Left, Right and Down never enter it), OK on it opens Sonando ahora ([LocalNowPlaying]), Right reaches the pause, which
- * pauses and plays again without leaving; Down or Back go back to the page's top.
+ * pauses and plays again without leaving; Down or Back go back to the page's top. On Inicio, [ask] first: ¿Qué vemos?
+ * ([AskPill]).
  */
 @Composable
-internal fun TopCapsule(modifier: Modifier, music: Boolean, lead: (@Composable RowScope.() -> Unit)?,
+internal fun TopCapsule(modifier: Modifier, music: Boolean, lead: (@Composable RowScope.() -> Unit)?, ask: AskPart? = null,
                         clock: @Composable RowScope.() -> Unit) {
     val look = LocalLook.current
     val song = if (music) MusicHub.current else null
@@ -131,10 +144,14 @@ internal fun TopCapsule(modifier: Modifier, music: Boolean, lead: (@Composable R
     Row(modifier
         .height(CAPSULE_H.dp)
         .drawBehind { glass(look, size.height / 2, look.glassDense) }
-        .padding(start = if (onShow != null) INSET.dp else SIDE.dp, end = SIDE.dp),
+        .padding(start = if (onShow != null || ask != null) INSET.dp else SIDE.dp, end = SIDE.dp),
         verticalAlignment = Alignment.CenterVertically) {
+        ask?.let {
+            AskPill(it)
+            CapsuleDivider()
+        }
         onShow?.let {
-            MusicPart(it, queued = song != null, shown = { shown })
+            MusicPart(it, queued = song != null, shown = { shown }, before = ask?.focus)
             CapsuleDivider()
         }
         lead?.let {
@@ -164,12 +181,104 @@ private class CapsulePlace {
 }
 
 /**
- * "Sonando · <canción>" and its pause: the bars in the accent while it plays (quiet while it waits paused), the words
- * never moving as it pauses (only the button's icon changes). The mark is found by Up alone (see [TopCapsule]).
+ * ¿Qué vemos?: the spark in the accent and its words, a part of the capsule as the music's mark is (focused, the page's
+ * fill with its ink, 6 % larger). Up from the page's top reaches it, and nothing else of the page does ([ASK_SEARCH_Y]);
+ * Right goes on to the music's mark while a song is queued, OK opens Buscar listening, Down and Back go back to the
+ * page's top. Inicio shows it only while Gemini can answer (BuscarAsk.available).
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float) {
+private fun AskPill(ask: AskPart) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    val focusManager = LocalFocusManager.current
+    val density = LocalDensity.current
+    var focused by remember { mutableStateOf(false) }
+    var fromLeft by remember { mutableStateOf(false) }
+    val group = remember { CapsulePlace() }
+    val partAt = remember { CapsulePlace() }
+    val corner = Rect(0f, ASK_SEARCH_Y, 1f, ASK_SEARCH_Y + 1f)
+    val left = with(density) { Rect(GUTTER.dp.toPx(), 0f, (GUTTER + FROM_LEFT_W).dp.toPx(), 1f) }
+
+    /** Back to the page: its top's first control, searched from its left edge. */
+    fun leave() {
+        fromLeft = true
+        runCatching { focusManager.moveFocus(FocusDirection.Down) }
+        fromLeft = false
+    }
+
+    val keys: (KeyEvent) -> Boolean = remember {
+        { event ->
+            val down = event.type == KeyEventType.KeyDown
+            when (event.key) {
+                Key.DirectionRight -> {
+                    if (down) CapsuleKeys.reach()
+                    true
+                }
+                Key.DirectionLeft, Key.DirectionUp -> true
+                Key.DirectionDown, Key.Back, Key.Escape -> {
+                    if (down) leave()
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+    DisposableEffect(Unit) { onDispose { if (CapsuleKeys.holder === keys) CapsuleKeys.holder = null } }
+
+    Row(Modifier
+        .onGloballyPositioned { group.coordinates = it }
+        .focusProperties {
+            // Up alone enters it (and a request: the pill's own, as Inicio shows again)
+            onEnter = {
+                val way = requestedFocusDirection
+                if (way != FocusDirection.Up && way != FocusDirection.Enter) cancelFocusChange()
+            }
+            focusRect = group.local(corner)
+        }
+        .focusGroup()
+        .onFocusChanged {
+            if (it.hasFocus) CapsuleKeys.holder = keys else if (CapsuleKeys.holder === keys) CapsuleKeys.holder = null
+        },
+        verticalAlignment = Alignment.CenterVertically) {
+        val lift = focusLift(focused)
+        Row(Modifier
+            .height(PART_H.dp)
+            .onGloballyPositioned { partAt.coordinates = it }
+            .focusRequester(ask.focus)
+            .focusProperties { if (fromLeft) focusRect = partAt.local(left) }
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) ask.onFocused()
+            }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = ask.open)
+            .graphicsLayer {
+                val p = lift.value
+                scaleX = 1f + .06f * p
+                scaleY = 1f + .06f * p
+            }
+            .drawBehind {
+                val p = lift.value
+                if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(size.height / 2))
+            }
+            .padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // The spark keeps the accent, at rest and focused (docs/redesign: .spark)
+            Icon(Icons.spark, look.accent, size = 22.dp)
+            BasicText(stringResource(R.string.ask_pill), style = styles.pill.copy(color = lerp(look.text, look.ink, lift.value)),
+                maxLines = 1)
+        }
+    }
+}
+
+/**
+ * "Sonando · <canción>" and its pause: the bars in the accent while it plays (quiet while it waits paused), the words
+ * never moving as it pauses (only the button's icon changes). The mark is found by Up alone (see [TopCapsule]); Left from
+ * it goes to ¿Qué vemos? ([before]) where Inicio shows it.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, before: FocusRequester? = null) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val open = LocalNowPlaying.current
@@ -186,6 +295,7 @@ private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float) 
     val pauseAt = remember { CapsulePlace() }
     val corner = Rect(0f, 0f, 1f, 1f)
     val left = with(density) { Rect(GUTTER.dp.toPx(), 0f, (GUTTER + FROM_LEFT_W).dp.toPx(), 1f) }
+    val ask by rememberUpdatedState(before)
 
     /** Back to the page: its top's first control, searched from its left edge. */
     fun leave() {
@@ -200,6 +310,7 @@ private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float) 
             when (event.key) {
                 Key.DirectionLeft -> {
                     if (down && pauseFocused) runCatching { mark.requestFocus() }
+                    else if (down && markFocused) ask?.let { pill -> runCatching { pill.requestFocus() } }
                     true
                 }
                 Key.DirectionRight -> {

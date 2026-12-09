@@ -193,6 +193,7 @@ import android.content.Context
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.res.pluralStringResource
+import com.vesper.tv.ai.BuscarAsk
 import com.vesper.tv.ai.Plain
 import com.vesper.tv.jellyfin.InicioRows
 import com.vesper.tv.jellyfin.Libraries
@@ -299,8 +300,12 @@ private const val UPCOMING = "upcoming"
  */
 @Composable
 fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
-                onPlace: (Place) -> Boolean, onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {}) {
+                onPlace: (Place) -> Boolean, onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {},
+                onAsk: () -> Unit = {}) {
     val context = LocalContext.current
+    // ¿Qué vemos? while Gemini can answer (a key: Buscar's own rule), read again each time Inicio shows (Ajustes may set one)
+    val inicioCovered = LocalCovered.current
+    val askOn = remember(inicioCovered) { BuscarAsk.available(context) }
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val titles = RowTitles(stringResource(R.string.row_continue), stringResource(R.string.row_new_movies),
@@ -396,7 +401,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
             Load.NotConfigured -> Message(stringResource(R.string.not_configured))
             is Load.Failed -> Message(stringResource(R.string.load_failed, state.why))
             is Load.Ready -> InicioContent(state.data, state.apps, state.scrims, focusStart, onPlay, onOpen, onPlace, onReady,
-                onGrid, onWatch, home = home)
+                onGrid, onWatch, home = home, onAsk = onAsk.takeIf { askOn })
         }
     }
 }
@@ -413,7 +418,7 @@ fun Message(text: String) {
 internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageBitmap, focusStart: FocusRequester,
                           onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
                           onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {},
-                          liveClock: Long? = null, momentAt: LocalDateTime? = null, home: Int = 0) {
+                          liveClock: Long? = null, momentAt: LocalDateTime? = null, home: Int = 0, onAsk: (() -> Unit)? = null) {
     val look = LocalLook.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -429,6 +434,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     /** The carousel's Ver tráiler, and whether the focus goes back to it as the trailer over Inicio closes. */
     val heroTrailer = remember { FocusRequester() }
     var trailerBack by remember { mutableStateOf(false) }
+    /** ¿Qué vemos? on the clock's capsule ([onAsk]: Buscar listening), and whether the focus goes back to it as Inicio shows again. */
+    val askFocus = remember { FocusRequester() }
+    var askBack by remember { mutableStateOf(false) }
     /** Each row's focus by its key, kept across reloads (the player's refresh), so a focused card stays focusable. */
     val rowFocus = remember { HashMap<String, RowFocus>() }
     val appsFocus = remember { RowFocus() }
@@ -491,6 +499,10 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
 
     /** The focus on [item]: the hero's button, the apps or a row's card; false when that is not there. */
     fun focusBack(item: Int = focusedItem): Boolean = when {
+        item == 0 && askBack -> {
+            askBack = false
+            runCatching { askFocus.requestFocus() }.getOrDefault(false) || runCatching { heroButton.requestFocus() }.getOrDefault(false)
+        }
         item == 0 && trailerBack -> {
             trailerBack = false
             runCatching { heroTrailer.requestFocus() }.getOrDefault(false) || runCatching { heroButton.requestFocus() }.getOrDefault(false)
@@ -916,8 +928,16 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                     data.picks.isNotEmpty() -> pick = (pick + step + data.picks.size) % data.picks.size
                 }
             })
-        // The clock's capsule, and on it the music that plays (Up from Ver ficha reaches its mark)
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        // The clock's capsule, and on it ¿Qué vemos? and the music that plays (Up from Ver ficha reaches the first)
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp), ask = onAsk?.let { open ->
+            AskPart(askFocus, open = {
+                askBack = true
+                open()
+            }, onFocused = {
+                focusedItem = 0
+                atEdge = false
+            })
+        })
         if (Tuning.on("rail")) Rail(Place.HOME, railOpen,
             onPick = { place ->
                 railOpen = false
@@ -2109,7 +2129,8 @@ private const val PICTURE_RETRY_MS = 2000L
  * [lead], Juegos' pad).
  */
 @Composable
-internal fun Clock(modifier: Modifier, music: Boolean = true, lead: (@Composable RowScope.() -> Unit)? = null) {
+internal fun Clock(modifier: Modifier, music: Boolean = true, lead: (@Composable RowScope.() -> Unit)? = null,
+                   ask: AskPart? = null) {
     var now by remember { mutableStateOf(LocalTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -2122,7 +2143,7 @@ internal fun Clock(modifier: Modifier, music: Boolean = true, lead: (@Composable
     // Read as the minute changes: a forecast too old goes, and the moon comes at sunset
     val epoch = System.currentTimeMillis() / 1000
     val sky = Weather.shown(WeatherKeeper.sky, WeatherKeeper.spot, epoch)
-    TopCapsule(modifier, music, lead) {
+    TopCapsule(modifier, music, lead, ask) {
         if (sky != null) {
             com.vesper.tv.ui.look.Icon(skyIcon(sky, epoch), look.body, size = 28.dp)
             Spacer(Modifier.width(10.dp))
