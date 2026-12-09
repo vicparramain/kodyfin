@@ -64,8 +64,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
-import coil3.request.ImageRequest
-import coil3.size.Scale
 import com.vesper.tv.R
 import com.vesper.tv.music.Lrc
 import com.vesper.tv.music.Lyrics
@@ -82,6 +80,7 @@ import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Mode
 import com.vesper.tv.ui.look.PillButton
+import com.vesper.tv.ui.look.SoftLight
 import com.vesper.tv.ui.look.Styles
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
@@ -165,11 +164,11 @@ private fun SonandoContent(onBack: () -> Unit) {
                 else -> false
             }
         }) {
-        // The song's own light: its cover, tiny and drawn large, under the player's dim
+        // The song's own light: its cover, small, blurred and drawn large ([SoftLight]), under the player's dim
         val coverUrl = song?.cover
         val context2 = LocalPlatformContext.current
         if (coverUrl != null) {
-            val request = remember(coverUrl) { ImageRequest.Builder(context2).data(MusicParse.sized(coverUrl, 24)).size(24, 24).scale(Scale.FILL).build() }
+            val request = remember(coverUrl) { SoftLight.request(context2, MusicParse.sized(coverUrl, SoftLight.SIDE)) }
             AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = .7f })
         }

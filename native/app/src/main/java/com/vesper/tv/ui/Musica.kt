@@ -108,6 +108,7 @@ import com.vesper.tv.ui.look.MarkSize
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.PillButton
+import com.vesper.tv.ui.look.SoftLight
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
 import kotlinx.coroutines.CancellationException
@@ -585,13 +586,13 @@ private fun MusicTabPill(label: String, on: Boolean, modifier: Modifier, onFocus
     }
 }
 
-/** The light behind Música: the focused cover, asked tiny and drawn large, which blurs it for nothing. */
+/** The light behind Música: the focused cover, asked small, blurred and drawn large ([SoftLight]). */
 @Composable
 private fun Ambient(cover: String?, modifier: Modifier) {
     val context = LocalPlatformContext.current
     val look = LocalLook.current
     FadeSwap(cover) { url ->
-        val request = remember(url) { ImageRequest.Builder(context).data(MusicParse.sized(url, 24)).size(24, 24).scale(Scale.FILL).build() }
+        val request = remember(url) { SoftLight.request(context, MusicParse.sized(url, SoftLight.SIDE)) }
         AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop,
             modifier = modifier.graphicsLayer { alpha = if (look.light) .45f else .6f })
     }
