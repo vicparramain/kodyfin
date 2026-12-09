@@ -119,6 +119,9 @@ internal object Screens {
         Screen("menu-ficha", Place.HOME, "the menus of a film's saga and of Más como esta") { Page(Fakes.filmPage) },
         Screen("directo", Place.LIVE, "Directo: the hero of what is on, Favoritos first, a row per group") { DirectoShot() },
         Screen("guia", Place.LIVE, "Guía: the channels' programmes on a time ruler, the focused one told above") { GuiaShot() },
+        Screen("guia-media", Place.LIVE, "Guía two and a half minutes past a half hour: the pill of now over the ruler's first time") {
+            GuiaShot(now = LiveFakes.now / 1800 * 1800 + 150)
+        },
         Screen("directo-reproductor", Place.LIVE, "a channel playing: its strip, and the channel list Up or Down opens") {
             LivePlayerShot()
         },

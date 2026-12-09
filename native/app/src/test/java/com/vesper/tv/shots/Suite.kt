@@ -284,6 +284,10 @@ class Suite : ShotTest() {
     fun guia() = play(Screens.named("guia"), "shot:ahora right shot:despues ok shot:aviso right*2 shot:mas-tarde down*2 " +
         "shot:abajo down*3 shot:biblioteca down*3 shot:pagina up*8 up shot:botones right shot:avisame right shot:favorito")
 
+    /** Guía just past a half hour: the ruler's first time gives way to the pill of now, never half covered by it. */
+    @Test
+    fun guiaMedia() = play(Screens.named("guia-media"), "shot:ahora")
+
     /** A reminder told in Vesper over Directo: a programme starting, Ver ahora focused, then Ahora no. */
     @Test
     fun aviso() = play(Screens.named("aviso"), "shot:programa right shot:ahora-no")
