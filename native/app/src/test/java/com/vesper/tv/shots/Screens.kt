@@ -128,7 +128,27 @@ internal object Screens {
         Screen("ajustes-trakt-conectar", Place.SETTINGS, "Ajustes › Trakt with no account: Conectar Trakt and its code, invented") {
             Ajustes(trakt = TraktCase.NONE)
         },
+        Screen("ajustes-sonido", Place.SETTINGS, "Ajustes › Sonido with an invented soundbar: its switches, Por la noche, the hours") {
+            SoundbarStandIn(SoundbarCase.FOUND)
+            Ajustes()
+        },
+        Screen("ajustes-sonido-ninguna", Place.SETTINGS, "Ajustes › Sonido with no soundbar on the network") {
+            SoundbarStandIn(SoundbarCase.NONE)
+            Ajustes()
+        },
+        Screen("ajustes-sonido-buscando", Place.SETTINGS, "Ajustes › Sonido while a search for the soundbar runs") {
+            SoundbarStandIn(SoundbarCase.LOOKING)
+            Ajustes()
+        },
+        Screen("ajustes-sonido-rechazo", Place.SETTINGS, "Ajustes › Sonido as the soundbar stopped answering a flip") {
+            SoundbarStandIn(SoundbarCase.REFUSED)
+            Ajustes()
+        },
         Screen("osd", Place.HOME, "the player's controls over a painted frame, its lines and invented tracks") { PlayerShot() },
+        Screen("osd-barra", Place.HOME, "Audio y subtítulos with an invented soundbar: Barra de sonido's two switches") {
+            SoundbarStandIn(SoundbarCase.FOUND)
+            PlayerShot()
+        },
         Screen("osd-pausa", Place.HOME, "the player waiting paused: its pause screen and its paused pills") { PlayerShot(PlayerCase.PAUSED) },
         Screen("osd-serie", Place.HOME, "an episode at its credits: the next episode's card, Episodios") { PlayerShot(PlayerCase.EPISODE) },
         Screen("osd-letrero", Place.HOME, "the player's lines with a sign at the top, as the controls come and go") {
