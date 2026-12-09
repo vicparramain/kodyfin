@@ -8,6 +8,8 @@ import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.elsewhereId
 import com.vesper.tv.tmdb.TmdbRef
 import com.vesper.tv.ui.CardChoices
+import com.vesper.tv.ui.CardMenu
+import com.vesper.tv.ui.CardMenus
 import com.vesper.tv.ui.Choice
 import com.vesper.tv.ui.Choice.ADD_TO_LIST
 import com.vesper.tv.ui.Choice.CONTINUE_ON
@@ -27,6 +29,7 @@ import com.vesper.tv.ui.Choice.RESUME
 import com.vesper.tv.ui.Choice.SEEN_IT
 import com.vesper.tv.ui.Choice.SERIES
 import com.vesper.tv.ui.Choice.SORT_APPS
+import com.vesper.tv.ui.Choice.VERSION
 import com.vesper.tv.ui.Choice.WATCH_ON
 import com.vesper.tv.jellyfin.InicioRows
 import com.vesper.tv.ui.ContinueHidden
@@ -61,8 +64,8 @@ class CardMenuTest {
         elsewhere = ElsewhereMark(outsideRef, "filmin", "Filmin", null))
 
     private fun choices(title: Title, at: MenuAt = MenuAt.ROW, favourite: Boolean = false, played: Boolean = false,
-                        saved: Boolean = false, resumable: Boolean = false, trailer: Boolean = false) =
-        CardChoices.of(title, at, favourite, played, saved, resumable, trailer = trailer)
+                        saved: Boolean = false, resumable: Boolean = false, trailer: Boolean = false, versions: Boolean = false) =
+        CardChoices.of(title, at, favourite, played, saved, resumable, trailer = trailer, versions = versions)
 
     @Before
     @After
@@ -76,6 +79,52 @@ class CardMenuTest {
         // Seguir viendo's film can be taken off it
         assertEquals(listOf(RESUME, RESTART, PAGE, ADD_TO_LIST, MARK_WATCHED, HIDE_FROM_CONTINUE),
             choices(film, MenuAt.CONTINUE, resumable = true))
+    }
+
+    /** Elegir versión: a film of Jellyfin's in several copies, after its playing, wherever its card is. */
+    @Test
+    fun aFilmInSeveralCopiesOffersItsVersionsAfterItsPlaying() {
+        assertEquals(listOf(PLAY, VERSION, PAGE, ADD_TO_LIST, MARK_WATCHED), choices(film, versions = true))
+        assertEquals(listOf(RESUME, RESTART, VERSION, PAGE, ADD_TO_LIST, MARK_WATCHED, HIDE_FROM_CONTINUE),
+            choices(film, MenuAt.CONTINUE, resumable = true, versions = true))
+        assertEquals(listOf(PLAY, VERSION, PAGE, REMOVE_FROM_LIST, MARK_WATCHED), choices(film, MenuAt.MY_LIST, favourite = true,
+            versions = true))
+        // Only a film has copies to choose from: a series, an episode or a service's title never offer it
+        for (title in listOf(series, episode, outside)) {
+            assertFalse(title.name, MenuAt.entries.any { at -> VERSION in choices(title, at, versions = true) })
+        }
+    }
+
+    /**
+     * Elegir versión's steps (CardMenus.follow and gone): what a pick asked for once its menu has faded out, Back's step
+     * back from the second step, else the focus back on the card.
+     */
+    @Test
+    fun aMenuGoneLeadsOnToWhatItsPickAskedFor() {
+        val menus = CardMenus()
+        val done = mutableListOf<String>()
+        fun menu(back: (() -> Unit)? = null) =
+            CardMenu("POLVO DE COMETA", "Elegir versión", emptyList(), focusBack = { done += "card" }, back = back)
+        // Elegir versión picked in a card's menu: the versions follow once it has gone, not the focus on the card
+        val first = menu()
+        menus.show(first)
+        first.picked = true
+        menus.follow { done += "versions" }
+        menus.gone(first)
+        assertNull(menus.shown)
+        // Back on the second step goes back to the versions; a pick there plays, the focus back on the card
+        val second = menu(back = { done += "back" })
+        menus.show(second)
+        menus.gone(second)
+        val third = menu(back = { done += "back" })
+        menus.show(third)
+        third.picked = true
+        menus.gone(third)
+        // Back on a menu with no step back: the card
+        val fourth = menu()
+        menus.show(fourth)
+        menus.gone(fourth)
+        assertEquals(listOf("versions", "back", "card", "card"), done)
     }
 
     @Test
@@ -142,7 +191,7 @@ class CardMenuTest {
     fun everyChoiceIsOfferedSomewhere() {
         val offered = MenuAt.entries.flatMap { at ->
             listOf(film, series, episode, outside).flatMap { title ->
-                listOf(true, false).flatMap { on -> choices(title, at, on, on, on, on, trailer = on) }
+                listOf(true, false).flatMap { on -> choices(title, at, on, on, on, on, trailer = on, versions = on) }
             }
         } + CardChoices.app(true) +
             // Próximamente's series: Avísame and Quitar aviso

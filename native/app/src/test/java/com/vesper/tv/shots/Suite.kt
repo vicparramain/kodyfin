@@ -114,6 +114,15 @@ class Suite : ShotTest() {
         "down shot:saga down shot:similares")
 
     /**
+     * Elegir versión on a film in three libraries, begun: the pill after Desde el principio, its copies (the longer cut
+     * «desde el principio»), Reanudar or Desde el principio under the HD's name, Back to the versions on it, Back to the
+     * pill.
+     */
+    @Test
+    fun fichaVersion() = play(Screens.named("ficha-version"), "shot:cabecera right*2 shot:boton ok shot:versiones " +
+        "down*2 shot:otro-montaje up ok shot:desde-donde back shot:vuelta back shot:cerrada")
+
+    /**
      * Reparto's faces frame by frame: Down into the row (the first face lifts), Right along it (the picture moves inside
      * its circle, never uncovering its edge), on to someone with no photo, Iconos' Persona in its place.
      */
