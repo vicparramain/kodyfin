@@ -43,6 +43,29 @@ class CopiesTest {
     }
 
     @Test
+    fun copiesWhoseLengthsDisagreeAreToldApartByTheFilmsLength() {
+        // A copy cut short beside the whole film: same class, the cut one richer
+        val cut = Copy(id(1), 1920, 1080, bitrate = 9_000_000, minutes = 101)
+        val whole = Copy(id(2), 1920, 800, bitrate = 7_800_000, minutes = 167)
+        assertEquals(true, Copies.disagree(listOf(cut, whole)))
+        assertEquals(id(1), Copies.best(listOf(cut, whole), asked = id(1))?.id) // without the film's length, the usual pick
+        assertEquals(id(2), Copies.best(listOf(cut, whole), asked = id(1), film = 166)?.id)
+        // Another film under the same id, in 4K: never played for the film
+        val other = Copy(id(3), 3840, 2160, bitrate = 20_000_000, minutes = 160)
+        val film = Copy(id(4), 1920, 1080, bitrate = 6_000_000, minutes = 99)
+        assertEquals(id(4), Copies.best(listOf(other, film), asked = id(3), film = 99)?.id)
+        // Among the copies as long as the film, the usual order: the 4K within its spread wins
+        val uhd = Copy(id(5), 3840, 2160, bitrate = 20_000_000, minutes = 104)
+        assertEquals(id(5), Copies.best(listOf(film, uhd, other), asked = id(4), film = 99)?.id)
+        // None as long as the film (TMDb's length off, or an extended cut only): the usual pick among all
+        assertEquals(id(3), Copies.best(listOf(other, film), asked = id(4), film = 200)?.id)
+        // Lengths within a tenth agree, as do copies Jellyfin gives no length
+        assertEquals(false, Copies.disagree(listOf(Copy(id(6), minutes = 100), Copy(id(7), minutes = 92))))
+        assertEquals(false, Copies.disagree(listOf(Copy(id(6), minutes = 100), Copy(id(7)))))
+        assertEquals(false, Copies.disagree(listOf(Copy(id(6), minutes = 100))))
+    }
+
+    @Test
     fun aPageGoesOnFromTheLatestUnfinishedPlayOfAnyCopy() {
         val old = Copy(id(1), positionTicks = 30_000_000_000L, lastPlayed = 1_000L)
         val recent = Copy(id(2), positionTicks = 12_000_000_000L, lastPlayed = 2_000L)

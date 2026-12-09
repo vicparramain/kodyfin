@@ -40,6 +40,7 @@ import com.vesper.tv.resumen.Resumen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -748,8 +749,12 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val copyItems = if (item.type != BaseItemKind.MOVIE) emptyList<BaseItemDto>().also { othersAsked.cancel() }
         else othersAsked.await().filter { it.id != id }.let { others -> if (others.isEmpty()) others else listOf(item) + others }
         val copies = copyItems.map(::copyOf)
-        // The best copy's picture is the title's (the player plays it), and it goes on where any copy was left last
-        val best = Copies.best(copies, id)?.let { found -> copyItems.first { it.id == found.id } } ?: item
+        // Copies whose lengths disagree (one cut short, or another film under its id): TMDb's length tells the film's
+        val film = if (Copies.disagree(copies)) withTimeoutOrNull(FILM_LENGTH_MS) { filmMinutes(id) } else null
+        // The best copy's picture and length are the title's (the player plays it), and it goes on where any copy was
+        // left last
+        val best = Copies.best(copies, id, film)?.let { found -> copyItems.first { it.id == found.id } } ?: item
+        val bestMinutes = best.runTimeTicks?.let { (it / 600_000_000L).toInt() }?.takeIf { it > 0 }
         val resumed = Copies.resumed(copies)?.let { found -> copyItems.first { it.id == found.id } }
         val series = item.type == BaseItemKind.SERIES
         val seasons = if (!series) null else async {
@@ -758,13 +763,13 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         }
         val next = if (!series) null else async { runCatching { episodeToPlay(id) }.getOrNull() }
         val people = item.people.orEmpty()
-        val sagaTitle = title(item).copy(badges = badges(best))
+        val sagaTitle = title(item).let { own -> own.copy(badges = badges(best), minutes = bestMinutes ?: own.minutes) }
         val saga = if (item.type != BaseItemKind.MOVIE) null else async { runCatching { sagaOf(item, sagaTitle, user) }.getOrNull() }
         val directors = people.filter { it.type == PersonKind.DIRECTOR }
         val actors = people.filter { it.type == PersonKind.ACTOR || it.type == PersonKind.GUEST_STAR }
         val zone = ZoneId.systemDefault()
-        val shown = title(item).copy(badges = badges(best), logo = logo(item, PAGE_LOGO_W, PAGE_LOGO_H),
-            blurred = backdrop(item, BLURRED_W, BLURRED_H, blur = BLUR)).let { own ->
+        val shown = title(item).let { it.copy(minutes = bestMinutes ?: it.minutes) }.copy(badges = badges(best),
+            logo = logo(item, PAGE_LOGO_W, PAGE_LOGO_H), blurred = backdrop(item, BLURRED_W, BLURRED_H, blur = BLUR)).let { own ->
             val watched = own.played || copies.any { it.played }
             val from = resumed?.takeIf { it.id != id }?.let { title(it) }
             if (from == null) own.copy(played = watched)
@@ -1229,7 +1234,24 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             lastPlayed = data?.lastPlayedDate?.toEpochSecond(ZoneOffset.UTC),
             favourite = data?.isFavorite == true, played = data?.played == true,
             likes = Ratings.likesOf(data?.likes, data?.rating),
-            hdr = "DOVI" in range || "HDR" in range || "HLG" in range || video?.videoRange?.toString()?.uppercase() == "HDR")
+            hdr = "DOVI" in range || "HDR" in range || "HLG" in range || video?.videoRange?.toString()?.uppercase() == "HDR",
+            minutes = item.runTimeTicks?.let { (it / 600_000_000L).toInt() } ?: 0)
+    }
+
+    /** Films' lengths on TMDb by TMDb id, 0 where TMDb has none, as asked this run ([filmMinutes]). */
+    private val filmLengths = ConcurrentHashMap<Int, Int>()
+
+    /**
+     * A film's length on TMDb in minutes, for its copies whose lengths disagree (Copies.disagree): asked once a run, its
+     * TMDb id from the daily index; null with no TMDb key or id, when TMDb has none or did not answer.
+     */
+    suspend fun filmMinutes(id: UUID): Int? {
+        val client = tmdb ?: return null
+        val raw = DailyKeeper.index(context)?.entries?.get(id)?.tmdb?.toIntOrNull() ?: return null
+        filmLengths[raw]?.let { known -> return known.takeIf { it > 0 } }
+        val details = runCatching { client.details(TmdbRef(Kind.MOVIE, raw)) }.getOrNull() ?: return null
+        filmLengths[raw] = details.minutes ?: 0
+        return details.minutes
     }
 
     /**
@@ -1552,6 +1574,11 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val SAGA_EXTRA_MS = 400L
         /** How long a page waits for TMDb's Spanish plot once the rest is here (TMDb answers in 0.1 to 0.3 s, asked early). */
         const val PLOT_EXTRA_MS = 400L
+        /**
+         * How long a film's page, or its play, waits for the film's length on TMDb where its copies' lengths disagree
+         * (Copies.disagree: about one in twelve of the films in several libraries); without it the usual pick plays.
+         */
+        const val FILM_LENGTH_MS = 800L
         /** Porque viste: the films and episodes played lately it reads, and the suggestions it asks of each source. */
         const val PLAYED_LIMIT = 100
         /** The episodes played that Próximamente reads for the series followed, the latest first. */

@@ -7,7 +7,8 @@ import java.util.UUID
  * (kodyfin.duplicates, pages.versions_of and progress; docs/spec.md's Duplicates). The daily index groups the copies by
  * TMDb id (daily/ServerIndex.copies) and Server.kt reads them:
  * - the player plays the copy with the highest resolution, then the highest bitrate, the one asked for among equals
- *   ([best]), from wherever it was told to start;
+ *   ([best]), from wherever it was told to start; where the copies' lengths disagree ([disagree]), among those as long
+ *   as the film on TMDb;
  * - a page goes on from where the latest unfinished play of any copy was left ([resumed]), and its marks are the
  *   title's: in Mi lista or watched when any copy is, the rating of the copy opened, else another's ([marks]);
  * - once a copy is watched, the others are marked watched too ([toMark]), which also drops a resume point left on one:
@@ -33,7 +34,25 @@ object Copies {
         val likes: Boolean? = null,
         /** Its picture is HDR (HDR10, HDR10+, HLG or Dolby Vision). */
         val hdr: Boolean = false,
+        /** Its length in whole minutes, 0 when Jellyfin does not say. */
+        val minutes: Int = 0,
     )
+
+    /** Copies whose lengths stray this far apart are not all the film ([disagree]). */
+    const val COPIES_SPREAD = 0.10
+
+    /** How far a copy's length may stray from the film's on TMDb and still be the film: a cut, the credits, PAL's pace. */
+    const val FILM_SPREAD = 0.12
+
+    /**
+     * Whether [copies]' lengths disagree, the shortest under nine tenths of the longest: 69 of the server's 857 films in
+     * several libraries on 9 December 2026, a copy cut short (a Dune: Parte dos of 101 minutes beside its 167) or another
+     * film under the same TMDb id (a Mechanic: Resurrection of 160). Then TMDb's length tells which are the film ([best]).
+     */
+    fun disagree(copies: List<Copy>): Boolean {
+        val lengths = copies.map { it.minutes }.filter { it > 0 }
+        return lengths.size > 1 && lengths.min() < (1 - COPIES_SPREAD) * lengths.max()
+    }
 
     /**
      * The picture's class as Kodyfin ranked versions (pages.version_label): 2160, 1080 and 720, else its height. A
@@ -46,9 +65,18 @@ object Copies {
         else -> height
     }
 
-    /** The copy to play: the highest resolution, then the highest bitrate, then [asked]; the first of equals; null with none. */
-    fun best(copies: List<Copy>, asked: UUID): Copy? =
-        copies.maxWithOrNull(compareBy<Copy>({ rank(it.width, it.height) }, { it.bitrate }, { it.id == asked }))
+    /**
+     * The copy to play: the highest resolution, then the highest bitrate, then [asked]; the first of equals; null with none.
+     * With [film], the film's length on TMDb in minutes, only the copies as long as it within [FILM_SPREAD] are weighed,
+     * where there is any: a 4K cut short, or another film under the film's id, never plays for it.
+     */
+    fun best(copies: List<Copy>, asked: UUID, film: Int? = null): Copy? {
+        val films = film?.takeIf { it > 0 }?.let { length ->
+            copies.filter { it.minutes > 0 && kotlin.math.abs(it.minutes - length) <= length * FILM_SPREAD }
+        }
+        return (films?.takeIf { it.isNotEmpty() } ?: copies)
+            .maxWithOrNull(compareBy<Copy>({ rank(it.width, it.height) }, { it.bitrate }, { it.id == asked }))
+    }
 
     /** The copy where the latest unfinished play was left (Kodyfin's pages.progress), null when none is begun. */
     fun resumed(copies: List<Copy>): Copy? =

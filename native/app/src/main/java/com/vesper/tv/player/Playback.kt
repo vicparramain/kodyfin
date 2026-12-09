@@ -47,6 +47,7 @@ import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Season
+import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.ui.Marked
 import com.vesper.tv.ui.openApp
 import com.vesper.tv.youtube.YouTube
@@ -409,7 +410,11 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 Out.failure("player: the film's copies", e)
                 emptyList()
             }
-            val best = if (exact) null else Copies.best(found, id)?.id?.takeIf { it != id }
+            // Copies whose lengths disagree (one cut short, or another film under its id): the film's length on TMDb
+            // tells which are the film
+            val film = if (exact || !Copies.disagree(found)) null
+            else kotlinx.coroutines.withTimeoutOrNull(Server.FILM_LENGTH_MS) { server.filmMinutes(id) }
+            val best = if (exact) null else Copies.best(found, id, film)?.id?.takeIf { it != id }
             if (best != null) Out.i("player: a better copy of the film plays")
             server.item(best ?: id) to found
         }
