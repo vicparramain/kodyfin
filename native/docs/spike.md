@@ -2504,7 +2504,8 @@ Media3, never in YouTube's app (`trailer/`, `youtube/`; tested in `TrailersTest`
   focus). The background work waits while one plays (`Quiet.playing`).
 - **The Guard.** YouTube's reads by POST go through, on YouTube's and YouTube Music's hosts alone: `/youtubei/v1/`
   `player`, `next`, `browse`, `search`, `visitor_id`, `guide` and `music/get_search_suggestions`; and googlevideo's
-  `POST /videoplayback`. Nothing that writes to an account (a like, a playlist, a subscription, feedback, a setting).
+  `POST /videoplayback`. Nothing that writes to an account (a like, a playlist, a subscription, feedback, a setting), but
+  for a song's Me gusta on YouTube Music's host since 9 December (below).
 - **Checked:** `check_routes.py` (the local trailers' route, `BaseItemDto`'s `LocalTrailerCount`, `RemoteTrailers` and
   `ProviderIds`, TMDb's videos' fields), all present on the server's API 12.4.0 and in TMDb's document, and TMDb's live
   answer holding Spanish and English videos.
@@ -2586,7 +2587,8 @@ that it may break whenever YouTube changes something, and that it goes against Y
 - **History.** A song that has played 5 s goes into the account's YouTube Music history, as its own apps send it: the
   song's player answer as the account's (YouTube's player code's signature timestamp from NewPipe), then its
   `videostatsPlaybackUrl` asked by GET with the play's own id (Metrolist's registerPlayback). Signed in only. Nothing else
-  is ever written to the account: no like, no playlist, no subscription (the Guard refuses them).
+  is ever written to the account but a song's Me gusta (Sonando ahora's thumb, below): no dislike, no playlist, no
+  subscription (the Guard refuses them).
 - **Read live from the PC** (8 December 2026, signed out, reads only, a throwaway test not kept): Para ti (3 rows, then
   2 more), the four searches (20 songs with their artists, album, length and explicit mark; 18 albums; 10 artists;
   lists), an album (its header and 15 songs), an artist (banner, Aleatorio and Mix, 8 rows), a radio's queue (50, then
@@ -3660,6 +3662,53 @@ OpenSubtitles' API document (all ok on 9 December 2026; the three live searches 
 6. The search again: that row says En pantalla. Stop and play the film again: the file is among its subtitles from the
    start (`kept subtitles 1`), and the search lists it first as En la tele, sin descargar.
 7. An episode: its search finds the episode's own subtitles (by its series, season and number).
+
+## Me gusta on YouTube Music's songs (9 December 2026: built, not yet seen on the TV)
+
+The household's wish of 9 December 2026 ("me falta un botón de me gusta en las canciones para añadirlas a mi lista de me
+gusta"): Sonando ahora's thumb puts the song that plays in the account's «Canciones que te gustan» (YouTube Music's LM
+list, Biblioteca's row) and takes it out again (`music/MusicLikes.kt`, with a few lines in `music/InnerTube.kt`,
+`music/MusicParse.kt`, `music/MusicHub.kt`, `music/MusicRecent.kt`, `jellyfin/Guard.kt` and `ui/Sonando.kt`; tested in
+`MusicLikesTest`; on the PC, the shots `sonando-me-gusta` and `sonando-te-gusta`:
+`python native/tools/shots.py sonando-me-gusta sonando-te-gusta`).
+
+- **The button.** Round, as Anterior, Siguiente and Detener, and last in the row, so nothing before it moves: the thumb's
+  outline, filled while the song is liked. Signed in alone (signed out the row ends at Detener, as before; the account is
+  read as Sonando ahora opens, and the thumb fades in where that comes after the row); a station's screen has none. The
+  lyrics and the queue start at 756 now (700 before), clear of the thumb, which ends at 720 in Spanish.
+- **What it shows.** A song's like comes from YouTube Music's `next` answers Vesper asks anyway: a radio's queue (each
+  song's menu), the lyrics' page (the player's own like button), Recientes. For a song none of them told (lyrics kept
+  from before), one `next` for it alone, once a run. Unknown, the thumb starts empty and follows the presses.
+- **A press** fills or empties the thumb at once and sends `POST music.youtube.com/youtubei/v1/like/like` (or
+  `like/removelike`) with `{"target":{"videoId":…}}`, the context and SAPISIDHASH of the signed-in calls. Pressed again
+  while the first is on its way, the song ends as the last press left it, one call at a time. A refusal or no answer
+  puts the thumb back and says «No se ha podido guardar en YouTube Music» at the top for 3 s. A like that went makes
+  Biblioteca ask for its rows again as it next shows (its old ones on show meanwhile).
+- **The dry run** keeps the call unsent (the Guard answers 204): the thumb stays as pressed, nothing is said on screen,
+  and the log says `music: like kept by the dry run`.
+- **The Guard** lets these two through and nothing more: POST, on YouTube Music's host alone (not www.youtube.com nor
+  youtubei.googleapis.com), with no query but `prettyPrint=false`. No dislike, playlist edit or subscription.
+- **Logs**: `music: liked`, `music: like taken back`, `music: like refused <code>`, `music: like not sent (signed out)`
+  or `(no answer)`: never a song, a title or the account.
+- **From the PC nothing was sent**: the tests answer with made-up replies and invented ids. Where `next` says a like
+  comes from known clients' reading of it (ytmusicapi's `likeStatus` in a queue song's menu, the player overlay's like
+  button), not from a live answer: should the TV's answers carry none, every thumb starts empty and still follows the
+  presses.
+
+### To see on the TV, in order (the household's OK before step 3: it writes to their YouTube Music account)
+
+1. Signed out of YouTube Music: Sonando ahora's row ends at Detener, as before. A station from «Radio en directo»: no
+   thumb either.
+2. Signed in, a song from Para ti: the thumb last in the row, Right from Detener reaches it, Right again the lyrics or
+   the queue; the lyrics clear of it. A song from Biblioteca's «Canciones que te gustan»: its thumb filled.
+3. OK on the thumb of a song not liked: it fills at once, the log says `music: liked`, and the song is in «Canciones que
+   te gustan» on the phone's YouTube Music, and in Biblioteca's row back in Música.
+4. OK again: it empties, `music: like taken back`, and the song leaves the list on the phone.
+5. Two quick presses: the thumb ends as the second left it, and the phone agrees.
+6. Siguiente along a radio: each song's thumb as the account holds it.
+7. The dry run on (`--method dryrun --arg on`): a press fills the thumb with no note, the log says
+   `music: like kept by the dry run`, and nothing changes on the phone.
+8. The log's `music: like` lines: states and codes only, no song.
 
 ## Limits worth knowing
 
