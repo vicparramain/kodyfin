@@ -27,6 +27,18 @@ class SpanishPlotsTest {
     }
 
     @Test
+    fun geminisTranslationsAndItsDaysCountAreKeptAndAnOlderFileReadsWithNone() {
+        val episode = UUID.fromString("22222222-3333-4444-8555-666666666666")
+        val plots = mapOf(film to "Un barquero cruza el río cada noche con un pasajero que nunca habla.")
+        // Only a plot kept is a translation kept: the episode has none
+        val kept = SpanishPlots.decode(SpanishPlots.encode(plots, mapOf(series to 20_400L), setOf(film, episode),
+            mapOf(episode to 20_401L), aiDay = 20_402L, aiAsked = 3))!!
+        assertEquals(SpanishPlots.Kept(plots, mapOf(series to 20_400L), setOf(film), mapOf(episode to 20_401L), 20_402L, 3), kept)
+        // A file of before the translations
+        assertEquals(SpanishPlots.Kept(plots, emptyMap()), SpanishPlots.decode("""{"plots": {"$film": "${plots.getValue(film)}"}, "missed": {}}"""))
+    }
+
+    @Test
     fun aBrokenFileOrStrangeEntriesReadAsNothing() {
         assertNull(SpanishPlots.decode("not json"))
         val (plots, missed) = SpanishPlots.decode("""{"plots": {"not-an-id": "x", "$film": "  "}, "missed": {"$series": -3}}""")!!

@@ -3043,6 +3043,48 @@ Oscuro and Claro.
 - Scrobbles, ratings and Ya la he visto go whenever an account is connected; only the import and the catch-up wait for
   the switch (as in Kodyfin).
 
+## Plots in Spanish (9 December 2026: built, not yet seen on the TV)
+
+354 of the library's 19,384 titles read their plot in English: Jellyfin read them before TMDb had one in Spanish, most of
+them new, so Inicio's (`PlotLanguage.looksEnglish`). Vesper draws a Spanish plot over them wherever a title shows
+(`jellyfin/SpanishPlots.kt`), found in this order:
+
+- **TMDb, Spain's Spanish, then Latin America's** (`Tmdb.LATIN`), which TMDb has for many a title Spain's lacks
+  (Lobezno y los X-Men's episodes). Films and series by their TMDb id; an episode from its season's page (one request a
+  season a day), taken only where TMDb's episode of that number aired within a day of Jellyfin's, as numberings differ
+  (anime). A row's titles go in a queue, a request a quarter of a second apart, and read in Spanish the next time they
+  are made (Inicio's hero at once); a page asks at once and waits a moment.
+- **Gemini's translation of the English plot** where TMDb has neither or cannot be asked (no TMDb id, an episode whose
+  numbers it does not share): the household's choice of 9 December 2026 (`ai/PlotTranslation.kt`), with a Gemini key.
+  - **What goes to Google**: the English plots alone, numbered p1, p2…: no title, no id, nothing else.
+  - **How often**: 20 plots a request, gathered for 20 s as rows are made; 10 requests a day at most, each once nobody
+    presses a key and nothing plays, in its turn among the recaps' (one Gemini request at a time). A refused key or the
+    day's quota spent stops them for the day; a failed request pauses them 10 minutes.
+  - **The model**: Flash (`gemini-3.8-flash`, thinking LOW) at 0.4, not Vesper's Flash-Lite: on four invented plots,
+    Flash-Lite twice dropped the verb where an idiom stood («dos invitados inesperados patas arriba la velada»), with
+    the prompt made stricter too; Flash wrote «pondrán la velada patas arriba». Its rules: the whole text, sentence by
+    sentence; natural Spain's Spanish, every sentence with its verb; idioms by their sense; names and titles as they
+    are; numbers written as digits stay digits and in words stay words, centuries in Roman numerals (before that rule
+    Flash wrote «4 ingenieros» and «2 invitados», which the check drops); reread before answering.
+  - **The check** before a translation shows (`PlotTranslation.check`): Spanish, 0.7 to 1.9 times the plot's length (a
+    summary or an addition falls outside), no number the plot lacks (a decade's two digits allowed: «los años 50»), and no
+    note, label or another plot's key of the model's. One that fails leaves the plot in English, asked again a week later.
+  - **Kept** on the device with TMDb's (`spanish-plots.json`): which plots Gemini translated, and the day's count of
+    requests, so a restart asks nothing again.
+- A plot TMDb had none for is asked of TMDb again after a week, and goes to Gemini meanwhile.
+
+The tries: four live requests on 9 December 2026, invented plots only (the scratchpad's `gemini_try.py`): two of
+Flash-Lite, two of Flash. `PlotTranslationTest` holds Flash's last answer, the check's cases and the request's shape;
+`SpanishPlotsTest` the file. The log says `plots: N in Spanish kept (M translated by Gemini)` as Vesper starts and
+`plots: Gemini translated k of n (request i today)` after each request.
+
+**To see on the TV, in order:**
+
+1. Inicio with the key: the log's `plots: Gemini translated` lines, at most ten a day, none while a video plays.
+2. Titles new this month whose plot was English (Inicio's rows, a page): read their Spanish on the hero and the page,
+   and say what sounds off.
+3. A translated plot says nothing of being one: say whether it should (a small «Traducida» by the plot, say).
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's

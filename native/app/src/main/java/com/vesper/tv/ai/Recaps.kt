@@ -100,7 +100,8 @@ class Recaps(private val app: VesperApp) {
     /** The household's Gemini key, as the computer wrote it; null without one (nothing of this shows then). */
     fun key(): String? = app.server()?.config?.geminiKey
 
-    private fun gemini(key: String, timeoutMs: Long) = Gemini(key, Gemini.okhttp(app.http, timeoutMs))
+    private fun gemini(key: String, timeoutMs: Long, model: String = Gemini.MODEL) =
+        Gemini(key, Gemini.okhttp(app.http, timeoutMs), model)
 
     /**
      * An item's dialogue: its best full text track, kept or fetched; null when it has none (only signs, or
@@ -184,11 +185,12 @@ class Recaps(private val app: VesperApp) {
 
     /**
      * The daily AI rows' request (DailyKeeper, [DailyAi]) in its turn among these: [block] asks with the
-     * household's key, [timeoutMs] a request; null without a key.
+     * household's key, [timeoutMs] a request, of [model] (Flash-Lite unless said: the plots' translations ask
+     * Flash); null without a key.
      */
-    suspend fun <T> daily(timeoutMs: Long, block: suspend (Gemini) -> T): T? {
+    suspend fun <T> daily(timeoutMs: Long, model: String = Gemini.MODEL, block: suspend (Gemini) -> T): T? {
         val key = key() ?: return null
-        return inTurn { block(gemini(key, timeoutMs)) }
+        return inTurn { block(gemini(key, timeoutMs, model)) }
     }
 
     /** One question to Gemini at a time, [TURN_GAP_MS] after the last: the free tier counts a minute's. */
