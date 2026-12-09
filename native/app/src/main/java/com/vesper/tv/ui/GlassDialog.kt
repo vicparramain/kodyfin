@@ -192,7 +192,7 @@ private fun fresh(event: KeyEvent) = event.type == KeyEventType.KeyDown && event
  * checked, a quiet word at its right where it says more ("◀ ▶ en la fila").
  */
 @Composable
-private fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> Unit) {
+internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> Unit) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     var focused by remember { mutableStateOf(false) }

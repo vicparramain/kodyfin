@@ -3,17 +3,26 @@ package com.vesper.tv.weather
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.net.URLEncoder
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToLong
 
 /**
- * Where the forecast is asked for: the network's place (GeoJS) or the capital of the device's time zone,
- * to 0.01 degrees (about a kilometre). Its coordinates never reach a log or an error message.
+ * Where the forecast is asked for: the city typed in Ajustes, the network's place (GeoJS) or the capital of the device's
+ * time zone, to 0.01 degrees (about a kilometre). Its coordinates never reach a log or an error message.
  */
 data class Spot(val latitude: Double, val longitude: Double) {
     override fun toString() = "Spot(not shown)"
+}
+
+/**
+ * A city typed in Ajustes › Inicio (Open-Meteo's geocoding): its name, its region (GeoNames' admin1) and country to tell
+ * namesakes apart, and where it is. Shown on the screen alone, never in a log or an error message.
+ */
+data class City(val name: String, val region: String, val country: String, val spot: Spot) {
+    override fun toString() = "City(not shown)"
 }
 
 /** What the clock shows: the temperature and the sky now, heard at [at]; day or night by [sunrise] and [sunset]. */
@@ -28,7 +37,8 @@ enum class SkyKind { CLEAR, PARTLY_CLOUDY, CLOUDY, FOG, DRIZZLE, RAIN, HEAVY_RAI
 /**
  * The weather beside the clock (docs/redesign: .clock .wx), as Kodyfin's kodyfin.weather does it and with
  * its checked names (tools/check_server.py checks them against Open-Meteo's document): the place from
- * the network, asked once a day at most; Open-Meteo's temperature and WMO code now, with today's sunrise
+ * the network, asked once a day at most, or the city typed in Ajustes (Open-Meteo's geocoding offers the places of a
+ * name); Open-Meteo's temperature and WMO code now, with today's sunrise
  * and sunset for a moon at night. Pure: no Android, the caller makes the requests (WeatherKeeper).
  * Open-Meteo's data is under CC BY 4.0, credited in Ajustes' Acerca de.
  */
@@ -134,4 +144,71 @@ object Weather {
     /** The sky to show at [now]: one heard at most [SHOW_FOR_S] ago, for the place in use. */
     fun shown(sky: Sky?, spot: Spot?, now: Long): Sky? =
         sky?.takeIf { it.spot == spot && now - it.at in 0 until SHOW_FOR_S }
+
+    // ----- A city typed in Ajustes (Open-Meteo's geocoding: open-meteo/geocoding-api's openapi/geocoding.yml) -----
+
+    const val GEOCODING = "https://geocoding-api.open-meteo.com/v1/search"
+    /** The places a typed name may be, the likeliest first: Ajustes offers them to pick from. */
+    const val SEARCH_COUNT = 6
+    /** A place's name, region and country as GeoNames says them in Spanish. */
+    const val LANGUAGE = "es"
+
+    /**
+     * The geocoding's address for a typed [name] (name, count, language and format, as its document names them), or null
+     * for one too short to look up: the document says one character yields no matches.
+     */
+    fun searchUrl(name: String): String? {
+        val typed = name.trim()
+        if (typed.length < 2) return null
+        return GEOCODING + "?name=" + URLEncoder.encode(typed, "UTF-8").replace("+", "%20") +
+            "&count=$SEARCH_COUNT&language=$LANGUAGE&format=json"
+    }
+
+    /**
+     * The geocoding's answer: each place with a name and coordinates (to 0.01 degrees), its region (admin1) and country,
+     * the likeliest first, the same name, region and country once; none when "results" is left out (no match).
+     */
+    fun citiesFromSearch(body: String): List<City> = try {
+        val results = JSONObject(body).optJSONArray("results")
+        if (results == null) emptyList() else {
+            val seen = HashSet<String>()
+            (0 until results.length()).mapNotNull { index ->
+                val entry = results.optJSONObject(index) ?: return@mapNotNull null
+                val name = text(entry, "name")
+                val latitude = coordinate(entry.opt("latitude"), 90.0)
+                val longitude = coordinate(entry.opt("longitude"), 180.0)
+                if (name.isEmpty() || latitude == null || longitude == null || (latitude == 0.0 && longitude == 0.0)) null
+                else City(name, text(entry, "admin1"), text(entry, "country"), Spot(latitude, longitude))
+            }.filter { seen.add(cityLabel(it)) }
+        }
+    } catch (_: JSONException) {
+        emptyList()
+    }
+
+    /** "Sevilla, Andalucía, España": a city among its namesakes ([withCity] false: "Andalucía, España"), each name once. */
+    fun cityLabel(city: City, withCity: Boolean = true): String {
+        val rest = listOf(city.region, city.country).filter { it.isNotEmpty() && it != city.name }.distinct()
+        return (if (withCity) listOf(city.name) + rest else rest).joinToString(", ")
+    }
+
+    /** A city as the device keeps it (the app's own preferences). */
+    fun writeCity(city: City): String = JSONObject().put("name", city.name).put("region", city.region)
+        .put("country", city.country).put("lat", city.spot.latitude).put("lon", city.spot.longitude).toString()
+
+    /** What [writeCity] wrote, or null. */
+    fun readCity(kept: String?): City? = try {
+        if (kept == null) null else {
+            val json = JSONObject(kept)
+            val name = text(json, "name")
+            val latitude = coordinate(json.opt("lat"), 90.0)
+            val longitude = coordinate(json.opt("lon"), 180.0)
+            if (name.isEmpty() || latitude == null || longitude == null) null
+            else City(name, text(json, "region"), text(json, "country"), Spot(latitude, longitude))
+        }
+    } catch (_: JSONException) {
+        null
+    }
+
+    /** A field's text, "" for none or a JSON null (Android's optString gives "null" for one). */
+    private fun text(json: JSONObject, key: String): String = (json.opt(key) as? String)?.trim().orEmpty()
 }

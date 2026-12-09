@@ -154,6 +154,8 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     var traktAsk by remember { mutableStateOf<Pair<TraktAsk, FocusRequester>?>(null) }
     /** Volver a configurar's question and the row it goes back to, while it is open: it takes the keys. */
     var setupAsk by remember { mutableStateOf<FocusRequester?>(null) }
+    /** Inicio's Ciudad del tiempo dialog (ui/AjustesTiempo.kt) and the row it goes back to, while it is open: it takes the keys. */
+    var cityAsk by remember { mutableStateOf<FocusRequester?>(null) }
     val panelFirst = remember { FocusRequester() }
     /** Aspecto de los subtítulos, opened from Reproducción's row over the whole page. */
     var subtitleLook by remember { mutableStateOf(false) }
@@ -206,7 +208,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         .background(look.ground)
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown || railOpen || subtitleLook || asking != null || traktAsk != null ||
-                setupAsk != null || panelMoving || dreaming) {
+                setupAsk != null || cityAsk != null || panelMoving || dreaming) {
                 return@onPreviewKeyEvent false
             }
             when (event.key) {
@@ -272,7 +274,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 }
                 if (right == Section.HOME) {
                     HomePanel(panelFirst, rows.getValue(Section.HOME), onFocusIn = { inPanel = it }, onMoving = { panelMoving = it },
-                        onResumen = onResumen)
+                        onResumen = onResumen, onCity = { from -> cityAsk = from })
                 }
                 if (right == Section.SERVICES) ServicesPanel(panelFirst, rows.getValue(Section.SERVICES)) { inPanel = it }
                 if (right == Section.TRAKT) {
@@ -332,6 +334,12 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         setupAsk?.let { from ->
             com.vesper.tv.setup.SetupAgainDialog(onAgain = onSetup, onClose = {
                 setupAsk = null
+                runCatching { from.requestFocus() }
+            })
+        }
+        cityAsk?.let { from ->
+            CityDialog(onClose = {
+                cityAsk = null
                 runCatching { from.requestFocus() }
             })
         }

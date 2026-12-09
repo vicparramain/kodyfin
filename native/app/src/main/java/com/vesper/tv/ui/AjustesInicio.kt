@@ -50,6 +50,8 @@ import com.vesper.tv.jellyfin.InicioRows
 import com.vesper.tv.jellyfin.Libraries
 import com.vesper.tv.jellyfin.LibraryPrefs
 import com.vesper.tv.resumen.ResumenKeeper
+import com.vesper.tv.weather.Weather
+import com.vesper.tv.weather.WeatherKeeper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.vesper.tv.ui.look.Icons
@@ -273,11 +275,14 @@ private fun placeName(shelf: com.vesper.tv.jellyfin.Shelf): Int = when (shelf) {
  * as it was, as Aplicaciones' Mover does. The order is kept as it is left and Inicio lists its rows again.
  * [first] takes the focus as the section is entered; Left from a row, and Back, go to [section]. While a row
  * moves the screen leaves the keys to the panel ([onMoving]).
+ *
+ * El tiempo comes before the rows: Ciudad del tiempo, Automático (por la red) or the city typed, whose OK opens its dialog
+ * over the page ([onCity], with the row to go back to: ui/AjustesTiempo.kt's CityDialog).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit, onMoving: (Boolean) -> Unit,
-              onResumen: (String) -> Unit = {}) {
+              onResumen: (String) -> Unit = {}, onCity: (FocusRequester) -> Unit = {}) {
     val context = LocalContext.current
     val look = LocalLook.current
     val styles = LocalStyles.current
@@ -290,7 +295,9 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     var handleOf by remember { mutableStateOf<String?>(null) }
     /** Tu resumen's summaries offered today, first in the panel (Kodyfin's TU RESUMEN group): OK opens one. */
     val summaries = remember { ResumenKeeper.ready(context) }
+    /** El tiempo's row comes first without summaries; the rows' list follows it. */
     val firstRow = summaries.isEmpty()
+    val cityRow = remember { FocusRequester() }
     // Gone while a row moves (the screen left): the screen takes its keys back
     DisposableEffect(Unit) { onDispose { if (moving != null) onMoving(false) } }
     val labels = mapOf(
@@ -377,6 +384,16 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
                 }
             }
         }
+        // El tiempo junto al reloj: the network's place, or a city typed here (never one from anywhere else)
+        BasicText(stringResource(R.string.weather_group).uppercase(), style = styles.eyebrow,
+            modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 2.dp))
+        val city = WeatherKeeper.city
+        ValueRow(stringResource(R.string.weather_city_row),
+            city?.let { Weather.cityLabel(it) } ?: stringResource(R.string.weather_city_auto),
+            Modifier.focusRequester(cityRow).then(if (firstRow) Modifier.focusRequester(first) else Modifier)
+                .then(edge(top = firstRow))) {
+            if (moving == null) onCity(cityRow)
+        }
         BasicText(stringResource(R.string.home_rows).uppercase(), style = styles.eyebrow,
             modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 2.dp))
         order.forEachIndexed { index, row ->
@@ -388,8 +405,7 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
                 Row(Modifier.fillMaxWidth().bringIntoViewRequester(into), verticalAlignment = Alignment.CenterVertically) {
                     val place = Modifier
                         .weight(1f)
-                        .then(if (index == 0 && firstRow) Modifier.focusRequester(first) else Modifier)
-                        .then(edge(top = index == 0 && firstRow))
+                        .then(edge())
                         .drawWithContent {
                             drawContent()
                             if (lifted) innerRing(look.accent, 20.dp.toPx(), 3.dp.toPx())
@@ -415,7 +431,6 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
                             }
                         },
                         modifier = Modifier
-                            .focusProperties { if (index == 0 && firstRow) up = FocusRequester.Cancel }
                             .onFocusChanged { if (it.isFocused) handleOf = row else if (handleOf == row) handleOf = null })
                 }
             }

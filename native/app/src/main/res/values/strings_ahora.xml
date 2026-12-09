@@ -5,4 +5,18 @@
     <string name="ahora_welcome_note">Not now: Home with your apps alone, for a day your Jellyfin does not answer. Connect it whenever you like in Settings › Setup.</string>
     <string name="ahora_alone_title">Your apps, without Jellyfin for now</string>
     <string name="ahora_alone_note">Live, Music and Games work as always. To connect your Jellyfin: Settings › Setup › Set up again.</string>
+
+    <!-- Settings › Home: the city the weather beside the clock is for (ui/AjustesTiempo.kt) -->
+    <string name="weather_group">Weather</string>
+    <string name="weather_city_row">City for the weather</string>
+    <string name="weather_city_auto">Automatic (from the network)</string>
+    <string name="weather_city_eyebrow">The weather beside the clock</string>
+    <string name="weather_city_title">City for the weather</string>
+    <string name="weather_city_sub">For the city you pick, or for your network\'s place.</string>
+    <string name="weather_city_hint">Type a city</string>
+    <string name="weather_city_searching">Looking it up…</string>
+    <string name="weather_city_short">Type at least two letters</string>
+    <string name="weather_city_none">No city goes by that name. Try writing it another way.</string>
+    <string name="weather_city_failed">The search did not answer. Try again in a moment.</string>
+    <string name="weather_city_note">Type its name and press search on the keyboard. The places are Open-Meteo\'s, which gets only the name; the city stays on this TV.</string>
 </resources>
