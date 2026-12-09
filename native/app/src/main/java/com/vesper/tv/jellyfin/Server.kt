@@ -975,7 +975,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             people = people.await().map { item ->
                 val tag = item.imageTags.orEmpty()[ImageType.PRIMARY]
                 Person(id = item.id, name = item.name.orEmpty(), role = null,
-                    photo = tag?.let { imageUrl(item.id, ImageType.PRIMARY, it, SEARCH_PHOTO, SEARCH_PHOTO) },
+                    photo = tag?.let { imageUrl(item.id, ImageType.PRIMARY, it, PHOTO, PHOTO) },
                     photoLarge = tag?.let { imageUrl(item.id, ImageType.PRIMARY, it, PERSON_PHOTO, PERSON_PHOTO) })
             },
             ambient = items.firstNotNullOfOrNull { backdrop(it, BLURRED_W, BLURRED_H, BLUR) },
@@ -1485,7 +1485,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val LOGO_H = 120
         const val CARD_LOGO_W = 184
         const val CARD_LOGO_H = 54
-        // A person's round photo (docs/redesign: 150 on a film's page) with the focus's zoom
+        // A person's round photo (docs/redesign: 150 on a film's page; Buscar's too) with the focus's zoom
         const val PHOTO = 164
         /** A page's logo (docs/redesign: Pelicula, at most 600x130). */
         const val PAGE_LOGO_W = 620
@@ -1510,8 +1510,6 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         /** A library's row: its newest titles, asked with a few more so that one card a title still leaves twenty. */
         const val LIBRARY_ROW = 20
         const val LIBRARY_FETCH = 24
-        /** Buscar's round photos, 112 drawn. */
-        const val SEARCH_PHOTO = 124
         const val SHELF_PAGE = 1000
         /** Titles a row of Mi lista holds, so a long list still opens at once (Kodyfin's mylist.LIMIT). */
         const val LIST_LIMIT = 100

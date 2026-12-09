@@ -72,31 +72,34 @@ private val FOCUS = tween<Float>(220, easing = FastOutSlowInEasing)
 fun focusLift(focused: Boolean): State<Float> = animateFloatAsState(if (focused) 1f else 0f, FOCUS, label = "lift")
 
 /**
- * A list that scrolls as little as it must to show the focused row whole with [room] px round it (Compose's own rule, plus
- * the room): a focused row grows and lights up, and brought only just into view, its growth was cut at the list's edge
- * (the user, 8 December 2026). The list's content keeps that room at its two ends too, for its first and last rows.
+ * A list that scrolls as little as it must to show the focused row whole with [before] px over it and [after] px under it
+ * (Compose's own rule, plus the room): a focused row grows and lights up, and brought only just into view, its growth was
+ * cut at the list's edge (the user, 8 December 2026). The list's content keeps that room at its two ends too, for its
+ * first and last rows. Buscar's column keeps a card's row name over it and its line under it so.
  */
 @OptIn(ExperimentalFoundationApi::class)
-class KeepRoom(private val room: Float) : BringIntoViewSpec {
+class KeepRoom(private val before: Float, private val after: Float = before) : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val leading = offset - room
-        val trailing = offset + size + room
+        val leading = offset - before
+        val trailing = offset + size + after
         return when {
             leading >= 0f && trailing <= containerSize -> 0f
             // Taller than the list with its room: its top, with the room over it
-            size + 2 * room >= containerSize -> leading
+            trailing - leading >= containerSize -> leading
             leading < 0f -> leading
             else -> trailing - containerSize
         }
     }
 }
 
-/** [KeepRoom] with [room] in the board's pixels, for a list's LocalBringIntoViewSpec. */
+/** [KeepRoom] with [before] and [after] in the board's pixels, for a list's LocalBringIntoViewSpec. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun rememberKeepRoom(room: Dp): BringIntoViewSpec {
-    val px = with(LocalDensity.current) { room.toPx() }
-    return remember(px) { KeepRoom(px) }
+fun rememberKeepRoom(before: Dp, after: Dp = before): BringIntoViewSpec {
+    val density = LocalDensity.current
+    val over = with(density) { before.toPx() }
+    val under = with(density) { after.toPx() }
+    return remember(over, under) { KeepRoom(over, under) }
 }
 
 /** Glass with nothing blurred behind it: the tint, a lighter top, the light top edge and a faint rim. */
@@ -217,7 +220,7 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
             art(Modifier.matchParentSize().graphicsLayer {
                 val p = lift.value
                 // The picture moves the other way, never past what its zoom gained: on a card narrower than 200 (a round
-                // face of Reparto, 150; Buscar's, 112) 5 px uncovered its right edge, a crescent of the card's ground
+                // face, 150) 5 px uncovered its right edge, a crescent of the card's ground
                 translationX = -minOf(5.dp.toPx(), size.width * ART_ZOOM / 2) * p
                 translationY = -minOf(3.dp.toPx(), size.height * ART_ZOOM / 2) * p
                 scaleX = 1f + ART_ZOOM * p

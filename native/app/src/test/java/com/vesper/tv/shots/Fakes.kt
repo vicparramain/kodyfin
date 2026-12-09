@@ -3,6 +3,8 @@ package com.vesper.tv.shots
 import android.content.Context
 import androidx.compose.ui.graphics.asImageBitmap
 import com.vesper.tv.R
+import com.vesper.tv.ai.AskCard
+import com.vesper.tv.ai.AskRow
 import com.vesper.tv.apps.AppTile
 import com.vesper.tv.daily.AiRows
 import com.vesper.tv.jellyfin.Coming
@@ -360,6 +362,22 @@ internal object Fakes {
     fun outside(): OutsideResults = OutsideResults("faro", listOf(OnServiceTitle(
         Found(TmdbRef(Kind.MOVIE, 990_002), "El guardián de la luz", 2017, Pictures.path(Art.POSTER, 62, "El guardián de la luz"), 12.5),
         service)), logos = mapOf(service.providers.first() to serviceLogo))
+
+    /**
+     * Para lo que pides for [words] (Buscar con IA): three of the library's titles and one of the household's services, each
+     * with a reason of Gemini's (invented, as the titles), and Más ideas after them.
+     */
+    fun askRow(words: String): AskRow {
+        val ref = TmdbRef(Kind.MOVIE, 990_006)
+        val theirs = Title(id = elsewhereId(ref), kind = Kind.MOVIE, name = "Mareas de invierno", year = 2019,
+            art = Pictures.url(Art.POSTER, 66, "Mareas de invierno"), elsewhere = ElsewhereMark(ref, service.key, service.name, serviceLogo))
+        val library = listOf(cometa to "Una señal en el cielo que solo una persona sabe leer",
+            jardin to "Fantasía serena sobre el tiempo y lo que dejamos atrás",
+            irati to "Aventura animada para ver en familia")
+        return AskRow(words, library.map { (title, reason) -> AskCard(title, reason) },
+            listOf(AskCard(theirs, "Un pueblo costero aislado por el temporal")), picked = emptySet(), refs = setOf(ref),
+            more = true, few = false)
+    }
 
     /** Lucía Ferrán's page: what of hers Vesper has, what a service has, and the rest of her career. */
     val personPage = PersonPage(lucia.id, lucia.name, lucia.photoLarge, Part.ACTING, born = 1984, died = null,

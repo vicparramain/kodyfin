@@ -66,6 +66,16 @@ class Suite : ShotTest() {
     @Test
     fun buscarFaro() = play(Screens.named("buscar-faro"), "shot:resultados")
 
+    /**
+     * Buscar's results read from the sofa: Para lo que pides, Películas with a service's film, Series and Personas, the
+     * focus going from the keys into them, along Para lo que pides to Más ideas and down the rows (each move frame by
+     * frame), then up again to a row whose name must show.
+     */
+    @Test
+    fun buscarTodo() = play(Screens.named("buscar-todo"), "shot:teclas right*7 shot:pides right*4 shot:mas-ideas left*4 " +
+        "down@0,60,120,220 shot:peliculas down@0,60,120,220 shot:series down@0,60,120,220 shot:personas up up " +
+        "shot:peliculas-arriba")
+
     /** Someone's page on its first title, along Para ver, down to the rest of the career and up to the filters. */
     @Test
     fun persona() = play(Screens.named("persona"), "shot:para-ver right*2 shot:para-ver-derecha down shot:carrera " +

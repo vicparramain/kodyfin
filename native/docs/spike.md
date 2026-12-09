@@ -469,7 +469,7 @@ still to be checked against the boards.
   - No photo, or one that cannot be had after two more tries: Iconos' Persona on the circle's ground, never initials
     nor a cut face (`PersonPhoto`, for every place). While a photo loads, the ground alone.
   - A focused card's picture moved 5 px the other way inside it, more than its 5 % zoom gained on a card narrower
-    than 200: a crescent of the card's ground showed at the right of a focused face (150 on a page, 112 in Buscar). The
+    than 200: a crescent of the card's ground showed at the right of a focused face (150 round). The
     move is kept within what the zoom gained (`LiftCard`).
   - Drawn on the PC with painted portraits whose faces sit at 24 to 40 % of their height, one square, and someone with
     no photo (`fichaReparto`, `ficha`, `serie`, `persona`, `buscarFaro`, `osd`); not yet seen on the TV.
@@ -497,6 +497,17 @@ still to be checked against the boards.
     `searchTerm`, one card per title) and for people (`/Persons`), both at once.
   - **Suggestions.** Under the keys: the titles and the person found, each to take whole.
   - **OK** on a title opens its page; on someone, their page.
+  - **Read from the sofa** (the user on the TV, 9 December 2026: «Los resultados de la búsqueda son muy pequeños y
+    cuesta verlos»). The boards drew the results smaller than Inicio's (posters of 168 by 252, Para lo que pides' of
+    200 by 300, people 112 round). They now take Inicio's posters, 240 by 360, and Ficha's round photos, 150
+    (Tipografía's Cartel and Persona; Jellyfin's photo asked at Ficha's size too): four whole posters a row beside the
+    keys, the fifth cut at the screen's edge. Each row's name sits 62 over its cards, as Inicio's poster rows; the year
+    or the service goes 14 under them at 19 px (Tipografía's Pie, as Inicio's captions), Para lo que pides' reasons and
+    Más ideas' note at 19 too (the board's 17), people's names at Ficha's 20 in two lines; the names and their counts
+    share a baseline, as Inicio's. The column scrolls as little as it must to show the focused card's row whole, its
+    name over it and its line or reasons under it (`KeepRoom`): the card alone brought into view left its row's name
+    above the screen. Drawn on the PC with Para lo que pides, films with a service's, a series and people
+    (`buscarTodo`, Oscuro and Claro), beside the boards and Inicio's poster rows; not yet seen on the TV.
   - **The household's services' titles** (`services/OutsideSearch.kt`, tested in `OutsideSearchTest`; the
     board's "1 en tus servicios", "2024 · HBO Max"). Once Jellyfin's titles show and the typing rests 600 ms
     more, TMDb's search (`search/multi`, one request) gives films and series. Those the library has go (by
@@ -544,7 +555,7 @@ still to be checked against the boards.
       title watched that shares a genre). Each reason is checked against what was sent (`Reasons.Check`
       with the request: no person, place, length, rating, award or praise; a title the request names may
       be named too; one with no other hook must say more than genres or the request's own words; none may
-      copy the prompt's examples), and one that fails is dropped, its card kept. Posters of 200 by 300 with
+      copy the prompt's examples), and one that fails is dropped, its card kept. Inicio's posters with
       the reason under them, lit with the focus: the library's with the V first, then the services' with
       their logo, a third of the row at most and never more than half as many as the library's (never a
       row of theirs alone). A title begun or rated since the pool was made goes. OK opens its page, or a

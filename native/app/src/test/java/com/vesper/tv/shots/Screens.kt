@@ -20,6 +20,7 @@ import com.vesper.tv.jellyfin.Ficha
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.LibraryPrefs
 import com.vesper.tv.jellyfin.Shelf
+import com.vesper.tv.ui.AiRow
 import com.vesper.tv.ui.AjustesScreen
 import com.vesper.tv.ui.BuscarContent
 import com.vesper.tv.ui.CardMenuHost
@@ -68,6 +69,9 @@ internal object Screens {
         },
         Screen("buscar", Place.SEARCH, "Buscar before typing") { Buscar("") },
         Screen("buscar-faro", Place.SEARCH, "Buscar with results for \"faro\"") { Buscar("faro") },
+        Screen("buscar-todo", Place.SEARCH, "Buscar with every kind of result: Para lo que pides, films, series and people") {
+            BuscarAll()
+        },
         Screen("persona", Place.HOME, "someone's page: Vesper's titles, a service's, the rest") {
             PersonaContent(Fakes.lucia, Fakes.bruma, Fakes.personPage, Fakes.career, onOpen = {}, onPlace = { false },
                 onHome = {}, onBack = {})
@@ -271,5 +275,17 @@ private fun Buscar(start: String) {
     val faro = query.trim().equals("faro", ignoreCase = true)
     BuscarContent(query, onQuery = { query = it }, results = if (faro) Fakes.search() else null,
         outside = if (faro) Fakes.outside() else null, onOpen = {}, onPerson = {}, onPlace = { false }, onBack = {},
+        onOutside = {})
+}
+
+/**
+ * Buscar with every kind of result at once, for their sizes: Para lo que pides (the library's picks, a service's and
+ * Más ideas) over "faro"'s films with a service's film, its series and its people.
+ */
+@Composable
+private fun BuscarAll() {
+    val words = "faro"
+    BuscarContent(words, onQuery = {}, results = Fakes.search(), outside = Fakes.outside(),
+        ai = AiRow(words, Fakes.askRow(words)), aiNote = true, onOpen = {}, onPerson = {}, onPlace = { false }, onBack = {},
         onOutside = {})
 }
