@@ -328,6 +328,9 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
         MusicTab.LIBRARY -> (library as? MusicLoad.Ready)?.value.orEmpty()
         MusicTab.SEARCH -> emptyList()
     }
+    // The hero tells the card that rests, and before any has the focus the tab's first one: the band under the tabs was
+    // left empty while they had the focus (the TV, 9 December 2026)
+    val subject = restedItem ?: focusedItem ?: shelves.firstOrNull()?.items?.firstOrNull()
     // A row that plays: Sonando ahora first in Para ti while something plays
     LaunchedEffect(focusedItem) {
         if (restedItem != null) delay(HERO_REST_MS)
@@ -382,12 +385,12 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
                 else -> false
             }
         }) {
-        Ambient((restedItem ?: focusedItem)?.cover ?: MusicHub.current?.cover, Modifier.fillMaxWidth().height(MUSIC_AMBIENT.dp))
+        Ambient(subject?.cover ?: MusicHub.current?.cover, Modifier.fillMaxWidth().height(MUSIC_AMBIENT.dp))
         scrims?.let {
             Image(it, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height((MUSIC_AMBIENT + 4).dp))
         }
-        if (tab != MusicTab.SEARCH) MusicHero(restedItem ?: focusedItem, focus.focusedRow >= 0)
+        if (tab != MusicTab.SEARCH) MusicHero(subject, focus.focusedRow >= 0)
 
         // The tabs, Sonando ahora while something is queued, and the account's pill
         Row(Modifier.offset(GUTTER.dp, 56.dp), verticalAlignment = Alignment.CenterVertically,
@@ -551,30 +554,45 @@ private fun Ambient(cover: String?, modifier: Modifier) {
     }
 }
 
-/** What the hero says of the focused card: its kind, its name, the line under it. */
+/**
+ * What the hero says of its card, as Inicio's hero tells a title (no board draws Música): its cover whole (an artist's
+ * round), then its kind, its name and the line under it, and in the rows what OK does. It fills the band between the tabs
+ * and the first row ([HERO_TOP] to the cover's foot, 32 over the row's name).
+ */
 @Composable
 private fun MusicHero(item: MusicItem?, inRows: Boolean) {
     val styles = LocalStyles.current
     FadeSwap(item) { shown ->
-        Column(Modifier.offset(GUTTER.dp, 156.dp).width(1300.dp)) {
-            val kind = when (shown) {
-                is Song -> stringResource(R.string.music_song)
-                is Collection -> kindWord(shown.kind)
-                is Artist -> stringResource(R.string.music_artist)
-            }
-            BasicText(kind.uppercase(), style = styles.eyebrow, maxLines = 1)
-            Spacer(Modifier.height(10.dp))
-            BasicText(shown.title, style = styles.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(10.dp))
-            BasicText(shown.line(), style = styles.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (inRows) {
+        Row(Modifier.offset(GUTTER.dp, HERO_TOP.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The cards' own request (260), so the hero's cover is the card's, already loaded
+            MusicCover(shown.cover, 260, Modifier.size(HERO_COVER.dp)
+                .clip(if (shown is Artist) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(18.dp)))
+            Spacer(Modifier.width(36.dp))
+            Column(Modifier.width(HERO_TEXT_W.dp)) {
+                val kind = when (shown) {
+                    is Song -> stringResource(R.string.music_song)
+                    is Collection -> kindWord(shown.kind)
+                    is Artist -> stringResource(R.string.music_artist)
+                }
+                BasicText(kind.uppercase(), style = styles.eyebrow, maxLines = 1)
                 Spacer(Modifier.height(10.dp))
-                BasicText(stringResource(if (shown is Song) R.string.music_hint_song else R.string.music_hint_open),
-                    style = styles.caption, maxLines = 1)
+                BasicText(shown.title, style = styles.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(10.dp))
+                BasicText(shown.line(), style = styles.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (inRows) {
+                    Spacer(Modifier.height(10.dp))
+                    BasicText(stringResource(if (shown is Song) R.string.music_hint_song else R.string.music_hint_open),
+                        style = styles.caption, maxLines = 1)
+                }
             }
         }
     }
 }
+
+/** The hero's place: its top, its cover's side and how wide its words go (to the clock's column). */
+private const val HERO_TOP = 136
+private const val HERO_COVER = 224
+private const val HERO_TEXT_W = 1300
 
 @Composable
 private fun MusicNote(text: String) {
