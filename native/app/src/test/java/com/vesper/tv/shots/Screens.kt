@@ -241,6 +241,48 @@ internal object Screens {
         Screen("buscar-ia", Place.SEARCH, "Buscar while Gemini answers a request: Para lo que pides' places and the mark") {
             AskingShot()
         },
+        Screen("asistente", Place.HOME, "the first-run wizard's Bienvenida: what it does, the mode, Empezar") {
+            SetupShots.Wizard(SetupShots.Case.WELCOME)
+        },
+        Screen("asistente-buscando", Place.HOME, "the wizard looking for Jellyfin on the home network") {
+            SetupShots.Wizard(SetupShots.Case.SEARCHING)
+        },
+        Screen("asistente-encontrado", Place.HOME, "the wizard with two Jellyfin found on the home network") {
+            SetupShots.Wizard(SetupShots.Case.FOUND)
+        },
+        Screen("asistente-ninguno", Place.HOME, "the wizard with no Jellyfin found: type it or send it from the phone") {
+            SetupShots.Wizard(SetupShots.Case.NONE)
+        },
+        Screen("asistente-escribir", Place.HOME, "the wizard's address typed on the TV") {
+            SetupShots.Wizard(SetupShots.Case.TYPING)
+        },
+        Screen("asistente-problema", Place.HOME, "the wizard when nothing answers at the address given") {
+            SetupShots.Wizard(SetupShots.Case.PROBLEM)
+        },
+        Screen("asistente-codigo", Place.HOME, "Quick Connect's code waiting for the phone's approval") {
+            SetupShots.Wizard(SetupShots.Case.CODE)
+        },
+        Screen("asistente-contrasena", Place.HOME, "the user name and password, Quick Connect off, the last try refused") {
+            SetupShots.Wizard(SetupShots.Case.PASSWORD)
+        },
+        Screen("asistente-movil", Place.HOME, "the phone's page for the address: its QR code, its address and the TV's code") {
+            SetupShots.Wizard(SetupShots.Case.PHONE)
+        },
+        Screen("asistente-sesion", Place.HOME, "the wizard signed in: Hola, and Seguir") {
+            SetupShots.Wizard(SetupShots.Case.SIGNED_IN)
+        },
+        Screen("asistente-claves", Place.HOME, "the keys from the phone: its page's QR code, TMDb's key just come") {
+            SetupShots.Wizard(SetupShots.Case.KEYS)
+        },
+        Screen("asistente-listo", Place.HOME, "the wizard's Listo: where Vesper signs in and with which keys") {
+            SetupShots.Wizard(SetupShots.Case.DONE)
+        },
+        Screen("asistente-otra-vez", Place.SETTINGS, "the wizard opened again from Ajustes: the Jellyfin Vesper has") {
+            SetupShots.Wizard(SetupShots.Case.CURRENT)
+        },
+        Screen("ajustes-configuracion", Place.SETTINGS, "Ajustes › Configuración: tu Jellyfin, the keys, Volver a configurar") {
+            SetupShots.Ajustes()
+        },
     )
 
     fun named(name: String): Screen = all.firstOrNull { it.name == name }

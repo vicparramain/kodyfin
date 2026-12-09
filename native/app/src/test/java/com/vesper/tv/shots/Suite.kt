@@ -485,6 +485,51 @@ class Suite : ShotTest() {
 
     @Test
     fun buscarIa() = play(Screens.named("buscar-ia"), "shot:pidiendo")
+
+    /** The first-run wizard's Bienvenida (Empezar focused), then Up to the modes. */
+    @Test
+    fun asistente() = play(Screens.named("asistente"), "shot:bienvenida up shot:modos")
+
+    @Test
+    fun asistenteBuscando() = play(Screens.named("asistente-buscando"), "shot:buscando")
+
+    @Test
+    fun asistenteEncontrado() = play(Screens.named("asistente-encontrado"), "shot:encontrado down shot:segundo")
+
+    @Test
+    fun asistenteNinguno() = play(Screens.named("asistente-ninguno"), "shot:ninguno")
+
+    @Test
+    fun asistenteEscribir() = play(Screens.named("asistente-escribir"), "shot:escribir")
+
+    @Test
+    fun asistenteProblema() = play(Screens.named("asistente-problema"), "shot:problema")
+
+    @Test
+    fun asistenteCodigo() = play(Screens.named("asistente-codigo"), "shot:codigo")
+
+    @Test
+    fun asistenteContrasena() = play(Screens.named("asistente-contrasena"), "shot:rechazada")
+
+    @Test
+    fun asistenteMovil() = play(Screens.named("asistente-movil"), "shot:movil")
+
+    @Test
+    fun asistenteSesion() = play(Screens.named("asistente-sesion"), "shot:sesion")
+
+    @Test
+    fun asistenteClaves() = play(Screens.named("asistente-claves"), "shot:claves")
+
+    @Test
+    fun asistenteListo() = play(Screens.named("asistente-listo"), "shot:listo")
+
+    @Test
+    fun asistenteOtraVez() = play(Screens.named("asistente-otra-vez"), "shot:otra-vez")
+
+    /** Ajustes › Configuración: the section, its rows, Volver a configurar's question (OK on its row). */
+    @Test
+    fun ajustesConfiguracion() = play(Screens.named("ajustes-configuracion"), "down*9 shot:seccion right shot:filas " +
+        "down*4 shot:volver ok shot:pregunta")
 }
 
 /**

@@ -157,6 +157,11 @@ class MainActivity : ComponentActivity(), BenchHost {
     private var gamesRefresh by mutableIntStateOf(0)
     /** The cards' menus (OK held on a card), over every screen. */
     private val menus = CardMenus()
+    /**
+     * The first-run wizard over everything (setup/), while it shows: false on a first start with no config, true when
+     * Ajustes' Volver a configurar opened it; null when it does not show.
+     */
+    private var setupAgain by mutableStateOf<Boolean?>(null)
     private var look by mutableStateOf(Look(Mode.OSCURO, Accent.MENTA))
     private val handler = Handler(Looper.getMainLooper())
     private var playback: Playback? = null
@@ -170,14 +175,20 @@ class MainActivity : ComponentActivity(), BenchHost {
         Startup.hold(this, quick = intent?.hasExtra("screen") == true)
         recorder = FrameRecorder(window)
         take(intent)
+        // No config yet (a first start, a reinstall): the wizard instead of an Inicio with nothing to show
+        if (route == Route.Inicio && com.vesper.tv.dev.ConfigStore.load(this) == null) setupAgain = false
         look = Looks.load(this)
         // The weather beside the clock: what was kept shows at once; asked for only while Vesper is started
         WeatherKeeper.load(applicationContext)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { WeatherKeeper.run(applicationContext) }
-                // The library's index and Top 10, once a day, while nobody presses a key and nothing plays
-                launch { DailyKeeper.run(applicationContext) }
+                // The library's index and Top 10, once a day, while nobody presses a key and nothing plays; from the
+                // config's first moment on a first start (the wizard's)
+                launch {
+                    com.vesper.tv.setup.SetupGate.configured(applicationContext)
+                    DailyKeeper.run(applicationContext)
+                }
                 // En directo's channels and guide, by the same rules
                 launch { LiveKeeper.run(applicationContext) }
                 // Juegos' folder, its games' names and pictures, by the same rules
@@ -251,7 +262,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                         Box(Modifier.fillMaxSize().capsuleKeys()) {
                             Board {
                                 Box(Modifier.fillMaxSize()) {
-                                    val inicioCovered = pages.isNotEmpty() || playing != null || gaming != null || trailer != null
+                                    val inicioCovered = pages.isNotEmpty() || playing != null || gaming != null || trailer != null ||
+                                        setupAgain != null
                                     Box(Modifier.fillMaxSize().coverable(inicioCovered)) {
                                         CompositionLocalProvider(LocalCovered provides inicioCovered) {
                                             InicioScreen(focusStart, refresh, home = homePresses, onPlay = ::play, onOpen = ::open,
@@ -265,7 +277,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     }
                                     pages.forEachIndexed { index, page ->
                                         key(index, page) {
-                                            val covered = index != pages.lastIndex || playing != null || gaming != null || trailer != null
+                                            val covered = index != pages.lastIndex || playing != null || gaming != null || trailer != null ||
+                                                setupAgain != null
                                             Box(Modifier.fillMaxSize().coverable(covered)) {
                                                 CompositionLocalProvider(LocalCovered provides covered, LocalPlace provides placeOf(pages.first())) {
                                                     when (page) {
@@ -292,6 +305,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                             },
                                                             onPlace = ::goTo,
                                                             onResumen = { key -> pages = pages + Layer.Resumen(key) },
+                                                            onSetup = { setupAgain = true },
                                                             onBack = { pages = pages.dropLast(1) })
                                                         is Layer.Resumen -> TuResumenScreen(page.key,
                                                             onBack = { pages = pages.dropLast(1) })
@@ -391,6 +405,24 @@ class MainActivity : ComponentActivity(), BenchHost {
                             // A reminder's notice (Avísame cuando empiece) over all of it, in a window of its own
                             ReminderHost(onVideo = playing != null || gaming != null || trailer != null, watching = { playback?.channel?.key },
                                 onWatch = { answer(ReminderTargets.of(it)) })
+                            // The first-run wizard over everything; done, Inicio loads with the new config (refresh)
+                            setupAgain?.let { again ->
+                                key(again) {
+                                    Board {
+                                        com.vesper.tv.setup.SetupScreen(again,
+                                            onLook = { chosen ->
+                                                look = chosen
+                                                Looks.save(this@MainActivity, chosen)
+                                            },
+                                            onDone = {
+                                                setupAgain = null
+                                                pages = emptyList()
+                                                refresh++
+                                            },
+                                            onCancel = { setupAgain = null })
+                                    }
+                                }
+                            }
                         }
                         }
                     }
@@ -437,6 +469,8 @@ class MainActivity : ComponentActivity(), BenchHost {
         // Home, or a screen named by the bench, starts from Inicio itself
         if (openedAsHome) homePresses++
         if (openedAsHome || intent?.hasExtra("screen") == true) {
+            // Home leaves a run of the wizard from Ajustes; a first start's stays, Inicio having nothing without it
+            if (setupAgain == true) setupAgain = null
             pages = emptyList()
             playing = null
             playerPerson = null

@@ -3030,6 +3030,118 @@ Oscuro and Claro.
 - Scrobbles, ratings and Ya la he visto go whenever an account is connected; only the import and the catch-up wait for
   the switch (as in Kodyfin).
 
+## The first-run wizard (9 December 2026: built, not yet seen on the TV)
+
+Vesper sets itself up on the TV (`setup/`, after `docs/redesign/Asistente.dc.html` and Kodyfin's setup wizard): a first
+start with no config opens the wizard over Inicio instead of an Inicio with nothing to show, and Ajustes › Configuración
+› Volver a configurar opens it again, after a question with Cancelar focused. It saves the very config the computer
+writes (`dev-config.json`: Jellyfin's address, a token and the identity it was made with, the three keys), so
+`tvspike.py config` keeps working and either can replace the other. Nothing of it has reached a Jellyfin from the PC:
+the tests answer with a fake Jellyfin, and the shots stand in invented states.
+
+**Its four steps**, down the left as in the design:
+
+1. **Bienvenida**: what the wizard does and the mode (Oscuro, Negro, Claro), which every screen follows at once and
+   Ajustes keeps.
+2. **Tu Jellyfin**. Found on the home network by Jellyfin's own discovery (UDP 7359, "Who is JellyfinServer?", two and a
+   half seconds, eight answers at most), or typed on the TV, or sent from the phone. An address without a scheme is
+   tried as Jellyfin's apps try it: https, then http on 8096, then plain http; the one kept is where
+   `/System/Info/Public` answered as Jellyfin (Emby is turned away), after its redirects, under its path. Then **Quick
+   Connect**: the code in six tiles, how long it lives, and a status line; the household approves it on the phone
+   (Jellyfin › Ajustes › Quick Connect); Vesper asks every 5 s, a new code comes by itself every 10 minutes, for an hour
+   at most. Where Quick Connect is off (Initiate answers 401), the **user name and password**, typed on the TV or sent
+   from the phone: two wrong ones at most per run, the phone's counted with the TV's, because Jellyfin locks a user
+   after three in a row and only an administrator unlocks it. Signed in, the config is saved at once with the keys
+   already there.
+3. **Claves**: TMDb's key, Gemini's and the Trakt app's Client ID, all optional, from the phone (a QR code and the code
+   on the TV). Each is checked by its form only (TMDb's 32 hex digits or a v4 token, Google's form for Gemini, Trakt's
+   64), never sent anywhere to try it, and saved the moment it comes. What needs a missing key hides, as before.
+4. **Listo**: where Vesper signs in, as whom, with which keys; Ir a Inicio loads Inicio with the new config.
+
+**The identity.** Vesper signs in as itself: client `Vesper`, the TV's own name (the device name in Google TV's settings) else
+its model, and a device id made from Android's id for the app (SHA-256 of it: the same after a reinstall, so Jellyfin
+replaces this device's old token instead of listing a second Vesper). Never the computer's id: signing in with that one
+would end the dev tools' token. The version is the app's at the sign-in.
+
+**The phone's page** (`PhonePage.kt`, `PhoneWords.kt`): what is long to type with a remote. A small web server that opens
+only while its step waits and closes when that step is left, when its values are taken, after 5 wrong codes (someone
+guessing: the TV offers a new page with a new code), after 12 sendings or 200 requests. Bound to the TV's own address on
+the home network, it answers only a phone on that network and only requests made to that address (the Host header), at
+"/" alone; one connection at a time, 10 s to send a request, 8 KB of head and of body. A sending needs the six-digit code
+(SecureRandom) the TV shows, which the QR code fills in; it carries the fields of its step alone, and a secret one
+(password, keys) never comes back in a page. Its page has no script and loads nothing (Vesper's dusk sky and glass,
+written out whole; `no-store`, `no-referrer`, a CSP that allows only its own form). Plain http, as Kodyfin's page and
+Kodi's web server: the values cross the home network only. Ports 8095, 8097, 8099, else any (8096 is Jellyfin's).
+
+**What the Guard lets through** (`jellyfin/Guard.kt`, `SIGN_IN`, with `SignInGuardTest`): `POST /QuickConnect/Initiate`,
+`POST /Users/AuthenticateWithQuickConnect` and `POST /Users/AuthenticateByName`, with no query, to the Jellyfin being
+signed into alone (`SignInTarget`, set while the wizard waits on that one, null when it closes), under its path. They
+sign in and change none of the household's data. `/QuickConnect/Authorize` (approving a code) is never Vesper's. The
+reads (`/System/Info/Public`, `/QuickConnect/Connect`) go as reads do. The dry run lets the sign-in through, as Trakt's.
+
+**Plain http within the home network alone.** A Jellyfin found on the home network answers at its own address over http
+(its discovery gives `http://<address>:8096`), which Android refused until now (cleartext is off by default for this
+target). `res/xml/network_security.xml` lets cleartext through, and `Guard.HomeNetworkOnly`, a network interceptor on
+the app's client, refuses plain http unless the connection's own address is private (RFC 1918, IPv6 unique local),
+link-local or the device itself, reached directly; it sees redirects too. Every request of the app goes through that
+client, the player's and Coil's included. Outside it: YouTube Music's sign-in WebView, which Android's policy now lets
+load plain http too (it opens Google's https pages and checks the address it lands on).
+
+**Logs**: states and counts alone (`setup: finding`, `setup: 2 Jellyfin found at home`, `setup: config saved (keys 1 of
+3)`, `setup: phone page (keys) open`, `... closed: done`); never an address, a name, a code, a token or a key. The
+startup ready line is `VESPER_READY setup` while the wizard shows.
+
+**Checked on the PC**: the unit tests (AddressesTest, ServerFinderTest, QuickConnectTest, PhonePageTest with a round trip
+over the loopback, QrTest against Kodyfin's `qr.py` module for module, KeysTest, ConfigSaveTest, IdentityTest,
+SignInClientTest against a fake Jellyfin on the loopback behind the Guard and its home-network check, SignInGuardTest,
+SetupModelTest); `check_routes.py` (the two reads and the three sign-in writes, their bodies' schemas and fields,
+against the server's document); the shots `asistente*` and `ajustesConfiguracion` in Oscuro, Negro and Claro; the phone
+page at a phone's width.
+
+**To see on the TV, in order** (the household's OK first: the TV is shared; and the household signs in, never anyone
+else):
+
+1. The install (`tvspike.py install --yes`): the config stays, Inicio as before; `content call --uri content://com.vesper.tv.dev
+   --method status` says configured true.
+2. Ajustes › Configuración: tu Jellyfin's host, each key Guardada or Sin clave; Volver a configurar, its question with
+   Cancelar focused; Cancelar goes back to its row.
+3. The first start without touching anything: `content call --uri content://com.vesper.tv.dev --method clear`, then
+   `am force-stop com.vesper.tv` and start it (or press Home). The wizard's Bienvenida comes instead of Inicio, the
+   splash fading into it; `VESPER_READY setup`. Nothing else of Vesper's is lost (Mi lista, Trakt, Música, Juegos'
+   saves, the looks): only the config went.
+4. Tu Jellyfin: the household's Jellyfin is not on the home network, so Buscar finds nothing (or another Jellyfin of the
+   house): Escribir la dirección with the remote, or Desde el móvil: the QR code opens the page on the phone, the
+   address goes, and the TV moves on to the code.
+5. Quick Connect's code: the household approves it on the phone (Jellyfin › Ajustes › Quick Connect). The TV says Hola,
+   and logcat `setup: config saved (keys 0 of 3)`. Jellyfin's Panel › Dispositivos lists Vesper on the TV's name; the
+   dev tools' token still works (`tools/jellyfin_login.py` is not needed).
+6. Claves from the phone: the QR code, the code, TMDb's, Gemini's and Trakt's from `.env` pasted on the phone (or Ahora
+   no). Each line ticks as it comes. Listo, Ir a Inicio: Inicio loads, Top 10 and the Gemini rows come with the daily
+   pass a moment later.
+7. Back to the computer's config if the household wants it: `tvspike.py config --yes` writes the dev identity back.
+8. A real reinstall, only if the household accepts losing everything Vesper keeps on the TV (uninstall deletes the
+   app's files: Trakt's token, Música's sign-in, Juegos' saves, the looks): `adb uninstall com.vesper.tv`, the
+   install, the wizard from Bienvenida. Android's id for the app is the same after a reinstall signed with the same
+   key, so Jellyfin sees the same device. To keep the setup across a reinstall instead, install over it
+   (`pm install -r`, as `tvspike.py install` does): the files stay and the wizard never shows.
+
+**Limits**:
+
+- A sign-in to another Jellyfin or as another user leaves the daily rows' caches as they were until their next pass
+  (an hour at most); Inicio shows the new server's rows at once.
+- The version in the config is the app's at the sign-in; an update does not change it until the next sign-in (as the
+  computer's config).
+- The phone's page is plain http on the home network (the password, where Quick Connect is off, and the keys cross it
+  so). Quick Connect needs no password at all.
+
+**Decisions left for the household**:
+
+- Plain http to a Jellyfin on the home network (the discovery's own answer), with the Guard keeping it to the home
+  network; or https only, which a Jellyfin at home without a certificate cannot give?
+- On a first start Vesper, as the TV's home, shows the wizard until it is done: should Bienvenida offer Ahora no (Inicio
+  without Jellyfin: the apps alone) for a day the household's Jellyfin cannot be reached?
+- Two wrong passwords per run before Vesper stops (Jellyfin locks the user at three): or one?
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's
@@ -3045,6 +3157,6 @@ Oscuro and Claro.
   Macrobenchmark can run on a device.
 - **Blur over video.** Live blur over a SurfaceView video is impossible: its pixels never reach the
   app's window. Glass over video is a translucent tint, which `glass` measures.
-- **The identity on the server.** The dev token is used with the dev tools' identity (`kodyfin-dev`,
-  as `tools/devenv.py`), so the server renames no device. The final app will log in with Quick
-  Connect.
+- **The identity on the server.** The dev token (`tvspike.py config`) is used with the dev tools' identity
+  (`kodyfin-dev`, as `tools/devenv.py`), so the server renames no device. The first-run wizard signs in with
+  Quick Connect as Vesper itself, with a device id of its own (The first-run wizard, above).
