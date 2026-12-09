@@ -1060,4 +1060,8 @@
     <string name="music_pause">Pausa</string>
     <string name="music_play">Reproducir</string>
     <string name="music_stop">Detener</string>
+
+    <!-- Trakt (trakt/, ui/AjustesTrakt.kt): Ajustes' section, Conectar Trakt's dialog, a card's Ya la he visto -->
+    <string name="menu_seen_it">Ya la he visto</string>
+    <string name="seen_on_trakt">Marcada como vista en Trakt</string>
 </resources>

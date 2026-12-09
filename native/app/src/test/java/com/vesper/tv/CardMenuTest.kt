@@ -24,6 +24,7 @@ import com.vesper.tv.ui.Choice.REMOVE_APP
 import com.vesper.tv.ui.Choice.REMOVE_FROM_LIST
 import com.vesper.tv.ui.Choice.RESTART
 import com.vesper.tv.ui.Choice.RESUME
+import com.vesper.tv.ui.Choice.SEEN_IT
 import com.vesper.tv.ui.Choice.SERIES
 import com.vesper.tv.ui.Choice.SORT_APPS
 import com.vesper.tv.ui.Choice.WATCH_ON
@@ -103,10 +104,10 @@ class CardMenuTest {
 
     @Test
     fun aServicesTitleOpensItsAppAndIsNeverMarkedWatched() {
-        assertEquals(listOf(WATCH_ON, ADD_TO_LIST, NOT_INTERESTED), choices(outside))
-        assertEquals(listOf(WATCH_ON, REMOVE_FROM_LIST, NOT_INTERESTED), choices(outside, saved = true))
-        // Mi lista is no suggestion: nothing there to put aside
-        assertEquals(listOf(WATCH_ON, REMOVE_FROM_LIST), choices(outside, MenuAt.MY_LIST, saved = true))
+        assertEquals(listOf(WATCH_ON, ADD_TO_LIST, SEEN_IT, NOT_INTERESTED), choices(outside))
+        assertEquals(listOf(WATCH_ON, REMOVE_FROM_LIST, SEEN_IT, NOT_INTERESTED), choices(outside, saved = true))
+        // Mi lista is no suggestion: nothing there to put aside, but what was watched elsewhere can still be told to Trakt
+        assertEquals(listOf(WATCH_ON, REMOVE_FROM_LIST, SEEN_IT), choices(outside, MenuAt.MY_LIST, saved = true))
         // Seguir viendo's card of a service: on in its app, or off the row
         assertEquals(listOf(CONTINUE_ON, HIDE_SERVICE_CARD), choices(outside, MenuAt.CONTINUE, played = true, saved = true))
         val everywhere = MenuAt.entries.flatMap { at -> choices(outside, at) }
