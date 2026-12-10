@@ -45,6 +45,14 @@ class Suite : ShotTest() {
     @Test
     fun inicioIaReloj() = play(Screens.named("inicio-ia-reloj"), "wait:3s up up shot:pildora down shot:abajo")
 
+    /**
+     * Titles Jellyfin keeps no picture of: a poster's own cover with its name, kind and year, focused and not; a landscape
+     * card's tone under its logo or name.
+     */
+    @Test
+    fun inicioSinCaratula() = play(Screens.named("inicio-sin-caratula"), "wait:2s down shot:seguir-viendo down shot:top10 " +
+        "down shot:elegidas right shot:elegidas-derecha down shot:siguiente")
+
     /** A Plan de maratón running: the day's share said as Inicio shows, its series' card first in Seguir viendo. */
     @Test
     fun inicioMaraton() = play(Screens.named("inicio-maraton"), "wait:2s shot:aviso down shot:seguir-viendo")
@@ -163,6 +171,10 @@ class Suite : ShotTest() {
 
     @Test
     fun milista() = play(Screens.named("milista"), "shot:peliculas right*2 shot:peliculas-derecha down shot:series")
+
+    /** Mi lista with titles that have no picture: their own covers, the first focused, Right to one with its picture. */
+    @Test
+    fun milistaSinCaratula() = play(Screens.named("milista-sin-caratula"), "shot:peliculas right shot:derecha down shot:series")
 
     /**
      * Mi lista's music after Películas and Series: down to Emisoras (the hero telling the station over its light), Álbumes,

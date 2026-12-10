@@ -594,7 +594,7 @@ private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, 
     val seen = Seen.of(title)
     val progress = title.progress.takeIf { Marked.played(title.id) == null && !seen }
     LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
-        art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
+        art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(title)) },
         overlay = {
             val elsewhere = title.elsewhere
             Spacer(Modifier.matchParentSize().drawBehind {

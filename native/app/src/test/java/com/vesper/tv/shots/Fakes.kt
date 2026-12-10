@@ -419,6 +419,17 @@ internal object Fakes {
         }
     }
 
+    /**
+     * Every other title without its picture, the first included, as Jellyfin keeps none of some (a film added by hand,
+     * an anime's special): Vesper draws its own cover there. Tiles and other parts' items keep theirs.
+     */
+    fun bare(titles: List<Title>): List<Title> =
+        titles.mapIndexed { index, title -> if (index % 2 == 0 && title.special == null) title.copy(art = null) else title }
+
+    fun bare(data: InicioData): InicioData = data.copy(rows = data.rows.map { it.copy(titles = bare(it.titles)) })
+
+    fun bare(list: MyList): MyList = list.copy(movies = bare(list.movies), series = bare(list.series))
+
     /** Mi lista, with films and a series the household watched (their tick by the V). */
     val myList = MyList(movies = listOf(cometa, faro, sinfonia, altamar1, retiro, olivos, cartografia).map { it.asWatched() },
         series = listOf(bruma, ciudad, hoshikaze, aurora, cronistas).map { it.asWatched() })

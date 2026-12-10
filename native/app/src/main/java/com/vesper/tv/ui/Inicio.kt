@@ -142,6 +142,8 @@ import com.vesper.tv.ui.look.drawLibraryMark
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.MadeCover
+import com.vesper.tv.ui.look.MadeCoverArt
 import com.vesper.tv.weather.Sky
 import com.vesper.tv.weather.SkyKind
 import com.vesper.tv.weather.Weather
@@ -1917,7 +1919,7 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                         shape == CardShape.COVER -> Column(Modifier.liftedItem().then(leaving)) {
                             LiftCard(CardShape.COVER, onClick = { onClick(title) }, modifier = modifier,
                                 onFocused = { onFocused(index, title) },
-                                art = { Picture(title.art, CardShape.COVER.w, CardShape.COVER.h, it) })
+                                art = { Picture(title.art, CardShape.COVER.w, CardShape.COVER.h, it, plainCoverOf(title)) })
                             Spacer(Modifier.height(14.dp))
                             CoverCaption(title, Modifier.zIndex(2f))
                         }
@@ -1931,7 +1933,7 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                             onLongClick = held)
                         else -> LiftCard(CardShape.POSTER, onClick = { onClick(title) }, modifier = modifier.then(leaving),
                             onFocused = { onFocused(index, title) }, onLongClick = held,
-                            art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
+                            art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(title)) },
                             overlay = {
                                 val coming = title.coming
                                 if (row.key == UPCOMING && coming != null) ComingChip(coming) else PosterChip(title)
@@ -2063,7 +2065,7 @@ private fun RankedCard(rank: Int, title: Title, modifier: Modifier, onFocused: (
         RankFigure(rank)
         Box(Modifier.padding(start = RANK_CARD_X.dp)) {
             LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
-                art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
+                art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(title)) },
                 overlay = {
                     PosterChip(title)
                     ServiceCorner(title)
@@ -2147,7 +2149,7 @@ internal fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, o
     // A watched mark set here (a card's menu) clears the resume point in Jellyfin: no bar from then on
     val progress = title.progress.takeIf { Marked.played(title.id) == null }
     LiftCard(CardShape.LAND, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
-        art = { Picture(title.art, Server.LANDSCAPE_W, Server.LANDSCAPE_H, it) },
+        art = { Picture(title.art, Server.LANDSCAPE_W, Server.LANDSCAPE_H, it, plainCoverOf(title)) },
         overlay = {
             Spacer(Modifier.matchParentSize().drawBehind {
                 val width = size.width.roundToInt()
@@ -2233,11 +2235,16 @@ private fun Caption(title: Title, modifier: Modifier = Modifier) {
  * A card's picture, at the size it is drawn. One that fails is asked for again, twice, 2 and then 4 s later: a
  * failed request is never retried by itself, so a card left blank by a fresh start's burst of requests (Jellyfin
  * resizing many pictures the first time) stayed blank until it left the screen and came back (the TV, 8 December
- * 2026). The request is the same each time, and so its cache keys.
+ * 2026). The request is the same each time, and so its cache keys. A title's card gives its [cover]: drawn where it has
+ * no picture, or its last try failed too, so the card still says what it is (MadeCoverArt).
  */
 @Composable
-internal fun Picture(url: String?, width: Int, height: Int, modifier: Modifier) {
-    if (url == null || !Tuning.on("pictures")) return
+internal fun Picture(url: String?, width: Int, height: Int, modifier: Modifier, cover: MadeCover? = null) {
+    if (!Tuning.on("pictures")) return
+    if (url == null) {
+        cover?.let { MadeCoverArt(it, modifier) }
+        return
+    }
     val context = LocalPlatformContext.current
     val request = remember(url) { ImageRequest.Builder(context).data(url).size(width, height).scale(Scale.FILL).build() }
     var tries by remember(url) { mutableIntStateOf(0) }
@@ -2248,6 +2255,10 @@ internal fun Picture(url: String?, width: Int, height: Int, modifier: Modifier) 
         failed = false
         tries++
     }
+    if (failed && tries >= PICTURE_RETRIES && cover != null) {
+        MadeCoverArt(cover, modifier)
+        return
+    }
     // A new try is a new image node, which asks again for what the old one could not get
     key(tries) {
         AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier,
@@ -2256,6 +2267,28 @@ internal fun Picture(url: String?, width: Int, height: Int, modifier: Modifier) 
 }
 
 private const val PICTURE_RETRIES = 2
+
+/** A title's own cover, for a card with no picture: its name, its kind and year, or an episode's season and number. */
+@Composable
+internal fun coverOf(title: Title): MadeCover =
+    coverOf(title.name, title.kind, title.year, title.id.toString(), title.season, title.episode)
+
+/** A landscape card's or a square cover's own: the tone alone, as the card writes the name itself. */
+@Composable
+internal fun plainCoverOf(title: Title): MadeCover = remember(title.id) { MadeCover(null, null, title.id.toString()) }
+
+/** The same for a title known by its parts (TMDb's, on the household's services): [seed] picks its tone. */
+@Composable
+internal fun coverOf(name: String, kind: Kind, year: Int?, seed: String, season: Int? = null, episode: Int? = null): MadeCover {
+    val word = when (kind) {
+        Kind.MOVIE -> stringResource(R.string.genre_film)
+        Kind.SERIES -> stringResource(R.string.genre_series)
+        Kind.EPISODE -> if (season != null && episode != null) stringResource(R.string.season_episode, season, episode) else null
+        Kind.OTHER -> null
+    }
+    val line = listOfNotNull(word, year?.takeIf { kind != Kind.EPISODE }?.toString()).joinToString(" · ").ifEmpty { null }
+    return remember(name, line, seed) { MadeCover(name, line, seed) }
+}
 private const val PICTURE_RETRY_MS = 2000L
 
 // ----- the clock and notices --------------------------------------------------------------------------

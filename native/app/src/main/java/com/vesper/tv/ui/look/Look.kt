@@ -216,6 +216,16 @@ class Look(val mode: Mode, val accentName: Accent) {
     }
 
     /**
+     * A title's own cover where it has no picture (MadeCoverArt), on a channel's tone in every mode: the shade at its foot
+     * (black .60), its kind and year (white .78) and its name.
+     */
+    object Cover {
+        val shade = Color(0x99000000)
+        val line = Color(0xC7FFFFFF)
+        val name = Color(0xFFFFFFFF)
+    }
+
+    /**
      * The subtitles (Ajustes › Reproducción › Aspecto de los subtítulos), the same in every mode as they lie on the video:
      * their two colours, the outline and the light shadow under it (Kodyfin's: Kodi's 40 %), Sombra's darker shadow, which
      * holds the letters alone, and Fondo's band.

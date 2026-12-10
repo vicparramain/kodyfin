@@ -670,7 +670,7 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
                                                 // The V that says Vesper has it, and a tick when watched (the board's .vm and .seen)
                                                 LiftCard(CardShape.POSTER, onClick = { onOpen(title) },
                                                     modifier = place("title:${title.id}"),
-                                                    art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
+                                                    art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(title)) },
                                                     overlay = {
                                                         // Watched as its page says it (Seen)
                                                         val seen = Seen.of(title)
@@ -691,7 +691,8 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
                                                 LiftCard(CardShape.POSTER, onClick = { onOutside(on) },
                                                     modifier = place("out:${on.found.ref.kind}:${on.found.ref.id}"),
                                                     art = { Picture(on.found.poster?.let { path -> Tmdb.picture(path, 342) }, Server.POSTER_W,
-                                                        Server.POSTER_H, it) },
+                                                        Server.POSTER_H, it, coverOf(on.found.name, on.found.ref.kind, on.found.year,
+                                                            "tmdb:${on.found.ref.kind}:${on.found.ref.id}")) },
                                                     overlay = {
                                                         ServiceMark(Services.logoOf(on.service, extra?.logos.orEmpty()), on.service.name,
                                                             Modifier.padding(start = 12.dp, top = 12.dp))
@@ -770,7 +771,7 @@ private fun TopBlock(top: SearchTop, libraryMark: ImageBitmap, place: (String) -
             itemsIndexed(top.titles, key = { _, title -> "top:${title.id}" }) { index, title ->
                 Column(Modifier.liftedItem().leavingFade(rowState, index, CARD_GAP.dp)) {
                     LiftCard(CardShape.POSTER, onClick = { onOpen(title) }, modifier = place("top:${title.id}"),
-                        art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
+                        art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(title)) },
                         overlay = {
                             val seen = Seen.of(title)
                             Spacer(Modifier.matchParentSize().drawBehind {
@@ -903,7 +904,7 @@ private fun AiCard(card: AskCard, libraryMark: ImageBitmap, modifier: Modifier, 
     val lift = focusLift(focused)
     Column(Modifier.liftedItem().then(leaving).width(CardShape.POSTER.w.dp).onFocusChanged { focused = it.hasFocus }) {
         LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier,
-            art = { Picture(card.title.art, Server.POSTER_W, Server.POSTER_H, it) },
+            art = { Picture(card.title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(card.title)) },
             overlay = {
                 val mark = card.title.elsewhere
                 if (mark != null) {

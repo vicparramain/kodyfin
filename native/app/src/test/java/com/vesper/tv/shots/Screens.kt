@@ -75,6 +75,9 @@ internal object Screens {
         Screen("inicio-ia-reloj", Place.HOME, "Inicio's ¿Qué vemos? beside the time alone, no music: Up from Ver ficha and Down back") {
             Inicio(ask = true)
         },
+        Screen("inicio-sin-caratula", Place.HOME, "Inicio with titles that have no picture: posters with their name, cards with their tone") {
+            Inicio(bare = true)
+        },
         Screen("inicio-maraton", Place.HOME, "Inicio while a Plan de maratón runs: its series first in Seguir viendo, the day's share said") {
             Inicio(plan = true)
         },
@@ -102,6 +105,9 @@ internal object Screens {
             MarathonSeries(running = true)
         },
         Screen("milista", Place.MY_LIST, "Mi lista: Películas and Series") { MyListShot(ListLoad.Ready(Fakes.myList)) },
+        Screen("milista-sin-caratula", Place.MY_LIST, "Mi lista with titles Jellyfin keeps no picture of: Vesper's own covers") {
+            MyListShot(ListLoad.Ready(Fakes.bare(Fakes.myList)))
+        },
         Screen("milista-musica", Place.MY_LIST, "Mi lista's music after Películas and Series: Emisoras, Álbumes, Listas, Artistas, Pódcasts") {
             MyListShot(ListLoad.Ready(Fakes.myList), music = true)
         },
@@ -411,7 +417,8 @@ private val EVENING = LocalDateTime.of(2026, 12, 8, 21, 0)
  * day's share to say (Marathons.lead and offer, as InicioScreen calls them).
  */
 @Composable
-private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, ask: Boolean = false, plan: Boolean = false) {
+private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, ask: Boolean = false, plan: Boolean = false,
+                   bare: Boolean = false) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
@@ -423,7 +430,7 @@ private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, 
         com.vesper.tv.ui.InicioShelves.listening = if (listening) com.vesper.tv.music.MusicShelf else null
     }
     val data = remember {
-        val made = Fakes.inicio(context)
+        val made = Fakes.inicio(context).let { if (bare) Fakes.bare(it) else it }
         val line = if (!plan) null else Marathons.Told(PlanWords(context).notice(2, Fakes.cronistas.name), java.time.LocalDate.now())
         // Every Inicio here says what its own listing found: none but the plan's
         Marathons.offer(line)

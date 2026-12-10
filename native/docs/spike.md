@@ -4342,6 +4342,19 @@ ajustes-movil`).
 9. A second phone with a wrong code five times: «Ese código ya no vale»; Olvidar los móviles: the first phone asked to
    pair again.
 
+## Titles without a picture (10 December 2026: built, not yet seen on the TV)
+
+The household's report: some titles had no cover and showed as a dark card with nothing to say what they were. Where
+Jellyfin keeps no picture of a title, or its picture fails its last try, a poster draws Vesper's own cover
+(`ui/look/MadeCover.kt`): one of the channels' tones, picked by the title's id (the same tone wherever it shows, a row
+of them not one colour), and at its foot the evening star, its kind and year (PELÍCULA · 2023, SERIE · 2021; an
+episode's T1 · E3) and its name in Inter, five lines at most, on a shade that keeps them legible on every tone, in
+every mode. The corners stay the marks' (the library's V, the watched tick). A landscape card and a square cover take
+the tone alone, as they write the name themselves (the logo or the name over a landscape picture, the caption under a
+cover). TMDb's titles (Buscar's services, someone's career) get it too, toned by their TMDb id. Episodes keep their
+plate (their number and name are under them), and library tiles, channels and games draw their own as before.
+Shots: `inicio-sin-caratula` and `milista-sin-caratula` (every other title without its picture).
+
 ## Leer más (10 December 2026: built, not yet seen on the TV)
 
 The household's wish of 10 December 2026: «faltan … el leer más de las sinopsis». Kodyfin's rule, kept: nothing scrolls

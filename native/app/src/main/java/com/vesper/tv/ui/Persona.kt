@@ -651,7 +651,7 @@ private fun LibraryPoster(title: Title, modifier: Modifier, onFocused: () -> Uni
     // copy ([Seen]: a person's titles are the daily index's first copies)
     val seen = Seen.of(title)
     LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
-        art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it) },
+        art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(title)) },
         overlay = {
             Spacer(Modifier.matchParentSize().drawBehind {
                 drawLibraryMark(mark)
@@ -665,7 +665,9 @@ private fun LibraryPoster(title: Title, modifier: Modifier, onFocused: () -> Uni
 private fun ServicePoster(on: OnService, logos: Map<Int, String>, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
                           onLongClick: () -> Unit) {
     LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
-        art = { Picture(on.credit.poster?.let { Tmdb.picture(it, 342) }, Server.POSTER_W, Server.POSTER_H, it) },
+        art = { Picture(on.credit.poster?.let { Tmdb.picture(it, 342) }, Server.POSTER_W, Server.POSTER_H, it,
+            coverOf(on.credit.name, on.credit.ref.kind, on.credit.date.take(4).toIntOrNull(),
+                "tmdb:${on.credit.ref.kind}:${on.credit.ref.id}")) },
         overlay = { ServiceMark(Services.logoOf(on.service, logos), on.service.name, Modifier.padding(start = 12.dp, top = 12.dp)) })
 }
 
@@ -708,7 +710,8 @@ private fun CareerRow(titles: List<CareerCredit>, today: String, top: Int, focus
             val upcoming = credit.date > today
             Column(Modifier.liftedItem().leavingFade(state, index, gap.dp).width(CardShape.POSTER.w.dp)) {
                 LiftCard(CardShape.POSTER, onClick = { onOpen(credit) }, modifier = focus.card(index, titles.size),
-                    art = { Picture(credit.poster?.let { Tmdb.picture(it, 342) }, Server.POSTER_W, Server.POSTER_H, it) },
+                    art = { Picture(credit.poster?.let { Tmdb.picture(it, 342) }, Server.POSTER_W, Server.POSTER_H, it,
+                        coverOf(credit.name, credit.ref.kind, credit.date.take(4).toIntOrNull(), "tmdb:${credit.ref.kind}:${credit.ref.id}")) },
                     overlay = {
                         if (upcoming) {
                             ArtChip(stringResource(R.string.chip_upcoming),

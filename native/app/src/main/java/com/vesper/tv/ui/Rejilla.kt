@@ -394,7 +394,7 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
                         },
                         // OK held: the card's menu, its focus back on the card as it closes
                         onLongClick = { menus.title(context, each.title, MenuAt.ROW, actions, focusBack = { focusBack() }) },
-                        art = { Picture(each.title.art, Server.POSTER_W, Server.POSTER_H, it) },
+                        art = { Picture(each.title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(each.title)) },
                         overlay = { Marks(each) })
                 }
                 if (freeShown.isNotEmpty()) {
@@ -410,7 +410,7 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
                                 inLetters = false
                             },
                             onLongClick = { menus.title(context, each.title, MenuAt.ROW, actions, focusBack = { focusBack() }) },
-                            art = { Picture(each.title.art, Server.POSTER_W, Server.POSTER_H, it) },
+                            art = { Picture(each.title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(each.title)) },
                             overlay = { each.title.elsewhere?.let { FreeMark(it) } })
                     }
                 }
