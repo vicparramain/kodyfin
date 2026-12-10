@@ -44,7 +44,7 @@ internal class LinePart(val words: String, val open: (() -> Unit)? = null)
  * reproducción"): Sonando ahora's artists and album, an episode's podcast. The redesign's dots between them (MetaLine's),
  * each name with a page of its own a link ([MusicLink]), the rest plain words; in [lines] lines of [room] at most, as the
  * plain line was, the name that reaches past the last cut short and those after it left out ([LinkLines]). [first] goes
- * to the first link and [onFirst] says whether one is there, so the controls under the line name it for Up.
+ * to the first link and [onFirst] says whether one is there, so the bar under the line names it for Up.
  */
 @Composable
 internal fun LinkLine(parts: List<LinePart>, style: TextStyle, room: Int, first: FocusRequester, onFirst: (Boolean) -> Unit,

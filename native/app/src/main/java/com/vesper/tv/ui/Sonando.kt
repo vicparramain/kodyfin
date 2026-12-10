@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -30,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -46,8 +44,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
@@ -60,8 +56,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,7 +71,6 @@ import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.MusicLikes
 import com.vesper.tv.music.MusicParse
 import com.vesper.tv.music.Song
-import com.vesper.tv.player.PlayerTime
 import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
@@ -99,20 +92,14 @@ import kotlinx.coroutines.launch
 
 private enum class SonandoPane(val label: Int) { LYRICS(R.string.music_lyrics), QUEUE(R.string.music_queue) }
 
-// Sonando ahora's places, in board pixels: the cover's side (the column under it as wide: the controls' row fits it, but
-// Me gusta at its end, which reaches 720 in Spanish), and the panes from 756, clear of it, to the safe area's 1824: the
-// line that plays, 6 % larger from its left, ends at 1816, and a focused song of the queue (1.5 % larger) at 1824
+// Sonando ahora's places, in board pixels: the cover's side (the column under it as wide: the bar, and the five round
+// buttons spread under it from end to end), and the panes from 756, clear of it, to the safe area's 1824: the line that
+// plays, 6 % larger from its left, ends at 1816, and a focused song of the queue (1.5 % larger) at 1824
 private const val SIDE = 480
 private const val PANES_X = 756
 private const val PANES_W = 1060
 /** The lyrics' lines wrap at this width, so the lit one, 6 % larger, ends inside the panes. */
 private const val LYRIC_W = 1000
-/** PillButton's own measures (look/Parts.kt): its padding, its icon and the gap after it; a little slack for its rounding. */
-private const val PILL_START = 26
-private const val PILL_END = 30
-private const val ICON = 28
-private const val PILL_GAP = 12
-private const val PILL_SLACK = 4
 /** How long the line that says a Me gusta did not reach YouTube Music stays (a page's note's). */
 private const val NOTE_HOLD_MS = 3200L
 
@@ -149,20 +136,14 @@ private fun SonandoContent(onBack: () -> Unit, onOpen: (MusicView) -> Unit) {
     val covered = LocalCovered.current
     val song = MusicHub.current
     val playButton = remember { FocusRequester() }
-    // Up from the controls: the first of the names under the song that opens a page, where one does
+    // Up from the bar: the first of the names under the song that opens a page, where one does
     val linkFocus = remember { FocusRequester() }
     var linkThere by remember { mutableStateOf(false) }
     val open by rememberUpdatedState(onOpen)
     var pane by remember { mutableStateOf(SonandoPane.LYRICS) }
-    var position by remember { mutableLongStateOf(0L) }
-    var duration by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            position = MusicHub.position()
-            duration = MusicHub.duration()
-            delay(250)
-        }
-    }
+    // Where the song is, and where Left and Right on the bar have taken its knob
+    val time = rememberMusicTime()
+    val bar = remember { FocusRequester() }
     LaunchedEffect(covered) {
         if (covered) return@LaunchedEffect
         awaitFrame()
@@ -223,54 +204,40 @@ private fun SonandoContent(onBack: () -> Unit, onOpen: (MusicView) -> Unit) {
             else BasicText(listOfNotNull(song.byline.takeIf { it.isNotEmpty() }, song.album?.name).joinToString(" · "),
                 style = styles.meta, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(26.dp))
-            // The bar, as the player's (Look.Player's track, the accent played)
-            Box(Modifier.fillMaxWidth().height(10.dp).drawBehind {
-                val corner = CornerRadius(size.height / 2)
-                drawRoundRect(Look.Player.track, cornerRadius = corner)
-                val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-                if (fraction > 0f) drawRoundRect(look.accent, size = Size(size.width * fraction, size.height), cornerRadius = corner)
-            })
+            // The bar, as the player's (Look.Player's track, the accent played): Left and Right on it go back and on, Up to
+            // the first name that opens a page (the artist's, where they have one), Down to Pausa
+            MusicBar(time, bar, up = linkFocus.takeIf { linkThere }, down = playButton)
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                BasicText(PlayerTime.of(position), style = styles.caption, maxLines = 1)
-                BasicText(PlayerTime.of(duration), style = styles.caption, maxLines = 1)
-            }
+            MusicTimes(time)
             Spacer(Modifier.height(24.dp))
-            // Nothing moves as it pauses: the middle pill holds Pausa and Reproducir alike, and the row is never narrowed, so
-            // the round buttons keep their size (the household's photo, 9 December 2026: with Reproducir the pill grew and
-            // pressed Detener into a narrow capsule)
-            val pauseWord = stringResource(R.string.music_pause)
-            val playWord = stringResource(R.string.music_play)
-            val measurer = rememberTextMeasurer()
-            val density = LocalDensity.current
-            val pillWidth = remember(pauseWord, playWord, styles, density) {
-                val words = maxOf(measurer.measure(pauseWord, styles.button, maxLines = 1).size.width,
-                    measurer.measure(playWord, styles.button, maxLines = 1).size.width)
-                with(density) { words.toDp() } + (PILL_START + ICON + PILL_GAP + PILL_END + PILL_SLACK).dp
-            }
-            // Up from any of them: the first name that opens a page (the artist's, where they have one)
-            val toLinks = Modifier.focusProperties { if (linkThere) up = linkFocus }
-            Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = Arrangement.spacedBy(18.dp),
-                verticalAlignment = Alignment.CenterVertically) {
+            // The round buttons spread under the bar from end to end (the household, 10 December 2026: the bar «no cubre
+            // todos los botones de abajo quedando el like fuera»): Anterior, Pausa, Siguiente, Detener and Me gusta. Pausa is
+            // one round button for Pausa and Reproducir, as the video player's, so nothing moves as it pauses (the
+            // household's photo, 9 December 2026: a pill with the word grew with Reproducir and pressed Detener narrow).
+            // Up from any of them goes to the bar.
+            val toBar = Modifier.focusProperties { up = bar }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 PillButton(stringResource(R.string.music_previous), MusicIcons.previous, onClick = { MusicHub.previous() }, round = true,
-                    modifier = Modifier.focusProperties { left = FocusRequester.Cancel }.then(toLinks))
-                PillButton(if (MusicHub.playing) pauseWord else playWord,
-                    if (MusicHub.playing) Icons.pause else Icons.play, onClick = { MusicHub.toggle() },
-                    modifier = Modifier.focusRequester(playButton).width(pillWidth).then(toLinks))
+                    modifier = Modifier.focusProperties { left = FocusRequester.Cancel }.then(toBar))
+                PillButton(stringResource(if (MusicHub.playing) R.string.music_pause else R.string.music_play),
+                    if (MusicHub.playing) Icons.pause else Icons.play, onClick = { MusicHub.toggle() }, round = true,
+                    modifier = Modifier.focusRequester(playButton).then(toBar))
                 PillButton(stringResource(R.string.music_next), MusicIcons.next, onClick = { MusicHub.next() }, round = true,
-                    modifier = toLinks)
+                    modifier = toBar)
                 PillButton(stringResource(R.string.music_stop), MusicIcons.signOut, onClick = {
                     MusicHub.stop()
                     onBack()
-                }, round = true, modifier = toLinks)
-                // Me gusta last, so nothing before it moves; signed in alone (a station's screen has none). It comes with the
-                // row, or fades in where the account was read after the row came
+                }, round = true, modifier = toBar)
+                // Me gusta last; signed in alone (a station's screen has none). It comes with the row, or fades in where the
+                // account was read after the row came, its place kept meanwhile so nothing moves; signed out, the four
+                // others spread over its place
                 val canLike = MusicLikes.account == true
                 val likeShown by animateFloatAsState(if (canLike) 1f else 0f, tween(240), label = "like")
                 if (canLike || likeShown > .01f) LikeButton(song.id, Modifier.graphicsLayer {
                     alpha = likeShown
                     compositingStrategy = CompositingStrategy.ModulateAlpha
-                }.then(toLinks))
+                }.then(toBar))
+                else if (MusicLikes.account == null) Spacer(Modifier.size(MUSIC_ROUND.dp))
             }
         }
         // The panes: Letra, A continuación
@@ -282,7 +249,7 @@ private fun SonandoContent(onBack: () -> Unit, onOpen: (MusicView) -> Unit) {
         }
         Box(Modifier.offset(PANES_X.dp, 210.dp).width(PANES_W.dp).height(830.dp)) {
             when (pane) {
-                SonandoPane.LYRICS -> LyricsPane(lyrics, position)
+                SonandoPane.LYRICS -> LyricsPane(lyrics, time.position)
                 SonandoPane.QUEUE -> QueuePane()
             }
         }

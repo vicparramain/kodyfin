@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -47,9 +46,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -78,8 +75,6 @@ import kotlinx.coroutines.android.awaitFrame
 private const val RADIO_SIDE = 480
 private const val RADIO_PANES_X = 700
 private const val RADIO_PANES_W = 1060
-/** PillButton's padding, icon, gap and a little slack (look/Parts.kt), round the play pill's longer word. */
-private const val RADIO_PILL_EXTRA = 26 + 28 + 12 + 30 + 4
 
 /** The line under a station's name: its kind, or the autonomous community of a regional one. */
 @Composable
@@ -170,23 +165,14 @@ internal fun RadioSonando(onBack: () -> Unit) {
             Spacer(Modifier.height(26.dp))
             LiveChip(stringResource(R.string.radio_live))
             Spacer(Modifier.height(28.dp))
-            // Nothing moves as it pauses: the pill holds Pausa and Reproducir alike (Sonando ahora's rule)
-            val pauseWord = stringResource(R.string.music_pause)
-            val playWord = stringResource(R.string.music_play)
-            val measurer = rememberTextMeasurer()
-            val density = LocalDensity.current
-            val pillWidth = remember(pauseWord, playWord, styles, density) {
-                val words = maxOf(measurer.measure(pauseWord, styles.button, maxLines = 1).size.width,
-                    measurer.measure(playWord, styles.button, maxLines = 1).size.width)
-                with(density) { words.toDp() } + RADIO_PILL_EXTRA.dp
-            }
             // On while it plays or tunes in; Reproducir after a pause or a station that could not be heard
             val on = MusicHub.wantsPlay && !MusicHub.stationFailed
-            Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = Arrangement.spacedBy(18.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                PillButton(if (on) pauseWord else playWord, if (on) Icons.pause else Icons.play, onClick = { MusicHub.toggle() },
-                    modifier = Modifier.focusRequester(playButton).width(pillWidth)
-                        .focusProperties { left = FocusRequester.Cancel })
+            // Sonando ahora's round buttons, as far apart as a song's under its bar: Pausa (one round button for Pausa and
+            // Reproducir, so nothing moves as it pauses), Detener and Mi lista's heart
+            Row(horizontalArrangement = Arrangement.spacedBy(MUSIC_ROUND_GAP.dp), verticalAlignment = Alignment.CenterVertically) {
+                PillButton(stringResource(if (on) R.string.music_pause else R.string.music_play), if (on) Icons.pause else Icons.play,
+                    onClick = { MusicHub.toggle() }, round = true,
+                    modifier = Modifier.focusRequester(playButton).focusProperties { left = FocusRequester.Cancel })
                 PillButton(stringResource(R.string.music_stop), MusicIcons.signOut, onClick = {
                     MusicHub.stop()
                     onBack()

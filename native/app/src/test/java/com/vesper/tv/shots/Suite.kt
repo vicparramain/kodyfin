@@ -540,22 +540,23 @@ class Suite : ShotTest() {
         "shot:menu-en-mi-lista back shot:vuelta")
 
     /**
-     * Sonando ahora: the cover and the controls (Pausa focused), the synced lyrics; Up to the first artist's name, Right
-     * along the names to the album's, Up to the panes, then A continuación.
+     * Sonando ahora: the cover, the bar and its five round buttons spread under it (Pausa focused), the synced lyrics; Up to
+     * the bar (its knob), three Rights adding up 30 s ahead (frames as the third comes) and the music there once they stop;
+     * Up to the first artist's name, Right along the names to the album's, Up to the panes, then A continuación.
      */
     @Test
-    fun sonando() = play(Screens.named("sonando"), "shot:letra up shot:artista right*2 shot:album up shot:pestanas right " +
-        "shot:a-continuacion down shot:cola")
+    fun sonando() = play(Screens.named("sonando"), "shot:letra up shot:barra settle:400 right*2 right@0,300 settle:900 " +
+        "shot:barra-adelante up shot:artista right*2 shot:album up shot:pestanas right shot:a-continuacion down shot:cola")
 
     /**
      * Sonando ahora's names: OK on the artist's opens their page over it (the music going on), Back comes back to Pausa;
      * the album's the same.
      */
     @Test
-    fun sonandoEnlaces() = play(Screens.named("sonando"), "up ok shot:pagina-artista back shot:vuelta up right*2 ok " +
+    fun sonandoEnlaces() = play(Screens.named("sonando"), "up up ok shot:pagina-artista back shot:vuelta up up right*2 ok " +
         "shot:pagina-album back shot:vuelta-album")
 
-    /** Sonando ahora paused: Reproducir focused in the pill Pausa had, the round buttons at their size, then Detener. */
+    /** Sonando ahora paused: Reproducir focused in the round button Pausa has, nothing moved, then Detener. */
     @Test
     fun sonandoPausa() = play(Screens.named("sonando-pausa"), "shot:reproducir right*2 shot:detener")
 
@@ -601,11 +602,13 @@ class Suite : ShotTest() {
 
     /**
      * An episode in Sonando ahora, halfway: Pausa focused, Left to 15 s back, Right to 30 s on, Detener and Mi lista's
-     * heart (filled: it is followed); Up to the podcast's name, OK to its page, and Back.
+     * heart (filled: it is followed); Up to the bar and Left 10 s back on it; Up to the podcast's name, OK to its page, and
+     * Back.
      */
     @Test
     fun sonandoPodcast() = play(Screens.named("sonando-podcast"), "shot:episodio left shot:atras right*2 shot:adelante " +
-        "right shot:detener right shot:corazon up shot:podcast ok shot:pagina-podcast back shot:vuelta")
+        "right shot:detener right shot:corazon up shot:barra left@0,300 shot:barra-atras up shot:podcast ok " +
+        "shot:pagina-podcast back shot:vuelta")
 
     /**
      * Tu resumen de noviembre told as a story: Tu tiempo, paused by OK (its sign), Left back to its start and the story

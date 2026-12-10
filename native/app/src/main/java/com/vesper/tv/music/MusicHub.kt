@@ -432,6 +432,20 @@ object MusicHub {
         player.seekTo((player.currentPosition + ms).coerceIn(0L, end - 500))
     }
 
+    /** Straight to [ms] of what plays (Sonando ahora's bar); a station is live, with no place to go to. */
+    fun seekTo(ms: Long) {
+        if (station != null) return
+        val player = controller
+        if (player == null) {
+            // The shots' stand-in, with no player: the place it shows goes there
+            val end = duration()
+            if (end > 0) standInPosition = ms.coerceIn(0L, end - 500)
+            return
+        }
+        val end = player.duration.takeIf { it > 0 } ?: return
+        player.seekTo(ms.coerceIn(0L, end - 500))
+    }
+
     fun position(): Long = controller?.currentPosition?.coerceAtLeast(0L) ?: standInPosition ?: 0L
     fun duration(): Long = controller?.duration?.takeIf { it > 0 } ?: ((current?.seconds ?: 0) * 1000L)
 

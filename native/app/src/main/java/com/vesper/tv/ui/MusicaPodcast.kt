@@ -24,7 +24,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -51,10 +50,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -68,7 +65,6 @@ import com.vesper.tv.music.Podcast
 import com.vesper.tv.music.PodcastKept
 import com.vesper.tv.music.PodcastStore
 import com.vesper.tv.music.Podcasts
-import com.vesper.tv.player.PlayerTime
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
@@ -82,7 +78,6 @@ import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.android.awaitFrame
-import kotlinx.coroutines.delay
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
@@ -92,9 +87,7 @@ private const val PODCAST_COLUMN = 440
 private const val EPISODES_X = 660
 private const val EPISODES_W = 1100
 private const val EPISODE_H = 116
-/** PillButton's padding, icon and gap, and a little slack, round a pill's longer word (Sonando ahora's rule). */
-private const val PILL_EXTRA = 26 + 28 + 12 + 30 + 4
-// Sonando ahora for an episode: Sonando's places, its notes from 760 (the controls' row holds two more buttons)
+// Sonando ahora for an episode: Sonando's places, its notes from 760
 private const val EPISODE_SIDE = 480
 private const val NOTES_X = 760
 private const val NOTES_W = 1000
@@ -341,19 +334,13 @@ internal fun PodcastSonando(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {}
     val podcast = now.podcast
     val episode = now.episode
     val playButton = remember { FocusRequester() }
-    // Up from the controls: the podcast's name, which opens its page
+    // Up from the bar: the podcast's name, which opens its page
     val linkFocus = remember { FocusRequester() }
     var linkThere by remember { mutableStateOf(false) }
     val open by rememberUpdatedState(onOpen)
-    var position by remember { mutableLongStateOf(MusicHub.position()) }
-    var duration by remember { mutableLongStateOf(MusicHub.duration()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            position = MusicHub.position()
-            duration = MusicHub.duration()
-            delay(250)
-        }
-    }
+    // Where the episode is, and where Left and Right on the bar have taken its knob
+    val time = rememberMusicTime()
+    val bar = remember { FocusRequester() }
     LaunchedEffect(covered) {
         if (covered) return@LaunchedEffect
         awaitFrame()
@@ -406,45 +393,29 @@ internal fun PodcastSonando(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {}
                     onFirst = { linkThere = it })
             }
             Spacer(Modifier.height(26.dp))
-            // The bar, as Sonando ahora's (Look.Player's track, the accent heard)
-            Box(Modifier.fillMaxWidth().height(10.dp).drawBehind {
-                val corner = CornerRadius(size.height / 2)
-                drawRoundRect(Look.Player.track, cornerRadius = corner)
-                val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-                if (fraction > 0f) drawRoundRect(look.accent, size = Size(size.width * fraction, size.height), cornerRadius = corner)
-            })
+            // The bar, as Sonando ahora's (Look.Player's track, the accent heard): Left and Right on it go 10 s back and on,
+            // Up to the podcast's name, Down to Pausa
+            MusicBar(time, bar, up = linkFocus.takeIf { linkThere }, down = playButton)
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                BasicText(PlayerTime.of(position), style = styles.caption, maxLines = 1)
-                BasicText(PlayerTime.of(duration), style = styles.caption, maxLines = 1)
-            }
+            MusicTimes(time)
             Spacer(Modifier.height(24.dp))
-            // Nothing moves as it pauses: the pill holds Pausa and Reproducir alike (Sonando ahora's rule)
-            val pauseWord = stringResource(R.string.music_pause)
-            val playWord = stringResource(R.string.music_play)
-            val measurer = rememberTextMeasurer()
-            val density = LocalDensity.current
-            val pillWidth = remember(pauseWord, playWord, styles, density) {
-                val words = maxOf(measurer.measure(pauseWord, styles.button, maxLines = 1).size.width,
-                    measurer.measure(playWord, styles.button, maxLines = 1).size.width)
-                with(density) { words.toDp() } + PILL_EXTRA.dp
-            }
             // On while it plays or its first bytes come; Reproducir once paused, ended or failed
             val on = !MusicHub.episodeFailed && (MusicHub.playing || (MusicHub.loading && MusicHub.wantsPlay))
-            val toLinks = Modifier.focusProperties { if (linkThere) up = linkFocus }
-            Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = Arrangement.spacedBy(18.dp),
-                verticalAlignment = Alignment.CenterVertically) {
+            // The round buttons spread under the bar from end to end, as Sonando ahora's: 15 s back, Pausa (one round button
+            // for Pausa and Reproducir, so nothing moves as it pauses), 30 s on, Detener and Mi lista's heart (the podcast's
+            // follow, as its page's heart). Up from any of them goes to the bar.
+            val toBar = Modifier.focusProperties { up = bar }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 SkipButton(15, forward = false, onClick = { MusicHub.seekBy(-SKIP_BACK_MS) },
-                    modifier = Modifier.focusProperties { left = FocusRequester.Cancel }.then(toLinks))
-                PillButton(if (on) pauseWord else playWord, if (on) Icons.pause else Icons.play, onClick = { MusicHub.toggle() },
-                    modifier = Modifier.focusRequester(playButton).width(pillWidth).then(toLinks))
-                SkipButton(30, forward = true, onClick = { MusicHub.seekBy(SKIP_ON_MS) }, modifier = toLinks)
+                    modifier = Modifier.focusProperties { left = FocusRequester.Cancel }.then(toBar))
+                PillButton(stringResource(if (on) R.string.music_pause else R.string.music_play), if (on) Icons.pause else Icons.play,
+                    onClick = { MusicHub.toggle() }, round = true, modifier = Modifier.focusRequester(playButton).then(toBar))
+                SkipButton(30, forward = true, onClick = { MusicHub.seekBy(SKIP_ON_MS) }, modifier = toBar)
                 PillButton(stringResource(R.string.music_stop), MusicIcons.signOut, onClick = {
                     MusicHub.stop()
                     onBack()
-                }, round = true, modifier = toLinks)
-                // Mi lista's heart last, so nothing before it moved: the podcast's follow, as its page's heart
-                MyListHeart(podcast, modifier = toLinks)
+                }, round = true, modifier = toBar)
+                MyListHeart(podcast, modifier = toBar)
             }
         }
 
