@@ -34,6 +34,8 @@ import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.ui.AjustesScreen
 import com.vesper.tv.ui.MiListaScreen
+import com.vesper.tv.ui.MusicView
+import com.vesper.tv.ui.musicView
 import com.vesper.tv.ui.BuscarScreen
 import com.vesper.tv.ui.FichaScreen
 import com.vesper.tv.ui.PersonaScreen
@@ -318,7 +320,11 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                         Layer.MyList -> MiListaScreen(refresh, onOpen = ::open,
                                                             onPlay = ::play,
                                                             onPlace = ::goTo,
-                                                            onBack = { pages = pages.dropLast(1) })
+                                                            onBack = { pages = pages.dropLast(1) },
+                                                            // A card of its music: its page of Música over it, Back to the card
+                                                            onMusic = { item ->
+                                                                musicView(item)?.let { pages = pages + Layer.Music(alone = true, opening = it) }
+                                                            })
                                                         Layer.Search, Layer.Ask -> BuscarScreen(onOpen = ::open,
                                                             onPerson = { person -> pages = pages + Layer.People(person, null) },
                                                             onPlace = ::goTo,
@@ -331,7 +337,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) })
                                                         is Layer.Music -> MusicaScreen(page.nowPlaying, onPlace = ::goTo,
-                                                            onBack = { pages = pages.dropLast(1) }, alone = page.alone)
+                                                            onBack = { pages = pages.dropLast(1) }, opening = page.opening,
+                                                            alone = page.alone)
                                                         Layer.Games -> JuegosScreen(gamesRefresh, onPlay = {
                                                                 // Music gives way to a game as to a video
                                                                 MusicHub.pause()
@@ -627,8 +634,11 @@ class MainActivity : ComponentActivity(), BenchHost {
         data class Guide(val start: String?) : Layer
         /** Tu resumen of a month or a year (its key, "2026-11"), opened from Ajustes › Inicio. */
         data class Resumen(val key: String) : Layer
-        /** Música (YouTube Music), opened on Sonando ahora with [nowPlaying]; [alone], Sonando ahora alone (the capsule's mark). */
-        data class Music(val nowPlaying: Boolean = false, val alone: Boolean = false) : Layer
+        /**
+         * Música (YouTube Music), opened on Sonando ahora with [nowPlaying]; [alone], Sonando ahora alone (the capsule's mark),
+         * or the page [opening] alone (a card of Mi lista's music).
+         */
+        data class Music(val nowPlaying: Boolean = false, val alone: Boolean = false, val opening: MusicView? = null) : Layer
     }
 
     override fun onStart() {

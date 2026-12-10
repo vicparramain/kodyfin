@@ -96,7 +96,7 @@ internal object MusicFakes {
     val album = Collection("MPREb_shotsFaro", "OLAK5uy_shots01", "El faro", "Álbum • Laria • 2025", cover(70, "El faro"), CollectionKind.ALBUM)
     /** The shots' signed-in account, an invented name: YouTube Music writes it under rows and lists, Música leaves it out. */
     const val ACCOUNT = "Ana Ejemplo Ruiz"
-    private val lists = listOf(
+    val lists = listOf(
         album,
         Collection("VLRDTMAKshots01", "RDTMAKshots01", "Mi mix 1", "Laria, Coral y más", cover(71, "Mix 1"), CollectionKind.MIX),
         Collection("VLRDTMAKshots02", "RDTMAKshots02", "Mi mix 2", "Brisa, Puerto y más", cover(72, "Mix 2"), CollectionKind.MIX),
@@ -110,7 +110,7 @@ internal object MusicFakes {
         Collection("VLRDTMAKshotsMix$index", "RDTMAKshotsMix$index", name, "Laria, Coral, Brisa y más", cover(90 + index, name),
             CollectionKind.MIX)
     }
-    private val artists = listOf(
+    val artists = listOf(
         Artist("UCshotsLaria", "Laria", "Artista • 1,2 M usuarios mensuales", Pictures.url(Art.PERSON, 80, "Laria")),
         Artist("UCshotsCoral", "Coral", "Artista • 830 K usuarios mensuales", Pictures.url(Art.PERSON, 81, "Coral")),
         Artist("UCshotsBrisa", "Brisa", "Artista • 95 K usuarios mensuales", Pictures.url(Art.PERSON, 82, "Brisa")),
@@ -153,6 +153,8 @@ internal object MusicFakes {
         com.vesper.tv.music.RadioStations.preset(emptyList())
         com.vesper.tv.music.Podcasts.preset(emptyList())
         com.vesper.tv.music.PodcastStore.preset(emptyList(), emptyMap())
+        // Nothing in Mi lista: a page's heart empty
+        com.vesper.tv.music.MusicSaved.preset(emptyList())
     }
 }
 

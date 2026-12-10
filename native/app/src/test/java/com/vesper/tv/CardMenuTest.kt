@@ -197,8 +197,19 @@ class CardMenuTest {
             // Próximamente's series: Avísame and Quitar aviso
             listOf(true, false).flatMap { on -> CardChoices.of(series, MenuAt.ROW, false, false, false, false, reminded = on) } +
             // Juegos' games
-            listOf(true, false).flatMap { on -> CardChoices.game(saved = on, moments = on) }
+            listOf(true, false).flatMap { on -> CardChoices.game(saved = on, moments = on) } +
+            // Música's cards: Escuchar a station, Abrir the rest
+            listOf(true, false).flatMap { on -> CardChoices.music(station = on, saved = on) }
         assertEquals(Choice.entries.toSet(), offered.toSet())
+    }
+
+    /** A card of Música's (a station, an album, a playlist, an artist, a podcast): what OK does, then Mi lista, kept on the device. */
+    @Test
+    fun aMusicCardOpensOrPlaysAndGoesInMiLista() {
+        assertEquals(listOf(Choice.MUSIC_OPEN, ADD_TO_LIST), CardChoices.music(station = false, saved = false))
+        assertEquals(listOf(Choice.MUSIC_OPEN, REMOVE_FROM_LIST), CardChoices.music(station = false, saved = true))
+        assertEquals(listOf(Choice.MUSIC_LISTEN, ADD_TO_LIST), CardChoices.music(station = true, saved = false))
+        assertEquals(listOf(Choice.MUSIC_LISTEN, REMOVE_FROM_LIST), CardChoices.music(station = true, saved = true))
     }
 
     @Test

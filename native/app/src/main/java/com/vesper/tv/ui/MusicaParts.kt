@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +68,7 @@ import com.vesper.tv.music.CollectionKind
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.MusicItem
 import com.vesper.tv.music.MusicParse
+import com.vesper.tv.music.MusicSaved
 import com.vesper.tv.music.Podcast
 import com.vesper.tv.music.Shelf
 import com.vesper.tv.music.Song
@@ -78,6 +80,7 @@ import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.SoftLight
 import com.vesper.tv.ui.look.focusLift
 
@@ -192,21 +195,23 @@ internal fun MusicItem.line(): String = AccountWords.line(when (this) {
 
 /**
  * A card of a row (an album, a playlist, a mix, an artist round, a song, a radio station's logo whole): its cover lifting
- * with the focus, two lines under.
+ * with the focus, two lines under. OK held ([onLongClick]) opens its menu, where it has one.
  */
 @Composable
-internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
+                       onLongClick: (() -> Unit)? = null) {
     val styles = LocalStyles.current
     val round = item is Artist
     val playing = (item is Song && MusicHub.current?.id == item.id) || (item is Station && MusicHub.station?.id == item.id) ||
         (item is Podcast && MusicHub.episode?.podcast?.id == item.id)
     Column(modifier.width(MUSIC_CARD.dp)) {
         LiftCard(if (round) CardShape.MUSIC_ARTIST else CardShape.MUSIC, onClick = onClick, modifier = focus, onFocused = onFocused,
-            art = {
+            onLongClick = onLongClick, art = {
                 when (item) {
                     is Station -> MusicCover(item.cover, 260, it, fit = true, fallback = MusicIcons.radio)
                     is Podcast -> MusicCover(item.cover, 260, it, fallback = Icons.mic, outside = true)
-                    else -> MusicCover(item.cover, 260, it)
+                    // An artist with no photo (one opened from a song's name) shows a person, not a note
+                    else -> MusicCover(item.cover, 260, it, fallback = if (item is Artist) Icons.user else MusicIcons.note)
                 }
             },
             overlay = {
@@ -227,12 +232,14 @@ internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onF
 /**
  * A row of Música (Para ti's, the library's, an artist's): its name, its strapline (unless it is only the account's own
  * name, as over Vuelve a escucharlo), its covers along it. [rowState] is kept by the page, so a row that leaves the
- * composition (Para ti composes the rows round the focus) comes back where it was left.
+ * composition (Para ti composes the rows round the focus) comes back where it was left. OK held on a card Mi lista can
+ * hold ([onLongClick]) opens its menu; on a song it is OK, as before.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MusicRowView(shelf: Shelf, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: (Int, MusicItem) -> Unit,
-                          onClick: (Int, MusicItem) -> Unit, rowState: LazyListState = rememberLazyListState()) {
+                          onClick: (Int, MusicItem) -> Unit, rowState: LazyListState = rememberLazyListState(),
+                          onLongClick: ((Int, MusicItem) -> Unit)? = null) {
     Box(Modifier.fillMaxWidth().height(MUSIC_ROW_H.dp)) {
         RowTitle(shelf.title.ifEmpty { " " },
             note = AccountWords.note(shelf.subtitle, AccountName.current)?.lowercase()?.replaceFirstChar { it.uppercase() })
@@ -245,7 +252,8 @@ internal fun MusicRowView(shelf: Shelf, pivot: BringIntoViewSpec, focus: RowFocu
             ) {
                 itemsIndexed(shelf.items, key = { index, item -> "${item.key}#$index" }) { index, item ->
                     MusicCard(item, focus.card(index, shelf.items.size), Modifier.liftedItem().leavingFade(rowState, index, MUSIC_GAP.dp),
-                        onFocused = { onFocused(index, item) }, onClick = { onClick(index, item) })
+                        onFocused = { onFocused(index, item) }, onClick = { onClick(index, item) },
+                        onLongClick = onLongClick?.takeIf { MusicSaved.savable(item) }?.let { held -> { held(index, item) } })
                 }
             }
         }
@@ -306,6 +314,21 @@ internal fun SongLine(song: Song, number: Int?, modifier: Modifier, showCover: B
             BasicText("%d:%02d".format(seconds / 60, seconds % 60), style = styles.caption.copy(color = quiet), maxLines = 1)
         }
     }
+}
+
+/**
+ * Mi lista's heart on a page of Música (an album's, a playlist's, an artist's, a podcast's): the pages' round heart, filled
+ * while [item] is in Mi lista; OK adds it or takes it out at once, on the device alone (music/MusicSaved.kt). Last in its
+ * row of buttons, so nothing before it moves.
+ */
+@Composable
+internal fun MyListHeart(item: MusicItem, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { MusicSaved.load(context) }
+    val saved = MusicSaved.has(item)
+    PillButton(stringResource(if (saved) R.string.remove_from_my_list else R.string.add_to_my_list),
+        if (saved) Icons.heartFull else Icons.heart, onClick = { MusicSaved.save(context, item, !saved) }, modifier = modifier,
+        round = true)
 }
 
 /** A collection's kind in a word, for a page's eyebrow ("ÁLBUM", "LISTA", "MIX"). */

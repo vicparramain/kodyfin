@@ -472,7 +472,7 @@
     <string name="chip_new_episode">New episode</string>
     <string name="mylist_in_list">In your list</string>
     <string name="mylist_empty">Your list is empty</string>
-    <string name="mylist_empty_note">Titles marked as favourites in Jellyfin show here.</string>
+    <string name="mylist_empty_note">Titles marked as favourites in Jellyfin show here, and the stations, albums, playlists, artists and podcasts you add from Music.</string>
     <string name="chip_new_season">New season</string>
     <string name="catch_up">Catch me up</string>
     <string name="catch_up_hint">Catch me up tells you up to minute %1$d, no spoilers</string>

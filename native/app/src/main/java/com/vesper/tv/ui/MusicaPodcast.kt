@@ -85,12 +85,11 @@ import kotlinx.coroutines.delay
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
-// A podcast's page, in board pixels (an album's page's places: no board draws it); its episodes further right, past the
-// buttons' row, which Seguir's longer word and Mi lista's heart make wider than the column
+// A podcast's page, in board pixels (an album's page's places: no board draws it), its episodes where an album's songs are
 private const val PODCAST_COVER = 400
 private const val PODCAST_COLUMN = 440
-private const val EPISODES_X = 800
-private const val EPISODES_W = 980
+private const val EPISODES_X = 660
+private const val EPISODES_W = 1100
 private const val EPISODE_H = 116
 /** PillButton's padding, icon and gap, and a little slack, round a pill's longer word (Sonando ahora's rule). */
 private const val PILL_EXTRA = 26 + 28 + 12 + 30 + 4
@@ -103,10 +102,10 @@ private const val SKIP_ON_MS = 30_000L
 
 /**
  * A podcast's page (no board draws it: an album's page's places and look): its artwork, name, who makes it and what it
- * is at the left, Reproducir (the episode left halfway, else the newest not heard) and Seguir or Dejar de seguir; at the
- * right its episodes, newest first, each with its day, its length and how far it was heard (Escuchado once heard to its
- * last minute). OK on one plays it from where it was left and opens Sonando ahora. What it keeps (followed, heard) stays
- * on the device (PodcastStore).
+ * is at the left, Reproducir (the episode left halfway, else the newest not heard) and Mi lista's heart (its follow); at
+ * the right its episodes, newest first, each with its day, its length and how far it was heard (Escuchado once heard to
+ * its last minute). OK on one plays it from where it was left and opens Sonando ahora. What it keeps (followed, heard)
+ * stays on the device (PodcastStore).
  */
 @Composable
 internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
@@ -136,7 +135,6 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Plac
         }
     }
     val episodes = feed?.episodes.orEmpty()
-    val following = PodcastStore.follows(podcast.id)
 
     /** An episode from where it was left, Sonando ahora over the page; the one that plays already, as it is. */
     fun open(episode: Episode) {
@@ -189,23 +187,12 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Plac
             }
             Spacer(Modifier.height(26.dp))
             val toEpisodes = Modifier.focusProperties { if (episodes.isNotEmpty()) right = firstEpisode }
-            // Nothing moves as Seguir turns to Dejar de seguir: the pill is as wide as the longer of its words
-            val follow = stringResource(R.string.podcast_follow)
-            val unfollow = stringResource(R.string.podcast_unfollow)
-            val measurer = rememberTextMeasurer()
-            val density = LocalDensity.current
-            val followWidth = remember(follow, unfollow, styles, density) {
-                val words = maxOf(measurer.measure(follow, styles.button, maxLines = 1).size.width,
-                    measurer.measure(unfollow, styles.button, maxLines = 1).size.width)
-                with(density) { words.toDp() } + PILL_EXTRA.dp
-            }
             Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 PillButton(stringResource(R.string.play), Icons.play, onClick = {
                     PodcastKept.next(podcast.id, episodes, PodcastStore.episodes)?.let(::open)
                 }, modifier = Modifier.focusRequester(play).onFocusChanged { if (it.isFocused) atEdge = true })
-                PillButton(if (following) unfollow else follow, if (following) Icons.check else Icons.plus,
-                    onClick = { PodcastStore.follow(context, podcast, !following) },
-                    modifier = Modifier.width(followWidth).onFocusChanged { if (it.isFocused) atEdge = false }.then(toEpisodes))
+                // Its follow: in Mi lista, and first in Música's row of pódcasts
+                MyListHeart(podcast, modifier = Modifier.onFocusChanged { if (it.isFocused) atEdge = false }.then(toEpisodes))
             }
         }
         when {
@@ -227,7 +214,8 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Plac
             }
         }
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
-        Rail(Place.MUSIC, railOpen,
+        // Música's place, or Mi lista's for a page opened from there
+        Rail(LocalPlace.current, railOpen,
             onPick = { picked ->
                 railOpen = false
                 if (onPlace(picked)) return@Rail

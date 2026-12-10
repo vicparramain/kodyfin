@@ -476,7 +476,7 @@
     <string name="chip_new_episode">Nuevo episodio</string>
     <string name="mylist_in_list">En tu lista</string>
     <string name="mylist_empty">Tu lista está vacía</string>
-    <string name="mylist_empty_note">Los títulos que marques como favoritos en Jellyfin aparecen aquí.</string>
+    <string name="mylist_empty_note">Aquí aparecen los títulos que marques como favoritos en Jellyfin, y las emisoras, álbumes, listas, artistas y pódcasts que añadas desde Música.</string>
     <string name="chip_new_season">Nueva temporada</string>
     <string name="catch_up">Ponme al día</string>
     <string name="catch_up_hint">Ponme al día te cuenta hasta el minuto %1$d, sin destripes</string>

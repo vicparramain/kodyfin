@@ -4,8 +4,6 @@
     <string name="podcast_row">Pódcasts</string>
     <string name="podcast_kind">Pódcast</string>
     <string name="podcast_episode">Episodio</string>
-    <string name="podcast_follow">Seguir</string>
-    <string name="podcast_unfollow">Dejar de seguir</string>
     <string name="podcast_heard">Escuchado</string>
     <string name="podcast_left">Quedan %1$s</string>
     <string name="podcast_today">Hoy</string>

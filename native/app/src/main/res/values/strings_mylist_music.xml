@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mi lista's music, kept on the device (music/MusicSaved.kt): its rows, and the cards' menus in Música and Mi lista -->
+<resources>
+    <string name="mylist_playlists">Playlists</string>
+    <string name="music_open">Open</string>
+    <string name="music_listen">Listen</string>
+</resources>

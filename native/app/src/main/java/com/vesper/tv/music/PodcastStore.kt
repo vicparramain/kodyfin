@@ -106,9 +106,10 @@ class PodcastKept(val followed: List<Pair<Podcast, Long>>, val episodes: Map<Str
 }
 
 /**
- * The pódcasts the household follows and where each episode was left, on the device alone ("podcasts.json" in the app's
- * private files): never sent anywhere, to Apple, the feeds or anyone. Read once; each change written whole, one write at a
- * time. Its state is the main thread's, for Música's row, the podcast's page and Sonando ahora.
+ * The pódcasts the household follows (each one's place in Mi lista: its heart and its card's menu, MusicSaved) and where
+ * each episode was left, on the device alone ("podcasts.json" in the app's private files): never sent anywhere, to Apple,
+ * the feeds or anyone. Read once; each change written whole, one write at a time. Its state is the main thread's, for
+ * Música's row, Mi lista, the podcast's page and Sonando ahora.
  */
 object PodcastStore {
     private const val FILE = "podcasts.json"
@@ -151,7 +152,7 @@ object PodcastStore {
 
     fun follows(podcastId: String): Boolean = followed.any { it.first.id == podcastId }
 
-    /** Seguir ([on]) or Dejar de seguir. */
+    /** Into Mi lista ([on]: followed, the newest first) or out of it. */
     fun follow(context: Context, podcast: Podcast, on: Boolean) {
         ensure(context)
         val rest = followed.filter { it.first.id != podcast.id }

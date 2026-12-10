@@ -3728,13 +3728,13 @@ sonando-podcast`).
 - **Asked once a day at most**, as Música opens (the radio's rule: never at the app's start, never by a timer), and kept
   on the device (`podcasts-top.json`): the row draws from the kept chart at once. A feed is asked only as its page opens.
 - **The row.** Para ti's «Pódcasts», right under Radio en directo, comes in by the radio's rule (only while the focus is
-  above its place, so the rows never move under it). The podcasts followed first, as they were when Música opened (one
-  followed meanwhile comes first at the next opening, so the row never changes under a card Back comes back to), then
-  the chart. The hero tells one ("PÓDCAST", its name, who makes it and its genre, "OK lo abre"). Música's Buscar has a
+  above its place, so the rows never move under it). The podcasts followed (those in Mi lista) first, as they were when
+  Música opened (one followed meanwhile comes first at the next opening, so the row never changes under a card Back
+  comes back to), then the chart. The hero tells one ("PÓDCAST", its name, who makes it and its genre, "OK lo abre"). Música's Buscar has a
   row of Pódcasts after the lists.
 - **A podcast's page** (an album's page's places): its artwork, name, who makes it and its feed's own summary (three
-  lines); Reproducir (the episode left halfway, else the newest not heard) and Seguir or Dejar de seguir, one width; at
-  the right its episodes, newest first, each with its day (Hoy, Ayer, «3 dic», the year where it is not this one), its
+  lines); Reproducir (the episode left halfway, else the newest not heard) and Mi lista's heart, its follow (Radio, music
+  and pódcasts in Mi lista, below); at the right its episodes, where an album's songs are, newest first, each with its day (Hoy, Ayer, «3 dic», the year where it is not this one), its
   length, how far it was heard (a bar and «Quedan 12 min») or Escuchado, and the start of its notes. OK plays one from
   where it was left and opens Sonando ahora. A feed that does not come says so where the episodes go.
 - **Sonando ahora for an episode** (dark, as for a song): the episode's picture (else the podcast's) on the podcast's
@@ -3770,13 +3770,13 @@ sonando-podcast`).
 1. Música › Para ti: «Pódcasts» under Radio en directo, the artwork sharp, names and lines under them. The first
    opening of the day asks for the chart (the log: `podcasts: N in the chart, in … ms`); the next draws it at once.
 2. OK on a podcast: its page, the episodes coming (the log: `podcasts: a feed of N episodes read in … ms`), their
-   days and lengths; the summary's three lines; Right from Seguir lands on the first episode in view.
+   days and lengths; the summary's three lines; Right from the heart lands on the first episode in view.
 3. Reproducir: Sonando ahora with the episode's picture, the time to the first sound, the sound on the soundbar; 15 s
    back and 30 s on, by the buttons and by the remote's media keys.
 4. Back to the page: the episode's bar and «Quedan …»; Back to Para ti, the capsule's "Sonando · …" on Inicio and a
    title's page, its pause.
-5. Seguir on a podcast; Música left and opened again: that podcast first in the row. Dejar de seguir: gone from the
-   front at the next opening.
+5. The heart on a podcast's page (it goes in Mi lista); Música left and opened again: that podcast first in the row. The
+   heart again: gone from the front at the next opening.
 6. Detener halfway through an episode; Reproducir on its page later (after Vesper is closed too): it goes on 2 s before
    where it stopped. One heard to its last minute: Escuchado, and Reproducir picks the next not heard.
 7. Ten minutes with no key while an episode plays: the screensaver's Sonando ahora with its picture. Google TV's own
@@ -3784,6 +3784,58 @@ sonando-podcast`).
 8. Música › Buscar: a podcast's name (one in Spanish, say «historia»): the Pódcasts row after the lists, OK opens it.
 9. A film from a title's page while an episode plays: the episode pauses before the film's first frame, its place kept.
 10. The log: `podcasts:` lines with counts and times only, and no `guard refused an outside read` in normal use.
+
+## Radio, music and pódcasts in Mi lista (10 December 2026: built, not yet seen on the TV)
+
+The household's wish of 10 December 2026 ("no puedo poner radios y música en mi lista, ni podcast, sería una función
+guay"): live stations, albums, playlists, artists and pódcasts in Mi lista, kept on the device alone
+(`music/MusicSaved.kt`, with a few lines in `ui/MiLista.kt`, `ui/CardMenu.kt`, `ui/Musica.kt`, `ui/MusicaParts.kt`,
+`ui/MusicaPodcast.kt`, `music/Radio.kt`, `music/PodcastStore.kt` and `MainActivity.kt`; tested in `MusicSavedTest`; on
+the PC, the shots `milista-musica`, `musica-album`, `musica-artista`, `musica-podcast` and the menu on `musica`, Suite's
+`musicaMenu`).
+
+- **What goes in.** A live station, an album (a single too), a playlist (a mix and YouTube Music's own lists too), an
+  artist, a podcast. Never a song: a song's Me gusta (YouTube Music's own, in Sonando ahora) is its list.
+- **Kept on the device alone** (`mylist-music.json` in the app's files: each item as its card draws it, with the time it
+  went in; the newest 300; a station in the radio list's own shape, `StationJson`): nothing is written to YouTube Music's
+  account, to Apple or to Jellyfin, and an album or an artist put in Mi lista is not saved, liked or followed anywhere
+  else. A podcast's place in Mi lista is its follow (`podcasts.json`, the pódcasts' own file), so the two are one: Música's
+  Pódcasts row puts the ones in Mi lista first, as it put the followed ones.
+- **How it goes in and out.** OK held on a card of Música (Para ti's rows, the library's, an artist's rows, Buscar's
+  results, Radio en directo, Pódcasts) opens its menu, as a title's does: its kind over its name, then what OK does
+  (Abrir, or Escuchar for a station) and Añadir a Mi lista or Quitar de Mi lista; Abrir and Escuchar act once the menu
+  has gone. OK held on a song is OK, as before. An album's, a playlist's, an artist's and a podcast's page have the
+  pages' round heart last in their row of buttons (nothing before it moved), filled while it is in Mi lista; OK adds it or
+  takes it out at once. A podcast's page had Seguir and Dejar de seguir: the heart is them now, and its episodes moved
+  to where an album's songs are.
+- **Mi lista** keeps Jellyfin's rows first (Películas, Series), then one row for each kind of music, the last put in
+  first: Emisoras, Álbumes, Listas, Artistas, Pódcasts, each with how many, on Música's square cards (a station's logo
+  whole, an artist round, a person where an artist has no photo). They come once Jellyfin has answered (or could not, or
+  is not set up), so Jellyfin's rows never come in over them, and they show without Jellyfin too (its word only where
+  nothing shows). Rows of music are Música's height, so the rows move to each one's own top. The hero tells a card of
+  music as Música's does (its cover, its kind, its name, its line, what OK does) over its cover's light. OK on a station
+  puts it on and opens Sonando ahora; on the rest, its page of Música opens over Mi lista (the rail marks Mi lista; Back
+  comes back to the card); held, the same menu, with Quitar de Mi lista, which takes it out of its row at once (the
+  focus to the card now in its place, or to the row now in its place when it was a row's last).
+- **Logs**: `mylist: music saved, N kept` and `taken out`; `menu: a music card's, 2 choices`. Never a name.
+
+### To see on the TV, in order
+
+1. Música › Para ti: OK held on an album, then on Radio Nacional, then on an artist: each menu's kind and name,
+   Abrir or Escuchar, Añadir a Mi lista. Añadir on each; the menu goes and the focus is back on the card. OK held on a
+   song of Selección rápida: it plays, as OK.
+2. A podcast's page: the heart last after Reproducir, empty; OK fills it, nothing moves. An album's page (after Artista)
+   and an artist's (after Mix): the same.
+3. Mi lista: Películas and Series as before, then Emisoras, Álbumes, Artistas and Pódcasts, the last added first,
+   with their counts; down through them (the rows settle at each one's top, the one above fading), the hero telling
+   each card over its cover's light.
+4. OK on the station: it plays, Sonando ahora opens; Back to Mi lista on its card. OK on the album: its page over Mi
+   lista, the rail's mark on Mi lista, Reproducir plays it; Back twice to the card. The same with the artist and the
+   podcast.
+5. OK held on a card in Mi lista: Quitar de Mi lista; it leaves its row at once, the focus on the next card; the last
+   of a row: the row goes, the focus on the row now in its place.
+6. Música's Pódcasts row: the podcast put in Mi lista first, at Música's next opening.
+7. Vesper closed and opened again (or the TV restarted): Mi lista's music as it was.
 
 ## Limits worth knowing
 

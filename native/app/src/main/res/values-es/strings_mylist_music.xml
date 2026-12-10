@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La música de Mi lista, guardada en el dispositivo (music/MusicSaved.kt): sus filas, y los menús de las tarjetas en Música y Mi lista -->
+<resources>
+    <string name="mylist_playlists">Listas</string>
+    <string name="music_open">Abrir</string>
+    <string name="music_listen">Escuchar</string>
+</resources>
