@@ -1,6 +1,7 @@
 """Check every Jellyfin route Vesper's spike uses against the server's own OpenAPI document.
 
 Usage: python -I native/tools/check_routes.py <path to kodyfin's .env>
+       python -I native/tools/check_routes.py --segments   (the segment databases alone, no .env)
 
 Reads JELLYFIN_URL from that file and downloads /api-docs/openapi.json (one GET, no token). Prints only
 route names and verdicts, never the address. Keep ROUTES in step with the app's jellyfin/Server.kt,
@@ -20,10 +21,16 @@ anime list, the fields AnimeMap.row reads: counts only.
 Then Trakt's routes (trakt/TraktApi.kt), their host, the fields sent and those read, against Trakt's current API
 document (developer.trakt.tv's openapi.json; its Apiary blueprint is deprecated). Nothing is sent to Trakt: no
 Client ID, no token, no device code.
+
+Then the skips' segment databases (player/SegmentSources.kt; Kodyfin's tools/check_server.py SEGMENT_APIS): TheIntroDB,
+IntroDB and AniSkip, each route, the query names sent and the answer's fields read against the database's own API
+document (TheIntroDB's is YAML: needs PyYAML, else skipped) and the address it names, then one live GET each with the
+documents' own public examples, to tell an outage from a change: HTTP codes only.
 """
 
 import json
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -163,6 +170,8 @@ def read_env(path):
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if sys.argv[1:] == ["--segments"]:
+        sys.exit(1 if check_segments() else 0)
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     base = read_env(sys.argv[1]).get("JELLYFIN_URL", "").rstrip("/")
@@ -204,6 +213,7 @@ def main():
     failures += check_tmdb(read_env(sys.argv[1]).get("TMDB_API_KEY", "").strip().strip('"'))
     failures += check_filler()
     failures += check_trakt()
+    failures += check_segments()
     sys.exit(1 if failures else 0)
 
 
@@ -599,6 +609,84 @@ def check_filler():
     failures += not kept or bool(missing)
     return failures
 
+
+# The skips' segment databases (app: player/SegmentSources.kt, jellyfin/Guard.kt's SEGMENT_READS), each against the API
+# document it publishes: (name, document, format, the base Vesper calls, path in the document, query names sent, answer
+# fields read (dotted: inside a list or object), a live GET with the document's own public example).
+SEGMENT_APIS = [
+    ("TheIntroDB", "https://theintrodb.org/openapi.yaml", "yaml", "https://api.theintrodb.org/v4", "/media",
+     ["tvdb_id", "tmdb_id", "imdb_id", "season", "episode", "tvdb_episode_id", "duration_ms", "details"],
+     ["group_duration_ms", "intro.start_ms", "intro.end_ms", "intro.submission_count", "recap.start_ms", "recap.end_ms",
+      "recap.submission_count", "credits.start_ms", "credits.end_ms", "credits.submission_count", "preview.start_ms",
+      "preview.end_ms", "preview.submission_count"],
+     "https://api.theintrodb.org/v4/media?tvdb_id=71663&season=1&episode=1"),
+    ("IntroDB", "https://api.introdb.app/openapi.json", "json", "https://api.introdb.app", "/segments",
+     ["imdb_id", "season", "episode", "is_movie"],
+     ["intro.start_ms", "intro.end_ms", "recap.start_ms", "recap.end_ms", "outro.start_ms", "outro.end_ms",
+      "post_credits.start_ms", "post_credits.end_ms"],
+     "https://api.introdb.app/segments?imdb_id=tt0903747&season=1&episode=1"),
+    ("AniSkip", "https://api.aniskip.com/openapi.json", "json", "https://api.aniskip.com",
+     "/v2/skip-times/{animeId}/{episodeNumber}", ["types", "episodeLength"],
+     ["found", "results.interval.startTime", "results.interval.endTime", "results.skipType", "results.episodeLength"],
+     "https://api.aniskip.com/v2/skip-times/21/1?types=op&types=ed&episodeLength=0"),
+]
+
+
+def check_segments():
+    """Each segment database's route against its API document, and one live GET of the document's own example."""
+    failures = 0
+    for name, url, kind, base, path, params, read, probe in SEGMENT_APIS:
+        request = urllib.request.Request(url, headers={"User-Agent": "vesper-spike-check"})
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                text = response.read().decode("utf-8")
+            if kind == "yaml":
+                import yaml  # PyYAML, for TheIntroDB's document alone; the app never needs it
+                spec = yaml.safe_load(text)
+            else:
+                spec = json.loads(text)
+        except ImportError:
+            print("skipped", name, "(its API document is YAML: pip install pyyaml)")
+            continue
+        except Exception as error:
+            print("CHECK  ", name, "API document not read:", type(error).__name__)
+            failures += 1
+            continue
+        servers = [urllib.parse.urljoin(url, str(server.get("url", ""))).rstrip("/") for server in spec.get("servers") or []]
+        operation = (spec.get("paths", {}).get(path) or {}).get("get")
+        if operation is None:
+            print("MISSING", name, "GET", path)
+            failures += 1
+            continue
+        declared = {_resolve(p, spec).get("name") for p in operation.get("parameters", [])
+                    if _resolve(p, spec).get("in") == "query"}
+        notes = ["no " + p for p in params if p not in declared]
+        responses = operation.get("responses") or {}
+        try:
+            schema = (responses.get("200") or responses.get(200))["content"]["application/json"]["schema"]
+        except (KeyError, TypeError):
+            schema = {}
+        notes += ["no field " + f for f in read if not _field_in(schema, f.split("."), spec)]
+        if base not in servers:
+            notes.append("the document names another address")
+        if operation.get("deprecated"):
+            notes.append("deprecated")
+        print("ok     " if not notes else "CHECK  ", name, spec.get("info", {}).get("version", "?"), "GET", path,
+              ("(" + ", ".join(notes) + ")") if notes else "", "· app: the skips (player/SegmentSources.kt)")
+        failures += bool(notes)
+        live = urllib.request.Request(probe, headers={"User-Agent": "vesper-spike-check", "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(live, timeout=20) as response:
+                code = response.status
+        except urllib.error.HTTPError as error:
+            code = error.code
+        except Exception as error:  # an outage is not a change: playback never waits for them
+            print("WARN    {} does not answer now: {}".format(name, type(error).__name__))
+            continue
+        # 200, or 404 where nothing was submitted for the example: it answers
+        print("ok     " if code in (200, 404) else "WARN   ", "{} live: HTTP {}".format(name, code))
+
+    return failures
 
 
 # Trakt (app: trakt/TraktApi.kt; Kodyfin's tools/check_server.py TRAKT_ENDPOINTS): (purpose, method, path in

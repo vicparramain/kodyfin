@@ -9,7 +9,8 @@ enum class SegmentKind { INTRO, RECAP, OUTRO, PREVIEW }
  */
 data class Chapter(val startMs: Long, val name: String?, val picture: String? = null)
 
-data class Segment(val kind: SegmentKind, val startMs: Long, val endMs: Long) {
+data class Segment(val kind: SegmentKind, val startMs: Long, val endMs: Long, val sure: Boolean = true,
+                   val source: SegmentSource = SegmentSource.CHAPTERS) {
     operator fun contains(ms: Long) = ms in startMs until endMs
 }
 

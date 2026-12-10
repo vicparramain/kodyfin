@@ -55,6 +55,8 @@ object EndCredits {
     const val SCENE_PICTURE_MS = 20_000L
     /** A window of the panel shorter than this (left by a scene) is none. */
     const val WINDOW_SHORTEST_MS = 5_000L
+    /** A probable credits mark of the segment databases this soon after the last line is taken (Kodyfin's MARK_AFTER). */
+    const val MARK_AFTER_MS = 120_000L
     /** A line of this many letters or more, all capitals, is a sign ("FIN")... */
     private const val SIGN_LETTERS = 3
     /** ...unless the track writes this share of its cues so (old captions). */
@@ -201,6 +203,29 @@ object EndCredits {
             else scenes += Span(begin, step.untilMs)
         }
         return Ending(start, scenes, source)
+    }
+
+    /**
+     * Whether the skips' plan's credits mark ([credits], SkipPlans.credits) says where they start whatever the dialogue
+     * says: a sure one, or the file's own chapter in its last 12 %. The dialogue is read only when it does not.
+     */
+    fun settles(credits: Segment?, lengthMs: Long): Boolean = credits != null &&
+        (credits.sure || (credits.source == SegmentSource.CHAPTERS && within(credits.startMs, lengthMs) != null))
+
+    /**
+     * The ending by the skips' plan (Kodyfin's Session.credits_start and endcredits.guess): a sure credits mark's start,
+     * with the plan's [scene] after it; else [guess], where the file's own chapter counts anywhere in the last 12 % and a
+     * probable mark of the databases only near the dialogue's last line (from a second before it to 2 minutes after; with
+     * no dialogue, anywhere in the last 12 %).
+     */
+    fun ending(lengthMs: Long, credits: Segment?, scene: Span?, found: List<Span>?, film: Boolean): Ending? {
+        if (lengthMs <= 0) return null
+        if (credits != null && credits.sure) return Ending(credits.startMs, listOfNotNull(scene), Source.MARK)
+        val last = filmEnd(found, lengthMs)?.first
+        val taken = credits?.takeIf {
+            it.source == SegmentSource.CHAPTERS || last == null || it.startMs in (last - 1_000L)..(last + MARK_AFTER_MS)
+        }
+        return guess(lengthMs, taken?.startMs, scene.takeIf { taken != null }, found, film)
     }
 
     /**

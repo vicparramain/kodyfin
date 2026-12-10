@@ -105,6 +105,22 @@ object FillerKeeper {
         return all[series]
     }
 
+    @Volatile
+    private var mapHeld: Pair<Long, AnimeMap>? = null
+
+    /**
+     * Fribb's map as the daily work last fetched it, read with no request (the skips ask AniSkip by its MyAnimeList ids,
+     * player/SegmentLookup.kt); null before the daily work has fetched one.
+     */
+    fun animeMap(context: Context): AnimeMap? {
+        val file = File(context.filesDir, MAP_FILE)
+        val stamp = if (file.isFile) file.lastModified() else return null
+        mapHeld?.takeIf { it.first == stamp }?.let { return it.second }
+        val map = read(file)?.let(AnimeMap::read)?.takeIf { it.size > 0 } ?: return null
+        mapHeld = stamp to map
+        return map
+    }
+
     /** Fribb's map, fetched again once a week (the one kept stays when GitHub fails); null without one. */
     private suspend fun map(context: Context, http: OkHttpClient): AnimeMap? {
         val file = File(context.filesDir, MAP_FILE)
