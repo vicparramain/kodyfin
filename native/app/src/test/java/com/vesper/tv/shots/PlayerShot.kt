@@ -44,8 +44,11 @@ import com.vesper.tv.player.PlayerControls
 import com.vesper.tv.player.Playback
 import java.lang.reflect.Proxy
 
-/** What the player's shots play: a film, the same film waiting paused, or an episode at its credits. */
-internal enum class PlayerCase { FILM, PAUSED, EPISODE }
+/**
+ * What the player's shots play: a film (its chapters named, with Jellyfin's pictures), the same film waiting paused, an
+ * episode at its credits, or the film with chapters that only number themselves and no pictures ([NUMBERED]).
+ */
+internal enum class PlayerCase { FILM, PAUSED, EPISODE, NUMBERED }
 
 /**
  * What the subtitles' layer shows: two lines of dialogue as Media3 hands them ([LINES]); the same with a sign at the top,
@@ -91,6 +94,19 @@ private const val LENGTH_MS = 8_460_000L
 private const val EPISODE_MS = 3_120_000L
 private const val EPISODE_AT_MS = 3_100_000L
 
+/** Crónicas de Altamar's chapters, each named by the file and with the picture Jellyfin made of it (Capítulos). */
+private val namedChapters = listOf(Chapter(0, "La partida", Pictures.url(Art.STILL, 61)),
+    Chapter(1_260_000, "El mapa robado", Pictures.url(Art.STILL, 62)), Chapter(2_880_000, "La tormenta", Pictures.url(Art.STILL, 63)),
+    Chapter(4_620_000, "El estrecho", Pictures.url(Art.STILL, 64)), Chapter(6_300_000, "La isla", Pictures.url(Art.STILL, 65)),
+    Chapter(7_800_000, "Créditos", Pictures.url(Art.STILL, 66)))
+
+/** The same film as most of the friend's films come: sixteen chapters that only number themselves, every 8:50, no pictures. */
+private val numberedChapters = (0 until 16).map { Chapter(it * 530_000L, "Chapter %02d".format(it + 1)) }
+
+/** The episode's chapters as an anime's file names them: its preview, its opening, its halves and its ending. */
+private val episodeChapters = listOf(Chapter(0, "Avance"), Chapter(95_000, "Opening"), Chapter(185_000, "Parte A"),
+    Chapter(1_480_000, "Parte B"), Chapter(2_950_000, "Ending"), Chapter(3_060_000, "Próximo episodio"))
+
 /** The episode playing, and the one after it. */
 private val episode = Fakes.bruma.copy(id = Fakes.id("Distrito Bruma:2:4"), kind = Kind.EPISODE, episodeName = "El puente de los cuervos",
     season = 2, episode = 4, minutes = 52, seasons = null, seriesId = Fakes.bruma.id)
@@ -102,13 +118,12 @@ private fun standIn(activity: ComponentActivity, case: PlayerCase, subs: SubsCas
         TextTrack(5, "eng", "subrip"), TextTrack(6, "eng", "subrip", "SDH", impaired = true))
     state(playback, "nowPlaying").value = if (case == PlayerCase.EPISODE) {
         val season = Fakes.brumaSeasons[1]
-        NowPlaying(episode, video = "4K · HDR10", chapters = emptyList(), seriesId = Fakes.bruma.id, seasonId = season.id,
+        NowPlaying(episode, video = "4K · HDR10", chapters = episodeChapters, seriesId = Fakes.bruma.id, seasonId = season.id,
             directors = listOf("Elvira Monteagudo"), cast = Fakes.cast, runtimeSeconds = EPISODE_MS / 1000.0, sourceId = "shots",
             texts = texts)
     } else {
         NowPlaying(Fakes.altamar2, video = "4K · Dolby Vision",
-            chapters = listOf(Chapter(0, "La partida"), Chapter(1_260_000, "El mapa robado"), Chapter(2_880_000, "La tormenta"),
-                Chapter(4_620_000, "El estrecho"), Chapter(6_300_000, "La isla"), Chapter(7_800_000, "Créditos")),
+            chapters = if (case == PlayerCase.NUMBERED) numberedChapters else namedChapters,
             directors = listOf("Elvira Monteagudo"), cast = Fakes.cast, runtimeSeconds = LENGTH_MS / 1000.0, sourceId = "shots",
             // Its characters, as Jellyfin's roles name them: ¿Quién es este?'s pill shows while it waits paused
             texts = texts, characters = Fakes.cast)

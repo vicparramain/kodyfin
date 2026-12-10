@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -332,6 +334,17 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
         position = ms
     }
 
+    /**
+     * Straight to a chapter's start, picked in Capítulos: an opening or a recap that starts there was chosen, so it is
+     * reached as by a seek, offering only its button, never skipped by itself. A doubled mark is one row at its first
+     * start ([Chapters.rows]), so the part its second mark names may begin a moment after it.
+     */
+    fun toChapter(ms: Long) {
+        jump(ms)
+        val now = playback.nowPlaying ?: return
+        listOf(ms, ms + Chapters.NEAR_MS).firstNotNullOfOrNull { Segments.skippable(now.segments, it) }?.let { skippedAlone += it }
+    }
+
     /** A new episode in the same player: nothing put away yet. */
     fun newEpisode() {
         putAway.clear()
@@ -385,6 +398,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     val playPill = remember { FocusRequester() }
     val audioPill = remember { FocusRequester() }
     val episodesPill = remember { FocusRequester() }
+    val chaptersPill = remember { FocusRequester() }
     val infoPill = remember { FocusRequester() }
     val castPill = remember { FocusRequester() }
     val missedPill = remember { FocusRequester() }
@@ -455,6 +469,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         controls.pausedByPanel = false
         show(when (kind) {
             PanelKind.EPISODES -> episodesPill
+            PanelKind.CHAPTERS -> chaptersPill
             PanelKind.INFO -> infoPill
             PanelKind.CAST -> castPill
             PanelKind.MISSED -> missedPill
@@ -471,6 +486,17 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         if (controls.pausedByPanel && playback.paused) controls.play()
         controls.pausedByPanel = false
         hide()
+    }
+
+    // A chapter picked in Capítulos: playback goes to its start and the bar shows where, as after a seek from the remote;
+    // what the panel paused plays again, a video paused before waits there (What pauses plays again)
+    fun pickChapter(row: Chapters.Row, of: Int) {
+        Out.i("player: a chapter picked, ${row.number} of $of")
+        controls.panel = null
+        controls.toChapter(row.startMs)
+        if (controls.pausedByPanel && playback.paused) controls.play()
+        controls.pausedByPanel = false
+        show(bar)
     }
 
     // A moment picked in Buscar una escena: playback goes there and plays, the bar focused (Kodyfin's)
@@ -729,7 +755,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         // Where the focus rests while nothing shows; the controls' edges cancel the moves that would reach it
         Box(Modifier.size(1.dp).focusRequester(rest).onFocusChanged { onRest = it.isFocused }.focusable())
         AnimatedVisibility(controls.shown && playback.started, enter = fadeIn(tween(OSD_MS)), exit = fadeOut(tween(OSD_MS))) {
-            Osd(controls, playback, bar, OsdPills(playPill, audioPill, episodesPill, infoPill, castPill.takeIf { onPerson != null },
+            Osd(controls, playback, bar, OsdPills(playPill, audioPill, episodesPill, chaptersPill, infoPill, castPill.takeIf { onPerson != null },
                 missedPill.takeIf { canAskMissed }, xrayPill.takeIf { canXray }, scenesPill.takeIf { canFindScenes }),
                 skipInOsd, lastSkip, rise,
                 onBar = { onBar = it }, onPanel = { openPanel(it) },
@@ -787,6 +813,10 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             exit = fadeOut(tween(FADE_MS))) {
             EpisodesPanel(controls, playback, onPick = { pickEpisode(it) })
         }
+        AnimatedVisibility(controls.panel == PanelKind.CHAPTERS, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
+            exit = fadeOut(tween(FADE_MS))) {
+            ChaptersPanel(controls, playback, onPick = { row, of -> pickChapter(row, of) })
+        }
         AnimatedVisibility(controls.panel == PanelKind.INFO, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
             exit = fadeOut(tween(FADE_MS))) {
             InfoPanel(controls, playback, onTracks = { openPanel(PanelKind.TRACKS) }, onCopy = { pickCopy(it) })
@@ -839,8 +869,8 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
 private const val PREFETCH_MS = 45_000L
 
 /** The pills a closing panel gives the focus back to, and the first one, which Down from the bar takes. */
-internal class OsdPills(val play: FocusRequester, val audio: FocusRequester, val episodes: FocusRequester, val info: FocusRequester,
-                        val cast: FocusRequester?, val missed: FocusRequester?, val xray: FocusRequester?,
+internal class OsdPills(val play: FocusRequester, val audio: FocusRequester, val episodes: FocusRequester, val chapters: FocusRequester,
+                        val info: FocusRequester, val cast: FocusRequester?, val missed: FocusRequester?, val xray: FocusRequester?,
                         val scenes: FocusRequester?)
 
 /**
@@ -936,18 +966,29 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
                         onSkip = { onSkip(segment) }, below = bar)
                 }
             }
+            // The chapters Capítulos lists: its pill, and the name of the one under the knob while the bar has the focus
+            val chapterRows = remember(now?.chapters, duration) { Chapters.rows(now?.chapters.orEmpty(), duration) }
+            var barFocused by remember { mutableStateOf(false) }
             Box {
                 if (named) SegmentLabels(segments, duration, Modifier.padding(start = 120.dp))
                 SeekBar(position, duration, now?.chapters.orEmpty(), segments, bar, if (skip != null) skipButton else pausedFirst,
-                    pills.play, onBar, Modifier.padding(start = 108.dp, top = if (named) 16.dp else 0.dp))
+                    pills.play, { focused ->
+                        barFocused = focused
+                        onBar(focused)
+                    }, Modifier.padding(start = 108.dp, top = if (named) 16.dp else 0.dp))
             }
             Box(Modifier.fillMaxWidth().padding(start = 120.dp, end = 120.dp, top = 6.dp)) {
-                BasicText(PlayerTime.of(position), style = PlayerStyles.time)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(PlayerTime.of(position), style = PlayerStyles.time)
+                    ChapterName(Chapters.nameAt(chapterRows, position), barFocused)
+                }
                 BasicText(PlayerTime.left(position, duration), style = PlayerStyles.timeLeft, modifier = Modifier.align(Alignment.TopEnd))
             }
             // The pills in the board's order; Right from the last one would find the skip, up at the right: it goes nowhere
             val hasNext = playback.next != null
             val episodes = now?.seriesId != null
+            // A film's or an episode's two chapters or more (never a channel's, a song's, a trailer's or a game's)
+            val chaptersShown = chapterRows.isNotEmpty() && (now?.title?.kind == Kind.MOVIE || now?.title?.kind == Kind.EPISODE)
             val last = Modifier.focusProperties { right = FocusRequester.Cancel }
             Row(Modifier.padding(start = 120.dp, top = 28.dp).focusProperties { down = FocusRequester.Cancel },
                 horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -958,6 +999,11 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
                 if (episodes) {
                     OsdPill(stringResource(R.string.player_buttons_episodes), Icons.list, onClick = { onPanel(PanelKind.EPISODES) },
                         Modifier.focusRequester(pills.episodes))
+                }
+                // Beside Episodios, the other way about what plays; for a film beside Audio y subtítulos
+                if (chaptersShown) {
+                    OsdPill(stringResource(R.string.player_chapters), Icons.chapters, onClick = { onPanel(PanelKind.CHAPTERS) },
+                        Modifier.focusRequester(pills.chapters))
                 }
                 val castShown = pills.cast != null && now?.cast?.isNotEmpty() == true
                 val missed = pills.missed
@@ -983,6 +1029,24 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
 private const val TOP_SHADE = 380
 /** The foot's last line, the pills, ends this far over the screen's foot (Reproductor: 952 + 52). */
 private const val FOOT_BOTTOM = 76
+
+/**
+ * Beside the time while the bar has the focus, the name of the chapter under the knob (Capítulos'), following it as the
+ * steps add up: only a name of the file's own, never «Capítulo 4». It comes and goes with the bar's focus ([FADE_MS]),
+ * the name it had staying as it fades out.
+ */
+@Composable
+private fun ChapterName(name: String?, shown: Boolean) {
+    val fade by animateFloatAsState(if (shown && name != null) 1f else 0f, tween(FADE_MS), label = "chapter")
+    val kept = remember { arrayOfNulls<String>(1) }
+    if (name != null) kept[0] = name
+    val text = kept[0] ?: return
+    BasicText("· $text", style = PlayerStyles.timeLeft, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(start = 8.dp).widthIn(max = CHAPTER_NAME_W.dp).graphicsLayer { alpha = fade })
+}
+
+/** The chapter's name keeps clear of the time left at the bar's right end. */
+private const val CHAPTER_NAME_W = 1100
 
 /** Over the bar, the names of the parts it marks (docs/redesign: Reproductor's Intro and Créditos). */
 @Composable
@@ -1795,11 +1859,13 @@ private const val ROW_GROWTH = .03f
 /**
  * A panel's row (.rowx): its name, a smaller line under it when it has one, and the accent's tick on the one in use, its
  * name a little bolder: nothing else marks it. Focused, the light fill and 3 % larger ([panelFocus]). [icon] leads the row,
- * or with [iconAfter] follows its name, so the row's name keeps its group's column (the translation's spark).
+ * or with [iconAfter] follows its name, so the row's name keeps its group's column (the translation's spark). [tickRoom]
+ * keeps the tick's room on a row without it, so the values of a list line up (Capítulos' starts).
  */
 @Composable
 internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
-                      icon: ImageVector? = null, value: String? = null, iconTint: Color? = null, iconAfter: Boolean = false) {
+                      icon: ImageVector? = null, value: String? = null, iconTint: Color? = null, iconAfter: Boolean = false,
+                      tickRoom: Boolean = false) {
     val look = LocalLook.current
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
@@ -1830,5 +1896,6 @@ internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: ()
             BasicText(value, style = PlayerStyles.rowValue.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1)
         }
         if (checked) Icon(Icons.check, lerp(look.accentOnArt, Look.Dark.ink, p), size = 28.dp)
+        else if (tickRoom) Spacer(Modifier.size(28.dp))
     }
 }

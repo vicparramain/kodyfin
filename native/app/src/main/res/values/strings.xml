@@ -110,6 +110,9 @@
     <string name="player_buttons_recap">Recap</string>
     <string name="player_buttons_episodes">Episodes</string>
     <string name="player_buttons_info">Info</string>
+    <!-- Capítulos: the pill and its panel's title, and a chapter with no name of its own, by its place -->
+    <string name="player_chapters">Chapters</string>
+    <string name="player_chapter_number">Chapter %1$d</string>
     <!-- The player's controls (docs/redesign: Reproductor, ReproductorPausa, ReproductorAudio) -->
     <string name="player_direct">Direct play</string>
     <string name="player_ends_at">Ends at %1$s</string>

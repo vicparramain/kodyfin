@@ -154,6 +154,9 @@ internal object Screens {
         },
         Screen("osd-pausa", Place.HOME, "the player waiting paused: its pause screen and its paused pills") { PlayerShot(PlayerCase.PAUSED) },
         Screen("osd-serie", Place.HOME, "an episode at its credits: the next episode's card, Episodios") { PlayerShot(PlayerCase.EPISODE) },
+        Screen("osd-numerados", Place.HOME, "a film whose chapters only number themselves, with no pictures: Capítulos' plain rows") {
+            PlayerShot(PlayerCase.NUMBERED)
+        },
         Screen("osd-letrero", Place.HOME, "the player's lines with a sign at the top, as the controls come and go") {
             PlayerShot(subs = SubsCase.SIGN)
         },

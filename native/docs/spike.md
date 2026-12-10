@@ -3746,6 +3746,68 @@ UnknownHostException» on the dark ground until a later try answered (`ui/EntryC
    the network comes.
 4. A bench's start (`--es screen ...`) shows no cover and no splash's fade.
 
+## Capítulos (9 December 2026: built, not yet seen on the TV)
+
+The household, the same day: «Los "capítulos" mientras se reproduce una peli no aparecen, aunque sí están marcados en la
+barra de reproducción». The bar drew the file's chapters as ticks, and nothing reached them. Capítulos lists them in a
+side panel, as Kodyfin's did (`player/Chapters.kt`, `Panels.kt`'s `ChaptersPanel`; `ChaptersTest`).
+
+- **The pill.** «Capítulos» (Iconos' list beside a play mark, Lucide's list-video: Episodios keeps its own list) for a
+  Jellyfin film or episode with two chapters or more, never a channel, a song, a trailer or a game. It sits beside
+  Episodios for an episode and beside Audio y subtítulos for a film, the two ways about what plays, before Información.
+  An episode's whole row (Audio y subtítulos, Episodios, Capítulos, Información, Reparto, ¿Qué me he perdido? and the
+  next episode) measures about 1,660 px from 120, inside the right-hand margin (the shot without ¿Qué me he perdido?
+  ends at 1,470).
+- **The panel**, Episodios' frame and motion (the dim, the panel in from the right in 260 ms, Left and Right going
+  nowhere, Up at the first row and Down at the last neither): «Capítulos», then a row a chapter by start, the one playing
+  ticked in the accent with its name a little bolder, focused as it opens, second from the top where the list is
+  longer than the panel (sixteen rows without pictures fit whole, eight with them; before the first chapter's start
+  nothing is ticked and the first row takes the focus). A chapter's name is
+  the file's own, else «Capítulo 4» by its place: a name that only numbers it («Chapter 04», «Capítulo 04», «Scene 4»,
+  «Part 2», «04») or tells a time («00:21:00.000») counts as none, and one read in the wrong encoding is mended first
+  («CapÃ­tulo 04»). Its start is written as the bar writes times (21:00, 1:17:00). Marks a second apart are one chapter,
+  one at the file's end none; fewer than two, no pill.
+  - Without pictures the rows are Audio y subtítulos', 56 px, the starts in a column at the right (each row keeps the
+    tick's room). The friend's server makes none: no chapter of its 120 newest films and 120 newest episodes has one
+    (counts only); 40 of those films have chapters, and 324 of their 372 names only number them.
+  - With Jellyfin's pictures (its libraries' chapter images, never asked for: the server stays as it is) the rows are
+    Episodios', 110 px, each picture on the still's plate at 172x96 (`/Items/{id}/Images/Chapter/{index}`, by its place
+    in Jellyfin's list, with its tag, `fillWidth` and `fillHeight`; `check_routes.py`: ok), asked only as its row comes
+    into the list; a chapter without one keeps the plate. Nothing is asked for a file without them.
+- **Pausing**, as Audio y subtítulos: it pauses as it opens and plays again as it closes only what it paused.
+- **OK on a row** goes to the chapter's start and closes the panel; the controls show with the bar focused, as after a
+  Left or Right, and go 5 s later. What the panel paused plays again; a video paused before waits at the chapter's start.
+  An opening or a recap that starts there was chosen: it offers Saltar intro or Saltar resumen and is never skipped by
+  itself (`Controls.toChapter`), nor where a doubled mark puts the part a moment after the row's start. The log says
+  `player: a chapter picked, 4 of 16`.
+- **Back** closes it, the focus back on «Capítulos».
+- **The bar.** While the seek bar has the focus, the chapter under the knob says its own name beside the time («30:34 ·
+  El mapa robado»), following the knob as Left and Right add up, and fades as the focus leaves the bar (220 ms); a
+  chapter that only numbers itself says nothing.
+- Nothing of it is written to Jellyfin; it reads the item's chapters, already read to play, and their pictures where
+  there are any.
+- On the PC: `-Pshots.only=osdCapitulos,osdCapitulosNumerados,osdSerieCapitulos,osdPaneles` (a film with named chapters
+  and pictures, the same film with sixteen numbered ones and none, an episode's longest row of pills and its chapters).
+
+### To see on the TV, in order
+
+1. A film with chapters (most of the friend's, numbered): Down twice, then Right twice: «Capítulos», after Audio y
+   subtítulos. An episode with chapters: after Episodios, the whole row inside the screen with ¿Qué me he perdido? and
+   the next episode. A film without chapters, a channel, a song and a trailer: no pill.
+2. OK: the panel comes in over the paused video (the top left says it waits), «Capítulo 1…» with their starts in a
+   column, the one playing ticked and focused (second from the top in a list longer than the panel); the subtitles
+   left of the panel at their height. Its starts agree with the bar's ticks.
+3. Down to the last row and Up to the first: the list scrolls under the focus, which never leaves the panel.
+4. Back: the panel goes, the video plays again, the focus on «Capítulos». Paused before opening: it stays paused.
+5. OK on a chapter further on: the picture goes to its first frame and the bar shows its start, focused; the controls
+   go 5 s later. Paused before: the picture waits there. The log: `player: a chapter picked, …`.
+6. A film whose file names its chapters: the panel says their names; with the bar focused the name shows beside the
+   time, and Left and Right change it as the knob crosses a chapter; a pill focused, it fades.
+7. An episode whose file names its opening («Opening»), with Ajustes' intros skipped by themselves: pick that chapter,
+   and the opening plays with Saltar intro offered.
+
+The rows with pictures are seen on the PC only (`osdCapitulos`): the friend's server makes no chapter pictures.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's
