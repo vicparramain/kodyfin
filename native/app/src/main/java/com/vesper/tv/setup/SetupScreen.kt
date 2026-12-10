@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.Out
 import com.vesper.tv.R
+import com.vesper.tv.VesperApp
+import com.vesper.tv.phone.PhoneService
+import com.vesper.tv.trakt.TraktShown
+import com.vesper.tv.ui.TraktAsk
+import com.vesper.tv.ui.TraktDialog
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalLook
@@ -107,11 +113,18 @@ internal fun SetupContent(model: SetupModel, onLook: (Look) -> Unit, onDone: () 
     // Whether the wizard took the last Back's press: its release goes the same way, so Android never acts on a Back
     // the wizard used (nor the wizard on one it let go)
     val tookBack = remember { booleanArrayOf(false) }
+    // Conectar Trakt's dialog over the wizard (the Trakt step's Conectar): it takes the keys and its own Back
+    var traktAsking by remember { mutableStateOf(false) }
     Box(Modifier
         .fillMaxSize()
         .background(look.ground)
         .onPreviewKeyEvent { event ->
             if (event.key != Key.Back) return@onPreviewKeyEvent false
+            if (traktAsking) {
+                // The dialog's: its release, once it has gone, is the wizard's to swallow
+                if (event.type == KeyEventType.KeyDown) tookBack[0] = true
+                return@onPreviewKeyEvent false
+            }
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent tookBack[0]
             tookBack[0] = when (model.back()) {
                 SetupModel.Back.HANDLED -> true
@@ -142,11 +155,14 @@ internal fun SetupContent(model: SetupModel, onLook: (Look) -> Unit, onDone: () 
                         Step.WELCOME -> Welcome(model, onLook, onLater)
                         Step.JELLYFIN -> Jellyfin(model)
                         Step.KEYS -> Keys(model)
+                        Step.TRAKT -> TraktStep(model, traktAsking, onConnect = { traktAsking = true })
+                        Step.PHONE -> PhoneStep(model)
                         Step.DONE -> Done(model, onDone)
                     }
                 }
             }
         }
+        if (traktAsking) TraktDialog(TraktAsk.SIGN_IN) { traktAsking = false }
     }
 }
 
@@ -158,6 +174,10 @@ private fun Steps(model: SetupModel, colors: SetupColors) {
     val config = model.config
     val signedIn = model.signedIn != null || (model.again && config != null)
     val keys = KeyKind.entries.count { it.of(config) != null }
+    val context = LocalContext.current
+    val trakt = remember { VesperApp.of(context).trakt }
+    val traktOn = remember(trakt.version, model.step) { trakt.shown().state == TraktShown.State.CONNECTED }
+    val phone by PhoneService.state.collectAsState()
     val mode = stringResource(when (look.mode) {
         Mode.OSCURO -> R.string.mode_oscuro
         Mode.NEGRO -> R.string.mode_negro
@@ -177,9 +197,21 @@ private fun Steps(model: SetupModel, colors: SetupColors) {
                 stringResource(if (signedIn && step > Step.WELCOME) R.string.setup_step_jellyfin_done else R.string.setup_step_jellyfin_sub),
                 done = step > Step.JELLYFIN, current = step == Step.JELLYFIN, colors = colors)
             StepRow(3, stringResource(R.string.setup_step_keys),
-                if (step > Step.KEYS) stringResource(R.string.setup_step_keys_done, keys) else stringResource(R.string.setup_step_keys_sub),
+                if (step > Step.KEYS) stringResource(R.string.setup_step_keys_done, keys, KeyKind.entries.size)
+                else stringResource(R.string.setup_step_keys_sub),
                 done = step > Step.KEYS, current = step == Step.KEYS, colors = colors)
-            StepRow(4, stringResource(R.string.setup_step_done), stringResource(R.string.setup_step_done_sub),
+            // Trakt and the phone: checked when done, numbered and "in Ajustes" when passed by
+            StepRow(4, stringResource(R.string.setup_step_trakt), stringResource(when {
+                traktOn -> R.string.setup_step_trakt_done
+                step > Step.TRAKT -> R.string.setup_step_later
+                else -> R.string.setup_step_trakt_sub
+            }), done = traktOn && step > Step.TRAKT, current = step == Step.TRAKT, colors = colors)
+            StepRow(5, stringResource(R.string.setup_step_phone), stringResource(when {
+                phone.paired > 0 -> R.string.setup_step_phone_done
+                step > Step.PHONE -> R.string.setup_step_later
+                else -> R.string.setup_step_phone_sub
+            }), done = phone.paired > 0 && step > Step.PHONE, current = step == Step.PHONE, colors = colors)
+            StepRow(6, stringResource(R.string.setup_step_done), stringResource(R.string.setup_step_done_sub),
                 done = false, current = step == Step.DONE, colors = colors)
         }
         BasicText(stringResource(R.string.setup_later), style = styles.sheetNote.copy(color = colors.quiet),
@@ -237,6 +269,8 @@ private fun eyebrow(step: Step): String = stringResource(R.string.setup_eyebrow,
         Step.WELCOME -> R.string.setup_step_welcome
         Step.JELLYFIN -> R.string.setup_step_jellyfin
         Step.KEYS -> R.string.setup_step_keys
+        Step.TRAKT -> R.string.setup_step_trakt
+        Step.PHONE -> R.string.setup_step_phone
         Step.DONE -> R.string.setup_step_done
     }))
 
@@ -554,7 +588,7 @@ private fun Keys(model: SetupModel) {
     val config = model.config
     val any = KeyKind.entries.any { it.of(config) != null }
     Page(eyebrow(Step.KEYS), stringResource(R.string.setup_keys_title), stringResource(R.string.setup_keys_body), buttons = {
-        PillButton(stringResource(if (any) R.string.setup_next else R.string.setup_not_now), null, onClick = model::finish,
+        PillButton(stringResource(if (any) R.string.setup_next else R.string.setup_not_now), null, onClick = model::toTrakt,
             modifier = Modifier.focusRequester(first))
         if (model.keysLocked) PillButton(stringResource(R.string.setup_phone_new_page), Icons.phone, onClick = model::keysAgain)
     }) {
@@ -586,9 +620,13 @@ private fun Keys(model: SetupModel) {
                         KeyKind.TMDB -> R.string.setup_key_tmdb to R.string.setup_key_tmdb_for
                         KeyKind.GEMINI -> R.string.setup_key_gemini to R.string.setup_key_gemini_for
                         KeyKind.TRAKT -> R.string.setup_key_trakt to R.string.setup_key_trakt_for
+                        KeyKind.OPENSUBTITLES -> R.string.setup_key_opensubtitles to R.string.setup_key_opensubtitles_for
                     }
+                    // OpenSubtitles' account beside its key
+                    val account = kind == KeyKind.OPENSUBTITLES && config?.openSubtitlesUser != null
                     KeyLine(stringResource(name), stringResource(purpose), stringResource(when {
                         fresh -> R.string.setup_key_new
+                        has && account -> R.string.setup_key_account
                         has -> R.string.setup_key_set
                         else -> R.string.setup_key_missing
                     }), has, fresh, colors)
@@ -616,6 +654,7 @@ private fun Done(model: SetupModel, onDone: () -> Unit) {
             KeyKind.TMDB -> R.string.setup_key_tmdb
             KeyKind.GEMINI -> R.string.setup_key_gemini
             KeyKind.TRAKT -> R.string.setup_key_trakt
+            KeyKind.OPENSUBTITLES -> R.string.setup_key_opensubtitles
         })
     }
     val text = (if (user.isEmpty()) stringResource(R.string.setup_done_body_plain, server)
@@ -624,4 +663,127 @@ private fun Done(model: SetupModel, onDone: () -> Unit) {
     Page(eyebrow(Step.DONE), stringResource(R.string.setup_done_title), text, buttons = {
         PillButton(stringResource(R.string.setup_go_home), Icons.home, onClick = onDone, modifier = Modifier.focusRequester(first))
     })
+}
+
+/**
+ * Trakt (Kodyfin's wizard's Trakt step): with the app's Client ID (the keys' step), Conectar opens Ajustes › Trakt's own
+ * dialog over the wizard ([onConnect], [asking]): the code to type at Trakt's address, polled until it is approved. Connected,
+ * whether to sync what is watched both ways, asked once (Ajustes › Trakt keeps the switch). Without the Client ID it says
+ * where it goes, and Seguir. Everything here is Ajustes › Trakt's too, for later.
+ */
+@Composable
+private fun TraktStep(model: SetupModel, asking: Boolean, onConnect: () -> Unit) {
+    val context = LocalContext.current
+    val trakt = remember { VesperApp.of(context).trakt }
+    val first = remember { FocusRequester() }
+    val shown = remember(trakt.version, model.config) { trakt.shown() }
+    // The first button whenever the state changes, and back from the dialog
+    LaunchedEffect(shown.state, asking) {
+        if (asking) return@LaunchedEffect
+        awaitFrame()
+        runCatching { first.requestFocus() }
+    }
+    val line = eyebrow(Step.TRAKT)
+    when (shown.state) {
+        TraktShown.State.NO_APP -> Page(line, stringResource(R.string.setup_trakt_title),
+            stringResource(R.string.setup_trakt_no_app), buttons = {
+                PillButton(stringResource(R.string.setup_next), null, onClick = model::toPhone, modifier = Modifier.focusRequester(first))
+            })
+        TraktShown.State.NONE, TraktShown.State.LOST -> Page(line, stringResource(R.string.setup_trakt_title),
+            stringResource(R.string.setup_trakt_body), buttons = {
+                PillButton(stringResource(R.string.setup_trakt_connect), null, onClick = onConnect,
+                    modifier = Modifier.focusRequester(first))
+                PillButton(stringResource(R.string.setup_not_now), null, onClick = model::toPhone)
+            })
+        TraktShown.State.CONNECTED -> {
+            val who = if (shown.name.isEmpty()) stringResource(R.string.setup_trakt_account_plain)
+                else stringResource(R.string.setup_trakt_account, shown.name)
+            Page(line, stringResource(R.string.setup_trakt_connected_title),
+                who + " " + stringResource(if (shown.sync) R.string.setup_trakt_syncing else R.string.setup_trakt_sync_question),
+                buttons = {
+                    if (shown.sync) {
+                        PillButton(stringResource(R.string.setup_next), null, onClick = model::toPhone,
+                            modifier = Modifier.focusRequester(first))
+                    } else {
+                        // The household's yes turns the switch on: what Trakt watched comes to Jellyfin, and the other way
+                        PillButton(stringResource(R.string.setup_trakt_sync_yes), null, onClick = {
+                            trakt.setSync(true)
+                            model.toPhone()
+                        }, modifier = Modifier.focusRequester(first))
+                        PillButton(stringResource(R.string.setup_not_now), null, onClick = model::toPhone)
+                    }
+                })
+        }
+    }
+}
+
+/**
+ * El móvil (Kodyfin's wizard ended on its Mando en el móvil): Vesper en el móvil's QR code, which pairs the phone as its
+ * camera reads it, the address and the code for a phone that types them, and what the page does; a phone paired here
+ * says so. A code opens as the step shows and closes as it goes, as in Ajustes › Vesper en el móvil, where it stays.
+ */
+@Composable
+private fun PhoneStep(model: SetupModel) {
+    val look = LocalLook.current
+    val colors = remember(look) { SetupColors(look) }
+    val first = remember { FocusRequester() }
+    FocusFirst(first)
+    val state by PhoneService.state.collectAsState()
+    // A phone paired while the step shows: the count from when it opened
+    val before = remember { state.paired }
+    DisposableEffect(Unit) {
+        PhoneService.pair()
+        onDispose { PhoneService.stopPairing() }
+    }
+    // A code that ran out (its ten minutes) gives way to a new one
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(5_000)
+            PhoneService.keepPairing()
+        }
+    }
+    val url = PhoneService.pairingUrl(state)
+    val paired = state.paired > before
+    Page(eyebrow(Step.PHONE), stringResource(R.string.setup_phone_step_title), stringResource(R.string.setup_phone_step_body),
+        buttons = {
+            PillButton(stringResource(if (paired) R.string.setup_next else R.string.setup_not_now), null, onClick = model::toDone,
+                modifier = Modifier.focusRequester(first))
+        }) {
+        Spacer(Modifier.height(36.dp))
+        Row(verticalAlignment = Alignment.Top) {
+            if (PhoneService.on && url != null && !state.locked) {
+                Column {
+                    QrTile(url, side = 280)
+                    Spacer(Modifier.height(18.dp))
+                    BasicText(state.address.orEmpty().removePrefix("http://"), style = inter(24, 600, colors.title, tabular = true),
+                        maxLines = 1)
+                    Spacer(Modifier.height(6.dp))
+                    BasicText(stringResource(R.string.setup_phone_code, state.code.orEmpty().chunked(3).joinToString(" ")),
+                        style = inter(30, 700, colors.title, tabular = true, tracking = .04f), maxLines = 1)
+                }
+            } else {
+                Column(Modifier.width(336.dp)) {
+                    BasicText(stringResource(when {
+                        !PhoneService.on -> R.string.setup_phone_step_off
+                        state.locked -> R.string.setup_phone_step_locked
+                        else -> R.string.setup_phone_step_no_network
+                    }), style = inter(21, 520, colors.meta, line = 30))
+                }
+            }
+            Spacer(Modifier.width(56.dp))
+            Column {
+                KeyLine(stringResource(R.string.setup_phone_step_remote), stringResource(R.string.setup_phone_step_remote_for), "",
+                    has = false, fresh = false, colors = colors)
+                KeyLine(stringResource(R.string.setup_phone_step_type), stringResource(R.string.setup_phone_step_type_for), "",
+                    has = false, fresh = false, colors = colors)
+                KeyLine(stringResource(R.string.setup_phone_step_send), stringResource(R.string.setup_phone_step_send_for), "",
+                    has = false, fresh = false, colors = colors)
+                if (url != null && PhoneService.on && !state.locked) {
+                    Spacer(Modifier.height(18.dp))
+                    StatusLine(stringResource(if (paired) R.string.setup_phone_step_paired else R.string.setup_phone_step_waiting),
+                        colors)
+                }
+            }
+        }
+    }
 }

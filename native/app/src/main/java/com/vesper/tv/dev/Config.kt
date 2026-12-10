@@ -61,7 +61,7 @@ data class Config(
             openSubtitlesPassword?.let { put("opensubtitlesPassword", it) }
         }.toString()
 
-    /** The OpenSubtitles parts alone (the first-run wizard has no step for them: [ConfigStore.save] keeps them through it). */
+    /** The OpenSubtitles parts alone (a sign-in knows none of them: [ConfigStore.save] keeps them through it). */
     val hasOpenSubtitles: Boolean get() = openSubtitlesKey != null || openSubtitlesUser != null || openSubtitlesPassword != null
 
     companion object {
@@ -110,8 +110,8 @@ object ConfigStore {
 
     internal fun save(target: File, config: Config): Boolean {
         val fresh = File(target.parentFile, target.name + ".new")
-        // The wizard has no step for OpenSubtitles (only the computer writes it): a config saved without it keeps what the
-        // one on disk has, so signing in again never loses the key
+        // A config saved without OpenSubtitles (the wizard's sign-in, which knows only Jellyfin) keeps what the one on disk
+        // has, so signing in again never loses the key or the account
         val whole = if (config.hasOpenSubtitles) config else {
             val kept = target.takeIf { it.isFile }?.let { runCatching { Config.parse(it.readText()) }.getOrNull() }
             if (kept?.hasOpenSubtitles == true) config.copy(openSubtitlesKey = kept.openSubtitlesKey,

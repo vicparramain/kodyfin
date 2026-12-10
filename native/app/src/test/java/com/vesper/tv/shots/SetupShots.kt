@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.vesper.tv.R
+import com.vesper.tv.VesperApp
 import com.vesper.tv.dev.Config
 import com.vesper.tv.dev.ConfigStore
 import com.vesper.tv.setup.Account
@@ -31,6 +32,11 @@ import com.vesper.tv.setup.SetupHost
 import com.vesper.tv.setup.SetupModel
 import com.vesper.tv.setup.Step
 import com.vesper.tv.setup.Trouble
+import com.vesper.tv.trakt.TraktAccount
+import com.vesper.tv.trakt.TraktFiles
+import com.vesper.tv.trakt.TraktSignIn
+import com.vesper.tv.phone.PhoneService
+import com.vesper.tv.phone.PhoneState
 import com.vesper.tv.ui.AjustesScreen
 import kotlinx.coroutines.awaitCancellation
 import java.io.File
@@ -41,7 +47,10 @@ import java.io.File
  * name, address, code and key is invented.
  */
 internal object SetupShots {
-    enum class Case { WELCOME, SEARCHING, FOUND, NONE, TYPING, PROBLEM, CODE, PASSWORD, PHONE, SIGNED_IN, KEYS, DONE, CURRENT }
+    enum class Case {
+        WELCOME, SEARCHING, FOUND, NONE, TYPING, PROBLEM, CODE, PASSWORD, PHONE, SIGNED_IN, KEYS, TRAKT, TRAKT_SYNC, PAIR, DONE,
+        CURRENT,
+    }
 
     private const val SERVER_ID = "0f3c1a2b4d5e6f708192a3b4c5d6e7f8"
     private val reached = Reached("https://jellyfin.example.org", PublicInfo(SERVER_ID, "Jellyfin de casa", "10.11.5"))
@@ -59,14 +68,18 @@ internal object SetupShots {
         "fedcba9876543210fedcba9876543210", Identity.CLIENT, "Salón", "0.1.0",
         tmdbKey = if (KeyKind.TMDB in keys) "0123456789abcdef0123456789abcdef" else null,
         geminiKey = if (KeyKind.GEMINI in keys) "AIzaSyInvented_key-for-the-shots00000" else null,
-        traktClientId = if (KeyKind.TRAKT in keys) "0123456789abcdef".repeat(4) else null)
+        traktClientId = if (KeyKind.TRAKT in keys) "0123456789abcdef".repeat(4) else null,
+        openSubtitlesKey = if (KeyKind.OPENSUBTITLES in keys) "InventedKey0123456789abcdEFGHijk" else null,
+        openSubtitlesUser = if (KeyKind.OPENSUBTITLES in keys) "noa-vidal" else null,
+        openSubtitlesPassword = if (KeyKind.OPENSUBTITLES in keys) "una contraseña inventada" else null)
 
     @Composable
     fun Wizard(case: Case) {
         val scope = rememberCoroutineScope()
         val model = remember {
             val saved = when (case) {
-                Case.KEYS -> config(KeyKind.TMDB)
+                Case.KEYS -> config(KeyKind.TMDB, KeyKind.OPENSUBTITLES)
+                Case.TRAKT, Case.TRAKT_SYNC, Case.PAIR -> config(KeyKind.TMDB, KeyKind.GEMINI, KeyKind.TRAKT)
                 Case.DONE -> config(KeyKind.TMDB, KeyKind.GEMINI)
                 Case.CURRENT -> config(KeyKind.TMDB, KeyKind.GEMINI, KeyKind.TRAKT)
                 else -> null
@@ -77,6 +90,9 @@ internal object SetupShots {
             val context = LocalContext.current
             remember { phonePages(context) }
         }
+        val context = LocalContext.current
+        remember { standIns(context, case) }
+        DisposableEffect(Unit) { onDispose { if (case == Case.PAIR) PhoneService.standIn(null) } }
         SetupContent(model, onLook = {}, onDone = {}, onCancel = {})
     }
 
@@ -98,6 +114,29 @@ internal object SetupShots {
         for ((name, html) in pages) File(Options.dir, "asistente-movil-$name.html").writeText(html)
     }
 
+    /**
+     * Trakt with an invented Client ID, and Conectar's code already come (no request): no account yet, or one connected with
+     * the sync still off; Vesper en el móvil's page as if open at home, its code invented, no phone paired yet.
+     */
+    private fun standIns(context: Context, case: Case) {
+        val trakt = VesperApp.of(context).trakt
+        when (case) {
+            Case.TRAKT -> {
+                trakt.standIn("client-id-inventado")
+                trakt.standInSignIn(TraktSignIn.Code("7F3K9QX2", "trakt.tv/activate", 0L, 600_000L))
+            }
+            Case.TRAKT_SYNC -> {
+                val now = System.currentTimeMillis() / 1000
+                trakt.session.write(TraktAccount("t0k3n-inventado", "r3fr3sh-inventado", now, now + 7 * 86_400L,
+                    user = "Noa Vidal", username = "noa-vidal"))
+                TraktFiles.setSync(trakt.folder, false)
+                trakt.standIn("client-id-inventado")
+            }
+            Case.PAIR -> PhoneService.standIn(PhoneState("http://192.168.1.31:8093", "482915", paired = 0))
+            else -> Unit
+        }
+    }
+
     private fun preset(case: Case, model: SetupModel) {
         val signed = JellyfinState.SignedIn(reached, "Alba")
         when (case) {
@@ -113,6 +152,8 @@ internal object SetupShots {
             Case.PHONE -> model.preset(Step.JELLYFIN, JellyfinState.Phone(PhoneAsk.ADDRESS, addressPage))
             Case.SIGNED_IN -> model.preset(Step.JELLYFIN, signed, signedIn = signed)
             Case.KEYS -> model.preset(Step.KEYS, keysPage = keysPage, freshKeys = setOf(KeyKind.TMDB), signedIn = signed)
+            Case.TRAKT, Case.TRAKT_SYNC -> model.preset(Step.TRAKT, signedIn = signed)
+            Case.PAIR -> model.preset(Step.PHONE, signedIn = signed)
             Case.DONE -> model.preset(Step.DONE, signedIn = signed)
             Case.CURRENT -> model.preset(Step.JELLYFIN, JellyfinState.Current("jellyfin.example.org"))
         }

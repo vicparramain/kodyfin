@@ -332,6 +332,15 @@ internal object Screens {
         Screen("asistente-claves", Place.HOME, "the keys from the phone: its page's QR code, TMDb's key just come") {
             SetupShots.Wizard(SetupShots.Case.KEYS)
         },
+        Screen("asistente-trakt", Place.HOME, "the wizard's Trakt step: Conectar, and Trakt's code over the wizard") {
+            SetupShots.Wizard(SetupShots.Case.TRAKT)
+        },
+        Screen("asistente-trakt-conectado", Place.HOME, "Trakt connected in the wizard: whether to sync what is watched") {
+            SetupShots.Wizard(SetupShots.Case.TRAKT_SYNC)
+        },
+        Screen("asistente-mando", Place.HOME, "the wizard's phone step: Vesper en el móvil's QR code and what the phone does") {
+            SetupShots.Wizard(SetupShots.Case.PAIR)
+        },
         Screen("asistente-listo", Place.HOME, "the wizard's Listo: where Vesper signs in and with which keys") {
             SetupShots.Wizard(SetupShots.Case.DONE)
         },

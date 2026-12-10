@@ -12,7 +12,7 @@ import kotlinx.coroutines.runBlocking
 import java.util.concurrent.atomic.AtomicInteger
 
 /** The wizard's steps, down its left side. */
-enum class Step { WELCOME, JELLYFIN, KEYS, DONE }
+enum class Step { WELCOME, JELLYFIN, KEYS, TRAKT, PHONE, DONE }
 
 /** The Jellyfin the wizard reached: its address, as its redirects left it, and what it says of itself. */
 data class Reached(val base: String, val info: PublicInfo)
@@ -61,6 +61,7 @@ sealed interface JellyfinState {
 /** What the phone's page says back, and what the TV's notes name; the strings come from setup_strings.xml. */
 enum class Note {
     TAKEN_ADDRESS, TAKEN_ACCOUNT, TAKEN_KEYS, WRONG_PASSWORD, LAST_TRY, NO_MORE_TRIES, BAD_TMDB, BAD_GEMINI, BAD_TRAKT,
+    BAD_OPENSUBTITLES, SUBS_EMAIL, SUBS_HALF, SUBS_NO_KEY,
     NOT_SAVED, INVALID, OFFLINE, NOT_FOUND, NOT_JELLYFIN, INSECURE, CERTIFICATE, SERVER;
 
     companion object {
@@ -69,6 +70,7 @@ enum class Note {
             KeyKind.TMDB -> BAD_TMDB
             KeyKind.GEMINI -> BAD_GEMINI
             KeyKind.TRAKT -> BAD_TRAKT
+            KeyKind.OPENSUBTITLES -> BAD_OPENSUBTITLES
         }
     }
 }
@@ -271,10 +273,20 @@ class SetupModel(private val host: SetupHost, private val scope: CoroutineScope,
     /** The keys' page again, after too many wrong codes. */
     fun keysAgain() = keys()
 
-    /** The keys' Seguir (or Ahora no): Listo. */
-    fun finish() {
+    /** The keys' Seguir (or Ahora no): Trakt's account. */
+    fun toTrakt() {
         closePage()
         keysPage = null
+        step = Step.TRAKT
+    }
+
+    /** Trakt's Seguir (or Ahora no): the phone. */
+    fun toPhone() {
+        step = Step.PHONE
+    }
+
+    /** The phone's Seguir (or Ahora no): Listo. */
+    fun toDone() {
         step = Step.DONE
     }
 
@@ -282,7 +294,9 @@ class SetupModel(private val host: SetupHost, private val scope: CoroutineScope,
     fun back(): Back {
         when (step) {
             Step.WELCOME -> return if (again) Back.CLOSE else Back.LEAVE
-            Step.DONE -> keys()
+            Step.DONE -> step = Step.PHONE
+            Step.PHONE -> step = Step.TRAKT
+            Step.TRAKT -> keys()
             Step.KEYS -> {
                 closePage()
                 keysPage = null
@@ -443,17 +457,25 @@ class SetupModel(private val host: SetupHost, private val scope: CoroutineScope,
         PhoneAsk.KEYS -> {
             val given = KeyKind.entries.associateWith { KeyKind.clean(values[it.field].orEmpty()) }.filterValues { it.isNotEmpty() }
             val wrong = given.entries.firstOrNull { (kind, value) -> !kind.fits(value) }?.key
+            // OpenSubtitles' account, both or neither, and only with its key (given now, or kept)
+            val user = values[SubsAccount.USER].orEmpty().trim()
+            val password = values[SubsAccount.PASSWORD].orEmpty()
+            val account = SubsAccount.problem(user, password)
             val base = saved
             when {
                 wrong != null -> PhoneReply.Refused(host.text(Note.bad(wrong)))
+                account != null -> PhoneReply.Refused(host.text(account))
+                user.isNotEmpty() && KeyKind.OPENSUBTITLES !in given && base?.openSubtitlesKey == null ->
+                    PhoneReply.Refused(host.text(Note.SUBS_NO_KEY))
                 base == null -> PhoneReply.Refused(host.text(Note.NOT_SAVED))
                 else -> {
-                    val made = KeyKind.into(base, given)
+                    val keyed = KeyKind.into(base, given)
+                    val made = if (user.isEmpty()) keyed else keyed.copy(openSubtitlesUser = user, openSubtitlesPassword = password)
                     if (host.save(made)) {
                         saved = made
                         scope.launch {
                             config = made
-                            freshKeys = freshKeys + given.keys
+                            freshKeys = freshKeys + given.keys + (if (user.isEmpty()) emptySet() else setOf(KeyKind.OPENSUBTITLES))
                         }
                         PhoneReply.Taken(host.text(Note.TAKEN_KEYS))
                     } else {

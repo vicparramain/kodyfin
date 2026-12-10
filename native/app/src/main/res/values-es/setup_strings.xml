@@ -12,8 +12,15 @@
     <string name="setup_step_jellyfin_sub">Obligatorio</string>
     <string name="setup_step_jellyfin_done">Conectado</string>
     <string name="setup_step_keys">Cuentas opcionales</string>
-    <string name="setup_step_keys_sub">TMDb, Gemini, Trakt</string>
-    <string name="setup_step_keys_done">%1$d de 3 claves</string>
+    <string name="setup_step_keys_sub">TMDb, Gemini, Trakt, OpenSubtitles</string>
+    <string name="setup_step_keys_done">%1$d de %2$d claves</string>
+    <string name="setup_step_trakt">Trakt</string>
+    <string name="setup_step_trakt_sub">Lo que ves, en tu cuenta</string>
+    <string name="setup_step_trakt_done">Conectado</string>
+    <string name="setup_step_phone">El móvil</string>
+    <string name="setup_step_phone_sub">De mando, sin instalar nada</string>
+    <string name="setup_step_phone_done">Vinculado</string>
+    <string name="setup_step_later">En Ajustes, cuando quieras</string>
     <string name="setup_step_done">Listo</string>
     <string name="setup_step_done_sub">A ver algo</string>
 
@@ -104,13 +111,16 @@
     <string name="setup_sign_in_again">Entrar de nuevo</string>
 
     <string name="setup_keys_title">Claves para lo demás</string>
-    <string name="setup_keys_body">Con ellas, Vesper enseña el Top 10 de la semana, te pone al día de tus series y conecta Trakt. Todas son opcionales: pégalas en el móvil.</string>
+    <string name="setup_keys_body">Con ellas, Vesper enseña el Top 10 de la semana, te pone al día de tus series, conecta Trakt y busca los subtítulos que faltan. Todas son opcionales: pégalas en el móvil.</string>
     <string name="setup_key_tmdb">TMDb</string>
     <string name="setup_key_tmdb_for">Top 10, sagas y lo que hay en tus servicios</string>
     <string name="setup_key_gemini">Gemini</string>
     <string name="setup_key_gemini_for">Ponme al día, ¿Qué me he perdido? y las filas con IA</string>
     <string name="setup_key_trakt">Trakt</string>
-    <string name="setup_key_trakt_for">El Client ID de tu app de Trakt, para conectarlo en Ajustes</string>
+    <string name="setup_key_trakt_for">El Client ID de tu app de Trakt, para conectar tu cuenta</string>
+    <string name="setup_key_opensubtitles">OpenSubtitles</string>
+    <string name="setup_key_opensubtitles_for">Subtítulos que faltan: la clave de tu app y tu cuenta</string>
+    <string name="setup_key_account">Con cuenta</string>
     <string name="setup_key_missing">Sin clave</string>
     <string name="setup_key_set">Guardada</string>
     <string name="setup_key_new">Recibida</string>
@@ -124,6 +134,33 @@
     <string name="setup_done_keys">Con clave: %1$s.</string>
     <string name="setup_done_no_keys">Sin claves: lo que las necesita no aparece hasta que las añadas.</string>
     <string name="setup_go_home">Ir a Inicio</string>
+
+    <!-- Trakt: the account, by Trakt's device sign-in (Ajustes › Trakt's dialog), and the sync asked once -->
+    <string name="setup_trakt_title">Conecta Trakt</string>
+    <string name="setup_trakt_body">Con tu cuenta de Trakt, Vesper apunta lo que ves y tus valoraciones, y no te propone lo que ya viste en otra parte. Pulsa Conectar y escribe el código que verás en la web de Trakt, desde el móvil.</string>
+    <string name="setup_trakt_connect">Conectar</string>
+    <string name="setup_trakt_no_app">Para conectar Trakt hace falta el Client ID de tu app de Trakt, en el paso anterior. También se puede hacer luego, en Ajustes › Trakt.</string>
+    <string name="setup_trakt_connected_title">Trakt, conectado</string>
+    <string name="setup_trakt_account">Con la cuenta de %1$s.</string>
+    <string name="setup_trakt_account_plain">Con tu cuenta.</string>
+    <string name="setup_trakt_sync_question">¿Sincronizar lo visto en los dos sentidos? Lo que Trakt tenga como visto se marca en Jellyfin, y lo que veas aquí va a Trakt. Se cambia cuando quieras en Ajustes › Trakt.</string>
+    <string name="setup_trakt_syncing">Lo visto se sincroniza en los dos sentidos.</string>
+    <string name="setup_trakt_sync_yes">Sí, sincronizar</string>
+
+    <!-- El móvil: Vesper en el móvil's pairing, as Ajustes shows it -->
+    <string name="setup_phone_step_title">El móvil, de mando</string>
+    <string name="setup_phone_step_body">Escanea el código con la cámara del móvil: sin instalar nada, el móvil hace de mando y de teclado, y envía fotos y juegos a la tele.</string>
+    <string name="setup_phone_step_remote">Mando</string>
+    <string name="setup_phone_step_remote_for">Las flechas, OK y Atrás, también con otra app delante</string>
+    <string name="setup_phone_step_type">Escribir</string>
+    <string name="setup_phone_step_type_for">Lo que buscas, o un enlace de YouTube para verlo aquí</string>
+    <string name="setup_phone_step_send">Enviar</string>
+    <string name="setup_phone_step_send_for">Fotos a toda pantalla, y juegos a Juegos</string>
+    <string name="setup_phone_step_waiting">Esperando al móvil…</string>
+    <string name="setup_phone_step_paired">Móvil vinculado: ya puedes usarlo.</string>
+    <string name="setup_phone_step_off">Vesper en el móvil está apagado en Ajustes.</string>
+    <string name="setup_phone_step_no_network">La tele no está en una red de casa: el móvil se vincula luego, en Ajustes › Vesper en el móvil.</string>
+    <string name="setup_phone_step_locked">Alguien escribió mal el código demasiadas veces: vuelve a este paso para tener uno nuevo.</string>
 
     <string name="section_setup">Configuración</string>
     <string name="section_setup_note">Tu Jellyfin y las claves para lo demás. Volver a configurar abre el asistente del primer día.</string>
@@ -148,6 +185,10 @@
     <string name="setup_key_tmdb_label">Clave de TMDb</string>
     <string name="setup_key_gemini_label">Clave de Gemini</string>
     <string name="setup_key_trakt_label">Client ID de Trakt</string>
+    <string name="setup_key_opensubtitles_label">Clave de la app de OpenSubtitles</string>
+    <string name="setup_opensubtitles_user">Usuario de OpenSubtitles</string>
+    <string name="setup_opensubtitles_user_hint">El nombre de usuario, no el correo</string>
+    <string name="setup_opensubtitles_password">Contraseña de OpenSubtitles</string>
     <string name="setup_key_optional">Opcional</string>
     <string name="setup_phone_code_label">Código de la tele</string>
     <string name="setup_phone_code_hint">Los 6 números de la pantalla</string>
@@ -170,5 +211,9 @@
     <string name="setup_note_bad_tmdb">Esa clave de TMDb no está entera: cópiala otra vez.</string>
     <string name="setup_note_bad_gemini">Esa clave de Gemini no está entera: cópiala otra vez.</string>
     <string name="setup_note_bad_trakt">El Client ID de Trakt son 64 letras y números: cópialo entero.</string>
+    <string name="setup_note_bad_opensubtitles">La clave de OpenSubtitles son 32 letras y números: cópiala entera.</string>
+    <string name="setup_note_subs_email">En OpenSubtitles se entra con el nombre de usuario, no con el correo.</string>
+    <string name="setup_note_subs_half">Para la cuenta de OpenSubtitles hacen falta el usuario y la contraseña.</string>
+    <string name="setup_note_subs_no_key">La cuenta de OpenSubtitles necesita también la clave de la app.</string>
     <string name="setup_note_not_saved">La tele no pudo guardarlo. Prueba otra vez.</string>
 </resources>

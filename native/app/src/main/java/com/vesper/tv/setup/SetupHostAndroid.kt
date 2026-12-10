@@ -30,8 +30,8 @@ class SetupHostAndroid(context: Context) : SetupHost {
     override fun load(): Config? = ConfigStore.load(context)
 
     override fun save(config: Config): Boolean = ConfigStore.save(context, config).also { saved ->
-        Out.i("setup: config ${if (saved) "saved" else "not saved"} (keys ${listOfNotNull(config.tmdbKey, config.geminiKey,
-            config.traktClientId).size} of 3)")
+        Out.i("setup: config ${if (saved) "saved" else "not saved"} (keys ${KeyKind.entries.count { it.of(config) != null }} of " +
+            "${KeyKind.entries.size})")
         // Signed in: Ahora no's Inicio with the apps alone ends, the rail's places come back
         if (saved) AppsOnly.end(context)
     }
@@ -71,6 +71,10 @@ class SetupHostAndroid(context: Context) : SetupHost {
         Note.BAD_TMDB -> R.string.setup_note_bad_tmdb
         Note.BAD_GEMINI -> R.string.setup_note_bad_gemini
         Note.BAD_TRAKT -> R.string.setup_note_bad_trakt
+        Note.BAD_OPENSUBTITLES -> R.string.setup_note_bad_opensubtitles
+        Note.SUBS_EMAIL -> R.string.setup_note_subs_email
+        Note.SUBS_HALF -> R.string.setup_note_subs_half
+        Note.SUBS_NO_KEY -> R.string.setup_note_subs_no_key
         Note.NOT_SAVED -> R.string.setup_note_not_saved
         Note.INVALID -> R.string.setup_problem_invalid
         Note.OFFLINE -> R.string.setup_problem_offline

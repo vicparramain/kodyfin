@@ -137,8 +137,20 @@ class SetupModelTest {
         act { model.keys() }
         assertEquals(Step.KEYS, model.step)
         assertEquals(PhoneAsk.KEYS, host.asked)
-        act { model.finish() }
+        act { model.toTrakt() }
+        assertEquals(Step.TRAKT, model.step)
+        act { model.toPhone() }
+        assertEquals(Step.PHONE, model.step)
+        act { model.toDone() }
         assertEquals(Step.DONE, model.step)
+        // Back walks them again: the phone, Trakt, the keys (their page open once more)
+        act { model.back() }
+        assertEquals(Step.PHONE, model.step)
+        act { model.back() }
+        assertEquals(Step.TRAKT, model.step)
+        act { model.back() }
+        assertEquals(Step.KEYS, model.step)
+        assertEquals(PhoneAsk.KEYS, host.asked)
         model.close()
         assertNull(host.targets.last())
     }
@@ -233,6 +245,35 @@ class SetupModelTest {
         assertEquals(Triple(TMDB, GEMINI, TRAKT), host.stored!!.let { Triple(it.tmdbKey, it.geminiKey, it.traktClientId) })
         assertEquals(setOf(KeyKind.TMDB, KeyKind.GEMINI, KeyKind.TRAKT), model.freshKeys)
         assertEquals(TOKEN, host.stored?.token)
+    }
+
+    @Test
+    fun openSubtitlesComesWithItsAccount() {
+        val before = Config("https://media.example.net", TOKEN, DEVICE_ID, "Vesper", "Salón", "0.1.0")
+        val host = FakeHost(signIn, before)
+        val model = model(host, again = true)
+        act { model.keys() }
+        val receive = host.receive!!
+        // An account with no key, given or kept: said so, nothing saved
+        assertEquals(PhoneReply.Refused("SUBS_NO_KEY"), receive(mapOf(SubsAccount.USER to "noa-vidal", SubsAccount.PASSWORD to "inventada")))
+        // An email for the name, or a name without its password
+        assertEquals(PhoneReply.Refused("SUBS_EMAIL"), receive(mapOf("opensubtitles" to SUBS, SubsAccount.USER to "noa@correo.example",
+            SubsAccount.PASSWORD to "inventada")))
+        assertEquals(PhoneReply.Refused("SUBS_HALF"), receive(mapOf("opensubtitles" to SUBS, SubsAccount.USER to "noa-vidal")))
+        assertEquals(PhoneReply.Refused("BAD_OPENSUBTITLES"), receive(mapOf("opensubtitles" to SUBS.drop(2))))
+        assertTrue(host.saves.isEmpty())
+        // The key and the account together
+        assertEquals(PhoneReply.Taken("TAKEN_KEYS"), receive(mapOf("opensubtitles" to SUBS, SubsAccount.USER to " noa-vidal ",
+            SubsAccount.PASSWORD to "inventada")))
+        queue.drain()
+        assertEquals(Triple(SUBS, "noa-vidal", "inventada"),
+            host.stored!!.let { Triple(it.openSubtitlesKey, it.openSubtitlesUser, it.openSubtitlesPassword) })
+        assertEquals(setOf(KeyKind.OPENSUBTITLES), model.freshKeys)
+        // Another account later, the key kept
+        receive(mapOf(SubsAccount.USER to "alba-r", SubsAccount.PASSWORD to "otra inventada"))
+        queue.drain()
+        assertEquals(Triple(SUBS, "alba-r", "otra inventada"),
+            host.stored!!.let { Triple(it.openSubtitlesKey, it.openSubtitlesUser, it.openSubtitlesPassword) })
     }
 
     @Test
@@ -341,5 +382,6 @@ class SetupModelTest {
         const val TMDB = "0123456789abcdef0123456789abcdef"
         const val GEMINI = "AIzaSyInvented_key-for-the-tests000000"
         val TRAKT = "0123456789abcdef".repeat(4)
+        const val SUBS = "InventedKey0123456789abcdEFGHijk"
     }
 }

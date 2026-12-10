@@ -36,7 +36,7 @@ data class PhoneWords(
             " inputmode=\"numeric\" pattern=\"[0-9 ]*\" maxlength=\"7\" autocomplete=\"one-time-code\""))
         for (item in ask.fields) {
             val type = when {
-                item.name == "password" -> "password"
+                item.name == "password" || item.name == SubsAccount.PASSWORD -> "password"
                 item.url -> "url"
                 else -> "text"
             }
@@ -122,9 +122,14 @@ font:600 17px system-ui,-apple-system,sans-serif}
                     PhoneAsk.ACCOUNT to s(R.string.setup_phone_account_intro), PhoneAsk.KEYS to s(R.string.setup_phone_keys_intro)),
                 labels = mapOf("address" to s(R.string.setup_phone_address_label), "user" to s(R.string.setup_user),
                     "password" to s(R.string.setup_password), "tmdb" to s(R.string.setup_key_tmdb_label),
-                    "gemini" to s(R.string.setup_key_gemini_label), "trakt" to s(R.string.setup_key_trakt_label)),
+                    "gemini" to s(R.string.setup_key_gemini_label), "trakt" to s(R.string.setup_key_trakt_label),
+                    "opensubtitles" to s(R.string.setup_key_opensubtitles_label),
+                    SubsAccount.USER to s(R.string.setup_opensubtitles_user),
+                    SubsAccount.PASSWORD to s(R.string.setup_opensubtitles_password)),
                 hints = mapOf("address" to s(R.string.setup_address_hint), "tmdb" to s(R.string.setup_key_optional),
-                    "gemini" to s(R.string.setup_key_optional), "trakt" to s(R.string.setup_key_optional)),
+                    "gemini" to s(R.string.setup_key_optional), "trakt" to s(R.string.setup_key_optional),
+                    "opensubtitles" to s(R.string.setup_key_optional), SubsAccount.USER to s(R.string.setup_opensubtitles_user_hint),
+                    SubsAccount.PASSWORD to s(R.string.setup_key_optional)),
                 codeLabel = s(R.string.setup_phone_code_label),
                 codeHint = s(R.string.setup_phone_code_hint),
                 send = s(R.string.setup_phone_send),

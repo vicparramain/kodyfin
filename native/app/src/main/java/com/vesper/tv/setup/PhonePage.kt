@@ -14,11 +14,13 @@ import java.net.URLDecoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 
-/** What the phone's page asks for: Jellyfin's address, the account's name and password, or the keys. */
+/** What the phone's page asks for: Jellyfin's address, the account's name and password, or the keys (and OpenSubtitles' account). */
 enum class PhoneAsk(val fields: List<PhoneField>) {
     ADDRESS(listOf(PhoneField("address", secret = false, url = true))),
     ACCOUNT(listOf(PhoneField("user", secret = false), PhoneField("password", secret = true))),
-    KEYS(listOf(PhoneField("tmdb", secret = true), PhoneField("gemini", secret = true), PhoneField("trakt", secret = true))),
+    KEYS(listOf(PhoneField("tmdb", secret = true), PhoneField("gemini", secret = true), PhoneField("trakt", secret = true),
+        PhoneField("opensubtitles", secret = true), PhoneField(SubsAccount.USER, secret = false),
+        PhoneField(SubsAccount.PASSWORD, secret = true))),
 }
 
 /** A field of the page: its name in the form; [secret] ones never come back to the phone. */

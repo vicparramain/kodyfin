@@ -3234,16 +3234,18 @@ speaker invented); the shots `ajustesSonido`, `ajustesSonidoNinguna`, `ajustesSo
 - A switch the night turned on and the household turned off in Sonos's app stays off until 7:00, whether the next play
   or the put back finds it off (Kodyfin held it only in the first case).
 
-## The first-run wizard (9 December 2026: built, not yet seen on the TV)
+## The first-run wizard (9 December 2026, its Trakt and phone steps and OpenSubtitles 10 December: built, not yet seen on the TV)
 
 Vesper sets itself up on the TV (`setup/`, after `docs/redesign/Asistente.dc.html` and Kodyfin's setup wizard): a first
 start with no config opens the wizard over Inicio instead of an Inicio with nothing to show, and Ajustes › Configuración
 › Volver a configurar opens it again, after a question with Cancelar focused. It saves the very config the computer
-writes (`dev-config.json`: Jellyfin's address, a token and the identity it was made with, the three keys), so
+writes (`dev-config.json`: Jellyfin's address, a token and the identity it was made with, the keys, OpenSubtitles'
+account), so
 `tvspike.py config` keeps working and either can replace the other. Nothing of it has reached a Jellyfin from the PC:
 the tests answer with a fake Jellyfin, and the shots stand in invented states.
 
-**Its four steps**, down the left as in the design:
+**Its six steps**, down the left as in the design (Kodyfin's wizard had the same: Trakt and the phone were its own
+steps there too):
 
 1. **Bienvenida**: what the wizard does and the mode (Oscuro, Negro, Claro), which every screen follows at once and
    Ajustes keeps.
@@ -3257,10 +3259,20 @@ the tests answer with a fake Jellyfin, and the shots stand in invented states.
    from the phone: two wrong ones at most per run, the phone's counted with the TV's, because Jellyfin locks a user
    after three in a row and only an administrator unlocks it. Signed in, the config is saved at once with the keys
    already there.
-3. **Claves**: TMDb's key, Gemini's and the Trakt app's Client ID, all optional, from the phone (a QR code and the code
-   on the TV). Each is checked by its form only (TMDb's 32 hex digits or a v4 token, Google's form for Gemini, Trakt's
-   64), never sent anywhere to try it, and saved the moment it comes. What needs a missing key hides, as before.
-4. **Listo**: where Vesper signs in, as whom, with which keys; Ir a Inicio loads Inicio with the new config.
+3. **Claves**: TMDb's key, Gemini's, the Trakt app's Client ID and OpenSubtitles' API key with its account, all
+   optional, from the phone (a QR code and the code on the TV). Each key is checked by its form only (TMDb's 32 hex
+   digits or a v4 token, Google's form for Gemini, Trakt's 64, OpenSubtitles' 32 letters and digits), never sent
+   anywhere to try it, and saved the moment it comes. OpenSubtitles' account is the user name and the password, both or
+   neither, never an email (OpenSubtitles signs in by user name alone), and only with a key, sent with it or already
+   saved; a later sending without an account keeps the one saved. What needs a missing key hides, as before.
+4. **Trakt** (with the Client ID only; without it the step says so and Seguir goes on): Conectar opens Ajustes' own
+   sign-in over the wizard (the code, trakt.tv/activate, the household approves it on the phone), Ahora no leaves it
+   for Ajustes. Connected, it names the account and asks once whether to sync what the household watched both ways
+   (Sí, sincronizar turns on Ajustes' Sincronizar lo visto, which runs the first sync; Ahora no leaves it off).
+5. **El móvil**: Vesper en el móvil's QR code, its address and code, what the phone does (the remote, typing, sending
+   photos and games) and a line that waits for the phone and says Móvil vinculado once one pairs. Vesper en el móvil
+   switched off in Ajustes, locked after wrong codes or with no home network, the step says so. Ahora no or Seguir.
+6. **Listo**: where Vesper signs in, as whom, with which keys; Ir a Inicio loads Inicio with the new config.
 
 **The identity.** Vesper signs in as itself: client `Vesper`, the TV's own name (the device name in Google TV's settings) else
 its model, and a device id made from Android's id for the app (SHA-256 of it: the same after a reinstall, so Jellyfin
@@ -3292,15 +3304,17 @@ plain http only where the connection's own address is private (RFC 1918, IPv6 un
 itself, reached directly, redirects too. A Jellyfin at home over http would need the policy's cleartext again.
 
 **Logs**: states and counts alone (`setup: finding`, `setup: 2 Jellyfin found at home`, `setup: config saved (keys 1 of
-3)`, `setup: phone page (keys) open`, `... closed: done`); never an address, a name, a code, a token or a key. The
+4)`, `setup: phone page (keys) open`, `... closed: done`); never an address, a name, a code, a token, a key or an
+account. The
 startup ready line is `VESPER_READY setup` while the wizard shows.
 
 **Checked on the PC**: the unit tests (AddressesTest, ServerFinderTest, QuickConnectTest, PhonePageTest with a round trip
 over the loopback, QrTest against Kodyfin's `qr.py` module for module, KeysTest, ConfigSaveTest, IdentityTest,
 SignInClientTest against a fake Jellyfin on the loopback behind the Guard and its home-network check, SignInGuardTest,
-SetupModelTest); `check_routes.py` (the two reads and the three sign-in writes, their bodies' schemas and fields,
-against the server's document); the shots `asistente*` and `ajustesConfiguracion` in Oscuro, Negro and Claro; the phone
-page at a phone's width.
+SetupModelTest, OpenSubtitles' account both or neither included); `check_routes.py` (the two reads and the three sign-in
+writes, their bodies' schemas and fields, against the server's document); the shots `asistente*` and
+`ajustesConfiguracion` in Oscuro, Negro and Claro (the Trakt and phone steps with an invented code, account and
+address: `asistente-trakt`, `asistente-trakt-conectado`, `asistente-mando`); the phone page at a phone's width.
 
 **To see on the TV, in order** (the household's OK first: the TV is shared; and the household signs in, never anyone
 else):
@@ -3317,13 +3331,17 @@ else):
    house): Escribir la dirección with the remote, or Desde el móvil: the QR code opens the page on the phone, the
    address goes, and the TV moves on to the code.
 5. Quick Connect's code: the household approves it on the phone (Jellyfin › Ajustes › Quick Connect). The TV says Hola,
-   and logcat `setup: config saved (keys 0 of 3)`. Jellyfin's Panel › Dispositivos lists Vesper on the TV's name; the
+   and logcat `setup: config saved (keys 0 of 4)`. Jellyfin's Panel › Dispositivos lists Vesper on the TV's name; the
    dev tools' token still works (`tools/jellyfin_login.py` is not needed).
-6. Claves from the phone: the QR code, the code, TMDb's, Gemini's and Trakt's from `.env` pasted on the phone (or Ahora
-   no). Each line ticks as it comes. Listo, Ir a Inicio: Inicio loads, Top 10 and the Gemini rows come with the daily
-   pass a moment later.
-7. Back to the computer's config if the household wants it: `tvspike.py config --yes` writes the dev identity back.
-8. A real reinstall, only if the household accepts losing everything Vesper keeps on the TV (uninstall deletes the
+6. Claves from the phone: the QR code, the code, TMDb's, Gemini's, Trakt's and OpenSubtitles' key, user name and
+   password from `.env` pasted on the phone (or Ahora no). Each line ticks as it comes, OpenSubtitles' saying Con
+   cuenta with its account.
+7. Trakt: Conectar shows the code over the wizard; whether to connect, and whether to sync, is the household's (a test
+   never presses Sí, sincronizar: it writes to their Trakt). Back closes the code and leaves the focus on Conectar.
+8. El móvil: the phone scans the QR code and the line says Móvil vinculado. Listo, Ir a Inicio: Inicio loads, Top 10
+   and the Gemini rows come with the daily pass a moment later.
+9. Back to the computer's config if the household wants it: `tvspike.py config --yes` writes the dev identity back.
+10. A real reinstall, only if the household accepts losing everything Vesper keeps on the TV (uninstall deletes the
    app's files: Trakt's token, Música's sign-in, Juegos' saves, the looks): `adb uninstall com.vesper.tv`, the
    install, the wizard from Bienvenida. Android's id for the app is the same after a reinstall signed with the same
    key, so Jellyfin sees the same device. To keep the setup across a reinstall instead, install over it

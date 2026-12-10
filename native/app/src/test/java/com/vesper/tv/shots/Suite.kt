@@ -729,6 +729,16 @@ class Suite : ShotTest() {
     @Test
     fun asistenteClaves() = play(Screens.named("asistente-claves"), "shot:claves")
 
+    /** Trakt in the wizard: Conectar, its code over the wizard, Back to Conectar. */
+    @Test
+    fun asistenteTrakt() = play(Screens.named("asistente-trakt"), "shot:conectar ok shot:codigo back shot:vuelta")
+
+    @Test
+    fun asistenteTraktConectado() = play(Screens.named("asistente-trakt-conectado"), "shot:sincronizar")
+
+    @Test
+    fun asistenteMando() = play(Screens.named("asistente-mando"), "shot:mando")
+
     @Test
     fun asistenteListo() = play(Screens.named("asistente-listo"), "shot:listo")
 

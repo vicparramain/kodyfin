@@ -123,7 +123,7 @@ class PhonePageTest {
         assertEquals(200, answer.status)
         assertEquals(PhoneEnd.DONE, answer.then)
         assertTrue(answer.page.contains("Saved on the TV"))
-        assertEquals(listOf(mapOf("tmdb" to "0123456789abcdef0123456789abcdef", "gemini" to "", "trakt" to "")), got)
+        assertEquals(listOf(mapOf("tmdb" to "0123456789abcdef0123456789abcdef", "gemini" to "", "trakt" to "") + NO_SUBS), got)
     }
 
     @Test
@@ -247,7 +247,7 @@ class PhonePageTest {
             "Content-Length: ${body.length}\r\n\r\n$body")
         assertTrue(done.startsWith("HTTP/1.1 200 OK\r\n"))
         assertTrue(done.contains("Saved on the TV"))
-        assertEquals(listOf(mapOf("tmdb" to "", "gemini" to "", "trakt" to "ab".repeat(32))), got.toList())
+        assertEquals(listOf(mapOf("tmdb" to "", "gemini" to "", "trakt" to "ab".repeat(32)) + NO_SUBS), got.toList())
         // The page ends once its values were taken, and the phone's next request finds nothing
         waitFor { !page.isOpen }
         assertEquals(listOf(PhoneEnd.DONE), ends.toList())
@@ -272,6 +272,9 @@ class PhonePageTest {
     }
 
     companion object {
+        /** The keys' page's OpenSubtitles fields, sent empty. */
+        val NO_SUBS = mapOf("opensubtitles" to "", SubsAccount.USER to "", SubsAccount.PASSWORD to "")
+
         /** The page's words, invented and plain. */
         val WORDS = PhoneWords(
             lang = "en",
