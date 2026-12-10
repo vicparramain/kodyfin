@@ -219,13 +219,14 @@ internal data class SearchTop(val titles: List<Title>, val ambient: String?) {
  * (Buscar con IA, docs/redesign: BuscarIA, ai/Ask.kt): its picks show over the results, Para lo que pides,
  * each with its reason, and Más ideas asks again without them. Jellyfin's titles never wait for it. With nothing
  * typed, this week's Top 10 stands where the results come ([SearchTop]). Opened from Inicio's ¿Qué vemos? ([listen]), it
- * listens at once: what is heard is the request, and nothing said takes it away again.
+ * listens at once: what is heard is the request, and nothing said takes it away again. Opened by a phone's Escribir
+ * ([initial]), it starts with those words typed.
  */
 @Composable
 fun BuscarScreen(onOpen: (Title) -> Unit, onPerson: (Person) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit,
-                 listen: Boolean = false) {
+                 listen: Boolean = false, initial: String = "") {
     val context = LocalContext.current
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(initial) }
     // Said with Voz, not typed: Gemini is asked almost at once, and the field shows the mic
     var spoken by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<SearchResults?>(null) }

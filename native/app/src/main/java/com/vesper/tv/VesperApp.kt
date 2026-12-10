@@ -63,6 +63,8 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
         com.vesper.tv.dev.DryRun.load(this)
         // The TV's sleep a run that ended mid-song held off goes back: no music plays yet (music/MusicAwake.kt)
         com.vesper.tv.music.MusicAwake.recover(this)
+        // Vesper en el móvil: the phone's page on the home network while Vesper runs (phone/PhoneService.kt)
+        com.vesper.tv.phone.PhoneService.start(this)
     }
 
     val http: OkHttpClient by lazy {

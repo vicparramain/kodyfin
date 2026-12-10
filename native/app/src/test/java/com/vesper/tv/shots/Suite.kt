@@ -207,8 +207,8 @@ class Suite : ShotTest() {
     /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device), and Acerca de. */
     @Test
     fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios down shot:trakt " +
-        "down shot:aplicaciones down shot:aspecto down shot:salvapantallas down shot:sonido down shot:juegos down shot:android " +
-        "down shot:acerca-de")
+        "down shot:aplicaciones down shot:aspecto down shot:salvapantallas down shot:sonido down shot:juegos down shot:movil " +
+        "down shot:android down shot:configuracion down shot:acerca-de")
 
     /**
      * Ajustes › Trakt with an invented account: the section, its rows (the account's name, Sincronizar lo visto con Trakt
@@ -252,6 +252,14 @@ class Suite : ShotTest() {
      * Ajustes › Salvapantallas: its section, entered (Cielo Vesper focused and chosen), OK on Vistas aéreas (its check),
      * down to Todas, una tras otra and OK (Cambiar de escena comes under Cómo), Ver ahora, Cómo and its last rows.
      */
+    /**
+     * Ajustes › Vesper en el móvil with an invented address and code: its section, entered (Usar Vesper desde el móvil
+     * focused), off with OK (the QR code gives way to the note) and on again, then down to its last rows.
+     */
+    @Test
+    fun ajustesMovil() = play(Screens.named("ajustes-movil"), "down*9 shot:seccion right shot:entra ok shot:apagado ok " +
+        "shot:encendido down shot:vinculados down shot:olvidar")
+
     @Test
     fun ajustesSalvapantallas() = play(Screens.named("ajustes-salvapantallas"), "down*6 shot:seccion right shot:elige down ok " +
         "shot:aereas down*8 ok shot:por-turnos down shot:ver-ahora down*2 shot:como down*4 shot:abajo")
@@ -719,7 +727,7 @@ class Suite : ShotTest() {
 
     /** Ajustes › Configuración: the section, its rows, Volver a configurar's question (OK on its row). */
     @Test
-    fun ajustesConfiguracion() = play(Screens.named("ajustes-configuracion"), "down*9 shot:seccion right shot:filas " +
+    fun ajustesConfiguracion() = play(Screens.named("ajustes-configuracion"), "down*11 shot:seccion right shot:filas " +
         "down*4 shot:volver ok shot:pregunta")
 }
 

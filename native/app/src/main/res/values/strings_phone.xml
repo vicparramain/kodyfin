@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vesper on your phone (phone/): Settings › Vesper on your phone on the TV, and the page the phone's browser opens -->
+<resources>
+    <string name="section_phone">Vesper on your phone</string>
+    <string name="section_phone_note">Your phone as a remote, to type on the TV and to send it photos and games. On the home Wi-Fi, with nothing to install.</string>
+    <string name="phone_off">Off: no phone can use Vesper.</string>
+    <string name="phone_no_network">The TV is not on the home network right now.</string>
+    <string name="phone_locked">Too many wrong codes. Leave this section and come back for a new one.</string>
+    <string name="phone_code">Code %1$s</string>
+    <string name="phone_how">Scan it with the phone\'s camera, or open that address in its browser and type the code. One code for each phone.</string>
+    <string name="phone_switch">Use Vesper from a phone</string>
+    <string name="phone_paired">Phones paired</string>
+    <string name="phone_paired_none">None</string>
+    <plurals name="phone_paired_count">
+        <item quantity="one">%d phone</item>
+        <item quantity="other">%d phones</item>
+    </plurals>
+    <string name="phone_forget">Forget the phones</string>
+    <string name="phone_episode_line">S%1$d · E%2$d · %3$s</string>
+    <string name="trailer_shared_eyebrow">From the phone</string>
+    <string name="trailer_shared_loading">Getting the video ready…</string>
+    <string name="trailer_shared_failed">The video could not be opened</string>
+
+    <!-- The phone's page: its words, and those its script says as it goes (the script fills %s, %d and %n) -->
+    <string name="phone_web_title">Vesper</string>
+    <string name="phone_web_pair_title">Pair this phone</string>
+    <string name="phone_web_pair_text">Type the code the TV shows in Settings › Vesper on your phone.</string>
+    <string name="phone_web_code">Code</string>
+    <string name="phone_web_pair_button">Pair</string>
+    <string name="phone_web_wrong_code">That is not the TV\'s code. Try again.</string>
+    <string name="phone_web_closed">That code is no longer valid. Open Settings › Vesper on your phone on the TV for a new one.</string>
+    <string name="phone_web_remote">Remote</string>
+    <string name="phone_web_write">Type</string>
+    <string name="phone_web_now">On the TV</string>
+    <string name="phone_web_send">Send</string>
+    <string name="phone_web_back">Back</string>
+    <string name="phone_web_home">Home</string>
+    <string name="phone_web_play_pause">Play or pause</string>
+    <string name="phone_web_rewind">Back 10 s</string>
+    <string name="phone_web_forward">Ahead 10 s</string>
+    <string name="phone_web_up">Up</string>
+    <string name="phone_web_down">Down</string>
+    <string name="phone_web_left">Left</string>
+    <string name="phone_web_right">Right</string>
+    <string name="phone_web_ok">OK</string>
+    <string name="phone_web_write_hint">Type what to look for, or paste a YouTube link or a post\'s text</string>
+    <string name="phone_web_write_button">Send to the TV</string>
+    <string name="phone_web_now_nothing">Nothing is playing in Vesper right now.</string>
+    <string name="phone_web_photos">Photos</string>
+    <string name="phone_web_photos_note">They show on the TV full screen and are not kept. Any button of the remote takes them away.</string>
+    <string name="phone_web_game">A game</string>
+    <string name="phone_web_game_note">It goes to Games, which knows it by its name: .sfc, .gba, .nes, .md… or a .zip holding one game.</string>
+    <string name="phone_web_asleep">The TV is off.</string>
+    <string name="phone_web_busy">Something is playing on the TV: wait until it ends.</string>
+    <string name="phone_web_missing">The TV could not do it.</string>
+    <string name="phone_web_lost">The TV cannot be found. Is the phone on the home Wi-Fi?</string>
+    <string name="phone_web_unpaired">This phone is no longer paired.</string>
+    <string name="phone_web_failed">That did not work. Try again.</string>
+    <string name="phone_web_searching" formatted="false">Looking for «%s» on the TV</string>
+    <string name="phone_web_video">YouTube video</string>
+    <string name="phone_web_watch">Watch it on the TV</string>
+    <string name="phone_web_watching">Opening it on the TV</string>
+    <string name="phone_web_search_for" formatted="false">Look for «%s»</string>
+    <string name="phone_web_nothing">There is nothing to look for in that text.</string>
+    <string name="phone_web_music">Music</string>
+    <string name="phone_web_video_kind">Video</string>
+    <string name="phone_web_podcast">Podcast</string>
+    <string name="phone_web_radio">Radio</string>
+    <string name="phone_web_previous">Previous</string>
+    <string name="phone_web_next">Next</string>
+    <string name="phone_web_sending" formatted="false">Sending %d of %n…</string>
+    <string name="phone_web_sent_photo">It is on the TV.</string>
+    <string name="phone_web_sending_game" formatted="false">Sending %s…</string>
+    <string name="phone_web_sent_game" formatted="false">%s is in Games.</string>
+    <string name="phone_web_access">Vesper cannot keep games: give it access to all files in Settings › Games.</string>
+    <string name="phone_web_unknown">Games does not know that file by its name.</string>
+    <string name="phone_web_room">It does not fit on the TV.</string>
+    <string name="phone_web_too_long">It is too large.</string>
+</resources>

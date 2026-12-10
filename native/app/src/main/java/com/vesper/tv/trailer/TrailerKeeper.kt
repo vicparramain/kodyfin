@@ -35,8 +35,11 @@ data class TrailerAsk(
     val tmdb: TmdbRef? = null,
     val info: TrailerInfo? = null,
     val known: List<TrailerRef>? = null,
+    /** A video a phone shared (phone/): no trailer, so the screen names it as it is. */
+    val shared: Boolean = false,
 ) {
-    val key: String get() = titleId?.toString() ?: tmdb?.let { "tmdb:${it.kind}:${it.id}" } ?: name
+    val key: String get() = titleId?.toString() ?: tmdb?.let { "tmdb:${it.kind}:${it.id}" }
+        ?: (known?.firstOrNull() as? TrailerRef.YouTube)?.takeIf { shared }?.let { "youtube:${it.videoId}" } ?: name
 
     companion object {
         /** A card's or a page's title: Jellyfin's by its id, a service's by its TMDb id. Episodes have none of their own. */

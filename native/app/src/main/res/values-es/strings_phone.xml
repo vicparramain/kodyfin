@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vesper en el móvil (phone/): Ajustes › Vesper en el móvil en la tele, y la página que abre el navegador del móvil -->
+<resources>
+    <string name="section_phone">Vesper en el móvil</string>
+    <string name="section_phone_note">Tu móvil como mando, para escribir en la tele y para enviarle fotos y juegos. En la wifi de casa y sin instalar nada.</string>
+    <string name="phone_off">Apagado: ningún móvil puede usar Vesper.</string>
+    <string name="phone_no_network">La tele no está en la red de casa ahora mismo.</string>
+    <string name="phone_locked">Demasiados códigos equivocados. Sal de esta sección y vuelve a entrar para tener otro.</string>
+    <string name="phone_code">Código %1$s</string>
+    <string name="phone_how">Escanéalo con la cámara del móvil, o abre esa dirección en su navegador y escribe el código. Un código para cada móvil.</string>
+    <string name="phone_switch">Usar Vesper desde el móvil</string>
+    <string name="phone_paired">Móviles vinculados</string>
+    <string name="phone_paired_none">Ninguno</string>
+    <plurals name="phone_paired_count">
+        <item quantity="one">%d móvil</item>
+        <item quantity="many">%d móviles</item>
+        <item quantity="other">%d móviles</item>
+    </plurals>
+    <string name="phone_forget">Olvidar los móviles</string>
+    <string name="phone_episode_line">T%1$d · E%2$d · %3$s</string>
+    <string name="trailer_shared_eyebrow">Desde el móvil</string>
+    <string name="trailer_shared_loading">Preparando el vídeo…</string>
+    <string name="trailer_shared_failed">No se ha podido abrir el vídeo</string>
+
+    <!-- La página del móvil: sus palabras, y las que su script dice según va (%s, %d y %n los pone el script) -->
+    <string name="phone_web_title">Vesper</string>
+    <string name="phone_web_pair_title">Vincula este móvil</string>
+    <string name="phone_web_pair_text">Escribe el código que ves en la tele, en Ajustes › Vesper en el móvil.</string>
+    <string name="phone_web_code">Código</string>
+    <string name="phone_web_pair_button">Vincular</string>
+    <string name="phone_web_wrong_code">Ese no es el código de la tele. Prueba otra vez.</string>
+    <string name="phone_web_closed">Ese código ya no vale. Abre Ajustes › Vesper en el móvil en la tele para tener otro.</string>
+    <string name="phone_web_remote">Mando</string>
+    <string name="phone_web_write">Escribir</string>
+    <string name="phone_web_now">En la tele</string>
+    <string name="phone_web_send">Enviar</string>
+    <string name="phone_web_back">Atrás</string>
+    <string name="phone_web_home">Inicio</string>
+    <string name="phone_web_play_pause">Reproducir o pausar</string>
+    <string name="phone_web_rewind">10 s atrás</string>
+    <string name="phone_web_forward">10 s adelante</string>
+    <string name="phone_web_up">Arriba</string>
+    <string name="phone_web_down">Abajo</string>
+    <string name="phone_web_left">Izquierda</string>
+    <string name="phone_web_right">Derecha</string>
+    <string name="phone_web_ok">OK</string>
+    <string name="phone_web_write_hint">Escribe qué buscar, o pega un enlace de YouTube o el texto de una publicación</string>
+    <string name="phone_web_write_button">Enviar a la tele</string>
+    <string name="phone_web_now_nothing">No suena nada en Vesper ahora mismo.</string>
+    <string name="phone_web_photos">Fotos</string>
+    <string name="phone_web_photos_note">Se ven en la tele a pantalla completa y no se guardan. Cualquier botón del mando las quita.</string>
+    <string name="phone_web_game">Un juego</string>
+    <string name="phone_web_game_note">Va a Juegos, que lo reconoce por su nombre: .sfc, .gba, .nes, .md… o un .zip con un juego.</string>
+    <string name="phone_web_asleep">La tele está apagada.</string>
+    <string name="phone_web_busy">Se está viendo algo en la tele: espera a que acabe.</string>
+    <string name="phone_web_missing">La tele no ha podido hacerlo.</string>
+    <string name="phone_web_lost">No se encuentra la tele. ¿Está el móvil en la wifi de casa?</string>
+    <string name="phone_web_unpaired">Este móvil ya no está vinculado.</string>
+    <string name="phone_web_failed">No ha salido bien. Prueba otra vez.</string>
+    <string name="phone_web_searching" formatted="false">Buscando «%s» en la tele</string>
+    <string name="phone_web_video">Vídeo de YouTube</string>
+    <string name="phone_web_watch">Verlo en la tele</string>
+    <string name="phone_web_watching">Abriéndolo en la tele</string>
+    <string name="phone_web_search_for" formatted="false">Buscar «%s»</string>
+    <string name="phone_web_nothing">No hay nada que buscar en ese texto.</string>
+    <string name="phone_web_music">Música</string>
+    <string name="phone_web_video_kind">Vídeo</string>
+    <string name="phone_web_podcast">Pódcast</string>
+    <string name="phone_web_radio">Radio</string>
+    <string name="phone_web_previous">Anterior</string>
+    <string name="phone_web_next">Siguiente</string>
+    <string name="phone_web_sending" formatted="false">Enviando %d de %n…</string>
+    <string name="phone_web_sent_photo">Ya está en la tele.</string>
+    <string name="phone_web_sending_game" formatted="false">Enviando %s…</string>
+    <string name="phone_web_sent_game" formatted="false">%s ya está en Juegos.</string>
+    <string name="phone_web_access">Vesper no puede guardar juegos: dale acceso a todos los archivos en Ajustes › Juegos.</string>
+    <string name="phone_web_unknown">Juegos no reconoce ese archivo por su nombre.</string>
+    <string name="phone_web_room">No cabe en la tele.</string>
+    <string name="phone_web_too_long">Es demasiado grande.</string>
+</resources>

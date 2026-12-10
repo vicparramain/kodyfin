@@ -594,7 +594,8 @@ still to be checked against the boards.
       the second was the prompt's own example but for a word ("Un faro, una tormenta y un secreto
       familiar", for a house on a cliff), so a reason that copies one now goes too (`Ask.copied`). The row
       drawn on the PC with invented titles (`shots.py`, Oscuro and Claro). Not yet seen on the TV.
-  - **Not built yet:** the phone's typing.
+  - **The phone's typing** (10 December 2026): Vesper en el móvil's Escribir opens Buscar with the words typed (see
+    Vesper en el móvil below).
 - **Ajustes** (`ui/Ajustes.kt`, the boards Ajustes and Acentos). It opens from the rail.
   - **The sections** run down the left, and the focused one is told on the right. The first were
     Pantalla y aspecto, Ajustes de Android and Acerca de; the others follow below.
@@ -4257,6 +4258,71 @@ and `sonando-podcast-video`: `python native/tools/shots.py musica-podcasts-youtu
 7. An episode half watched on the phone: its bar on its card; Escuchar starts 2 s before it.
 8. Música › Buscar: a topic («historia», «ciencia»): YouTube's shows first in Pódcasts, a row of Episodios after it.
 9. The log: `podcasts:` lines with counts alone.
+
+## Vesper en el móvil (10 December 2026: built, not yet seen on the TV)
+
+The household's wish of 10 December 2026: «Tampoco veo la parte del móvil y de enviar juegos fotos y cosas a la tele, ni
+el mando no estamos viendo como hacíamos con kodyfin», the second step of what was left to finish (after the pódcasts,
+before the review with the household). Kodyfin's companion page, rebuilt in Vesper: a page the phone's browser opens from
+a QR code, with nothing to install (`phone/PhoneServer.kt`, `phone/PhonePages.kt`, `phone/PhoneLinks.kt`,
+`phone/PhoneHostAndroid.kt`, `phone/PhoneService.kt`, `phone/PhoneBridge.kt`, `phone/PhoneShowLayer.kt`,
+`ui/AjustesMovil.kt`, the page's `assets/phone/` (`app.js`, `app.css`, `icon.png`), with lines in `MainActivity.kt`,
+`ui/Ajustes.kt`, `ui/Buscar.kt`, `trailer/`, `keys/KeyService.kt`, `dream/VesperDream.kt` and `VesperApp.kt`; tested
+in `PhoneServerTest` and `PhoneLinksTest`; on the PC, the shot `ajustes-movil`: `python native/tools/shots.py
+ajustes-movil`).
+
+- **The server.** Opened as Vesper starts and whenever the network changes, on the TV's own private IPv4 address at
+  home (8093, else 8091 or 8089: the wizard's 8095, 8097 and 8099 and Jellyfin's 8096 left alone), closed with no home
+  network or with Ajustes' switch off. It answers only a phone on the TV's own network and only requests made to its own
+  address (the Host header: a page elsewhere cannot reach it through a name of its own), four at a time, plain HTTP as
+  Kodi's web server and Kodyfin's page. Its pages load nothing from elsewhere and run only the page's own script (a
+  strict Content-Security-Policy, no framing, no referrer). Nothing sent is logged: the log (`phone:`) says routes,
+  kinds and sizes.
+- **Pairing.** Ajustes › Vesper en el móvil shows a QR code with the page's address and a six-digit code, open only
+  while the section shows (ten minutes at most, a new one as it runs out); the camera opens it and the phone is paired,
+  or the browser's address and the code typed. One phone a code: a new one shows at once after each. Five wrong codes
+  close it until the section opens again. A paired phone holds a token of 32 random bytes in an HttpOnly cookie (Lax,
+  not Strict: a page opened from the camera, another app, would get no Strict cookie along the pairing's redirect); the
+  TV keeps its SHA-256 alone, eight phones at most, and Olvidar los móviles forgets them all. Every action is a POST that
+  must carry the page's own header and, where the browser names them, the page's own origin and a same-origin fetch:
+  another site's form or script cannot act.
+- **Mando**: the D-pad, OK, Atrás, Inicio, and play or pause, 10 s back and ahead; held, an arrow repeats. With Vesper
+  in front each key goes through its window as the remote's (the player's media keys too); with another app in front,
+  Android's own moves of the accessibility service (the D-pad from Android 13, Atrás and Inicio) and the media keys to
+  what plays. The screensaver ends on the first key, as on the remote's; with the screen off nothing wakes the TV (the
+  page says it is off).
+- **Escribir**: words to look for open Buscar with them typed (over Inicio, Vesper brought in front); a pasted text is
+  read first: a YouTube link (watch, youtu.be, Shorts, live, embed) shows its video's name, from YouTube's oEmbed with
+  the link alone sent (Kodyfin's rule), with Verlo en la tele (it plays as a trailer does, «DESDE EL MÓVIL») and Buscar
+  its name; any other text, a post's from Instagram or TikTok, gives its words, its links, mentions and emoji left out
+  and its hashtags read as words. Nothing of it while a video, a trailer or a game is on the screen: the page says so.
+- **En la tele**: what plays in Vesper, every 2 s while the tab shows: a film or an episode (its season and number), a
+  channel, a song, a pódcast's episode or a station; its bar and times, play or pause, and 10 s back and ahead (songs:
+  previous and next; a station: neither).
+- **Enviar**: photos, made smaller on the phone (2560 px at most, JPEG), shown on the TV full screen over everything on
+  black, a new one crossfading over the last; any key takes it away. A video playing waits paused under it and plays
+  again as it goes; music plays on. A photo is decoded in memory, turned as its EXIF says, and never written anywhere.
+  A game goes into Juegos' folder (Almacenamiento interno › Juegos) when its name says its console (an extension one
+  console alone takes, or a zip with one game in it; a zip Juegos does not know is not kept), under a free name, never
+  over another; half sent, nothing stays. It needs All files access (Ajustes › Juegos) and room beyond 1.5 GB kept free.
+- **Ajustes › Vesper en el móvil** (after Juegos): the QR code, the address and the code; Usar Vesper desde el móvil
+  (on by default), Móviles vinculados and Olvidar los móviles. The column of sections now has thirteen rows, 2 px
+  apart.
+
+### To see on the TV, in order
+
+1. Ajustes › Vesper en el móvil: the QR code and the address; the log's `phone: the page open on the home network`.
+2. The phone's camera on the QR code: the page opens paired (Mando), and Ajustes shows a new code at once.
+3. Mando: the arrows and OK move through Inicio as the remote's; Atrás and Inicio; play or pause in the player. Then
+   with another app in front (YouTube): the arrows, OK, Atrás and Inicio there too.
+4. Escribir: «faro» opens Buscar with it typed; a YouTube link shows its name, Verlo en la tele plays it, Back closes it.
+5. En la tele with a film playing: its name, the bar moving, 10 s back and ahead, pause; with a song: previous and next.
+6. Enviar › Fotos: two photos from the phone's gallery, upright, the second crossfading in; any key of the remote takes
+   it away. During a film: paused under it, playing again after.
+7. Enviar › Un juego: a .sfc from the phone: in Juegos at once, under its name.
+8. The TV asleep: the page says the TV is off; nothing wakes it.
+9. A second phone with a wrong code five times: «Ese código ya no vale»; Olvidar los móviles: the first phone asked to
+   pair again.
 
 ## Limits worth knowing
 

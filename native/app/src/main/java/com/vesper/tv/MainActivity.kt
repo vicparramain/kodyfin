@@ -65,6 +65,10 @@ import com.vesper.tv.ui.EpisodeVideoScreen
 import com.vesper.tv.ui.LocalEpisodeVideo
 import com.vesper.tv.trailer.LocalTrailers
 import com.vesper.tv.trailer.TrailerAsk
+import com.vesper.tv.trailer.TrailerRef
+import com.vesper.tv.phone.PhoneAsk
+import com.vesper.tv.phone.PhoneBridge
+import com.vesper.tv.phone.PhoneShowLayer
 import com.vesper.tv.trailer.TrailerScreen
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.ui.MusicaScreen
@@ -159,6 +163,12 @@ class MainActivity : ComponentActivity(), BenchHost {
     private var episodeVideo by mutableStateOf<EpisodeVideoAsk?>(null)
     /** A trailer or an episode's video over everything: what lies under it is covered, and the background work waits. */
     private val videoOver: Boolean get() = trailer != null || episodeVideo != null
+    /** A photo a phone sent, over everything (phone/PhoneShowLayer.kt): it covers what lies under it, and music plays on. */
+    private val photoOver: Boolean get() = PhoneBridge.showing
+    /** Whatever lies over the screens: a trailer, a pódcast's video or a phone's photo. */
+    private val overAll: Boolean get() = videoOver || photoOver
+    /** One more for each search a phone sent: Buscar opens anew with its words. */
+    private var phoneSearches = 0
     /** One more after each playback: Inicio and the pages load again (progress, Seguir viendo). */
     private var refresh by mutableIntStateOf(0)
     /** The game playing over everything (Juegos), if any, and one more each time one ends: Juegos reads its saves again. */
@@ -174,6 +184,11 @@ class MainActivity : ComponentActivity(), BenchHost {
     private var look by mutableStateOf(Look(Mode.OSCURO, Accent.MENTA))
     private val handler = Handler(Looper.getMainLooper())
     private var playback: Playback? = null
+        set(value) {
+            field = value
+            // The phone's En la tele reads it, and a photo pauses it (phone/PhoneBridge.kt)
+            PhoneBridge.playback = value
+        }
     private var rows = 5
     private val notes = JSONObject()
     private var benchStarted = 0L
@@ -219,6 +234,8 @@ class MainActivity : ComponentActivity(), BenchHost {
         lifecycleScope.launch {
             snapshotFlow { playing != null || gaming != null || videoOver }.collect { busy ->
                 Quiet.playing = busy
+                // A phone's words and videos wait for it to end (phone/PhoneHostAndroid.kt)
+                PhoneBridge.busy = busy
                 // Music gives way to whatever plays, however it started (Seguir jugando's game too)
                 if (busy) MusicHub.pause()
             }
@@ -270,6 +287,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                         // As Android's home, Back stays on Inicio; opened from the apps list it leaves, unless
                         // Vesper is the TV's home (Back would show whatever lay under its task: Android's app info)
                         BackHandler(enabled = openedAsHome || isHome) {}
+                        // What a phone asked of the screen (phone/): Buscar with its words, or its video over everything
+                        LaunchedEffect(PhoneBridge.ask) { PhoneBridge.ask?.let(::takePhone) }
                         // Inicio stays composed under the pages and the player, drawn only when on top, so
                         // Back finds it as it was left; the player draws outside the board, at the device's size
                         CompositionLocalProvider(LocalCardMenus provides menus, LocalTrailers provides ::openTrailer,
@@ -279,7 +298,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                         Box(Modifier.fillMaxSize().capsuleKeys()) {
                             Board {
                                 Box(Modifier.fillMaxSize()) {
-                                    val inicioCovered = pages.isNotEmpty() || playing != null || gaming != null || videoOver ||
+                                    val inicioCovered = pages.isNotEmpty() || playing != null || gaming != null || overAll ||
                                         setupAgain != null
                                     Box(Modifier.fillMaxSize().coverable(inicioCovered)) {
                                         CompositionLocalProvider(LocalCovered provides inicioCovered) {
@@ -294,7 +313,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     }
                                     pages.forEachIndexed { index, page ->
                                         key(index, page) {
-                                            val covered = index != pages.lastIndex || playing != null || gaming != null || videoOver ||
+                                            val covered = index != pages.lastIndex || playing != null || gaming != null || overAll ||
                                                 setupAgain != null
                                             Box(Modifier.fillMaxSize().coverable(covered)) {
                                                 CompositionLocalProvider(LocalCovered provides covered, LocalPlace provides placeOf(pages.first())) {
@@ -338,6 +357,10 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                             onPerson = { person -> pages = pages + Layer.People(person, null) },
                                                             onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) }, listen = page == Layer.Ask)
+                                                        is Layer.Typed -> BuscarScreen(onOpen = ::open,
+                                                            onPerson = { person -> pages = pages + Layer.People(person, null) },
+                                                            onPlace = ::goTo,
+                                                            onBack = { pages = pages.dropLast(1) }, initial = page.words)
                                                         Layer.Live -> DirectoScreen(onWatch = ::watchLive,
                                                             onGuide = { channel -> pages = pages + Layer.Guide(channel?.key) },
                                                             onPlace = ::goTo,
@@ -367,7 +390,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     // The player takes the focus as it opens, on its controls' resting place
                                     // (PlayerScreen asks for it): left on the page under it, Back closed the
                                     // page and the film went on playing
-                                    val personShown = playerPerson != null || videoOver
+                                    val personShown = playerPerson != null || overAll
                                     Box(Modifier.fillMaxSize().coverable(personShown)) {
                                         PlayerScreen(this@MainActivity, args, playerStart,
                                             onPlayback = { playback = it },
@@ -387,8 +410,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                             // itself; a title or a place picked there leaves the player for it
                             playerPerson?.let { layer ->
                                 key(layer) {
-                                    Board { Box(Modifier.fillMaxSize().coverable(videoOver)) {
-                                        CompositionLocalProvider(LocalCovered provides (videoOver),
+                                    Board { Box(Modifier.fillMaxSize().coverable(overAll)) {
+                                        CompositionLocalProvider(LocalCovered provides (overAll),
                                             LocalPlace provides (pages.firstOrNull()?.let { placeOf(it) } ?: Place.HOME)) {
                                             PersonaScreen(layer.person, layer.from, refresh,
                                                 onOpen = { title ->
@@ -454,6 +477,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     }
                                 }
                             }
+                            // A photo a phone sent, over all of it at the device's size, until a key
+                            PhoneShowLayer()
                         }
                         }
                     }
@@ -486,6 +511,8 @@ class MainActivity : ComponentActivity(), BenchHost {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Brought in front for what a phone asked (phone/PhoneHostAndroid.kt): the screen takes it, as it was left
+        if (intent.getBooleanExtra(PHONE, false)) return
         setIntent(intent)
         take(intent)
     }
@@ -507,6 +534,7 @@ class MainActivity : ComponentActivity(), BenchHost {
             playerPerson = null
             trailer = null
             episodeVideo = null
+            PhoneBridge.drop()
             // A game playing writes where it was left first, then closes (JugarScreen's leave)
             if (gaming != null) GameKeys.leave()
         }
@@ -560,6 +588,24 @@ class MainActivity : ComponentActivity(), BenchHost {
         pages = pages + Layer.Music(nowPlaying = true, alone = true)
     }
 
+    /**
+     * What a phone asked of the screen (phone/), as it comes: its words in Buscar, opened anew over Inicio; its YouTube video
+     * over whatever shows, as a trailer. Nothing over the first-run wizard, a video or a game (the phone heard so already).
+     */
+    private fun takePhone(ask: PhoneAsk) {
+        PhoneBridge.ask = null
+        if (setupAgain != null || playing != null || gaming != null) return
+        when (ask) {
+            is PhoneAsk.Search -> {
+                trailer = null
+                episodeVideo = null
+                pages = listOf(Layer.Typed(ask.words, ++phoneSearches))
+            }
+            is PhoneAsk.Watch -> openTrailer(TrailerAsk(ask.title.ifEmpty { "YouTube" }, shared = true,
+                known = listOf(TrailerRef.YouTube(ask.videoId, null, ask.title.ifEmpty { null }, com.vesper.tv.trailer.From.TMDB))))
+        }
+    }
+
     /** A trailer over whatever shows; music that plays gives way to it (its own audio focus). */
     private fun openTrailer(ask: TrailerAsk) {
         MusicHub.pause()
@@ -602,7 +648,7 @@ class MainActivity : ComponentActivity(), BenchHost {
 
     /** The rail's place over the pages: the bottom layer's, Inicio's under a page opened from Inicio. */
     private fun placeOf(layer: Layer): Place = when (layer) {
-        Layer.Search, Layer.Ask -> Place.SEARCH
+        Layer.Search, Layer.Ask, is Layer.Typed -> Place.SEARCH
         Layer.MyList -> Place.MY_LIST
         Layer.Settings -> Place.SETTINGS
         is Layer.Grid -> layer.shelf.place()
@@ -644,6 +690,8 @@ class MainActivity : ComponentActivity(), BenchHost {
         data object Search : Layer
         /** ¿Qué vemos? (Inicio's pill): Buscar, listening as it opens. */
         data object Ask : Layer
+        /** Buscar with the words a phone sent ([asked]: one more each time, so each opens anew). */
+        data class Typed(val words: String, val asked: Int) : Layer
         data object MyList : Layer
         data object Settings : Layer
         data class Grid(val shelf: Shelf) : Layer
@@ -682,12 +730,20 @@ class MainActivity : ComponentActivity(), BenchHost {
         super.onResume()
         isHome = com.vesper.tv.dev.DevProvider.homeEnabled(packageManager, packageName)
         VesperApp.of(this).bench.host = this
+        // A phone's keys come in as the remote's while Vesper is in front
+        PhoneBridge.resumed(this)
     }
 
     override fun onPause() {
         val bench = VesperApp.of(this).bench
         if (bench.host === this) bench.host = null
+        PhoneBridge.resumed(null)
         super.onPause()
+    }
+
+    companion object {
+        /** The extra of the intent that brings Vesper in front for a phone (phone/PhoneHostAndroid.kt). */
+        const val PHONE = "phone"
     }
 
     override fun onDestroy() {

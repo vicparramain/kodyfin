@@ -87,6 +87,7 @@ private enum class Section(val icon: ImageVector, val label: Int, val panel: Boo
     SCREENSAVER(Icons.moon, R.string.section_screensaver, panel = true),
     SOUND(Icons.soundbar, R.string.section_sound, panel = true),
     GAMES(Icons.game, R.string.section_games, panel = true),
+    PHONE(Icons.phone, R.string.section_phone, panel = true),
     ANDROID(Icons.gear, R.string.section_android, panel = true),
     // Tu Jellyfin and the keys, and Volver a configurar: the first-run wizard again (setup/)
     SETUP(Icons.restart, R.string.section_setup, panel = true),
@@ -237,7 +238,8 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         .focusable()
     ) {
         BasicText(stringResource(R.string.place_settings), style = styles.title, modifier = Modifier.offset(GUTTER.dp, 76.dp))
-        Column(Modifier.offset(GUTTER.dp, 170.dp).width(400.dp).focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Thirteen sections: 2 px between their rows keeps the last 54 px above the screen's foot
+        Column(Modifier.offset(GUTTER.dp, 170.dp).width(400.dp).focusGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             for (section in Section.entries) {
                 // Ajustes de Android leaves for Android's own pages: its chevron says so (docs/redesign: Ajustes' .go)
                 SettingsRow(stringResource(section.label), section.icon, on = section == shown,
@@ -251,7 +253,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     onFocused = { shown = section }) {
                     when (section) {
                         Section.PLAYBACK, Section.HOME, Section.SERVICES, Section.TRAKT, Section.APPS, Section.LOOK,
-                        Section.SCREENSAVER, Section.SOUND, Section.GAMES, Section.ANDROID, Section.SETUP ->
+                        Section.SCREENSAVER, Section.SOUND, Section.GAMES, Section.PHONE, Section.ANDROID, Section.SETUP ->
                             runCatching { panelFirst.requestFocus() }
                         Section.ABOUT -> Unit
                     }
@@ -287,6 +289,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 }
                 if (right == Section.ANDROID) AndroidPanel(panelFirst, rows.getValue(Section.ANDROID)) { inPanel = it }
                 if (right == Section.GAMES) GamesPanel(panelFirst, rows.getValue(Section.GAMES)) { inPanel = it }
+                if (right == Section.PHONE) PhonePanel(panelFirst, rows.getValue(Section.PHONE)) { inPanel = it }
                 if (right == Section.LOOK) AspectPanel(onLook, panelFirst, rows.getValue(Section.LOOK)) { inPanel = it }
                 if (right == Section.SOUND) {
                     SoundPanel(panelFirst, rows.getValue(Section.SOUND), onFocusIn = { inPanel = it }, onAsk = { asking = it })
@@ -378,6 +381,7 @@ private fun RightSide(section: Section, look: Look, styles: com.vesper.tv.ui.loo
         Section.SCREENSAVER -> stringResource(R.string.section_screensaver_note)
         Section.SOUND -> stringResource(R.string.section_sound_note)
         Section.GAMES -> stringResource(R.string.section_games_note)
+        Section.PHONE -> stringResource(R.string.section_phone_note)
         Section.ANDROID -> stringResource(R.string.section_android_note)
         Section.SETUP -> stringResource(R.string.section_setup_note)
         Section.ABOUT -> stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME)

@@ -62,10 +62,12 @@ class VesperDream : DreamService(), LifecycleOwner, SavedStateRegistryOwner {
         startedAt = SystemClock.uptimeMillis()
         registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        current = this
         Out.i("dream: started")
     }
 
     override fun onDreamingStopped() {
+        if (current === this) current = null
         registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
         registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
         Out.i("dream: ended after ${(SystemClock.uptimeMillis() - startedAt) / 1000} s")
@@ -73,7 +75,15 @@ class VesperDream : DreamService(), LifecycleOwner, SavedStateRegistryOwner {
     }
 
     override fun onDestroy() {
+        if (current === this) current = null
         if (registry.currentState.isAtLeast(Lifecycle.State.CREATED)) registry.currentState = Lifecycle.State.DESTROYED
         super.onDestroy()
+    }
+
+    companion object {
+        /** The screensaver while it shows: a phone's first key ends it, as the remote's does. */
+        @Volatile
+        var current: VesperDream? = null
+            private set
     }
 }

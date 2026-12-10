@@ -292,10 +292,11 @@ internal fun TrailerCover(ask: TrailerAsk, failure: NoTrailer?, modifier: Modifi
         Box(Modifier.fillMaxSize().background(Look.Player.recapDim.last()))
         // The player's wait: the loading mark, large and light, in the picture's middle (player/PlayerWait.kt)
         LoadingMark(failure == null, Modifier.fillMaxSize(), MarkSize.LARGE, Look.Dark.text, halo = Look.Player.knobShadow)
-        TrailerLine(null, Modifier.offset(120.dp, 640.dp))
+        TrailerLine(null, ask.shared, Modifier.offset(120.dp, 640.dp))
         PlayerLogo(ask.logo, ask.name, 480, 110, Modifier.offset(120.dp, 684.dp))
         val words = when {
-            failure == null -> stringResource(R.string.trailer_loading)
+            failure == null -> stringResource(if (ask.shared) R.string.trailer_shared_loading else R.string.trailer_loading)
+            ask.shared -> stringResource(R.string.trailer_shared_failed)
             failure.none -> stringResource(R.string.trailer_none, ask.name)
             else -> stringResource(R.string.trailer_failed)
         }
@@ -304,9 +305,19 @@ internal fun TrailerCover(ask: TrailerAsk, failure: NoTrailer?, modifier: Modifi
     }
 }
 
-/** "TRÁILER · EN ESPAÑOL" with its clapperboard: what plays, in which language where it is known. */
+/**
+ * "TRÁILER · EN ESPAÑOL" with its clapperboard: what plays, in which language where it is known; a video a phone shared,
+ * "DESDE EL MÓVIL" with the phone.
+ */
 @Composable
-private fun TrailerLine(ref: TrailerRef?, modifier: Modifier) {
+private fun TrailerLine(ref: TrailerRef?, shared: Boolean, modifier: Modifier) {
+    if (shared) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Icon(Icons.phone, Look.Dark.body, size = 26.dp)
+            BasicText(stringResource(R.string.trailer_shared_eyebrow).uppercase(), style = PlayerStyles.recapEyebrow, maxLines = 1)
+        }
+        return
+    }
     val language = ref?.let { Trailers.spanish(it) }
     val words = listOfNotNull(stringResource(R.string.trailer_eyebrow),
         when {
@@ -330,7 +341,7 @@ internal fun TrailerControls(ask: TrailerAsk, ref: TrailerRef?, paused: Boolean,
         Box(Modifier.fillMaxWidth().height(240.dp).background(Brush.verticalGradient(listOf(Look.Player.topShade, Color.Transparent))))
         Box(Modifier.offset(y = 520.dp).fillMaxWidth().height(560.dp)
             .background(Brush.verticalGradient(0f to Color.Transparent, .55f to Look.Player.bottomMid, 1f to Look.Player.bottomShade)))
-        TrailerLine(ref, Modifier.offset(120.dp, 64.dp))
+        TrailerLine(ref, ask.shared, Modifier.offset(120.dp, 64.dp))
         BasicText(PlayerTime.clock(now), style = PlayerStyles.clock,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 64.dp, end = 120.dp))
         PlayerLogo(ask.logo, ask.name, 320, 80, Modifier.offset(120.dp, 716.dp))

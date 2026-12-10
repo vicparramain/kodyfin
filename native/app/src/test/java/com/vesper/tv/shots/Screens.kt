@@ -125,6 +125,9 @@ internal object Screens {
         Screen("ajustes-salvapantallas", Place.SETTINGS, "Ajustes › Salvapantallas: the scenes' switches, the pace, the night, the room") {
             Ajustes()
         },
+        Screen("ajustes-movil", Place.SETTINGS, "Ajustes › Vesper en el móvil: its QR code, an invented address and code, two phones") {
+            Ajustes(phone = com.vesper.tv.phone.PhoneState("http://192.168.1.20:8093", "482913", paired = 2))
+        },
         Screen("ajustes-trakt", Place.SETTINGS, "Ajustes › Trakt with an invented account: its name, the sync, Desconectar's question") {
             Ajustes(trakt = TraktCase.CONNECTED)
         },
@@ -439,10 +442,12 @@ private fun Page(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap()) {
  * as last heard, Estrenos cine switched off (Bibliotecas de Jellyfin) and Películas Infantil out of Películas' grid.
  */
 @Composable
-private fun Ajustes(trakt: TraktCase? = null) {
+private fun Ajustes(trakt: TraktCase? = null, phone: com.vesper.tv.phone.PhoneState? = null) {
     val context = LocalContext.current
     remember {
         Device.standIn(context)
+        // Vesper en el móvil's page as if open at home, its code invented
+        com.vesper.tv.phone.PhoneService.standIn(phone)
         // Películas Infantil taken out of Películas (Bibliotecas en Películas): it still opens from its tile on Inicio
         LibraryPrefs.standIn(Fakes.libraries, off = setOf(Fakes.libraries[1].id),
             placeOff = mapOf(com.vesper.tv.jellyfin.Shelf.MOVIES to setOf(Fakes.libraries[5].id)))
