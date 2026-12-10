@@ -30,25 +30,30 @@ enum class Scene(val key: String, val video: Boolean = false) {
 data class Pick(val scene: Scene, val position: Scene?)
 
 /**
- * Which scene comes next (pure). The first is Sonando ahora while music plays, else Cielo Vesper (its pride of
- * place), else the cycle's from where the last start left it. Then the cycle goes on in [CYCLE]'s order, which takes
- * generated and video scenes by turns, so the one video decoder rests between clips: a video scene never follows
- * another while a scene that is not can, which then comes out of turn and leaves the cycle where it was, so every scene
- * keeps its turn. While music plays, Sonando ahora comes back every other turn.
+ * Which scene comes next (pure). With one scene chosen in Ajustes ([chosen], the household's wish of 10 December 2026:
+ * "un menú donde elegir el que queremos, no que todos salgan en loop"), that scene alone, Sonando ahora while music
+ * plays (when Ajustes lets it), and Cielo Vesper where the one chosen cannot show. With all of them by turns ([chosen]
+ * null): the first is Sonando ahora while music plays, else Cielo Vesper (its pride of place), else the cycle's from
+ * where the last start left it. Then the cycle goes on in [CYCLE]'s order, which takes generated and video scenes by
+ * turns, so the one video decoder rests between clips: a video scene never follows another while a scene that is not
+ * can, which then comes out of turn and leaves the cycle where it was, so every scene keeps its turn. While music plays,
+ * Sonando ahora comes back every other turn.
  */
 object SceneRotation {
     val CYCLE = listOf(Scene.SKY, Scene.LIBRARY, Scene.FIRE, Scene.MOSAIC, Scene.AERIAL, Scene.ART, Scene.AGENDA,
         Scene.NATURE, Scene.PHOTOS)
 
     /** The scene a start opens with, of those that can show ([shown]: switched on and ready); null when none can. */
-    fun first(shown: Set<Scene>, start: Int): Pick? = when {
+    fun first(shown: Set<Scene>, start: Int, chosen: Scene? = null): Pick? = when {
         Scene.NOW_PLAYING in shown -> Pick(Scene.NOW_PLAYING, null)
+        chosen != null -> Pick(alone(shown, chosen), null)
         Scene.SKY in shown -> Pick(Scene.SKY, Scene.SKY)
         else -> inTurn(shown, start.mod(CYCLE.size), last = null)?.let { Pick(it, it) }
     }
 
     /** The scene after [last], the cycle standing at [position] (the last scene it gave in turn). */
-    fun next(shown: Set<Scene>, last: Scene, position: Scene?): Pick? {
+    fun next(shown: Set<Scene>, last: Scene, position: Scene?, chosen: Scene? = null): Pick? {
+        if (chosen != null) return Pick(if (Scene.NOW_PLAYING in shown) Scene.NOW_PLAYING else alone(shown, chosen), null)
         if (Scene.NOW_PLAYING in shown && last != Scene.NOW_PLAYING) return Pick(Scene.NOW_PLAYING, position)
         val from = position?.let { CYCLE.indexOf(it) + 1 } ?: 0
         val due = inTurn(shown, from, last) ?: return Scene.NOW_PLAYING.takeIf { it in shown }?.let { Pick(it, position) }
@@ -58,6 +63,9 @@ object SceneRotation {
         }
         return Pick(due, due)
     }
+
+    /** The scene chosen where it can show, else Cielo Vesper, which needs nothing. */
+    private fun alone(shown: Set<Scene>, chosen: Scene): Scene = if (chosen in shown) chosen else Scene.SKY
 
     private fun order(shown: Set<Scene>, from: Int) = (0 until CYCLE.size).map { CYCLE[(from + it) % CYCLE.size] }.filter { it in shown }
 

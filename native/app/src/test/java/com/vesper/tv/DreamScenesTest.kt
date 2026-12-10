@@ -71,6 +71,20 @@ class DreamScenesTest {
     }
 
     @Test
+    fun aSceneChosenShowsAloneAndSonandoAhoraWhileMusicPlays() {
+        // Vistas aéreas chosen: it alone, turn after turn
+        assertEquals(Scene.AERIAL, SceneRotation.first(all, 3, chosen = Scene.AERIAL)?.scene)
+        assertEquals(Scene.AERIAL, SceneRotation.next(all, Scene.AERIAL, null, chosen = Scene.AERIAL)?.scene)
+        // Music plays: Sonando ahora, and the scene chosen once it stops
+        assertEquals(Scene.NOW_PLAYING, SceneRotation.first(all + Scene.NOW_PLAYING, 0, chosen = Scene.AERIAL)?.scene)
+        assertEquals(Scene.NOW_PLAYING, SceneRotation.next(all + Scene.NOW_PLAYING, Scene.NOW_PLAYING, null, chosen = Scene.AERIAL)?.scene)
+        assertEquals(Scene.AERIAL, SceneRotation.next(all, Scene.NOW_PLAYING, null, chosen = Scene.AERIAL)?.scene)
+        // One that cannot show (no photos, no network for the clips): Cielo Vesper
+        assertEquals(Scene.SKY, SceneRotation.first(all - Scene.PHOTOS, 0, chosen = Scene.PHOTOS)?.scene)
+        assertEquals(Scene.SKY, SceneRotation.next(setOf(Scene.SKY), Scene.SKY, null, chosen = Scene.AERIAL)?.scene)
+    }
+
+    @Test
     fun thePaceIsOneOfAjustesChoices() {
         assertEquals(5 * 60_000L, DreamPace.sceneMs(5))
         assertEquals(30 * 60_000L, DreamPace.sceneMs(30))

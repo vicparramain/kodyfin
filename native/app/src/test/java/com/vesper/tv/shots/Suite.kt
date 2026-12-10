@@ -248,10 +248,13 @@ class Suite : ShotTest() {
     fun osdBarra() = play(Screens.named("osd-barra"), "down down right ok shot:audio-subtitulos down*3 shot:modo-noche " +
         "down shot:dialogos ok shot:dialogos-encendida")
 
-    /** Ajustes › Salvapantallas: its section, entered (Cielo Vesper focused), down to Cómo and to Ver ahora. */
+    /**
+     * Ajustes › Salvapantallas: its section, entered (Cielo Vesper focused and chosen), OK on Vistas aéreas (its check),
+     * down to Todas, una tras otra and OK (Cambiar de escena comes under Cómo), Ver ahora, Cómo and its last rows.
+     */
     @Test
-    fun ajustesSalvapantallas() = play(Screens.named("ajustes-salvapantallas"), "down*6 shot:seccion right shot:escenas down*10 shot:como " +
-        "down*5 shot:ver-ahora")
+    fun ajustesSalvapantallas() = play(Screens.named("ajustes-salvapantallas"), "down*6 shot:seccion right shot:elige down ok " +
+        "shot:aereas down*8 ok shot:por-turnos down shot:ver-ahora down*2 shot:como down*4 shot:abajo")
 
     /** Cielo Vesper at dusk, at night, at midday and at dawn, each a few seconds on (clouds drift, stars twinkle). */
     @Test

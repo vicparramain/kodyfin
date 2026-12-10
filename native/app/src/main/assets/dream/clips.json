@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "The screensaver's clips and sounds (dream/Clips.kt). Never the files themselves: the TV downloads each one in the background, on Wi-Fi, while nobody presses a key and nothing plays, under the size Ajustes allows. Each entry: its source page, its licence (each page checked on 8 December 2026), the author only where a licence asks for credit (none here: NASA's and Wikimedia's are in the public domain, Freesound's are CC0, Pexels' licence asks for none), the file's address and size, and a video's picture (codec, size, frames a second, seconds) as its index tells it. native/tools/dream_clips.py checks every address and size again.",
+  "about": "The screensaver's clips and sounds (dream/Clips.kt). Never the files themselves: each plays from its address until the TV has downloaded it in the background, on Wi-Fi, while nobody presses a key and nothing plays, under the size Ajustes allows (a film marked stream, far longer than that, is never downloaded). Each entry: its source page, its licence (each page checked on 8 December 2026), the author only where a licence asks for credit (none here: NASA's and Wikimedia's are in the public domain, Freesound's are CC0, Pexels' licence asks for none), the file's address and size, and a video's picture (codec, size, frames a second, seconds) as its index tells it. native/tools/dream_clips.py checks every address and size again.",
   "clips": [
     {"id": "fire-hearth", "scene": "fire", "kind": "video", "sound": "sound-fire",
      "caption": {"es": "Chimenea", "en": "Fireplace"},
@@ -18,6 +18,16 @@
      "url": "https://videos.pexels.com/video-files/946600/946600-hd_1920_1080_30fps.mp4", "bytes": 39902854,
      "codec": "avc1", "width": 1920, "height": 1080, "fps": 29.97, "seconds": 61.1},
 
+    {"id": "aerial-iss-film-4k", "scene": "aerial", "kind": "video", "stream": true, "group": "iss-earth-in-4k", "from": 20.0, "to": 2880.0,
+     "caption": {"es": "La Tierra desde la Estación Espacial Internacional", "en": "Earth from the International Space Station"},
+     "source": "NASA", "page": "https://images.nasa.gov/details/jsc2022m000172_Earth_in_4K_Expedition_65_Edition", "licence": "Public domain (NASA)",
+     "url": "https://images-assets.nasa.gov/video/jsc2022m000172_Earth_in_4K_Expedition_65_Edition/jsc2022m000172_Earth_in_4K_Expedition_65_Edition~orig.mp4", "bytes": 4166622077,
+     "codec": "avc1", "width": 4096, "height": 2160, "fps": 29.97, "seconds": 3000.0},
+    {"id": "aerial-iss-film-hd", "scene": "aerial", "kind": "video", "stream": true, "group": "iss-earth-in-4k", "from": 20.0, "to": 2880.0,
+     "caption": {"es": "La Tierra desde la Estación Espacial Internacional", "en": "Earth from the International Space Station"},
+     "source": "NASA", "page": "https://images.nasa.gov/details/jsc2022m000172_Earth_in_4K_Expedition_65_Edition", "licence": "Public domain (NASA)",
+     "url": "https://images-assets.nasa.gov/video/jsc2022m000172_Earth_in_4K_Expedition_65_Edition/jsc2022m000172_Earth_in_4K_Expedition_65_Edition~large.mp4", "bytes": 1937173350,
+     "codec": "avc1", "width": 1920, "height": 1012, "fps": 29.97, "seconds": 3000.0},
     {"id": "aerial-iss-planet", "scene": "aerial", "kind": "video",
      "caption": {"es": "La Tierra desde la Estación Espacial Internacional", "en": "Earth from the International Space Station"},
      "source": "NASA", "page": "https://svs.gsfc.nasa.gov/30771", "licence": "Public domain (NASA)",

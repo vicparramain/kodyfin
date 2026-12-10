@@ -56,7 +56,7 @@ class SceneStage(val video: DreamVideo, val sound: Boolean, private val onReady:
 
 /** The screensaver's scenes, each made once a dream, and which of them can show now. */
 class DreamScenes(private val context: Context, val all: Map<Scene, DreamScene>) {
-    /** The scenes switched on (Ajustes › Salvapantallas) that have what they show; read off the main thread. */
+    /** The scenes Ajustes › Salvapantallas lets show that have what they show; read off the main thread. */
     fun shown(): Set<Scene> = all.filter { (kind, scene) ->
         DreamSettings.on(context, kind) && runCatching { scene.ready() }.onFailure { Out.failure("dream: ${kind.key} not ready", it) }
             .getOrDefault(false)
@@ -98,8 +98,8 @@ private class Turn(val scene: DreamScene, val id: Int, video: DreamVideo, sound:
 }
 
 /**
- * Vesper's screensaver (docs/redesign: Salvapantallas): its scenes in turns ([SceneRotation]), each for the pace
- * Ajustes chose, crossfading into the next in 600 ms. A scene comes in once its first picture is ready, over the one
+ * Vesper's screensaver (docs/redesign: Salvapantallas): the scene Ajustes chose, or its scenes in turns
+ * ([SceneRotation]), each for the pace Ajustes chose, crossfading into the next in 600 ms. A scene comes in once its first picture is ready, over the one
  * before it; a video scene lies under the others, so the scene before it fades out over its video. After the hour
  * Ajustes chose, a veil dims everything (the night version) and the sound stops. Nothing here keeps the screen on:
  * the TV sleeps by its own energy settings, as it does with Google TV's ambient mode.
@@ -142,14 +142,18 @@ private fun Stage(context: Context, video: DreamVideo) {
         var onShow: Turn? = null
         var made = 0
         var passed = 0
+        // The scene chosen could not show after all (no network for its clips, none that plays): Cielo Vesper this time
+        var fallback = false
         while (true) {
+            val chosen = if (fallback) Scene.SKY else DreamSettings.chosen(context)
             // The first turn needs no file read when Sonando ahora or Cielo Vesper opens it: the screensaver shows at once,
             // the other scenes' readiness (Tu biblioteca may ask Mi lista, 5 s at most) looked at while it shows
             val quick = if (last != null) emptySet() else setOfNotNull(
                 Scene.NOW_PLAYING.takeIf { NowPlaying.playing && DreamSettings.on(context, it) },
-                Scene.SKY.takeIf { scenes[it] != null && DreamSettings.on(context, it) })
+                Scene.SKY.takeIf { scenes[it] != null && (chosen == null || chosen == Scene.SKY) })
             val shown = quick.ifEmpty { withContext(Dispatchers.IO) { scenes.shown() } }
-            val pick = if (last == null) SceneRotation.first(shown, start) else SceneRotation.next(shown, last, position)
+            val pick = if (last == null) SceneRotation.first(shown, start, chosen)
+                else SceneRotation.next(shown, last, position, chosen)
             // With nothing switched on that can show, Cielo Vesper: it needs nothing
             val scene = (pick?.scene ?: Scene.SKY).let { scenes[it] }
             if (scene == null) {
@@ -177,6 +181,7 @@ private fun Stage(context: Context, video: DreamVideo) {
             if (turn.done.isCompleted && !turn.ready.isCompleted) {
                 // Nothing to show after all (its clips failed, the music stopped): passed over, unseen
                 turns.remove(turn)
+                if (chosen != null && scene.kind == chosen) fallback = true
                 if (++passed >= SceneRotation.CYCLE.size) {
                     passed = 0
                     delay(DreamCross.EMPTY_WAIT_MS)

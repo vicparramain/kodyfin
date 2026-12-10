@@ -29,72 +29,106 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.random.Random
 
 /**
- * Chimenea (as Fire TV's): a 4K fire on a soft loop for the scene's whole turn (its seam covered by a still that fades
- * into the clip's start), its crackle when Ajustes lets it (off until chosen), and a discreet clock. Each turn takes the
- * next fire kept on the device.
+ * A video scene's clips one after another, from where the last turn left them ([next]), each for [dwellMs] (looping
+ * softly when shorter; a film from a point of its own, [filmStart]) with its sound when the stage lets it, and the words
+ * over it through [words] (null: fade them out, a clip coming). The scene shows from its first clip's first frame;
+ * it is done when none can play. Clips not downloaded yet play from their addresses ([ClipStore.playable]).
+ */
+private suspend fun playClips(context: Context, kind: Scene, stage: SceneStage, next: () -> Int, dwellMs: (Clip) -> Long,
+                              words: suspend (Clip?, Boolean) -> Unit = { _, _ -> }) {
+    val clips = withContext(Dispatchers.IO) { ClipStore.playable(context, kind) }
+    if (clips.isEmpty()) return stage.done()
+    var first = true
+    var misses = 0
+    while (true) {
+        val clip = clips[next().mod(clips.size)]
+        if (!first) words(null, false)
+        val film = isFilm(clip)
+        if (!stage.video.show(clip, loop = !film, startMs = if (film) filmStart(clip) else 0L)) {
+            if (++misses >= clips.size) return stage.done()
+            continue
+        }
+        misses = 0
+        stage.video.sound(if (stage.sound) ClipStore.soundFile(context, clip) else null)
+        if (first) stage.ready()
+        words(clip, first)
+        first = false
+        // Its time, or less when it stopped (a film's network gone, a clip that failed): the next one then
+        val mark = stage.video.ended.value
+        withTimeoutOrNull(dwellMs(clip)) { stage.video.ended.first { it != mark } }
+    }
+}
+
+/** A film (NASA's Earth in 4K): a long stretch of footage, shown a part at a time from a point of its own. */
+private fun isFilm(clip: Clip) = clip.stream && clip.to - clip.from > FILM_PART_MS / 1000.0
+
+/** How long a film shows before the next clip: a few minutes of the Earth turning under the station. */
+private const val FILM_PART_MS = 4 * 60_000L
+
+/** Where a film starts this time: anywhere in its footage that leaves a whole part after it. */
+private fun filmStart(clip: Clip): Long {
+    val last = (clip.to - FILM_PART_MS / 1000.0).coerceAtLeast(clip.from)
+    return ((clip.from + Random.nextDouble() * (last - clip.from)) * 1000).toLong()
+}
+
+/**
+ * Chimenea (as Fire TV's): a 4K fire on a soft loop (its seam covered by a still that fades into the clip's start), the
+ * next fire after ten minutes, its crackle when Ajustes lets it (off until chosen), and a discreet clock.
  */
 class FireScene(private val context: Context) : DreamScene {
     override val kind = Scene.FIRE
 
-    override fun ready() = ClipStore.ready(context, kind).isNotEmpty()
+    override fun ready() = ClipStore.playable(context, kind).isNotEmpty()
 
     @Composable
     override fun Content(stage: SceneStage) {
-        val clip = remember { ClipStore.ready(context, kind).let { it.getOrNull(turns++ % it.size.coerceAtLeast(1)) } }
-        LaunchedEffect(clip) {
-            clip ?: return@LaunchedEffect stage.done()
-            if (!stage.video.show(ClipStore.file(context, clip), loop = true)) return@LaunchedEffect stage.done()
-            stage.video.sound(if (stage.sound) ClipStore.soundFile(context, clip) else null)
-            stage.ready()
-        }
+        LaunchedEffect(Unit) { playClips(context, kind, stage, next = { turns++ }, dwellMs = { FIRE_MS }) }
         VideoWords(caption = null, eyebrow = null)
     }
 
     private companion object {
         var turns = 0
+        const val FIRE_MS = 10 * 60_000L
     }
 }
 
 /**
- * Vistas aéreas (as Apple's aerials, with footage whose licence allows it): cities, coasts and mountains from above
- * and the Earth from the International Space Station, one clip after another (each at least 20 s, looping softly if
- * shorter, a minute at most), each with a short caption of the place. Muted.
+ * Vistas aéreas (as Apple's aerials, with footage whose licence allows it): the Earth from the International Space
+ * Station (NASA's 50-minute film in 4K, a few minutes from a point of its own each time, and two shorter clips), cities,
+ * coasts and mountains from above, one after another (a place at least 20 s, looping softly if shorter, a minute at
+ * most), each with a short caption. Muted.
  */
 class AerialScene(private val context: Context) : DreamScene {
     override val kind = Scene.AERIAL
 
-    override fun ready() = ClipStore.ready(context, kind).isNotEmpty()
+    override fun ready() = ClipStore.playable(context, kind).isNotEmpty()
 
     @Composable
     override fun Content(stage: SceneStage) {
-        val clips = remember { ClipStore.ready(context, kind) }
         var caption by remember { mutableStateOf<Clip?>(null) }
         val words = remember { Animatable(0f) }
-        LaunchedEffect(clips) {
-            if (clips.isEmpty()) return@LaunchedEffect stage.done()
+        LaunchedEffect(Unit) {
             stage.video.sound(null)
-            var first = true
-            var misses = 0
-            while (true) {
-                val clip = clips[next++ % clips.size]
-                if (!first) words.animateTo(0f, tween(DreamCross.MS))
-                if (!stage.video.show(ClipStore.file(context, clip), loop = true)) {
-                    if (++misses >= clips.size) return@LaunchedEffect stage.done()
-                    continue
+            playClips(context, kind, stage, next = { next++ }, dwellMs = ::dwellMs) { clip, first ->
+                when {
+                    clip == null -> words.animateTo(0f, tween(DreamCross.MS))
+                    first -> {
+                        caption = clip
+                        words.snapTo(1f)
+                    }
+                    else -> {
+                        caption = clip
+                        words.animateTo(1f, tween(DreamCross.MS))
+                    }
                 }
-                misses = 0
-                caption = clip
-                if (first) {
-                    first = false
-                    stage.ready()
-                    words.snapTo(1f)
-                } else {
-                    words.animateTo(1f, tween(DreamCross.MS))
-                }
-                delay(dwellMs(clip))
             }
         }
         val spanish = LocalConfiguration.current.locales[0].language == "es"
@@ -105,35 +139,47 @@ class AerialScene(private val context: Context) : DreamScene {
     private companion object {
         var next = 0
 
-        /** A clip shows at least 20 s (looping when shorter) and a minute at most. */
-        fun dwellMs(clip: Clip): Long = (clip.seconds.coerceIn(20.0, 60.0) * 1000).toLong()
+        /** A film shows a part of its footage; a place at least 20 s (looping when shorter) and a minute at most. */
+        fun dwellMs(clip: Clip): Long = if (isFilm(clip)) FILM_PART_MS else (clip.seconds.coerceIn(20.0, 60.0) * 1000).toLong()
     }
 }
 
 /**
- * Naturaleza tranquila: rain on a window, waves, a forest, an aquarium, one a turn in that order, looping softly, with
- * its own sound when Ajustes lets it (off until chosen), its name small and a discreet clock.
+ * Naturaleza tranquila: rain on a window, waves, a forest, an aquarium, one after another every three minutes, each
+ * looping softly, with its own sound when Ajustes lets it (off until chosen), its name small and a discreet clock.
  */
 class NatureScene(private val context: Context) : DreamScene {
     override val kind = Scene.NATURE
 
-    override fun ready() = ClipStore.ready(context, kind).isNotEmpty()
+    override fun ready() = ClipStore.playable(context, kind).isNotEmpty()
 
     @Composable
     override fun Content(stage: SceneStage) {
-        val clip = remember { ClipStore.ready(context, kind).let { it.getOrNull(turns++ % it.size.coerceAtLeast(1)) } }
-        LaunchedEffect(clip) {
-            clip ?: return@LaunchedEffect stage.done()
-            if (!stage.video.show(ClipStore.file(context, clip), loop = true)) return@LaunchedEffect stage.done()
-            stage.video.sound(if (stage.sound) ClipStore.soundFile(context, clip) else null)
-            stage.ready()
+        var caption by remember { mutableStateOf<Clip?>(null) }
+        val words = remember { Animatable(0f) }
+        LaunchedEffect(Unit) {
+            playClips(context, kind, stage, next = { turns++ }, dwellMs = { NATURE_MS }) { clip, first ->
+                when {
+                    clip == null -> words.animateTo(0f, tween(DreamCross.MS))
+                    first -> {
+                        caption = clip
+                        words.snapTo(1f)
+                    }
+                    else -> {
+                        caption = clip
+                        words.animateTo(1f, tween(DreamCross.MS))
+                    }
+                }
+            }
         }
         val spanish = LocalConfiguration.current.locales[0].language == "es"
-        VideoWords(caption = clip?.caption(spanish), eyebrow = stringResource(R.string.dream_scene_nature))
+        VideoWords(caption = caption?.caption(spanish), eyebrow = stringResource(R.string.dream_scene_nature),
+            alpha = { words.value })
     }
 
     private companion object {
         var turns = 0
+        const val NATURE_MS = 3 * 60_000L
     }
 }
 

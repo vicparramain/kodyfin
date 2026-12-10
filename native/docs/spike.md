@@ -1432,10 +1432,13 @@ mark rests on an exact match.
   redistributes them (the tests use invented answers).
 - Tested in `FillerTest` (Kodyfin's cases, invented series and dates).
 
-## Salvapantallas (phase 1, and its scenes of 8 December 2026: built, not yet seen on the TV)
+## Salvapantallas (phase 1, its scenes of 8 December 2026 and one chosen of 10 December: built, not yet seen on the TV)
 
 The household liked phase 1's screensaver but found it monotonous, and asked for more scenes "no como reemplazo sino
-como ampliación" (8 December 2026). `dream/` now alternates ten scenes, Ajustes › Salvapantallas chooses which:
+como ampliación" (8 December 2026). Ten scenes came, by turns. On 10 December the user turned the loop down
+("deberíamos tener un menú donde elegir el que queremos, no que todos salgan en loop") and found the video scenes
+unfinished: at 5 minutes a turn Vistas aéreas came fifth and Naturaleza eighth, and neither showed before its clips
+were downloaded. So Ajustes › Salvapantallas now picks one, and the video scenes play from the first night:
 
 - **Android's own screensaver.** `VesperDream` is a `DreamService` drawing `DreamScreen` (Compose in the dream's
   window, with a lifecycle of its own). Android starts it after the TV's idle time, never while a video plays (the
@@ -1445,15 +1448,19 @@ como ampliación" (8 December 2026). `dream/` now alternates ten scenes, Ajustes
   on a plain SurfaceView). It shows only once the TV's settings pick it (`settings put secure screensaver_components
   com.vesper.tv/.dream.VesperDream`, Google TV having no picker for it): a change to the TV's settings, which waits
   for the household's OK. Ajustes' Ver ahora shows it inside Vesper meanwhile.
-- **Turns** (`Scenes.kt`, tested in `DreamScenesTest`). Sonando ahora first while Vesper's music plays (and every other
-  turn while it does), else Cielo Vesper, the household's favourite; then the cycle Cielo, Tu biblioteca, Chimenea,
+- **One scene, or all by turns** (`Scenes.kt`, `DreamSettings.kt`, tested in `DreamScenesTest`). The scene chosen
+  (Cielo Vesper until changed, the household's favourite) shows alone as long as the screensaver lasts, Sonando ahora
+  before it while Vesper's music plays (a switch of Ajustes, on until changed); one that cannot show (Tus fotos with no
+  photos, a video scene with no network and nothing downloaded) gives way to Cielo Vesper. Todas, una tras otra keeps
+  the turns: Sonando ahora first while Vesper's music plays (and every other turn while it does), else Cielo Vesper;
+  then the cycle Cielo, Tu biblioteca, Chimenea,
   Mosaico, Vistas aéreas, Cuadros, Reloj y agenda, Naturaleza, Tus fotos, which takes generated and video scenes by
   turns: a video scene never follows another while another scene can (that one comes out of turn and every scene keeps
   its turn), so the one video decoder rests. Each scene stays for the pace Ajustes chose (5 minutes until changed) or
   until it has nothing more (the music stopped), and the next comes in once its first picture is ready (8 s at most),
   crossfading in 600 ms (opacity alone, as Inicio's carousel): a video scene lies under the others, so the scene before
-  it fades out over its video. A scene switched off, or without what it shows (a clip not downloaded, no photos, no
-  music), is passed over; with nothing that can show, Cielo Vesper. The first turn reads no file when Sonando ahora
+  it fades out over its video. A scene without what it shows (no clip it can play, no photos, no music) is passed
+  over; with nothing that can show, Cielo Vesper. The first turn reads no file when Sonando ahora
   or Cielo Vesper opens it, so the screensaver shows at once; the other scenes' readiness (Tu biblioteca may ask Mi
   lista, 5 s at most) is looked at while it shows.
 - **The night version.** From the hour Ajustes chose (23:00 until changed; never, 22:00, 00:00 or 01:00) until 7:00, a
@@ -1483,23 +1490,31 @@ como ampliación" (8 December 2026). `dream/` now alternates ten scenes, Ajustes
   star or birds at every frame. The clock is the brand's face, Instrument Serif at 168 px, bottom left, with the date
   and the temperature; the mark bottom right; the clock and the mark take the burn-in guard's nine spots.
 - **Chimenea, Vistas aéreas, Naturaleza tranquila** (`VideoScenes.kt`, `ExoDreamVideo.kt`, `Clips.kt`,
-  `DreamKeeper.kt`, tested in `ClipsTest`). Clips listed in `assets/dream/clips.json` (16 clips and 5 sounds, 1.1 GB in
-  all; each with its source page, licence, address, size and picture), never the files: NASA's ISS footage (the
+  `DreamKeeper.kt`, tested in `ClipsTest`). Clips listed in `assets/dream/clips.json` (16 clips and 5 sounds to
+  download, 1.1 GB in all, and one film in two sizes; each with its source page, licence, address, size and picture),
+  never the files: NASA's ISS footage (the
   Scientific Visualization Studio's 4K Earth views, public domain), Pexels' clips (the Pexels License: free to use, no
   credit asked, checked on each clip's page and the licence page on 8 December 2026), Freesound's CC0 sounds and a public
   domain one of Wikimedia Commons. `native/tools/dream_clips.py` checks every address and size again (all 21 answered
-  on 8 December 2026). Chimenea plays a 4K fire for its whole turn, Naturaleza one of rain on a window, waves, a forest
-  and an aquarium a turn, Vistas aéreas one place after another (20 s to a minute each) with its caption ("La Tierra
-  desde la Estación Espacial Internacional", "Ronda · el Puente Nuevo"...). One ExoPlayer under every scene, its audio
+  on 8 December 2026). Chimenea plays a 4K fire, the next after 10 minutes; Naturaleza rain on a window, waves, a
+  forest and an aquarium, 3 minutes each; Vistas aéreas one place after another (20 s to a minute each) and 4 minutes
+  of NASA's film between them, each with its caption fading in and out ("La Tierra desde la Estación Espacial
+  Internacional", "Ronda · el Puente Nuevo"...). A clip not downloaded yet plays from its address, through a cache of
+  its own (Media3's SimpleCache, 400 MB in the app's cache folder, over Vesper's OkHttp), its first picture awaited 15 s
+  at most (6 s for a file). The film is Expedition 65's "Earth from Space in 4K" (NASA's Image and Video Library, public
+  domain, 50 minutes): never downloaded (4.2 GB in 4K, 1.9 GB in HD), it plays from its address, kept nowhere, from a
+  point picked at random between its titles and its credits, in 4K where the device decodes it, else in HD (one group
+  in clips.json: the first of it the device can play). One ExoPlayer under every scene, its audio
   tracks off, on a SurfaceView zoomed to fill the screen (AspectRatioFrameLayout's ZOOM) so a 4K clip reaches the TV at
   4K; a change of clip, and a looping clip's seam, are covered by a still of the frame on show (PixelCopy, 1920 wide)
-  fading into the new first frame in 600 ms. A clip that fails to play is kept apart and never offered or downloaded
-  again. The sound (Ajustes, off until chosen: the fire's crackle, the rain, the waves, the birds, the aquarium) is a
+  fading into the new first frame in 600 ms. A clip that fails to play three times (its file, or its decoder or
+  container from its address: Media3's errors 3000 to 4999; a network's failure only ends it) is kept apart and never
+  offered or downloaded again. The sound (Ajustes, off until chosen: the fire's crackle, the rain, the waves, the birds, the aquarium) is a
   second player, audio alone, faded in and out; never at night, nor over Vesper's music.
 - **Downloads** (`DreamKeeper`): one at a time, on Wi-Fi or a cable that is not metered, only while nobody pressed a
   key for 10 s and nothing plays (`Quiet`), a pause before each; a download stops the moment a key is pressed or
-  something plays and goes on later from its .part (a Range request). Each scene's first clip comes before any
-  scene's second, a video's sound right after it. Under the room Ajustes allows (2 GB until changed; 1 or 4), keeping
+  something plays and goes on later from its .part (a Range request). The chosen scene's clips come first, then each
+  scene's first clip before any scene's second, a video's sound right after it; the film never. Under the room Ajustes allows (2 GB until changed; 1 or 4), keeping
   1.5 GB of the device free; a smaller room lets the last ones go. A clip the device cannot decode
   (`MediaCodecList.findDecoderForFormat` with its size and frame rate) is never asked for. MainActivity runs it while
   Vesper is started, and the screensaver while it shows (the household away). The log counts files and megabytes.
@@ -1539,9 +1554,12 @@ como ampliación" (8 December 2026). `dream/` now alternates ten scenes, Ajustes
   Vesper's already running, so it works once YouTube Music's MediaSessionService lands; the lyrics' line is the session's
   current cues (a song's synced lyrics as its text track). Skipped when nothing plays; it gives way after 20 s of pause.
 - **Ajustes › Salvapantallas** (`ui/AjustesSalvapantallas.kt`, a section between Pantalla y aspecto and Ajustes de
-  Android): each scene's switch with what the device has of it ("3 de 3 vídeos", "12 fotos", "Falta el acceso a los
-  archivos", "Cuando suena música"), Cambiar de escena (2, 5, 10, 30 minutes), the sound, Más oscuro de noche, Espacio
-  para vídeos (1, 2, 4 GB), Apagar la tele (by its energy settings) and Ver ahora. Acerca de credits NASA, Pexels,
+  Android): Tu salvapantallas, a row a scene with what it shows or what the device has of it ("La Tierra desde el
+  espacio y lugares desde el aire", "12 fotos", "Falta el acceso a los archivos") and a check on the one chosen, OK
+  choosing it (Tus fotos only with photos), then Todas, una tras otra; Ver ahora (the choice, as the screensaver will
+  show it); and under Cómo: Sonando ahora mientras suena música, Cambiar de escena (2, 5, 10, 30 minutes, only by
+  turns), the sound, Más oscuro de noche, Espacio para vídeos (1, 2, 4 GB) and Apagar la tele (by its energy
+  settings). Acerca de credits NASA, Pexels,
   Freesound, Wikimedia Commons, the two museums and GeoNames (CC BY 4.0, the one licence here that asks for credit).
 - **Shots**: `python native/tools/shots.py cielo-atardecer cielo-noche cielo-mediodia cielo-amanecer
   salvapantallas-biblioteca salvapantallas-chimenea salvapantallas-aereas salvapantallas-naturaleza salvapantallas-fotos
@@ -1552,16 +1570,19 @@ como ampliación" (8 December 2026). `dream/` now alternates ten scenes, Ajustes
 
 ### TV checks, in order (each with the household's OK: the TV is shared)
 
-1. Install the release APK. Ajustes › Salvapantallas: the section, its rows' notes, Ver ahora (each scene comes in
-   turn; a key closes it, and goes nowhere else).
+1. Install the release APK. Ajustes › Salvapantallas: the section, its rows' notes, the check moving with OK, Ver
+   ahora on Cielo Vesper, on Vistas aéreas and by turns (a key closes it, and goes nowhere else).
 2. Grant All files access (`adb shell appops set --uid com.vesper.tv MANAGE_EXTERNAL_STORAGE allow`, as Juegos'), then
    send a photo with Send Files to TV: within a pass it leaves Download for Almacenamiento interno › Fotos ("dream: 1
    photos came into Fotos"), and Tus fotos' switch shows; its caption's place and month, a portrait photo's backdrop.
 3. Leave Vesper in front and idle on Wi-Fi: "dream: a clip came" lines, a key stopping a download and the next quiet
    moment going on from the .part; Ajustes' counts. "dream: N clips this device cannot decode" says which 4K frame rates
    the Streamer refuses (the North Sea's 4K60 H.264 is the likeliest).
-4. The video scenes in Ver ahora: the decoder (`c2.mtk.avc.decoder`) at 4K, dropped frames, the still between two
-   clips (no black flash, no jump), the fire's seam, the caption's fade; the sound on and off, none at night.
+4. The video scenes in Ver ahora before any download: Vistas aéreas and Naturaleza from their addresses at once
+   (the first picture within 15 s), NASA's film in 4K or HD ("dream: N clips this device cannot decode"), 4 minutes of
+   it from a point of its own, then a place. Then the decoder (`c2.mtk.avc.decoder`) at 4K, dropped frames, the still
+   between two clips (no black flash, no jump), the fire's seam, the caption's fade; the sound on and off, none at
+   night.
 5. Cielo Vesper around sunset: the colours against the real sky, the sun setting behind the hills at the real time,
    the evening star after it, stars and the Moon later; its frame cost (`tvspike.py fluidity` while it shows).
 6. Mosaico after Inicio has listed its rows; Cuadros after a day's pass ("dream: N paintings came"); Reloj y agenda

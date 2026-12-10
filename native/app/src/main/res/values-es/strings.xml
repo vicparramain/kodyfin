@@ -707,7 +707,7 @@
     <string name="dream_art_source">%1$s · dominio público</string>
     <string name="dream_playing_on">En Vesper</string>
     <string name="section_screensaver">Salvapantallas</string>
-    <string name="section_screensaver_note">Lo que Vesper muestra mientras la tele descansa, una escena tras otra. La tele se apaga cuando lo dicen sus ajustes de energía.</string>
+    <string name="section_screensaver_note">Lo que Vesper muestra mientras la tele descansa: elige uno. La tele se apaga cuando lo dicen sus ajustes de energía.</string>
     <string name="dream_scenes">Escenas</string>
     <string name="dream_how">Cómo</string>
     <string name="dream_every">Cambiar de escena</string>
@@ -719,7 +719,7 @@
     <string name="dream_night_value">Desde las %1$s</string>
     <string name="dream_night_never">Nunca</string>
     <string name="dream_room">Espacio para vídeos</string>
-    <string name="dream_room_sub">Los vídeos de Chimenea, Vistas aéreas y Naturaleza tranquila se descargan con wifi mientras nadie usa la tele</string>
+    <string name="dream_room_sub">Vistas aéreas, Naturaleza tranquila y Chimenea se ven al momento desde internet, y se guardan aquí con wifi mientras nadie usa la tele</string>
     <string name="dream_room_note">Si eliges menos, se borran los últimos que llegaron</string>
     <string name="dream_room_value">%1$d GB</string>
     <string name="dream_sleep">Apagar la tele</string>
@@ -746,6 +746,13 @@
     </plurals>
     <string name="dream_note_agenda">Lo de hoy</string>
     <string name="dream_note_playing">Cuando suena música</string>
+    <string name="dream_choose">Tu salvapantallas</string>
+    <string name="dream_turns">Todas, una tras otra</string>
+    <string name="dream_note_turns">Cambian cada %1$d minutos</string>
+    <string name="dream_note_aerial">La Tierra desde el espacio y lugares desde el aire</string>
+    <string name="dream_note_nature">Lluvia, olas, un bosque y un acuario</string>
+    <string name="dream_note_fire">Un fuego en 4K</string>
+    <string name="dream_playing_first">Sonando ahora mientras suena música</string>
     <!-- Ajustes › Inicio -->
     <string name="section_home">Inicio</string>
     <string name="section_home_note">Las filas de Inicio, en este orden. OK la muestra u oculta; Mover la cambia de sitio.</string>

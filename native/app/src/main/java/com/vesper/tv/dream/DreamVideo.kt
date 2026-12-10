@@ -16,8 +16,11 @@ interface DreamVideo {
     @Composable
     fun Layers()
 
-    /** Shows [file] (looping when [loop]); suspends until its first frame is on screen. False when it cannot play. */
-    suspend fun show(file: File, loop: Boolean): Boolean
+    /**
+     * Shows [clip] from [startMs] (looping when [loop]): its file when it is whole on the device, else from its address
+     * as it plays; suspends until its first frame is on screen. False when it cannot play.
+     */
+    suspend fun show(clip: Clip, loop: Boolean, startMs: Long = 0L): Boolean
 
     /** One more each time a clip that does not loop ends. */
     val ended: StateFlow<Int>
@@ -37,7 +40,7 @@ object NoVideo : DreamVideo {
     @Composable
     override fun Layers() = Unit
 
-    override suspend fun show(file: File, loop: Boolean) = false
+    override suspend fun show(clip: Clip, loop: Boolean, startMs: Long) = false
 
     override val ended: StateFlow<Int> = MutableStateFlow(0)
 

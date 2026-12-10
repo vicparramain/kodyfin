@@ -28,6 +28,15 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import com.vesper.tv.VesperApp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -64,7 +73,7 @@ class ExoDreamVideo(private val context: Context) : DreamVideo {
     private val stillAlpha = Animatable(0f)
     private var firstFrame: CompletableDeferred<Boolean>? = null
     private var loop = false
-    private var shown: File? = null
+    private var shown: Clip? = null
     private val endings = MutableStateFlow(0)
     private var soundPlayer: ExoPlayer? = null
     private var soundFile: File? = null
@@ -103,7 +112,8 @@ class ExoDreamVideo(private val context: Context) : DreamVideo {
         override fun onPlayerError(error: PlaybackException) {
             Out.w("dream: a clip failed (${error.errorCodeName})")
             firstFrame?.complete(false)
-            shown?.let { ClipStore.failed(context, it) }
+            // Its container or its picture (3xxx, 4xxx) says something of the clip; the network (2xxx) does not
+            shown?.let { ClipStore.failed(context, it, decoder = error.errorCode in 3000..4999) }
             endings.value++
         }
 
@@ -123,17 +133,27 @@ class ExoDreamVideo(private val context: Context) : DreamVideo {
         player = made
     }
 
-    override suspend fun show(file: File, loop: Boolean): Boolean = withContext(Dispatchers.Main) {
+    override suspend fun show(clip: Clip, loop: Boolean, startMs: Long): Boolean = withContext(Dispatchers.Main) {
         val made = ensurePlayer()
         this@ExoDreamVideo.loop = loop
         if (shown != null && made.playbackState != Player.STATE_IDLE) holdStill()
         val ready = CompletableDeferred<Boolean>()
         firstFrame = ready
-        made.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
+        val local = withContext(Dispatchers.IO) { ClipStore.local(context, clip) }
+        // A clip not downloaded yet plays from its address, kept in the streams' cache as it plays (its loops read the
+        // device); a film far longer than any cache, straight through
+        val factory = when {
+            local != null -> DefaultDataSource.Factory(context)
+            clip.stream -> DreamStreams.direct(context)
+            else -> DreamStreams.cached(context)
+        }
+        val item = MediaItem.fromUri(local?.let { Uri.fromFile(it) } ?: Uri.parse(clip.url))
+        made.setMediaSource(ProgressiveMediaSource.Factory(factory).createMediaSource(item), startMs)
         made.prepare()
         made.playWhenReady = true
-        shown = file
-        val ok = withTimeoutOrNull(FIRST_FRAME_MS) { ready.await() } ?: false
+        shown = clip
+        val ok = withTimeoutOrNull(if (local != null) FIRST_FRAME_MS else STREAM_FIRST_FRAME_MS) { ready.await() } ?: false
+        if (!ok) Out.i("dream: a clip ${if (local != null) "on the device" else "from its address"} showed no picture in time")
         letStillGo()
         ok
     }
@@ -228,8 +248,34 @@ class ExoDreamVideo(private val context: Context) : DreamVideo {
 
     private companion object {
         const val FIRST_FRAME_MS = 6_000L
+        /** A clip from its address: its first megabytes come first (a 4K film's first frame in 2 to 5 s on Wi-Fi). */
+        const val STREAM_FIRST_FRAME_MS = 15_000L
         const val STILL_W = 1920
         const val SOUND_VOLUME = 0.6f
         const val SOUND_FADE_MS = 1_500L
     }
+}
+
+/**
+ * The screensaver's clips from their addresses, through the app's client: a clip not downloaded yet kept in a cache of
+ * its own as it plays, so its loops read the device and not the network (400 MB, the least used let go first); a film
+ * read straight through, far longer than any cache. One cache for the app: Media3 allows one per folder.
+ */
+@OptIn(UnstableApi::class)
+internal object DreamStreams {
+    private const val AGENT = "Vesper (Android TV)"
+    private const val CACHE_BYTES = 400L * 1024 * 1024
+    @Volatile
+    private var cache: SimpleCache? = null
+
+    fun direct(context: Context): DataSource.Factory = OkHttpDataSource.Factory(VesperApp.of(context).http).setUserAgent(AGENT)
+
+    fun cached(context: Context): DataSource.Factory = CacheDataSource.Factory()
+        .setCache(cache(context))
+        .setUpstreamDataSourceFactory(direct(context))
+        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+
+    @Synchronized
+    private fun cache(context: Context): SimpleCache = cache ?: SimpleCache(File(context.cacheDir, "dream-streams"),
+        LeastRecentlyUsedCacheEvictor(CACHE_BYTES), StandaloneDatabaseProvider(context.applicationContext)).also { cache = it }
 }

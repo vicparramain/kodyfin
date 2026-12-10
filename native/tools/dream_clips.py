@@ -3,7 +3,8 @@
     python native/tools/dream_clips.py            # each file's address answers, with the size the manifest says
     python native/tools/dream_clips.py --pages    # and each source page answers (Pexels' pages need a browser: skipped)
 
-Only HEAD requests: nothing is downloaded, the TV downloads the files itself (dream/DreamKeeper.kt). Exits 1 when an
+Only HEAD requests: nothing is downloaded, the TV downloads the files itself (dream/DreamKeeper.kt), all but the
+films marked stream, which it plays from their addresses. Exits 1 when an
 address fails or a size differs, so the manifest is put right before the TV meets it."""
 
 import json
@@ -36,7 +37,8 @@ def main():
     for clip in clips:
         status, size = head(clip["url"])
         ok = status == 200 and size == clip["bytes"]
-        total += clip["bytes"]
+        if not clip.get("stream"):
+            total += clip["bytes"]
         line = "%-20s %-6s %s" % (clip["id"], "ok" if ok else "WRONG", "%.1f MB" % (clip["bytes"] / 1e6))
         if not ok:
             bad += 1
@@ -45,7 +47,9 @@ def main():
             page_status, _ = head(clip["page"])
             line += "  page %s" % page_status
         print(line)
-    print("%d files, %.0f MB in all, %d wrong" % (len(clips), total / 1e6, bad))
+    streams = sum(1 for clip in clips if clip.get("stream"))
+    print("%d files to download, %.0f MB in all; %d played from their addresses; %d wrong"
+          % (len(clips) - streams, total / 1e6, streams, bad))
     sys.exit(1 if bad else 0)
 
 

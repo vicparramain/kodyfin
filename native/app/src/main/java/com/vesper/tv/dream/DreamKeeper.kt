@@ -80,16 +80,14 @@ object DreamKeeper {
         if (manifest.isEmpty()) return
         val folder = ClipStore.folder(context)
         withContext(Dispatchers.IO) {
-            val over = Clips.over(manifest, ClipStore.have(context), DreamSettings.capBytes(context))
+            val over = Clips.over(manifest, ClipStore.have(context), DreamSettings.capBytes(context), DreamSettings.chosen(context))
             for (id in over) manifest.firstOrNull { it.id == id }?.let { ClipStore.file(context, it).delete() }
             // Unknown files (a clip the manifest dropped) go too
             val names = manifest.flatMap { listOf(it.fileName, it.fileName + ".part") }.toSet()
             folder.listFiles().orEmpty().filter { it.name !in names }.forEach { it.delete() }
             if (over.isNotEmpty()) Out.i("dream: ${over.size} clips let go for the room")
         }
-        val cannot = undecodable ?: withContext(Dispatchers.Default) {
-            manifest.filterNot(ClipStore::decodable).map { it.id }.toSet()
-        }.also {
+        val cannot = undecodable ?: withContext(Dispatchers.Default) { ClipStore.undecodable(context) }.also {
             undecodable = it
             if (it.isNotEmpty()) Out.i("dream: ${it.size} clips this device cannot decode")
         }
@@ -98,8 +96,9 @@ object DreamKeeper {
             val now = System.currentTimeMillis()
             val recent = synchronized(failedAt) { failedAt.filterValues { now - it < RETRY_MS }.keys }
             val have = withContext(Dispatchers.IO) { ClipStore.have(context) }
-            val next = Clips.next(manifest, have, ClipStore.broken(context) + cannot + recent, DreamSettings.capBytes(context))
-                ?: return
+            // The scene Ajustes chose first: it plays from the device sooner, and its loops cost no network
+            val next = Clips.next(manifest, have, ClipStore.broken(context) + cannot + recent, DreamSettings.capBytes(context),
+                prefer = DreamSettings.chosen(context)) ?: return
             if (!unmetered(context)) return
             if (folder.usableSpace - next.bytes < RESERVE_BYTES) {
                 Out.i("dream: no room on the device for the next clip")

@@ -695,7 +695,7 @@
     <string name="dream_art_source">%1$s · public domain</string>
     <string name="dream_playing_on">On Vesper</string>
     <string name="section_screensaver">Screensaver</string>
-    <string name="section_screensaver_note">What Vesper shows while the TV rests, one scene after another. The TV sleeps when its energy settings say.</string>
+    <string name="section_screensaver_note">What Vesper shows while the TV rests: choose one. The TV sleeps when its energy settings say.</string>
     <string name="dream_scenes">Scenes</string>
     <string name="dream_how">How</string>
     <string name="dream_every">Change scene</string>
@@ -707,7 +707,7 @@
     <string name="dream_night_value">From %1$s</string>
     <string name="dream_night_never">Never</string>
     <string name="dream_room">Room for videos</string>
-    <string name="dream_room_sub">Fireplace, Aerial views and Calm nature videos download on Wi-Fi while nobody uses the TV</string>
+    <string name="dream_room_sub">Aerial views, Calm nature and Fireplace play at once from the internet, and are kept here over Wi-Fi while nobody uses the TV</string>
     <string name="dream_room_note">Choosing less deletes the last ones that came</string>
     <string name="dream_room_value">%1$d GB</string>
     <string name="dream_sleep">Turning the TV off</string>
@@ -734,6 +734,13 @@
     </plurals>
     <string name="dream_note_agenda">For today</string>
     <string name="dream_note_playing">When music plays</string>
+    <string name="dream_choose">Your screensaver</string>
+    <string name="dream_turns">All, one after another</string>
+    <string name="dream_note_turns">Changing every %1$d minutes</string>
+    <string name="dream_note_aerial">Earth from space and places from the air</string>
+    <string name="dream_note_nature">Rain, waves, a forest and an aquarium</string>
+    <string name="dream_note_fire">A fire in 4K</string>
+    <string name="dream_playing_first">Now playing while music plays</string>
     <!-- Ajustes › Inicio -->
     <string name="section_home">Home</string>
     <string name="section_home_note">"Inicio's rows, in this order. OK shows or hides one; Move changes its place."</string>

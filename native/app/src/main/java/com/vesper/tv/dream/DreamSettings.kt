@@ -7,17 +7,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
- * Ajustes › Salvapantallas as the device keeps it: the scenes switched off (every scene is on until switched off;
- * Tus fotos shows once the folder has photos), how often they change, whether Chimenea and Naturaleza tranquila
- * play their sound (off until chosen), the night version's hour, and the room the videos may take.
+ * Ajustes › Salvapantallas as the device keeps it: the scene chosen (Cielo Vesper until chosen; or all of them by turns),
+ * whether Sonando ahora comes while music plays (yes until switched off), how often the scenes change by turns, whether
+ * Chimenea and Naturaleza tranquila play their sound (off until chosen), the night version's hour, and the room the
+ * videos may take.
  */
 object DreamSettings {
     private const val FILE = "dream_settings"
-    private const val OFF = "off"
+    private const val CHOICE = "choice"
+    private const val PLAYING = "playing_first"
     private const val EVERY = "every_min"
     private const val SOUND = "sound"
     private const val NIGHT = "night_from"
     private const val CAP = "clips_cap_mb"
+
+    /** All the scenes by turns, as Ajustes keeps that choice. */
+    const val TURNS = "turns"
+
+    /** The scenes Ajustes offers, in its order: the household's favourite, then the videos, then the rest. */
+    val CHOICES = listOf(Scene.SKY, Scene.AERIAL, Scene.NATURE, Scene.FIRE, Scene.LIBRARY, Scene.ART, Scene.PHOTOS,
+        Scene.MOSAIC, Scene.AGENDA)
 
     /** The room the videos may take, in MB (Espacio para vídeos). */
     val CAPS = listOf(1024, 2048, 4096)
@@ -25,7 +34,8 @@ object DreamSettings {
     private const val NEVER = -1
 
     private var loaded = false
-    private var off by mutableStateOf(emptySet<Scene>())
+    private var choice by mutableStateOf(Scene.SKY.key)
+    private var playingFirst by mutableStateOf(true)
     private var every by mutableIntStateOf(DreamPace.DEFAULT)
     private var sound by mutableStateOf(false)
     private var nightFrom by mutableIntStateOf(NightHours.DEFAULT)
@@ -36,7 +46,8 @@ object DreamSettings {
     private fun load(context: Context) = synchronized(this) {
         if (loaded) return@synchronized
         val prefs = prefs(context)
-        off = prefs.getString(OFF, null).orEmpty().split(',').mapNotNull(Scene::of).toSet()
+        choice = prefs.getString(CHOICE, null)?.takeIf { it == TURNS || Scene.of(it) in CHOICES } ?: Scene.SKY.key
+        playingFirst = prefs.getBoolean(PLAYING, true)
         every = prefs.getInt(EVERY, DreamPace.DEFAULT).takeIf { it in DreamPace.CHOICES } ?: DreamPace.DEFAULT
         sound = prefs.getBoolean(SOUND, false)
         nightFrom = prefs.getInt(NIGHT, NightHours.DEFAULT).takeIf { it == NEVER || it in NightHours.CHOICES } ?: NightHours.DEFAULT
@@ -44,18 +55,38 @@ object DreamSettings {
         loaded = true
     }
 
-    /** Whether [scene] is switched on (Tus fotos also needs photos to show: [DreamScenes.ready] asks). */
+    /**
+     * Whether [scene] may show: Sonando ahora while Ajustes lets it, every other scene always (each also needs what it
+     * shows: [DreamScenes.shown] asks).
+     */
     fun on(context: Context, scene: Scene): Boolean {
         load(context)
-        return scene !in off
+        return scene != Scene.NOW_PLAYING || playingFirst
     }
 
-    fun setOn(context: Context, scene: Scene, on: Boolean) {
+    /** The scene the screensaver shows; null: all of them by turns. */
+    fun chosen(context: Context): Scene? {
         load(context)
-        val next = if (on) off - scene else off + scene
-        if (next == off) return
-        off = next
-        prefs(context).edit().putString(OFF, Scene.entries.filter { it in next }.joinToString(",") { it.key }).apply()
+        return if (choice == TURNS) null else Scene.of(choice) ?: Scene.SKY
+    }
+
+    fun setChosen(context: Context, scene: Scene?) {
+        load(context)
+        val value = scene?.takeIf { it in CHOICES }?.key ?: TURNS
+        choice = value
+        prefs(context).edit().putString(CHOICE, value).apply()
+    }
+
+    /** Whether Sonando ahora takes the screen while Vesper's music plays. */
+    fun playingFirst(context: Context): Boolean {
+        load(context)
+        return playingFirst
+    }
+
+    fun setPlayingFirst(context: Context, on: Boolean) {
+        load(context)
+        playingFirst = on
+        prefs(context).edit().putBoolean(PLAYING, on).apply()
     }
 
     fun everyMinutes(context: Context): Int {

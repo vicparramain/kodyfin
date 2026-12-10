@@ -3,6 +3,8 @@ package com.vesper.tv.dream
 import android.content.Context
 import android.media.MediaCodecList
 import android.media.MediaFormat
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import org.json.JSONObject
 import java.io.File
 
@@ -26,6 +28,13 @@ data class Clip(
     val height: Int,
     val fps: Double,
     val seconds: Double,
+    /** Played from its address as it plays and never downloaded: a film far longer than the room (NASA's Earth in 4K). */
+    val stream: Boolean = false,
+    /** A film's renditions share a group: the first the device decodes plays, the others never. */
+    val group: String? = null,
+    /** Where a film's footage runs, in seconds (its titles and credits left out); 0 and 0: all of it. */
+    val from: Double = 0.0,
+    val to: Double = 0.0,
 ) {
     /** The file's name in the clips' folder: its id and its own extension. */
     val fileName: String get() = id + "." + url.substringAfterLast('.').substringBefore('?').lowercase()
@@ -43,7 +52,8 @@ object Clips {
     /** The licences a clip may carry: none of them asks for credit, so Acerca de names the sources alone. */
     val LICENCES = setOf("Pexels License", "Public domain (NASA)", "CC0 1.0", "Public domain")
     /** Where a clip may come from (their pages and their files). */
-    val HOSTS = setOf("videos.pexels.com", "svs.gsfc.nasa.gov", "cdn.freesound.org", "upload.wikimedia.org")
+    val HOSTS = setOf("videos.pexels.com", "svs.gsfc.nasa.gov", "images-assets.nasa.gov", "cdn.freesound.org",
+        "upload.wikimedia.org")
     /** The scenes' order of turns when downloading: each scene's first clip before any scene's second. */
     val SCENES = listOf(Scene.FIRE, Scene.AERIAL, Scene.NATURE)
 
@@ -71,28 +81,35 @@ object Clips {
                 height = item.optInt("height"),
                 fps = item.optDouble("fps", 0.0),
                 seconds = item.optDouble("seconds", 0.0),
+                stream = item.optBoolean("stream", false),
+                group = item.optString("group").takeIf { it.isNotEmpty() },
+                from = item.optDouble("from", 0.0),
+                to = item.optDouble("to", 0.0),
             )
         }
     }
 
     /**
-     * The order downloads go in: each scene's first video, then its sound, then each scene's second video, and so on,
-     * so every video scene can show as soon as possible and gains variety after.
+     * The order downloads go in: the scene Ajustes chose ([prefer]) whole first, each video with its sound; then each
+     * scene's first video and its sound, then each scene's second video, and so on, so every video scene can show as soon
+     * as possible and gains variety after. Films are never downloaded ([Clip.stream]).
      */
-    fun order(clips: List<Clip>): List<Clip> {
-        val videos = SCENES.map { scene -> clips.filter { it.scene == scene && !it.sound } }
+    fun order(clips: List<Clip>, prefer: Scene? = null): List<Clip> {
+        val kept = clips.filter { !it.stream }
         val ordered = LinkedHashSet<Clip>()
+        // A video's sound right after the first video that needs it
+        fun withSound(video: Clip) {
+            ordered += video
+            video.soundId?.let { sound -> kept.firstOrNull { it.id == sound } }?.let { ordered += it }
+        }
+        if (prefer != null) kept.filter { it.scene == prefer && !it.sound }.forEach(::withSound)
+        val videos = SCENES.map { scene -> kept.filter { it.scene == scene && !it.sound } }
         val rounds = videos.maxOfOrNull { it.size } ?: 0
         for (round in 0 until rounds) {
-            for (list in videos) {
-                val video = list.getOrNull(round) ?: continue
-                ordered += video
-                // A video's sound right after the first video that needs it
-                video.soundId?.let { sound -> clips.firstOrNull { it.id == sound } }?.let { ordered += it }
-            }
+            for (list in videos) list.getOrNull(round)?.let(::withSound)
         }
         // Anything else (a sound no video names) last
-        ordered += clips
+        ordered += kept
         return ordered.toList()
     }
 
@@ -100,9 +117,9 @@ object Clips {
      * The next clip to download: the first in [order] not yet whole ([have]: ids and their sizes on the device), not
      * [skipped] (the device cannot decode it, or it failed today), that fits under [cap] with what is kept.
      */
-    fun next(clips: List<Clip>, have: Map<String, Long>, skipped: Set<String>, cap: Long): Clip? {
+    fun next(clips: List<Clip>, have: Map<String, Long>, skipped: Set<String>, cap: Long, prefer: Scene? = null): Clip? {
         var used = have.values.sum()
-        for (clip in order(clips)) {
+        for (clip in order(clips, prefer)) {
             if (clip.id in have || clip.id in skipped) continue
             if (used + clip.bytes > cap) continue
             return clip
@@ -114,12 +131,12 @@ object Clips {
      * What to delete when the room shrank (Ajustes) or the manifest dropped a clip: those kept that no longer appear, and
      * then the last ones in [order] until what is kept fits under [cap].
      */
-    fun over(clips: List<Clip>, have: Map<String, Long>, cap: Long): List<String> {
+    fun over(clips: List<Clip>, have: Map<String, Long>, cap: Long, prefer: Scene? = null): List<String> {
         val known = clips.map { it.id }.toSet()
         val gone = have.keys.filter { it !in known }
         var used = have.filterKeys { it in known }.values.sum()
         val drop = ArrayList(gone)
-        for (clip in order(clips).asReversed()) {
+        for (clip in order(clips, prefer).asReversed()) {
             if (used <= cap) break
             val size = have[clip.id] ?: continue
             drop += clip.id
@@ -130,7 +147,22 @@ object Clips {
 
     /** The videos of [scene] that are whole on the device, in the manifest's order. */
     fun ready(clips: List<Clip>, scene: Scene, have: Set<String>): List<Clip> =
-        clips.filter { it.scene == scene && !it.sound && it.id in have }
+        clips.filter { it.scene == scene && !it.sound && !it.stream && it.id in have }
+
+    /**
+     * What [scene] can play now, in the manifest's order (the household's wish of 10 December 2026: a scene chosen shows
+     * at once, not once its clips came): its videos whole on the device and, [online], the others from their addresses as
+     * they play (a film too long to keep, a clip not downloaded yet); of a film's renditions the first not [skipped]
+     * (broken, or one this device cannot decode).
+     */
+    fun playable(clips: List<Clip>, scene: Scene, have: Set<String>, skipped: Set<String>, online: Boolean): List<Clip> {
+        val groups = HashSet<String>()
+        return clips.filter { clip ->
+            if (clip.scene != scene || clip.sound || clip.id in skipped) return@filter false
+            if (clip.id !in have && !online) return@filter false
+            clip.group?.let { groups.add(it) } ?: true
+        }
+    }
 }
 
 /**
@@ -152,7 +184,7 @@ object ClipStore {
 
     /** The whole clips on the device: their ids and sizes. */
     fun have(context: Context): Map<String, Long> {
-        val clips = manifest(context).associateBy { it.fileName }
+        val clips = manifest(context).filter { !it.stream }.associateBy { it.fileName }
         return folder(context).listFiles().orEmpty().mapNotNull { file ->
             clips[file.name]?.let { it.id to file.length() }
         }.toMap()
@@ -160,22 +192,47 @@ object ClipStore {
 
     fun file(context: Context, clip: Clip) = File(folder(context), clip.fileName)
 
+    /** [clip]'s file when it is whole on the device; null: it plays from its address. */
+    fun local(context: Context, clip: Clip): File? =
+        if (clip.stream) null else file(context, clip).takeIf { it.isFile && it.length() == clip.bytes }
+
+    @Volatile
+    private var undecodable: Set<String>? = null
+
+    /** The clips this device has no decoder for (its picture's codec at its size and frame rate), worked out once. */
+    fun undecodable(context: Context): Set<String> = undecodable
+        ?: manifest(context).filterNot(::decodable).map { it.id }.toSet().also { undecodable = it }
+
+    /** Whether the device is on a network that reaches the internet now (a clip can play from its address). */
+    fun online(context: Context): Boolean {
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+
+    /** What [scene] can play now: whole on the device, or from its address while online ([Clips.playable]). */
+    fun playable(context: Context, scene: Scene): List<Clip> = Clips.playable(manifest(context), scene,
+        have(context).keys, broken(context) + undecodable(context), online(context))
+
     /** The clips that failed to play here, or that the device cannot decode. */
     fun broken(context: Context): Set<String> =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(BROKEN, emptySet()).orEmpty()
 
     /**
      * A clip that failed to play: after its [FAILS]th failure (one alone may be a decoder busy elsewhere) it is kept apart
-     * and its file let go, so it is neither offered nor asked for again.
+     * and its file let go, so it is neither offered nor asked for again. One played from its address counts only when its
+     * picture failed ([decoder]): a network that dropped says nothing of the clip.
      */
-    fun failed(context: Context, file: File) {
-        val clip = manifest(context).firstOrNull { it.fileName == file.name } ?: return
+    fun failed(context: Context, clip: Clip, decoder: Boolean) {
+        val file = local(context, clip)
+        if (file == null && !decoder) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val fails = prefs.getInt("fails_" + clip.id, 0) + 1
         prefs.edit().putInt("fails_" + clip.id, fails).apply()
         if (fails < FAILS) return
         markBroken(context, clip.id)
-        file.delete()
+        file?.delete()
     }
 
     /** Failures to play before a clip is set apart. */
