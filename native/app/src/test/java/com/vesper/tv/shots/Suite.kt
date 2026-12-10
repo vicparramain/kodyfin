@@ -309,22 +309,38 @@ class Suite : ShotTest() {
     /**
      * The player at rest over its frame with two lines of dialogue, its controls (Down: the seek bar; the lines rise over it),
      * the pills (Down lands on the first, play and pause), Audio y subtítulos (the lines left of it) down to the
-     * translation's row, its Sincronización and Temporizador, Información with Versión's copies, and Reparto. OK here
-     * only opens panels and pages: the stand-in plays nothing and reaches no server.
+     * translation's row, its Sincronización and Temporizador, Información (past Capítulos) with Versión's copies, and
+     * Reparto. OK here only opens panels and pages: the stand-in plays nothing and reaches no server.
      */
     @Test
     fun osd() = play(Screens.named("osd"), "shot:reposo down@0,90,180 shot:controles down shot:pildoras " +
         "right ok shot:audio-subtitulos down*8 shot:audio-subtitulos-abajo down ok shot:sincronizacion back " +
-        "down ok shot:temporizador back back right ok shot:informacion down*3 ok shot:version back back " +
+        "down ok shot:temporizador back back right right ok shot:informacion down*3 ok shot:version back back " +
         "right ok shot:reparto")
 
     /**
      * A focus move inside each side panel, frame by frame: Audio y subtítulos from the audio playing down a row and to the
-     * foot of its list, Información and Reparto down a row; the rows light up and grow as Ajustes' do, over nothing.
+     * foot of its list, Capítulos, Información and Reparto down a row; the rows light up and grow as Ajustes' do, over
+     * nothing.
      */
     @Test
     fun osdPaneles() = play(Screens.named("osd"), "down down right ok shot:audio down@0,60,120,220 down*7 " +
-        "down@0,60,120,220 shot:audio-pie back right ok down@0,60,120,220 shot:info back right ok down@0,60,120,220 shot:reparto")
+        "down@0,60,120,220 shot:audio-pie back right ok down@0,60,120,220 shot:capitulos-paso back right ok " +
+        "down@0,60,120,220 shot:info back right ok down@0,60,120,220 shot:reparto")
+
+    /**
+     * Capítulos over a film whose chapters have names and Jellyfin's pictures: its pill beside Audio y subtítulos, the
+     * panel on the chapter playing (ticked, second from the top), Down a row, Back to the pill, and a chapter picked: the
+     * panel goes and the controls show the bar focused, the chapter's name beside the time. The stand-in seeks nowhere.
+     */
+    @Test
+    fun osdCapitulos() = play(Screens.named("osd"), "down down right right shot:capitulos-pildora ok shot:capitulos " +
+        "down shot:capitulos-abajo back shot:capitulos-vuelta ok down ok shot:capitulos-elegido")
+
+    /** Capítulos over the same film as most of the friend's come: «Capítulo N» and its start, no pictures, to its foot. */
+    @Test
+    fun osdCapitulosNumerados() = play(Screens.named("osd-numerados"), "down down right right ok shot:capitulos " +
+        "down*12 shot:capitulos-abajo")
 
     /**
      * The subtitles as the controls come and go, frame by frame: playing, Down (the controls fade in and the lines rise
@@ -353,7 +369,15 @@ class Suite : ShotTest() {
     /** An episode at its credits: the next episode's card by itself, then the controls, Episodios and Información. */
     @Test
     fun osdSerie() = play(Screens.named("osd-serie"), "shot:siguiente down down right right ok shot:episodios " +
-        "back right ok shot:informacion")
+        "back right right ok shot:informacion")
+
+    /**
+     * The episode's pills with Capítulos (the longest row: Episodios, Capítulos, Información, Reparto and the next episode
+     * after Audio y subtítulos), and its chapters as an anime's file names them, the last one playing.
+     */
+    @Test
+    fun osdSerieCapitulos() = play(Screens.named("osd-serie"), "down down right right right shot:capitulos-pildoras ok " +
+        "shot:capitulos")
 
     /**
      * The end panel over a film's end, focused on its rating (Me gusta), then Me encanta, Más como esta's first
