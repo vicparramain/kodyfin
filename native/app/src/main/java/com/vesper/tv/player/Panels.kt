@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -542,11 +543,19 @@ internal fun AnimatedVisibilityScope.InfoPanel(controls: Controls, playback: Pla
     var versions by remember { mutableStateOf(false) }
     var backFromVersions by remember { mutableStateOf(false) }
     val versionRow = remember { FocusRequester() }
+    // Detalles técnicos in the panel's place the same way
+    var details by remember { mutableStateOf(false) }
+    var backFromDetails by remember { mutableStateOf(false) }
+    val detailsRow = remember { FocusRequester() }
     DisposableEffect(Unit) {
         val back = {
             if (versions) {
                 backFromVersions = true
                 versions = false
+                true
+            } else if (details) {
+                backFromDetails = true
+                details = false
                 true
             } else false
         }
@@ -556,6 +565,10 @@ internal fun AnimatedVisibilityScope.InfoPanel(controls: Controls, playback: Pla
     SidePanel(playback, paused = false) {
         if (versions) {
             VersionChoices(playback, onPick = onCopy)
+            return@SidePanel
+        }
+        if (details) {
+            TechPanel(playback)
             return@SidePanel
         }
         PanelColumn {
@@ -597,7 +610,11 @@ internal fun AnimatedVisibilityScope.InfoPanel(controls: Controls, playback: Pla
                     InfoRow(Icons.layers, stringResource(R.string.player_version), "${Copies.label(playing)} · $more",
                         modifier = Modifier.focusRequester(versionRow), onClick = { versions = true })
                 }
-                EndsRow(controls, Modifier.focusProperties { down = FocusRequester.Cancel })
+                EndsRow(controls, Modifier)
+                // Detalles técnicos (Kodyfin's): the picture, the sound and the screen as the TV plays them
+                InfoRow(Icons.info, stringResource(R.string.player_tech), null,
+                    modifier = Modifier.focusRequester(detailsRow).focusProperties { down = FocusRequester.Cancel },
+                    onClick = { details = true })
             }
             if (now.directors.isNotEmpty()) {
                 PanelHead(stringResource(R.string.part_directing), top = 30)
@@ -607,8 +624,15 @@ internal fun AnimatedVisibilityScope.InfoPanel(controls: Controls, playback: Pla
         // As the list shows: on its first row, or back on Versión's
         LaunchedEffect(Unit) {
             awaitFrame()
-            runCatching { (if (backFromVersions) versionRow else first).requestFocus() }
+            runCatching {
+                (when {
+                    backFromVersions -> versionRow
+                    backFromDetails -> detailsRow
+                    else -> first
+                }).requestFocus()
+            }
             backFromVersions = false
+            backFromDetails = false
         }
     }
 }
@@ -636,6 +660,64 @@ private fun VersionChoices(playback: Playback, onPick: (java.util.UUID) -> Unit)
                         .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier)
                         .then(if (index == copies.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
             }
+        }
+    }
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        runCatching { first.requestFocus() }
+    }
+}
+
+/**
+ * Detalles técnicos in Info's place (Kodyfin's): the picture (its size and rate, codec and decoder, range), the screen's
+ * mode, the sound and its way out, the buffer ahead and the frames dropped, read again every second. Back goes back to
+ * its row.
+ */
+@Composable
+private fun TechPanel(playback: Playback) {
+    val display = LocalView.current.display
+    val locale = LocalConfiguration.current.locales[0]
+    val mono = stringResource(R.string.track_mono)
+    val stereo = stringResource(R.string.track_stereo)
+    var tick by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(1000)
+            tick++
+        }
+    }
+    val details = remember(tick) { playback.details(display, locale, mono, stereo) }
+    val first = remember { FocusRequester() }
+    PanelColumn {
+        BasicText(stringResource(R.string.player_tech), style = PlayerStyles.panelTitle,
+            modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+        BasicText(stringResource(R.string.player_tech_note), style = PlayerStyles.panelNote,
+            modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp))
+        PanelGroup(stringResource(R.string.player_tech_picture)) {
+            InfoRow(Icons.tv, stringResource(R.string.player_tech_size), details.size,
+                modifier = Modifier.focusRequester(first).focusProperties { up = FocusRequester.Cancel })
+            val decoder = details.hardware?.let { stringResource(if (it) R.string.player_tech_hardware else R.string.player_tech_software) }
+            InfoRow(Icons.film, stringResource(R.string.player_tech_codec),
+                listOfNotNull(details.videoCodec, decoder).joinToString(" · ").ifEmpty { null })
+            val range = when (details.range) {
+                TechDetails.Range.DOLBY_VISION -> details.visionProfile?.let { stringResource(R.string.player_tech_vision_profile, it) }
+                    ?: stringResource(R.string.player_tech_vision)
+                TechDetails.Range.HDR10 -> "HDR10"
+                TechDetails.Range.HLG -> "HLG"
+                TechDetails.Range.SDR -> "SDR"
+            }
+            InfoRow(Icons.sun, stringResource(R.string.player_tech_range), range)
+            InfoRow(Icons.tv, stringResource(R.string.player_tech_screen), details.screen)
+        }
+        PanelGroup(stringResource(R.string.player_tech_sound)) {
+            InfoRow(Icons.audio, stringResource(R.string.player_tech_codec), details.audio)
+            InfoRow(Icons.soundbar, stringResource(R.string.player_tech_output),
+                stringResource(if (details.passthrough) R.string.player_tech_passthrough else R.string.player_tech_decoded))
+        }
+        PanelGroup(stringResource(R.string.player_playback)) {
+            InfoRow(Icons.clock, stringResource(R.string.player_tech_buffer), stringResource(R.string.player_tech_seconds, details.bufferSeconds))
+            InfoRow(Icons.layers, stringResource(R.string.player_tech_dropped), details.dropped.toString(),
+                modifier = Modifier.focusProperties { down = FocusRequester.Cancel })
         }
     }
     LaunchedEffect(Unit) {

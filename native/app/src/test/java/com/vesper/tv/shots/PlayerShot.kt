@@ -146,6 +146,9 @@ private fun standIn(activity: ComponentActivity, case: PlayerCase, subs: SubsCas
     }
     // No full Spanish track on screen: the translation is offered under Desactivados (ReproductorAudio)
     aiRow(playback.aiSubs).value = AiSubsRow(offered = true, source = "en")
+    // Detalles técnicos: the device's own decoder, the sound passed on to the soundbar
+    (field(playback, "report").get(playback) as org.json.JSONObject).put("video_decoder", "c2.vendor.hevc.decoder")
+    state(playback, "passthrough").value = true
     // Its OK on the play pill pauses and plays, as Media3 would tell the playback
     field(playback, "exo").set(playback, standInPlayer(case) { paused -> state(playback, "paused").value = paused })
     val dialogue = Cue.Builder().setText("—¿Ves la luz del faro?\n—Todavía no. Espera a que pase la niebla.").build()
@@ -283,6 +286,11 @@ internal fun standInPlayer(case: PlayerCase = PlayerCase.FILM, tracks: Tracks = 
             "getCurrentTimeline" -> Timeline.EMPTY
             "getPlaybackParameters" -> PlaybackParameters.DEFAULT
             "getVideoSize" -> VideoSize.UNKNOWN
+            // Detalles técnicos: the 4K Dolby Vision copy and its Atmos track, as Media3 reports what plays
+            "getVideoFormat" -> Format.Builder().setSampleMimeType(MimeTypes.VIDEO_DOLBY_VISION).setCodecs("dvhe.08.06")
+                .setWidth(3840).setHeight(1606).setFrameRate(23.976f).build()
+            "getAudioFormat" -> Format.Builder().setSampleMimeType(MimeTypes.AUDIO_E_AC3_JOC).setChannelCount(6)
+                .setSampleRate(48_000).build()
             "getVolume" -> 1f
             "getTrackSelectionParameters" -> TrackSelectionParameters.DEFAULT
             "getMediaMetadata", "getPlaylistMetadata" -> MediaMetadata.EMPTY

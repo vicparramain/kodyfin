@@ -376,6 +376,14 @@ class Suite : ShotTest() {
         "down@0,60,120,220 shot:info back right ok down@0,60,120,220 shot:reparto")
 
     /**
+     * Detalles técnicos from Información's foot: the stand-in's 4K Dolby Vision copy, its Atmos track passed to the
+     * soundbar, the buffer ahead; Back to its row.
+     */
+    @Test
+    fun osdDetalles() = play(Screens.named("osd"), "down down right right right ok down*12 shot:info-pie ok " +
+        "shot:detalles back shot:detalles-vuelta")
+
+    /**
      * Capítulos over a film whose chapters have names and Jellyfin's pictures: its pill beside Audio y subtítulos, the
      * panel on the chapter playing (ticked, second from the top), Down a row, Back to the pill, and a chapter picked: the
      * panel goes and the controls show the bar focused, the chapter's name beside the time. The stand-in seeks nowhere.

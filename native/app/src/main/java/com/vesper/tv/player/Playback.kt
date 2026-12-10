@@ -401,6 +401,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     private var bufferingMs = 0L
     private var wasReady = false
     private var underruns = 0
+    /** Frames the TV could not show in time since playback started (Detalles técnicos). */
+    private var framesDropped = 0
     private var textSelected = false
     private var swapping = false
     private var seasonsKept: List<Season>? = null
@@ -903,6 +905,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         }
 
         override fun onDroppedVideoFrames(eventTime: AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long) {
+            framesDropped += droppedFrames
             mark("dropped", "$droppedFrames in $elapsedMs ms")
         }
 
@@ -1860,6 +1863,27 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             .put("max_consecutive_dropped", c.maxConsecutiveDroppedBufferCount)
             .put("dropped_to_keyframe", c.droppedToKeyframeCount)
             .put("decoder_inits", c.decoderInitCount)
+    }
+
+    /**
+     * Detalles técnicos as the player is now (TechDetails.kt): the formats playing, the video's decoder, the sound's
+     * way out, the buffer ahead, and the screen's mode from [display].
+     */
+    fun details(display: android.view.Display?, locale: java.util.Locale, mono: String, stereo: String): TechDetails {
+        val video = exo?.videoFormat
+        val audio = exo?.audioFormat
+        return TechDetails(
+            size = video?.takeIf { it.width > 0 && it.height > 0 }?.let { TechWords.size(it.width, it.height, it.frameRate, locale) },
+            videoCodec = video?.let { TechWords.videoCodec(it.sampleMimeType, it.codecs) },
+            hardware = TechWords.hardware(report.optString("video_decoder").ifEmpty { null }),
+            range = TechWords.range(video?.sampleMimeType, video?.codecs, video?.colorInfo?.colorTransfer),
+            visionProfile = TechWords.visionProfile(video?.codecs),
+            screen = display?.mode?.let { TechWords.screen(it.physicalWidth, it.physicalHeight, it.refreshRate, locale) },
+            audio = audio?.let { TechWords.audio(it.sampleMimeType, it.channelCount, it.sampleRate, locale, mono, stereo) },
+            passthrough = passthrough,
+            bufferSeconds = ((exo?.totalBufferedDuration ?: 0L) / 1000L).toInt(),
+            dropped = framesDropped,
+        )
     }
 
     private fun formatJson(format: Format): JSONObject = JSONObject()

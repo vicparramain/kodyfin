@@ -4360,6 +4360,17 @@ a card, which told its focus by its zoom, draws a ring in the text's colour inst
 scale, and the player's Saltar intro, next episode card and end panel fade in where they stay. Rows and pages still
 scroll, and the player's side panels still slide with its work. Shot: `inicio-menos-animaciones`.
 
+## Detalles técnicos (11 December 2026: built, not yet seen on the TV)
+
+Kodyfin's codec info, as a row at the foot of the player's Información: OK opens it in the panel's place, Back goes back
+to its row, and nothing pauses (`player/TechDetails.kt`, `Playback.details`). Imagen: the size and frame rate playing,
+the codec (HEVC's Main or Main 10) and whether the device's own decoder or Android's software one draws it, the range
+(Dolby Vision with its profile from the codecs' string, HDR10, HLG or SDR) and the screen's mode now (so a refresh-rate
+match shows); Sonido: the track's codec, channels and rate (E-AC-3 Atmos, TrueHD, DTS-HD...) and whether it leaves
+undecoded for the soundbar; Reproducción: the seconds loaded ahead and the frames dropped since the start, read again
+every second. All from Media3 on the TV, nothing asked of Jellyfin. Shot: `osd` with the keys `down down right right
+right ok down*12 shot:info-pie ok shot:detalles back` (the stand-in reports a 4K Dolby Vision copy and Atmos passed on).
+
 ## Titles without a picture (10 December 2026: built, not yet seen on the TV)
 
 The household's report: some titles had no cover and showed as a dark card with nothing to say what they were. Where
