@@ -173,6 +173,9 @@ internal object Screens {
             PlayerShot()
         },
         Screen("osd-pausa", Place.HOME, "the player waiting paused: its pause screen and its paused pills") { PlayerShot(PlayerCase.PAUSED) },
+        Screen("osd-ponme", Place.HOME, "Ponme al día's offer over a film resumed twelve days after it was left, and its recap") {
+            PlayerShot(PlayerCase.OFFER)
+        },
         Screen("osd-serie", Place.HOME, "an episode at its credits: the next episode's card, Episodios") { PlayerShot(PlayerCase.EPISODE) },
         Screen("osd-numerados", Place.HOME, "a film whose chapters only number themselves, with no pictures: Capítulos' plain rows") {
             PlayerShot(PlayerCase.NUMBERED)

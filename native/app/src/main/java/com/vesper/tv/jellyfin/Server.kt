@@ -1377,7 +1377,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             sourceId = sourceId, texts = texts,
             runtimeSeconds = (item.runTimeTicks ?: 0L) / 10_000_000.0,
             characters = actors,
-            imageLanguages = imageLanguages(item))
+            imageLanguages = imageLanguages(item),
+            before = SeenBefore((item.userData?.playbackPositionTicks ?: 0L) / 10_000_000.0, item.userData?.played == true,
+                item.userData?.lastPlayedDate?.toString().orEmpty()))
     }
 
     /** The languages of the playing source's image subtitle tracks that are not forced (they cannot be read, but they are there). */

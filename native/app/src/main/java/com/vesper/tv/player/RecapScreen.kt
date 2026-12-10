@@ -189,16 +189,20 @@ private fun catchUpLine(last: Last?, lastPlayed: String): String? {
         last.until != null -> stringResource(R.string.recap_until_episode_minute, last.ref, last.until)
         else -> stringResource(R.string.recap_until_end, last.ref)
     }
-    val ago = Recap.ago(lastPlayed, Instant.now())?.let { (unit, count) ->
-        when (unit) {
-            Recap.Ago.TODAY -> stringResource(R.string.recap_left_today)
-            Recap.Ago.YESTERDAY -> stringResource(R.string.recap_left_yesterday)
-            Recap.Ago.DAYS -> pluralStringResource(R.plurals.recap_left_days, count, count)
-            Recap.Ago.WEEKS -> pluralStringResource(R.plurals.recap_left_weeks, count, count)
-            Recap.Ago.MONTHS -> pluralStringResource(R.plurals.recap_left_months, count, count)
-        }
-    }
+    val ago = leftAgo(lastPlayed)
     return if (ago == null) until else "$until · $ago"
+}
+
+/** When the title was last played, "lo dejaste hace 12 días": days under two weeks, then weeks, then months. */
+@Composable
+internal fun leftAgo(lastPlayed: String): String? = Recap.ago(lastPlayed, Instant.now())?.let { (unit, count) ->
+    when (unit) {
+        Recap.Ago.TODAY -> stringResource(R.string.recap_left_today)
+        Recap.Ago.YESTERDAY -> stringResource(R.string.recap_left_yesterday)
+        Recap.Ago.DAYS -> pluralStringResource(R.plurals.recap_left_days, count, count)
+        Recap.Ago.WEEKS -> pluralStringResource(R.plurals.recap_left_weeks, count, count)
+        Recap.Ago.MONTHS -> pluralStringResource(R.plurals.recap_left_months, count, count)
+    }
 }
 
 /**
@@ -217,6 +221,19 @@ internal fun CatchUpScreen(title: Title, film: Boolean, first: FocusRequester, o
         working = stringResource(R.string.recap_working), empty = emptyText((view.state as? RecapState.Empty)?.why),
         note = stringResource(if (film) R.string.recap_note_film else R.string.recap_note_series),
         first = first, onResume = onResume, onClose = onClose, inset = GUTTER)
+}
+
+/**
+ * Ponme al día from its offer at playback (Kodyfin's): the recap the offer made for where the title was left, never
+ * asked again, over the video the offer paused; [onResume] closes it and the video plays again.
+ */
+@Composable
+internal fun OfferedCatchUp(title: Title, film: Boolean, view: CatchUpView, onResume: () -> Unit) {
+    val first = remember { FocusRequester() }
+    RecapScreen(stringResource(R.string.catch_up), title, catchUpLine(view.last, view.lastPlayed), view.state,
+        working = stringResource(R.string.recap_working), empty = emptyText((view.state as? RecapState.Empty)?.why),
+        note = stringResource(if (film) R.string.recap_note_film else R.string.recap_note_series),
+        first = first, onResume = onResume, onClose = null)
 }
 
 /**

@@ -496,6 +496,23 @@ Reglas:
             else -> Ago.MONTHS to (days / 30.0).roundToInt()
         }
     }
+
+    /** Ponme al día's offer at playback waits this many days since the title's last play (Kodyfin's week). */
+    const val OFFER_DAYS = 7L
+    /** How near the point a playback starts to go on from it, in seconds (Kodyfin's minute). */
+    const val OFFER_NEAR = 60.0
+
+    /**
+     * Whether a playback of [playing] from [startS] (seconds) goes on where [point] left the title, last played
+     * [OFFER_DAYS] days or more before [now]: the same film or episode resumed within [OFFER_NEAR] of the point, or the
+     * episode after one seen whole, from its start (Kodyfin's offer at playback).
+     */
+    fun offers(point: Point, playing: String, startS: Double, now: Instant): Boolean {
+        val played = instant(point.lastPlayed) ?: return false
+        if (Duration.between(played, now).toDays() < OFFER_DAYS) return false
+        return if (point.finished) point.next == playing && startS < OFFER_NEAR
+        else point.item == playing && kotlin.math.abs(startS - point.position) <= OFFER_NEAR
+    }
 }
 
 /** HTML's entities as a model or a subtitle file may write them: the common named ones and any number. */

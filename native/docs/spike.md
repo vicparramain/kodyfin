@@ -4371,6 +4371,21 @@ undecoded for the soundbar; Reproducción: the seconds loaded ahead and the fram
 every second. All from Media3 on the TV, nothing asked of Jellyfin. Shot: `osd` with the keys `down down right right
 right ok down*12 shot:info-pie ok shot:detalles back` (the stand-in reports a 4K Dolby Vision copy and Atmos passed on).
 
+## Ponme al día's offer at playback (11 December 2026: built, not yet seen on the TV)
+
+Kodyfin's offer, as its spec draws it (Recaps with Gemini): when what starts was last played a week ago or more and the
+playback goes on where it was left (the same film or episode resumed within a minute of the point, or the episode after
+one seen whole, from its start: `Recap.offers`), its recap is made as playback starts (`Recaps.offer`, catchUp's making
+shared, kept by the same point so the title's page reads it after) and the offer shows bottom left, Saltar intro's look
+mirrored: Ponme al día and «Lo dejaste hace 12 días», focused as it comes, for 10 s of playback once nothing else is on
+screen (no controls, skip, card, end panel or pause screen), within two minutes of being ready or not at all. The video
+plays under it; OK pauses it and opens the recap the offer made, never asked again, and Seguir viendo or Back play it again
+with nothing on screen; Back on the offer puts it away, Left and Right seek, Up and Down open the controls. Where the
+title was left is read from what Jellyfin said before this playback began (`NowPlaying.before`): Jellyfin counts a
+playback as the last play from its start, and its position moves with it. One request to Gemini for each such playback,
+none when the recap for that point is kept; the text it reads is the file's, kept on the device or read once. The log
+says `recaps: ponme al día offered at playback` and `player: ponme al día from its offer`. Shot: `osd-ponme`.
+
 ## Titles without a picture (10 December 2026: built, not yet seen on the TV)
 
 The household's report: some titles had no cover and showed as a dark card with nothing to say what they were. Where

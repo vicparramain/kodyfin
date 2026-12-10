@@ -355,4 +355,33 @@ class RecapTest {
         assertEquals(Recap.Ago.MONTHS to 3, Recap.ago("2026-09-01T19:00:00Z", now))
         assertNull(Recap.ago("", now))
     }
+
+    @Test
+    fun theOfferComesWhereThePlaybackGoesOnAfterAWeek() {
+        val now = Instant.parse("2026-12-11T21:00:00Z")
+        val film = Recap.moviePoint("film", 1_800.0, 6_000.0, false, "2026-12-01T20:00:00Z")!!
+        assertTrue(Recap.offers(film, "film", 1_790.0, now))
+        assertTrue(Recap.offers(film, "film", 1_855.0, now))
+        // From the start, far from the point, or another title: no offer
+        assertFalse(Recap.offers(film, "film", 0.0, now))
+        assertFalse(Recap.offers(film, "film", 1_900.0, now))
+        assertFalse(Recap.offers(film, "other", 1_800.0, now))
+        // Left six days ago: too soon
+        assertFalse(Recap.offers(film.copy(lastPlayed = "2026-12-05T22:00:00Z"), "film", 1_800.0, now))
+        assertFalse(Recap.offers(film.copy(lastPlayed = ""), "film", 1_800.0, now))
+        val episodes = listOf(
+            RecapEpisode("e1", 1, 1, "Uno", "", played = true, position = 0.0, runtime = 1_500.0, lastPlayed = "2026-11-20T21:00:00Z"),
+            RecapEpisode("e2", 1, 2, "Dos", "", played = true, position = 0.0, runtime = 1_500.0, lastPlayed = "2026-11-21T21:00:00Z"),
+            RecapEpisode("e3", 1, 3, "Tres", "", played = false, position = 0.0, runtime = 1_500.0, lastPlayed = ""))
+        val seen = Recap.seriesPoint(episodes, "series")!!
+        // The episode after the last one seen whole, from its start
+        assertTrue(Recap.offers(seen, "e3", 0.0, now))
+        assertFalse(Recap.offers(seen, "e3", 300.0, now))
+        assertFalse(Recap.offers(seen, "e2", 0.0, now))
+        // An episode left part way, resumed where it was left
+        val partWay = Recap.seriesPoint(episodes.map { if (it.id == "e3") it.copy(position = 600.0, lastPlayed = "2026-11-22T21:00:00Z") else it },
+            "series")!!
+        assertTrue(Recap.offers(partWay, "e3", 600.0, now))
+        assertFalse(Recap.offers(partWay, "e3", 0.0, now))
+    }
 }

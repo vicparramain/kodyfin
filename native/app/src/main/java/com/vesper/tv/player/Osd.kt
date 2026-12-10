@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -106,6 +107,7 @@ import com.vesper.tv.VesperApp
 import com.vesper.tv.ai.AiSubsWhy
 import com.vesper.tv.ai.SubtitleText
 import com.vesper.tv.ai.Xray
+import com.vesper.tv.ai.CatchUpView
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Server
@@ -129,6 +131,7 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 import com.vesper.tv.ui.look.Motion
 
@@ -433,6 +436,9 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     val scenesPill = remember { FocusRequester() }
     val skipInOsd = remember { FocusRequester() }
     val skipAloneButton = remember { FocusRequester() }
+    val offerButton = remember { FocusRequester() }
+    // Ponme al día's offer at playback (its recap on the playback): whether it may be up
+    var offering by remember { mutableStateOf(false) }
     val undoButton = remember { FocusRequester() }
     val cardFirst = remember { FocusRequester() }
     var onBar by remember { mutableStateOf(false) }
@@ -447,6 +453,9 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     val endShown = bare && end.due && !cardShown
     val undoAlone = bare && !cardShown && !endShown && controls.undo != null
     val skipAlone = bare && !cardShown && !endShown && !undoAlone && controls.skip != null
+    // Ponme al día's offer, only with nothing else on screen (Kodyfin's)
+    val offerAlone = bare && !cardShown && !endShown && !undoAlone && !skipAlone && offering
+    val offerUp by rememberUpdatedState(offerAlone)
     // ¿Sigues ahí? (Ajustes) is asked as the card comes, when two episodes have followed by themselves with no key
     val asking = remember(cardShown) { playback.settings.stillThere && playback.chain >= 2 }
     // The last skip shown, so it can fade out once playback has left its part (not state: read as it fades)
@@ -495,6 +504,8 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         controls.panel = null
         if (controls.pausedByPanel && playback.paused) controls.play()
         controls.pausedByPanel = false
+        // Ponme al día from its offer: straight back to the video, as it came
+        if (kind == PanelKind.CATCH_UP) return hide()
         show(when (kind) {
             PanelKind.EPISODES -> episodesPill
             PanelKind.CHAPTERS -> chaptersPill
@@ -597,6 +608,33 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         snapshotFlow { controls.position }.first { it >= PREFETCH_MS }
         app.recaps.prefetch(now.title.id, now.sourceId, now.texts, now.runtimeSeconds / 60.0)
     }
+    // Ponme al día's offer at playback (Kodyfin's): what starts was last played a week ago or more and goes on where it
+    // was left (resumed within a minute of it, or the next episode from its start). Its recap is made as playback starts,
+    // from what Jellyfin said before it began, and the offer shows for 10 s of playback with nothing else on screen,
+    // within two minutes of the start or not at all; its OK opens the recap made, never asked again
+    val fits = rememberRecapFits()
+    LaunchedEffect(playback.nowPlaying) {
+        val now = playback.nowPlaying ?: return@LaunchedEffect
+        if (playback.catchUpOffer != null || now.before == null || app.recaps.key() == null) return@LaunchedEffect
+        snapshotFlow { playback.started }.first { it }
+        val made = withTimeoutOrNull(OFFER_WITHIN_MS) { app.recaps.offer(now, controls.position / 1000.0, fits) }
+            ?: return@LaunchedEffect
+        if (playback.nowPlaying === now) playback.catchUpOffer = made
+    }
+    // Up once nothing else shows, within two minutes of being ready or not at all, for 10 s of playback; Back or OK
+    // ends it
+    LaunchedEffect(playback.catchUpOffer) {
+        offering = false
+        if (playback.catchUpOffer == null) return@LaunchedEffect
+        offering = true
+        val up = withTimeoutOrNull(OFFER_WITHIN_MS) { snapshotFlow { offerUp }.first { it } }
+        var shown = 0L
+        while (up != null && offering && shown < OFFER_SHOWN_MS) {
+            delay(250)
+            if (offerUp && !playback.paused) shown += 250
+        }
+        offering = false
+    }
     // Someone's page over the video paused it (What pauses plays again): it plays again as the page closes
     val pausedForPerson = remember { booleanArrayOf(false) }
     fun openPerson(person: com.vesper.tv.jellyfin.Person) {
@@ -634,7 +672,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         }
     }
     // The skip, the card and the end panel take the focus as they come; as everything goes, the focus rests
-    LaunchedEffect(cardShown, skipAlone, undoAlone, bare, endShown) {
+    LaunchedEffect(cardShown, skipAlone, undoAlone, offerAlone, bare, endShown) {
         when {
             cardShown -> {
                 awaitFrame()
@@ -655,6 +693,10 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             skipAlone -> {
                 awaitFrame()
                 runCatching { skipAloneButton.requestFocus() }
+            }
+            offerAlone -> {
+                awaitFrame()
+                runCatching { offerButton.requestFocus() }
             }
             bare -> runCatching { rest.requestFocus() }
         }
@@ -708,7 +750,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         val first = event.nativeKeyEvent.repeatCount == 0
         // With nothing on screen Back leaves the player (its BackHandler)
         if (code == KeyEvent.KEYCODE_BACK && !controls.shown && controls.panel == null && !controls.pauseScreen && !cardShown &&
-            !endShown && !skipAlone && !undoAlone) {
+            !endShown && !skipAlone && !undoAlone && !offerAlone) {
             return@onPreviewKeyEvent false
         }
         if (!playback.started) return@onPreviewKeyEvent true
@@ -754,6 +796,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
                     endShown -> end.hide()
                     undoAlone -> controls.undo = null
                     skipAlone -> controls.putSkipAway()
+                    offerAlone -> offering = false
                 }
                 swallow[0] = code
                 true
@@ -764,7 +807,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
                 true
             } else false
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER ->
-                if ((alone && !cardShown && !endShown && !skipAlone && !undoAlone) || onBar || onRest) {
+                if ((alone && !cardShown && !endShown && !skipAlone && !undoAlone && !offerAlone) || onBar || onRest) {
                     if (first) {
                         controls.toggle()
                         if (!controls.shown) show(bar)
@@ -814,6 +857,21 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
                 }
             }
         }
+        // Ponme al día's offer, bottom left in Saltar intro's look, where nothing else of the player sits
+        AnimatedVisibility(offerAlone, enter = fadeIn(tween(RISE_MS, easing = SOFT)), exit = fadeOut(tween(160))) {
+            Box(Modifier.fillMaxSize()) {
+                playback.catchUpOffer?.let { view ->
+                    CatchUpOffer(view, offerButton, Modifier.align(Alignment.TopStart)
+                        .padding(top = 764.dp, start = 120.dp)
+                        .animateEnterExit(enter = slideInVertically(tween(RISE_MS, easing = SOFT)) { rise }, exit = ExitTransition.None),
+                        onOpen = {
+                            Out.i("player: ponme al día from its offer")
+                            offering = false
+                            openPanel(PanelKind.CATCH_UP)
+                        })
+                }
+            }
+        }
         AnimatedVisibility(cardShown, enter = fadeIn(tween(RISE_MS, easing = SOFT)), exit = fadeOut(tween(160))) {
             NextCard(controls, playback, asking, cardFirst, rise,
                 onNow = { playback.playNext(auto = false) },
@@ -859,6 +917,13 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             val at = remember { controls.position }
             MissedScreen(playback, at, onResume = { resumeFromMissed() })
         }
+        // The recap the offer made, over the video it paused: Seguir viendo and Back play it again
+        AnimatedVisibility(controls.panel == PanelKind.CATCH_UP, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
+            exit = fadeOut(tween(FADE_MS))) {
+            val now = playback.nowPlaying
+            val view = playback.catchUpOffer
+            if (now != null && view != null) OfferedCatchUp(now.title, now.seriesId == null, view, onResume = { resumeFromMissed() })
+        }
         AnimatedVisibility(controls.panel == PanelKind.XRAY, enter = fadeIn(tween(PANEL_MS, easing = SOFT)),
             exit = fadeOut(tween(FADE_MS))) {
             XrayPanel(controls, playback, covered, PausedPills(canXray, canFindScenes), onPerson = { openPerson(it) })
@@ -874,12 +939,13 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         // made there can be judged, and left of the next episode's card, which they crossed (an anime's ending sings its
         // lines over the credits); away while a screen covers the picture (the pause screen, ¿Qué me he perdido?) and
         // under the end panel
-        val sidePanel = controls.panel != null && controls.panel != PanelKind.MISSED
+        val sidePanel = controls.panel != null && controls.panel != PanelKind.MISSED && controls.panel != PanelKind.CATCH_UP
         Subtitles(playback, aside = when {
             sidePanel -> PANEL_ASIDE
             cardShown -> CARD_ASIDE
             else -> 0f
-        }, hidden = controls.pauseScreen || controls.panel == PanelKind.MISSED || endShown, raised = raised, above = above)
+        }, hidden = controls.pauseScreen || controls.panel == PanelKind.MISSED || controls.panel == PanelKind.CATCH_UP || endShown,
+            raised = raised, above = above)
         // The Temporizador's last minute (Kodyfin's toast): over whatever shows, until a key or the end; at the top's
         // middle, level with the controls' status, where nothing of theirs is
         AnimatedVisibility(playback.sleepWarning, Modifier.align(Alignment.TopCenter).padding(top = 53.dp),
@@ -895,6 +961,11 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
 
 /** How far into a title the dialogue is read ahead for ¿Qué me he perdido? (Kodyfin's recaps.PREFETCH). */
 private const val PREFETCH_MS = 45_000L
+
+/** Ponme al día's offer shows within this long of the start, or not at all (Kodyfin's two minutes). */
+private const val OFFER_WITHIN_MS = 120_000L
+/** And for this long of playback once up (Kodyfin's 10 s). */
+private const val OFFER_SHOWN_MS = 10_000L
 
 /** The pills a closing panel gives the focus back to, and the first one, which Down from the bar takes. */
 internal class OsdPills(val play: FocusRequester, val audio: FocusRequester, val episodes: FocusRequester, val chapters: FocusRequester,
@@ -1223,6 +1294,26 @@ private fun TakeBackButton(part: Segment, focus: FocusRequester, modifier: Modif
                 up = FocusRequester.Cancel
                 down = FocusRequester.Cancel
             })
+    }
+}
+
+/**
+ * Ponme al día's offer at playback (Kodyfin's): Ponme al día and "Lo dejaste hace 12 días", focused as it comes, in
+ * Saltar intro's look mirrored at the foot's left, where nothing else of the player sits.
+ */
+@Composable
+private fun CatchUpOffer(view: CatchUpView, focus: FocusRequester, modifier: Modifier, onOpen: () -> Unit) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        PlayerButton(stringResource(R.string.catch_up), Icons.spark, onClick = onOpen,
+            modifier = Modifier.focusRequester(focus).focusProperties {
+                left = FocusRequester.Cancel
+                right = FocusRequester.Cancel
+                up = FocusRequester.Cancel
+                down = FocusRequester.Cancel
+            })
+        leftAgo(view.lastPlayed)?.let { ago ->
+            BasicText(ago.replaceFirstChar { it.uppercaseChar() }, style = PlayerStyles.skipNote, maxLines = 1)
+        }
     }
 }
 

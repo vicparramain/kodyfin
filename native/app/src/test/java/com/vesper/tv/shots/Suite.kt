@@ -376,6 +376,13 @@ class Suite : ShotTest() {
         "down@0,60,120,220 shot:info back right ok down@0,60,120,220 shot:reparto")
 
     /**
+     * Ponme al día's offer at playback: bottom left, focused as it comes; OK pauses the film and opens the recap the offer
+     * made; Back plays it again, with nothing on screen.
+     */
+    @Test
+    fun osdPonme() = play(Screens.named("osd-ponme"), "wait:1s shot:oferta ok wait:1s shot:resumen back wait:1s shot:vuelta")
+
+    /**
      * Detalles técnicos from Información's foot: the stand-in's 4K Dolby Vision copy, its Atmos track passed to the
      * soundbar, the buffer ahead; Back to its row.
      */

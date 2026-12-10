@@ -121,7 +121,7 @@ import kotlinx.coroutines.launch
 
 /** Which side panel is open over the video: Info leaves it playing, the others pause it (What pauses plays again). */
 internal enum class PanelKind(val pauses: Boolean) {
-    TRACKS(true), EPISODES(true), CHAPTERS(true), INFO(false), CAST(false), MISSED(true), XRAY(true), SCENES(true)
+    TRACKS(true), EPISODES(true), CHAPTERS(true), INFO(false), CAST(false), MISSED(true), XRAY(true), SCENES(true), CATCH_UP(true)
 }
 
 /** The paused video's pills (QuienEsEste): which of ¿Quién es este? and Buscar una escena it offers. */

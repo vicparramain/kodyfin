@@ -124,7 +124,12 @@ data class NowPlaying(
     val characters: List<Person> = emptyList(),
     /** The languages of its image subtitle tracks that are not forced (PGS, VobSub): they count as subtitles there. */
     val imageLanguages: List<String?> = emptyList(),
+    /** What was seen of it before this playback began: Jellyfin counts this playback as its last play from its start. */
+    val before: SeenBefore? = null,
 )
+
+/** A title's user data as it stood before a playback began, for Ponme al día's offer at playback ([NowPlaying.before]). */
+data class SeenBefore(val position: Double, val played: Boolean, val lastPlayed: String)
 
 /**
  * Where a title of Mi lista from elsewhere is (Mi lista para todo): its TMDb id, the service of the

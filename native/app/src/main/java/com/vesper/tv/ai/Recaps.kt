@@ -239,29 +239,76 @@ class Recaps(private val app: VesperApp) {
                 point = Recap.seriesPoint(episodes, titleId.toString())
                     ?: return show(CatchUpView(state = RecapState.Empty(NoText.NOTHING_SEEN)))
             }
-            view = CatchUpView(lastOf(point), point.lastPlayed)
-            show(view)
-            kept.get(titleId.toString(), Recap.pointKey(point))?.let { (last, paragraphs) ->
-                return show(CatchUpView(last, point.lastPlayed, RecapState.Ready(paragraphs)))
+            recapAt(server, key, titleId, film, point, episodes, item, fits) {
+                view = it
+                show(it)
             }
-            val source = item ?: server.recapItem(UUID.fromString(point.item))
-            val cues = source.sourceId?.let { sourceId ->
-                dialogue(server, source.id, sourceId, source.tracks, source.runtime / 60.0,
-                    onReading = { show(view.copy(state = RecapState.Working(reading = true))) })
-            }
-            val data = Recap.recapInput(point, episodes, cues)
-                ?: return show(view.copy(state = RecapState.Empty(if (film) NoText.NO_SUBTITLES else NoText.NOTHING_SEEN)))
-            view = CatchUpView(data.last, point.lastPlayed)
-            show(view)
-            val made = inTurn { Recap.recap(gemini(key, ASK_TIMEOUT_MS), data, fits) }
-            kept.put(titleId.toString(), Recap.pointKey(point), data.last, made.paragraphs)
-            Out.i("recaps: ponme al día, ${made.paragraphs.size} paragraphs (${made.dropped} sentences left out), " +
-                "${made.answer.usage.prompt}+${made.answer.usage.output} tokens, ${"%.1f".format(made.answer.seconds)} s, ${made.answer.tries} tries")
-            show(view.copy(state = RecapState.Ready(made.paragraphs)))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             show(view.copy(state = RecapState.Empty(why(e))))
+        }
+    }
+
+    /**
+     * Ponme al día made for [point], or read where it was kept for it: each step to [show], the last Ready or Empty.
+     * [item]: the film's own, when read already.
+     */
+    private suspend fun recapAt(server: Server, key: String, titleId: UUID, film: Boolean, point: Point,
+                                episodes: List<RecapEpisode>, item: RecapItem?, fits: (List<String>) -> Boolean,
+                                show: (CatchUpView) -> Unit) {
+        var view = CatchUpView(lastOf(point), point.lastPlayed)
+        show(view)
+        kept.get(titleId.toString(), Recap.pointKey(point))?.let { (last, paragraphs) ->
+            return show(CatchUpView(last, point.lastPlayed, RecapState.Ready(paragraphs)))
+        }
+        val source = item ?: server.recapItem(UUID.fromString(point.item))
+        val cues = source.sourceId?.let { sourceId ->
+            dialogue(server, source.id, sourceId, source.tracks, source.runtime / 60.0,
+                onReading = { show(view.copy(state = RecapState.Working(reading = true))) })
+        }
+        val data = Recap.recapInput(point, episodes, cues)
+            ?: return show(view.copy(state = RecapState.Empty(if (film) NoText.NO_SUBTITLES else NoText.NOTHING_SEEN)))
+        view = CatchUpView(data.last, point.lastPlayed)
+        show(view)
+        val made = inTurn { Recap.recap(gemini(key, ASK_TIMEOUT_MS), data, fits) }
+        kept.put(titleId.toString(), Recap.pointKey(point), data.last, made.paragraphs)
+        Out.i("recaps: ponme al día, ${made.paragraphs.size} paragraphs (${made.dropped} sentences left out), " +
+            "${made.answer.usage.prompt}+${made.answer.usage.output} tokens, ${"%.1f".format(made.answer.seconds)} s, ${made.answer.tries} tries")
+        show(view.copy(state = RecapState.Ready(made.paragraphs)))
+    }
+
+    /**
+     * Ponme al día's offer at playback (Kodyfin's): what [now] plays from [startS] (seconds) was last played a week ago
+     * or more and goes on where it was left ([Recap.offers]); its recap made for that point, or kept, or null. Where it
+     * was left is read from what Jellyfin said before this playback began ([NowPlaying.before]), as Jellyfin counts the
+     * playback as the title's last play from its start and its position moves with it; the other episodes as they are.
+     */
+    suspend fun offer(now: NowPlaying, startS: Double, fits: (List<String>) -> Boolean): CatchUpView? {
+        val key = key() ?: return null
+        val before = now.before ?: return null
+        val server = app.server() ?: return null
+        val playing = now.title.id.toString()
+        val series = now.seriesId
+        return try {
+            val episodes = if (series == null) emptyList() else server.recapEpisodes(series).map { episode ->
+                if (episode.id == playing) episode.copy(played = before.played, position = before.position, lastPlayed = before.lastPlayed)
+                else episode
+            }
+            val point = (if (series == null) Recap.moviePoint(playing, before.position, now.runtimeSeconds, before.played, before.lastPlayed)
+                else Recap.seriesPoint(episodes, series.toString())) ?: return null
+            if (!Recap.offers(point, playing, startS, java.time.Instant.now())) return null
+            // A film's text is the file's that plays, as it was before this playback
+            val item = if (series != null) null else RecapItem(now.title.id, now.sourceId, now.texts, before.position,
+                now.runtimeSeconds, before.played, before.lastPlayed)
+            var made: CatchUpView? = null
+            recapAt(server, key, series ?: now.title.id, series == null, point, episodes, item, fits) { made = it }
+            made?.takeIf { it.state is RecapState.Ready }?.also { Out.i("recaps: ponme al día offered at playback") }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Out.failure("recaps: the offer at playback", e)
+            null
         }
     }
 

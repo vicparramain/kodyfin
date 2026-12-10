@@ -229,6 +229,12 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         private set
 
     /**
+     * Ponme al día's offer for what plays (Kodyfin's offer at playback): the recap made as it began, for where it was
+     * left a week ago or more; the player shows the offer a while (player/Osd.kt). Null again with each title.
+     */
+    var catchUpOffer by mutableStateOf<com.vesper.tv.ai.CatchUpView?>(null)
+
+    /**
      * The skips' plan for what plays (player/SkipPlans.kt): its chapters' marks as it begins, then the segment databases'
      * as they answer ([lookUp]). The skip, the next episode's card, the end panel and the credits that count it watched
      * follow it.
@@ -494,6 +500,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         lookedItem = item
         lengthMatched = false
         plan = SegmentLookup.chaptersPlan(looking)
+        catchUpOffer = null
         nowPlaying = now
         reported {
             reporter?.begin(ReportedTitle(item.id, source.id, source.runTimeTicks ?: item.runTimeTicks,

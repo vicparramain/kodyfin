@@ -32,6 +32,9 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.text.Cue
 import androidx.media3.exoplayer.ExoPlayer
 import com.vesper.tv.ai.TextTrack
+import com.vesper.tv.ai.CatchUpView
+import com.vesper.tv.ai.Last
+import com.vesper.tv.ai.RecapState
 import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Kind
@@ -48,7 +51,7 @@ import java.lang.reflect.Proxy
  * What the player's shots play: a film (its chapters named, with Jellyfin's pictures), the same film waiting paused, an
  * episode at its credits, or the film with chapters that only number themselves and no pictures ([NUMBERED]).
  */
-internal enum class PlayerCase { FILM, PAUSED, EPISODE, NUMBERED }
+internal enum class PlayerCase { FILM, PAUSED, EPISODE, NUMBERED, OFFER }
 
 /**
  * What the subtitles' layer shows: two lines of dialogue as Media3 hands them ([LINES]); the same with a sign at the top,
@@ -146,6 +149,14 @@ private fun standIn(activity: ComponentActivity, case: PlayerCase, subs: SubsCas
     }
     // No full Spanish track on screen: the translation is offered under Desactivados (ReproductorAudio)
     aiRow(playback.aiSubs).value = AiSubsRow(offered = true, source = "en")
+    // Ponme al día's offer at playback: the film resumed twelve days after it was left, its recap made
+    if (case == PlayerCase.OFFER) state(playback, "catchUpOffer").value = CatchUpView(Last("", "", null, null, 30),
+        java.time.Instant.now().minus(java.time.Duration.ofDays(12)).toString(), RecapState.Ready(listOf(
+            "La tripulación del Alcotán zarpa de Cabo Altamar con un mapa que no es suyo: Inés lo sacó del archivo del " +
+                "puerto la noche antes de partir.",
+            "En alta mar descubren que un barco sin bandera los sigue. El capitán decide cruzar el estrecho antes de " +
+                "que llegue la tormenta, aunque la mitad de la tripulación no quiere.",
+            "Lo dejaste cuando la niebla cubre el barco y Teo, desde lo alto del mástil, cree ver la luz del faro.")))
     // Detalles técnicos: the device's own decoder, the sound passed on to the soundbar
     (field(playback, "report").get(playback) as org.json.JSONObject).put("video_decoder", "c2.vendor.hevc.decoder")
     state(playback, "passthrough").value = true
