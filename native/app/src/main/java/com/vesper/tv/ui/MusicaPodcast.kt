@@ -1,7 +1,8 @@
 package com.vesper.tv.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -62,6 +64,8 @@ import com.vesper.tv.music.Episode
 import com.vesper.tv.music.EpisodeDay
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.Podcast
+import com.vesper.tv.music.PodcastEpisode
+import com.vesper.tv.music.PodcastFeed
 import com.vesper.tv.music.PodcastKept
 import com.vesper.tv.music.PodcastStore
 import com.vesper.tv.music.Podcasts
@@ -89,6 +93,10 @@ private const val EPISODES_W = 1100
 private const val EPISODE_H = 116
 // Sonando ahora for an episode: Sonando's places, its notes from 760
 private const val EPISODE_SIDE = 480
+/** A YouTube episode's picture there: its video's, 16:9 at the column's width. */
+private const val EPISODE_WIDE_H = 270
+/** A YouTube show's next episodes are asked this many from the list's end. */
+private const val MORE_AHEAD = 8
 private const val NOTES_X = 760
 private const val NOTES_W = 1000
 private const val SKIP_BACK_MS = 15_000L
@@ -99,7 +107,9 @@ private const val SKIP_ON_MS = 30_000L
  * is at the left, Reproducir (the episode left halfway, else the newest not heard) and Mi lista's heart (its follow); at
  * the right its episodes, newest first, each with its day, its length and how far it was heard (Escuchado once heard to
  * its last minute). OK on one plays it from where it was left and opens Sonando ahora. What it keeps (followed, heard)
- * stays on the device (PodcastStore).
+ * stays on the device (PodcastStore). A YouTube show's has Escuchar and Ver (its video) for Reproducir, counts YouTube's
+ * own places where Vesper keeps none, brings its later episodes as the list nears its end, and OK held on an episode
+ * watches it.
  */
 @Composable
 internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
@@ -115,7 +125,7 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Plac
     var atEdge by remember { mutableStateOf(true) }
     val list = rememberLazyListState()
     var failed by remember { mutableStateOf(false) }
-    val feed by produceState(Podcasts.keptFeed(podcast), podcast.feed) {
+    val feed by produceState(Podcasts.keptFeed(podcast), podcast.id) {
         PodcastStore.load(context)
         if (value != null) return@produceState
         value = try {
@@ -128,16 +138,49 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Plac
             null
         }
     }
-    val episodes = feed?.episodes.orEmpty()
+    // A YouTube show's later episodes, a hundred at a time as the list nears its end (its page gives the first twenty)
+    var longer by remember { mutableStateOf<PodcastFeed?>(null) }
+    val shown = longer ?: feed
+    val episodes = shown?.episodes.orEmpty()
+    // The show as its page tells it: a card of Episodios nuevos knows its name alone (no maker, no artwork)
+    val show = remember(podcast, feed) {
+        podcast.copy(author = podcast.author.ifEmpty { feed?.author.orEmpty() }, cover = podcast.cover ?: feed?.cover)
+    }
+    val nearEnd by remember {
+        derivedStateOf {
+            val info = list.layoutInfo
+            info.totalItemsCount > 0 && (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - MORE_AHEAD
+        }
+    }
+    LaunchedEffect(nearEnd, shown?.more) {
+        val now = shown ?: return@LaunchedEffect
+        if (!nearEnd || now.more == null) return@LaunchedEffect
+        try {
+            longer = Podcasts.more(context, show, now)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Out.i("podcasts: no more episodes (${e.javaClass.simpleName})")
+        }
+    }
+    val videos = LocalEpisodeVideo.current
 
     /** An episode from where it was left, Sonando ahora over the page; the one that plays already, as it is. */
     fun open(episode: Episode) {
         val now = MusicHub.episode
         if (now == null || now.podcast.id != podcast.id || now.episode.id != episode.id || MusicHub.episodeFailed) {
-            MusicHub.playEpisode(context, podcast, episode)
+            MusicHub.playEpisode(context, show, episode)
         }
         onPlaying()
     }
+
+    /** A YouTube episode's video, from where it was left (from where its sound is, where it plays now). */
+    fun watch(episode: Episode) {
+        videos(EpisodeVideoAsk.of(show, episode))
+    }
+
+    /** What Reproducir, Escuchar and Ver take: the one left halfway, else the newest not heard (YouTube's places too). */
+    fun next(): Episode? = PodcastKept.next(podcast.id, episodes, PodcastStore.withTube(podcast.id, episodes))
 
     LaunchedEffect(covered) {
         if (covered) return@LaunchedEffect
@@ -163,17 +206,17 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Plac
             }
         }) {
         // The artwork's light to the screen's foot under a flat veil of the page's ground (an album's page's)
-        Ambient(podcast.cover, Modifier.fillMaxSize(), outside = true)
+        Ambient(show.cover, Modifier.fillMaxSize(), outside = show.outside)
         Box(Modifier.fillMaxSize().background(look.ground.copy(alpha = .78f)))
         Column(Modifier.offset(GUTTER.dp, 110.dp).width(PODCAST_COLUMN.dp)) {
-            MusicCover(podcast.cover, PODCAST_COVER, Modifier.size(PODCAST_COVER.dp).clip(RoundedCornerShape(20.dp)),
-                fallback = Icons.mic, outside = true)
+            MusicCover(show.cover, PODCAST_COVER, Modifier.size(PODCAST_COVER.dp).clip(RoundedCornerShape(20.dp)),
+                fallback = Icons.mic, outside = show.outside)
             Spacer(Modifier.height(26.dp))
             BasicText(stringResource(R.string.podcast_kind).uppercase(), style = styles.eyebrow, maxLines = 1)
             Spacer(Modifier.height(8.dp))
             BasicText(podcast.title, style = styles.sheetTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
-            BasicText(podcast.line(), style = styles.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(show.line(), style = styles.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // What it is, in its own words (its feed's), a few lines
             feed?.summary?.takeIf { it.isNotEmpty() }?.let { words ->
                 Spacer(Modifier.height(12.dp))
@@ -182,11 +225,16 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Plac
             Spacer(Modifier.height(26.dp))
             val toEpisodes = Modifier.focusProperties { if (episodes.isNotEmpty()) right = firstEpisode }
             Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                PillButton(stringResource(R.string.play), Icons.play, onClick = {
-                    PodcastKept.next(podcast.id, episodes, PodcastStore.episodes)?.let(::open)
-                }, modifier = Modifier.focusRequester(play).onFocusChanged { if (it.isFocused) atEdge = true })
+                // A YouTube show's: Escuchar (its sound, as Reproducir) and Ver (its video)
+                PillButton(stringResource(if (podcast.onYouTube) R.string.podcast_listen else R.string.play), Icons.play,
+                    onClick = { next()?.let(::open) },
+                    modifier = Modifier.focusRequester(play).onFocusChanged { if (it.isFocused) atEdge = true })
+                if (podcast.onYouTube) {
+                    PillButton(stringResource(R.string.podcast_watch), Icons.tv, onClick = { next()?.let(::watch) },
+                        modifier = Modifier.onFocusChanged { if (it.isFocused) atEdge = false })
+                }
                 // Its follow: in Mi lista, and first in Música's row of pódcasts
-                MyListHeart(podcast, modifier = Modifier.onFocusChanged { if (it.isFocused) atEdge = false }.then(toEpisodes))
+                MyListHeart(show, modifier = Modifier.onFocusChanged { if (it.isFocused) atEdge = false }.then(toEpisodes))
             }
         }
         when {
@@ -204,7 +252,9 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Plac
             itemsIndexed(episodes, key = { index, episode -> "${episode.id}#$index" }) { index, episode ->
                 EpisodeLine(podcast, episode,
                     if (index == list.firstVisibleItemIndex) Modifier.focusRequester(firstEpisode) else Modifier,
-                    onClick = { open(episode) })
+                    onClick = { open(episode) },
+                    // OK held on a YouTube episode: its video
+                    onLongClick = if (episode.video != null) ({ watch(episode) }) else null)
             }
         }
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
@@ -223,23 +273,26 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Plac
 }
 
 /**
- * An episode of a podcast's page: its name, its day and length, how far it was heard (a bar and what is left) or
- * Escuchado, and the start of its notes; lit with the focus as an album's songs are, the accent's bars on the one that
- * plays.
+ * An episode of a podcast's page: its name, its day and length, how far it was heard (a bar and what is left; Vesper's
+ * place, else YouTube's) or Escuchado, and the start of its notes; lit with the focus as an album's songs are, the
+ * accent's bars on the one that plays. OK held ([onLongClick]): a YouTube episode's video.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EpisodeLine(podcast: Podcast, episode: Episode, modifier: Modifier, onClick: () -> Unit) {
+private fun EpisodeLine(podcast: Podcast, episode: Episode, modifier: Modifier, onClick: () -> Unit,
+                        onLongClick: (() -> Unit)? = null) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
     val playing = MusicHub.episode?.let { it.podcast.id == podcast.id && it.episode.id == episode.id } == true
-    val heard = PodcastStore.heard(podcast.id, episode.id)
+    val heard = PodcastStore.shown(podcast.id, episode)
     Row(modifier
         .fillMaxWidth()
         .height(EPISODE_H.dp)
         .onFocusChanged { focused = it.isFocused }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
+            onLongClick = onLongClick, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
             scaleX = 1f + .015f * p
@@ -299,6 +352,14 @@ private fun EpisodeLine(podcast: Podcast, episode: Episode, modifier: Modifier, 
 /** A length as the household says it: "53 min", "1 h 2 min" (at least a minute). */
 private fun minutesOf(ms: Long): String = spokenMinutes(maxOf(1, (ms / 60_000.0).roundToInt()))
 
+/** The line under an episode's name on a card and the hero: its show, its day and its length ("Xataka · Ayer · 1 h 13 min"). */
+@Composable
+internal fun episodeLine(item: PodcastEpisode): String {
+    val day = episodeDay(item.episode.published)
+    return listOfNotNull(item.podcast.title.takeIf { it.isNotEmpty() }, day, item.episode.seconds?.let { minutesOf(it * 1000L) })
+        .joinToString(" · ")
+}
+
 /** When an episode came out, as its line says it: Hoy, Ayer, "5 dic", "5 dic 2025"; null for no date. */
 @Composable
 internal fun episodeDay(published: Long): String? {
@@ -320,8 +381,9 @@ internal fun episodeDay(published: Long): String? {
 
 /**
  * Sonando ahora for a podcast's episode, dark in every mode as Sonando ahora is: its picture large on the podcast's own
- * light, its name, the podcast and its day, the bar and its times, 15 s back, Pausa, 30 s on and Detener; at the right its
- * notes. The media keys pause and play, and rewind and fast-forward (or previous and next) go 15 s back and 30 s on. Back
+ * light (a YouTube episode's its video's, 16:9), its name, the podcast and its day, the bar and its times, 15 s back,
+ * Pausa, 30 s on, Ver vídeo (a YouTube episode's: the video from where the sound is, the sound going on from where the
+ * video is left), Detener and the heart; at the right its notes. The media keys pause and play, and rewind and fast-forward (or previous and next) go 15 s back and 30 s on. Back
  * goes back; the episode goes on, its place kept.
  */
 @Composable
@@ -341,6 +403,7 @@ internal fun PodcastSonando(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {}
     // Where the episode is, and where Left and Right on the bar have taken its knob
     val time = rememberMusicTime()
     val bar = remember { FocusRequester() }
+    val videos = LocalEpisodeVideo.current
     LaunchedEffect(covered) {
         if (covered) return@LaunchedEffect
         awaitFrame()
@@ -363,19 +426,23 @@ internal fun PodcastSonando(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {}
             }
         }) {
         // The podcast's own light: its artwork, small, blurred and drawn large, under the player's dim (Sonando ahora's)
-        podcast.cover?.let { cover ->
-            val request = remember(cover) { softLight(context, cover, outside = true) }
+        (podcast.cover ?: episode.cover)?.let { cover ->
+            val request = remember(cover) { softLight(context, cover, outside = !podcast.onYouTube) }
             AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = .7f })
         }
         Box(Modifier.fillMaxSize().background(Look.Player.recapDim.last()))
 
         Column(Modifier.offset(GUTTER.dp, 120.dp).width(EPISODE_SIDE.dp)) {
-            Box(Modifier.size(EPISODE_SIDE.dp)) {
-                MusicCover(episode.cover ?: podcast.cover, EPISODE_SIDE, Modifier.size(EPISODE_SIDE.dp).clip(RoundedCornerShape(22.dp)),
-                    fallback = Icons.mic, outside = true)
+            // A YouTube episode's picture is its video's, whole (16:9); a feed's episode's, its square artwork
+            val wide = episode.video != null
+            Box(Modifier.size(EPISODE_SIDE.dp, (if (wide) EPISODE_WIDE_H else EPISODE_SIDE).dp)) {
+                if (wide) EpisodePicture(episode.cover ?: podcast.cover, EPISODE_SIDE,
+                    Modifier.matchParentSize().clip(RoundedCornerShape(22.dp)))
+                else MusicCover(episode.cover ?: podcast.cover, EPISODE_SIDE,
+                    Modifier.size(EPISODE_SIDE.dp).clip(RoundedCornerShape(22.dp)), fallback = Icons.mic, outside = !podcast.onYouTube)
                 // The episode's first bytes (a feed's host may be slow): the mark over its picture
-                LoadingMark(MusicHub.loading && MusicHub.wantsPlay, Modifier.size(EPISODE_SIDE.dp), MarkSize.LARGE, Look.Dark.text,
+                LoadingMark(MusicHub.loading && MusicHub.wantsPlay, Modifier.matchParentSize(), MarkSize.LARGE, Look.Dark.text,
                     halo = Look.Player.knobShadow)
             }
             Spacer(Modifier.height(30.dp))
@@ -411,6 +478,11 @@ internal fun PodcastSonando(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {}
                 PillButton(stringResource(if (on) R.string.music_pause else R.string.music_play), if (on) Icons.pause else Icons.play,
                     onClick = { MusicHub.toggle() }, round = true, modifier = Modifier.focusRequester(playButton).then(toBar))
                 SkipButton(30, forward = true, onClick = { MusicHub.seekBy(SKIP_ON_MS) }, modifier = toBar)
+                // A YouTube episode's video, from where its sound is (which goes on from where the video is left)
+                if (episode.video != null) {
+                    PillButton(stringResource(R.string.podcast_watch_video), Icons.tv,
+                        onClick = { videos(EpisodeVideoAsk.of(podcast, episode)) }, round = true, modifier = toBar)
+                }
                 PillButton(stringResource(R.string.music_stop), MusicIcons.signOut, onClick = {
                     MusicHub.stop()
                     onBack()

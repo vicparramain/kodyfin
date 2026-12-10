@@ -38,7 +38,14 @@ enum class CardShape(val w: Int, val h: Int, val radius: Int, val gap: Int, val 
     MUSIC(240, 240, 16, 24, 60),
     MUSIC_ARTIST(240, 240, 120, 24, 60),
     MUSIC_SEARCH(300, 300, 18, 24, 58),
-    MUSIC_SEARCH_ARTIST(300, 300, 150, 24, 58);
+    MUSIC_SEARCH_ARTIST(300, 300, 150, 24, 58),
+
+    /**
+     * A pódcast's episode on YouTube: its video's picture whole (16:9), at a cover's height on Música's rows and at the
+     * covers' of Buscar of Música.
+     */
+    MUSIC_EPISODE(427, 240, 16, 24, 60),
+    MUSIC_SEARCH_EPISODE(533, 300, 18, 24, 58);
 
     /** How far a focused card's top rises at full lift: 8 % larger about its middle and 8 px up (LiftCard). */
     val rise: Float get() = h * LIFT_SCALE / 2f + LIFT_UP

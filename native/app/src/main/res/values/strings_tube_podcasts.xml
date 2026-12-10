@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YouTube's podcasts (music/TubePodcasts.kt, ui/MusicaPodcast.kt, ui/EpisodeVideo.kt): Música's Podcasts tab, its rows, and watching an episode -->
+<resources>
+    <string name="podcast_yours">Your podcasts</string>
+    <string name="podcast_new_episodes">New episodes</string>
+    <string name="podcast_episodes_row">Episodes</string>
+    <string name="podcast_listen">Listen</string>
+    <string name="podcast_watch">Watch</string>
+    <string name="podcast_watch_video">Watch the video</string>
+    <string name="podcast_hint_episode">OK plays it</string>
+    <string name="podcast_tab_failed">YouTube did not answer. Try again in a moment.</string>
+    <string name="video_loading">Getting the video ready…</string>
+    <string name="video_failed">The video could not be opened</string>
+</resources>

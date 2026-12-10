@@ -611,6 +611,19 @@ class Suite : ShotTest() {
         "shot:pagina-podcast back shot:vuelta")
 
     /**
+     * YouTube's pódcasts in their own tab: from the tabs down to Tus pódcasts (the hero telling the first), down to
+     * Episodios nuevos (wide cards, the hero's wide picture), along it to one watched in part and one seen to its end, and
+     * down to YouTube's own rows.
+     */
+    @Test
+    fun musicaPodcastsYoutube() = play(Screens.named("musica-podcasts-youtube"), "shot:pestana down shot:tus-podcasts " +
+        "down shot:episodios right shot:a-medias right*2 shot:visto down shot:populares down shot:temas")
+
+    /** A YouTube episode in Sonando ahora: its wide picture, Pausa focused, then Right past 30 s on to Ver vídeo. */
+    @Test
+    fun sonandoPodcastVideo() = play(Screens.named("sonando-podcast-video"), "shot:episodio right*2 shot:ver-video")
+
+    /**
      * Tu resumen de noviembre told as a story: Tu tiempo, paused by OK (its sign), Left back to its start and the story
      * moving on by itself (the frames as Tu tiempo gives way to Tu top 5), Right's frames on to Tus favoritos, Right to
      * the close, and its end, every bar full.

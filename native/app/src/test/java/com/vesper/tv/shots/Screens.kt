@@ -221,6 +221,12 @@ internal object Screens {
         Screen("musica-podcast", Place.MUSIC, "a podcast's page: Reproducir, Mi lista's heart, its episodes' days, lengths and progress") {
             PodcastShot(com.vesper.tv.ui.MusicView.PodcastOpen(PodcastFakes.podcasts[0]))
         },
+        Screen("musica-podcasts-youtube", Place.MUSIC, "the Pódcasts tab with YouTube's: Tus pódcasts, Episodios nuevos (wide, watched in part or whole), YouTube's rows") {
+            TubePodcastShot()
+        },
+        Screen("sonando-podcast-video", Place.MUSIC, "a YouTube episode in Sonando ahora: its wide picture, and Ver vídeo after 30 s on") {
+            TubePodcastShot(sonando = true)
+        },
         Screen("sonando-podcast", Place.MUSIC, "an episode in Sonando ahora: its podcast's name, 15 s back, Pausa, 30 s on, the heart, its notes") {
             PodcastShot(com.vesper.tv.ui.MusicView.Playing)
         },

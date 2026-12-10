@@ -54,6 +54,7 @@ import com.vesper.tv.R
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.MusicItem
 import com.vesper.tv.music.MusicParse
+import com.vesper.tv.music.PodcastEpisode
 import com.vesper.tv.music.RadioStations
 import com.vesper.tv.music.Station
 import com.vesper.tv.music.StationKind
@@ -87,9 +88,16 @@ internal fun stationLine(station: Station): String = when (station.kind) {
     StationKind.REGIONAL -> station.region ?: stringResource(R.string.radio_regional)
 }
 
-/** The line under an item's name as a card and the hero draw it: a station's from its kind, the rest as [line] has it. */
+/**
+ * The line under an item's name as a card and the hero draw it: a station's from its kind, an episode's with its day and
+ * length, the rest as [line] has it.
+ */
 @Composable
-internal fun MusicItem.shownLine(): String = if (this is Station) stationLine(this) else line()
+internal fun MusicItem.shownLine(): String = when (this) {
+    is Station -> stationLine(this)
+    is PodcastEpisode -> episodeLine(this)
+    else -> line()
+}
 
 /**
  * Sonando ahora for a live station (Radio en directo), dark as Sonando ahora is: the station's logo large on its own

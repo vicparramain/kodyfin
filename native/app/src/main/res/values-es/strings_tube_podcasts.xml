@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los pódcasts de YouTube (music/TubePodcasts.kt, ui/MusicaPodcast.kt, ui/EpisodeVideo.kt): la pestaña Pódcasts de Música, sus filas, y ver un episodio -->
+<resources>
+    <string name="podcast_yours">Tus pódcasts</string>
+    <string name="podcast_new_episodes">Episodios nuevos</string>
+    <string name="podcast_episodes_row">Episodios</string>
+    <string name="podcast_listen">Escuchar</string>
+    <string name="podcast_watch">Ver</string>
+    <string name="podcast_watch_video">Ver vídeo</string>
+    <string name="podcast_hint_episode">OK lo escucha</string>
+    <string name="podcast_tab_failed">YouTube no ha respondido. Prueba otra vez dentro de un momento.</string>
+    <string name="video_loading">Preparando el vídeo…</string>
+    <string name="video_failed">No se ha podido abrir el vídeo</string>
+</resources>

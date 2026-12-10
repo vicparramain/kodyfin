@@ -369,6 +369,7 @@ internal fun musicKind(context: Context, item: MusicItem): String = context.getS
     is Artist -> R.string.music_artist
     is Station -> R.string.radio_station
     is Podcast -> R.string.podcast_kind
+    is com.vesper.tv.music.PodcastEpisode -> R.string.podcast_episode
     is Collection -> when (item.kind) {
         CollectionKind.ALBUM -> R.string.music_album
         CollectionKind.SINGLE -> R.string.music_single

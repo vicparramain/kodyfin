@@ -60,6 +60,9 @@ import com.vesper.tv.ui.LocalCardMenus
 import com.vesper.tv.ui.CardMenus
 import com.vesper.tv.ui.CardMenuHost
 import com.vesper.tv.ui.Marked
+import com.vesper.tv.ui.EpisodeVideoAsk
+import com.vesper.tv.ui.EpisodeVideoScreen
+import com.vesper.tv.ui.LocalEpisodeVideo
 import com.vesper.tv.trailer.LocalTrailers
 import com.vesper.tv.trailer.TrailerAsk
 import com.vesper.tv.trailer.TrailerScreen
@@ -152,6 +155,10 @@ class MainActivity : ComponentActivity(), BenchHost {
     private var playerPerson by mutableStateOf<Layer.People?>(null)
     /** A trailer over everything but the cards' menus (trailer/TrailerScreen.kt); what it covers waits as it was. */
     private var trailer by mutableStateOf<TrailerAsk?>(null)
+    /** A pódcast's episode watched (ui/EpisodeVideo.kt), over everything as a trailer is. */
+    private var episodeVideo by mutableStateOf<EpisodeVideoAsk?>(null)
+    /** A trailer or an episode's video over everything: what lies under it is covered, and the background work waits. */
+    private val videoOver: Boolean get() = trailer != null || episodeVideo != null
     /** One more after each playback: Inicio and the pages load again (progress, Seguir viendo). */
     private var refresh by mutableIntStateOf(0)
     /** The game playing over everything (Juegos), if any, and one more each time one ends: Juegos reads its saves again. */
@@ -210,7 +217,7 @@ class MainActivity : ComponentActivity(), BenchHost {
         }
         // The background work waits while something plays
         lifecycleScope.launch {
-            snapshotFlow { playing != null || gaming != null || trailer != null }.collect { busy ->
+            snapshotFlow { playing != null || gaming != null || videoOver }.collect { busy ->
                 Quiet.playing = busy
                 // Music gives way to whatever plays, however it started (Seguir jugando's game too)
                 if (busy) MusicHub.pause()
@@ -266,12 +273,13 @@ class MainActivity : ComponentActivity(), BenchHost {
                         // Inicio stays composed under the pages and the player, drawn only when on top, so
                         // Back finds it as it was left; the player draws outside the board, at the device's size
                         CompositionLocalProvider(LocalCardMenus provides menus, LocalTrailers provides ::openTrailer,
+                            LocalEpisodeVideo provides ::openEpisodeVideo,
                             LocalNowPlaying provides ::openNowPlaying) {
                         // The clock's capsule takes its keys first while it has the focus (ui/TopCapsule.kt)
                         Box(Modifier.fillMaxSize().capsuleKeys()) {
                             Board {
                                 Box(Modifier.fillMaxSize()) {
-                                    val inicioCovered = pages.isNotEmpty() || playing != null || gaming != null || trailer != null ||
+                                    val inicioCovered = pages.isNotEmpty() || playing != null || gaming != null || videoOver ||
                                         setupAgain != null
                                     Box(Modifier.fillMaxSize().coverable(inicioCovered)) {
                                         CompositionLocalProvider(LocalCovered provides inicioCovered) {
@@ -286,7 +294,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     }
                                     pages.forEachIndexed { index, page ->
                                         key(index, page) {
-                                            val covered = index != pages.lastIndex || playing != null || gaming != null || trailer != null ||
+                                            val covered = index != pages.lastIndex || playing != null || gaming != null || videoOver ||
                                                 setupAgain != null
                                             Box(Modifier.fillMaxSize().coverable(covered)) {
                                                 CompositionLocalProvider(LocalCovered provides covered, LocalPlace provides placeOf(pages.first())) {
@@ -359,7 +367,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     // The player takes the focus as it opens, on its controls' resting place
                                     // (PlayerScreen asks for it): left on the page under it, Back closed the
                                     // page and the film went on playing
-                                    val personShown = playerPerson != null || trailer != null
+                                    val personShown = playerPerson != null || videoOver
                                     Box(Modifier.fillMaxSize().coverable(personShown)) {
                                         PlayerScreen(this@MainActivity, args, playerStart,
                                             onPlayback = { playback = it },
@@ -379,8 +387,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                             // itself; a title or a place picked there leaves the player for it
                             playerPerson?.let { layer ->
                                 key(layer) {
-                                    Board { Box(Modifier.fillMaxSize().coverable(trailer != null)) {
-                                        CompositionLocalProvider(LocalCovered provides (trailer != null),
+                                    Board { Box(Modifier.fillMaxSize().coverable(videoOver)) {
+                                        CompositionLocalProvider(LocalCovered provides (videoOver),
                                             LocalPlace provides (pages.firstOrNull()?.let { placeOf(it) } ?: Place.HOME)) {
                                             PersonaScreen(layer.person, layer.from, refresh,
                                                 onOpen = { title ->
@@ -414,10 +422,12 @@ class MainActivity : ComponentActivity(), BenchHost {
                             }
                             // A trailer over all of it: Back closes it, and the screen under it gives its focus back
                             trailer?.let { ask -> key(ask) { Board { TrailerScreen(ask, onClose = { trailer = null }) } } }
+                            // A pódcast's episode watched, over all of it as a trailer is
+                            episodeVideo?.let { ask -> key(ask) { Board { EpisodeVideoScreen(ask, onClose = { episodeVideo = null }) } } }
                             // A card's menu over whatever it was opened on, the player and a person's page over it too
                             Board { CardMenuHost(menus) }
                             // A reminder's notice (Avísame cuando empiece) over all of it, in a window of its own
-                            ReminderHost(onVideo = playing != null || gaming != null || trailer != null, watching = { playback?.channel?.key },
+                            ReminderHost(onVideo = playing != null || gaming != null || videoOver, watching = { playback?.channel?.key },
                                 onWatch = { answer(ReminderTargets.of(it)) })
                             // The first-run wizard over everything; done, Inicio loads with the new config (refresh)
                             setupAgain?.let { again ->
@@ -496,6 +506,7 @@ class MainActivity : ComponentActivity(), BenchHost {
             playing = null
             playerPerson = null
             trailer = null
+            episodeVideo = null
             // A game playing writes where it was left first, then closes (JugarScreen's leave)
             if (gaming != null) GameKeys.leave()
         }
@@ -504,6 +515,7 @@ class MainActivity : ComponentActivity(), BenchHost {
             playing = null
             playerPerson = null
             trailer = null
+            episodeVideo = null
             if (gaming != null) GameKeys.leave()
             goTo(Place.SETTINGS)
         }
@@ -554,6 +566,13 @@ class MainActivity : ComponentActivity(), BenchHost {
         trailer = ask
     }
 
+    /** A pódcast's episode watched over whatever shows: what plays gives way to it (its own sound too, Ver vídeo's). */
+    private fun openEpisodeVideo(ask: EpisodeVideoAsk) {
+        MusicHub.pause()
+        trailer = null
+        episodeVideo = ask
+    }
+
     private fun play(id: UUID, start: Int) {
         // Its watched mark is Jellyfin's again once it plays, not one a card's menu set before
         Marked.forgetPlayed(id)
@@ -561,6 +580,7 @@ class MainActivity : ComponentActivity(), BenchHost {
         // a trailer (a reminder's Ver ahora over it)
         MusicHub.pause()
         trailer = null
+        episodeVideo = null
         playing = PlayerArgs.play(id, start)
     }
 
@@ -568,6 +588,7 @@ class MainActivity : ComponentActivity(), BenchHost {
     private fun watchLive(channel: Channel) {
         MusicHub.pause()
         trailer = null
+        episodeVideo = null
         playing = PlayerArgs.live(channel.key)
     }
 

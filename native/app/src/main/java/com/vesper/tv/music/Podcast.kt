@@ -8,9 +8,11 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * A podcast of Apple's directory (Apple Podcasts' public search, lookup and Spain's top chart: no key, no account): its id
- * there, its name, who makes it, its artwork (Apple's, any size asked: [PodcastArt]), its feed (HTTPS alone) and its genre
- * as the directory names it in Spanish. Música's Pódcasts row, its page and Mi lista hold it.
+ * A podcast: one of Apple's directory (Apple Podcasts' public search, lookup and Spain's top chart: no key, no account),
+ * its id there, its feed (HTTPS alone) and its genre as the directory names it in Spanish; or one of YouTube's
+ * ([playlist], its show's playlist: [TubePodcasts]), its id "yt:" and that playlist, no feed. Its name, who makes it and its
+ * artwork (Apple's any size asked, [PodcastArt]; YouTube's square one) either way. Música's Pódcasts, its page and Mi
+ * lista hold it.
  */
 data class Podcast(
     val id: String,
@@ -19,14 +21,21 @@ data class Podcast(
     override val cover: String?,
     val feed: String,
     val genre: String? = null,
+    val playlist: String? = null,
 ) : MusicItem {
     override val key get() = "podcast:$id"
+
+    /** One of YouTube's: its episodes are videos, heard or watched. */
+    val onYouTube: Boolean get() = playlist != null
 }
 
 /**
  * An episode as its podcast's feed gives it: its id there (its guid, else its sound's address), its name, when it came out
  * (ms since 1970, 0 where the feed gives no date), its length in seconds where the feed says it, what it is about as plain
- * text, its own picture (null: the podcast's), its sound's HTTPS address and its kind ("audio/mpeg").
+ * text, its own picture (null: the podcast's), its sound's HTTPS address and its kind ("audio/mpeg"). One of YouTube's:
+ * its id is its video's, which [video] names too (it can be watched), its sound "ytm://<video>" (a song's way,
+ * SongStreams), its picture the video's (wide), and [watched] how far the account got along it on YouTube (0 to 1) where
+ * YouTube says it.
  */
 data class Episode(
     val id: String,
@@ -37,13 +46,30 @@ data class Episode(
     val cover: String?,
     val audio: String,
     val type: String? = null,
+    val video: String? = null,
+    val watched: Float? = null,
 )
 
 /** The episode that plays, with its podcast (Sonando ahora, the capsule, the podcast's page). */
 data class PlayingEpisode(val podcast: Podcast, val episode: Episode)
 
-/** A podcast's feed as read: its own name, author, what it is about, its picture, and its episodes newest first. */
-data class PodcastFeed(val title: String?, val author: String?, val summary: String, val cover: String?, val episodes: List<Episode>)
+/**
+ * An episode on a row of its own (YouTube's Episodios populares, a topic's row, Episodios nuevos, a search's Episodios),
+ * with its podcast (from a row, only its name and playlist: its page tells the rest). OK hears it, as an episode of its
+ * page does.
+ */
+data class PodcastEpisode(val podcast: Podcast, val episode: Episode) : MusicItem {
+    override val key get() = "episode:${podcast.id}|${episode.id}"
+    override val title get() = episode.title
+    override val cover get() = episode.cover ?: podcast.cover
+}
+
+/**
+ * A podcast's feed as read: its own name, author, what it is about, its picture, and its episodes newest first; a YouTube
+ * show's page as read the same way, with the token for more of its episodes ([more]).
+ */
+data class PodcastFeed(val title: String?, val author: String?, val summary: String, val cover: String?, val episodes: List<Episode>,
+                       val more: String? = null)
 
 /**
  * Apple's podcast directory as Vesper asks it (9 December 2026, checked live, read only): Spain's top chart
@@ -167,14 +193,20 @@ internal object PodcastJson {
         .apply {
             podcast.cover?.let { put("cover", it) }
             podcast.genre?.let { put("genre", it) }
+            podcast.playlist?.let { put("playlist", it) }
         }
 
-    /** As [write] wrote it; null for anything else, or a feed that is not HTTPS. */
+    /** As [write] wrote it; null for anything else, or one of Apple's whose feed is not HTTPS. */
     fun read(o: JSONObject?): Podcast? {
         o ?: return null
         val id = o.value("id")?.takeIf { it.isNotEmpty() } ?: return null
         val name = o.value("name")?.takeIf { it.isNotEmpty() } ?: return null
+        val genre = o.value("genre")?.takeIf { it.isNotEmpty() }
+        // One of YouTube's: its playlist, and its id made of it
+        o.value("playlist")?.takeIf { it.isNotEmpty() && id == TubePodcasts.PREFIX + it }?.let { playlist ->
+            return Podcast(id, name, o.value("author").orEmpty(), https(o.value("cover")), "", genre, playlist)
+        }
         val feed = https(o.value("feed")) ?: return null
-        return Podcast(id, name, o.value("author").orEmpty(), https(o.value("cover")), feed, o.value("genre")?.takeIf { it.isNotEmpty() })
+        return Podcast(id, name, o.value("author").orEmpty(), https(o.value("cover")), feed, genre)
     }
 }

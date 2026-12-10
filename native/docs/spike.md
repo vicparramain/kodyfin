@@ -4164,6 +4164,73 @@ and `sonando-radio`).
 7. Inicio's apps: the focused tile's logo crisp (Netflix's and YouTube's wordmarks), the tiles at rest as well; Ajustes ›
    Aplicaciones' grid too.
 
+## YouTube's pódcasts (10 December 2026: built, not yet seen on the TV)
+
+The household's wish of 10 December 2026: «yo suelo escucharlos y verlos en YouTube de temas que me interesan sin embargo
+los que me has puesto apenas me interesan, cómo puedo buscar y que me sugieran los que sí?», then «sí, prepáralo» to
+YouTube's pódcasts through Música's own YouTube Music account, read only (`music/TubePodcasts.kt`, `ui/EpisodeVideo.kt`,
+with lines in `music/Podcast.kt`, `music/Podcasts.kt`, `music/PodcastStore.kt`, `music/MusicParse.kt`, `music/Music.kt`,
+`music/MusicHub.kt`, `ui/Musica.kt`, `ui/MusicaParts.kt`, `ui/MusicaPodcast.kt`, `ui/MusicaRadio.kt`, `ui/CardMenu.kt`,
+`ui/look/Cards.kt` and `MainActivity.kt`; tested in `TubePodcastsTest`; on the PC, the shots `musica-podcasts-youtube`
+and `sonando-podcast-video`: `python native/tools/shots.py musica-podcasts-youtube sonando-podcast-video`, and
+`musica-podcasts-youtube --keys "down down"` for an episode in the hero).
+
+- **Where they come from.** YouTube Music's own pages, through Música's InnerTube (the client its songs take), so where
+  Música is signed in they are the household's: YouTube's suggestions from what they watch, the shows their library
+  keeps, how far they got along each episode. The Pódcasts page (`FEmusic_non_music_audio`), the library's shows
+  (`FEmusic_library_non_music_audio_list`) and the new episodes of the shows followed (`VLRDPN`) for the tab; a show's
+  page (`MPSP<its playlist>`, its next episodes by the page's own token) for its episodes; the search with YouTube
+  Music's chips for shows and for episodes. A show is a playlist (its id in Vesper "yt:<playlist>", apart from Apple's
+  digits), an episode a video of it (`MUSIC_VIDEO_TYPE_PODCAST_EPISODE`). Nothing is written to the account: no
+  subscription, no history, no watched mark.
+- **Música's Pódcasts tab** (after Biblioteca): Tus pódcasts (those in Vesper's Mi lista, then the library's shows on
+  YouTube), Episodios nuevos (the new episodes of the shows the account follows, newest first), then YouTube's own rows
+  of shows and episodes as its page lists them, each kept 20 minutes as Para ti's rows are. Episodes are wide cards (427x240,
+  the video's picture), with a bar where Vesper or YouTube says how far it went (from 2 %), whole once heard; the hero
+  draws the wide picture, its kind (Episodio), its show, day and length, and «OK lo escucha». Signed out, YouTube's
+  page still comes (its general suggestions), without Tus pódcasts' library or Episodios nuevos.
+- **Para ti's Pódcasts row** takes YouTube's suggested shows now (the Pódcasts page's first row of four or more), Apple's
+  chart for Spain where they do not come; asked once a day at most as Música opens, as before, and kept on the device
+  (`podcasts-suggested.json`; the chart's old file goes, so the first opening after the update asks again).
+- **Buscar** (Música's): Pódcasts brings YouTube's shows first, then Apple's (one name once), and a row of Episodios,
+  wide, after it.
+- **A show's page** (a podcast's page's places): its square artwork, name, who makes it; Escuchar (the episode left
+  halfway, else the newest not heard) and Ver (the same episode's video), then Mi lista's heart; its episodes, the
+  page's first ones, more as the focus nears the end (8 before it). A show opened from an episode's card (which knows only
+  its name and playlist) takes its maker and artwork from its page.
+- **Listening**: an episode's sound is its video's, through the songs' streams (`ytm://<video>`, NewPipe), in the music
+  session: Sonando ahora, the capsule, the media keys, the screensaver and Google TV's card as for Apple's episodes.
+  Sonando ahora draws the video's wide picture (480x270) and adds a sixth round button, Ver vídeo, after 30 s on.
+- **Watching** (`ui/EpisodeVideo.kt`): the trailers' way, full screen over everything, music paused: the video at its
+  best stream the TV plays (`YouTube.streams`, as a trailer's), the picture and «Preparando el vídeo…» until its first
+  frame, then the trailer's controls (OK pauses and plays, Left and Right 10 s, Back leaves). OK held on an episode of a
+  show's page watches it too. Opened from Sonando ahora it starts where the sound was and, on Back, the sound (if it was
+  playing) goes on from where the video was left; at the video's end, nothing plays again. A video that does not come says «No se ha podido
+  abrir el vídeo» for 2.6 s and goes back.
+- **Where it was left**: one place per episode for the sound and the video, Vesper's (`podcasts.json`, as Apple's
+  episodes: every 15 s, as it pauses and as it leaves), else YouTube's own (the account's bar, read from YouTube's
+  answer, 95 % or more counting as seen), never written to YouTube. Escuchar, Ver and an episode's OK start 2 s before it.
+- **Logs** (`podcasts:`): counts and times, never a show or an episode («youtube's, N rows (N yours, N new)»; «N youtube
+  suggestions»; «an episode's video on», or «not found» and the error's class).
+- **A probe for the PC** (`dev/MusicProbe.kt`, the dev provider's `music probe|clean`): YouTube Music's pages as the
+  account sees them (Pódcasts, the library's shows and channels, Episodios nuevos, the episodes saved for later, Para ti), kept whole
+  in Vesper's own folder on the TV for adb to pull, read only; the provider answers sizes and codes alone. The pulled
+  pages hold the household's data: studied in the scratchpad and deleted, `clean` on the TV after.
+
+### To see on the TV, in order
+
+1. Música › Pódcasts: Tus pódcasts and Episodios nuevos where the account follows shows, then YouTube's rows; the log's
+   `podcasts: youtube's, N rows`. The episodes' wide pictures sharp, their bars where the phone left them.
+2. Para ti's Pódcasts row: YouTube's suggestions (the log: `N youtube suggestions`), not Apple's chart.
+3. OK on a show: its page, its episodes with days and lengths; down to the end of a long one: more come, the focus kept.
+4. Escuchar: Sonando ahora with the wide picture, the sound on the soundbar, Ver vídeo after 30 s on.
+5. Ver vídeo: the video from where the sound was, its sound on the soundbar, Left and Right 10 s, OK pauses; Back:
+   Sonando ahora, the sound going on from where the video was left.
+6. On a show's page: Ver, and OK held on an episode: the video; Back: the page as it was.
+7. An episode half watched on the phone: its bar on its card; Escuchar starts 2 s before it.
+8. Música › Buscar: a topic («historia», «ciencia»): YouTube's shows first in Pódcasts, a row of Episodios after it.
+9. The log: `podcasts:` lines with counts alone.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's

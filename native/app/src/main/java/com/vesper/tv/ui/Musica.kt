@@ -102,13 +102,16 @@ import com.vesper.tv.music.MusicSearch
 import com.vesper.tv.music.MusicSignIn
 import com.vesper.tv.music.MusicStore
 import com.vesper.tv.music.Podcast
+import com.vesper.tv.music.PodcastEpisode
 import com.vesper.tv.music.PodcastStore
 import com.vesper.tv.music.Podcasts
 import com.vesper.tv.music.RadioStations
 import com.vesper.tv.music.Shelf
 import com.vesper.tv.music.Song
 import com.vesper.tv.music.Station
+import com.vesper.tv.music.TubePodcasts
 import com.vesper.tv.ui.look.Baked
+import com.vesper.tv.ui.look.CardBar
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
@@ -149,7 +152,10 @@ internal sealed interface MusicView {
     data object SignIn : MusicView
 }
 
-internal enum class MusicTab(val label: Int) { HOME(R.string.music_home), LIBRARY(R.string.music_library), SEARCH(R.string.music_search) }
+/** Música's tabs: Para ti, Biblioteca, Pódcasts (YouTube's, the household's where signed in) and Buscar. */
+internal enum class MusicTab(val label: Int) {
+    HOME(R.string.music_home), LIBRARY(R.string.music_library), PODCASTS(R.string.podcast_row), SEARCH(R.string.music_search)
+}
 
 /**
  * Para ti and the library as last heard, for the place's next opening (drawn at once while it asks again), the pages
@@ -158,6 +164,7 @@ internal enum class MusicTab(val label: Int) { HOME(R.string.music_home), LIBRAR
 internal object MusicCache {
     @Volatile var home: Pair<Long, List<Shelf>>? = null
     @Volatile var library: Pair<Long, List<Shelf>>? = null
+    @Volatile var podcasts: Pair<Long, List<Shelf>>? = null
     private fun <T> kept() = object : LinkedHashMap<String, T>(16, .75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, T>?) = size > 20
     }
@@ -168,6 +175,7 @@ internal object MusicCache {
     fun forget() {
         home = null
         library = null
+        podcasts = null
         synchronized(this) {
             pages.clear()
             artists.clear()
@@ -219,12 +227,12 @@ internal class MusicFocus {
  */
 @Composable
 internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBack: () -> Unit, opening: MusicView? = null,
-                          alone: Boolean = false) {
+                          alone: Boolean = false, startTab: MusicTab = MusicTab.HOME) {
     var stack by remember {
         mutableStateOf<List<MusicView>>(if (alone) listOf(opening ?: MusicView.Playing)
             else listOfNotNull(MusicView.Tabs, MusicView.Playing.takeIf { nowPlaying }, opening))
     }
-    val focus = remember { MusicFocus() }
+    val focus = remember { MusicFocus().apply { tab = startTab } }
     var signedIn by remember { mutableStateOf<Boolean?>(null) }
     val context = LocalContext.current
     LaunchedEffect(Unit) { signedIn = withContext(Dispatchers.IO) { MusicStore.load(context) != null } }
@@ -282,12 +290,17 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
 }
 
 /**
- * OK on a card: an album's or a playlist's page, an artist's, a podcast's, a song with its radio after it, or a live
- * station (Sonando ahora for the last two).
+ * OK on a card: an album's or a playlist's page, an artist's, a podcast's, a song with its radio after it, a live station
+ * or a pódcast's episode from where it was left (Sonando ahora for the last three).
  */
 private fun openItem(context: Context, item: MusicItem, push: (MusicView) -> Unit) {
     when (item) {
         is Collection, is Artist, is Podcast -> musicView(item)?.let(push)
+        is PodcastEpisode -> {
+            // The one that plays already: Sonando ahora, as it is
+            if (!item.plays() || MusicHub.episodeFailed) MusicHub.playEpisode(context, item.podcast, item.episode)
+            push(MusicView.Playing)
+        }
         is Song -> {
             MusicHub.radio(context, item)
             push(MusicView.Playing)
@@ -305,7 +318,7 @@ internal fun musicView(item: MusicItem): MusicView? = when (item) {
     is Collection -> MusicView.Page(item)
     is Artist -> MusicView.ArtistOpen(item)
     is Podcast -> MusicView.PodcastOpen(item)
-    is Song, is Station -> null
+    is Song, is Station, is PodcastEpisode -> null
 }
 
 /**
@@ -417,6 +430,22 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
         if (loaded is MusicLoad.Ready) MusicCache.library = System.currentTimeMillis() to loaded.value
         value = loaded
     }
+    // Pódcasts (YouTube's, as YouTube Music lists them): the household's shows and new episodes, then YouTube's own rows;
+    // asked as the tab first shows, kept as Para ti is
+    val yoursTitle = stringResource(R.string.podcast_yours)
+    val newestTitle = stringResource(R.string.podcast_new_episodes)
+    val podcastsTab by produceState<MusicLoad<List<Shelf>>>(MusicCache.podcasts?.let { MusicLoad.Ready(it.second) } ?: MusicLoad.Loading,
+        signedIn, tab) {
+        if (signedIn == null || tab != MusicTab.PODCASTS) return@produceState
+        val kept = MusicCache.podcasts
+        if (kept != null && System.currentTimeMillis() - kept.first < KEEP_MS) return@produceState
+        val loaded = musicLoad {
+            PodcastStore.load(context)
+            TubePodcasts.tab(context, PodcastStore.followed.map { it.first }, TubePodcasts.Titles(yoursTitle, newestTitle))
+        }
+        if (loaded is MusicLoad.Ready) MusicCache.podcasts = System.currentTimeMillis() to loaded.value
+        if (loaded !is MusicLoad.Failed || value !is MusicLoad.Ready) value = loaded
+    }
     // Radio en directo (TDTChannels' stations): kept on the device, asked again as Música opens once a day at most
     val stations by produceState(RadioStations.cached) {
         value = RadioStations.kept(context)
@@ -452,6 +481,7 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
     val shelves: List<Shelf> = when (tab) {
         MusicTab.HOME -> withOwnRows(homeRows, radioShelf.takeIf { radioShown }, podcastsShelf.takeIf { podcastsShown })
         MusicTab.LIBRARY -> (library as? MusicLoad.Ready)?.value.orEmpty()
+        MusicTab.PODCASTS -> (podcastsTab as? MusicLoad.Ready)?.value.orEmpty()
         MusicTab.SEARCH -> emptyList()
     }
     // The hero tells the card that rests, and before any has the focus the tab's first one: the band under the tabs was
@@ -518,7 +548,7 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
             }
         }) {
         Ambient(subject?.cover ?: MusicHub.current?.cover, Modifier.fillMaxWidth().height(MUSIC_AMBIENT.dp),
-            outside = subject?.outside ?: (MusicHub.episode != null))
+            outside = subject?.outside ?: (MusicHub.episode?.podcast?.onYouTube == false))
         scrims?.let {
             Image(it, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height((MUSIC_AMBIENT + 4).dp))
@@ -557,15 +587,22 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
         when (tab) {
             MusicTab.SEARCH -> MusicSearchView(onOpen = onOpen, onUp = { focus.tabs() }, onRail = { railOpen = true })
             else -> {
-                val load = if (tab == MusicTab.HOME) home else library
+                val load = when (tab) {
+                    MusicTab.HOME -> home
+                    MusicTab.LIBRARY -> library
+                    else -> podcastsTab
+                }
                 // The loading mark where the rows come, until they do
                 LoadingMark(load is MusicLoad.Loading && !(tab == MusicTab.LIBRARY && signedIn != true),
                     Modifier.offset(GUTTER.dp, MUSIC_TOP.dp).size(ROW_SPAN.dp, MUSIC_ROW_H.dp))
                 when {
                     tab == MusicTab.LIBRARY && signedIn == false -> MusicNote(stringResource(R.string.music_library_signed_out))
                     // Under Radio en directo's row where it shows alone
-                    load is MusicLoad.Failed -> MusicNote(stringResource(if (load.signedOut) R.string.music_signed_out else R.string.music_failed),
-                        rowsAbove = shelves.size)
+                    load is MusicLoad.Failed -> MusicNote(stringResource(when {
+                        load.signedOut -> R.string.music_signed_out
+                        tab == MusicTab.PODCASTS -> R.string.podcast_tab_failed
+                        else -> R.string.music_failed
+                    }), rowsAbove = shelves.size)
                     load is MusicLoad.Ready && shelves.isEmpty() -> MusicNote(stringResource(R.string.music_empty))
                 }
                 // Only the rows round the focus are composed, each in its place (Juegos' way): Para ti brings a dozen rows and
@@ -644,8 +681,13 @@ private suspend fun preloadCovers(context: Context, shelves: List<Shelf>) {
     val loader = SingletonImageLoader.get(context)
     val order = (0 until PRELOAD_CARDS).flatMap { column -> shelves.mapNotNull { it.items.getOrNull(column) } }
     for (item in order) {
-        val url = MusicParse.sized(item.cover, 260) ?: continue
-        loader.execute(coverRequest(context, url, 260, item.outside))
+        if (item is PodcastEpisode) {
+            // An episode's picture whole, as its card asks it
+            loader.execute(wideRequest(context, item.cover ?: continue, EPISODE_PICTURE))
+        } else {
+            val url = MusicParse.sized(item.cover, 260) ?: continue
+            loader.execute(coverRequest(context, url, 260, item.outside))
+        }
         delay(20)
     }
 }
@@ -737,18 +779,22 @@ internal fun MusicHero(item: MusicItem?, inRows: Boolean) {
             val shape = if (shown is Artist) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(18.dp)
             when (shown) {
                 is Station -> MusicCover(shown.cover, 260, Modifier.size(HERO_COVER.dp).clip(shape), fit = true, fallback = MusicIcons.radio)
-                is Podcast -> MusicCover(shown.cover, 260, Modifier.size(HERO_COVER.dp).clip(shape), fallback = Icons.mic, outside = true)
+                is Podcast -> MusicCover(shown.cover, 260, Modifier.size(HERO_COVER.dp).clip(shape), fallback = Icons.mic,
+                    outside = shown.outside)
+                // An episode's picture whole, at the cover's height: its card's request, already loaded
+                is PodcastEpisode -> EpisodePicture(shown.cover, EPISODE_PICTURE, Modifier.size(HERO_WIDE.dp, HERO_COVER.dp).clip(shape))
                 else -> MusicCover(shown.cover, 260, Modifier.size(HERO_COVER.dp).clip(shape),
                     fallback = if (shown is Artist) Icons.user else MusicIcons.note)
             }
             Spacer(Modifier.width(36.dp))
-            Column(Modifier.width(HERO_TEXT_W.dp)) {
+            Column(Modifier.width((if (shown is PodcastEpisode) HERO_TEXT_W - (HERO_WIDE - HERO_COVER) else HERO_TEXT_W).dp)) {
                 val kind = when (shown) {
                     is Song -> stringResource(R.string.music_song)
                     is Collection -> kindWord(shown.kind)
                     is Artist -> stringResource(R.string.music_artist)
                     is Station -> stringResource(R.string.radio_station)
                     is Podcast -> stringResource(R.string.podcast_kind)
+                    is PodcastEpisode -> stringResource(R.string.podcast_episode)
                 }
                 BasicText(kind.uppercase(), style = styles.eyebrow, maxLines = 1)
                 Spacer(Modifier.height(10.dp))
@@ -760,6 +806,7 @@ internal fun MusicHero(item: MusicItem?, inRows: Boolean) {
                     BasicText(stringResource(when (shown) {
                         is Song -> R.string.music_hint_song
                         is Station -> R.string.radio_hint
+                        is PodcastEpisode -> R.string.podcast_hint_episode
                         else -> R.string.music_hint_open
                     }), style = styles.caption, maxLines = 1)
                 }
@@ -771,6 +818,8 @@ internal fun MusicHero(item: MusicItem?, inRows: Boolean) {
 /** The hero's place: its top, its cover's side and how wide its words go (to the clock's column). */
 private const val HERO_TOP = 136
 private const val HERO_COVER = 224
+/** An episode's picture in the hero: 16:9 at the cover's height. */
+private const val HERO_WIDE = 398
 private const val HERO_TEXT_W = 1300
 
 @Composable
@@ -896,7 +945,7 @@ private fun MusicSearchView(onOpen: (MusicItem) -> Unit, onUp: () -> Unit, onRai
             found?.let { search ->
                 listOf(R.string.music_songs to search.songs, R.string.music_albums to search.albums,
                     R.string.music_artists to search.artists, R.string.music_lists to search.playlists,
-                    R.string.podcast_row to search.podcasts)
+                    R.string.podcast_row to search.podcasts, R.string.podcast_episodes_row to search.episodes)
                     .filter { it.second.isNotEmpty() }
                     .forEach { (label, items) ->
                         val shelf = Shelf(stringResource(label), items)
@@ -941,18 +990,26 @@ private fun SearchRow(shelf: Shelf, focus: RowFocus, onOpen: (MusicItem) -> Unit
             contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
             horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             itemsIndexed(shelf.items, key = { index, item -> "${item.key}#$index" }) { index, item ->
-                Column(Modifier.width(SEARCH_COVER.dp).liftedItem().leavingFade(state, index, 24.dp)) {
-                    com.vesper.tv.ui.look.LiftCard(if (item is Artist) com.vesper.tv.ui.look.CardShape.MUSIC_SEARCH_ARTIST
-                        else com.vesper.tv.ui.look.CardShape.MUSIC_SEARCH, onClick = { onOpen(item) },
+                val shape = when (item) {
+                    is Artist -> com.vesper.tv.ui.look.CardShape.MUSIC_SEARCH_ARTIST
+                    is PodcastEpisode -> com.vesper.tv.ui.look.CardShape.MUSIC_SEARCH_EPISODE
+                    else -> com.vesper.tv.ui.look.CardShape.MUSIC_SEARCH
+                }
+                Column(Modifier.width(shape.w.dp).liftedItem().leavingFade(state, index, 24.dp)) {
+                    com.vesper.tv.ui.look.LiftCard(shape, onClick = { onOpen(item) },
                         // OK held on what Mi lista can hold: its menu; on a song it is OK, as before
                         onLongClick = if (MusicSaved.savable(item)) ({ onHeld(item) }) else null,
                         modifier = focus.card(index, shelf.items.size),
-                        art = { MusicCover(item.cover, SEARCH_COVER + 20, it, outside = item.outside) })
+                        art = {
+                            if (item is PodcastEpisode) EpisodePicture(item.cover, EPISODE_SEARCH_PICTURE, it)
+                            else MusicCover(item.cover, SEARCH_COVER + 20, it, outside = item.outside)
+                        },
+                        overlay = { if (item is PodcastEpisode) item.progress()?.let { CardBar(it) } })
                     Spacer(Modifier.height(14.dp))
                     BasicText(item.title, style = styles.castName, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.zIndex(2f))
                     Spacer(Modifier.height(4.dp))
-                    BasicText(item.line(), style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    BasicText(item.shownLine(), style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.zIndex(2f))
                 }
             }
@@ -967,8 +1024,9 @@ private const val SEARCH_ROW_H = 8 + 36 + LIFT_ROOM_TOP + SEARCH_COVER + 14 + 52
 private const val SEARCH_ROW_PIVOT = 8 + 36 + LIFT_ROOM_TOP
 
 /**
- * The five searches at once: songs, albums, artists and featured and community lists (YouTube Music's filters), and
- * podcasts (Apple's directory, through the outside client).
+ * The searches at once: songs, albums, artists and featured and community lists (YouTube Music's filters), YouTube's
+ * pódcasts and their episodes (its chips for them), and Apple's directory's podcasts (through the outside client), those
+ * of a name YouTube has already left out.
  */
 private suspend fun searchAll(context: Context, words: String): MusicSearch = coroutineScope {
     val tube = MusicHub.tube(context)
@@ -983,8 +1041,16 @@ private suspend fun searchAll(context: Context, words: String): MusicSearch = co
     val podcasts = async {
         runCatching { Podcasts.search(context, words) }.onFailure { if (it is CancellationException) throw it }.getOrDefault(emptyList())
     }
+    val tubePodcasts = async {
+        runCatching { TubePodcasts.search(context, words) }.onFailure { if (it is CancellationException) throw it }
+            .getOrDefault(emptyList<Podcast>() to emptyList())
+    }
+    val (shows, episodes) = tubePodcasts.await()
+    // YouTube's shows first (where the household watches them), then Apple's of another name
+    val names = shows.map { it.title.trim().lowercase() }.toSet()
     MusicSearch(words, songs.await().filterIsInstance<Song>(), albums.await().filterIsInstance<Collection>(),
-        artists.await().filterIsInstance<Artist>(), lists.await().filterIsInstance<Collection>(), podcasts.await())
+        artists.await().filterIsInstance<Artist>(), lists.await().filterIsInstance<Collection>(),
+        shows + podcasts.await().filter { it.title.trim().lowercase() !in names }, episodes)
 }
 
 // YouTube Music's search filters (its chips' params, December 2026)

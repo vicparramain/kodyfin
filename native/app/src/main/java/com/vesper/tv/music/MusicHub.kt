@@ -294,7 +294,8 @@ object MusicHub {
         leaveStation()
         growing?.cancel()
         pinging?.cancel()
-        val start = PodcastStore.resumeAt(podcast.id, episode.id)
+        // Where it was left: Vesper's place, else YouTube's for one of its episodes (seen halfway on the phone)
+        val start = PodcastStore.startAt(podcast.id, episode)
         queue = listOf(episodeSong(podcast, episode))
         index = 0
         more = null
@@ -321,14 +322,15 @@ object MusicHub {
 
     private fun episodeKey(podcast: Podcast, episode: Episode) = EPISODE + PodcastKept.key(podcast.id, episode.id)
 
+    // A YouTube episode from a row knows its show's name alone: its own picture stands in for the show's artwork
     private fun episodeSong(podcast: Podcast, episode: Episode) = Song(episodeKey(podcast, episode), episode.title,
-        listOf(ArtistRef(null, podcast.title)), seconds = episode.seconds, cover = podcast.cover)
+        listOf(ArtistRef(null, podcast.title)), seconds = episode.seconds, cover = podcast.cover ?: episode.cover)
 
     private fun episodeItem(podcast: Podcast, episode: Episode): MediaItem = MediaItem.Builder()
         .setMediaId(episodeKey(podcast, episode))
         .setUri(episode.audio)
         .setMediaMetadata(MediaMetadata.Builder().setTitle(episode.title).setArtist(podcast.title)
-            .setArtworkUri(MusicParse.sized(podcast.cover, 544)?.let(Uri::parse)).build())
+            .setArtworkUri(MusicParse.sized(podcast.cover ?: episode.cover, 544)?.let(Uri::parse)).build())
         .build()
 
     /** Where the episode that plays was left, kept on the device ([ended]: heard to its end). */
@@ -404,6 +406,11 @@ object MusicHub {
 
     fun pause() {
         controller?.takeIf { it.playWhenReady }?.pause()
+    }
+
+    /** Play again what was paused (an episode's sound, after its video opened from Sonando ahora). */
+    fun resume() {
+        controller?.takeIf { !it.playWhenReady }?.play()
     }
 
     /** A song of the queue; a station has none to go to. */

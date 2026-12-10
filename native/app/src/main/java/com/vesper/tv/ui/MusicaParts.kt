@@ -70,9 +70,12 @@ import com.vesper.tv.music.MusicItem
 import com.vesper.tv.music.MusicParse
 import com.vesper.tv.music.MusicSaved
 import com.vesper.tv.music.Podcast
+import com.vesper.tv.music.PodcastEpisode
+import com.vesper.tv.music.PodcastStore
 import com.vesper.tv.music.Shelf
 import com.vesper.tv.music.Song
 import com.vesper.tv.music.Station
+import com.vesper.tv.ui.look.CardBar
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icon
@@ -177,8 +180,58 @@ internal fun softLight(context: PlatformContext, url: String?, outside: Boolean)
     else request
 }
 
-/** Whether an item's pictures come through the outside client: a podcast's. */
-internal val MusicItem.outside: Boolean get() = this is Podcast
+/**
+ * Whether an item's pictures come through the outside client: an Apple podcast's. YouTube's shows and episodes come as
+ * Música's covers do, from YouTube's own hosts.
+ */
+internal val MusicItem.outside: Boolean get() = when (this) {
+    is Podcast -> !onYouTube
+    is PodcastEpisode -> !podcast.onYouTube
+    else -> false
+}
+
+/** An episode's picture as a row's card asks it (427 wide, at the lift and the zoom), and as Buscar's (533). */
+internal const val EPISODE_PICTURE = 464
+internal const val EPISODE_SEARCH_PICTURE = 576
+
+/**
+ * A YouTube episode's picture, its video's whole (16:9), cropped to [modifier]'s box at [width] (the request the card, the
+ * hero and the preload share); one that does not come shows the pódcasts' sign.
+ */
+@Composable
+internal fun EpisodePicture(url: String?, width: Int, modifier: Modifier) {
+    val context = LocalPlatformContext.current
+    val look = LocalLook.current
+    var failed by remember(url) { mutableStateOf(false) }
+    if (url == null || failed) {
+        Box(modifier.background(look.surface), contentAlignment = Alignment.Center) {
+            Icon(Icons.mic, look.quiet, size = (width / 8).dp)
+        }
+        return
+    }
+    val request = remember(url, width) { wideRequest(context, url, width) }
+    AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier,
+        onError = { failed = true })
+}
+
+/** A 16:9 picture's request at [width] (Coil's memory finds it again by its address and size). */
+internal fun wideRequest(context: PlatformContext, url: String, width: Int): ImageRequest =
+    ImageRequest.Builder(context).data(url).size(width, width * 9 / 16).scale(Scale.FILL).build()
+
+/** Whether this episode is the one that plays. */
+internal fun PodcastEpisode.plays(): Boolean =
+    MusicHub.episode?.let { it.podcast.id == podcast.id && it.episode.id == episode.id } == true
+
+/** How far an episode was heard or watched (0 to 1): Vesper's place, else YouTube's; null for one not begun. */
+internal fun PodcastEpisode.progress(): Float? {
+    val heard = PodcastStore.shown(podcast.id, episode)
+    val fraction = when {
+        heard == null -> episode.watched ?: 0f
+        heard.heard -> 1f
+        else -> heard.fraction
+    }
+    return fraction.takeIf { it >= .02f }
+}
 
 /**
  * The line under an item's name: an album's "Álbum • ROSALÍA • 2025", a song's artists, an artist's listeners; never the
@@ -191,30 +244,40 @@ internal fun MusicItem.line(): String = AccountWords.line(when (this) {
     // Its kind or region comes from the strings ([shownLine])
     is Station -> region.orEmpty()
     is Podcast -> listOfNotNull(author.takeIf { it.isNotEmpty() }, genre).joinToString(" · ")
+    // Its day and length come from the strings ([shownLine])
+    is PodcastEpisode -> podcast.title
 }, AccountName.current)
 
 /**
- * A card of a row (an album, a playlist, a mix, an artist round, a song, a radio station's logo whole): its cover lifting
- * with the focus, two lines under. OK held ([onLongClick]) opens its menu, where it has one.
+ * A card of a row (an album, a playlist, a mix, an artist round, a song, a radio station's logo whole, a pódcast's episode
+ * wide with how far it was heard): its cover lifting with the focus, two lines under. OK held ([onLongClick]) opens its
+ * menu, where it has one.
  */
 @Composable
 internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
                        onLongClick: (() -> Unit)? = null) {
     val styles = LocalStyles.current
-    val round = item is Artist
+    val shape = when (item) {
+        is Artist -> CardShape.MUSIC_ARTIST
+        is PodcastEpisode -> CardShape.MUSIC_EPISODE
+        else -> CardShape.MUSIC
+    }
     val playing = (item is Song && MusicHub.current?.id == item.id) || (item is Station && MusicHub.station?.id == item.id) ||
-        (item is Podcast && MusicHub.episode?.podcast?.id == item.id)
-    Column(modifier.width(MUSIC_CARD.dp)) {
-        LiftCard(if (round) CardShape.MUSIC_ARTIST else CardShape.MUSIC, onClick = onClick, modifier = focus, onFocused = onFocused,
+        (item is Podcast && MusicHub.episode?.podcast?.id == item.id) || (item is PodcastEpisode && item.plays())
+    Column(modifier.width(shape.w.dp)) {
+        LiftCard(shape, onClick = onClick, modifier = focus, onFocused = onFocused,
             onLongClick = onLongClick, art = {
                 when (item) {
                     is Station -> MusicCover(item.cover, 260, it, fit = true, fallback = MusicIcons.radio)
-                    is Podcast -> MusicCover(item.cover, 260, it, fallback = Icons.mic, outside = true)
+                    is Podcast -> MusicCover(item.cover, 260, it, fallback = Icons.mic, outside = item.outside)
+                    is PodcastEpisode -> EpisodePicture(item.cover, EPISODE_PICTURE, it)
                     // An artist with no photo (one opened from a song's name) shows a person, not a note
                     else -> MusicCover(item.cover, 260, it, fallback = if (item is Artist) Icons.user else MusicIcons.note)
                 }
             },
             overlay = {
+                // How far it was heard or watched: Vesper's place, else YouTube's (Seguir viendo's bar)
+                if (item is PodcastEpisode) item.progress()?.let { CardBar(it) }
                 if (playing) {
                     GlassPill(Modifier.align(Alignment.BottomStart).padding(12.dp), height = 36) {
                         Icon(MusicIcons.playing, LocalLook.current.accentOnArt, size = 18.dp)

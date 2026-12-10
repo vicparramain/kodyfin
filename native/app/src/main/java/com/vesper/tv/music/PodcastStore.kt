@@ -65,6 +65,24 @@ class PodcastKept(val followed: List<Pair<Podcast, Long>>, val episodes: Map<Str
             return (kept.at - REWIND_MS).coerceAtLeast(0L)
         }
 
+        /** How far along a YouTube episode counts as seen to its end (YouTube's own bar says it in whole percents). */
+        const val TUBE_DONE = .95f
+
+        /**
+         * Where Vesper has kept no place of a YouTube episode, YouTube's (how far the account got along it on the phone,
+         * [Episode.watched] of its length) as a place of Vesper's own, never written down: null where YouTube says none.
+         */
+        fun fromTube(episode: Episode): Heard? {
+            val fraction = episode.watched ?: return null
+            val length = (episode.seconds ?: return null) * 1000L
+            if (length <= 0L) return null
+            val done = fraction >= TUBE_DONE
+            return Heard(if (done) length else (length * fraction).toLong(), length, done, 0L)
+        }
+
+        /** Where an episode starts: where Vesper left it, else where YouTube says the account did ([fromTube]). */
+        fun startAt(kept: Heard?, episode: Episode): Long = resumeAt(kept ?: fromTube(episode))
+
         /**
          * What a podcast's Reproducir plays among [episodes] (newest first): the one left halfway most lately, else the
          * newest not heard, else the newest.
@@ -177,6 +195,22 @@ object PodcastStore {
 
     /** Where to start [episodeId] again (ms). */
     fun resumeAt(podcastId: String, episodeId: String): Long = PodcastKept.resumeAt(heard(podcastId, episodeId))
+
+    /** Where [episode] starts: Vesper's place, else YouTube's for one of its episodes. */
+    fun startAt(podcastId: String, episode: Episode): Long = PodcastKept.startAt(heard(podcastId, episode.id), episode)
+
+    /** How far [episode] was heard as its line says it: Vesper's place, else YouTube's. */
+    fun shown(podcastId: String, episode: Episode): Heard? = heard(podcastId, episode.id) ?: PodcastKept.fromTube(episode)
+
+    /** The places kept, with YouTube's for the episodes of [episodes] Vesper keeps none of (Reproducir's pick). */
+    fun withTube(podcastId: String, episodes: List<Episode>): Map<String, Heard> {
+        val kept = this.episodes
+        val tube = episodes.mapNotNull { episode ->
+            val key = PodcastKept.key(podcastId, episode.id)
+            if (kept.containsKey(key)) null else PodcastKept.fromTube(episode)?.let { key to it }
+        }
+        return if (tube.isEmpty()) kept else kept + tube
+    }
 
     private fun save(context: Context) {
         val text = PodcastKept(followed, episodes).write()

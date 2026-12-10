@@ -38,7 +38,8 @@ import java.util.concurrent.atomic.AtomicInteger
  *   (the HOME alias), run <plan> (a bench on the screen on show), mark start|stop, clear (the config),
  *   imports (what Vesper holds of Kodyfin's records, counts only), cast status|connect|fix|forget (Cast's
  *   keeper, [com.vesper.tv.apps.CastKeeper]: its state and counts; its first adb connection, which waits up to
- *   90 s for the household's answer on the TV; a look and the ritual now; its key forgotten).
+ *   90 s for the household's answer on the TV; a look and the ritual now; its key forgotten), music probe|clean
+ *   (YouTube Music's pages as the account sees them, read only, kept on the TV for adb pull: [MusicProbe]).
  */
 class DevProvider : ContentProvider() {
 
@@ -145,6 +146,8 @@ class DevProvider : ContentProvider() {
             "cast" -> out.putAll(CastKeeper.call(context, arg.orEmpty()))
             // The soundbar, for the TV's checks (spike.md: Sonos): states and counts, never the speaker's address or name
             "sonos" -> out.putAll(app.soundbar.call(arg.orEmpty()))
+            // YouTube Music's pages as the account sees them, for the PC to study: sizes alone here, the pages on the TV
+            "music" -> out.putAll(MusicProbe.call(context, arg.orEmpty()))
             // Trakt, for the TV's checks (spike.md: Trakt): what is kept, as counts and yes or no alone, never a name or a
             // token; "look" asks for the look at once
             "trakt" -> {

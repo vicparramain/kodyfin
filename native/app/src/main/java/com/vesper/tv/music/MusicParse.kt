@@ -35,7 +35,7 @@ object MusicParse {
         return node.optString("simpleText")
     }
 
-    private fun objects(array: JSONArray?): List<JSONObject> =
+    internal fun objects(array: JSONArray?): List<JSONObject> =
         if (array == null) emptyList() else (0 until array.length()).mapNotNull { array.optJSONObject(it) }
 
     /** The largest of a thumbnail list (the square covers come up to 544, an artist's banner to 2880). */
@@ -48,7 +48,7 @@ object MusicParse {
             ?: cover(arr(renderer, "thumbnail", "croppedSquareThumbnailRenderer", "thumbnail", "thumbnails"))
             ?: cover(arr(renderer, "thumbnail", "thumbnails"))
 
-    private fun pageType(endpoint: JSONObject?): String? =
+    internal fun pageType(endpoint: JSONObject?): String? =
         str(endpoint, "browseEndpoint", "browseEndpointContextSupportedConfigs", "browseEndpointContextMusicConfig", "pageType")
 
     private val DURATION = Regex("^\\d{1,2}(:\\d{2}){1,2}$")
@@ -65,10 +65,12 @@ object MusicParse {
 
     // ----- items ---------------------------------------------------------------------------------------------
 
-    /** A shelf's item, whichever renderer it comes in; null for what Vesper does not show (podcasts' episodes...). */
+    /** A shelf's item, whichever renderer it comes in; null for what Vesper does not show. */
     internal fun item(wrapper: JSONObject): MusicItem? {
         wrapper.optJSONObject("musicTwoRowItemRenderer")?.let { return twoRow(it) }
         wrapper.optJSONObject("musicResponsiveListItemRenderer")?.let { return listItem(it) }
+        // A YouTube podcast's episode, on a row of YouTube Music's Pódcasts (its show named under it)
+        wrapper.optJSONObject("musicMultiRowListItemRenderer")?.let { return TubePodcasts.episodeRow(it, null) }
         wrapper.optJSONObject("playlistPanelVideoRenderer")?.let { return panelSong(it) }
         wrapper.optJSONObject("playlistPanelVideoWrapperRenderer")?.let { wrapped ->
             obj(wrapped, "primaryRenderer", "playlistPanelVideoRenderer")?.let { return panelSong(it) }
@@ -82,6 +84,8 @@ object MusicParse {
         val subtitle = text(item.optJSONObject("subtitle")).trim()
         val cover = thumbnailOf(item)
         val endpoint = item.optJSONObject("navigationEndpoint")
+        // A YouTube podcast's episode as a card: only with the show its line names
+        if (TubePodcasts.playsEpisode(endpoint)) return TubePodcasts.episodeCard(item)
         str(endpoint, "watchEndpoint", "videoId")?.let { videoId ->
             val runs = objects(arr(item, "subtitle", "runs"))
             return Song(videoId, title, artistsOf(runs).ifEmpty { listOfNotNull(subtitle.substringBefore(" • ").trim().takeIf { it.isNotEmpty() }?.let { ArtistRef(null, it) }) },
@@ -97,7 +101,9 @@ object MusicParse {
                 Collection(browse, playlist, title, subtitle, cover, if (subtitle.startsWith("Single") || subtitle.startsWith("EP")) CollectionKind.SINGLE else CollectionKind.ALBUM)
             "MUSIC_PAGE_TYPE_PLAYLIST" -> Collection(browse, playlist ?: browse.removePrefix("VL"), title, subtitle, cover,
                 if (browse.startsWith("VLRDTMAK") || browse.startsWith("VLRDAT") || browse.startsWith("RD")) CollectionKind.MIX else CollectionKind.PLAYLIST)
-            "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE", "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE" -> null
+            // A YouTube podcast (its page lists its episodes); an episode's own page is not one Vesper opens
+            "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE" -> TubePodcasts.show(browse, title, TubePodcasts.authorOf(subtitle), cover)
+            "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE" -> null
             else -> if (browse.startsWith("MPRE")) Collection(browse, playlist, title, subtitle, cover, CollectionKind.ALBUM)
                 else if (browse.startsWith("VL")) Collection(browse, playlist ?: browse.removePrefix("VL"), title, subtitle, cover, CollectionKind.PLAYLIST)
                 else if (browse.startsWith("UC")) Artist(browse, title, subtitle, cover)
@@ -138,6 +144,8 @@ object MusicParse {
         val first = objects(arr(columns.firstOrNull(), "runs")).firstOrNull()?.optJSONObject("navigationEndpoint")
         val videoId = str(item, "playlistItemData", "videoId") ?: str(play, "watchEndpoint", "videoId") ?: str(first, "watchEndpoint", "videoId")
         val cover = thumbnailOf(item)
+        // A YouTube podcast's episode (a search's Episodios): with its show, never as a song
+        if (videoId != null && TubePodcasts.isEpisode(item)) return TubePodcasts.episodeItem(item)
         if (videoId != null) {
             val rest = columns.drop(1).flatMap { objects(arr(it, "runs")) }
             val restText = columns.drop(1).map { text(it) }
@@ -162,6 +170,7 @@ object MusicParse {
             "MUSIC_PAGE_TYPE_ALBUM" -> Collection(browse, playlist, title, subtitle, cover,
                 if (subtitle.startsWith("Single") || subtitle.startsWith("EP")) CollectionKind.SINGLE else CollectionKind.ALBUM)
             "MUSIC_PAGE_TYPE_PLAYLIST" -> Collection(browse, playlist ?: browse.removePrefix("VL"), title, subtitle, cover, CollectionKind.PLAYLIST)
+            "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE" -> TubePodcasts.show(browse, title, TubePodcasts.authorOf(subtitle), cover)
             else -> null
         }
     }
