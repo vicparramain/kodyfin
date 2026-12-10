@@ -4342,6 +4342,15 @@ ajustes-movil`).
 9. A second phone with a wrong code five times: «Ese código ya no vale»; Olvidar los móviles: the first phone asked to
    pair again.
 
+## Inicio from its top after hours away (10 December 2026: built, not yet seen on the TV)
+
+Kodyfin's Fresh after hours asleep, as Netflix does: back after four hours or more out of sight (the TV asleep, another
+app in front), Inicio starts again from its top as a press of Home leaves it (the focus on the first app, every row on
+its first card) and its rows load again, Seguir viendo first (`MainActivity.freshAfterHours`, on Android's clock that
+counts sleep, `elapsedRealtime`). Never over what plays or waits paused, a game, a trailer or a pódcast's video, nor
+over a first start's wizard. The log says `inicio: fresh after N h away`. Kodyfin's second way, four hours with no key
+in front, cannot happen on the TV: it sleeps after 30 minutes.
+
 ## Titles without a picture (10 December 2026: built, not yet seen on the TV)
 
 The household's report: some titles had no cover and showed as a dark card with nothing to say what they were. Where

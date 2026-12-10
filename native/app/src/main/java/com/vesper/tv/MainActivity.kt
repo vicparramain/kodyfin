@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.Debug
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -147,6 +148,8 @@ class MainActivity : ComponentActivity(), BenchHost {
     private var isHome by mutableStateOf(false)
     /** One more at each press of Home (Vesper as the TV's home): Inicio goes back to its top, on the first app. */
     private var homePresses by mutableIntStateOf(0)
+    /** When Vesper last went out of sight (the TV asleep, another app in front), on Android's clock that counts sleep. */
+    private var stoppedAt: Long? = null
     private lateinit var recorder: FrameRecorder
     private val autopilot by lazy { Autopilot(this) }
     private val focusStart = FocusRequester()
@@ -714,6 +717,26 @@ class MainActivity : ComponentActivity(), BenchHost {
     override fun onStart() {
         super.onStart()
         playback?.foreground()
+        freshAfterHours()
+    }
+
+    /**
+     * Back after four hours or more away (the TV asleep, another app in front), as Netflix does and Kodyfin did (Fresh
+     * after hours asleep): Inicio from its top, the focus on the first app as a press of Home leaves it, and its rows
+     * loaded again, Seguir viendo first. Never over what plays or waits paused, a game, a trailer or a pódcast's video,
+     * nor over a first start's wizard.
+     */
+    private fun freshAfterHours() {
+        val since = stoppedAt ?: return
+        stoppedAt = null
+        val away = SystemClock.elapsedRealtime() - since
+        if (away < FRESH_AFTER_MS || playing != null || gaming != null || videoOver || setupAgain == false) return
+        Out.i("inicio: fresh after ${away / 3_600_000} h away")
+        if (setupAgain == true) setupAgain = null
+        pages = emptyList()
+        PhoneBridge.drop()
+        homePresses++
+        refresh++
     }
 
     /**
@@ -721,6 +744,7 @@ class MainActivity : ComponentActivity(), BenchHost {
      * on in the soundbar goes at once (sonos/Soundbar.kt).
      */
     override fun onStop() {
+        stoppedAt = SystemClock.elapsedRealtime()
         playback?.background()
         VesperApp.of(this).soundbar.left()
         super.onStop()
@@ -744,6 +768,9 @@ class MainActivity : ComponentActivity(), BenchHost {
     companion object {
         /** The extra of the intent that brings Vesper in front for a phone (phone/PhoneHostAndroid.kt). */
         const val PHONE = "phone"
+
+        /** Away this long, Inicio starts again from its top (Fresh after hours asleep): four hours, as Kodyfin. */
+        private const val FRESH_AFTER_MS = 4 * 60 * 60 * 1000L
     }
 
     override fun onDestroy() {
