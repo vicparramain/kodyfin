@@ -3710,6 +3710,42 @@ list, Biblioteca's row) and takes it out again (`music/MusicLikes.kt`, with a fe
    `music: like kept by the dry run`, and nothing changes on the phone.
 8. The log's `music: like` lines: states and codes only, no song.
 
+## Vesper's start: its cover, and Inicio's wait for Jellyfin (9 December 2026: built, not yet seen on the TV)
+
+The household's report after the reboot test of 9 December 2026 ("un mensaje de error de jellyfin en pantalla negra antes
+de cargar vesper, sin pantalla de entrada a vesper tematizada"): as the TV's home Vesper starts before the network, and
+Android gives a home started at boot no splash, so Inicio's first listing failed with «Jellyfin no ha respondido:
+UnknownHostException» on the dark ground until a later try answered (`ui/EntryCover.kt`, `ui/InicioWait.kt`,
+`ui/NetworkWake.kt`, `Startup.kt`, a few lines in `ui/Inicio.kt` and `ui/InicioAlone.kt`; tested in `InicioWaitTest`).
+
+- **The cover.** Inicio's first listing of each start shows Vesper's V and evening star on Noche, where and as large as
+  Android's splash draws them (its icon's 450 px layer at 288 of the device's dp, centred), so the splash fades into it
+  unseen from Vesper's first frame; the first frame no longer waits up to 2 s. The window's ground is Noche until that
+  frame (a start at boot shows that colour, then the V), the page's ground after it. The loading mark comes under the V
+  after 0.4 s (white, the accent's arc for art), and after 6 s a line of what it waits for: «Esperando a la red…» with no
+  network, «Conectando con tu Jellyfin…» with one. It fades into Inicio in 300 ms as the rows come.
+- **The wait.** A failed try asks again after 2 s, 4, 8, 16, then every 30, and at once when Android says a network came
+  or the one there passed its own check (then from 2 s again). The cover holds 30 s from the start once a try has
+  failed, and up to 60 s while a slow first try goes on with none failed (on the PC's busy emulator a first listing after
+  an install took over 40 s: no absent Jellyfin, and no reason to say so); past it, Inicio shows the apps alone (the rows that need no Jellyfin: En directo, Seguir escuchando, Seguir jugando) with Vesper's
+  name and why: «Jellyfin no responde ahora» or, with no network, «Sin conexión a la red», crossfading as that changes.
+  It keeps asking meanwhile, and Jellyfin's Inicio takes its place the moment it answers. A later listing (after the
+  player, a change in Ajustes) keeps the rows on show while it asks, as before; no error is ever shown on Inicio.
+- **Logs**: `inicio: Jellyfin failed` for each failed try (its exception's class), `inicio: the apps alone, N apps,
+  Jellyfin away` once the grace is over.
+
+### To see on the TV, in order
+
+1. Vesper closed (`am force-stop`) and opened again: Android's splash, then Inicio, with no jump of the V between the
+   two and no dark frame.
+2. Wi-Fi off, Vesper opened: the cover, the loading mark under the V, «Esperando a la red…» after about 6 s; at 30 s
+   the apps alone with «Sin conexión a la red». Wi-Fi on again: Inicio's rows within a few seconds, with no key.
+   (On the PC's emulator, whose network is Ethernet, airplane mode leaves it up: `cmd connectivity
+   set-package-networking-enabled false com.vesper.tv` stands in for an absent Jellyfin instead.)
+3. A reboot with the TV on: the cover from Vesper's first frame (Noche, then the V), never Jellyfin's error; Inicio as
+   the network comes.
+4. A bench's start (`--es screen ...`) shows no cover and no splash's fade.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's

@@ -17,4 +17,10 @@
     <string name="weather_city_none">Ninguna ciudad se llama así. Prueba a escribirla de otra forma.</string>
     <string name="weather_city_failed">La búsqueda no ha respondido. Prueba de nuevo en un momento.</string>
     <string name="weather_city_note">Escribe su nombre y pulsa buscar en el teclado. Los lugares son de Open-Meteo, que solo recibe el nombre; la ciudad se queda en este televisor.</string>
+    <string name="cover_network">Esperando a la red…</string>
+    <string name="cover_jellyfin">Conectando con tu Jellyfin…</string>
+    <string name="away_jellyfin_title">Jellyfin no responde ahora</string>
+    <string name="away_jellyfin_note">En directo, Música, Juegos y tus aplicaciones van como siempre. Vesper sigue intentándolo y traerá tus títulos en cuanto responda.</string>
+    <string name="away_network_title">Sin conexión a la red</string>
+    <string name="away_network_note">Tus aplicaciones siguen aquí. Vesper traerá tus títulos de Jellyfin en cuanto vuelva la red.</string>
 </resources>

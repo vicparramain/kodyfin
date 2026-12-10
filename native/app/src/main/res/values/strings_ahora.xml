@@ -19,4 +19,12 @@
     <string name="weather_city_none">No city goes by that name. Try writing it another way.</string>
     <string name="weather_city_failed">The search did not answer. Try again in a moment.</string>
     <string name="weather_city_note">Type its name and press search on the keyboard. The places are Open-Meteo\'s, which gets only the name; the city stays on this TV.</string>
+    <!-- Vesper's cover at its start (ui/EntryCover.kt): what it waits for, after a few seconds -->
+    <string name="cover_network">Waiting for the network…</string>
+    <string name="cover_jellyfin">Reaching your Jellyfin…</string>
+    <!-- Inicio with the apps alone while Jellyfin has not answered (ui/InicioWait.kt): Jellyfin away, or no network -->
+    <string name="away_jellyfin_title">Jellyfin is not answering right now</string>
+    <string name="away_jellyfin_note">Live, Music, Games and your apps work as always. Vesper keeps trying and brings your titles back as soon as it answers.</string>
+    <string name="away_network_title">No network connection</string>
+    <string name="away_network_note">Your apps are still here. Vesper brings your Jellyfin titles back as soon as the network returns.</string>
 </resources>

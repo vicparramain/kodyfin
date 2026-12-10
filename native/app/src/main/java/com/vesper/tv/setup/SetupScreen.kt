@@ -46,7 +46,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.Out
 import com.vesper.tv.R
-import com.vesper.tv.Startup
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalLook
@@ -80,9 +79,7 @@ fun SetupScreen(again: Boolean, onLook: (Look) -> Unit, onDone: () -> Unit, onCa
     val state = if (model.step == Step.JELLYFIN) model.jellyfin.javaClass.simpleName.lowercase() else model.step.name.lowercase()
     LaunchedEffect(state) { Out.i("setup: $state") }
     LaunchedEffect(Unit) {
-        // The splash goes once the wizard is drawn, as it goes once Inicio is
         awaitFrame()
-        Startup.inicioShown()
         Out.ready("setup")
     }
     SetupContent(model, onLook, onDone = {

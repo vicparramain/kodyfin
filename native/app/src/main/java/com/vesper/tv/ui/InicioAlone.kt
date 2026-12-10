@@ -1,5 +1,6 @@
 package com.vesper.tv.ui
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -50,11 +51,21 @@ internal fun AloneSky(shown: Boolean) {
 }
 
 /**
- * The apps-alone top's words, where a pick's logo would be: Vesper's name, what this Inicio has, and where Jellyfin is
- * connected. Quiet, no button: the focus starts on the apps.
+ * What the apps-alone top says: the wizard's Ahora no (where Jellyfin is connected), or a Jellyfin that has not
+ * answered yet (InicioWait), with a network or none.
+ */
+internal enum class Alone(val title: Int, val note: Int) {
+    AHORA_NO(R.string.ahora_alone_title, R.string.ahora_alone_note),
+    NO_JELLYFIN(R.string.away_jellyfin_title, R.string.away_jellyfin_note),
+    NO_NETWORK(R.string.away_network_title, R.string.away_network_note),
+}
+
+/**
+ * The apps-alone top's words, where a pick's logo would be: Vesper's name, what this Inicio has, and why ([why]).
+ * Quiet, no button: the focus starts on the apps. A new why crossfades in.
  */
 @Composable
-internal fun AloneWelcome(shown: Boolean) {
+internal fun AloneWelcome(shown: Boolean, why: Alone = Alone.AHORA_NO) {
     val look = LocalLook.current
     val colors = remember(look) { SetupColors(look) }
     val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(FADE_MS, easing = FastOutSlowInEasing), label = "words")
@@ -64,10 +75,14 @@ internal fun AloneWelcome(shown: Boolean) {
     }) {
         Wordmark(72, 12, 17f, 9, colors.title, glow = StarGlow(10f, 2f, .75f), light = look.light)
         Spacer(Modifier.height(30.dp))
-        BasicText(stringResource(R.string.ahora_alone_title), style = inter(34, 640, colors.title, line = 42), maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height(12.dp))
-        BasicText(stringResource(R.string.ahora_alone_note), style = inter(23, 480, colors.body, line = 33), maxLines = 2,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.width(980.dp))
+        Crossfade(why, animationSpec = tween(FADE_MS, easing = FastOutSlowInEasing), label = "why") { told ->
+            Column {
+                BasicText(stringResource(told.title), style = inter(34, 640, colors.title, line = 42), maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(12.dp))
+                BasicText(stringResource(told.note), style = inter(23, 480, colors.body, line = 33), maxLines = 2,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.width(980.dp))
+            }
+        }
     }
 }

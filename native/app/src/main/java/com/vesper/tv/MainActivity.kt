@@ -171,8 +171,9 @@ class MainActivity : ComponentActivity(), BenchHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Android's splash (the V on Noche) until Inicio shows its rows, then faded into them; a bench's start at once
-        Startup.hold(this, quick = intent?.hasExtra("screen") == true)
+        // Android's splash (the V on Noche) fades into Inicio's own cover of the same, which holds until its rows come
+        // (Startup); a bench's start at once
+        Startup.begin(this, quick = intent?.hasExtra("screen") == true)
         recorder = FrameRecorder(window)
         take(intent)
         // No config yet (a first start, a reinstall): the wizard instead of an Inicio with nothing to show; after its Ahora

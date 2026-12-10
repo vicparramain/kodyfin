@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- No action bar, the page's ground from the first frame (no white flash before Compose draws). Android's
-         splash screen (Android 12) is Vesper's V and its evening star on Noche (docs/redesign: Marca's icon), held
-         until Inicio shows its rows and faded into it (MainActivity's Startup) -->
+    <!-- No action bar. Android's splash screen (Android 12) is Vesper's V and its evening star on Noche (docs/redesign:
+         Marca's icon), faded from Vesper's first frame into Inicio's own cover of the same (Startup, ui/EntryCover.kt).
+         The window's ground is Noche until that first frame (no white flash before Compose draws, and a start as the
+         TV's home, which Android gives no splash, opens on the cover's colour), the page's ground from then on -->
     <style name="Theme.Vesper" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:windowBackground">@color/brand_night</item>
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowDisablePreview">false</item>

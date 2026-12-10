@@ -232,9 +232,6 @@ internal const val HERO_REST_MS = 350L
 private const val BACKDROPS_AHEAD_AFTER_MS = 250L
 /** The series' chips are asked for this long after Inicio, so its own requests go first. */
 private const val FRESH_AFTER_MS = 1500L
-/** After a failed load Inicio asks again after this long, doubling up to [LAST_RETRY_MS]. */
-private const val FIRST_RETRY_MS = 2_000L
-private const val LAST_RETRY_MS = 30_000L
 /** The carousel moves on after this long with no key (Kodyfin's one exception to "nothing moves by itself"). */
 private const val CAROUSEL_MS = 15_000L
 /** A key starts the wait again: the pager's fill goes back to nothing in this long, then fills once more. */
@@ -273,9 +270,23 @@ private const val PIVOT_POSTER = 396
 private sealed interface Load {
     data object Loading : Load
     data object NotConfigured : Load
-    data class Failed(val why: String) : Load
-    /** Inicio's rows; [alone] the apps alone, without Jellyfin (the wizard's Ahora no: setup/AppsOnly). */
-    data class Ready(val data: InicioData, val apps: List<AppTile>, val scrims: ImageBitmap, val alone: Boolean = false) : Load
+    /**
+     * Inicio's rows; [alone] the apps alone, without Jellyfin (the wizard's Ahora no: setup/AppsOnly), [away] those
+     * for a Jellyfin that has not answered yet (InicioWait).
+     */
+    data class Ready(val data: InicioData, val apps: List<AppTile>, val scrims: ImageBitmap, val alone: Boolean = false,
+                     val away: Boolean = false) : Load
+}
+
+/** Inicio with the apps alone (setup/AppsOnly): Ahora no's, or with [away] for a Jellyfin that has not answered. */
+private fun alone(context: android.content.Context, titles: RowTitles, look: Look, scale: Float, away: Boolean = false): Load.Ready {
+    val apps = AppCatalog.tvApps(context)
+    ContinueHidden.load(context)
+    PutAside.refs(context)
+    val rows = AppsOnly.rows(titles.live, titles.liveNote, titles.listening, titles.games, InicioPrefs.hidden(context))
+    Out.i("inicio: the apps alone, ${apps.size} apps" + if (away) ", Jellyfin away" else "")
+    return Load.Ready(InicioData(emptyList(), RowOrder.sort(rows, InicioPrefs.order(context)) { it.key }), apps,
+        Baked.heroScrims(look, scale), alone = true, away = away)
 }
 
 /**
@@ -329,9 +340,9 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
         games = stringResource(R.string.row_games))
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // A refresh (after the player) keeps the rows on show until the new ones come, so nothing moves meanwhile.
-    // A failure tries again, more slowly each time, while Vesper is in front: as Android's home Vesper starts
-    // with the TV, often before its network, and Inicio said "Jellyfin did not answer" until something played
-    // (the TV asleep, 8 December 2026)
+    // A failure tries again while Vesper is in front (InicioWait): as Android's home Vesper starts with the TV,
+    // often before its network, and Inicio said "Jellyfin did not answer" until something played (the TV asleep,
+    // 8 December 2026); the first listing under Vesper's cover, then the apps alone telling why
     // Ajustes › Inicio: a row hidden, shown or moved there lists the rows again, those on show staying meanwhile
     val rowsVersion = InicioPrefs.version
     // Ajustes › Aplicaciones: an app moved, taken off or added lists the row again
@@ -342,82 +353,96 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
     val planVersion = Marathons.version
     // The wizard's Ahora no: the apps alone, and the rows of Inicio's own that need no Jellyfin, until a config is saved
     val appsAlone = AppsOnly.on
+    // Vesper's cover over the first listing of its start (EntryCover, Startup), and the network's comings while Inicio
+    // waits for Jellyfin (InicioWait)
+    val firstCover = remember { com.vesper.tv.Startup.takeCover() }
+    val network = remember { NetworkWake(context.applicationContext) }
     val load by produceState<Load>(Load.Loading, refresh, rowsVersion, appsVersion, librariesVersion, planVersion, appsAlone) {
         val server = VesperApp.of(context).server()
         if (server == null) {
-            value = if (!appsAlone) Load.NotConfigured else withContext(Dispatchers.IO) {
-                val apps = AppCatalog.tvApps(context)
-                ContinueHidden.load(context)
-                PutAside.refs(context)
-                val rows = AppsOnly.rows(titles.live, titles.liveNote, titles.listening, titles.games, InicioPrefs.hidden(context))
-                Out.i("inicio: the apps alone, ${apps.size} apps")
-                Load.Ready(InicioData(emptyList(), RowOrder.sort(rows, InicioPrefs.order(context)) { it.key }), apps,
-                    Baked.heroScrims(look, scale), alone = true)
-            }
+            value = if (!appsAlone) Load.NotConfigured else withContext(Dispatchers.IO) { alone(context, titles, look, scale) }
             return@produceState
         }
         // A config came while Ahora no held (the computer's): Jellyfin's Inicio again, the rail's places with it
         if (appsAlone) AppsOnly.end(context)
-        var heard = false
+        var answered = false
+        // The apps alone for a Jellyfin that has not answered, their top telling why (made once a listing)
+        var awayLoad: Load.Ready? = null
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            var wait = FIRST_RETRY_MS
-            while (!heard) {
-                val shown = value
-                // Plan de maratón's line for Inicio's notice, as this listing found it
-                var planLine: Marathons.Told? = null
-                val next = withContext(Dispatchers.IO) {
-                    val started = System.nanoTime()
-                    try {
-                        val scrims = async(Dispatchers.Default) { Baked.heroScrims(look, scale) }
-                        // The day's titles of the household's services for Top 10 and Porque viste (DailyKeeper)
-                        val outside = async { runCatching { DailyKeeper.outside(context) }.getOrNull() }
-                        // Elegidas para ti, the carousel's reasons and the themed rows: the day's AI pass, with a Gemini key
-                        val ai = async { runCatching { DailyKeeper.ai(context) }.getOrNull() }
-                        // Plan de maratón: where it stands and its series' card, asked beside the rows only while one runs
-                        val plan = async { runCatching { Marathons.stand(context, server, PlanWords(context)) }.getOrNull() }
-                        val apps = AppCatalog.tvApps(context)
-                        // What the cards' menus took off or put aside, read before the rows first draw
-                        ContinueHidden.load(context)
-                        PutAside.refs(context)
-                        // Recomendado para ti, De tus géneros and Explorar por género: the day's discovery (DailyKeeper)
-                        val discovery = async { runCatching { DailyKeeper.discovery(context) }.getOrNull() }
-                        // Bibliotecas: the libraries as last heard; asked for only the first time ever
-                        val libraries = LibraryPrefs.known(context).ifEmpty { runCatching { server.libraries() }.getOrDefault(emptyList()) }
-                        // A row hidden in Ajustes asks for nothing
-                        val hidden = InicioPrefs.hidden(context)
-                        val made = server.inicio(titles, if ("top10" in hidden) emptyList() else DailyKeeper.top10(context),
-                            DailyKeeper.sagas(context).takeIf { "saga" !in hidden },
-                            DailyKeeper.upcoming(context).takeIf { "upcoming" !in hidden }, outside.await(), hidden, ai.await(),
-                            discovery.await(), libraries)
-                        // The plan's series first in Seguir viendo; in the household's order (Ajustes › Inicio's Mover)
-                        val standing = plan.await()
-                        planLine = standing?.line
-                        val led = Marathons.lead(made, standing, titles.resume)
-                        val data = led.copy(rows = RowOrder.sort(led.rows, InicioPrefs.order(context)) { it.key })
-                        DreamStore.keepInicio(context, data)
-                        Out.i("inicio: ${data.picks.size} picks, ${data.rows.size} rows, ${data.rows.sumOf { it.titles.size }} cards, " +
-                            "${apps.size} apps in ${(System.nanoTime() - started) / 1_000_000} ms")
-                        Load.Ready(data, apps, scrims.await())
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (failed: Exception) {
-                        Out.failure("inicio: Jellyfin failed", failed)
-                        Load.Failed(failed.javaClass.simpleName)
-                    }
-                }
-                heard = next is Load.Ready
-                if (heard) Marathons.offer(planLine)
-                value = if (next is Load.Failed && shown is Load.Ready) shown else next
-                if (!heard) {
-                    delay(wait)
-                    wait = (wait * 2).coerceAtMost(LAST_RETRY_MS)
-                }
+            if (answered) return@repeatOnLifecycle
+            // Plan de maratón's line for Inicio's notice, as this listing found it
+            var planLine: Marathons.Told? = null
+            network.start()
+            try {
+                // The first listing waits under the cover, its grace counted from Vesper's start; a later one keeps
+                // what is on show while it asks
+                val grace = if (value == Load.Loading) InicioWait.graceLeft(com.vesper.tv.Startup.sinceStart()) else 0L
+                InicioWait.untilHeard(
+                    attempt = {
+                        withContext(Dispatchers.IO) {
+                            val started = System.nanoTime()
+                            try {
+                                val scrims = async(Dispatchers.Default) { Baked.heroScrims(look, scale) }
+                                // The day's titles of the household's services for Top 10 and Porque viste (DailyKeeper)
+                                val outside = async { runCatching { DailyKeeper.outside(context) }.getOrNull() }
+                                // Elegidas para ti, the carousel's reasons and the themed rows: the day's AI pass, with a Gemini key
+                                val ai = async { runCatching { DailyKeeper.ai(context) }.getOrNull() }
+                                // Plan de maratón: where it stands and its series' card, asked beside the rows only while one runs
+                                val plan = async { runCatching { Marathons.stand(context, server, PlanWords(context)) }.getOrNull() }
+                                val apps = AppCatalog.tvApps(context)
+                                // What the cards' menus took off or put aside, read before the rows first draw
+                                ContinueHidden.load(context)
+                                PutAside.refs(context)
+                                // Recomendado para ti, De tus géneros and Explorar por género: the day's discovery (DailyKeeper)
+                                val discovery = async { runCatching { DailyKeeper.discovery(context) }.getOrNull() }
+                                // Bibliotecas: the libraries as last heard; asked for only the first time ever
+                                val libraries = LibraryPrefs.known(context).ifEmpty { runCatching { server.libraries() }.getOrDefault(emptyList()) }
+                                // A row hidden in Ajustes asks for nothing
+                                val hidden = InicioPrefs.hidden(context)
+                                val made = server.inicio(titles, if ("top10" in hidden) emptyList() else DailyKeeper.top10(context),
+                                    DailyKeeper.sagas(context).takeIf { "saga" !in hidden },
+                                    DailyKeeper.upcoming(context).takeIf { "upcoming" !in hidden }, outside.await(), hidden, ai.await(),
+                                    discovery.await(), libraries)
+                                // The plan's series first in Seguir viendo; in the household's order (Ajustes › Inicio's Mover)
+                                val standing = plan.await()
+                                planLine = standing?.line
+                                val led = Marathons.lead(made, standing, titles.resume)
+                                val data = led.copy(rows = RowOrder.sort(led.rows, InicioPrefs.order(context)) { it.key })
+                                DreamStore.keepInicio(context, data)
+                                Out.i("inicio: ${data.picks.size} picks, ${data.rows.size} rows, ${data.rows.sumOf { it.titles.size }} cards, " +
+                                    "${apps.size} apps in ${(System.nanoTime() - started) / 1_000_000} ms")
+                                Load.Ready(data, apps, scrims.await())
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (failed: Exception) {
+                                Out.failure("inicio: Jellyfin failed", failed)
+                                null
+                            }
+                        }
+                    },
+                    wakes = network.wakes,
+                    graceMs = grace,
+                    away = {
+                        // The cover, or Ahora no's top, give way to the apps alone telling why; rows on show stay
+                        val shown = value
+                        if (shown == Load.Loading || shown is Load.Ready && shown.alone && !shown.away) {
+                            value = awayLoad ?: withContext(Dispatchers.IO) { alone(context, titles, look, scale, away = true) }
+                                .also { awayLoad = it }
+                        }
+                    },
+                    heard = { ready ->
+                        answered = true
+                        Marathons.offer(planLine)
+                        value = ready
+                    })
+            } finally {
+                network.stop()
             }
         }
     }
     // What is new in the series the household watches, and the films watched in another copy (Seen): heard once Inicio
     // has its rows, and again after playback
-    val ready = load is Load.Ready
+    val ready = (load as? Load.Ready)?.alone == false
     LaunchedEffect(refresh, ready) {
         if (!ready) return@LaunchedEffect
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
@@ -426,15 +451,21 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
         Freshness.refresh(server, force = refresh > 0)
     }
     Box(Modifier.fillMaxSize().background(look.ground)) {
-        // The first load (often seconds as the TV wakes): the loading mark in the screen's middle, under Inicio as it comes
-        com.vesper.tv.ui.look.LoadingMark(load == Load.Loading, Modifier.fillMaxSize())
+        // A first load past the start's (a bench's new start): the loading mark in the screen's middle, under Inicio as it comes
+        com.vesper.tv.ui.look.LoadingMark(load == Load.Loading && !firstCover, Modifier.fillMaxSize())
         when (val state = load) {
             Load.Loading -> Unit
             Load.NotConfigured -> Message(stringResource(R.string.not_configured))
-            is Load.Failed -> Message(stringResource(R.string.load_failed, state.why))
             is Load.Ready -> InicioContent(state.data, state.apps, state.scrims, focusStart, onPlay, onOpen, onPlace, onReady,
-                onGrid, onWatch, home = home, onAsk = onAsk.takeIf { askOn && !state.alone }, appsOnly = state.alone)
+                onGrid, onWatch, home = home, onAsk = onAsk.takeIf { askOn && !state.alone }, appsOnly = state.alone,
+                alone = when {
+                    !state.away -> Alone.AHORA_NO
+                    network.online -> Alone.NO_JELLYFIN
+                    else -> Alone.NO_NETWORK
+                })
         }
+        // Vesper's cover over the first listing of its start, Android's splash's twin (EntryCover)
+        if (firstCover) EntryCover(waiting = load == Load.Loading, online = network.online)
     }
 }
 
@@ -451,7 +482,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                           onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
                           onReady: () -> Unit, onGrid: (Shelf) -> Unit = {}, onWatch: (Channel) -> Unit = {},
                           liveClock: Long? = null, momentAt: LocalDateTime? = null, home: Int = 0, onAsk: (() -> Unit)? = null,
-                          appsOnly: Boolean = false) {
+                          appsOnly: Boolean = false, alone: Alone = Alone.AHORA_NO) {
     val look = LocalLook.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -890,7 +921,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         }
         if (Tuning.on("heroinfo")) HeroInfo(subject, top, subjectRank, liveNow, liveTime)
         // The apps alone: Vesper's name and what this Inicio is, where the pick's logo would be
-        if (appsOnly) AloneWelcome(shown = top)
+        if (appsOnly) AloneWelcome(shown = top, why = alone)
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
             LazyColumn(state = listState, userScrollEnabled = false,
@@ -1052,8 +1083,6 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     }
     LaunchedEffect(Unit) {
         awaitFrame()
-        // Android's splash may fade into Inicio now that its rows are there (MainActivity's Startup)
-        com.vesper.tv.Startup.inicioShown()
         runCatching { (if (tiles.isEmpty() && rows.isEmpty()) heroButton else focusStart).requestFocus() }
         delay(2500)
         onReady()
