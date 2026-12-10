@@ -1,6 +1,9 @@
 package com.vesper.tv
 
+import com.vesper.tv.jellyfin.Guard
 import com.vesper.tv.music.Episode
+import com.vesper.tv.music.InnerTube
+import com.vesper.tv.music.MusicAccount
 import com.vesper.tv.music.MusicParse
 import com.vesper.tv.music.Podcast
 import com.vesper.tv.music.PodcastEpisode
@@ -8,6 +11,14 @@ import com.vesper.tv.music.PodcastJson
 import com.vesper.tv.music.PodcastKept
 import com.vesper.tv.music.SongStreams
 import com.vesper.tv.music.TubePodcasts
+import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -19,6 +30,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Collections
 
 /**
  * YouTube's pódcasts as Vesper reads them (music/TubePodcasts.kt): a show's card and page, its episodes in a row, on a
@@ -280,7 +292,59 @@ class TubePodcastsTest {
         assertNull(PodcastKept.fromTube(episode.copy(watched = null)))
     }
 
+    // ----- Pódcasts' page where the account gets none ----------------------------------------------------------
+
+    @Test
+    fun thePageTheAccountLacksIsReadAsAnyonesWithoutItsCookies() {
+        val heard: MutableList<Request> = Collections.synchronizedList(mutableListOf())
+        val client = OkHttpClient.Builder().addInterceptor(Guard()).addInterceptor { chain ->
+            val request = chain.request()
+            heard += request
+            // The household's account: a 404 for the page (the TV's probe, 10 December 2026); anyone: its rows
+            val signed = request.header("Cookie") != null
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(if (signed) 404 else 200).message("Answer")
+                .body((if (signed) "{}" else ANYONES).toResponseBody("application/json".toMediaType())).build()
+        }.build()
+        val account = MusicAccount("SAPISID=inventedSapisid07; __Secure-3PSID=inventedSession07", "inventedVisitor07",
+            "inventedSync07||inventedSync07b")
+        val tube = InnerTube(client) { account }
+        TubePodcasts.accountHasNoPage = false
+        try {
+            val page = runBlocking { TubePodcasts.pageOf(tube) }
+            assertEquals("inventedAnyone07", page.getJSONObject("responseContext").getString("visitorData"))
+            assertEquals(2, heard.size)
+            assertEquals("SAPISID=inventedSapisid07; __Secure-3PSID=inventedSession07", heard[0].header("Cookie"))
+            // Asked again as anyone: no cookies, no hash, no account named, the same page
+            val anyone = heard[1]
+            assertNull(anyone.header("Cookie"))
+            assertNull(anyone.header("Authorization"))
+            assertNull(anyone.header("X-Goog-Visitor-Id"))
+            val body = JSONObject(Buffer().also { anyone.body!!.writeTo(it) }.readUtf8())
+            assertEquals(TubePodcasts.PAGE, body.getString("browseId"))
+            assertFalse(body.getJSONObject("context").getJSONObject("user").has("onBehalfOfUser"))
+            assertFalse(body.getJSONObject("context").getJSONObject("client").has("visitorData"))
+            // Remembered for the process: the account is not asked again
+            heard.clear()
+            runBlocking { TubePodcasts.pageOf(tube) }
+            assertNull(heard.single().header("Cookie"))
+            // Any other refusal is the account's own: no second request
+            heard.clear()
+            TubePodcasts.accountHasNoPage = false
+            val refused = InnerTube(OkHttpClient.Builder().addInterceptor { chain ->
+                heard += chain.request()
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(500).message("Answer")
+                    .body("{}".toResponseBody("application/json".toMediaType())).build()
+            }.build()) { account }
+            assertTrue(runCatching { runBlocking { TubePodcasts.pageOf(refused) } }.isFailure)
+            assertEquals(1, heard.size)
+            assertFalse(TubePodcasts.accountHasNoPage)
+        } finally {
+            TubePodcasts.accountHasNoPage = false
+        }
+    }
+
     private companion object {
+        const val ANYONES = """{"responseContext":{"visitorData":"inventedAnyone07"},"contents":{}}"""
         const val PLAYLIST = "PLinventado0000000000000000000001"
         const val OTHER = "PLinventado0000000000000000000002"
         const val MINUTE = 60_000L

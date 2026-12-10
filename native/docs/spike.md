@@ -4237,6 +4237,12 @@ and `sonando-podcast-video`: `python native/tools/shots.py musica-podcasts-youtu
   account sees them (Pódcasts, the library's shows and channels, Episodios nuevos, the episodes saved for later, Para ti), kept whole
   in Vesper's own folder on the TV for adb to pull, read only; the provider answers sizes and codes alone. The pulled
   pages hold the household's data: studied in the scratchpad and deleted, `clean` on the TV after.
+- **The probe on the TV (10 December 2026, read only, deleted after):** the library's shows (5, each with its page,
+  cover and author) and Episodios nuevos (5, each dated, timed, pictured, with its video and show) read whole by
+  Vesper's own parsers; the saved-for-later list empty. Pódcasts' page answered the household's account with a 404 and
+  anyone in Spain with its rows (Programas populares, Episodios populares and 20 topics: Psicología, Misterio, Historia
+  Antigua, Economía, Inteligencia artificial...), all read by the same parsers: Vesper asks anyone's when the account
+  gets a 404 (`TubePodcasts.pageOf`, `InnerTube.browseAsAnyone`, without the cookies), once a process.
 
 ### To see on the TV, in order
 

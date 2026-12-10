@@ -25,7 +25,10 @@ object TubePodcasts {
     private const val SHOW_PAGE = "MPSP"
     private const val EPISODE_PAGE = "MPED"
 
-    /** YouTube Music's Pódcasts (Explorar › Pódcasts): its rows, the household's where Música is signed in. */
+    /**
+     * YouTube Music's Pódcasts (Explorar › Pódcasts): its rows, the household's where Música is signed in, else anyone's
+     * in Spain ([pageOf]).
+     */
     const val PAGE = "FEmusic_non_music_audio"
     /** The shows the account's library keeps, and the new episodes of the shows it follows (signed in). */
     const val LIBRARY = "FEmusic_library_non_music_audio_list"
@@ -276,7 +279,7 @@ object TubePodcasts {
     suspend fun tab(context: Context, followed: List<Podcast>, titles: Titles): List<Shelf> = coroutineScope {
         val tube = MusicHub.tube(context)
         val signed = MusicStore.load(context) != null
-        val page = async { runCatching { MusicParse.home(tube.browse(PAGE)) } }
+        val page = async { runCatching { MusicParse.home(pageOf(tube)) } }
         val library = async {
             if (!signed) emptyList() else runCatching { MusicParse.library(tube.browse(LIBRARY)).first.filterIsInstance<Podcast>() }
                 .onFailure { if (it is CancellationException) throw it }.getOrDefault(emptyList())
@@ -308,9 +311,29 @@ object TubePodcasts {
     internal fun listEpisodes(answer: JSONObject): List<PodcastEpisode> =
         MusicParse.shelves(answer).flatMap { it.items }.filterIsInstance<PodcastEpisode>().distinctBy { it.key }
 
+    /**
+     * The Pódcasts page: the account's, else anyone's in Spain where the account gets none (a 404: the household's, on
+     * 10 December 2026), remembered for the process so the account is asked once.
+     */
+    internal suspend fun pageOf(tube: InnerTube): JSONObject {
+        if (!accountHasNoPage) {
+            try {
+                return tube.browse(PAGE)
+            } catch (e: MusicException) {
+                if (e.code != 404) throw e
+                accountHasNoPage = true
+                Out.i("podcasts: the account has no pódcasts page, anyone's read")
+            }
+        }
+        return tube.browseAsAnyone(PAGE)
+    }
+
+    /** Whether the account got a 404 for the page in this process (the tests set it back). */
+    @Volatile internal var accountHasNoPage = false
+
     /** YouTube Music's suggested shows for Música's own Pódcasts row (Para ti's): the page's first row of shows. */
     suspend fun suggested(context: Context): List<Podcast> {
-        val page = MusicParse.home(MusicHub.tube(context).browse(PAGE))
+        val page = MusicParse.home(pageOf(MusicHub.tube(context)))
         return page.shelves.firstNotNullOfOrNull { shelf -> shelf.items.filterIsInstance<Podcast>().takeIf { it.size >= 4 } }.orEmpty()
     }
 

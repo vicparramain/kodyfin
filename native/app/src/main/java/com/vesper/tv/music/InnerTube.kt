@@ -40,6 +40,13 @@ class InnerTube(private val http: OkHttpClient, private val account: () -> Music
     suspend fun browse(browseId: String, params: String? = null): JSONObject =
         post("browse", JSONObject().put("browseId", browseId).apply { params?.let { put("params", it) } })
 
+    /**
+     * A page as anyone in Spain sees it, without the household's cookies: YouTube Music's Pódcasts, which answers the
+     * household's account with a 404 (the TV's probe, 10 December 2026) and anyone with its rows.
+     */
+    suspend fun browseAsAnyone(browseId: String): JSONObject =
+        post("browse", JSONObject().put("browseId", browseId), anonymous = true)
+
     /** More of a browse answer (Para ti's rows, a playlist's songs, a library page). */
     suspend fun more(token: String): JSONObject = post("browse", JSONObject().put("continuation", token))
 
@@ -103,8 +110,9 @@ class InnerTube(private val http: OkHttpClient, private val account: () -> Music
         if (exchange(if (liked) "like/like" else "like/removelike", body, WEB, signed) == null) LikeSent.KEPT else LikeSent.SENT
     }
 
-    private suspend fun post(endpoint: String, body: JSONObject, client: Client = WEB): JSONObject = withContext(Dispatchers.IO) {
-        val signed = account()
+    private suspend fun post(endpoint: String, body: JSONObject, client: Client = WEB, anonymous: Boolean = false): JSONObject =
+        withContext(Dispatchers.IO) {
+        val signed = if (anonymous) null else account()
         // Only a write meets the dry run: a read always has its answer
         val text = exchange(endpoint, body, client, signed) ?: throw MusicException(0)
         val answer = try {
@@ -113,7 +121,10 @@ class InnerTube(private val http: OkHttpClient, private val account: () -> Music
             Out.i("music: $endpoint failed (${e.javaClass.simpleName})")
             throw MusicException(0)
         }
-        if (signed == null) answer.optJSONObject("responseContext")?.optString("visitorData")?.takeIf { it.isNotEmpty() }?.let { visitor = it }
+        // The anonymous visitor's id, kept only while no account is signed in (continuations need the same one)
+        if (signed == null && (!anonymous || account() == null)) {
+            answer.optJSONObject("responseContext")?.optString("visitorData")?.takeIf { it.isNotEmpty() }?.let { visitor = it }
+        }
         answer
     }
 
@@ -138,7 +149,7 @@ class InnerTube(private val http: OkHttpClient, private val account: () -> Music
             val request = Request.Builder()
                 .url("https://music.youtube.com/youtubei/v1/$endpoint?prettyPrint=false")
                 .post(body.toString().toRequestBody(JSON))
-                .apply { headers(this, client) }
+                .apply { headers(this, client, signed) }
                 .build()
             call(endpoint, request, signed)
         }
@@ -166,12 +177,11 @@ class InnerTube(private val http: OkHttpClient, private val account: () -> Music
     }
 
     /** The headers of YouTube Music's web app, with the account's cookies and their hash where it is signed in. */
-    private fun headers(builder: Request.Builder, client: Client) {
+    private fun headers(builder: Request.Builder, client: Client, signed: MusicAccount? = account()) {
         builder.header("User-Agent", client.agent)
             .header("Origin", ORIGIN).header("Referer", "$ORIGIN/")
             .header("X-YouTube-Client-Name", client.id).header("X-YouTube-Client-Version", client.version)
             .header("Accept-Language", "es-ES,es;q=0.9")
-        val signed = account()
         val visitorId = signed?.visitorData ?: visitor
         visitorId?.let { builder.header("X-Goog-Visitor-Id", it) }
         if (signed != null) {
