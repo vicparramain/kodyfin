@@ -3808,6 +3808,103 @@ side panel, as Kodyfin's did (`player/Chapters.kt`, `Panels.kt`'s `ChaptersPanel
 
 The rows with pictures are seen on the PC only (`osdCapitulos`): the friend's server makes no chapter pictures.
 
+## The skips' online databases: TheIntroDB, IntroDB and AniSkip (10 December 2026: built, not yet seen on the TV)
+
+The household's word of 10 December 2026: «los saltos de sectores no siempre aparecen, intuyo que usamos solo los de
+Jellyfin, pero en Kodyfin usábamos algo extra que de una base de datos online capturaba más de ellos». Right: Vesper's
+skips came from the files' chapter names alone (19 of the 80 newest episodes name their opening), where Kodyfin also
+asked three public databases. Vesper now asks them as Kodyfin did (its kodyfin.segmentsources, segments, segmentcache and
+skips.find), with the server's own media segments, and makes one plan of every mark (`player/SegmentSources.kt`,
+`SegmentCache.kt`, `SegmentLookup.kt`, `SkipPlans.kt`; a few lines in `Playback.kt`, `Osd.kt`, `EndPanel.kt`,
+`EndCredits.kt`, `PlaySettings.kt`, `PlayReports.kt`, `anime/FillerKeeper.kt` and `jellyfin/Guard.kt`; tested in
+`SkipPlansTest`, `SegmentSourcesTest`, `SegmentCacheTest` and `SegmentLookupTest` with made-up answers and invented ids;
+nothing was asked from the PC but `check_routes.py`'s three examples).
+
+**What is asked, and when.** A Jellyfin film or episode starts with its chapters' marks at once, as before; then what
+the device keeps for that file, and in the background whatever it does not keep, all at once, each within 3 s. Playback
+never waits: the skip, the bar's marks, the card and the end panel follow the plan as it comes.
+
+- The server's media segments (`GET /MediaSegments/{itemId}`: none on the friend's server, which has no intro-skipper
+  plugin, but read should one come).
+- TheIntroDB (`GET api.theintrodb.org/v4/media`): by the series' TVDb id, else TMDb, else IMDb, with the season, the
+  episode, the episode's own TVDb id and the file's length (which picks the release); a film by its own ids.
+- IntroDB (`GET api.introdb.app/segments`): by IMDb id with the season and episode, or `is_movie` for a film.
+- AniSkip (`GET api.aniskip.com/v2/skip-times/{malId}/{episode}`), for anime alone: the MyAnimeList entry and episode from
+  Fribb's map that the filler work keeps (`anime-map.tsv`), so not before the daily work has fetched it once.
+- An episode is asked by its series' ids, which one request for the series brings (kept for the playback, 5 s at
+  most): without them nothing is asked, rather than a «none» kept for days.
+- Past an episode's middle, the next one is looked up the same way (`ahead`), so its marks are there as it starts.
+- A file that plays more than 3 s longer or shorter than the server said is looked up again by its own length.
+- Kept on the device (`files/segments.json`): found 30 days, nothing found 3 days, a failure an hour, per item and file
+  length (a file within 3 s of a kept one is that one), the newest 3000 items. The databases' terms: client-side, for the
+  household's own library, cached, never in bulk; the User-Agent is `vesper (Android TV)`.
+
+**How the marks combine** (Kodyfin's rules, `SkipPlans`):
+
+- A mark is **sure** from the server's media segments; from the chapters of a file with three chapters or more; from
+  TheIntroDB when its release is the file's (within 3 s) and two or more people sent it; from AniSkip when its episode's
+  length is within 3 s of the file's; or when two sources agree (start and end within 2 s; credits by their start,
+  keeping the longest end). Anything else is **probable**.
+- A mark that cannot be right is dropped: an intro under 10 s or over 3 minutes, a recap under 5 s or over 4, either past
+  60 % of the file, credits under 10 s, a preview under 5 s, anything past the end (2 s past it is cut there). AniSkip's
+  openings and endings sung over the story (mixed-op, mixed-ed) are never skipped.
+- Per kind the surest wins: sure first, then the server, the chapters, TheIntroDB, IntroDB, AniSkip, then the earliest.
+  So the file's chapters keep their word where they have one, and the databases fill in what they do not mark.
+- A preview right after the credits joins them. More than 20 s of picture after the credits is a scene, never covered
+  (a film's from IntroDB's post-credits scene too); a source's second piece of credits after it is where the card waits.
+- An episode with no credits mark at all: where two or more of the series' episodes kept on the device agree within 5 s
+  on how far from the end their credits start, that distance, as a probable mark.
+
+**What a mark does.**
+
+- A sure one, as chapters did: Ajustes' Intro and Resumen say whether it skips by itself or asks.
+- A probable one always asks (Saltar intro, Saltar resumen), and its skip lands a second before the mark's end. With Intro
+  on Preguntar, y sola al ver seguidos, Saltar intro pressed on a probable mark makes that source's intros of the series
+  skip by themselves too while the binge lasts.
+- The card comes at the credits, as before, but never over a scene after them: it waits for the credits after the scene,
+  or does not come (the next episode then plays at the end). It counts down only at sure credits at most 5 minutes
+  before the end; at probable ones it says Siguiente episodio with no count, and the next episode plays at the end, as
+  with Ver créditos. With no credits mark it is as before (30 s before the end, counting).
+- Sure credits count the title watched from their start (the report says its end), now from the databases too.
+- The end panel: sure credits say where they start; a probable mark from a database counts only near the dialogue's last
+  line (from a second before it to 2 minutes after), or anywhere in the last 12 % when the dialogue cannot be read.
+- One change from before: chapters in a file with fewer than three chapters are probable now (Kodyfin's rule), so its
+  opening asks instead of skipping by itself, and its credits neither count down nor count the title watched.
+
+**The Guard** lets each database's one read through and nothing else to their hosts: GET, HTTPS, the one route, with
+the query names Vesper sends. `python -I native/tools/check_routes.py --segments` checks each route, its parameters and
+the fields read against the databases' own API documents (TheIntroDB 4.0.0, IntroDB 1.0.0, AniSkip 2.5.1: all ok on
+10 December 2026; TheIntroDB's is YAML, read with PyYAML) and asks each once with its document's public example (each
+answered 200); the full run checks them with the rest. Ajustes › Acerca de names the three databases.
+
+**Logs** (states and counts, never a title or an id):
+
+- `segments: plays: jellyfin none, theintrodb found 2, introdb none, aniskip failed in 0.8 s; marks: intro theintrodb,
+  credits chapters?` (a ? is a probable mark; `marks: none` without any; `, a scene after the credits` when one is
+  kept clear), or `segments: plays: all kept; marks: …` when everything came from the device.
+- `segments: ahead: …` for the next episode.
+- `segments: the series' ids did not come: nothing asked`, `segments: the file plays N s, not N s: looked up again`,
+  `segments: the look-up: …` and `segments: the look-up ahead: …` (a failure's types and frames).
+
+### To see on the TV, in order
+
+1. Install; an episode whose chapters name its opening: Saltar intro as before, and within a few seconds one
+   `segments: plays: …` line, states and counts only.
+2. An episode with no chapters (most of the server's): if a database knows it, Saltar intro comes as the opening plays,
+   and the bar marks it; the log's `marks:` says from where, and a ? where probable.
+3. A probable opening: the button, never a skip by itself; OK lands a second before its end. With Intro on Preguntar, y
+   sola al ver seguidos, after one press the next episode's opening from the same source skips by itself.
+4. An anime episode, once the daily work has run since the install: `aniskip found N` or `aniskip none` in the line.
+5. Past the middle, `segments: ahead: …` once; the next episode then starts with `segments: plays: all kept`.
+6. The card: at sure credits it counts down as before; at probable ones it says Siguiente episodio with no count, and the
+   next episode plays at the end. An episode with a scene after its credits: no card over the scene.
+7. A film IntroDB knows a scene after the credits of: the end panel steps aside for it.
+8. The same episode again: `all kept`, no requests (for 30 days; 3 days where nothing was found, an hour after a
+   failure).
+9. Ajustes › Acerca de: the line names TheIntroDB, IntroDB and AniSkip.
+10. With the household's OK (the TV writes for real): an episode they are watching anyway, stopped in its sure credits,
+    shows as watched in Jellyfin.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's
