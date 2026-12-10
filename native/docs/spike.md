@@ -3861,6 +3861,8 @@ never waits: the skip, the bar's marks, the card and the end panel follow the pl
 - A probable one always asks (Saltar intro, Saltar resumen), and its skip lands a second before the mark's end. With Intro
   on Preguntar, y sola al ver seguidos, Saltar intro pressed on a probable mark makes that source's intros of the series
   skip by themselves too while the binge lasts.
+- A chapter picked in Capítulos where an opening or a recap starts, whichever source marks it, is reached as by a seek:
+  its button, never a skip by itself.
 - The card comes at the credits, as before, but never over a scene after them: it waits for the credits after the scene,
   or does not come (the next episode then plays at the end). It counts down only at sure credits at most 5 minutes
   before the end; at probable ones it says Siguiente episodio with no count, and the next episode plays at the end, as
@@ -3902,7 +3904,9 @@ answered 200); the full run checks them with the rest. Ajustes › Acerca de nam
 8. The same episode again: `all kept`, no requests (for 30 days; 3 days where nothing was found, an hour after a
    failure).
 9. Ajustes › Acerca de: the line names TheIntroDB, IntroDB and AniSkip.
-10. With the household's OK (the TV writes for real): an episode they are watching anyway, stopped in its sure credits,
+10. Capítulos on an episode whose opening a database marks and no chapter names: the chapter where it starts plays with
+    Saltar intro offered, never skipped by itself.
+11. With the household's OK (the TV writes for real): an episode they are watching anyway, stopped in its sure credits,
     shows as watched in Jellyfin.
 
 ## Limits worth knowing

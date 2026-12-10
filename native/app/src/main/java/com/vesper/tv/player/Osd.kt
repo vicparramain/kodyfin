@@ -358,13 +358,16 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
 
     /**
      * Straight to a chapter's start, picked in Capítulos: an opening or a recap that starts there was chosen, so it is
-     * reached as by a seek, offering only its button, never skipped by itself. A doubled mark is one row at its first
-     * start ([Chapters.rows]), so the part its second mark names may begin a moment after it.
+     * reached as by a seek, offering only its button, never skipped by itself, whichever source marks it (the skips'
+     * plan: a file's chapters may name no part where a segment database marks one). A doubled mark is one row at its
+     * first start ([Chapters.rows]), so the part its second mark names may begin a moment after it.
      */
     fun toChapter(ms: Long) {
         jump(ms)
-        val now = playback.nowPlaying ?: return
-        listOf(ms, ms + Chapters.NEAR_MS).firstNotNullOfOrNull { Segments.skippable(now.segments, it) }?.let { skippedAlone += it }
+        if (playback.nowPlaying == null) return
+        val segments = playback.plan.segments
+        listOf(ms, ms + Chapters.NEAR_MS).firstNotNullOfOrNull { SkipPlans.skippable(segments, it, duration) }
+            ?.let { skippedAlone += it }
     }
 
     /** A new episode in the same player: nothing put away yet. */
