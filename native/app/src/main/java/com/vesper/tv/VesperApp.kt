@@ -8,6 +8,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.memory.MemoryCache
+import coil3.network.NetworkFetcher
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.vesper.tv.dev.Config
 import com.vesper.tv.dev.ConfigStore
@@ -26,6 +27,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import okhttp3.CookieJar
 import okhttp3.OkHttpClient
 import org.json.JSONObject
 import java.io.File
@@ -59,6 +61,8 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         // The PC's emulator: writes to Jellyfin answered here, never sent (dev/DryRun.kt); off on the TV
         com.vesper.tv.dev.DryRun.load(this)
+        // The TV's sleep a run that ended mid-song held off goes back: no music plays yet (music/MusicAwake.kt)
+        com.vesper.tv.music.MusicAwake.recover(this)
     }
 
     val http: OkHttpClient by lazy {
@@ -72,6 +76,30 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
             .readTimeout(60, TimeUnit.SECONDS)
             .build()
     }
+
+    /**
+     * Música's pódcasts' own client (music/Podcasts.kt): Apple's directory, the feeds, their pictures and their episodes'
+     * sound, on hosts the feeds name; and the music session's pictures (music/MusicService.kt). Its rule is the Guard's
+     * [Guard.OutsideReads] alone (GET, HTTPS, as nobody, public addresses, Apple's documented routes), before each request
+     * and on each connection; the Jellyfin rules of [http] are not for it (a feed's path may hold any word). It shares
+     * [http]'s connections and threads, keeps no cookie and follows no redirect to plain http.
+     */
+    val outside: OkHttpClient by lazy {
+        http.newBuilder()
+            .apply {
+                interceptors().clear()
+                networkInterceptors().clear()
+            }
+            .addInterceptor(Guard.OutsideReads)
+            .addNetworkInterceptor(Guard.OutsideReads)
+            .cookieJar(CookieJar.NO_COOKIES)
+            .followSslRedirects(false)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
+
+    /** Coil's way to the pódcasts' pictures through [outside], for their requests alone (ImageRequest.fetcherFactory). */
+    val outsideImages: NetworkFetcher.Factory by lazy { OkHttpNetworkFetcherFactory(callFactory = { outside }) }
 
     /**
      * Jellyfin hears what the app plays (player/PlayReports.kt): one report at a time, in order, off the main thread,

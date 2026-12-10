@@ -475,7 +475,7 @@
     <string name="chip_new_episode">New episode</string>
     <string name="mylist_in_list">In your list</string>
     <string name="mylist_empty">Your list is empty</string>
-    <string name="mylist_empty_note">Titles marked as favourites in Jellyfin show here.</string>
+    <string name="mylist_empty_note">Titles marked as favourites in Jellyfin show here, and the stations, albums, playlists, artists and podcasts you add from Music.</string>
     <string name="chip_new_season">New season</string>
     <string name="catch_up">Catch me up</string>
     <string name="catch_up_hint">Catch me up tells you up to minute %1$d, no spoilers</string>
@@ -1069,7 +1069,7 @@
     <string name="music_artists">Artists</string>
     <string name="music_liked">Songs you like</string>
     <string name="music_songs">Songs</string>
-    <string name="music_search_hint">Song, artist, album…</string>
+    <string name="music_search_hint">Song, artist, album, podcast…</string>
     <string name="music_search_none">Nothing found for «%1$s»</string>
     <string name="music_shuffle">Shuffle</string>
     <string name="music_radio">Mix</string>

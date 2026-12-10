@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,10 +54,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
+import coil3.PlatformContext
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.size.Scale
 import com.vesper.tv.R
+import com.vesper.tv.VesperApp
 import com.vesper.tv.music.AccountName
 import com.vesper.tv.music.AccountWords
 import com.vesper.tv.music.Artist
@@ -65,15 +68,20 @@ import com.vesper.tv.music.CollectionKind
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.MusicItem
 import com.vesper.tv.music.MusicParse
+import com.vesper.tv.music.MusicSaved
+import com.vesper.tv.music.Podcast
 import com.vesper.tv.music.Shelf
 import com.vesper.tv.music.Song
 import com.vesper.tv.music.Station
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icon
+import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.PillButton
+import com.vesper.tv.ui.look.SoftLight
 import com.vesper.tv.ui.look.focusLift
 
 // Música's places, in board pixels (no board draws it: Mi lista's and Inicio's measures)
@@ -101,6 +109,9 @@ internal object MusicIcons {
     /** A song liked (Sonando ahora's Me gusta): the board's thumb (Icons.thumb) filled, its cuff apart, as Mi lista's heart. */
     val liked = solid("M4 10h2v12H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z",
         "M8 9.6a2 2 0 0 0 .6-.7L12 2a3.1 3.1 0 0 1 3 3.9L14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8A2 2 0 0 1 17.5 22H8Z")
+    /** A podcast's 15 s back and 30 s on: a circle's arc open at the top, its arrow along it (their seconds drawn inside). */
+    val skipBack = stroke("M10.6 3H12a9 9 0 1 1-7.79 4.5", "M12.8 1.2 10.6 3l2.2 1.8")
+    val skipForward = stroke("M13.4 3H12a9 9 0 1 0 7.79 4.5", "M11.2 1.2 13.4 3l-2.2 1.8")
     /** Three bars, the mark of what plays (still: nothing moves by itself). */
     val playing = solid("M4.5,10H6.5A1,1 0 0 1 7.5,11V19A1,1 0 0 1 6.5,20H4.5A1,1 0 0 1 3.5,19V11A1,1 0 0 1 4.5,10Z",
         "M11,4H13A1,1 0 0 1 14,5V19A1,1 0 0 1 13,20H11A1,1 0 0 1 10,19V5A1,1 0 0 1 11,4Z",
@@ -123,10 +134,12 @@ internal object MusicIcons {
 
 /**
  * A cover at the size a card draws it (YouTube Music serves any size asked), with the focus's zoom. A radio station's
- * logo is drawn whole ([fit]) on the page's surface, and one that does not come shows [fallback] instead.
+ * logo is drawn whole ([fit]) on the page's surface, and one that does not come shows [fallback] instead. A podcast's
+ * artwork comes through the outside client ([outside]; Guard.OutsideReads), and one that does not come shows [fallback].
  */
 @Composable
-internal fun MusicCover(url: String?, side: Int, modifier: Modifier, fit: Boolean = false, fallback: ImageVector = MusicIcons.note) {
+internal fun MusicCover(url: String?, side: Int, modifier: Modifier, fit: Boolean = false, fallback: ImageVector = MusicIcons.note,
+                        outside: Boolean = false) {
     val context = LocalPlatformContext.current
     val look = LocalLook.current
     val sized = remember(url, side) { MusicParse.sized(url, side) }
@@ -137,14 +150,35 @@ internal fun MusicCover(url: String?, side: Int, modifier: Modifier, fit: Boolea
         }
         return
     }
-    val request = remember(sized) { ImageRequest.Builder(context).data(sized).size(side, side).scale(Scale.FILL).build() }
+    val request = remember(sized, outside) { coverRequest(context, sized, side, outside) }
     if (fit) {
         AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Fit,
             modifier = modifier.background(look.surface), onError = { failed = true })
     } else {
-        AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+        // A podcast's artwork that does not come (a feed's own host) gives way to its sign
+        AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier,
+            onError = { if (outside) failed = true })
     }
 }
+
+/**
+ * A cover's request at [side] (Coil's memory finds it again by its address and size: the preload's, the hero's); a
+ * podcast's ([outside]) through the outside client, as everything about the pódcasts goes.
+ */
+internal fun coverRequest(context: PlatformContext, url: String, side: Int, outside: Boolean): ImageRequest =
+    ImageRequest.Builder(context).data(url).size(side, side).scale(Scale.FILL)
+        .apply { if (outside) fetcherFactory(VesperApp.of(context).outsideImages, coil3.Uri::class) }
+        .build()
+
+/** A cover's soft light, asked small ([SoftLight]); a podcast's ([outside]) through the outside client. */
+internal fun softLight(context: PlatformContext, url: String?, outside: Boolean): ImageRequest {
+    val request = SoftLight.request(context, MusicParse.sized(url, SoftLight.SIDE))
+    return if (outside) request.newBuilder().fetcherFactory(VesperApp.of(context).outsideImages, coil3.Uri::class).build()
+    else request
+}
+
+/** Whether an item's pictures come through the outside client: a podcast's. */
+internal val MusicItem.outside: Boolean get() = this is Podcast
 
 /**
  * The line under an item's name: an album's "Álbum • ROSALÍA • 2025", a song's artists, an artist's listeners; never the
@@ -156,22 +190,29 @@ internal fun MusicItem.line(): String = AccountWords.line(when (this) {
     is Artist -> subtitle
     // Its kind or region comes from the strings ([shownLine])
     is Station -> region.orEmpty()
+    is Podcast -> listOfNotNull(author.takeIf { it.isNotEmpty() }, genre).joinToString(" · ")
 }, AccountName.current)
 
 /**
  * A card of a row (an album, a playlist, a mix, an artist round, a song, a radio station's logo whole): its cover lifting
- * with the focus, two lines under.
+ * with the focus, two lines under. OK held ([onLongClick]) opens its menu, where it has one.
  */
 @Composable
-internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
+                       onLongClick: (() -> Unit)? = null) {
     val styles = LocalStyles.current
     val round = item is Artist
-    val playing = (item is Song && MusicHub.current?.id == item.id) || (item is Station && MusicHub.station?.id == item.id)
+    val playing = (item is Song && MusicHub.current?.id == item.id) || (item is Station && MusicHub.station?.id == item.id) ||
+        (item is Podcast && MusicHub.episode?.podcast?.id == item.id)
     Column(modifier.width(MUSIC_CARD.dp)) {
         LiftCard(if (round) CardShape.MUSIC_ARTIST else CardShape.MUSIC, onClick = onClick, modifier = focus, onFocused = onFocused,
-            art = {
-                if (item is Station) MusicCover(item.cover, 260, it, fit = true, fallback = MusicIcons.radio)
-                else MusicCover(item.cover, 260, it)
+            onLongClick = onLongClick, art = {
+                when (item) {
+                    is Station -> MusicCover(item.cover, 260, it, fit = true, fallback = MusicIcons.radio)
+                    is Podcast -> MusicCover(item.cover, 260, it, fallback = Icons.mic, outside = true)
+                    // An artist with no photo (one opened from a song's name) shows a person, not a note
+                    else -> MusicCover(item.cover, 260, it, fallback = if (item is Artist) Icons.user else MusicIcons.note)
+                }
             },
             overlay = {
                 if (playing) {
@@ -191,12 +232,14 @@ internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onF
 /**
  * A row of Música (Para ti's, the library's, an artist's): its name, its strapline (unless it is only the account's own
  * name, as over Vuelve a escucharlo), its covers along it. [rowState] is kept by the page, so a row that leaves the
- * composition (Para ti composes the rows round the focus) comes back where it was left.
+ * composition (Para ti composes the rows round the focus) comes back where it was left. OK held on a card Mi lista can
+ * hold ([onLongClick]) opens its menu; on a song it is OK, as before.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MusicRowView(shelf: Shelf, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: (Int, MusicItem) -> Unit,
-                          onClick: (Int, MusicItem) -> Unit, rowState: LazyListState = rememberLazyListState()) {
+                          onClick: (Int, MusicItem) -> Unit, rowState: LazyListState = rememberLazyListState(),
+                          onLongClick: ((Int, MusicItem) -> Unit)? = null) {
     Box(Modifier.fillMaxWidth().height(MUSIC_ROW_H.dp)) {
         RowTitle(shelf.title.ifEmpty { " " },
             note = AccountWords.note(shelf.subtitle, AccountName.current)?.lowercase()?.replaceFirstChar { it.uppercase() })
@@ -209,7 +252,8 @@ internal fun MusicRowView(shelf: Shelf, pivot: BringIntoViewSpec, focus: RowFocu
             ) {
                 itemsIndexed(shelf.items, key = { index, item -> "${item.key}#$index" }) { index, item ->
                     MusicCard(item, focus.card(index, shelf.items.size), Modifier.liftedItem().leavingFade(rowState, index, MUSIC_GAP.dp),
-                        onFocused = { onFocused(index, item) }, onClick = { onClick(index, item) })
+                        onFocused = { onFocused(index, item) }, onClick = { onClick(index, item) },
+                        onLongClick = onLongClick?.takeIf { MusicSaved.savable(item) }?.let { held -> { held(index, item) } })
                 }
             }
         }
@@ -270,6 +314,21 @@ internal fun SongLine(song: Song, number: Int?, modifier: Modifier, showCover: B
             BasicText("%d:%02d".format(seconds / 60, seconds % 60), style = styles.caption.copy(color = quiet), maxLines = 1)
         }
     }
+}
+
+/**
+ * Mi lista's heart on a page of Música (an album's, a playlist's, an artist's, a podcast's): the pages' round heart, filled
+ * while [item] is in Mi lista; OK adds it or takes it out at once, on the device alone (music/MusicSaved.kt). Last in its
+ * row of buttons, so nothing before it moves.
+ */
+@Composable
+internal fun MyListHeart(item: MusicItem, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { MusicSaved.load(context) }
+    val saved = MusicSaved.has(item)
+    PillButton(stringResource(if (saved) R.string.remove_from_my_list else R.string.add_to_my_list),
+        if (saved) Icons.heartFull else Icons.heart, onClick = { MusicSaved.save(context, item, !saved) }, modifier = modifier,
+        round = true)
 }
 
 /** A collection's kind in a word, for a page's eyebrow ("ÁLBUM", "LISTA", "MIX"). */

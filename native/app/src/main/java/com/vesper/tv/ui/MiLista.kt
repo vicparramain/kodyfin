@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -78,6 +79,13 @@ import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.SpanishPlots
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.sameTitle
+import com.vesper.tv.music.MusicHub
+import com.vesper.tv.music.MusicItem
+import com.vesper.tv.music.MusicSaved
+import com.vesper.tv.music.MusicSavedKept
+import com.vesper.tv.music.MyMusicKind
+import com.vesper.tv.music.PodcastStore
+import com.vesper.tv.music.Station
 import com.vesper.tv.services.CareerKeeper
 import com.vesper.tv.services.Elsewhere
 import com.vesper.tv.services.MyListDates
@@ -133,19 +141,42 @@ internal sealed interface ListLoad {
     data class Ready(val list: MyList) : ListLoad
 }
 
-private class ListRow(val key: String, @StringRes val label: Int, val titles: List<Title>)
+/** A row of Mi lista: Jellyfin's titles (Películas, Series), or a kind of the music kept on the device. */
+private sealed interface ListRow {
+    val key: String
+    @get:StringRes val label: Int
+    /** From its title to the next row's. */
+    val height: Int
+}
+
+private class TitleRow(override val key: String, @StringRes override val label: Int, val titles: List<Title>) : ListRow {
+    override val height get() = LIST_ROW
+}
+
+/** A row of music (Emisoras, Álbumes, Listas, Artistas, Pódcasts): Música's cards, a row of Música's height. */
+private class MusicListRow(kind: MyMusicKind, val items: List<MusicItem>) : ListRow {
+    override val key = "music-${kind.name.lowercase()}"
+    override val label = when (kind) {
+        MyMusicKind.STATIONS -> R.string.radio_stations
+        MyMusicKind.ALBUMS -> R.string.music_albums
+        MyMusicKind.PLAYLISTS -> R.string.mylist_playlists
+        MyMusicKind.ARTISTS -> R.string.music_artists
+        MyMusicKind.PODCASTS -> R.string.podcast_row
+    }
+    override val height get() = MUSIC_ROW_H
+}
 
 /**
  * Mi lista (docs/redesign: MiLista): the household's favourites, Películas and then Series, the last saved
  * first by the dates Vesper keeps ([MyListDates]: Kodyfin's, brought over, then the heart's), under a hero
  * that tells the focused title once it rests, as Inicio's; after them, its titles from elsewhere that
  * Vesper or a service of theirs has (Mi lista para todo). Down to Series brings it up to Películas'
- * place, Películas fading away. The favourites are read only: the heart that adds and takes away comes
- * with the user's OK to write to Jellyfin.
+ * place, Películas fading away. Then the music kept on the device (music/MusicSaved.kt), a row for each
+ * kind: OK on a station puts it on, on the rest opens its page of Música over Mi lista ([onMusic]).
  */
 @Composable
 fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> Unit, onPlace: (Place) -> Boolean,
-                  onBack: () -> Unit) {
+                  onBack: () -> Unit, onMusic: (MusicItem) -> Unit = {}) {
     val context = LocalContext.current
     val load by produceState(MyListCache.last?.let { ListLoad.Ready(it) } ?: ListLoad.Loading, refresh) {
         val server = VesperApp.of(context).server()
@@ -182,7 +213,7 @@ fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> 
         launch { Seen.refresh(server) }
         Freshness.refresh(server)
     }
-    MiListaContent(load, onOpen, onPlace, onBack, onPlay)
+    MiListaContent(load, onOpen, onPlace, onBack, onPlay, onMusic)
 }
 
 /**
@@ -241,7 +272,7 @@ private fun stillListed(title: Title): Boolean {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit,
-                            onPlay: (UUID, Int) -> Unit = { _, _ -> }) {
+                            onPlay: (UUID, Int) -> Unit = { _, _ -> }, onMusic: (MusicItem) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val look = LocalLook.current
@@ -249,21 +280,39 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
     val density = LocalDensity.current
     val covered = LocalCovered.current
     val menus = LocalCardMenus.current
+    val nowPlaying = LocalNowPlaying.current
     val list = (load as? ListLoad.Ready)?.list
-    // A title taken out with its card's menu, or its page's heart, leaves the row at once ([Marked])
-    val rows by remember(list) {
+    LaunchedEffect(Unit) { MusicSaved.load(context) }
+    // Jellyfin's rows, then the music kept on the device, a row for each kind. The music comes once Jellyfin has answered
+    // (or could not, or is not set up), so Jellyfin's rows never come in over it; a title or an item taken out with its
+    // card's menu, or its page's heart, leaves its row at once ([Marked], MusicSaved)
+    val waiting = load is ListLoad.Loading
+    val rows by remember(list, waiting) {
         derivedStateOf {
-            if (list == null) emptyList() else listOfNotNull(
-                ListRow("movies", R.string.place_movies, list.movies.filter(::stillListed)).takeIf { it.titles.isNotEmpty() },
-                ListRow("series", R.string.place_series, list.series.filter(::stillListed)).takeIf { it.titles.isNotEmpty() },
+            val titles = if (list == null) emptyList() else listOfNotNull(
+                TitleRow("movies", R.string.place_movies, list.movies.filter(::stillListed)).takeIf { it.titles.isNotEmpty() },
+                TitleRow("series", R.string.place_series, list.series.filter(::stillListed)).takeIf { it.titles.isNotEmpty() },
             )
+            val music = if (waiting) emptyList()
+                else MusicSavedKept.byKind(MusicSaved.items.map { it.first }, PodcastStore.followed.map { it.first })
+                    .map { (kind, items) -> MusicListRow(kind, items) }
+            titles + music
         }
     }
+    // Each row's top under the first row's: a row of music is lower than one of posters
+    val tops = remember(rows) { rows.runningFold(0) { top, row -> top + row.height } }
     val rowFocus = remember { HashMap<String, RowFocus>() }
     val root = remember { FocusRequester() }
-    var focusedRow by remember { mutableIntStateOf(0) }
-    var focusedTitle by remember { mutableStateOf<Title?>(null) }
-    var restedTitle by remember { mutableStateOf<Title?>(null) }
+    // The focused row by its key, so a row that leaves above it (Series emptied) keeps the focus where it is; one that leaves
+    // with the focus in it (its last card taken out) gives it to the row now in its place, else to the last
+    var focusedKey by remember { mutableStateOf<String?>(null) }
+    var focusedAt by remember { mutableIntStateOf(0) }
+    fun focusedIndex(): Int =
+        rows.indexOfFirst { it.key == focusedKey }.takeIf { it >= 0 } ?: focusedAt.coerceIn(0, maxOf(rows.lastIndex, 0))
+    val focusedRow = focusedIndex()
+    // A title or a card of music
+    var focusedCard by remember { mutableStateOf<Any?>(null) }
+    var restedCard by remember { mutableStateOf<Any?>(null) }
     var atEdge by remember { mutableStateOf(true) }
     var railOpen by remember { mutableStateOf(false) }
     var holding by remember { mutableStateOf(false) }
@@ -271,7 +320,7 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
 
     /** The focus back on the card its row was left on; on the page itself while it has no cards. */
     fun focusBack() {
-        val row = rows.getOrNull(focusedRow.coerceIn(0, maxOf(rows.lastIndex, 0)))
+        val row = rows.getOrNull(focusedIndex())
         if (row == null || rowFocus[row.key]?.restore() != true) runCatching { root.requestFocus() }
     }
 
@@ -284,23 +333,22 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         awaitFrame()
         focusBack()
     }
-    // A reload that lost Series (no longer a favourite) brings the focus up to Películas
-    LaunchedEffect(rows.size) {
-        if (focusedRow > rows.lastIndex) focusedRow = maxOf(rows.lastIndex, 0)
-    }
     // The hero tells the first card at once, then a card only once the focus rests on it (Inicio's rule)
-    LaunchedEffect(focusedTitle) {
-        if (restedTitle != null) delay(HERO_REST_MS)
-        restedTitle = focusedTitle
+    LaunchedEffect(focusedCard) {
+        if (restedCard != null) delay(HERO_REST_MS)
+        restedCard = focusedCard
     }
-    val subject = restedTitle ?: focusedTitle
+    val subject = restedCard ?: focusedCard
+    val title = subject as? Title
+    val music = subject as? MusicItem
     val scrims by produceState<ImageBitmap?>(null, look, density.density) {
         value = withContext(Dispatchers.Default) { Baked.listScrims(look, density.density) }
     }
     // The rows move only here: the focused one's title to the first row's place
     val scroll = remember { Animatable(0f) }
-    LaunchedEffect(focusedRow) {
-        scroll.animateTo(focusedRow * LIST_ROW.toFloat(), tween(280, easing = FastOutSlowInEasing))
+    val scrollTo = tops.getOrElse(focusedRow) { 0 }
+    LaunchedEffect(scrollTo) {
+        scroll.animateTo(scrollTo.toFloat(), tween(280, easing = FastOutSlowInEasing))
     }
     val pivotSpec = remember(density) { PivotSpec(with(density) { GUTTER.dp.toPx() }) }
     /** OK on a title from elsewhere opens its service's app (Kodyfin's elsewhere); a card's menu does the same. */
@@ -313,6 +361,14 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
     val actions = remember(onOpen, onPlay) {
         CardActions(open = onOpen, play = onPlay, outside = { mark, name -> openOutside(Title(elsewhereId(mark.ref),
             mark.ref.kind, name, elsewhere = mark)) })
+    }
+    /** OK on a card of music: a station on air (Sonando ahora over Mi lista), else its page of Música over Mi lista. */
+    fun openMusic(item: MusicItem) {
+        if (item is Station) {
+            // The one that plays already: Sonando ahora, as it is
+            if (MusicHub.station?.id != item.id || MusicHub.stationFailed) MusicHub.playStation(context, item)
+            nowPlaying()
+        } else onMusic(item)
     }
 
     Box(Modifier
@@ -340,44 +396,69 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         .focusRequester(root)
         .focusable()
     ) {
-        Box(Modifier.fillMaxWidth().height(LIST_BACKDROP.dp)) { HeroBackdrop(subject?.backdrop, standIn = subject?.art) }
+        // A title's backdrop, or a card of music's own light (Música's), each fading over the other
+        Box(Modifier.fillMaxWidth().height(LIST_BACKDROP.dp)) { HeroBackdrop(title?.backdrop, standIn = title?.art) }
+        Ambient(music?.cover, Modifier.fillMaxWidth().height(LIST_BACKDROP.dp), outside = music?.outside == true)
         scrims?.let {
             Image(it, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height((LIST_BACKDROP + 4).dp))
         }
-        ListHero(subject)
+        ListHero(title)
+        MusicHero(music, inRows = true)
 
         when {
+            // Jellyfin's word only where nothing else shows: the music kept on the device shows without it
+            rows.isNotEmpty() -> Unit
             load is ListLoad.NotConfigured -> Message(stringResource(R.string.not_configured))
             load is ListLoad.Failed -> Message(stringResource(R.string.load_failed, load.why))
-            load is ListLoad.Ready && rows.isEmpty() -> Column(Modifier.offset(GUTTER.dp, 140.dp)) {
+            load is ListLoad.Ready -> Column(Modifier.offset(GUTTER.dp, 140.dp)) {
                 BasicText(stringResource(R.string.mylist_empty), style = styles.title, maxLines = 1)
                 Spacer(Modifier.height(18.dp))
                 BasicText(stringResource(R.string.mylist_empty_note), style = styles.body, modifier = Modifier.width(760.dp))
             }
         }
         // Jellyfin's first answer (a list heard before shows at once): the loading mark in the page's middle, under the rows
-        LoadingMark(load is ListLoad.Loading, Modifier.offset(GUTTER.dp, 0.dp).size(ROW_SPAN.dp, 1080.dp))
+        LoadingMark(waiting, Modifier.offset(GUTTER.dp, 0.dp).size(ROW_SPAN.dp, 1080.dp))
 
-        Column(Modifier
+        Box(Modifier
             .fillMaxWidth()
             .offset(y = LIST_TOP.dp)
             .graphicsLayer { translationY = -scroll.value.dp.toPx() }) {
             rows.forEachIndexed { index, row ->
-                Faded(shown = focusedRow <= index) {
-                    ListRowView(row, pivotSpec, rowFocus.getOrPut(row.key) { RowFocus() },
-                        onFocused = { card, title ->
-                            focusedRow = index
-                            focusedTitle = title
-                            atEdge = card == 0
-                        },
-                        onClick = { title ->
-                            if (title.elsewhere?.let { Services.of(it.service) } == null) onOpen(title) else openOutside(title)
-                        },
-                        // OK held: the card's menu, its focus back on the card as it closes
-                        onLongClick = { title ->
-                            menus.title(context, title, MenuAt.MY_LIST, actions, focusBack = { focusBack() })
-                        })
+                key(row.key) {
+                    val focus = rowFocus.getOrPut(row.key) { RowFocus() }
+                    Box(Modifier.offset(y = tops[index].dp)) {
+                        Faded(shown = focusedRow <= index) {
+                            when (row) {
+                                is TitleRow -> ListRowView(row, pivotSpec, focus,
+                                    onFocused = { card, title ->
+                                        focusedKey = row.key
+                                        focusedAt = index
+                                        focusedCard = title
+                                        atEdge = card == 0
+                                    },
+                                    onClick = { title ->
+                                        if (title.elsewhere?.let { Services.of(it.service) } == null) onOpen(title) else openOutside(title)
+                                    },
+                                    // OK held: the card's menu, its focus back on the card as it closes
+                                    onLongClick = { title ->
+                                        menus.title(context, title, MenuAt.MY_LIST, actions, focusBack = { focusBack() })
+                                    })
+                                is MusicListRow -> ListMusicRowView(row, pivotSpec, focus,
+                                    onFocused = { card, item ->
+                                        focusedKey = row.key
+                                        focusedAt = index
+                                        focusedCard = item
+                                        atEdge = card == 0
+                                    },
+                                    onClick = ::openMusic,
+                                    // OK held: Abrir or Escuchar, and Quitar de Mi lista (the focus to the card now in its place)
+                                    onLongClick = { item ->
+                                        menus.music(context, item, open = { openMusic(item) }, focusBack = { focusBack() })
+                                    })
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -432,21 +513,27 @@ private fun ListHero(subject: Title?) {
     }
 }
 
+/** A row's name and how many it holds (docs/redesign: MiLista's .rt). */
+@Composable
+private fun ListRowTitle(label: String, count: Int) {
+    val look = LocalLook.current
+    val styles = LocalStyles.current
+    Row(Modifier.padding(start = GUTTER.dp)) {
+        BasicText(label, style = styles.rowTitle, maxLines = 1, modifier = Modifier.alignByBaseline())
+        Spacer(Modifier.width(14.dp))
+        BasicText(count.toString(), maxLines = 1, modifier = Modifier.alignByBaseline(),
+            style = styles.rowTitle.copy(fontSize = styles.rowTitle.fontSize * 20f / 30f, fontWeight = FontWeight(500),
+                color = look.quiet, letterSpacing = 0.sp))
+    }
+}
+
 /** A row of Mi lista: its name and how many, then its posters (docs/redesign: MiLista's .rt; the posters Inicio's 240x360). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ListRowView(row: ListRow, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: (Int, Title) -> Unit,
+private fun ListRowView(row: TitleRow, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: (Int, Title) -> Unit,
                         onClick: (Title) -> Unit, onLongClick: (Title) -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
     Box(Modifier.fillMaxWidth().height(LIST_ROW.dp)) {
-        Row(Modifier.padding(start = GUTTER.dp)) {
-            BasicText(stringResource(row.label), style = styles.rowTitle, maxLines = 1, modifier = Modifier.alignByBaseline())
-            Spacer(Modifier.width(14.dp))
-            BasicText(row.titles.size.toString(), maxLines = 1, modifier = Modifier.alignByBaseline(),
-                style = styles.rowTitle.copy(fontSize = styles.rowTitle.fontSize * 20f / 30f, fontWeight = FontWeight(500),
-                    color = look.quiet, letterSpacing = 0.sp))
-        }
+        ListRowTitle(stringResource(row.label), row.titles.size)
         val rowState = rememberLazyListState()
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = rowState,
@@ -458,6 +545,33 @@ private fun ListRowView(row: ListRow, pivot: BringIntoViewSpec, focus: RowFocus,
                 itemsIndexed(row.titles, key = { _, title -> title.id }) { index, title ->
                     ListPoster(title, focus.card(index, row.titles.size).leavingFade(rowState, index, LIST_GAP.dp),
                         { onFocused(index, title) }, { onClick(title) }, { onLongClick(title) })
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A row of Mi lista's music: its name and how many, then Música's cards (a station's logo whole, an artist round, a
+ * podcast's artwork), the newest first, at Música's size and gaps.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ListMusicRowView(row: MusicListRow, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: (Int, MusicItem) -> Unit,
+                             onClick: (MusicItem) -> Unit, onLongClick: (MusicItem) -> Unit) {
+    Box(Modifier.fillMaxWidth().height(MUSIC_ROW_H.dp)) {
+        ListRowTitle(stringResource(row.label), row.items.size)
+        val rowState = rememberLazyListState()
+        CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+            LazyRow(state = rowState,
+                modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
+                    .offset(y = (MUSIC_TITLE_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row()),
+                contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
+                horizontalArrangement = Arrangement.spacedBy(MUSIC_GAP.dp),
+            ) {
+                itemsIndexed(row.items, key = { _, item -> item.key }) { index, item ->
+                    MusicCard(item, focus.card(index, row.items.size), Modifier.liftedItem().leavingFade(rowState, index, MUSIC_GAP.dp),
+                        onFocused = { onFocused(index, item) }, onClick = { onClick(item) }, onLongClick = { onLongClick(item) })
                 }
             }
         }

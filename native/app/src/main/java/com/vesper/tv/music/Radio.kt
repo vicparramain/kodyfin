@@ -151,20 +151,44 @@ object RadioList {
 private fun JSONObject.text(key: String): String? = if (isNull(key)) null else optString(key)
 
 /**
+ * A station as Vesper keeps it on the device: its id, name, kind, logo, region and HTTPS streams. One shape for the radio's
+ * list ([RadioKept]) and Mi lista's music (MusicSaved), so a station saved there plays as the list's would.
+ */
+internal object StationJson {
+    fun write(station: Station): JSONObject = JSONObject()
+        .put("id", station.id).put("name", station.title).put("kind", station.kind.name)
+        .apply {
+            station.cover?.let { put("logo", it) }
+            station.region?.let { put("region", it) }
+        }
+        .put("streams", JSONArray().apply {
+            for (stream in station.streams) put(JSONObject().put("url", stream.url).put("hls", stream.hls))
+        })
+
+    /** As [write] wrote it; null for a station without an HTTPS stream or of a kind this Vesper lacks. */
+    fun read(o: JSONObject): Station? {
+        val id = o.text("id")?.takeIf { it.isNotEmpty() } ?: return null
+        val name = o.text("name")?.takeIf { it.isNotEmpty() } ?: return null
+        val kind = StationKind.entries.firstOrNull { it.name == o.text("kind") } ?: return null
+        val list = o.optJSONArray("streams") ?: return null
+        val streams = (0 until list.length()).mapNotNull { s ->
+            val stream = list.optJSONObject(s) ?: return@mapNotNull null
+            val url = stream.text("url")?.takeIf { it.startsWith("https://", ignoreCase = true) } ?: return@mapNotNull null
+            RadioStream(url, stream.optBoolean("hls"))
+        }
+        if (streams.isEmpty()) return null
+        return Station(id, name, o.text("logo")?.takeIf { it.startsWith("https://", ignoreCase = true) }, kind,
+            o.text("region")?.takeIf { it.isNotEmpty() }, streams)
+    }
+}
+
+/**
  * The list as Vesper keeps it on the device ("radio-stations.json"): when it was fetched ([made], 0 if never), when it
  * was last asked for ([tried]), and its stations.
  */
 class RadioKept(val made: Long, val tried: Long, val stations: List<Station>) {
     fun write(): String = JSONObject().put("made", made).put("tried", tried).put("stations", JSONArray().apply {
-        for (station in stations) put(JSONObject()
-            .put("id", station.id).put("name", station.title).put("kind", station.kind.name)
-            .apply {
-                station.cover?.let { put("logo", it) }
-                station.region?.let { put("region", it) }
-            }
-            .put("streams", JSONArray().apply {
-                for (stream in station.streams) put(JSONObject().put("url", stream.url).put("hls", stream.hls))
-            }))
+        for (station in stations) put(StationJson.write(station))
     }).toString()
 
     companion object {
@@ -176,21 +200,7 @@ class RadioKept(val made: Long, val tried: Long, val stations: List<Station>) {
         fun read(text: String?): RadioKept? {
             val json = runCatching { JSONObject(text ?: return null) }.getOrNull() ?: return null
             val array = json.optJSONArray("stations") ?: return null
-            val stations = (0 until array.length()).mapNotNull { index ->
-                val o = array.optJSONObject(index) ?: return@mapNotNull null
-                val id = o.text("id")?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-                val name = o.text("name")?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-                val kind = StationKind.entries.firstOrNull { it.name == o.text("kind") } ?: return@mapNotNull null
-                val list = o.optJSONArray("streams") ?: return@mapNotNull null
-                val streams = (0 until list.length()).mapNotNull { s ->
-                    val stream = list.optJSONObject(s) ?: return@mapNotNull null
-                    val url = stream.text("url")?.takeIf { it.startsWith("https://", ignoreCase = true) } ?: return@mapNotNull null
-                    RadioStream(url, stream.optBoolean("hls"))
-                }
-                if (streams.isEmpty()) return@mapNotNull null
-                Station(id, name, o.text("logo")?.takeIf { it.startsWith("https://", ignoreCase = true) }, kind,
-                    o.text("region")?.takeIf { it.isNotEmpty() }, streams)
-            }
+            val stations = (0 until array.length()).mapNotNull { index -> array.optJSONObject(index)?.let(StationJson::read) }
             return RadioKept(json.optLong("made"), json.optLong("tried"), stations)
         }
 

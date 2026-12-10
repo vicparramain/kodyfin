@@ -8,6 +8,8 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSourceBitmapLoader
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -15,6 +17,7 @@ import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.vesper.tv.MainActivity
@@ -31,12 +34,15 @@ import java.io.IOException
  * ExoPlayer in a MediaSessionService, so Android keeps it alive with its session and the remote's media keys reach it.
  * Its items are songs by id ("ytm://<videoId>"), each turned into its sound's address as it is opened ([SongStreams]:
  * NewPipe's, kept some hours), its bytes asked as YouTube's apps ask them ([GoogleVideoSource]); a radio station's
- * stream by its own HTTPS address ([MusicSources]). The sound goes out as the video player's does (HDMI, the soundbar);
- * a video or a trailer takes the audio focus and the music stops for it.
+ * stream by its own HTTPS address, and a podcast's episode by its own through the outside client ([MusicSources]). The
+ * sound goes out as the video player's does (HDMI, the soundbar);
+ * a video or a trailer takes the audio focus and the music stops for it. While it plays, the TV's own sleep is held off
+ * ([MusicAwake]).
  */
 @OptIn(UnstableApi::class)
 class MusicService : MediaSessionService() {
     private var session: MediaSession? = null
+    private var awake: MusicAwake.Keeper? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -47,15 +53,27 @@ class MusicService : MediaSessionService() {
         }
         // A radio station's stream (HTTPS, its own host) goes by plain OkHttp: Media3 asks it for its ICY titles itself
         val stations = OkHttpDataSource.Factory(http).setUserAgent(STATION_AGENT)
+        // A podcast's episode, from wherever its feed says, through the outside client (Guard.OutsideReads: reads, HTTPS,
+        // as nobody, public addresses alone)
+        val episodes = OkHttpDataSource.Factory(VesperApp.of(this).outside).setUserAgent(Podcasts.AGENT)
         val player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(MusicSources(DefaultMediaSourceFactory(sources), DefaultMediaSourceFactory(stations)))
+            .setMediaSourceFactory(MusicSources(DefaultMediaSourceFactory(sources), DefaultMediaSourceFactory(stations),
+                DefaultMediaSourceFactory(episodes)))
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+        // Google TV's sleep (30 minutes after the last key) held off while music plays, back a minute after it stops
+        awake = MusicAwake.Keeper(this).also(player::addListener)
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        session = MediaSession.Builder(this, player).setSessionActivity(open).build()
+        // The session's pictures (the notification's, Google TV's media card) through the outside client
+        // (Guard.OutsideReads) too: Media3's own loader fetched them with Android's HTTP, past the Guard, and a podcast's
+        // artwork comes from wherever its feed says; the songs' and stations' covers are plain public reads as well
+        val pictures = CacheBitmapLoader(DataSourceBitmapLoader.Builder(this)
+            .setDataSourceFactory(DefaultDataSource.Factory(this, OkHttpDataSource.Factory(VesperApp.of(this).outside)))
+            .build())
+        session = MediaSession.Builder(this, player).setSessionActivity(open).setBitmapLoader(pictures).build()
         Out.i("music: the service started")
     }
 
@@ -68,6 +86,9 @@ class MusicService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        // The TV's own sleep back at once: nothing plays any more
+        awake?.end()
+        awake = null
         session?.run {
             player.release()
             release()
@@ -83,26 +104,30 @@ class MusicService : MediaSessionService() {
 }
 
 /**
- * The player's sources: a song ("ytm://<videoId>") through YouTube's own way of asking ([songs]), anything else (a radio
- * station's HTTPS stream, plain or HLS) through [stations].
+ * The player's sources: a song ("ytm://<videoId>") through YouTube's own way of asking ([songs]), a podcast's episode
+ * (its id "episode:...") through the outside client ([episodes]), anything else (a radio station's HTTPS stream, plain or
+ * HLS) through [stations].
  */
 @OptIn(UnstableApi::class)
-private class MusicSources(private val songs: MediaSource.Factory, private val stations: MediaSource.Factory) : MediaSource.Factory {
+private class MusicSources(private val songs: MediaSource.Factory, private val stations: MediaSource.Factory,
+                           private val episodes: MediaSource.Factory) : MediaSource.Factory {
+    private val all get() = listOf(songs, stations, episodes)
+
     override fun setDrmSessionManagerProvider(drmSessionManagerProvider: DrmSessionManagerProvider): MediaSource.Factory = apply {
-        songs.setDrmSessionManagerProvider(drmSessionManagerProvider)
-        stations.setDrmSessionManagerProvider(drmSessionManagerProvider)
+        all.forEach { it.setDrmSessionManagerProvider(drmSessionManagerProvider) }
     }
 
     override fun setLoadErrorHandlingPolicy(loadErrorHandlingPolicy: LoadErrorHandlingPolicy): MediaSource.Factory = apply {
-        songs.setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
-        stations.setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
+        all.forEach { it.setLoadErrorHandlingPolicy(loadErrorHandlingPolicy) }
     }
 
     override fun getSupportedTypes(): IntArray = stations.supportedTypes
 
-    override fun createMediaSource(mediaItem: MediaItem): MediaSource =
-        if (mediaItem.localConfiguration?.uri?.scheme == SongStreams.SCHEME) songs.createMediaSource(mediaItem)
-        else stations.createMediaSource(mediaItem)
+    override fun createMediaSource(mediaItem: MediaItem): MediaSource = when {
+        mediaItem.localConfiguration?.uri?.scheme == SongStreams.SCHEME -> songs.createMediaSource(mediaItem)
+        mediaItem.mediaId.startsWith(MusicHub.EPISODE) -> episodes.createMediaSource(mediaItem)
+        else -> stations.createMediaSource(mediaItem)
+    }
 }
 
 /**

@@ -3909,6 +3909,219 @@ answered 200); the full run checks them with the rest. Ajustes › Acerca de nam
 11. With the household's OK (the TV writes for real): an episode they are watching anyway, stopped in its sure credits,
     shows as watched in Jellyfin.
 
+## Pódcasts (10 December 2026: built, not yet seen on the TV)
+
+The household's wish of 9 December 2026 ("los podcasts no están"): podcasts inside Música, from the open web
+(`music/Podcast.kt`, `music/PodcastFeeds.kt`, `music/PodcastStore.kt`, `music/Podcasts.kt`, `ui/MusicaPodcast.kt`, with
+a few lines in `music/MusicHub.kt`, `music/MusicService.kt`, `ui/Musica.kt`, `ui/MusicaParts.kt`, `ui/Sonando.kt`,
+`dream/NowPlaying.kt` and `jellyfin/Guard.kt`; tested in `PodcastTest` and `OutsideReadsTest`; on the PC, the shots
+`musica-podcasts`, `musica-podcast` and `sonando-podcast`: `python native/tools/shots.py musica-podcasts musica-podcast
+sonando-podcast`).
+
+- **Where they come from.** Apple's podcast directory, the one open to anyone with no key or account: Spain's top 25
+  (the RSS feed generator's chart, `rss.marketingtools.apple.com/api/v2/es/podcasts/top/25/podcasts.json`), each then
+  looked up for its feed, all 25 in one request (the iTunes Search API's `itunes.apple.com/lookup`), and Música's Buscar
+  (its `itunes.apple.com/search`, podcasts in Spain, 20 at most). Then each podcast's own RSS feed for its episodes, read
+  as its page opens (kept 30 minutes in memory, the 12 last read): 300 episodes at most, the newest first, 16 MB at most,
+  read with no external entity or DTD. Only a podcast whose feed is HTTPS shows, and only an episode whose sound is.
+- **Asked once a day at most**, as Música opens (the radio's rule: never at the app's start, never by a timer), and kept
+  on the device (`podcasts-top.json`): the row draws from the kept chart at once. A feed is asked only as its page opens.
+- **The row.** Para ti's «Pódcasts», right under Radio en directo, comes in by the radio's rule (only while the focus is
+  above its place, so the rows never move under it). The podcasts followed (those in Mi lista) first, as they were when
+  Música opened (one followed meanwhile comes first at the next opening, so the row never changes under a card Back
+  comes back to), then the chart. The hero tells one ("PÓDCAST", its name, who makes it and its genre, "OK lo abre"). Música's Buscar has a
+  row of Pódcasts after the lists.
+- **A podcast's page** (an album's page's places): its artwork, name, who makes it and its feed's own summary (three
+  lines); Reproducir (the episode left halfway, else the newest not heard) and Mi lista's heart, its follow (Radio, music
+  and pódcasts in Mi lista, below); at the right its episodes, where an album's songs are, newest first, each with its day (Hoy, Ayer, «3 dic», the year where it is not this one), its
+  length, how far it was heard (a bar and «Quedan 12 min») or Escuchado, and the start of its notes. OK plays one from
+  where it was left and opens Sonando ahora. A feed that does not come says so where the episodes go.
+- **Sonando ahora for an episode** (dark, as for a song): the episode's picture (else the podcast's) on the podcast's
+  own light, the episode's name, the podcast and its day, the bar and its times, 15 s back, Pausa (one width with
+  Reproducir), 30 s on and Detener; at the right its notes, as the feed gives them. The media keys pause and play, and
+  rewind and fast-forward (or previous and next) go 15 s back and 30 s on. The capsule says "Sonando · <episode>".
+- **Where it was left**, on the device alone (`podcasts.json`): every 15 s while it plays and as it pauses, ends or
+  gives way; it goes on 2 s before that place, from the start under 15 s in, and once heard to its last minute it is
+  Escuchado and starts again from the start; the newest 400 episodes kept, 200 podcasts followed. Nothing is sent
+  anywhere: not to Apple, the feeds or an account. A change made before the file was read (a pick in the first instant
+  after the app's start) reads it first, so nothing kept is lost.
+- **The Guard** (`jellyfin/Guard.kt`'s `OutsideReads`, a client of its own, `VesperApp.outside`): everything the pódcasts
+  ask goes by GET alone (no HEAD, no other method), by HTTPS alone, with no name or password in the address, no
+  Authorization, Cookie or Jellyfin header and no cookie jar, follows no redirect to plain http, and reaches public
+  addresses alone, directly: a feed that names the home network, this device, the VPN's 100.64/10 or a reserved range
+  fails, checked before the request and again on each connection (each hop of a redirect, a name that resolves home).
+  Apple's own hosts take their documented routes alone: `/search` and `/lookup` on itunes.apple.com, the top podcasts'
+  route on rss.marketingtools.apple.com. The artwork (Apple's mzstatic.com, or the feed's own) goes through that client
+  wherever it is drawn: Música's cards, the page, Sonando ahora's light, the screensaver's Sonando ahora, and now the
+  music session's own picture too (the notification, Google TV's media card), which Media3 fetched with Android's own
+  HTTP, past the Guard: it loads through the outside client now, the songs' and stations' covers as well.
+- **Logs** (`podcasts:`): counts, times and error classes, never a podcast or an episode; a refused read says only why
+  (`guard refused an outside read: …`).
+- **Hosts added**: rss.marketingtools.apple.com (the chart), itunes.apple.com (lookup and search), Apple's artwork on
+  is1-ssl.mzstatic.com to is5-ssl.mzstatic.com; then each podcast's feed host, the hosts of its episodes' sound (and the
+  counting redirects some feeds put before them) and of its pictures, each by HTTPS.
+- **Checked from the PC** (9 December 2026, a handful of requests, read only, none since): the chart's shape and a
+  lookup of three (their feeds on a broadcaster's own hosts), a search, two feeds (1.8 MB and 0.7 MB, a broadcaster's
+  and an independent one). `PodcastTest`'s chart, answers and feeds are invented, their addresses too.
+
+### To see on the TV, in order
+
+1. Música › Para ti: «Pódcasts» under Radio en directo, the artwork sharp, names and lines under them. The first
+   opening of the day asks for the chart (the log: `podcasts: N in the chart, in … ms`); the next draws it at once.
+2. OK on a podcast: its page, the episodes coming (the log: `podcasts: a feed of N episodes read in … ms`), their
+   days and lengths; the summary's three lines; Right from the heart lands on the first episode in view.
+3. Reproducir: Sonando ahora with the episode's picture, the time to the first sound, the sound on the soundbar; 15 s
+   back and 30 s on, by the buttons and by the remote's media keys.
+4. Back to the page: the episode's bar and «Quedan …»; Back to Para ti, the capsule's "Sonando · …" on Inicio and a
+   title's page, its pause.
+5. The heart on a podcast's page (it goes in Mi lista); Música left and opened again: that podcast first in the row. The
+   heart again: gone from the front at the next opening.
+6. Detener halfway through an episode; Reproducir on its page later (after Vesper is closed too): it goes on 2 s before
+   where it stopped. One heard to its last minute: Escuchado, and Reproducir picks the next not heard.
+7. Ten minutes with no key while an episode plays: the screensaver's Sonando ahora with its picture. Google TV's own
+   media card (the Home button's panel) with the podcast's artwork.
+8. Música › Buscar: a podcast's name (one in Spanish, say «historia»): the Pódcasts row after the lists, OK opens it.
+9. A film from a title's page while an episode plays: the episode pauses before the film's first frame, its place kept.
+10. The log: `podcasts:` lines with counts and times only, and no `guard refused an outside read` in normal use.
+
+## Radio, music and pódcasts in Mi lista (10 December 2026: built, not yet seen on the TV)
+
+The household's wish of 10 December 2026 ("no puedo poner radios y música en mi lista, ni podcast, sería una función
+guay"): live stations, albums, playlists, artists and pódcasts in Mi lista, kept on the device alone
+(`music/MusicSaved.kt`, with a few lines in `ui/MiLista.kt`, `ui/CardMenu.kt`, `ui/Musica.kt`, `ui/MusicaParts.kt`,
+`ui/MusicaPodcast.kt`, `music/Radio.kt`, `music/PodcastStore.kt` and `MainActivity.kt`; tested in `MusicSavedTest`; on
+the PC, the shots `milista-musica`, `musica-album`, `musica-artista`, `musica-podcast` and the menu on `musica`, Suite's
+`musicaMenu`).
+
+- **What goes in.** A live station, an album (a single too), a playlist (a mix and YouTube Music's own lists too), an
+  artist, a podcast. Never a song: a song's Me gusta (YouTube Music's own, in Sonando ahora) is its list.
+- **Kept on the device alone** (`mylist-music.json` in the app's files: each item as its card draws it, with the time it
+  went in; the newest 300; a station in the radio list's own shape, `StationJson`): nothing is written to YouTube Music's
+  account, to Apple or to Jellyfin, and an album or an artist put in Mi lista is not saved, liked or followed anywhere
+  else. A podcast's place in Mi lista is its follow (`podcasts.json`, the pódcasts' own file), so the two are one: Música's
+  Pódcasts row puts the ones in Mi lista first, as it put the followed ones.
+- **How it goes in and out.** OK held on a card of Música (Para ti's rows, the library's, an artist's rows, Buscar's
+  results, Radio en directo, Pódcasts) opens its menu, as a title's does: its kind over its name, then what OK does
+  (Abrir, or Escuchar for a station) and Añadir a Mi lista or Quitar de Mi lista; Abrir and Escuchar act once the menu
+  has gone. OK held on a song is OK, as before. An album's, a playlist's, an artist's and a podcast's page have the
+  pages' round heart last in their row of buttons (nothing before it moved), filled while it is in Mi lista; OK adds it or
+  takes it out at once. A podcast's page had Seguir and Dejar de seguir: the heart is them now, and its episodes moved
+  to where an album's songs are.
+- **Mi lista** keeps Jellyfin's rows first (Películas, Series), then one row for each kind of music, the last put in
+  first: Emisoras, Álbumes, Listas, Artistas, Pódcasts, each with how many, on Música's square cards (a station's logo
+  whole, an artist round, a person where an artist has no photo). They come once Jellyfin has answered (or could not, or
+  is not set up), so Jellyfin's rows never come in over them, and they show without Jellyfin too (its word only where
+  nothing shows). Rows of music are Música's height, so the rows move to each one's own top. The hero tells a card of
+  music as Música's does (its cover, its kind, its name, its line, what OK does) over its cover's light. OK on a station
+  puts it on and opens Sonando ahora; on the rest, its page of Música opens over Mi lista (the rail marks Mi lista; Back
+  comes back to the card); held, the same menu, with Quitar de Mi lista, which takes it out of its row at once (the
+  focus to the card now in its place, or to the row now in its place when it was a row's last).
+- **Logs**: `mylist: music saved, N kept` and `taken out`; `menu: a music card's, 2 choices`. Never a name.
+
+### To see on the TV, in order
+
+1. Música › Para ti: OK held on an album, then on Radio Nacional, then on an artist: each menu's kind and name,
+   Abrir or Escuchar, Añadir a Mi lista. Añadir on each; the menu goes and the focus is back on the card. OK held on a
+   song of Selección rápida: it plays, as OK.
+2. A podcast's page: the heart last after Reproducir, empty; OK fills it, nothing moves. An album's page (after Artista)
+   and an artist's (after Mix): the same.
+3. Mi lista: Películas and Series as before, then Emisoras, Álbumes, Artistas and Pódcasts, the last added first,
+   with their counts; down through them (the rows settle at each one's top, the one above fading), the hero telling
+   each card over its cover's light.
+4. OK on the station: it plays, Sonando ahora opens; Back to Mi lista on its card. OK on the album: its page over Mi
+   lista, the rail's mark on Mi lista, Reproducir plays it; Back twice to the card. The same with the artist and the
+   podcast.
+5. OK held on a card in Mi lista: Quitar de Mi lista; it leaves its row at once, the focus on the next card; the last
+   of a row: the row goes, the focus on the row now in its place.
+6. Música's Pódcasts row: the podcast put in Mi lista first, at Música's next opening.
+7. Vesper closed and opened again (or the TV restarted): Mi lista's music as it was.
+
+## More in Sonando ahora: the artist, the album, Mi lista (10 December 2026: built, not yet seen on the TV)
+
+The household's wish of 10 December 2026 ("en la música me faltan controles, como poder entrar al artista durante la
+reproducción"): the names under what plays open their pages, and a station's and an episode's Sonando ahora have Mi
+lista's heart (`ui/MusicLinks.kt`, with a few lines in `ui/Sonando.kt`, `ui/MusicaRadio.kt`, `ui/MusicaPodcast.kt` and
+`ui/Musica.kt`; tested in `SonandoLinksTest`; on the PC, the shots `sonando`, `sonando-radio`, `sonando-podcast` and
+Suite's `sonandoEnlaces`).
+
+- **The names under the song are links.** Its artists and its album, as the line under its name wrote them, with the
+  redesign's dots between (MetaLine's): each with a page of its own on YouTube Music (an artist's channel, an album) is a
+  link, lit as a pill is when focused (the page's fill a little past the words, its ink), the words keeping their place.
+  Up from any of the controls reaches the first link (the first artist, where they have a page); Left and Right go along
+  the names; Up again reaches Letra and A continuación, as Up from the controls did; Down goes back to the controls.
+  OK opens the artist's page or the album's over Sonando ahora; the music goes on (the capsule's bars), and Back comes
+  back to Sonando ahora, Pausa focused. From a page opened so, Sonando ahora again (the capsule's mark) and the same name
+  go back to that page rather than opening a second one. A name with no page (a song with no album, an uploader YouTube
+  Music links nowhere) stays plain words, and a line with no link at all is the plain line it was. Two lines at most, as
+  the line was: the name that reaches past the second is cut short, those after it left out.
+- **An episode's podcast** is a link the same way: Up from its controls, OK opens the podcast's page (its other
+  episodes), the episode going on.
+- **Mi lista's heart** comes last in the row of a station's Sonando ahora (after Detener; Right from it goes on to the
+  station in Emisoras) and of an episode's (the podcast's follow, as on its page), filled while it is in Mi lista; OK adds
+  it or takes it out at once. Nothing before it moved. A song has none: Mi lista keeps albums, artists and playlists,
+  which its names open, with their hearts.
+- **Left out**, on purpose: Aleatorio, Repetir and Iniciar radio. Me gusta, last in a song's row, fades in once the
+  account is read, so a button after it would move; a second row has no room under the controls (the screen's safe
+  area); a song played from a card already plays with its radio after it (`MusicHub.radio`), and an album's, a
+  playlist's and an artist's pages have Aleatorio.
+- **Logs**: `sonando: the artist's page from what plays` (the album's, the podcast's), with `, the one under it` when it
+  goes back to the page under Sonando ahora. Never a name.
+
+### To see on the TV, in order
+
+1. Música: a song of Selección rápida with two artists if one is there (it plays, Sonando ahora opens, Pausa focused).
+   The line under its name: the artists and the album with dots between, nothing else moved. Up: the first artist's name
+   lit; Right along the names to the album's; Down: the controls again; Up twice: Letra, as before.
+2. OK on the artist's name: their page over Sonando ahora, the music going on (the capsule's bars, the sound). Back:
+   Sonando ahora, Pausa focused.
+3. Up, Right to the album's name, OK: its page, the music going on; Back.
+4. On the artist's page opened from Sonando ahora, Up to the capsule and its mark: Sonando ahora. Up and OK on the same
+   artist: back to their page (Back from it leads to Sonando ahora, then to where it was opened from).
+5. A song with a long title or many artists (a collaboration): two lines at most, the last name cut short.
+6. A station on air: Right from Detener to the heart, OK: filled, nothing moved; Mi lista's Emisoras has it. Right from
+   the heart: the station in Emisoras.
+7. An episode: Right from Detener to the heart (filled where it is followed). Up: the podcast's name; OK: its page, the
+   episode going on; Back.
+
+## Music keeps the TV awake (10 December 2026: built, not yet seen on the TV)
+
+The household (10 December 2026): the music stops when the TV goes to sleep after a while without a key. Google TV's
+own sleep (its energy setting for turning the screen off: Settings.Secure's `sleep_timeout`, 30 minutes on the TV,
+1800000) ends the screensaver and puts the TV to sleep that long after the last key, music or not, and the music with it
+(`music/MusicAwake.kt`, with a line in `music/MusicService.kt` and in `VesperApp.kt`; tested in `MusicAwakeTest`).
+
+- **While music plays** (a song, a station, an episode: whatever Música's player plays), Vesper sets `sleep_timeout` to
+  never (-1), keeping the household's value in its own prefs first (`music-awake`, written before the setting, so a run
+  that ends mid-song leaves it to put back).
+- **It puts their value back** once the music has stopped, ended or stayed paused for a minute; at once when Música's
+  player service ends; and as Vesper starts, where a run that ended mid-song left a value kept (no music plays then).
+- **The household's own change wins**: the value goes back only where the setting still holds Vesper's -1; one they set
+  meanwhile stays, and Vesper forgets the one it kept; music later keeps their new one. A TV that never sleeps by it (-1
+  already, or no value written) is left alone.
+- **Left as they are**: the screensaver's time (`screen_off_timeout`, 10 minutes: Vesper's own screensaver, Sonando ahora
+  on it, still comes) and Android's check after hours without a key (`attentive_timeout`, 4 hours on the TV: past it the
+  TV asks whether anyone is there, and sleeps without an answer).
+- Writing takes WRITE_SECURE_SETTINGS (`apps/SecureSettings.kt`), which the computer granted the TV; without it (the
+  PC's emulator) Vesper only says so in the log, once.
+- **Logs**, states only, never a value: `awake: music plays, the TV's sleep held off`; `awake: the music is quiet, the
+  TV's own sleep back`; `awake: the TV's own sleep back, left held by Vesper's last run`; `awake: the TV's sleep was
+  changed meanwhile, left as it is`; `awake: Vesper may not write the TV's settings, so it sleeps as it is set`;
+  `awake: the TV's sleep could not be read (...)`, `could not be held off`, `could not be put back yet`.
+
+### To see on the TV, in order
+
+1. Before: `adb shell settings get secure sleep_timeout` says 1800000.
+2. A song plays (Música, Selección rápida): the log says `held off`, and `sleep_timeout` says -1.
+3. No key: at 10 minutes the screensaver (Sonando ahora on it); past 30 minutes the music still plays and the TV is on.
+4. A key, then Pausa: a minute later the log says `the TV's own sleep back`, and `sleep_timeout` says 1800000 again.
+   Left without a key, the TV sleeps 30 minutes after the last key, as before.
+5. Music again, then Detener: a minute later the same.
+6. Music playing, then Vesper force-stopped (`adb shell am force-stop com.vesper.tv`): `sleep_timeout` stays -1; Vesper
+   opened again: the log says `left held by Vesper's last run`, and `sleep_timeout` says 1800000.
+7. A station and an episode: the same `held off` while they play.
+8. The household's own change: music playing, the energy setting set to an hour in Google TV's settings, then Pausa: a
+   minute later the log says `changed meanwhile` and `sleep_timeout` says 3600000; put it back to 30 minutes after.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's

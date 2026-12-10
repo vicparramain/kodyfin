@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pódcasts (music/Podcasts.kt, ui/MusicaPodcast.kt): Música's row of podcasts, a podcast's page and Sonando ahora for an episode -->
+<resources>
+    <string name="podcast_row">Podcasts</string>
+    <string name="podcast_kind">Podcast</string>
+    <string name="podcast_episode">Episode</string>
+    <string name="podcast_heard">Heard</string>
+    <string name="podcast_left">%1$s left</string>
+    <string name="podcast_today">Today</string>
+    <string name="podcast_yesterday">Yesterday</string>
+    <string name="podcast_day">%1$d %2$s</string>
+    <string name="podcast_day_year">%1$d %2$s %3$d</string>
+    <string name="podcast_failed">This podcast didn\'t answer. Try again in a moment.</string>
+    <string name="podcast_empty">This podcast has no episode Vesper can play.</string>
+    <string name="podcast_episode_failed">This episode can\'t be heard right now. Play tries again.</string>
+    <string name="podcast_notes">Episode notes</string>
+    <string name="podcast_no_notes">This episode has no notes.</string>
+    <string name="podcast_back">Back 15 seconds</string>
+    <string name="podcast_forward">Forward 30 seconds</string>
+</resources>

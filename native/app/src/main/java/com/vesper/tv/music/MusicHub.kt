@@ -33,13 +33,18 @@ import org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptPlayerMana
  * Música, Sonando ahora and the clock's capsule, and what a pick starts. A radio's queue grows as it nears its end; a song that
  * plays 5 s goes into the account's YouTube Music history (its ping, signed in only: what the household wants). A video
  * or a trailer stops it ([pause]). A live radio station plays here too ([playStation]): the queue then holds it alone, as
- * a song named after it, so the capsule says "Sonando · <emisora>". Its calls are the main thread's.
+ * a song named after it, so the capsule says "Sonando · <emisora>". A podcast's episode too ([playEpisode]): from where
+ * it was left, its place kept on the device as it plays (PodcastStore). Its calls are the main thread's.
  */
 object MusicHub {
     /** A station's song's id ("radio:<station>"): never a YouTube id, so no history, lyrics or radio is asked for it. */
     const val STATION = "radio:"
+    /** An episode's song's id ("episode:<podcast id>|<episode id>"): never a YouTube id either. */
+    const val EPISODE = "episode:"
     /** A station paused longer than this comes back to what airs now, not to what its buffer kept. */
     private const val RETUNE_AFTER_MS = 15_000L
+    /** How often an episode's place is kept while it plays (and as it pauses, ends or gives way). */
+    private const val KEEP_EVERY_MS = 15_000L
 
     /** The songs queued, the one playing (its place), whether it plays, whether it is being fetched. */
     var queue by mutableStateOf<List<Song>>(emptyList())
@@ -77,6 +82,20 @@ object MusicHub {
     private var streamsFailed = 0
     private var pausedAt = 0L
 
+    /**
+     * The podcast's episode that plays (Pódcasts; null while songs or a station do), and whether it could not be heard
+     * ([episodeFailed]: Sonando ahora says so, and Reproducir tries again).
+     */
+    var episode by mutableStateOf<PlayingEpisode?>(null)
+        private set
+    var episodeFailed by mutableStateOf(false)
+        private set
+    private var keeping: Job? = null
+    /** The shots' place in an episode, with no player. */
+    private var standInPosition: Long? = null
+    /** The app, for an episode's place kept from the player's callbacks and [stop]. */
+    private var app: Context? = null
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var controller: MediaController? = null
     private var connecting = false
@@ -92,6 +111,7 @@ object MusicHub {
     fun tube(context: Context): InnerTube = app(context).let { app -> MusicTube.of(app) }
 
     private fun connect(context: Context, then: (MediaController) -> Unit) {
+        app = context.applicationContext
         controller?.let { return then(it) }
         waiting += then
         if (connecting) return
@@ -127,6 +147,7 @@ object MusicHub {
     fun play(context: Context, songs: List<Song>, start: Int = 0, playlistId: String? = null, moreToken: String? = null) {
         if (songs.isEmpty()) return
         leaveStation()
+        leaveEpisode(context)
         queue = songs
         index = start.coerceIn(0, songs.lastIndex)
         more = moreToken
@@ -203,6 +224,7 @@ object MusicHub {
      */
     fun playStation(context: Context, station: Station) {
         if (station.streams.isEmpty()) return
+        leaveEpisode(context)
         growing?.cancel()
         pinging?.cancel()
         queue = listOf(Song(STATION + station.id, station.title, cover = station.cover))
@@ -262,6 +284,76 @@ object MusicHub {
         }
     }
 
+    /**
+     * A podcast's episode from where it was left (PodcastStore; from its start once heard): the queue holds it alone, as a
+     * song named after it, its podcast as its artist and the podcast's artwork as its cover. ±15 and 30 s go along it
+     * ([seekBy]); its place is kept every 15 s while it plays, and as it pauses, ends or gives way.
+     */
+    fun playEpisode(context: Context, podcast: Podcast, episode: Episode) {
+        leaveEpisode(context)
+        leaveStation()
+        growing?.cancel()
+        pinging?.cancel()
+        val start = PodcastStore.resumeAt(podcast.id, episode.id)
+        queue = listOf(episodeSong(podcast, episode))
+        index = 0
+        more = null
+        radio = null
+        this.episode = PlayingEpisode(podcast, episode)
+        episodeFailed = false
+        standInPosition = null
+        loading = true
+        wantsPlay = true
+        changes++
+        connect(context) { player ->
+            player.setMediaItem(episodeItem(podcast, episode), start)
+            player.prepare()
+            player.play()
+        }
+        keeping = scope.launch {
+            while (true) {
+                delay(KEEP_EVERY_MS)
+                if (playing) noteEpisode()
+            }
+        }
+        Out.i("podcasts: an episode put on${if (start > 0) ", where it was left" else ""}")
+    }
+
+    private fun episodeKey(podcast: Podcast, episode: Episode) = EPISODE + PodcastKept.key(podcast.id, episode.id)
+
+    private fun episodeSong(podcast: Podcast, episode: Episode) = Song(episodeKey(podcast, episode), episode.title,
+        listOf(ArtistRef(null, podcast.title)), seconds = episode.seconds, cover = podcast.cover)
+
+    private fun episodeItem(podcast: Podcast, episode: Episode): MediaItem = MediaItem.Builder()
+        .setMediaId(episodeKey(podcast, episode))
+        .setUri(episode.audio)
+        .setMediaMetadata(MediaMetadata.Builder().setTitle(episode.title).setArtist(podcast.title)
+            .setArtworkUri(MusicParse.sized(podcast.cover, 544)?.let(Uri::parse)).build())
+        .build()
+
+    /** Where the episode that plays was left, kept on the device ([ended]: heard to its end). */
+    private fun noteEpisode(ended: Boolean = false) {
+        val now = episode ?: return
+        val context = app ?: return
+        val player = controller ?: return
+        if (player.currentMediaItem?.mediaId != episodeKey(now.podcast, now.episode)) return
+        val length = player.duration.takeIf { it > 0 } ?: ((now.episode.seconds ?: 0) * 1000L)
+        val at = if (ended) length else player.currentPosition
+        if (at <= 0L) return
+        PodcastStore.note(context, now.podcast.id, now.episode.id, at, length)
+    }
+
+    /** Anything else from now on: the episode's place kept, its state gone. */
+    private fun leaveEpisode(context: Context?) {
+        if (episode == null) return
+        if (app == null) app = context?.applicationContext
+        noteEpisode()
+        keeping?.cancel()
+        keeping = null
+        episode = null
+        episodeFailed = false
+    }
+
     /** Songs from now on: the station's state goes. */
     private fun leaveStation() {
         station = null
@@ -298,6 +390,15 @@ object MusicHub {
             }
             return
         }
+        // An episode that could not be heard, or that ended: again, from where it was (from its start once ended)
+        if (episode != null && (episodeFailed || player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED)) {
+            if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
+            episodeFailed = false
+            loading = true
+            player.prepare()
+            player.play()
+            return
+        }
         if (player.isPlaying) player.pause() else player.play()
     }
 
@@ -331,7 +432,7 @@ object MusicHub {
         player.seekTo((player.currentPosition + ms).coerceIn(0L, end - 500))
     }
 
-    fun position(): Long = controller?.currentPosition?.coerceAtLeast(0L) ?: 0L
+    fun position(): Long = controller?.currentPosition?.coerceAtLeast(0L) ?: standInPosition ?: 0L
     fun duration(): Long = controller?.duration?.takeIf { it > 0 } ?: ((current?.seconds ?: 0) * 1000L)
 
     /** The shots' queue: songs on show, nothing played; [playing] as if it played (else paused). */
@@ -341,6 +442,16 @@ object MusicHub {
         this.playing = playing
         wantsPlay = playing
         leaveStation()
+        episode = null
+        episodeFailed = false
+        standInPosition = null
+    }
+
+    /** The shots' episode: on show [at] ms in, nothing played; [playing] as if it played (else paused). */
+    internal fun presetEpisode(podcast: Podcast, episode: Episode, at: Long, playing: Boolean = true) {
+        preset(listOf(episodeSong(podcast, episode)), 0, playing)
+        this.episode = PlayingEpisode(podcast, episode)
+        standInPosition = at
     }
 
     /** The shots' station: on show with [onAir]'s line, nothing played; [playing] as if it played (else paused). */
@@ -352,6 +463,7 @@ object MusicHub {
 
     /** Everything stops and the queue goes (Sonando ahora's Detener). */
     fun stop() {
+        leaveEpisode(null)
         controller?.run {
             stop()
             clearMediaItems()
@@ -375,11 +487,15 @@ object MusicHub {
                 streamsFailed = 0
                 stationFailed = false
             }
+            if (isPlaying) episodeFailed = false
+            // An episode paused (by hand, by a video, by the remote): where it was left
+            if (!isPlaying && episode != null) noteEpisode()
             if (isPlaying) ping(context)
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             loading = playbackState == Player.STATE_BUFFERING
+            if (playbackState == Player.STATE_ENDED && episode != null) noteEpisode(ended = true)
         }
 
         /** A station paused (by hand, by a video, by the remote's key) and played again a while later: what airs now. */
@@ -417,6 +533,12 @@ object MusicHub {
 
         override fun onPlayerError(error: PlaybackException) {
             station?.let { now -> return stationError(now, error) }
+            if (episode != null) {
+                Out.i("podcasts: an episode could not be heard (${error.errorCodeName})")
+                episodeFailed = true
+                loading = false
+                return
+            }
             Out.failure("music: playback failed", error)
             // A song that cannot be had gives way to the next
             val player = controller ?: return
@@ -453,7 +575,7 @@ object MusicHub {
      * (NewPipe's signature timestamp for it), as YouTube Music's own apps send it.
      */
     private fun ping(context: Context) {
-        if (station != null) return
+        if (station != null || episode != null) return
         val song = current ?: return
         if (MusicStore.load(context) == null) return
         if (pinging?.isActive == true && pinged == song.id) return

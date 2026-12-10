@@ -40,6 +40,14 @@ import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.spokenMinutes
 import com.vesper.tv.live.Reminders
 import com.vesper.tv.live.episodeId
+import com.vesper.tv.music.Artist
+import com.vesper.tv.music.Collection
+import com.vesper.tv.music.CollectionKind
+import com.vesper.tv.music.MusicItem
+import com.vesper.tv.music.MusicSaved
+import com.vesper.tv.music.Podcast
+import com.vesper.tv.music.Song
+import com.vesper.tv.music.Station
 import com.vesper.tv.player.PickedCopy
 import com.vesper.tv.services.Elsewhere
 import com.vesper.tv.services.MyListDates
@@ -82,6 +90,8 @@ internal enum class Choice {
     REMIND, UNREMIND,
     /** A game of Juegos': Continuar (Jugar, never left), Desde el principio, Partidas and Eliminar de la tele. */
     GAME_CONTINUE, GAME_PLAY, GAME_RESTART, GAME_SAVES, GAME_DELETE,
+    /** A card of Música's: Abrir its page (an album, a playlist, an artist, a podcast), Escuchar a live station. */
+    MUSIC_OPEN, MUSIC_LISTEN,
 }
 
 /** Where a card's menu opens, for what it offers there. */
@@ -111,7 +121,9 @@ internal enum class MenuAt {
  * - a service's card in Seguir viendo: Seguir en <servicio> (as OK) and Ocultar de Seguir viendo;
  * - an app of Inicio's row: Abrir, Mover, Quitar de Inicio (never the Play Store) and Ordenar en Ajustes;
  * - a series of Próximamente ([reminded] not null): Avísame, or Quitar aviso, after Ver ficha;
- * - a game of Juegos: Continuar or Jugar, Desde el principio, Partidas and Eliminar de la tele ([game]).
+ * - a game of Juegos: Continuar or Jugar, Desde el principio, Partidas and Eliminar de la tele ([game]);
+ * - a card of Música's (an album, a playlist, an artist, a live station, a podcast): Abrir or Escuchar, and Mi lista, kept
+ *   on the device ([music]).
  *
  * Ver tráiler ([trailer]: where Vesper can open one) follows Ver ficha on a film or a series (Avísame first where it is
  * offered), and Ver en <servicio> on a service's title; never on an episode, nor on Seguir viendo's card of a service.
@@ -150,6 +162,10 @@ internal object CardChoices {
     fun game(saved: Boolean, moments: Boolean): List<Choice> = listOfNotNull(
         if (saved) Choice.GAME_CONTINUE else Choice.GAME_PLAY, Choice.GAME_RESTART.takeIf { saved },
         Choice.GAME_SAVES.takeIf { moments }, Choice.GAME_DELETE)
+
+    /** A card of Música's: what OK does (Escuchar a [station], Abrir anything else), then into or out of Mi lista ([saved]). */
+    fun music(station: Boolean, saved: Boolean): List<Choice> =
+        listOf(if (station) Choice.MUSIC_LISTEN else Choice.MUSIC_OPEN, if (saved) Choice.REMOVE_FROM_LIST else Choice.ADD_TO_LIST)
 }
 
 /**
@@ -327,6 +343,40 @@ internal fun CardMenus.game(context: Context, game: Game, saved: Boolean, moment
     show(CardMenu(Systems.BY_KEY[game.system]?.name.orEmpty().uppercase(), game.title, items, focusBack))
 }
 
+/**
+ * A card of Música's menu (an album, a playlist, an artist, a live station, a podcast; never a song, whose Me gusta is
+ * YouTube Music's own), opened by OK held on it: its kind over its name, then what OK does ([open]: Abrir, or Escuchar for
+ * a station) and Añadir a or Quitar de Mi lista, kept on the device (music/MusicSaved.kt: nothing goes to YouTube Music,
+ * Apple or Jellyfin). What OK does follows once the menu has gone, as the page or Sonando ahora it opens takes the focus.
+ */
+internal fun CardMenus.music(context: Context, item: MusicItem, open: () -> Unit, focusBack: () -> Unit) {
+    if (!MusicSaved.savable(item)) return
+    val items = CardChoices.music(station = item is Station, saved = MusicSaved.has(item)).map { choice ->
+        MenuItem(choice, label(context, choice, null), hint(context, choice)) {
+            when (choice) {
+                Choice.ADD_TO_LIST, Choice.REMOVE_FROM_LIST -> MusicSaved.save(context, item, choice == Choice.ADD_TO_LIST)
+                else -> follow(open)
+            }
+        }
+    }
+    Out.i("menu: a music card's, ${items.size} choices")
+    show(CardMenu(musicKind(context, item).uppercase(), item.title, items, focusBack))
+}
+
+/** What a card of Música is, as its hero and its menu say it: Álbum, Sencillo, Lista, Mix, Artista, Emisora, Pódcast. */
+internal fun musicKind(context: Context, item: MusicItem): String = context.getString(when (item) {
+    is Song -> R.string.music_song
+    is Artist -> R.string.music_artist
+    is Station -> R.string.radio_station
+    is Podcast -> R.string.podcast_kind
+    is Collection -> when (item.kind) {
+        CollectionKind.ALBUM -> R.string.music_album
+        CollectionKind.SINGLE -> R.string.music_single
+        CollectionKind.MIX -> R.string.music_mix
+        CollectionKind.PLAYLIST, CollectionKind.PODCAST -> R.string.music_playlist
+    }
+})
+
 // ----- Elegir versión ---------------------------------------------------------------------------------
 
 /** The copies a card's menu offers Elegir versión for, read as the menu opens, off the screen's thread. */
@@ -460,6 +510,8 @@ private fun label(context: Context, choice: Choice, title: Title?): String {
         Choice.GAME_RESTART -> context.getString(R.string.games_from_start)
         Choice.GAME_SAVES -> context.getString(R.string.games_saves)
         Choice.GAME_DELETE -> context.getString(R.string.games_delete_from_tv)
+        Choice.MUSIC_OPEN -> context.getString(R.string.music_open)
+        Choice.MUSIC_LISTEN -> context.getString(R.string.music_listen)
     }
 }
 

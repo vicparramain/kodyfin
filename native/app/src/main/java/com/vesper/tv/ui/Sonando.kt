@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,11 +68,15 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import com.vesper.tv.R
+import com.vesper.tv.music.Artist
+import com.vesper.tv.music.Collection
+import com.vesper.tv.music.CollectionKind
 import com.vesper.tv.music.Lrc
 import com.vesper.tv.music.Lyrics
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.MusicLikes
 import com.vesper.tv.music.MusicParse
+import com.vesper.tv.music.Song
 import com.vesper.tv.player.PlayerTime
 import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icon
@@ -113,31 +118,41 @@ private const val NOTE_HOLD_MS = 3200L
 
 /**
  * Sonando ahora (no board draws it: the player's places and Vesper's glass), dark in every mode as the player is: the
- * cover large on the song's own light, its name, artist and album, the bar and its times, and Anterior, Pausa,
- * Siguiente, Detener and, signed in, Me gusta; at the right the lyrics (synced ones follow the song, the line that plays
- * lit) or what comes next (OK plays it). Back goes back where it was opened; the music goes on.
+ * cover large on the song's own light, its name, its artists and album (each with a page of its own a link: Up from the
+ * controls, OK opens it through [onOpen], the music going on), the bar and its times, and Anterior, Pausa, Siguiente,
+ * Detener and, signed in, Me gusta; at the right the lyrics (synced ones follow the song, the line that plays lit) or what
+ * comes next (OK plays it). Back goes back where it was opened; the music goes on.
  */
 @Composable
-fun SonandoScreen(onBack: () -> Unit) {
+internal fun SonandoScreen(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {}) {
     val look = LocalLook.current
     // The player's darkness in every mode, the household's accent; inside the page's own Board, whose scale it keeps
     // (a Board within a Board would scale the screen twice)
     val dark = remember(look.accentName) { Look(Mode.NEGRO, look.accentName) }
     val styles = remember(dark) { Styles(dark) }
     CompositionLocalProvider(LocalLook provides dark, LocalStyles provides styles) {
-        // A live station has its own (ui/MusicaRadio.kt): no bar, no lyrics, the stations at the right
-        if (MusicHub.station != null) RadioSonando(onBack) else SonandoContent(onBack)
+        // A live station has its own (ui/MusicaRadio.kt): no bar, no lyrics, the stations at the right; a podcast's
+        // episode too (ui/MusicaPodcast.kt): 15 s back and 30 s on, its notes at the right
+        when {
+            MusicHub.station != null -> RadioSonando(onBack)
+            MusicHub.episode != null -> PodcastSonando(onBack, onOpen)
+            else -> SonandoContent(onBack, onOpen)
+        }
     }
 }
 
 @Composable
-private fun SonandoContent(onBack: () -> Unit) {
+private fun SonandoContent(onBack: () -> Unit, onOpen: (MusicView) -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
     val styles = LocalStyles.current
     val covered = LocalCovered.current
     val song = MusicHub.current
     val playButton = remember { FocusRequester() }
+    // Up from the controls: the first of the names under the song that opens a page, where one does
+    val linkFocus = remember { FocusRequester() }
+    var linkThere by remember { mutableStateOf(false) }
+    val open by rememberUpdatedState(onOpen)
     var pane by remember { mutableStateOf(SonandoPane.LYRICS) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
@@ -202,7 +217,10 @@ private fun SonandoContent(onBack: () -> Unit) {
             Spacer(Modifier.height(30.dp))
             BasicText(song.title, style = styles.sheetTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
-            BasicText(listOfNotNull(song.byline.takeIf { it.isNotEmpty() }, song.album?.name).joinToString(" · "),
+            // Its artists and album: those with a page of their own open it (the household's "entrar al artista")
+            val parts = remember(song) { songParts(song) { view -> open(view) } }
+            if (parts.any { it.open != null }) LinkLine(parts, styles.meta, SIDE - 1, linkFocus, onFirst = { linkThere = it })
+            else BasicText(listOfNotNull(song.byline.takeIf { it.isNotEmpty() }, song.album?.name).joinToString(" · "),
                 style = styles.meta, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(26.dp))
             // The bar, as the player's (Look.Player's track, the accent played)
@@ -230,18 +248,21 @@ private fun SonandoContent(onBack: () -> Unit) {
                     measurer.measure(playWord, styles.button, maxLines = 1).size.width)
                 with(density) { words.toDp() } + (PILL_START + ICON + PILL_GAP + PILL_END + PILL_SLACK).dp
             }
+            // Up from any of them: the first name that opens a page (the artist's, where they have one)
+            val toLinks = Modifier.focusProperties { if (linkThere) up = linkFocus }
             Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 PillButton(stringResource(R.string.music_previous), MusicIcons.previous, onClick = { MusicHub.previous() }, round = true,
-                    modifier = Modifier.focusProperties { left = FocusRequester.Cancel })
+                    modifier = Modifier.focusProperties { left = FocusRequester.Cancel }.then(toLinks))
                 PillButton(if (MusicHub.playing) pauseWord else playWord,
                     if (MusicHub.playing) Icons.pause else Icons.play, onClick = { MusicHub.toggle() },
-                    modifier = Modifier.focusRequester(playButton).width(pillWidth))
-                PillButton(stringResource(R.string.music_next), MusicIcons.next, onClick = { MusicHub.next() }, round = true)
+                    modifier = Modifier.focusRequester(playButton).width(pillWidth).then(toLinks))
+                PillButton(stringResource(R.string.music_next), MusicIcons.next, onClick = { MusicHub.next() }, round = true,
+                    modifier = toLinks)
                 PillButton(stringResource(R.string.music_stop), MusicIcons.signOut, onClick = {
                     MusicHub.stop()
                     onBack()
-                }, round = true)
+                }, round = true, modifier = toLinks)
                 // Me gusta last, so nothing before it moves; signed in alone (a station's screen has none). It comes with the
                 // row, or fades in where the account was read after the row came
                 val canLike = MusicLikes.account == true
@@ -249,7 +270,7 @@ private fun SonandoContent(onBack: () -> Unit) {
                 if (canLike || likeShown > .01f) LikeButton(song.id, Modifier.graphicsLayer {
                     alpha = likeShown
                     compositingStrategy = CompositingStrategy.ModulateAlpha
-                })
+                }.then(toLinks))
             }
         }
         // The panes: Letra, A continuación
@@ -270,6 +291,21 @@ private fun SonandoContent(onBack: () -> Unit) {
         LikeNote()
     }
 }
+
+/**
+ * The song's names under its title: its artists, then its album, each with a page of its own on YouTube Music (an
+ * artist's channel, an album) opening it over Sonando ahora through [open]; a name without one stays plain words.
+ */
+private fun songParts(song: Song, open: (MusicView) -> Unit): List<LinePart> =
+    song.artists.filter { it.name.isNotEmpty() }.map { artist ->
+        LinePart(artist.name, artist.id?.takeIf { it.startsWith("UC") }?.let { channel ->
+            { open(MusicView.ArtistOpen(Artist(channel, artist.name, "", null))) }
+        })
+    } + listOfNotNull(song.album?.takeIf { it.name.isNotEmpty() }?.let { album ->
+        LinePart(album.name, album.id?.let { id ->
+            { open(MusicView.Page(Collection(id, null, album.name, "", song.cover, CollectionKind.ALBUM))) }
+        })
+    })
 
 /**
  * Me gusta (YouTube Music's, music/MusicLikes.kt), a round button as its neighbours: the board's thumb, filled while the

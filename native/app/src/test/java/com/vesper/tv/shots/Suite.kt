@@ -154,6 +154,15 @@ class Suite : ShotTest() {
     @Test
     fun milista() = play(Screens.named("milista"), "shot:peliculas right*2 shot:peliculas-derecha down shot:series")
 
+    /**
+     * Mi lista's music after Películas and Series: down to Emisoras (the hero telling the station over its light), Álbumes,
+     * Listas, Artistas and Pódcasts, each row settling at its own top; OK held on a podcast: Abrir and Quitar de Mi lista,
+     * which takes it out at once, the focus on the card now in its place.
+     */
+    @Test
+    fun milistaMusica() = play(Screens.named("milista-musica"), "shot:peliculas down*2 shot:emisoras down shot:albumes " +
+        "down shot:listas down shot:artistas down shot:podcasts hold shot:menu down ok shot:quitado")
+
     /** Buscar before typing: the keys, and this week's Top 10 where the results come, Right from the keys into it. */
     @Test
     fun buscar() = play(Screens.named("buscar"), "shot:teclado right*7 shot:top10")
@@ -509,17 +518,42 @@ class Suite : ShotTest() {
     @Test
     fun musicaCapsula() = play(Screens.named("musica"), "up shot:capsula right shot:capsula-pausa back shot:capsula-vuelta")
 
-    /** An album's page: Reproducir focused, then Right into its songs and down them. */
+    /**
+     * An album's page: Reproducir focused, Right to Mi lista's heart and OK on it (filled, nothing moved), then Right into
+     * its songs and down them.
+     */
     @Test
-    fun musicaAlbum() = play(Screens.named("musica-album"), "shot:pagina right*3 shot:canciones down*2 shot:canciones-abajo")
+    fun musicaAlbum() = play(Screens.named("musica-album"), "shot:pagina right*3 shot:mi-lista ok shot:en-mi-lista right " +
+        "shot:canciones down*2 shot:canciones-abajo")
 
-    /** An artist's page: Aleatorio focused, then down their rows. */
+    /** An artist's page: Aleatorio focused, Right to Mi lista's heart, then down their rows. */
     @Test
-    fun musicaArtista() = play(Screens.named("musica-artista"), "shot:artista down shot:canciones down shot:albumes")
+    fun musicaArtista() = play(Screens.named("musica-artista"), "shot:artista right*2 shot:mi-lista down shot:canciones " +
+        "down shot:albumes")
 
-    /** Sonando ahora: the cover and the controls (Pausa focused), the synced lyrics, then A continuación. */
+    /**
+     * OK held on Para ti's album: its menu (ÁLBUM over its name, Abrir, Añadir a Mi lista); Añadir, the focus back on the
+     * card, and held again: Quitar de Mi lista.
+     */
     @Test
-    fun sonando() = play(Screens.named("sonando"), "shot:letra up shot:pestanas right shot:a-continuacion down shot:cola")
+    fun musicaMenu() = play(Screens.named("musica"), "down*2 hold shot:menu-album down ok shot:anadido hold " +
+        "shot:menu-en-mi-lista back shot:vuelta")
+
+    /**
+     * Sonando ahora: the cover and the controls (Pausa focused), the synced lyrics; Up to the first artist's name, Right
+     * along the names to the album's, Up to the panes, then A continuación.
+     */
+    @Test
+    fun sonando() = play(Screens.named("sonando"), "shot:letra up shot:artista right*2 shot:album up shot:pestanas right " +
+        "shot:a-continuacion down shot:cola")
+
+    /**
+     * Sonando ahora's names: OK on the artist's opens their page over it (the music going on), Back comes back to Pausa;
+     * the album's the same.
+     */
+    @Test
+    fun sonandoEnlaces() = play(Screens.named("sonando"), "up ok shot:pagina-artista back shot:vuelta up right*2 ok " +
+        "shot:pagina-album back shot:vuelta-album")
 
     /** Sonando ahora paused: Reproducir focused in the pill Pausa had, the round buttons at their size, then Detener. */
     @Test
@@ -541,10 +575,37 @@ class Suite : ShotTest() {
     fun musicaRadio() = play(Screens.named("musica-radio"), "shot:pestanas down*2 shot:radio right*3 shot:radio-derecha " +
         "right*7 shot:radio-final down shot:debajo")
 
-    /** A station on air: Pausa focused, Right to Detener and on to its line in Emisoras, then down the list. */
+    /**
+     * A station on air: Pausa focused, Right to Detener, to Mi lista's heart and OK on it (filled, nothing moved), on to
+     * its line in Emisoras, then down the list.
+     */
     @Test
-    fun sonandoRadio() = play(Screens.named("sonando-radio"), "shot:emisora right shot:detener right shot:emisoras " +
-        "down*3 shot:emisoras-abajo")
+    fun sonandoRadio() = play(Screens.named("sonando-radio"), "shot:emisora right shot:detener right shot:corazon ok " +
+        "shot:en-mi-lista right shot:emisoras down*3 shot:emisoras-abajo")
+
+    /**
+     * Pódcasts in Para ti: down from the tabs past Radio en directo to its row (the one followed first, the hero telling
+     * it), along it, then the row under it.
+     */
+    @Test
+    fun musicaPodcasts() = play(Screens.named("musica-podcasts"), "shot:pestanas down*3 shot:podcasts right*2 " +
+        "shot:podcasts-derecha down shot:debajo")
+
+    /**
+     * A podcast's page: Reproducir focused, Right to Mi lista's heart (filled: it is followed) and OK on it (empty, nothing
+     * moved), Right into the episodes and down them.
+     */
+    @Test
+    fun musicaPodcast() = play(Screens.named("musica-podcast"), "shot:pagina right shot:en-mi-lista ok shot:fuera right " +
+        "shot:episodios down*2 shot:episodios-abajo")
+
+    /**
+     * An episode in Sonando ahora, halfway: Pausa focused, Left to 15 s back, Right to 30 s on, Detener and Mi lista's
+     * heart (filled: it is followed); Up to the podcast's name, OK to its page, and Back.
+     */
+    @Test
+    fun sonandoPodcast() = play(Screens.named("sonando-podcast"), "shot:episodio left shot:atras right*2 shot:adelante " +
+        "right shot:detener right shot:corazon up shot:podcast ok shot:pagina-podcast back shot:vuelta")
 
     /**
      * Tu resumen de noviembre told as a story: Tu tiempo, paused by OK (its sign), Left back to its start and the story

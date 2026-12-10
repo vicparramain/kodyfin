@@ -44,6 +44,8 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionToken
 import coil3.SingletonImageLoader
+import com.vesper.tv.VesperApp
+import com.vesper.tv.music.MusicHub
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.toBitmap
@@ -164,8 +166,9 @@ object NowPlaying {
         if (key != artworkKey) {
             artworkKey = key
             artwork = null
+            val episode = player.currentMediaItem?.mediaId?.startsWith(MusicHub.EPISODE) == true
             CoroutineScope(Dispatchers.IO).launch {
-                val picture = cover(context, meta)
+                val picture = cover(context, meta, outside = episode)
                 withContext(Dispatchers.Main) {
                     if (artworkKey == key) {
                         artwork = picture
@@ -179,13 +182,18 @@ object NowPlaying {
     private fun lyric(cues: CueGroup): String? =
         cues.cues.mapNotNull { it.text?.toString()?.trim() }.filter { it.isNotEmpty() }.joinToString("\n").ifEmpty { null }
 
-    /** The song's cover, from its bytes or its address, at the size it is drawn. */
-    private suspend fun cover(context: Context, meta: MediaMetadata): ImageBitmap? {
+    /**
+     * The song's cover, from its bytes or its address, at the size it is drawn; a podcast's episode's ([outside]) through
+     * the pódcasts' own client (Guard.OutsideReads), as Música draws it: its artwork comes from wherever its feed says.
+     */
+    private suspend fun cover(context: Context, meta: MediaMetadata, outside: Boolean): ImageBitmap? {
         meta.artworkData?.let { bytes ->
             return runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
         }
         val uri = meta.artworkUri ?: return null
-        val request = ImageRequest.Builder(context).data(uri.toString()).size(COVER_PX, COVER_PX).build()
+        val request = ImageRequest.Builder(context).data(uri.toString()).size(COVER_PX, COVER_PX)
+            .apply { if (outside) fetcherFactory(VesperApp.of(context).outsideImages, coil3.Uri::class) }
+            .build()
         return (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()?.asImageBitmap()
     }
 

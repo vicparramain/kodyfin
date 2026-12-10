@@ -37,7 +37,6 @@ import com.vesper.tv.ui.InicioContent
 import com.vesper.tv.ui.ListLoad
 import com.vesper.tv.ui.LocalCardMenus
 import com.vesper.tv.ui.LocalPlace
-import com.vesper.tv.ui.MiListaContent
 import com.vesper.tv.ui.PersonaContent
 import com.vesper.tv.ui.Place
 import com.vesper.tv.ui.RejillaContent
@@ -96,8 +95,9 @@ internal object Screens {
         Screen("serie-tu-maraton", Place.HOME, "Tu maratón: where a series' plan stands, Cambiar la fecha, Cancelar el plan") {
             MarathonSeries(running = true)
         },
-        Screen("milista", Place.MY_LIST, "Mi lista: Películas and Series") {
-            MiListaContent(ListLoad.Ready(Fakes.myList), onOpen = {}, onPlace = { false }, onBack = {})
+        Screen("milista", Place.MY_LIST, "Mi lista: Películas and Series") { MyListShot(ListLoad.Ready(Fakes.myList)) },
+        Screen("milista-musica", Place.MY_LIST, "Mi lista's music after Películas and Series: Emisoras, Álbumes, Listas, Artistas, Pódcasts") {
+            MyListShot(ListLoad.Ready(Fakes.myList), music = true)
         },
         Screen("buscar", Place.SEARCH, "Buscar before typing: this week's Top 10 where the results come") { Buscar("") },
         Screen("buscar-faro", Place.SEARCH, "Buscar with results for \"faro\"") { Buscar("faro") },
@@ -195,13 +195,13 @@ internal object Screens {
         Screen("juegos-pausa", Place.GAMES, "a game's pause over its frozen frame, and Cargar partida") { JuegosPauseShot() },
         Screen("trailer", Place.HOME, "a trailer: as it loads, then its controls over a painted frame") { TrailerShot() },
         Screen("musica", Place.MUSIC, "Música: Para ti's rows, the hero, the tabs, Buscar's keys") { MusicShot() },
-        Screen("musica-album", Place.MUSIC, "an album's page in Música: its cover, its buttons, its songs") {
+        Screen("musica-album", Place.MUSIC, "an album's page in Música: its cover, its buttons (Mi lista's heart last), its songs") {
             MusicShot(com.vesper.tv.ui.MusicView.Page(MusicFakes.album))
         },
-        Screen("musica-artista", Place.MUSIC, "an artist's page in Música: the banner, Aleatorio and Mix, their rows") {
+        Screen("musica-artista", Place.MUSIC, "an artist's page in Música: the banner, Aleatorio, Mix and Mi lista's heart, their rows") {
             MusicShot(com.vesper.tv.ui.MusicView.ArtistOpen(com.vesper.tv.music.Artist("UCshotsLaria", "Laria", "", null)))
         },
-        Screen("sonando", Place.MUSIC, "Sonando ahora: the cover, the controls, synced lyrics, what comes next") {
+        Screen("sonando", Place.MUSIC, "Sonando ahora: the cover, its names to open, the controls, synced lyrics, what comes next") {
             MusicShot(com.vesper.tv.ui.MusicView.Playing)
         },
         Screen("sonando-pausa", Place.MUSIC, "Sonando ahora paused: Reproducir in the pill Pausa had, nothing moved") {
@@ -214,8 +214,15 @@ internal object Screens {
             MusicShot(com.vesper.tv.ui.MusicView.Playing, liked = true)
         },
         Screen("musica-radio", Place.MUSIC, "Radio en directo in Para ti: its stations' logos, the hero telling one") { RadioShot() },
-        Screen("sonando-radio", Place.MUSIC, "a station on air: its logo, what its stream says plays, Pausa, Emisoras") {
+        Screen("sonando-radio", Place.MUSIC, "a station on air: its logo, what its stream says, Pausa, Mi lista's heart, Emisoras") {
             RadioShot(com.vesper.tv.ui.MusicView.Playing)
+        },
+        Screen("musica-podcasts", Place.MUSIC, "Pódcasts in Para ti, under Radio en directo: the one followed first") { PodcastShot() },
+        Screen("musica-podcast", Place.MUSIC, "a podcast's page: Reproducir, Mi lista's heart, its episodes' days, lengths and progress") {
+            PodcastShot(com.vesper.tv.ui.MusicView.PodcastOpen(PodcastFakes.podcasts[0]))
+        },
+        Screen("sonando-podcast", Place.MUSIC, "an episode in Sonando ahora: its podcast's name, 15 s back, Pausa, 30 s on, the heart, its notes") {
+            PodcastShot(com.vesper.tv.ui.MusicView.Playing)
         },
         // The screensaver's scenes (dream/), dark in every mode: Cielo Vesper at four moments of a December day in Madrid
         Screen("cielo-atardecer", Place.HOME, "Cielo Vesper at dusk: the brand's gradient, the evening star") {
@@ -269,7 +276,7 @@ internal object Screens {
                 onBack = {}, loading = true)
         },
         Screen("milista-carga", Place.MY_LIST, "Mi lista before its first answer: the mark in the page's middle") {
-            MiListaContent(ListLoad.Loading, onOpen = {}, onPlace = { false }, onBack = {})
+            MyListShot(ListLoad.Loading)
         },
         Screen("rejilla-carga", Place.MOVIES, "Películas' grid before its first titles: the mark where they come") {
             RejillaContent(Shelf.MOVIES, null, onOpen = {}, onPlace = { false }, onBack = {}, loading = true)
