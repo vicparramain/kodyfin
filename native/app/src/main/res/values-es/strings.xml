@@ -763,6 +763,9 @@
     <string name="home_rows">Filas</string>
     <string name="home_carousel">Carrusel</string>
     <string name="home_carousel_advance">Avanza solo cada 15 s</string>
+    <string name="home_motion">Animaciones</string>
+    <string name="home_less_motion">Menos animaciones</string>
+    <string name="home_less_motion_note">Sin zoom ni desplazamientos de adorno: el foco con su borde y fundidos. Las filas y las páginas se siguen moviendo.</string>
     <string name="home_by_hour">Inicio según la hora</string>
     <string name="home_by_hour_note">Por la tarde suben las películas que te sugerimos; los fines de semana por la mañana, el anime y lo familiar; de madrugada, Seguir viendo. Una fila que moviste se queda donde la pusiste.</string>
     <string name="home_libraries">Bibliotecas de Jellyfin</string>

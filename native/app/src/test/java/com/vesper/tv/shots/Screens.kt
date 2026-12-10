@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +49,7 @@ import com.vesper.tv.ui.look.Board
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.rememberPageMarks
 import com.vesper.tv.weather.SkyKind
 import java.time.LocalDateTime
@@ -77,6 +79,9 @@ internal object Screens {
         },
         Screen("inicio-sin-caratula", Place.HOME, "Inicio with titles that have no picture: posters with their name, cards with their tone") {
             Inicio(bare = true)
+        },
+        Screen("inicio-menos-animaciones", Place.HOME, "Inicio with Menos animaciones: the focused card keeps its size, a ring tells it") {
+            LessMotion { Inicio() }
         },
         Screen("inicio-maraton", Place.HOME, "Inicio while a Plan de maratón runs: its series first in Seguir viendo, the day's share said") {
             Inicio(plan = true)
@@ -446,6 +451,15 @@ private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, 
         InicioContent(data, apps, scrims, focusStart, onPlay = { _, _ -> }, onOpen = {}, onPlace = { false }, onReady = {},
             liveClock = LiveFakes.now, momentAt = moment, onAsk = if (ask) ({}) else null)
     }
+}
+
+/** Menos animaciones on while [content] shows, and off again after: Motion keeps it for the whole run. */
+@Composable
+private fun LessMotion(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    remember { Motion.set(context, true) }
+    DisposableEffect(Unit) { onDispose { Motion.set(context, false) } }
+    content()
 }
 
 /**

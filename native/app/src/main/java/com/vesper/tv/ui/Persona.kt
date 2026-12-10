@@ -99,6 +99,7 @@ import com.vesper.tv.services.ProviderLogos
 import com.vesper.tv.services.Services
 import com.vesper.tv.tmdb.CareerCredit
 import com.vesper.tv.tmdb.Tmdb
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.drawLibraryMark
 import com.vesper.tv.ui.look.CardShape
@@ -617,8 +618,8 @@ private fun FilterPill(label: String, selected: Boolean, modifier: Modifier, onF
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onFocused)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .05f * p
-            scaleY = 1f + .05f * p
+            scaleX = 1f + Motion.zoom(.05f) * p
+            scaleY = 1f + Motion.zoom(.05f) * p
         }
         .drawBehind {
             val p = lift.value

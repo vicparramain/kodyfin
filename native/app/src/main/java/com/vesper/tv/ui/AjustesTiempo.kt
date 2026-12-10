@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.focusLift
@@ -246,8 +247,8 @@ private fun CityField(value: String, onValue: (String) -> Unit, focus: FocusRequ
         .height(CHOICE_ROW_H.dp)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .02f * p
-            scaleY = 1f + .02f * p
+            scaleX = 1f + Motion.zoom(.02f) * p
+            scaleY = 1f + Motion.zoom(.02f) * p
         }
         .drawBehind {
             val radius = 20.dp.toPx()

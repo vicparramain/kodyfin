@@ -751,6 +751,9 @@
     <string name="home_rows">Rows</string>
     <string name="home_carousel">Carousel</string>
     <string name="home_carousel_advance">Moves on by itself every 15 s</string>
+    <string name="home_motion">Motion</string>
+    <string name="home_less_motion">Less motion</string>
+    <string name="home_less_motion_note">No decorative zooms or slides: the focus with its outline, and fades. Rows and pages still move.</string>
     <string name="home_by_hour">Inicio by the time of day</string>
     <string name="home_by_hour_note">In the evening the film suggestions rise; on weekend mornings, anime and family; late at night, Keep watching. A row you moved stays where you put it.</string>
     <string name="home_libraries">Jellyfin libraries</string>

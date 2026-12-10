@@ -53,6 +53,11 @@ class Suite : ShotTest() {
     fun inicioSinCaratula() = play(Screens.named("inicio-sin-caratula"), "wait:2s down shot:seguir-viendo down shot:top10 " +
         "down shot:elegidas right shot:elegidas-derecha down shot:siguiente")
 
+    /** Menos animaciones: no zoom or rise on the focused card, a ring in the text's colour instead; rows still scroll. */
+    @Test
+    fun inicioMenosAnimaciones() = play(Screens.named("inicio-menos-animaciones"), "wait:2s down shot:seguir-viendo " +
+        "down shot:top10 right shot:top10-derecha")
+
     /** A Plan de maratón running: the day's share said as Inicio shows, its series' card first in Seguir viendo. */
     @Test
     fun inicioMaraton() = play(Screens.named("inicio-maraton"), "wait:2s shot:aviso down shot:seguir-viendo")
@@ -114,7 +119,7 @@ class Suite : ShotTest() {
     @Test
     fun ajustesInicio() = play(Screens.named("ajustes-inicio"), "down shot:inicio right shot:filas down*9 shot:filas-medio " +
         "down*8 shot:hora down shot:bibliotecas down*5 shot:bibliotecas-abajo down shot:lugares down*4 shot:lugares-series " +
-        "down*6 shot:lugares-anime down*6 shot:lugares-abajo")
+        "down*6 shot:lugares-anime down*6 shot:lugares-abajo down*4 shot:animaciones")
 
     /** A film at rest (in Mi lista, rated Me encanta), Valorar's tray (OK opens it; Back closes it), its rows. */
     @Test

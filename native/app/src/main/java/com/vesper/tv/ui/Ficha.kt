@@ -107,6 +107,7 @@ import com.vesper.tv.jellyfin.Saga
 import com.vesper.tv.jellyfin.spokenMinutes
 import com.vesper.tv.marathon.PlanReads
 import com.vesper.tv.marathon.ServerPlanReads
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Icons
@@ -731,8 +732,8 @@ private fun TabPill(label: String, on: Boolean, onFocused: () -> Unit, modifier:
         }
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .05f * p
-            scaleY = 1f + .05f * p
+            scaleX = 1f + Motion.zoom(.05f) * p
+            scaleY = 1f + Motion.zoom(.05f) * p
         }
         .padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
         BasicText(label, style = styles.pill.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)

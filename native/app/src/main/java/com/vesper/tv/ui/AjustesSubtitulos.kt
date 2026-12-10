@@ -70,6 +70,7 @@ import com.vesper.tv.player.SubtitleLayer
 import com.vesper.tv.player.SubtitleLook
 import com.vesper.tv.player.SubtitlePlace
 import com.vesper.tv.player.SubtitleSize
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -213,8 +214,8 @@ private fun LookPill(label: String, kept: Boolean, modifier: Modifier, onFocused
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .04f * p
-            scaleY = 1f + .04f * p
+            scaleX = 1f + Motion.zoom(.04f) * p
+            scaleY = 1f + Motion.zoom(.04f) * p
         }
         .drawBehind {
             val radius = size.height / 2

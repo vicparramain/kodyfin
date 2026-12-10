@@ -98,6 +98,7 @@ import com.vesper.tv.jellyfin.Shelves
 import com.vesper.tv.jellyfin.Show
 import com.vesper.tv.jellyfin.Sort
 import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LiftCard
@@ -606,8 +607,8 @@ private fun GridPill(label: String, on: Boolean, modifier: Modifier, onClick: ()
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .05f * p
-            scaleY = 1f + .05f * p
+            scaleX = 1f + Motion.zoom(.05f) * p
+            scaleY = 1f + Motion.zoom(.05f) * p
         }
         .drawBehind {
             val p = lift.value
@@ -844,8 +845,8 @@ private fun PanelRow(label: String, count: Int?, on: Boolean, modifier: Modifier
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .03f * p
-            scaleY = 1f + .03f * p
+            scaleX = 1f + Motion.zoom(.03f) * p
+            scaleY = 1f + Motion.zoom(.03f) * p
         }
         .drawBehind {
             val radius = CornerRadius(20.dp.toPx())

@@ -51,6 +51,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -128,7 +129,7 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
             .offset(x = 600.dp)
             .width(760.dp)
             .graphicsLayer {
-                val grow = .96f + .04f * appear.value
+                val grow = 1f - Motion.zoom(.04f) * (1f - appear.value)
                 scaleX = grow
                 scaleY = grow
             }
@@ -204,8 +205,8 @@ internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> 
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .03f * p
-            scaleY = 1f + .03f * p
+            scaleX = 1f + Motion.zoom(.03f) * p
+            scaleY = 1f + Motion.zoom(.03f) * p
         }
         .drawBehind {
             if (lift.value > .01f) drawRoundRect(look.fill.copy(alpha = lift.value), cornerRadius = CornerRadius(20.dp.toPx()))

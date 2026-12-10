@@ -42,6 +42,7 @@ import com.vesper.tv.sonos.Eq
 import com.vesper.tv.sonos.Presence
 import com.vesper.tv.sonos.SoundbarHours
 import com.vesper.tv.sonos.SoundbarState
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.focusLift
@@ -149,8 +150,8 @@ private fun SoundRow(label: String, note: String, on: Boolean, modifier: Modifie
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .03f * p
-            scaleY = 1f + .03f * p
+            scaleX = 1f + Motion.zoom(.03f) * p
+            scaleY = 1f + Motion.zoom(.03f) * p
         }
         .drawBehind {
             val radius = 20.dp.toPx()

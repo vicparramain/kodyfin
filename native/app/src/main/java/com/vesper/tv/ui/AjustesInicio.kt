@@ -59,6 +59,7 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.innerRing
+import com.vesper.tv.ui.look.Motion
 
 /**
  * Ajustes › Inicio as the device keeps it (Kodyfin's row_<name> switches and the carousel's 15 s): the rows
@@ -490,10 +491,25 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
         }
         BasicText(stringResource(R.string.home_carousel).uppercase(), style = styles.eyebrow,
             modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 2.dp))
-        SwitchRow(stringResource(R.string.home_carousel_advance), advances, edge(bottom = true)) {
+        SwitchRow(stringResource(R.string.home_carousel_advance), advances, edge()) {
             if (moving != null) return@SwitchRow
             advances = !advances
             InicioPrefs.setAdvances(context, advances)
         }
+        // Menos animaciones (Kodyfin's): the moves that only decorate turn into fades, everywhere at once
+        BasicText(stringResource(R.string.home_motion).uppercase(), style = styles.eyebrow,
+            modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 2.dp))
+        // The last row's note comes into view with it: the list stopped at the focused row, the note out of sight
+        var lastFocused by remember { mutableStateOf(false) }
+        val noteInto = remember { BringIntoViewRequester() }
+        LaunchedEffect(lastFocused) { if (lastFocused) runCatching { noteInto.bringIntoView() } }
+        SwitchRow(stringResource(R.string.home_less_motion), Motion.less,
+            edge(bottom = true).onFocusChanged { lastFocused = it.isFocused }) {
+            if (moving != null) return@SwitchRow
+            Motion.set(context, !Motion.less)
+        }
+        BasicText(stringResource(R.string.home_less_motion_note), style = styles.bio, maxLines = 2,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.bringIntoViewRequester(noteInto)
+                .padding(start = 20.dp, end = 20.dp))
     }
 }

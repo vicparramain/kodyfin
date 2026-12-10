@@ -72,6 +72,7 @@ import com.vesper.tv.live.PlutoGuide
 import com.vesper.tv.live.Programme
 import com.vesper.tv.live.Rakuten
 import com.vesper.tv.live.Samsung
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Inter
 import com.vesper.tv.ui.look.LocalLook
@@ -337,8 +338,8 @@ internal fun LivePill(label: String, on: Boolean, modifier: Modifier, onFocused:
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .05f * p
-            scaleY = 1f + .05f * p
+            scaleX = 1f + Motion.zoom(.05f) * p
+            scaleY = 1f + Motion.zoom(.05f) * p
         }
         .drawBehind {
             val p = lift.value

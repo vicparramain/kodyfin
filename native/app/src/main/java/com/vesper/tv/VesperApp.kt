@@ -61,6 +61,8 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         // The PC's emulator: writes to Jellyfin answered here, never sent (dev/DryRun.kt); off on the TV
         com.vesper.tv.dev.DryRun.load(this)
+        // Menos animaciones, read before the first frame (ui/look/Motion.kt)
+        com.vesper.tv.ui.look.Motion.load(this)
         // The TV's sleep a run that ended mid-song held off goes back: no music plays yet (music/MusicAwake.kt)
         com.vesper.tv.music.MusicAwake.recover(this)
         // Vesper en el móvil: the phone's page on the home network while Vesper runs (phone/PhoneService.kt)

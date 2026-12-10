@@ -71,6 +71,7 @@ import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.MusicLikes
 import com.vesper.tv.music.MusicParse
 import com.vesper.tv.music.Song
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
@@ -388,8 +389,8 @@ private fun LyricsPane(lyrics: Lyrics?, position: Long) {
                     modifier = Modifier.width(LYRIC_W.dp).graphicsLayer {
                         this.alpha = alpha
                         transformOrigin = TransformOrigin(0f, .5f)
-                        scaleX = 1f + .06f * lit
-                        scaleY = 1f + .06f * lit
+                        scaleX = 1f + Motion.zoom(.06f) * lit
+                        scaleY = 1f + Motion.zoom(.06f) * lit
                     })
             }
         }

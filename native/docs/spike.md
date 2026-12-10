@@ -4351,6 +4351,15 @@ counts sleep, `elapsedRealtime`). Never over what plays or waits paused, a game,
 over a first start's wizard. The log says `inicio: fresh after N h away`. Kodyfin's second way, four hours with no key
 in front, cannot happen on the TV: it sleeps after 30 minutes.
 
+## Menos animaciones (10 December 2026: built, not yet seen on the TV)
+
+Kodyfin's switch, last in Ajustes › Inicio (ANIMACIONES): the moves that only decorate become plain fades
+(`ui/look/Motion.kt`). Every focus zoom goes through `Motion.zoom` (cards, buttons, keys, Ajustes' rows, faces, the
+capsule), and the rises that go with it (a card's 8 px, its picture's parallax, a mode's card) through `Motion.moves`;
+a card, which told its focus by its zoom, draws a ring in the text's colour instead. Dialogs and Leer más lose their
+scale, and the player's Saltar intro, next episode card and end panel fade in where they stay. Rows and pages still
+scroll, and the player's side panels still slide with its work. Shot: `inicio-menos-animaciones`.
+
 ## Titles without a picture (10 December 2026: built, not yet seen on the TV)
 
 The household's report: some titles had no cover and showed as a dark card with nothing to say what they were. Where

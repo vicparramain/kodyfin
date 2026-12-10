@@ -59,6 +59,7 @@ import com.vesper.tv.dream.DreamStage
 import com.vesper.tv.dream.NightHours
 import com.vesper.tv.dream.PhotoStore
 import com.vesper.tv.dream.Scene
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -245,8 +246,8 @@ private fun SceneRow(label: String, note: String, chosen: Boolean, modifier: Mod
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .03f * p
-            scaleY = 1f + .03f * p
+            scaleX = 1f + Motion.zoom(.03f) * p
+            scaleY = 1f + Motion.zoom(.03f) * p
         }
         .drawBehind {
             val radius = 20.dp.toPx()

@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
@@ -265,8 +266,8 @@ internal fun SetupField(value: String, onValue: (String) -> Unit, label: String,
             .height(76.dp)
             .graphicsLayer {
                 val p = lift.value
-                scaleX = 1f + .02f * p
-                scaleY = 1f + .02f * p
+                scaleX = 1f + Motion.zoom(.02f) * p
+                scaleY = 1f + Motion.zoom(.02f) * p
             }
             .drawBehind {
                 val radius = 24.dp.toPx()

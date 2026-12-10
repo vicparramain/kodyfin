@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.BuildConfig
 import com.vesper.tv.R
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Accent
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalCovered
@@ -414,8 +415,8 @@ private fun SettingsRow(label: String, icon: ImageVector, on: Boolean, trailing:
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .03f * p
-            scaleY = 1f + .03f * p
+            scaleX = 1f + Motion.zoom(.03f) * p
+            scaleY = 1f + Motion.zoom(.03f) * p
         }
         .drawBehind {
             val radius = CornerRadius(20.dp.toPx())
@@ -495,9 +496,9 @@ private fun ModeCard(mode: Mode, accent: Accent, chosen: Boolean, modifier: Modi
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .05f * p
-            scaleY = 1f + .05f * p
-            translationY = -6.dp.toPx() * p
+            scaleX = 1f + Motion.zoom(.05f) * p
+            scaleY = 1f + Motion.zoom(.05f) * p
+            translationY = -6.dp.toPx() * p * Motion.moves
         }
         .drawBehind {
             glass(look, 26.dp.toPx())
@@ -564,9 +565,9 @@ private fun Swatch(accent: Accent, mode: Mode, chosen: Boolean, onFocused: () ->
             .size(76.dp)
             .graphicsLayer {
                 val p = lift.value
-                scaleX = 1f + .14f * p
-                scaleY = 1f + .14f * p
-                translationY = -6.dp.toPx() * p
+                scaleX = 1f + Motion.zoom(.14f) * p
+                scaleY = 1f + Motion.zoom(.14f) * p
+                translationY = -6.dp.toPx() * p * Motion.moves
             }
             .drawBehind {
                 if (chosen) drawCircle(tone.copy(alpha = .25f), radius = size.minDimension / 2 + 4.dp.toPx())

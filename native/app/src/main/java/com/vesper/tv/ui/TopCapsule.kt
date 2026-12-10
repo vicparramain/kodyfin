@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.Song
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
@@ -280,8 +281,8 @@ private fun AskPill(ask: AskPart) {
             }
             .graphicsLayer {
                 val p = lift.value
-                scaleX = 1f + .06f * p
-                scaleY = 1f + .06f * p
+                scaleX = 1f + Motion.zoom(.06f) * p
+                scaleY = 1f + Motion.zoom(.06f) * p
             }
             .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -395,8 +396,8 @@ private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, 
             }
             .graphicsLayer {
                 val p = markLift.value
-                scaleX = 1f + .06f * p
-                scaleY = 1f + .06f * p
+                scaleX = 1f + Motion.zoom(.06f) * p
+                scaleY = 1f + Motion.zoom(.06f) * p
             }
             .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -424,8 +425,8 @@ private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, 
             }
             .graphicsLayer {
                 val p = pauseLift.value
-                scaleX = 1f + .06f * p
-                scaleY = 1f + .06f * p
+                scaleX = 1f + Motion.zoom(.06f) * p
+                scaleY = 1f + Motion.zoom(.06f) * p
             }, contentAlignment = Alignment.Center) {
             Icon(if (MusicHub.playing) Icons.pause else Icons.play, lerp(look.text, look.ink, pauseLift.value), size = 22.dp)
         }
@@ -520,8 +521,8 @@ private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?
             }
             .graphicsLayer {
                 val p = lift.value
-                scaleX = 1f + .06f * p
-                scaleY = 1f + .06f * p
+                scaleX = 1f + Motion.zoom(.06f) * p
+                scaleY = 1f + Motion.zoom(.06f) * p
                 // Drawn apart while it lifts, so the ink covers the time and the sky alone (the fill lies under the layer)
                 compositingStrategy = if (p > .01f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
             }

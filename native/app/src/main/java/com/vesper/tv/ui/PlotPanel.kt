@@ -69,6 +69,7 @@ import com.vesper.tv.ui.look.glass
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import java.util.Locale
+import com.vesper.tv.ui.look.Motion
 
 /*
  * Leer más (Kodyfin's, and the design's own rule in Movimiento: "una sinopsis que no cabe termina en puntos suspensivos y
@@ -109,7 +110,7 @@ internal fun PagePlot(text: String, style: TextStyle, maxLines: Int, width: Dp, 
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onRead)
         .graphicsLayer {
-            val scale = 1f + .02f * lift.value
+            val scale = 1f + Motion.zoom(.02f) * lift.value
             scaleX = scale
             scaleY = scale
         }) {

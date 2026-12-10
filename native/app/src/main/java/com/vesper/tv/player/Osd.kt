@@ -130,6 +130,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.vesper.tv.ui.look.Motion
 
 /** The controls go 5 s after the last key (Kodyfin's OSD); paused, the pause screen comes as they go. */
 private const val IDLE_MS = 5_000L
@@ -453,7 +454,8 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
     controls.skip?.let { lastSkip[0] = it }
     val lastUndo = remember { arrayOfNulls<Segment>(1) }
     controls.undo?.let { lastUndo[0] = it }
-    val rise = with(LocalDensity.current) { 16.dp.roundToPx() }
+    // Menos animaciones: they fade in where they stay (Motion)
+    val rise = if (Motion.less) 0 else with(LocalDensity.current) { 16.dp.roundToPx() }
     // The controls' foot (the skip, the bar and its times, the pills), its top measured as it lays out (the root's pixels):
     // while the controls show, paused or playing, the subtitles keep just above it, coming up and down with the controls'
     // fade, and following it as the skip comes or goes; the first measure is taken as it is

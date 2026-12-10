@@ -109,6 +109,7 @@ import com.vesper.tv.services.OutsideResults
 import com.vesper.tv.services.OutsideSearch
 import com.vesper.tv.services.Services
 import com.vesper.tv.tmdb.Tmdb
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.drawLibraryMark
 import com.vesper.tv.ui.look.CardShape
@@ -947,9 +948,9 @@ private fun MoreIdeas(few: Boolean, asking: Boolean, modifier: Modifier, leaving
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .graphicsLayer {
                 val p = lift.value
-                scaleX = 1f + .08f * p
-                scaleY = 1f + .08f * p
-                translationY = -8.dp.toPx() * p
+                scaleX = 1f + Motion.zoom(.08f) * p
+                scaleY = 1f + Motion.zoom(.08f) * p
+                translationY = -8.dp.toPx() * p * Motion.moves
             }
             .drawBehind {
                 val p = lift.value
@@ -1001,8 +1002,8 @@ private fun Key(width: Int, modifier: Modifier, text: String? = null, icon: Imag
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .1f * p
-            scaleY = 1f + .1f * p
+            scaleX = 1f + Motion.zoom(.1f) * p
+            scaleY = 1f + Motion.zoom(.1f) * p
         }
         .drawBehind {
             val p = lift.value
@@ -1038,8 +1039,8 @@ private fun Suggestion(text: String, icon: ImageVector, modifier: Modifier, onCl
         .graphicsLayer {
             val p = lift.value
             alpha = shown
-            scaleX = 1f + .03f * p
-            scaleY = 1f + .03f * p
+            scaleX = 1f + Motion.zoom(.03f) * p
+            scaleY = 1f + Motion.zoom(.03f) * p
         }
         .drawBehind {
             val p = lift.value

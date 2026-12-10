@@ -75,6 +75,7 @@ import com.vesper.tv.music.PodcastStore
 import com.vesper.tv.music.Shelf
 import com.vesper.tv.music.Song
 import com.vesper.tv.music.Station
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.CardBar
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.GlassPill
@@ -345,8 +346,8 @@ internal fun SongLine(song: Song, number: Int?, modifier: Modifier, showCover: B
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .015f * p
-            scaleY = 1f + .015f * p
+            scaleX = 1f + Motion.zoom(.015f) * p
+            scaleY = 1f + Motion.zoom(.015f) * p
         }
         .drawBehind {
             val p = lift.value

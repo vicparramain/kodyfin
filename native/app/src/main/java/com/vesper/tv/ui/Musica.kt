@@ -110,6 +110,7 @@ import com.vesper.tv.music.Shelf
 import com.vesper.tv.music.Song
 import com.vesper.tv.music.Station
 import com.vesper.tv.music.TubePodcasts
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.CardBar
 import com.vesper.tv.ui.look.Icon
@@ -742,8 +743,8 @@ private fun MusicTabPill(label: String, on: Boolean, modifier: Modifier, onFocus
         }
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .05f * p
-            scaleY = 1f + .05f * p
+            scaleX = 1f + Motion.zoom(.05f) * p
+            scaleY = 1f + Motion.zoom(.05f) * p
         }
         .padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
         BasicText(label, style = styles.pill.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)
@@ -1073,8 +1074,8 @@ private fun MusicKey(width: Int, modifier: Modifier = Modifier, text: String? = 
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .1f * p
-            scaleY = 1f + .1f * p
+            scaleX = 1f + Motion.zoom(.1f) * p
+            scaleY = 1f + Motion.zoom(.1f) * p
         }
         .drawBehind {
             val p = lift.value

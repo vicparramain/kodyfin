@@ -69,6 +69,7 @@ import com.vesper.tv.music.PodcastFeed
 import com.vesper.tv.music.PodcastKept
 import com.vesper.tv.music.PodcastStore
 import com.vesper.tv.music.Podcasts
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
@@ -295,8 +296,8 @@ private fun EpisodeLine(podcast: Podcast, episode: Episode, modifier: Modifier, 
             onLongClick = onLongClick, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .015f * p
-            scaleY = 1f + .015f * p
+            scaleX = 1f + Motion.zoom(.015f) * p
+            scaleY = 1f + Motion.zoom(.015f) * p
         }
         .drawBehind {
             val p = lift.value

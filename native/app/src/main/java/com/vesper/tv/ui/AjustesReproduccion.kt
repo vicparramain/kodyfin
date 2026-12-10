@@ -51,6 +51,7 @@ import com.vesper.tv.player.NextCountdown
 import com.vesper.tv.player.PlaySettings
 import com.vesper.tv.player.RecapMode
 import com.vesper.tv.player.SubtitleMode
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -256,8 +257,8 @@ private fun GlassRow(label: String, modifier: Modifier, onClick: () -> Unit, tra
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .03f * p
-            scaleY = 1f + .03f * p
+            scaleX = 1f + Motion.zoom(.03f) * p
+            scaleY = 1f + Motion.zoom(.03f) * p
         }
         .drawBehind {
             val radius = 20.dp.toPx()

@@ -54,6 +54,7 @@ import com.vesper.tv.jellyfin.TitleMarks
 import com.vesper.tv.services.MyListDates
 import com.vesper.tv.services.Ratings
 import com.vesper.tv.trakt.TraktRefs
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
@@ -513,8 +514,8 @@ private fun TrayItem(choice: TrayChoice, lit: Boolean) {
         .height(64.dp)
         .then(if (icon != null) Modifier.width(64.dp) else Modifier)
         .graphicsLayer {
-            scaleX = 1f + .06f * lift
-            scaleY = 1f + .06f * lift
+            scaleX = 1f + Motion.zoom(.06f) * lift
+            scaleY = 1f + Motion.zoom(.06f) * lift
         }
         .drawBehind {
             val corner = CornerRadius(size.height / 2)

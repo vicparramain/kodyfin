@@ -58,6 +58,7 @@ import com.vesper.tv.music.PodcastEpisode
 import com.vesper.tv.music.RadioStations
 import com.vesper.tv.music.Station
 import com.vesper.tv.music.StationKind
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
@@ -237,8 +238,8 @@ private fun StationLine(station: Station, playing: Boolean, modifier: Modifier, 
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .015f * p
-            scaleY = 1f + .015f * p
+            scaleX = 1f + Motion.zoom(.015f) * p
+            scaleY = 1f + Motion.zoom(.015f) * p
         }
         .drawBehind {
             val p = lift.value

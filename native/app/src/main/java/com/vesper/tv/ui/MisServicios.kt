@@ -67,6 +67,7 @@ import com.vesper.tv.services.ProviderLogos
 import com.vesper.tv.services.Service
 import com.vesper.tv.services.Services
 import com.vesper.tv.tmdb.Tmdb
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.BOARD_WIDTH
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
@@ -295,8 +296,8 @@ private fun LiftedRow(lift: State<Float>, modifier: Modifier, onFocused: (Boolea
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .03f * p
-            scaleY = 1f + .03f * p
+            scaleX = 1f + Motion.zoom(.03f) * p
+            scaleY = 1f + Motion.zoom(.03f) * p
         }
         .drawBehind {
             val radius = 22.dp.toPx()

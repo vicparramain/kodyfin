@@ -216,9 +216,9 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
             else Modifier.combinedClickable(interactionSource = presses, indication = null, onLongClick = onLongClick, onClick = onClick))
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .08f * p
-            scaleY = 1f + .08f * p
-            translationY = -8.dp.toPx() * p
+            scaleX = 1f + Motion.zoom(.08f) * p
+            scaleY = 1f + Motion.zoom(.08f) * p
+            translationY = -8.dp.toPx() * p * Motion.moves
         }
         .drawBehind {
             val p = lift.value
@@ -233,6 +233,13 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
             if (p > .01f && Tuning.on("lift")) {
                 drawImage(sheen, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = p)
             }
+            // Menos animaciones: no zoom to tell the focus, so a ring in the text's colour, as a mode's card has
+            if (p > .01f && Motion.less) {
+                val ring = 3.dp.toPx()
+                drawRoundRect(look.text.copy(alpha = p), topLeft = Offset(ring / 2, ring / 2),
+                    size = Size(size.width - ring, size.height - ring),
+                    cornerRadius = CornerRadius(shape.radius.dp.toPx() - ring / 2), style = Stroke(ring))
+            }
         }
     ) {
         Box(Modifier.matchParentSize().then(if (Tuning.on("clip")) Modifier.clip(corner) else Modifier).background(look.surface)) {
@@ -240,10 +247,10 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
                 val p = lift.value
                 // The picture moves the other way, never past what its zoom gained: on a card narrower than 200 (a round
                 // face, 150) 5 px uncovered its right edge, a crescent of the card's ground
-                translationX = -minOf(5.dp.toPx(), size.width * ART_ZOOM / 2) * p
-                translationY = -minOf(3.dp.toPx(), size.height * ART_ZOOM / 2) * p
-                scaleX = 1f + ART_ZOOM * p
-                scaleY = 1f + ART_ZOOM * p
+                translationX = -minOf(5.dp.toPx(), size.width * ART_ZOOM / 2) * p * Motion.moves
+                translationY = -minOf(3.dp.toPx(), size.height * ART_ZOOM / 2) * p * Motion.moves
+                scaleX = 1f + Motion.zoom(ART_ZOOM) * p
+                scaleY = 1f + Motion.zoom(ART_ZOOM) * p
             })
             overlay()
         }
@@ -279,8 +286,8 @@ fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier:
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + .06f * p
-            scaleY = 1f + .06f * p
+            scaleX = 1f + Motion.zoom(.06f) * p
+            scaleY = 1f + Motion.zoom(.06f) * p
         }
         .drawBehind {
             val p = lift.value
