@@ -122,6 +122,10 @@ class DevProvider : ContentProvider() {
                 out.putBoolean("trakt", app.trakt.session.connected())
                 // Buscar subtítulos shows with OpenSubtitles' key (subs/); yes or no, never the key
                 out.putBoolean("opensubtitles", config?.openSubtitlesKey != null)
+                // Ponme al día, Elegidas para ti and the themed rows show with Gemini's key; TMDb's brings the services'
+                // titles: yes or no, never a key
+                out.putBoolean("gemini", config?.geminiKey != null)
+                out.putBoolean("tmdb", config?.tmdbKey != null)
             }
             "home" -> {
                 val on = arg == "on"
