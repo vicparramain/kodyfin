@@ -3837,6 +3837,53 @@ the PC, the shots `milista-musica`, `musica-album`, `musica-artista`, `musica-po
 6. Música's Pódcasts row: the podcast put in Mi lista first, at Música's next opening.
 7. Vesper closed and opened again (or the TV restarted): Mi lista's music as it was.
 
+## More in Sonando ahora: the artist, the album, Mi lista (10 December 2026: built, not yet seen on the TV)
+
+The household's wish of 10 December 2026 ("en la música me faltan controles, como poder entrar al artista durante la
+reproducción"): the names under what plays open their pages, and a station's and an episode's Sonando ahora have Mi
+lista's heart (`ui/MusicLinks.kt`, with a few lines in `ui/Sonando.kt`, `ui/MusicaRadio.kt`, `ui/MusicaPodcast.kt` and
+`ui/Musica.kt`; tested in `SonandoLinksTest`; on the PC, the shots `sonando`, `sonando-radio`, `sonando-podcast` and
+Suite's `sonandoEnlaces`).
+
+- **The names under the song are links.** Its artists and its album, as the line under its name wrote them, with the
+  redesign's dots between (MetaLine's): each with a page of its own on YouTube Music (an artist's channel, an album) is a
+  link, lit as a pill is when focused (the page's fill a little past the words, its ink), the words keeping their place.
+  Up from any of the controls reaches the first link (the first artist, where they have a page); Left and Right go along
+  the names; Up again reaches Letra and A continuación, as Up from the controls did; Down goes back to the controls.
+  OK opens the artist's page or the album's over Sonando ahora; the music goes on (the capsule's bars), and Back comes
+  back to Sonando ahora, Pausa focused. From a page opened so, Sonando ahora again (the capsule's mark) and the same name
+  go back to that page rather than opening a second one. A name with no page (a song with no album, an uploader YouTube
+  Music links nowhere) stays plain words, and a line with no link at all is the plain line it was. Two lines at most, as
+  the line was: the name that reaches past the second is cut short, those after it left out.
+- **An episode's podcast** is a link the same way: Up from its controls, OK opens the podcast's page (its other
+  episodes), the episode going on.
+- **Mi lista's heart** comes last in the row of a station's Sonando ahora (after Detener; Right from it goes on to the
+  station in Emisoras) and of an episode's (the podcast's follow, as on its page), filled while it is in Mi lista; OK adds
+  it or takes it out at once. Nothing before it moved. A song has none: Mi lista keeps albums, artists and playlists,
+  which its names open, with their hearts.
+- **Left out**, on purpose: Aleatorio, Repetir and Iniciar radio. Me gusta, last in a song's row, fades in once the
+  account is read, so a button after it would move; a second row has no room under the controls (the screen's safe
+  area); a song played from a card already plays with its radio after it (`MusicHub.radio`), and an album's, a
+  playlist's and an artist's pages have Aleatorio.
+- **Logs**: `sonando: the artist's page from what plays` (the album's, the podcast's), with `, the one under it` when it
+  goes back to the page under Sonando ahora. Never a name.
+
+### To see on the TV, in order
+
+1. Música: a song of Selección rápida with two artists if one is there (it plays, Sonando ahora opens, Pausa focused).
+   The line under its name: the artists and the album with dots between, nothing else moved. Up: the first artist's name
+   lit; Right along the names to the album's; Down: the controls again; Up twice: Letra, as before.
+2. OK on the artist's name: their page over Sonando ahora, the music going on (the capsule's bars, the sound). Back:
+   Sonando ahora, Pausa focused.
+3. Up, Right to the album's name, OK: its page, the music going on; Back.
+4. On the artist's page opened from Sonando ahora, Up to the capsule and its mark: Sonando ahora. Up and OK on the same
+   artist: back to their page (Back from it leads to Sonando ahora, then to where it was opened from).
+5. A song with a long title or many artists (a collaboration): two lines at most, the last name cut short.
+6. A station on air: Right from Detener to the heart, OK: filled, nothing moved; Mi lista's Emisoras has it. Right from
+   the heart: the station in Emisoras.
+7. An episode: Right from Detener to the heart (filled where it is followed). Up: the podcast's name; OK: its page, the
+   episode going on; Back.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's

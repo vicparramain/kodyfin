@@ -198,7 +198,7 @@ internal object Screens {
         Screen("musica-artista", Place.MUSIC, "an artist's page in Música: the banner, Aleatorio, Mix and Mi lista's heart, their rows") {
             MusicShot(com.vesper.tv.ui.MusicView.ArtistOpen(com.vesper.tv.music.Artist("UCshotsLaria", "Laria", "", null)))
         },
-        Screen("sonando", Place.MUSIC, "Sonando ahora: the cover, the controls, synced lyrics, what comes next") {
+        Screen("sonando", Place.MUSIC, "Sonando ahora: the cover, its names to open, the controls, synced lyrics, what comes next") {
             MusicShot(com.vesper.tv.ui.MusicView.Playing)
         },
         Screen("sonando-pausa", Place.MUSIC, "Sonando ahora paused: Reproducir in the pill Pausa had, nothing moved") {
@@ -211,14 +211,14 @@ internal object Screens {
             MusicShot(com.vesper.tv.ui.MusicView.Playing, liked = true)
         },
         Screen("musica-radio", Place.MUSIC, "Radio en directo in Para ti: its stations' logos, the hero telling one") { RadioShot() },
-        Screen("sonando-radio", Place.MUSIC, "a station on air: its logo, what its stream says plays, Pausa, Emisoras") {
+        Screen("sonando-radio", Place.MUSIC, "a station on air: its logo, what its stream says, Pausa, Mi lista's heart, Emisoras") {
             RadioShot(com.vesper.tv.ui.MusicView.Playing)
         },
         Screen("musica-podcasts", Place.MUSIC, "Pódcasts in Para ti, under Radio en directo: the one followed first") { PodcastShot() },
         Screen("musica-podcast", Place.MUSIC, "a podcast's page: Reproducir, Mi lista's heart, its episodes' days, lengths and progress") {
             PodcastShot(com.vesper.tv.ui.MusicView.PodcastOpen(PodcastFakes.podcasts[0]))
         },
-        Screen("sonando-podcast", Place.MUSIC, "an episode in Sonando ahora: 15 s back, Pausa, 30 s on, its notes") {
+        Screen("sonando-podcast", Place.MUSIC, "an episode in Sonando ahora: its podcast's name, 15 s back, Pausa, 30 s on, the heart, its notes") {
             PodcastShot(com.vesper.tv.ui.MusicView.Playing)
         },
         // The screensaver's scenes (dream/), dark in every mode: Cielo Vesper at four moments of a December day in Madrid

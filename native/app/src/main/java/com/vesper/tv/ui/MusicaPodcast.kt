@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -331,7 +332,7 @@ internal fun episodeDay(published: Long): String? {
  * goes back; the episode goes on, its place kept.
  */
 @Composable
-internal fun PodcastSonando(onBack: () -> Unit) {
+internal fun PodcastSonando(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {}) {
     val context = LocalContext.current
     val look = LocalLook.current
     val styles = LocalStyles.current
@@ -340,6 +341,10 @@ internal fun PodcastSonando(onBack: () -> Unit) {
     val podcast = now.podcast
     val episode = now.episode
     val playButton = remember { FocusRequester() }
+    // Up from the controls: the podcast's name, which opens its page
+    val linkFocus = remember { FocusRequester() }
+    var linkThere by remember { mutableStateOf(false) }
+    val open by rememberUpdatedState(onOpen)
     var position by remember { mutableLongStateOf(MusicHub.position()) }
     var duration by remember { mutableLongStateOf(MusicHub.duration()) }
     LaunchedEffect(Unit) {
@@ -389,9 +394,17 @@ internal fun PodcastSonando(onBack: () -> Unit) {
             Spacer(Modifier.height(30.dp))
             BasicText(episode.title, style = styles.sheetTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(8.dp))
-            val line = if (MusicHub.episodeFailed) stringResource(R.string.podcast_episode_failed)
-                else listOfNotNull(podcast.title, episodeDay(episode.published)).joinToString(" · ")
-            BasicText(line, style = styles.meta.copy(fontFeatureSettings = null), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // The podcast's name opens its page (its other episodes), the episode going on; a failure says so instead
+            if (MusicHub.episodeFailed) BasicText(stringResource(R.string.podcast_episode_failed),
+                style = styles.meta.copy(fontFeatureSettings = null), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            else {
+                val day = episodeDay(episode.published)
+                val parts = remember(podcast, day) {
+                    listOfNotNull(LinePart(podcast.title) { open(MusicView.PodcastOpen(podcast)) }, day?.let { LinePart(it) })
+                }
+                LinkLine(parts, styles.meta.copy(fontFeatureSettings = null), EPISODE_SIDE - 1, linkFocus,
+                    onFirst = { linkThere = it })
+            }
             Spacer(Modifier.height(26.dp))
             // The bar, as Sonando ahora's (Look.Player's track, the accent heard)
             Box(Modifier.fillMaxWidth().height(10.dp).drawBehind {
@@ -418,17 +431,20 @@ internal fun PodcastSonando(onBack: () -> Unit) {
             }
             // On while it plays or its first bytes come; Reproducir once paused, ended or failed
             val on = !MusicHub.episodeFailed && (MusicHub.playing || (MusicHub.loading && MusicHub.wantsPlay))
+            val toLinks = Modifier.focusProperties { if (linkThere) up = linkFocus }
             Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 SkipButton(15, forward = false, onClick = { MusicHub.seekBy(-SKIP_BACK_MS) },
-                    modifier = Modifier.focusProperties { left = FocusRequester.Cancel })
+                    modifier = Modifier.focusProperties { left = FocusRequester.Cancel }.then(toLinks))
                 PillButton(if (on) pauseWord else playWord, if (on) Icons.pause else Icons.play, onClick = { MusicHub.toggle() },
-                    modifier = Modifier.focusRequester(playButton).width(pillWidth))
-                SkipButton(30, forward = true, onClick = { MusicHub.seekBy(SKIP_ON_MS) })
+                    modifier = Modifier.focusRequester(playButton).width(pillWidth).then(toLinks))
+                SkipButton(30, forward = true, onClick = { MusicHub.seekBy(SKIP_ON_MS) }, modifier = toLinks)
                 PillButton(stringResource(R.string.music_stop), MusicIcons.signOut, onClick = {
                     MusicHub.stop()
                     onBack()
-                }, round = true)
+                }, round = true, modifier = toLinks)
+                // Mi lista's heart last, so nothing before it moved: the podcast's follow, as its page's heart
+                MyListHeart(podcast, modifier = toLinks)
             }
         }
 

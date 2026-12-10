@@ -190,7 +190,9 @@ internal fun RadioSonando(onBack: () -> Unit) {
                 PillButton(stringResource(R.string.music_stop), MusicIcons.signOut, onClick = {
                     MusicHub.stop()
                     onBack()
-                }, round = true, modifier = Modifier.focusProperties { if (rowThere) right = playingRow })
+                }, round = true)
+                // Mi lista's heart last, so nothing before it moved; Right from it, on to the station in Emisoras
+                MyListHeart(station, modifier = Modifier.focusProperties { if (rowThere) right = playingRow })
             }
         }
 

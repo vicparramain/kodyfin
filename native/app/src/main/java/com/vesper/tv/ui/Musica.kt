@@ -263,7 +263,11 @@ internal fun MusicaScreen(nowPlaying: Boolean, onPlace: (Place) -> Boolean, onBa
                 onPlaying = { push(MusicView.Playing) }, onPlace = ::railPick, onBack = ::pop)
             is MusicView.PodcastOpen -> PodcastView(top.podcast, onPlaying = { push(MusicView.Playing) }, onPlace = ::railPick,
                 onBack = ::pop)
-            MusicView.Playing -> SonandoScreen(onBack = ::pop)
+            MusicView.Playing -> SonandoScreen(onBack = ::pop, onOpen = { view ->
+                val back = stack.size >= 2 && samePage(stack[stack.size - 2], view)
+                Out.i("sonando: ${pageWord(view)} page from what plays${if (back) ", the one under it" else ""}")
+                stack = openedFromPlaying(stack, view)
+            })
             MusicView.SignIn -> MusicSignIn { done ->
                 if (done) {
                     MusicCache.forget()
@@ -302,6 +306,30 @@ internal fun musicView(item: MusicItem): MusicView? = when (item) {
     is Artist -> MusicView.ArtistOpen(item)
     is Podcast -> MusicView.PodcastOpen(item)
     is Song, is Station -> null
+}
+
+/**
+ * A name in Sonando ahora (on top of [stack]) opens [view]: over Sonando ahora, or back to it where it lies just under
+ * (opened from Sonando ahora, then Sonando ahora again from it), so the two never pile up.
+ */
+internal fun openedFromPlaying(stack: List<MusicView>, view: MusicView): List<MusicView> =
+    if (stack.size >= 2 && stack.last() == MusicView.Playing && samePage(stack[stack.size - 2], view)) stack.dropLast(1)
+    else stack + view
+
+/** One page, however its card or name drew it: by its id. */
+internal fun samePage(a: MusicView, b: MusicView): Boolean = when {
+    a is MusicView.ArtistOpen && b is MusicView.ArtistOpen -> a.artist.id == b.artist.id
+    a is MusicView.Page && b is MusicView.Page -> a.collection.id == b.collection.id
+    a is MusicView.PodcastOpen && b is MusicView.PodcastOpen -> a.podcast.id == b.podcast.id
+    else -> false
+}
+
+/** What a page of Música is, for the log alone. */
+private fun pageWord(view: MusicView): String = when (view) {
+    is MusicView.ArtistOpen -> "the artist's"
+    is MusicView.Page -> "the album's"
+    is MusicView.PodcastOpen -> "the podcast's"
+    else -> "a"
 }
 
 /** Where Radio en directo's row goes among Para ti's rows: second, under YouTube Music's first; Pódcasts' right under it. */
