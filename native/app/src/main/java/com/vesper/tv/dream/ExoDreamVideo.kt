@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -192,7 +193,10 @@ class ExoDreamVideo(private val context: Context) : DreamVideo {
 
     private suspend fun letStillGo() {
         if (still.value == null) return
-        stillAlpha.animateTo(0f, tween(DreamCross.MS, easing = LinearEasing))
+        // An Animatable runs on a frame clock, which the scope's coroutines lack (MainScope: the loop's seam). There
+        // its fade threw IllegalStateException and closed Vesper, five times on the TV on 9 and 10 December 2026;
+        // AndroidUiDispatcher.Main brings the main thread's own clock, wherever this is called from.
+        withContext(AndroidUiDispatcher.Main) { stillAlpha.animateTo(0f, tween(DreamCross.MS, easing = LinearEasing)) }
         still.value = null
     }
 
