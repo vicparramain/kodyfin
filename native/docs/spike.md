@@ -3884,6 +3884,45 @@ Suite's `sonandoEnlaces`).
 7. An episode: Right from Detener to the heart (filled where it is followed). Up: the podcast's name; OK: its page, the
    episode going on; Back.
 
+## Music keeps the TV awake (10 December 2026: built, not yet seen on the TV)
+
+The household (10 December 2026): the music stops when the TV goes to sleep after a while without a key. Google TV's
+own sleep (its energy setting for turning the screen off: Settings.Secure's `sleep_timeout`, 30 minutes on the TV,
+1800000) ends the screensaver and puts the TV to sleep that long after the last key, music or not, and the music with it
+(`music/MusicAwake.kt`, with a line in `music/MusicService.kt` and in `VesperApp.kt`; tested in `MusicAwakeTest`).
+
+- **While music plays** (a song, a station, an episode: whatever Música's player plays), Vesper sets `sleep_timeout` to
+  never (-1), keeping the household's value in its own prefs first (`music-awake`, written before the setting, so a run
+  that ends mid-song leaves it to put back).
+- **It puts their value back** once the music has stopped, ended or stayed paused for a minute; at once when Música's
+  player service ends; and as Vesper starts, where a run that ended mid-song left a value kept (no music plays then).
+- **The household's own change wins**: the value goes back only where the setting still holds Vesper's -1; one they set
+  meanwhile stays, and Vesper forgets the one it kept; music later keeps their new one. A TV that never sleeps by it (-1
+  already, or no value written) is left alone.
+- **Left as they are**: the screensaver's time (`screen_off_timeout`, 10 minutes: Vesper's own screensaver, Sonando ahora
+  on it, still comes) and Android's check after hours without a key (`attentive_timeout`, 4 hours on the TV: past it the
+  TV asks whether anyone is there, and sleeps without an answer).
+- Writing takes WRITE_SECURE_SETTINGS (`apps/SecureSettings.kt`), which the computer granted the TV; without it (the
+  PC's emulator) Vesper only says so in the log, once.
+- **Logs**, states only, never a value: `awake: music plays, the TV's sleep held off`; `awake: the music is quiet, the
+  TV's own sleep back`; `awake: the TV's own sleep back, left held by Vesper's last run`; `awake: the TV's sleep was
+  changed meanwhile, left as it is`; `awake: Vesper may not write the TV's settings, so it sleeps as it is set`;
+  `awake: the TV's sleep could not be read (...)`, `could not be held off`, `could not be put back yet`.
+
+### To see on the TV, in order
+
+1. Before: `adb shell settings get secure sleep_timeout` says 1800000.
+2. A song plays (Música, Selección rápida): the log says `held off`, and `sleep_timeout` says -1.
+3. No key: at 10 minutes the screensaver (Sonando ahora on it); past 30 minutes the music still plays and the TV is on.
+4. A key, then Pausa: a minute later the log says `the TV's own sleep back`, and `sleep_timeout` says 1800000 again.
+   Left without a key, the TV sleeps 30 minutes after the last key, as before.
+5. Music again, then Detener: a minute later the same.
+6. Music playing, then Vesper force-stopped (`adb shell am force-stop com.vesper.tv`): `sleep_timeout` stays -1; Vesper
+   opened again: the log says `left held by Vesper's last run`, and `sleep_timeout` says 1800000.
+7. A station and an episode: the same `held off` while they play.
+8. The household's own change: music playing, the energy setting set to an hour in Google TV's settings, then Pausa: a
+   minute later the log says `changed meanwhile` and `sleep_timeout` says 3600000; put it back to 30 minutes after.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's

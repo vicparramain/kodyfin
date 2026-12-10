@@ -36,11 +36,13 @@ import java.io.IOException
  * NewPipe's, kept some hours), its bytes asked as YouTube's apps ask them ([GoogleVideoSource]); a radio station's
  * stream by its own HTTPS address, and a podcast's episode by its own through the outside client ([MusicSources]). The
  * sound goes out as the video player's does (HDMI, the soundbar);
- * a video or a trailer takes the audio focus and the music stops for it.
+ * a video or a trailer takes the audio focus and the music stops for it. While it plays, the TV's own sleep is held off
+ * ([MusicAwake]).
  */
 @OptIn(UnstableApi::class)
 class MusicService : MediaSessionService() {
     private var session: MediaSession? = null
+    private var awake: MusicAwake.Keeper? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -61,6 +63,8 @@ class MusicService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+        // Google TV's sleep (30 minutes after the last key) held off while music plays, back a minute after it stops
+        awake = MusicAwake.Keeper(this).also(player::addListener)
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         // The session's pictures (the notification's, Google TV's media card) through the outside client
@@ -82,6 +86,9 @@ class MusicService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        // The TV's own sleep back at once: nothing plays any more
+        awake?.end()
+        awake = null
         session?.run {
             player.release()
             release()
