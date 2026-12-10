@@ -228,6 +228,14 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     var nowPlaying by mutableStateOf<NowPlaying?>(null)
         private set
 
+    /**
+     * The skips' plan for what plays (player/SkipPlans.kt): its chapters' marks as it begins, then the segment databases'
+     * as they answer ([lookUp]). The skip, the next episode's card, the end panel and the credits that count it watched
+     * follow it.
+     */
+    var plan by mutableStateOf(SkipPlan())
+        private set
+
     /** Paused by anyone (the controls, a media key, the audio focus): playWhenReady's opposite. */
     var paused by mutableStateOf(false)
         private set
@@ -330,6 +338,17 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     /** Jellyfin hears this play (Start, Progress, Stopped): the app's own plays alone, never the spike's runs. */
     private val reporter: PlayReporter? =
         if (args.reports) PlayReporter(offer = { app.reports.offer(it) }, clock = SystemClock::elapsedRealtime) else null
+    /** The segment databases' look-ups (player/SegmentLookup.kt): never for the spike's runs nor live TV. */
+    private val segmentLookup: SegmentLookup? = if (args.bench) null else SegmentLookup.of(activity, app.http)
+    /** What was looked up for the title playing, and its item; null before one. */
+    private var looked: SegmentLookup.Title? = null
+    private var lookedItem: org.jellyfin.sdk.model.api.BaseItemDto? = null
+    /** The player's length of the file was compared with the look-up's: one that differs is looked up again, once. */
+    private var lengthMatched = false
+    /** The series' ids, for the databases: asked once a playback. */
+    private val seriesKept = HashMap<UUID, org.jellyfin.sdk.model.api.BaseItemDto>()
+    /** The next episode looked up ahead, past this one's middle: once. */
+    private var aheadFor: UUID? = null
     /** The file's own audio and subtitle streams as Jellyfin lists them: the reports say their indexes. */
     private var serverAudio: List<StreamIndexes.ServerTrack> = emptyList()
     private var serverSubtitles: List<StreamIndexes.ServerTrack> = emptyList()
@@ -465,11 +484,20 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         serverAudio = audios.filter { !it.isExternal }.map(::serverTrack)
         serverSubtitles = texts.filter { !it.isExternal }.map(::serverTrack)
         val now = server.nowPlaying(item)
+        // The skips: the file's chapters' marks at once, set before what plays changes (the controls never read the last
+        // title's), then what the device keeps and the segment databases' answers, in the background
+        val lengthMs = (source.runTimeTicks ?: item.runTimeTicks ?: 0L) / 10_000L
+        val looking = SegmentLookup.titleOf(item, null, lengthMs, Segments.of(now.chapters, lengthMs), now.chapters.size)
+        looked = looking
+        lookedItem = item
+        lengthMatched = false
+        plan = SegmentLookup.chaptersPlan(looking)
         nowPlaying = now
         reported {
             reporter?.begin(ReportedTitle(item.id, source.id, source.runTimeTicks ?: item.runTimeTicks,
-                Segments.creditsAt(now.segments, (item.runTimeTicks ?: 0L) / 10_000L)))
+                SkipPlans.watchedFrom(plan, lengthMs)))
         }
+        lookUp(server, item, looking)
         hideAi()
         aiSubs.reset(nowPlaying)
         openSubs.reset(item, allowed = args.reports)
@@ -1401,6 +1429,7 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
             scaleAss()
             if (args.live) trackDiscontinuities(player)
             if (!stopped) reported { reporter?.tick(moment(player)) }
+            if (!stopped) followSegments(player)
             val on = channel
             if (on != null) {
                 // En directo: a channel with no picture in 20 s cannot be put on now; the player stays for another
@@ -1420,6 +1449,100 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
                 stop("no picture in 45 s")
             } else if (args.seconds > 0 && firstFrameAt >= 0 && now() - firstFrameAt >= args.seconds * 1000L) {
                 stop("time")
+            }
+        }
+    }
+
+    /**
+     * The skips' marks for the title that began (player/SegmentLookup.kt): what the device keeps at once, then the segment
+     * databases' answers, each within 3 s; playback never waits. An episode's are asked by its series' ids, which the
+     * server gives first: without them nothing is asked (a "none" would be kept for days). An answer for a title no longer
+     * playing is dropped ([take]).
+     */
+    private fun lookUp(server: Server, item: org.jellyfin.sdk.model.api.BaseItemDto, title: SegmentLookup.Title) {
+        val lookup = segmentLookup ?: return
+        if (title.target.lengthMs <= 0) return
+        scope.launch {
+            try {
+                take(title, withContext(Dispatchers.IO) { lookup.kept(title) })
+                val series = if (item.type != BaseItemKind.EPISODE) null
+                else seriesOf(server, item.seriesId ?: return@launch) ?: return@launch
+                val full = SegmentLookup.titleOf(item, series, title.target.lengthMs, title.chapters, title.chapterCount)
+                val found = withContext(Dispatchers.IO) {
+                    lookup.find(full, jellyfin = { SegmentLookup.mediaSegments(server.api, item.id) }, what = "plays")
+                }
+                take(title, found)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Out.failure("segments: the look-up", e)
+            }
+        }
+    }
+
+    /** A look-up's plan, for the title still playing: the skip, the card, the end panel and the credits' mark follow it. */
+    private fun take(title: SegmentLookup.Title, found: SkipPlan) {
+        val playing = looked ?: return
+        val item = lookedItem ?: return
+        if (playing.id != title.id || playing.target.lengthMs != title.target.lengthMs || found == plan) return
+        plan = found
+        reported { reporter?.credits(item.id, SkipPlans.watchedFrom(found, title.target.lengthMs)) }
+    }
+
+    /** An episode's series as the server gives it (its ids, for the databases), asked once a playback; null without an answer. */
+    private suspend fun seriesOf(server: Server, id: UUID): org.jellyfin.sdk.model.api.BaseItemDto? {
+        seriesKept[id]?.let { return it }
+        val series = try {
+            kotlinx.coroutines.withTimeoutOrNull(SERIES_WAIT_MS) { withContext(Dispatchers.IO) { server.item(id) } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        if (series == null) Out.i("segments: the series' ids did not come: nothing asked")
+        else seriesKept[id] = series
+        return series
+    }
+
+    /**
+     * Each second, for the skips' look-ups: a file that plays longer or shorter than the server said (by more than 3 s) is
+     * looked up again with its own length, once (the databases' releases and the cache go by it); and past an episode's
+     * middle the next one is looked up, once, so its marks are there as it starts and its recap may skip by itself from
+     * its first second (Kodyfin's).
+     */
+    private fun followSegments(player: ExoPlayer) {
+        val lookup = segmentLookup ?: return
+        val server = app.server() ?: return
+        val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: return
+        val title = looked
+        val item = lookedItem
+        if (!lengthMatched && title != null && item != null && player.playbackState == Player.STATE_READY) {
+            lengthMatched = true
+            if (kotlin.math.abs(duration - title.target.lengthMs) > SegmentCache.SAME_FILE_MS) {
+                Out.i("segments: the file plays ${duration / 1000} s, not ${title.target.lengthMs / 1000} s: looked up again")
+                val chapters = nowPlaying?.chapters.orEmpty()
+                val again = SegmentLookup.titleOf(item, null, duration, Segments.of(chapters, duration), chapters.size)
+                looked = again
+                lookUp(server, item, again)
+            }
+        }
+        val coming = next ?: return
+        if (aheadFor == coming.id || player.currentPosition < duration / 2) return
+        aheadFor = coming.id
+        scope.launch {
+            try {
+                val following = withContext(Dispatchers.IO) { server.item(coming.id) }
+                val series = seriesOf(server, following.seriesId ?: return@launch) ?: return@launch
+                withContext(Dispatchers.IO) {
+                    val length = (following.mediaSources?.firstOrNull()?.runTimeTicks ?: following.runTimeTicks ?: 0L) / 10_000L
+                    val chapters = server.nowPlaying(following).chapters
+                    val ahead = SegmentLookup.titleOf(following, series, length, Segments.of(chapters, length), chapters.size)
+                    lookup.find(ahead, jellyfin = { SegmentLookup.mediaSegments(server.api, following.id) }, what = "ahead")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Out.failure("segments: the look-up ahead", e)
             }
         }
     }
@@ -1756,6 +1879,8 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         private const val LIVE_PICTURE_MS = 20_000L
         /** The player's ticks: the reports' progress, a channel's wait for its picture and its minute watched. */
         private const val TICK_MS = 1000L
+        /** The series' ids are waited for this long at most, for the skips' look-up. */
+        private const val SERIES_WAIT_MS = 5_000L
         /** A track of only the signs on screen, named so (Kodyfin's kodyfin.tracks reads the same words). */
         private val FORCED_WORDS = Regex("forzad|forced|signs|carteles|letreros", RegexOption.IGNORE_CASE)
         private val PCM = setOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_24BIT, C.ENCODING_PCM_32BIT,

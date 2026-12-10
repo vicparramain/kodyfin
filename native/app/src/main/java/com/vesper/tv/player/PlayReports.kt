@@ -69,9 +69,10 @@ object ReportRules {
 
     /**
      * Where a Stopped report says the play ended: where playback is, or the title's end once its credits have begun.
-     * Kodyfin's rule: a title past its credits' chapter is watched, which Kodyfin marked itself (skips.py); Vesper says
-     * the end instead, and Jellyfin marks a title played by itself past MaxResumePct (90 % by default). Without such a
-     * chapter, the card's 30 s before the end is past 90 % already.
+     * Kodyfin's rule: a title past its sure credits mark (SkipPlans.watchedFrom: the file's chapters, the segment
+     * databases') is watched, which Kodyfin marked itself (skips.py); Vesper says the end instead, and Jellyfin marks a
+     * title played by itself past MaxResumePct (90 % by default). Without such a mark, the card's 30 s before the end is
+     * past 90 % already.
      */
     fun stoppedTicks(title: ReportedTitle, moment: Moment): Long {
         val credits = title.creditsAtMs
@@ -106,6 +107,15 @@ class PlayReporter(
     fun begin(title: ReportedTitle) {
         this.title = title
         play = Play(newSession())
+    }
+
+    /**
+     * Where [itemId]'s credits begin, known only after it began (the segment databases answer in the background): its
+     * Stopped report goes by it. Another title's is dropped.
+     */
+    fun credits(itemId: UUID, atMs: Long?) {
+        val title = title?.takeIf { it.itemId == itemId } ?: return
+        this.title = title.copy(creditsAtMs = atMs)
     }
 
     /** It plays: the play's Start, the first time. */

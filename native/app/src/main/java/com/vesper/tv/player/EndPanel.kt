@@ -163,8 +163,9 @@ internal class EndFocus {
  * filmend): for a film, and for an episode its series' look-up found none after (the series' last on the server),
  * unless Ajustes' Al acabar una película says No mostrar. What it shows is read ahead, never at the credits: half
  * way through, the title's marks (a series' for its last episode) and, for a film, Más como esta; the cards'
- * pictures load a minute and a half before it opens. Where the credits start ([EndCredits]): the file's credits
- * chapter, else the dialogue, read 45 s into playback with the same fetch as ¿Qué me he perdido? (one request,
+ * pictures load a minute and a half before it opens. Where the credits start ([EndCredits.ending]): a sure credits mark
+ * of the skips' plan (SkipPlans), or the file's credits chapter, else the dialogue (a probable mark of the segment
+ * databases near its last line), read 45 s into playback with the same fetch as ¿Qué me he perdido? (one request,
  * the server's first reading of a file is slow), else the length; where the dialogue can be read it waits for it,
  * so a title resumed near its end is not covered by the length's guess. It is [due] while playback is in one of its
  * windows (it steps aside for a scene after the credits); Back hides it until a seek before them.
@@ -198,6 +199,8 @@ internal class EndState(private val app: VesperApp, private val playback: Playba
     /** The speech lines, once read; null while unknown. */
     private var found: List<Span>? = null
     private var stale = true
+    /** The skips' plan the windows were last worked out from: a new one works them out again. */
+    private var planRead: SkipPlan? = null
     /** The title has a text track to read its dialogue from. */
     private var readable = false
     private var dialogueAsked = false
@@ -219,8 +222,15 @@ internal class EndState(private val app: VesperApp, private val playback: Playba
         if (endFor == null) endFor = EndRules.endFor(now.title.kind, playback.nextKnown, playback.next != null, on)
         val kind = endFor ?: return
         if (durationMs <= 0) return
-        val (mark, scene) = EndCredits.chapterMark(now.segments, durationMs)
-        if (!settled && (EndCredits.decided(mark, durationMs) || !readable)) settled = true
+        // The skips' plan: the file's chapters at once, the segment databases' marks as they answer (SkipPlans)
+        val plan = playback.plan
+        if (plan !== planRead) {
+            planRead = plan
+            stale = true
+        }
+        val credits = SkipPlans.credits(plan, durationMs)
+        val scene = plan.scene.takeIf { credits != null }
+        if (!settled && (EndCredits.settles(credits, durationMs) || !readable)) settled = true
         if (!settled && !dialogueAsked && EndRules.dialogueNow(startedAt, positionMs)) {
             dialogueAsked = true
             readDialogue(now)
@@ -228,7 +238,7 @@ internal class EndState(private val app: VesperApp, private val playback: Playba
         if (stale || durationMs != lengthMs) {
             stale = false
             lengthMs = durationMs
-            EndCredits.guess(durationMs, mark, scene, found, film = kind == EndFor.FILM)?.let { ending ->
+            EndCredits.ending(durationMs, credits, scene, found, film = kind == EndFor.FILM)?.let { ending ->
                 windows = EndCredits.windows(ending, durationMs)
                 Out.i("end: ${kind.name.lowercase()}, credits by ${ending.source.name.lowercase()} at ${ending.startMs / 1000} s " +
                     "of ${durationMs / 1000} s, ${ending.scenes.size} scenes after them, ${windows.size} windows")
@@ -273,6 +283,7 @@ internal class EndState(private val app: VesperApp, private val playback: Playba
         windows = emptyList()
         found = null
         stale = true
+        planRead = null
         readable = now.sourceId != null && SubtitleText.ranked(now.texts).isNotEmpty()
         dialogueAsked = false
         settled = false

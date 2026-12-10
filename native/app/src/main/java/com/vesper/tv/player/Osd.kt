@@ -152,6 +152,12 @@ private val BUTTON_LIFT = listOf(Shadow(18f, 34f, -12f, Look.Player.buttonShadow
 private val CARD_LIFT = listOf(Shadow(24f, 60f, -18f, Look.Player.focusShadow))
 
 /**
+ * Whether [part] is one of these parts: the same kind over the same stretch, as a look-up that answers meanwhile may
+ * move a mark's edges or its trust (Playback.plan), and a part put away or skipped must stay so.
+ */
+private fun Set<Segment>.holds(part: Segment) = any { it.kind == part.kind && it.startMs < part.endMs && part.startMs < it.endMs }
+
+/**
  * What the controls know of the playback, read from Media3 on the main thread: where it is (followed all
  * along, so an opening's skip and the next episode's card come in time), and where Left and Right have
  * taken the knob ahead of playback.
@@ -182,6 +188,11 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
     /** The card's seconds (Ajustes' Siguiente episodio: 0 is Sin cuenta atrás), and those left. */
     var countdownTotal by mutableIntStateOf(playback.settings.countdown.seconds)
     var countdown by mutableIntStateOf(countdownTotal)
+    /**
+     * The card counts down: a countdown set, and at credits a sure mark no earlier than 5 minutes before the end
+     * (SkipPlans.counts, Kodyfin's); otherwise it only says what comes, and the next episode follows at the end.
+     */
+    var counting by mutableStateOf(false)
     /** A part just skipped by itself: "Intro saltada" offers it back for 5 s of playback. */
     var undo by mutableStateOf<Segment?>(null)
     private var undoUntil = 0L
@@ -203,38 +214,42 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
     }
 
     /**
-     * Where playback is: the skips and the card follow it. A part reached as it plays is skipped by itself
-     * where Ajustes' Saltos say so (the binge rule, the recap right after the episode before), else offers
-     * its button; one reached by a seek only offers it.
+     * Where playback is: the skips and the card follow it, by the skips' plan (Playback.plan: the chapters' marks, then
+     * the segment databases' as they answer). A part reached as it plays is skipped by itself where Ajustes' Saltos say
+     * so (the binge rule, the recap right after the episode before) and its mark is sure, else offers its button; one
+     * reached by a seek only offers it.
      */
     fun follow() {
         read()
         val now = playback.nowPlaying ?: return
+        val plan = playback.plan
         val series = now.seriesId?.toString()
         val clockNow = System.currentTimeMillis()
         // A seek back into the intro just skipped: a slip, and the series' intros keep asking
         pressed?.let { (part, at) ->
             if (clockNow - at >= SkipRules.REGRET_MS) pressed = null
-            else if (position in part && series != null) {
+            else if (position >= part.startMs && position < SkipPlans.landing(part, duration) && series != null) {
                 playback.skips.endBinge(series)
                 pressed = null
             }
         }
         undo?.let { if (position >= undoUntil || position < it.startMs) undo = null }
-        val part = Segments.skippable(now.segments, position)
-        skip = if (part == null || part in putAway) null else when (wayOf(part, now, series, clockNow)) {
+        val part = SkipPlans.skippable(plan.segments, position, duration)
+        skip = if (part == null || putAway.holds(part)) null else when (wayOf(part, now, series, clockNow)) {
             SkipWay.NONE -> null
-            SkipWay.ALONE -> if (part !in skippedAlone && position - part.startMs <= SkipRules.REACHED_MS) {
-                skipAlone(part, now, series, clockNow)
+            SkipWay.ALONE -> if (!skippedAlone.holds(part) && position - part.startMs <= SkipRules.REACHED_MS) {
+                skipAlone(part, plan.segments, now, series, clockNow)
                 null
             } else part
             SkipWay.ASK -> part
         }
-        cardDue = now.title.kind == Kind.EPISODE && playback.next != null && duration > 0 &&
-            position >= Segments.cardAt(now.segments, duration) && !playback.sleepsAfter(now.title.id)
+        val card = SkipPlans.cardAt(plan, duration)
+        cardDue = now.title.kind == Kind.EPISODE && playback.next != null && duration > 0 && card != null &&
+            position >= card && !playback.sleepsAfter(now.title.id)
+        counting = countdownTotal > 0 && SkipPlans.counts(plan, duration)
         // The episode reached its credits or 90 %: the next one's recap may skip by itself
         if (!endedNoted && now.title.kind == Kind.EPISODE && series != null && duration > 0 &&
-            (position >= Segments.cardAt(now.segments, duration) || position >= duration / 10 * 9)) {
+            ((card != null && position >= card) || position >= duration / 10 * 9)) {
             endedNoted = true
             val season = now.title.season
             val number = now.title.episode
@@ -248,14 +263,19 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
         val afterRecent = part.kind == SegmentKind.RECAP && series != null &&
             SkipRules.afterRecent(playback.skips.lastEnded(series), now.title.season, now.title.episode, clockNow,
                 overRun = playback.cameOverRun)
-        return SkipRules.way(part.kind, settings.intro, settings.recap, binge, afterRecent)
+        // Saltar intro pressed on a mark of this source: its probable intros skip too while the binge lasts
+        val confirmed = binge && series != null && playback.skips.bingeSource(series) == part.source.name
+        return SkipRules.way(part.kind, settings.intro, settings.recap, binge, afterRecent, part.sure, confirmed)
     }
 
-    /** [part] skipped by itself, with what follows it at once and would too; "Intro saltada" offers it back. */
-    private fun skipAlone(part: Segment, now: NowPlaying, series: String?, clockNow: Long) {
-        val parts = SkipRules.chain(part, now.segments) { it !in putAway && wayOf(it, now, series, clockNow) == SkipWay.ALONE }
+    /**
+     * [part] skipped by itself, with what follows it at once and would too; "Intro saltada" offers it back. The jump lands
+     * on the last part's end, or a second before it for a probable mark (SkipPlans.landing).
+     */
+    private fun skipAlone(part: Segment, segments: List<Segment>, now: NowPlaying, series: String?, clockNow: Long) {
+        val parts = SkipRules.chain(part, segments) { !putAway.holds(it) && wayOf(it, now, series, clockNow) == SkipWay.ALONE }
         skippedAlone += parts
-        val end = parts.last().endMs
+        val end = SkipPlans.landing(parts.last(), duration, position)
         settle?.cancel()
         settle = null
         target = null
@@ -302,19 +322,21 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
         position = to
     }
 
-    /** Past an opening or a recap, to where it ends. */
+    /** Past an opening or a recap, to where it ends (a second before, for a probable mark: SkipPlans.landing). */
     fun skipPast(segment: Segment) {
         settle?.cancel()
         target = null
-        playback.player?.seekTo(segment.endMs)
-        position = segment.endMs
+        val to = SkipPlans.landing(segment, duration, position)
+        playback.player?.seekTo(to)
+        position = to
         putAway += segment
         skip = null
-        // Saltar intro pressed: the series' intros skip by themselves for six hours (the binge rule)
+        // Saltar intro pressed: the series' intros skip by themselves for six hours (the binge rule), a probable one
+        // too when it comes from this mark's source
         if (segment.kind == SegmentKind.INTRO && playback.settings.intro == IntroMode.BINGE) {
             playback.nowPlaying?.seriesId?.let { series ->
                 val at = System.currentTimeMillis()
-                playback.skips.binge(series.toString(), at)
+                playback.skips.binge(series.toString(), at, segment.source.name)
                 pressed = segment to at
             }
         }
@@ -336,13 +358,16 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
 
     /**
      * Straight to a chapter's start, picked in Capítulos: an opening or a recap that starts there was chosen, so it is
-     * reached as by a seek, offering only its button, never skipped by itself. A doubled mark is one row at its first
-     * start ([Chapters.rows]), so the part its second mark names may begin a moment after it.
+     * reached as by a seek, offering only its button, never skipped by itself, whichever source marks it (the skips'
+     * plan: a file's chapters may name no part where a segment database marks one). A doubled mark is one row at its
+     * first start ([Chapters.rows]), so the part its second mark names may begin a moment after it.
      */
     fun toChapter(ms: Long) {
         jump(ms)
-        val now = playback.nowPlaying ?: return
-        listOf(ms, ms + Chapters.NEAR_MS).firstNotNullOfOrNull { Segments.skippable(now.segments, it) }?.let { skippedAlone += it }
+        if (playback.nowPlaying == null) return
+        val segments = playback.plan.segments
+        listOf(ms, ms + Chapters.NEAR_MS).firstNotNullOfOrNull { SkipPlans.skippable(segments, it, duration) }
+            ?.let { skippedAlone += it }
     }
 
     /** A new episode in the same player: nothing put away yet. */
@@ -357,6 +382,7 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
         cardAway = false
         countdownTotal = playback.settings.countdown.seconds
         countdown = countdownTotal
+        counting = false
         target = null
     }
 
@@ -641,9 +667,9 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         if (playback.paused) controls.pauseScreen = true
     }
     // The card counts its seconds of playback down (a pause holds it), then the next episode plays; Sin cuenta
-    // atrás (Ajustes) waits for a choice
-    LaunchedEffect(cardShown, asking) {
-        if (!cardShown || asking || controls.countdownTotal <= 0) return@LaunchedEffect
+    // atrás (Ajustes) waits for a choice, and credits not surely marked let the episode end first (Controls.counting)
+    LaunchedEffect(cardShown, asking, controls.counting) {
+        if (!cardShown || asking || !controls.counting) return@LaunchedEffect
         controls.countdown = controls.countdownTotal
         while (controls.countdown > 0) {
             delay(1000)
@@ -953,7 +979,7 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
         }
         // The foot, laid out from the bottom up in the board's places (the pills at 952, the times at 896, the bar at 858
         // under its parts' names at 842, the skip 14 over them): its top is where the subtitles keep above
-        val segments = now?.segments.orEmpty()
+        val segments = playback.plan.segments
         val named = duration > 0 && segments.any { it.kind == SegmentKind.INTRO || it.kind == SegmentKind.OUTRO }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = FOOT_BOTTOM.dp)
             .onGloballyPositioned { onFoot(it.positionInRoot().y) }) {
@@ -1254,8 +1280,8 @@ private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playb
                 }
                 val eyebrow = when {
                     asking -> stringResource(R.string.player_still_there)
-                    // Sin cuenta atrás: the card only says what comes
-                    controls.countdownTotal <= 0 -> stringResource(R.string.player_next_episode)
+                    // Sin cuenta atrás, or credits not surely marked: the card only says what comes
+                    !controls.counting -> stringResource(R.string.player_next_episode)
                     else -> stringResource(R.string.player_next_in, controls.countdown)
                 }
                 BasicText(eyebrow.uppercase(), style = PlayerStyles.cardEyebrow, maxLines = 1,
@@ -1289,7 +1315,7 @@ private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playb
                         small = true, onClick = if (asking) onLeave else onCredits,
                         modifier = Modifier.focusProperties { right = FocusRequester.Cancel })
                 }
-                if (!asking && controls.countdownTotal > 0) {
+                if (!asking && controls.counting) {
                     // A second at a time, as the count goes (only scale: Motion)
                     val total = controls.countdownTotal
                     val done by animateFloatAsState((total - controls.countdown).toFloat() / total, tween(300),

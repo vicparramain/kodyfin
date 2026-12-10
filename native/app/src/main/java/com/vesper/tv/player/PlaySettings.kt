@@ -311,17 +311,22 @@ object SkipRules {
     /** After a skip by itself, "Intro saltada" stays this long of playback. */
     const val UNDO_MS = 5_000L
 
-    fun way(kind: SegmentKind, intro: IntroMode, recap: RecapMode, binge: Boolean, afterRecent: Boolean): SkipWay = when (kind) {
+    /**
+     * How a part is skipped. Only a [sure] mark skips by itself (player/SkipPlans.kt): a probable one offers its button,
+     * but for the binge rule, where a probable intro from the very source Saltar intro [confirmed] skips too (Kodyfin's).
+     */
+    fun way(kind: SegmentKind, intro: IntroMode, recap: RecapMode, binge: Boolean, afterRecent: Boolean, sure: Boolean = true,
+            confirmed: Boolean = false): SkipWay = when (kind) {
         SegmentKind.INTRO -> when (intro) {
-            IntroMode.BINGE -> if (binge) SkipWay.ALONE else SkipWay.ASK
+            IntroMode.BINGE -> if (binge && (sure || confirmed)) SkipWay.ALONE else SkipWay.ASK
             IntroMode.ASK -> SkipWay.ASK
-            IntroMode.ALONE -> SkipWay.ALONE
+            IntroMode.ALONE -> if (sure) SkipWay.ALONE else SkipWay.ASK
             IntroMode.QUIET -> SkipWay.NONE
         }
         SegmentKind.RECAP -> when (recap) {
-            RecapMode.RECENT -> if (afterRecent) SkipWay.ALONE else SkipWay.ASK
+            RecapMode.RECENT -> if (afterRecent && sure) SkipWay.ALONE else SkipWay.ASK
             RecapMode.ASK -> SkipWay.ASK
-            RecapMode.ALONE -> SkipWay.ALONE
+            RecapMode.ALONE -> if (sure) SkipWay.ALONE else SkipWay.ASK
             RecapMode.QUIET -> SkipWay.NONE
         }
         else -> SkipWay.NONE
@@ -361,9 +366,19 @@ class SkipMemory(context: Context) {
 
     fun bingeSince(series: String): Long? = prefs.getLong(BINGE + series, 0L).takeIf { it > 0L }
 
-    fun binge(series: String, atMs: Long) = edit { putLong(BINGE + series, atMs) }
+    /** Saltar intro pressed at [atMs] on a mark of [source] (SegmentSource's name): that source's probable intros skip too. */
+    fun binge(series: String, atMs: Long, source: String? = null) = edit {
+        putLong(BINGE + series, atMs)
+        if (source != null) putString(FROM + series, "$source:$atMs") else remove(FROM + series)
+    }
 
-    fun endBinge(series: String) = edit { remove(BINGE + series) }
+    /** The source of the intro Saltar intro last confirmed in the series. */
+    fun bingeSource(series: String): String? = prefs.getString(FROM + series, null)?.substringBefore(':')?.takeIf { it.isNotEmpty() }
+
+    fun endBinge(series: String) = edit {
+        remove(BINGE + series)
+        remove(FROM + series)
+    }
 
     fun lastEnded(series: String): EndedEpisode? = prefs.getString(ENDED + series, null)?.split(':')?.let { parts ->
         val season = parts.getOrNull(0)?.toIntOrNull() ?: return null
@@ -382,6 +397,7 @@ class SkipMemory(context: Context) {
             val at = when {
                 key.startsWith(BINGE) -> value as? Long
                 key.startsWith(ENDED) -> (value as? String)?.substringAfterLast(':')?.toLongOrNull()
+                key.startsWith(FROM) -> (value as? String)?.substringAfterLast(':')?.toLongOrNull()
                 else -> null
             } ?: continue
             if (now - at > DAY_MS) editor.remove(key)
@@ -394,6 +410,7 @@ class SkipMemory(context: Context) {
         const val FILE = "skips"
         const val BINGE = "binge."
         const val ENDED = "ended."
+        const val FROM = "bingefrom."
         const val DAY_MS = 86_400_000L
     }
 }

@@ -60,6 +60,8 @@ import java.net.Proxy
  * - OpenSubtitles.com (subs/; the player's Buscar subtítulos, 9 December 2026), by POST with no query on its documented
  *   servers alone ([OPENSUBTITLES_WRITES]): the login, which makes a token for the household's account, and a subtitle's
  *   download link, which counts against that account's daily quota. Its search and the file itself are GETs.
+ * - The skips' segment databases (player/SegmentSources.kt; 10 December 2026): TheIntroDB, IntroDB and AniSkip, by GET
+ *   alone, each on its one route with the query names Vesper sends ([SEGMENT_READS]); nothing else reaches their hosts.
  *
  * Everything else fails here, whatever the code above it does: user data, /Sessions/Capabilities, the socket, the
  * legacy /Users/{userId}/... routes, any other POST, PUT or DELETE, a write to another host.
@@ -252,6 +254,28 @@ class Guard(
         fun openSubtitlesDownload(method: String, host: String, path: String): Boolean =
             method == "POST" && path == "/api/v1/download" && host in OPENSUBTITLES_WRITES.getValue("/api/v1/download")
 
+        /** One route of a segment database: its path and the query names Vesper sends there. */
+        class SegmentRead(val path: Regex, val query: Set<String>)
+
+        /**
+         * The skips' segment databases (player/SegmentSources.kt; check_routes.py checks each route against its API
+         * document): on their hosts, GET alone, on port 443, each on its one route with the query names Vesper sends.
+         * Nothing else reaches those hosts.
+         */
+        val SEGMENT_READS = mapOf(
+            "api.theintrodb.org" to SegmentRead(Regex("/v4/media"),
+                setOf("tvdb_id", "tmdb_id", "imdb_id", "season", "episode", "tvdb_episode_id", "duration_ms", "details")),
+            "api.introdb.app" to SegmentRead(Regex("/segments"), setOf("imdb_id", "season", "episode", "is_movie")),
+            "api.aniskip.com" to SegmentRead(Regex("/v2/skip-times/[0-9]+/[0-9]+"), setOf("types", "episodeLength")),
+        )
+
+        /** A request to a segment database's host: null when it is the one read Vesper makes there. */
+        fun segmentVerdict(read: SegmentRead, method: String, path: String, port: Int, query: String?): String? {
+            val names = query?.takeIf { it.isNotEmpty() }?.split('&')?.map { it.substringBefore('=') }.orEmpty()
+            return if (method == "GET" && port == 443 && read.path.matches(path) && read.query.containsAll(names)) null
+            else "a segment database hears its one read, by GET alone"
+        }
+
         private val ID = Regex("[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}")
 
         /** A path for the log: ids out. */
@@ -271,6 +295,7 @@ class Guard(
                 else speakerVerdict(method, path, port, query, soapAction, envelope)
             }
             if (port == Sonos.PORT && Lan.privateBytes(host) != null) return "a speaker is asked by its name alone"
+            SEGMENT_READS[host.lowercase()]?.let { return segmentVerdict(it, method, path, port, query) }
             if (signIn != null && allowed(SIGN_IN, method, path, host, port, query, signIn)) return null
             if (method == "POST" && host == GEMINI_HOST && GEMINI_ASK.matches(path)) return null
             if (method == "POST" && host in YOUTUBE_HOSTS && YOUTUBE_READS.matches(path)) return null
