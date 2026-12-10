@@ -83,7 +83,8 @@ private object AppsKept {
 }
 
 private suspend fun readApps(context: Context): Pair<List<AppTile>, Map<String, String>> =
-    withContext(Dispatchers.IO) { AppCatalog.tvApps(context) to AppCatalog.labels(context) }
+    // The banners made at the grid's own size: Inicio's tile's were drawn at 55 %, from one bilinear step down
+    withContext(Dispatchers.IO) { AppCatalog.tvApps(context, CardShape.APP_SMALL) to AppCatalog.labels(context) }
 
 /** Aplicaciones read ahead, as Ajustes opens. */
 internal suspend fun prefetchApps(context: Context) {

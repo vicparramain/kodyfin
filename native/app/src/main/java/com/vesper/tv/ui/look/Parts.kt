@@ -250,8 +250,8 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
     }
 }
 
-/** How much a focused card's picture grows within it (Foco: Paralaje). */
-private const val ART_ZOOM = .05f
+/** How much a focused card's picture grows within it (Foco: Paralaje): CardShape's, which its focused size counts. */
+private const val ART_ZOOM = CardShape.ART_ZOOM
 
 /**
  * A pill button (docs/redesign: .btn): glass at rest; focused, the page's fill with its ink, 6 % larger

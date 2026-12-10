@@ -26,4 +26,19 @@ class CardsTest {
         assertTrue(CardShape.PERSON.w > 150)
         assertEquals(CardShape.PERSON.w / 2, CardShape.PERSON.radius)
     }
+
+    /**
+     * The apps' banners are made at the focused card's size, its lift and its picture's zoom together, so the tile looked at
+     * shows them pixel for pixel: 346x194 counted the lift alone, and the zoom stretched them 5 % (the household's «los logos
+     * de apps se ven un poco blurry», 10 December 2026).
+     */
+    @Test
+    fun aFocusedCardsPictureIsCountedWithItsLiftAndItsZoom() {
+        assertEquals(363 to 204, CardShape.TILE.focusedW to CardShape.TILE.focusedH)
+        assertEquals(200 to 112, CardShape.APP_SMALL.focusedW to CardShape.APP_SMALL.focusedH)
+        for (shape in CardShape.entries) {
+            val drawn = shape.w * (1 + CardShape.LIFT_SCALE) * (1 + CardShape.ART_ZOOM)
+            assertTrue("$shape: made at ${shape.focusedW}, drawn at $drawn", kotlin.math.abs(shape.focusedW - drawn) <= .5f)
+        }
+    }
 }

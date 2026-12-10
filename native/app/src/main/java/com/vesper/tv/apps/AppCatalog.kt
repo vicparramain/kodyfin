@@ -6,10 +6,15 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.util.DisplayMetrics
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.vesper.tv.ui.look.CardShape
+import kotlin.math.roundToInt
 
 /**
  * An installed TV app as Inicio's apps row draws it: its banner drawn once at the tile's size, and
@@ -28,9 +33,6 @@ data class InstalledApp(val label: String, val installedAt: Long)
  * household's habits.
  */
 object AppCatalog {
-    // The tile's size with the focus's 8 % (docs/redesign: .tile, 320x180)
-    const val BANNER_W = 346
-    const val BANNER_H = 194
     private const val OPENED = "apps-opened"
     private const val YOUTUBE = "com.google.android.youtube.tv"
 
@@ -48,8 +50,14 @@ object AppCatalog {
         return entries(context).associate { it.activityInfo.packageName to it.loadLabel(pm).toString() }
     }
 
-    /** Inicio's apps: the row as the household arranged it, each with its banner. A look at the apps keeps the row. */
-    fun tvApps(context: Context): List<AppTile> {
+    /**
+     * Inicio's apps: the row as the household arranged it, each with its banner. A look at the apps keeps the row. Each
+     * banner is made at the size it is drawn on the focused card of [shape] (CardShape.focusedW: the card's 8 % and its
+     * picture's own 5 % within it), so the tile looked at shows it pixel for pixel: until 10 December 2026 they were made at
+     * 346x194, the card's 8 % alone, and the picture's zoom stretched them 5 % (the household's «los logos de apps se ven un
+     * poco blurry»).
+     */
+    fun tvApps(context: Context, shape: CardShape = CardShape.TILE): List<AppTile> {
         val pm = context.packageManager
         val opened = context.getSharedPreferences(OPENED, Context.MODE_PRIVATE)
         val found = entries(context)
@@ -62,7 +70,7 @@ object AppCatalog {
             val drawable = sharpest(pm, activity, activity.bannerResource)
                 ?: activity.loadBanner(pm) ?: activity.applicationInfo.loadBanner(pm)
                 ?: sharpest(pm, activity, activity.iconResource) ?: runCatching { activity.loadIcon(pm) }.getOrNull()
-            AppTile(name, labels.getValue(name), drawable?.let { render(it, BANNER_W, BANNER_H).asImageBitmap() },
+            AppTile(name, labels.getValue(name), drawable?.let { render(it, shape.focusedW, shape.focusedH).asImageBitmap() },
                 opened.getLong(name, 0L))
         }
     }
@@ -145,19 +153,37 @@ object AppCatalog {
                 .getDrawableForDensity(res, DisplayMetrics.DENSITY_XXXHIGH, null)
         }.getOrNull()
 
-    /** A drawable at [width]x[height], letterboxed if its shape differs (banners are 16:9). */
+    /**
+     * A drawable at [width]x[height] (banners are 16:9): filling it where its shape is within 2 % of the box's (a hair
+     * cut off, never a clear line along an edge), else whole and letterboxed. A bitmap shipped larger (an xxxhdpi banner,
+     * 1280 px wide) is halved while it is twice the size or more, each step averaging four pixels into one, then filtered
+     * once to its size: until 10 December 2026 it went there in one bilinear step, which read one pixel in four or more and
+     * left the logos' edges ragged. A drawable with no pixels of its own (a vector, an adaptive icon, a layer list) is drawn
+     * at four times the size first, then halved the same way.
+     */
     private fun render(drawable: Drawable, width: Int, height: Int): Bitmap {
+        val own = (drawable as? BitmapDrawable)?.bitmap
+        val w = own?.width ?: drawable.intrinsicWidth.takeIf { it > 0 } ?: width
+        val h = own?.height ?: drawable.intrinsicHeight.takeIf { it > 0 } ?: height
+        val fit = minOf(width.toFloat() / w, height.toFloat() / h)
+        val fill = maxOf(width.toFloat() / w, height.toFloat() / h)
+        val scale = if (fill / fit <= 1.02f) fill else fit
+        val dw = (w * scale).roundToInt().coerceAtLeast(1)
+        val dh = (h * scale).roundToInt().coerceAtLeast(1)
+        var picture = own ?: Bitmap.createBitmap(dw * 4, dh * 4, Bitmap.Config.ARGB_8888).also {
+            drawable.setBounds(0, 0, it.width, it.height)
+            drawable.draw(Canvas(it))
+        }
+        while (picture.width >= dw * 2 && picture.height >= dh * 2) {
+            val half = Bitmap.createScaledBitmap(picture, picture.width / 2, picture.height / 2, true)
+            if (picture !== own) picture.recycle()
+            picture = half
+        }
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val w = drawable.intrinsicWidth.takeIf { it > 0 } ?: width
-        val h = drawable.intrinsicHeight.takeIf { it > 0 } ?: height
-        val scale = minOf(width.toFloat() / w, height.toFloat() / h)
-        val dw = (w * scale).toInt()
-        val dh = (h * scale).toInt()
         val left = (width - dw) / 2
         val top = (height - dh) / 2
-        drawable.setBounds(left, top, left + dw, top + dh)
-        drawable.draw(canvas)
+        Canvas(bitmap).drawBitmap(picture, null, Rect(left, top, left + dw, top + dh), Paint(Paint.FILTER_BITMAP_FLAG))
+        if (picture !== own) picture.recycle()
         return bitmap
     }
 }

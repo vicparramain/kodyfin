@@ -4047,15 +4047,16 @@ Suite's `sonandoEnlaces`).
 - **The names under the song are links.** Its artists and its album, as the line under its name wrote them, with the
   redesign's dots between (MetaLine's): each with a page of its own on YouTube Music (an artist's channel, an album) is a
   link, lit as a pill is when focused (the page's fill a little past the words, its ink), the words keeping their place.
-  Up from any of the controls reaches the first link (the first artist, where they have a page); Left and Right go along
-  the names; Up again reaches Letra and A continuación, as Up from the controls did; Down goes back to the controls.
+  Up from the bar over the controls reaches the first link (the first artist, where they have a page); Left and Right go
+  along the names; Up again reaches Letra and A continuación; Down goes back to the bar (since 10 December 2026: the bar
+  takes the focus between the names and the controls, see Sonando ahora's bar under the remote).
   OK opens the artist's page or the album's over Sonando ahora; the music goes on (the capsule's bars), and Back comes
   back to Sonando ahora, Pausa focused. From a page opened so, Sonando ahora again (the capsule's mark) and the same name
   go back to that page rather than opening a second one. A name with no page (a song with no album, an uploader YouTube
   Music links nowhere) stays plain words, and a line with no link at all is the plain line it was. Two lines at most, as
   the line was: the name that reaches past the second is cut short, those after it left out.
-- **An episode's podcast** is a link the same way: Up from its controls, OK opens the podcast's page (its other
-  episodes), the episode going on.
+- **An episode's podcast** is a link the same way: Up from its bar, OK opens the podcast's page (its other episodes),
+  the episode going on.
 - **Mi lista's heart** comes last in the row of a station's Sonando ahora (after Detener; Right from it goes on to the
   station in Emisoras) and of an episode's (the podcast's follow, as on its page), filled while it is in Mi lista; OK adds
   it or takes it out at once. Nothing before it moved. A song has none: Mi lista keeps albums, artists and playlists,
@@ -4070,18 +4071,18 @@ Suite's `sonandoEnlaces`).
 ### To see on the TV, in order
 
 1. Música: a song of Selección rápida with two artists if one is there (it plays, Sonando ahora opens, Pausa focused).
-   The line under its name: the artists and the album with dots between, nothing else moved. Up: the first artist's name
-   lit; Right along the names to the album's; Down: the controls again; Up twice: Letra, as before.
+   The line under its name: the artists and the album with dots between, nothing else moved. Up twice (the bar, then the
+   names): the first artist's name lit; Right along the names to the album's; Down: the bar; Up twice: Letra, as before.
 2. OK on the artist's name: their page over Sonando ahora, the music going on (the capsule's bars, the sound). Back:
    Sonando ahora, Pausa focused.
-3. Up, Right to the album's name, OK: its page, the music going on; Back.
+3. Up twice, Right to the album's name, OK: its page, the music going on; Back.
 4. On the artist's page opened from Sonando ahora, Up to the capsule and its mark: Sonando ahora. Up and OK on the same
-   artist: back to their page (Back from it leads to Sonando ahora, then to where it was opened from).
+   artist (Up twice): back to their page (Back from it leads to Sonando ahora, then to where it was opened from).
 5. A song with a long title or many artists (a collaboration): two lines at most, the last name cut short.
 6. A station on air: Right from Detener to the heart, OK: filled, nothing moved; Mi lista's Emisoras has it. Right from
    the heart: the station in Emisoras.
-7. An episode: Right from Detener to the heart (filled where it is followed). Up: the podcast's name; OK: its page, the
-   episode going on; Back.
+7. An episode: Right from Detener to the heart (filled where it is followed). Up twice: the podcast's name; OK: its page,
+   the episode going on; Back.
 
 ## Music keeps the TV awake (10 December 2026: built, not yet seen on the TV)
 
@@ -4121,6 +4122,47 @@ own sleep (its energy setting for turning the screen off: Settings.Secure's `sle
 7. A station and an episode: the same `held off` while they play.
 8. The household's own change: music playing, the energy setting set to an hour in Google TV's settings, then Pausa: a
    minute later the log says `changed meanwhile` and `sleep_timeout` says 3600000; put it back to 30 minutes after.
+
+## Sonando ahora's bar under the remote, and the apps' banners sharp (10 December 2026: built, not yet seen on the TV)
+
+The household's notes after trying the music on the TV, 10 December 2026: «la barra de progreso de reproducción de música
+no es navegable y que ahora no cubre todos los botones de abajo quedando el like fuera y se siente raro», and «los logos de
+apps se ven un poco blurry» (`ui/MusicBar.kt`, with a few lines in `ui/Sonando.kt`, `ui/MusicaPodcast.kt`,
+`ui/MusicaRadio.kt`, `music/MusicHub.kt`, `apps/AppCatalog.kt`, `ui/AjustesApps.kt` and `ui/look/Cards.kt`; tested in
+`MusicTimeTest` and `CardsTest`; on the PC, the shots `sonando`, `sonando-pausa`, `sonando-me-gusta`, `sonando-podcast`
+and `sonando-radio`).
+
+- **The bar takes the focus** (a song's and an episode's), as the video player's does: Up from the controls reaches it
+  and its knob comes (14 px, in 220 ms; none at rest, as before). Left and Right take it 10 s back or on, the presses
+  adding up and a held key too, the time under it following the knob; the music goes there 650 ms after the last key, at
+  once as the focus leaves the bar, or on OK, which pauses and plays as on the video player's bar. Left and Right never
+  leave it. Up from it reaches the names over it (Sonando ahora's links), Down reaches Pausa. A station is live: no bar.
+- **Five round buttons spread under the bar, from end to end**: Anterior, Pausa, Siguiente, Detener and Me gusta (an
+  episode's: 15 s back, Pausa, 30 s on, Detener and Mi lista's heart), 40 px apart. Pausa is one round button for Pausa
+  and Reproducir, as the video player's: the pill with its word (224 px, sized for Reproducir) put Me gusta past the
+  bar's end, at 720. Me gusta's place is kept while the account is read, so nothing moves as it fades in; signed out, the
+  four others spread over its place. A station's three (Pausa, Detener, the heart) keep the same 40 px.
+- **The apps' banners** are made at the size their card draws them focused: the card's 8 % and its picture's own 5 %
+  within it (`CardShape.focusedW`: 363x204 for Inicio's tiles, 200x112 for Ajustes › Aplicaciones' grid). They were made
+  at 346x194, the card's 8 % alone, and the picture's zoom stretched them 5 % on the tile looked at; Ajustes' grid drew
+  Inicio's at 55 %. A banner shipped larger (an xxxhdpi banner is 1280 px wide) is halved while it is twice the size or
+  more, each step averaging four pixels into one, then filtered once to its size: one bilinear step from 1280 to 346 read
+  one pixel in four and left the logos' edges ragged. A vector or an adaptive icon is drawn at four times its size, then
+  halved the same way. The TV draws its interface at 1920x1080 (`wm size`: an override of the 4K panel's 3840x2160), so a
+  board pixel is a screen pixel.
+
+### To see on the TV, in order
+
+1. A song: the five round buttons under the bar, its ends theirs (Anterior under its start, Me gusta under its end);
+   Pausa round and focused.
+2. Up: the bar's knob comes. Right three times: the knob and the time 30 s ahead, then the song there a moment after;
+   Left: back 10 s. A held Right runs on.
+3. OK on the bar: the song pauses (the play icon in Pausa's button); OK again: it plays.
+4. Up from the bar: the first artist's name; Down: the bar; Down: Pausa.
+5. An episode: its five under its bar (15, Pausa, 30, Detener, the heart); Up to the bar, Left: 10 s back.
+6. A station: Pausa round, Detener and the heart, 40 px apart.
+7. Inicio's apps: the focused tile's logo crisp (Netflix's and YouTube's wordmarks), the tiles at rest as well; Ajustes ›
+   Aplicaciones' grid too.
 
 ## Limits worth knowing
 

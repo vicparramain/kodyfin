@@ -1,5 +1,7 @@
 package com.vesper.tv.ui.look
 
+import kotlin.math.roundToInt
+
 /**
  * Vesper's cards, one table for every screen (the user, 9 December 2026: «los tamaños de los pósters y demás deberían ir
  * estandarizados en toda la app», and «las fichas son pequeñas para la tele» of a person's page and a title's): each
@@ -41,10 +43,19 @@ enum class CardShape(val w: Int, val h: Int, val radius: Int, val gap: Int, val 
     /** How far a focused card's top rises at full lift: 8 % larger about its middle and 8 px up (LiftCard). */
     val rise: Float get() = h * LIFT_SCALE / 2f + LIFT_UP
 
+    /**
+     * The size a focused card's picture is drawn at, in board pixels: the card's lift and the picture's own zoom within it
+     * together (LiftCard). A picture made at this size is drawn pixel for pixel on the card looked at (the apps' banners).
+     */
+    val focusedW: Int get() = (w * (1 + LIFT_SCALE) * (1 + ART_ZOOM)).roundToInt()
+    val focusedH: Int get() = (h * (1 + LIFT_SCALE) * (1 + ART_ZOOM)).roundToInt()
+
     companion object {
         /** A focused card's lift (LiftCard): its scale and how far it goes up. */
         const val LIFT_SCALE = .08f
         const val LIFT_UP = 8f
+        /** How much a focused card's picture grows within it (Foco: Paralaje; LiftCard). */
+        const val ART_ZOOM = .05f
         /** A row's title line: a card's top stays this far under it at least, with the lift ([titleToCards]). */
         const val TITLE_LINE = 36
     }
