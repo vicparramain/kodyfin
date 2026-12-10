@@ -29,11 +29,12 @@ import com.vesper.tv.daily.AiRows
 import com.vesper.tv.daily.AiShown
 import com.vesper.tv.ai.SubtitleText
 import com.vesper.tv.ai.TextTrack
-import com.vesper.tv.player.Chapter
 import com.vesper.tv.player.PlayReport
 import com.vesper.tv.player.Segments
 import com.vesper.tv.player.TrackInfo
 import com.vesper.tv.player.TrackRules
+import com.vesper.tv.player.chapterPicture
+import com.vesper.tv.player.chaptersOf
 import com.vesper.tv.services.MyListDates
 import com.vesper.tv.services.Ratings
 import com.vesper.tv.resumen.Resumen
@@ -1362,7 +1363,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     fun nowPlaying(item: BaseItemDto): NowPlaying {
         val video = item.mediaSources?.firstOrNull()?.mediaStreams.orEmpty().firstOrNull { it.type == MediaStreamType.VIDEO }
             ?: item.mediaStreams?.firstOrNull { it.type == MediaStreamType.VIDEO }
-        val chapters = item.chapters.orEmpty().map { Chapter(it.startPositionTicks / 10_000L, it.name) }.sortedBy { it.startMs }
+        // With their pictures where Jellyfin made them (Capítulos), each address made here: no request until a row shows
+        val chapters = chaptersOf(item) { index, tag -> chapterPicture(api, item.id, index, tag) }
         val runtime = (item.runTimeTicks ?: 0L) / 10_000L
         val actors = actorsOf(item)
         val (sourceId, texts) = textTracks(item)
@@ -1666,6 +1668,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val LOGO_H = 120
         const val CARD_LOGO_W = 184
         const val CARD_LOGO_H = 54
+        /** A chapter's picture in Capítulos (its plate, 168x94, in a focused row 3 % larger). */
+        const val CHAPTER_W = 172
+        const val CHAPTER_H = 96
         /**
          * A person's round photo (CardShape.PERSON, 180 with the focus's zoom): the whole 2:3 portrait, which the frame cuts
          * about the face it finds (FaceFrame), down to half its width for a small face, so asked larger than it is drawn.

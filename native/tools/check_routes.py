@@ -95,6 +95,8 @@ ROUTES = [
      "credits start)"),
     ("get", "/Items/{itemId}/Images/{imageType}", ["tag", "fillWidth", "fillHeight", "quality", "blur", "maxWidth",
                                                    "maxHeight"], "app: cards, backdrops, logos, the server's blur"),
+    ("get", "/Items/{itemId}/Images/{imageType}/{imageIndex}", ["tag", "fillWidth", "fillHeight", "quality"],
+     "app: the player's Capítulos, a chapter's picture (Chapter, by its place in the item's chapters)"),
     ("get", "/System/Info/Public", [],
      "app: the first-run wizard, whether an address is a Jellyfin and where its routes start (setup/SignIn.kt; no token)"),
     ("get", "/QuickConnect/Connect", ["secret"],

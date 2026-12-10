@@ -81,6 +81,8 @@ object Icons {
     val subs = stroke("M5,5H19A2.5,2.5 0 0 1 21.5,7.5V16.5A2.5,2.5 0 0 1 19,19H5A2.5,2.5 0 0 1 2.5,16.5V7.5A2.5,2.5 0 0 1 5,5Z",
         "M7 15h4M14 15h3M7 11h2M12 11h5")
     val list = stroke("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01")
+    /** Capítulos, beside Episodios' list: the parts of what plays, lines beside a play mark (Lucide's list-video). */
+    val chapters = stroke("M12 12H3M16 6H3M12 18H3", "m16 12 5 3-5 3v-6Z")
     val users = stroke("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M5,7a4,4 0 1,0 8,0a4,4 0 1,0 -8,0",
         "M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8")
     val skip = stroke("M5 4.5v15l10-7.5Z", "M19 5v14")

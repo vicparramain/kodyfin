@@ -114,6 +114,8 @@
     <string name="player_buttons_recap">Ponme al día</string>
     <string name="player_buttons_episodes">Episodios</string>
     <string name="player_buttons_info">Información</string>
+    <string name="player_chapters">Capítulos</string>
+    <string name="player_chapter_number">Capítulo %1$d</string>
     <!-- The player's controls (docs/redesign: Reproductor, ReproductorPausa, ReproductorAudio) -->
     <string name="player_direct">Reproducción directa</string>
     <string name="player_ends_at">Termina a las %1$s</string>

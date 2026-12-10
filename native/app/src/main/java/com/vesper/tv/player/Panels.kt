@@ -120,7 +120,7 @@ import kotlinx.coroutines.launch
 
 /** Which side panel is open over the video: Info leaves it playing, the others pause it (What pauses plays again). */
 internal enum class PanelKind(val pauses: Boolean) {
-    TRACKS(true), EPISODES(true), INFO(false), CAST(false), MISSED(true), XRAY(true), SCENES(true)
+    TRACKS(true), EPISODES(true), CHAPTERS(true), INFO(false), CAST(false), MISSED(true), XRAY(true), SCENES(true)
 }
 
 /** The paused video's pills (QuienEsEste): which of ¿Quién es este? and Buscar una escena it offers. */
@@ -432,6 +432,91 @@ private fun Equalizer(color: Color) {
                 cornerRadius = CornerRadius(2f * unit))
         }
     })
+}
+
+/**
+ * Capítulos (the household, 9 December 2026: the chapters marked on the bar could not be reached): the file's chapters
+ * beside the paused video, as Episodios its episodes, each with its own name or «Capítulo 4» ([Chapters.ownName]) and
+ * where it starts; the one playing ticked, its name a little bolder, focused second from the top as the panel opens. With
+ * pictures from Jellyfin ([Chapter.picture]) each row shows its own, as Episodios' stills, a row without one its plate;
+ * with none (the friend's server makes none), the rows of Audio y subtítulos, the starts in a column where those show a
+ * value. OK goes to the chapter's start ([onPick]: the row, of how many).
+ */
+@OptIn(ExperimentalAnimationApi::class, ExperimentalFoundationApi::class)
+@Composable
+internal fun AnimatedVisibilityScope.ChaptersPanel(controls: Controls, playback: Playback, onPick: (Chapters.Row, Int) -> Unit) {
+    val now = playback.nowPlaying ?: return
+    val rows = remember(now.chapters, controls.duration) { Chapters.rows(now.chapters, controls.duration) }
+    // Where playback waits as the panel opens (it pauses the video): the knob's place while steps were adding up
+    val playing = remember(rows) { Chapters.current(rows, controls.target ?: controls.position) }
+    val pictures = rows.any { it.picture != null }
+    val start = playing.coerceAtLeast(0)
+    val focus = remember { FocusRequester() }
+    SidePanel(playback, paused = true) {
+        Column(Modifier.fillMaxSize().padding(top = PANEL_TOP.dp)) {
+            BasicText(stringResource(R.string.player_chapters), style = PlayerStyles.panelTitle,
+                modifier = Modifier.padding(start = 22.dp, bottom = 18.dp))
+            CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp)) {
+                LazyColumn(Modifier.fillMaxSize(), state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 1).coerceAtLeast(0)),
+                    contentPadding = PaddingValues(top = LIST_TOP.dp, bottom = PANEL_BOTTOM.dp)) {
+                    itemsIndexed(rows, key = { _, row -> row.number }) { index, row ->
+                        val name = row.name ?: stringResource(R.string.player_chapter_number, row.number)
+                        val time = PlayerTime.of(row.startMs)
+                        val modifier = (if (index == start) Modifier.focusRequester(focus) else Modifier)
+                            .then(if (index == 0) Modifier.focusProperties { up = FocusRequester.Cancel } else Modifier)
+                            .then(if (index == rows.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier)
+                        if (pictures) PanelChapter(row, name, time, index == playing, onClick = { onPick(row, rows.size) }, modifier = modifier)
+                        else PanelRow(name, null, index == playing, onClick = { onPick(row, rows.size) }, modifier = modifier, value = time,
+                            tickRoom = true)
+                    }
+                }
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        runCatching { focus.requestFocus() }
+    }
+}
+
+/**
+ * A chapter with pictures (as Episodios' rows, [PanelEpisode]): its picture on the still's plate, which stays for one
+ * without, asked at the plate's size only as its row comes into the list; its name, and where it starts under it; the
+ * one playing ticked, its name a little bolder, as the rows of Audio y subtítulos.
+ */
+@Composable
+private fun PanelChapter(row: Chapters.Row, name: String, time: String, playing: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val look = LocalLook.current
+    val context = LocalPlatformContext.current
+    var focused by remember { mutableStateOf(false) }
+    val lift = focusLift(focused)
+    val p = lift.value
+    Row(modifier
+        .fillMaxWidth()
+        .height(110.dp)
+        .onFocusChanged { focused = it.isFocused }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .panelFocus(lift, 18.dp)
+        .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Box(Modifier.size(168.dp, 94.dp).clip(RoundedCornerShape(11.dp)).background(Look.Dark.chip)) {
+            val request = remember(row.picture) {
+                row.picture?.let { ImageRequest.Builder(context).data(it).size(Server.CHAPTER_W, Server.CHAPTER_H).build() }
+            }
+            if (request != null) {
+                AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            BasicText(name, style = (if (playing) PlayerStyles.rowOn else PlayerStyles.row).copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)),
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(time, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1,
+                modifier = Modifier.padding(top = 4.dp))
+        }
+        if (playing) Icon(Icons.check, lerp(look.accentOnArt, Look.Dark.ink, p), size = 28.dp)
+    }
 }
 
 /**

@@ -3,8 +3,11 @@ package com.vesper.tv.player
 /** A part of a file the player can skip or wait out: its opening song, a recap, its credits, a preview. */
 enum class SegmentKind { INTRO, RECAP, OUTRO, PREVIEW }
 
-/** A chapter as Jellyfin gives it: where it starts, in ms, and the file's name for it. */
-data class Chapter(val startMs: Long, val name: String?)
+/**
+ * A chapter as Jellyfin gives it: where it starts, in ms, the file's name for it, and the address of its picture where
+ * Jellyfin made one (Capítulos' rows; [chaptersOf]), sized for its row.
+ */
+data class Chapter(val startMs: Long, val name: String?, val picture: String? = null)
 
 data class Segment(val kind: SegmentKind, val startMs: Long, val endMs: Long) {
     operator fun contains(ms: Long) = ms in startMs until endMs
