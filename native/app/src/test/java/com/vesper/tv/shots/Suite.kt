@@ -523,6 +523,27 @@ class Suite : ShotTest() {
         "down*3 shot:emisoras-abajo")
 
     /**
+     * Pódcasts in Para ti: down from the tabs past Radio en directo to its row (the one followed first, the hero telling
+     * it), along it, then the row under it.
+     */
+    @Test
+    fun musicaPodcasts() = play(Screens.named("musica-podcasts"), "shot:pestanas down*3 shot:podcasts right*2 " +
+        "shot:podcasts-derecha down shot:debajo")
+
+    /**
+     * A podcast's page: Reproducir focused, Right to Dejar de seguir and OK on it (Seguir in its place, nothing moved),
+     * Right into the episodes and down them.
+     */
+    @Test
+    fun musicaPodcast() = play(Screens.named("musica-podcast"), "shot:pagina right shot:dejar ok shot:seguir right " +
+        "shot:episodios down*2 shot:episodios-abajo")
+
+    /** An episode in Sonando ahora, halfway: Pausa focused, Left to 15 s back, Right to 30 s on, then Detener. */
+    @Test
+    fun sonandoPodcast() = play(Screens.named("sonando-podcast"), "shot:episodio left shot:atras right*2 shot:adelante " +
+        "right shot:detener")
+
+    /**
      * Tu resumen de noviembre told as a story: Tu tiempo, paused by OK (its sign), Left back to its start and the story
      * moving on by itself (the frames as Tu tiempo gives way to Tu top 5), Right's frames on to Tus favoritos, Right to
      * the close, and its end, every bar full.

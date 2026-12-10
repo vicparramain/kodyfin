@@ -3710,6 +3710,81 @@ list, Biblioteca's row) and takes it out again (`music/MusicLikes.kt`, with a fe
    `music: like kept by the dry run`, and nothing changes on the phone.
 8. The log's `music: like` lines: states and codes only, no song.
 
+## Pódcasts (10 December 2026: built, not yet seen on the TV)
+
+The household's wish of 9 December 2026 ("los podcasts no están"): podcasts inside Música, from the open web
+(`music/Podcast.kt`, `music/PodcastFeeds.kt`, `music/PodcastStore.kt`, `music/Podcasts.kt`, `ui/MusicaPodcast.kt`, with
+a few lines in `music/MusicHub.kt`, `music/MusicService.kt`, `ui/Musica.kt`, `ui/MusicaParts.kt`, `ui/Sonando.kt`,
+`dream/NowPlaying.kt` and `jellyfin/Guard.kt`; tested in `PodcastTest` and `OutsideReadsTest`; on the PC, the shots
+`musica-podcasts`, `musica-podcast` and `sonando-podcast`: `python native/tools/shots.py musica-podcasts musica-podcast
+sonando-podcast`).
+
+- **Where they come from.** Apple's podcast directory, the one open to anyone with no key or account: Spain's top 25
+  (the RSS feed generator's chart, `rss.marketingtools.apple.com/api/v2/es/podcasts/top/25/podcasts.json`), each then
+  looked up for its feed, all 25 in one request (the iTunes Search API's `itunes.apple.com/lookup`), and Música's Buscar
+  (its `itunes.apple.com/search`, podcasts in Spain, 20 at most). Then each podcast's own RSS feed for its episodes, read
+  as its page opens (kept 30 minutes in memory, the 12 last read): 300 episodes at most, the newest first, 16 MB at most,
+  read with no external entity or DTD. Only a podcast whose feed is HTTPS shows, and only an episode whose sound is.
+- **Asked once a day at most**, as Música opens (the radio's rule: never at the app's start, never by a timer), and kept
+  on the device (`podcasts-top.json`): the row draws from the kept chart at once. A feed is asked only as its page opens.
+- **The row.** Para ti's «Pódcasts», right under Radio en directo, comes in by the radio's rule (only while the focus is
+  above its place, so the rows never move under it). The podcasts followed first, as they were when Música opened (one
+  followed meanwhile comes first at the next opening, so the row never changes under a card Back comes back to), then
+  the chart. The hero tells one ("PÓDCAST", its name, who makes it and its genre, "OK lo abre"). Música's Buscar has a
+  row of Pódcasts after the lists.
+- **A podcast's page** (an album's page's places): its artwork, name, who makes it and its feed's own summary (three
+  lines); Reproducir (the episode left halfway, else the newest not heard) and Seguir or Dejar de seguir, one width; at
+  the right its episodes, newest first, each with its day (Hoy, Ayer, «3 dic», the year where it is not this one), its
+  length, how far it was heard (a bar and «Quedan 12 min») or Escuchado, and the start of its notes. OK plays one from
+  where it was left and opens Sonando ahora. A feed that does not come says so where the episodes go.
+- **Sonando ahora for an episode** (dark, as for a song): the episode's picture (else the podcast's) on the podcast's
+  own light, the episode's name, the podcast and its day, the bar and its times, 15 s back, Pausa (one width with
+  Reproducir), 30 s on and Detener; at the right its notes, as the feed gives them. The media keys pause and play, and
+  rewind and fast-forward (or previous and next) go 15 s back and 30 s on. The capsule says "Sonando · <episode>".
+- **Where it was left**, on the device alone (`podcasts.json`): every 15 s while it plays and as it pauses, ends or
+  gives way; it goes on 2 s before that place, from the start under 15 s in, and once heard to its last minute it is
+  Escuchado and starts again from the start; the newest 400 episodes kept, 200 podcasts followed. Nothing is sent
+  anywhere: not to Apple, the feeds or an account. A change made before the file was read (a pick in the first instant
+  after the app's start) reads it first, so nothing kept is lost.
+- **The Guard** (`jellyfin/Guard.kt`'s `OutsideReads`, a client of its own, `VesperApp.outside`): everything the pódcasts
+  ask goes by GET alone (no HEAD, no other method), by HTTPS alone, with no name or password in the address, no
+  Authorization, Cookie or Jellyfin header and no cookie jar, follows no redirect to plain http, and reaches public
+  addresses alone, directly: a feed that names the home network, this device, the VPN's 100.64/10 or a reserved range
+  fails, checked before the request and again on each connection (each hop of a redirect, a name that resolves home).
+  Apple's own hosts take their documented routes alone: `/search` and `/lookup` on itunes.apple.com, the top podcasts'
+  route on rss.marketingtools.apple.com. The artwork (Apple's mzstatic.com, or the feed's own) goes through that client
+  wherever it is drawn: Música's cards, the page, Sonando ahora's light, the screensaver's Sonando ahora, and now the
+  music session's own picture too (the notification, Google TV's media card), which Media3 fetched with Android's own
+  HTTP, past the Guard: it loads through the outside client now, the songs' and stations' covers as well.
+- **Logs** (`podcasts:`): counts, times and error classes, never a podcast or an episode; a refused read says only why
+  (`guard refused an outside read: …`).
+- **Hosts added**: rss.marketingtools.apple.com (the chart), itunes.apple.com (lookup and search), Apple's artwork on
+  is1-ssl.mzstatic.com to is5-ssl.mzstatic.com; then each podcast's feed host, the hosts of its episodes' sound (and the
+  counting redirects some feeds put before them) and of its pictures, each by HTTPS.
+- **Checked from the PC** (9 December 2026, a handful of requests, read only, none since): the chart's shape and a
+  lookup of three (their feeds on a broadcaster's own hosts), a search, two feeds (1.8 MB and 0.7 MB, a broadcaster's
+  and an independent one). `PodcastTest`'s chart, answers and feeds are invented, their addresses too.
+
+### To see on the TV, in order
+
+1. Música › Para ti: «Pódcasts» under Radio en directo, the artwork sharp, names and lines under them. The first
+   opening of the day asks for the chart (the log: `podcasts: N in the chart, in … ms`); the next draws it at once.
+2. OK on a podcast: its page, the episodes coming (the log: `podcasts: a feed of N episodes read in … ms`), their
+   days and lengths; the summary's three lines; Right from Seguir lands on the first episode in view.
+3. Reproducir: Sonando ahora with the episode's picture, the time to the first sound, the sound on the soundbar; 15 s
+   back and 30 s on, by the buttons and by the remote's media keys.
+4. Back to the page: the episode's bar and «Quedan …»; Back to Para ti, the capsule's "Sonando · …" on Inicio and a
+   title's page, its pause.
+5. Seguir on a podcast; Música left and opened again: that podcast first in the row. Dejar de seguir: gone from the
+   front at the next opening.
+6. Detener halfway through an episode; Reproducir on its page later (after Vesper is closed too): it goes on 2 s before
+   where it stopped. One heard to its last minute: Escuchado, and Reproducir picks the next not heard.
+7. Ten minutes with no key while an episode plays: the screensaver's Sonando ahora with its picture. Google TV's own
+   media card (the Home button's panel) with the podcast's artwork.
+8. Música › Buscar: a podcast's name (one in Spanish, say «historia»): the Pódcasts row after the lists, OK opens it.
+9. A film from a title's page while an episode plays: the episode pauses before the film's first frame, its place kept.
+10. The log: `podcasts:` lines with counts and times only, and no `guard refused an outside read` in normal use.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's

@@ -125,8 +125,13 @@ fun SonandoScreen(onBack: () -> Unit) {
     val dark = remember(look.accentName) { Look(Mode.NEGRO, look.accentName) }
     val styles = remember(dark) { Styles(dark) }
     CompositionLocalProvider(LocalLook provides dark, LocalStyles provides styles) {
-        // A live station has its own (ui/MusicaRadio.kt): no bar, no lyrics, the stations at the right
-        if (MusicHub.station != null) RadioSonando(onBack) else SonandoContent(onBack)
+        // A live station has its own (ui/MusicaRadio.kt): no bar, no lyrics, the stations at the right; a podcast's
+        // episode too (ui/MusicaPodcast.kt): 15 s back and 30 s on, its notes at the right
+        when {
+            MusicHub.station != null -> RadioSonando(onBack)
+            MusicHub.episode != null -> PodcastSonando(onBack)
+            else -> SonandoContent(onBack)
+        }
     }
 }
 

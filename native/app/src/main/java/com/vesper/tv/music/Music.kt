@@ -103,8 +103,8 @@ data class LyricLine(val ms: Long, val text: String)
 /** A song's lyrics: their lines, whether they follow the song (synced), and whose they are ("Fuente: LyricFind"). */
 data class Lyrics(val lines: List<LyricLine>, val synced: Boolean, val source: String?)
 
-/** What a search found, each kind on its own: songs, albums, artists and playlists. */
+/** What a search found, each kind on its own: songs, albums, artists and playlists, and podcasts (Apple's directory). */
 data class MusicSearch(val query: String, val songs: List<Song>, val albums: List<Collection>, val artists: List<Artist>,
-                       val playlists: List<Collection>) {
-    val empty get() = songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()
+                       val playlists: List<Collection>, val podcasts: List<Podcast> = emptyList()) {
+    val empty get() = songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty() && podcasts.isEmpty()
 }

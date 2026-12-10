@@ -406,10 +406,13 @@ object MusicParse {
 
     /**
      * The cover at another size: YouTube Music's addresses end in "=w544-h544-l90-rj" and serve any size asked; a radio
-     * station's logo from Facebook or X too ([RadioLogo]).
+     * station's logo from Facebook or X too ([RadioLogo]), and a podcast's artwork from Apple ([PodcastArt]).
      */
-    fun sized(url: String?, side: Int): String? =
-        if (url != null && RadioLogo.handles(url)) RadioLogo.sized(url, side) else resized(url, "=w$side-h$side-l90-rj")
+    fun sized(url: String?, side: Int): String? = when {
+        url != null && RadioLogo.handles(url) -> RadioLogo.sized(url, side)
+        url != null && PodcastArt.handles(url) -> PodcastArt.sized(url, side)
+        else -> resized(url, "=w$side-h$side-l90-rj")
+    }
 
     /** A wide picture (an artist's banner, "=w1440-h600-p-l90-rj") at another size, cropped to it. */
     fun sizedWide(url: String?, width: Int, height: Int): String? = resized(url, "=w$width-h$height-p-l90-rj")

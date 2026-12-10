@@ -214,6 +214,13 @@ internal object Screens {
         Screen("sonando-radio", Place.MUSIC, "a station on air: its logo, what its stream says plays, Pausa, Emisoras") {
             RadioShot(com.vesper.tv.ui.MusicView.Playing)
         },
+        Screen("musica-podcasts", Place.MUSIC, "Pódcasts in Para ti, under Radio en directo: the one followed first") { PodcastShot() },
+        Screen("musica-podcast", Place.MUSIC, "a podcast's page: Reproducir, Dejar de seguir, its episodes' days, lengths and progress") {
+            PodcastShot(com.vesper.tv.ui.MusicView.PodcastOpen(PodcastFakes.podcasts[0]))
+        },
+        Screen("sonando-podcast", Place.MUSIC, "an episode in Sonando ahora: 15 s back, Pausa, 30 s on, its notes") {
+            PodcastShot(com.vesper.tv.ui.MusicView.Playing)
+        },
         // The screensaver's scenes (dream/), dark in every mode: Cielo Vesper at four moments of a December day in Madrid
         Screen("cielo-atardecer", Place.HOME, "Cielo Vesper at dusk: the brand's gradient, the evening star") {
             DreamShots.Sky(DreamShots.dusk, SkyKind.PARTLY_CLOUDY)

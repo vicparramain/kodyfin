@@ -149,8 +149,10 @@ internal object MusicFakes {
         MusicTube.presetLyrics(songs[1].id, lyrics)
         AccountName.preset(ACCOUNT)
         MusicLikes.preset(signedIn = liked != null, liked = if (liked == true) setOf(songs[1].id) else emptySet())
-        // Radio en directo's row left out, its list not asked for (RadioShots.kt shows it)
+        // Radio en directo's row left out, its list not asked for (RadioShots.kt shows it); Pódcasts' too (PodcastShots.kt)
         com.vesper.tv.music.RadioStations.preset(emptyList())
+        com.vesper.tv.music.Podcasts.preset(emptyList())
+        com.vesper.tv.music.PodcastStore.preset(emptyList(), emptyMap())
     }
 }
 

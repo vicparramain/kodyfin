@@ -8,6 +8,7 @@ import com.vesper.tv.sonos.Eq
 import com.vesper.tv.sonos.Lan
 import com.vesper.tv.sonos.Sonos
 import com.vesper.tv.sonos.SpeakerName
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.Request
@@ -63,6 +64,13 @@ import java.net.Proxy
  *
  * Everything else fails here, whatever the code above it does: user data, /Sessions/Capabilities, the socket, the
  * legacy /Users/{userId}/... routes, any other POST, PUT or DELETE, a write to another host.
+ *
+ * Música's pódcasts (music/Podcasts.kt; 9 December 2026) read the open web through a client of their own whose rule is
+ * [OutsideReads]: GET alone, by HTTPS alone, as nobody, to public addresses alone. Apple's directory by its documented
+ * routes alone (the iTunes Search API's /search and /lookup on itunes.apple.com, the RSS feed generator's top podcasts on
+ * rss.marketingtools.apple.com) and its artwork (is1-ssl to is5-ssl.mzstatic.com); then hosts no one can list, as each
+ * feed names its own: the feed's, its pictures' and its episodes' sound's (and the counting redirects some feeds put
+ * before the sound). The music session's pictures go through that client too.
  *
  * The PC's dry run ([DryRun]) answers here, unsent, every write to Jellyfin, every Trakt write that changes the account
  * (the scrobbles, the history, the ratings, the revoke), a song's like or its undoing on YouTube Music, a speaker's SetEQ
@@ -357,4 +365,88 @@ class Guard(
 
     /** Plain http outside the home network: never sent ([HomeNetworkOnly]). */
     class CleartextRefused : IOException("Vesper sends plain http only within the home network")
+
+    /**
+     * What Música's pódcasts read from the open web (music/Podcasts.kt, 9 December 2026): Apple's podcast directory by its
+     * documented routes alone ([documented]), each podcast's own feed, its pictures and its episodes' sound, on whatever
+     * hosts the feeds name; and the music session's pictures (the notification's, Google TV's media card: music/
+     * MusicService.kt), a podcast's artwork among them. Their client (VesperApp.outside, no cookie jar) reads there as
+     * nobody: GET alone, by HTTPS alone, with no name or password in the address and no Authorization, Cookie or Jellyfin
+     * header; and only from a public address: a feed that names the home network (the router, the soundbar, a server at
+     * home), this device, the shared range a VPN takes (the PC's 100.64/10) or a reserved one fails here, whatever name it
+     * is reached by. Added twice to that client: before the connection (no lookup for a request that may not go) and on it
+     * (each hop of a redirect, and the address the connection really reached, a name that resolves to the home network
+     * included).
+     */
+    object OutsideReads : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): Response {
+            val request = chain.request()
+            val why = verdict(request.method, request.url, request.headers.names())
+                ?: chain.connection()?.route()?.let { reach(it.proxy, it.socketAddress.address) }
+            if (why != null) {
+                Out.w("guard refused an outside read: $why")
+                throw OutsideRefused(why)
+            }
+            return chain.proceed(request)
+        }
+
+        /** Headers that would say who asks. */
+        private val CREDENTIALS = setOf("authorization", "proxy-authorization", "cookie", "x-emby-authorization",
+            "x-emby-token", "x-mediabrowser-token")
+
+        /** Null when the request may go, as far as the request itself tells; else why not. */
+        fun verdict(method: String, url: HttpUrl, headers: Set<String>): String? = when {
+            method != "GET" -> "an outside read only reads, by GET ($method)"
+            !url.isHttps -> "an outside read goes by https alone"
+            url.username.isNotEmpty() || url.password.isNotEmpty() -> "no name or password in an outside address"
+            headers.any { it.lowercase() in CREDENTIALS } -> "an outside read carries no credentials"
+            !documented(url.host, url.encodedPath) -> "Apple's directory is read by its documented routes alone"
+            else -> null
+        }
+
+        /**
+         * Apple's own hosts by their documented routes alone: the iTunes Search API's search and lookup on
+         * itunes.apple.com, and the RSS feed generator's top podcasts of a country on rss.marketingtools.apple.com (its
+         * older name too, should it send there). Any other host (a feed's, its sound's, its pictures', Apple's artwork on
+         * mzstatic.com) by any path: the feeds name them.
+         */
+        fun documented(host: String, path: String): Boolean = when (host.lowercase()) {
+            "itunes.apple.com" -> path == "/search" || path == "/lookup"
+            "rss.marketingtools.apple.com", "rss.applemarketingtools.com" -> CHART.matches(path)
+            else -> true
+        }
+
+        private val CHART = Regex("/api/v2/[a-z]{2}/podcasts/top/[0-9]{1,3}/podcasts\\.json")
+
+        /** Null when the connection reached a public [address] directly (no [proxy]); else why not. */
+        fun reach(proxy: Proxy, address: InetAddress?): String? = when {
+            proxy.type() != Proxy.Type.DIRECT -> "an outside read goes directly"
+            !public(address) -> "an outside read reaches public addresses alone"
+            else -> null
+        }
+
+        /**
+         * Whether [address] is on the public internet: not this device, not the home network (private, link-local, IPv6's
+         * unique local), not the shared address space (100.64/10), multicast, "this network" or a reserved range.
+         */
+        fun public(address: InetAddress?): Boolean {
+            if (address == null || address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||
+                address.isSiteLocalAddress || address.isMulticastAddress) return false
+            val bytes = address.address
+            return when (address) {
+                is Inet4Address -> {
+                    val a = bytes[0].toInt() and 0xFF
+                    val b = bytes[1].toInt() and 0xFF
+                    !(a == 0 || a >= 240 || (a == 100 && b in 64..127) || (a == 192 && b == 0 && bytes[2].toInt() == 0) ||
+                        (a == 198 && (b == 18 || b == 19)))
+                }
+                // fc00::/7, the unique local addresses
+                is Inet6Address -> (bytes[0].toInt() and 0xFE) != 0xFC
+                else -> false
+            }
+        }
+    }
+
+    /** An outside read that may not go ([OutsideReads]). */
+    class OutsideRefused(why: String) : IOException("Vesper never reads this from outside: $why")
 }

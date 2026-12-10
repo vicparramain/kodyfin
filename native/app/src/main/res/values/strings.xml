@@ -1066,7 +1066,7 @@
     <string name="music_artists">Artists</string>
     <string name="music_liked">Songs you like</string>
     <string name="music_songs">Songs</string>
-    <string name="music_search_hint">Song, artist, album…</string>
+    <string name="music_search_hint">Song, artist, album, podcast…</string>
     <string name="music_search_none">Nothing found for «%1$s»</string>
     <string name="music_shuffle">Shuffle</string>
     <string name="music_radio">Mix</string>

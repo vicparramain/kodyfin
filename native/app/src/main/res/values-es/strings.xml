@@ -1087,7 +1087,7 @@
     <string name="music_artists">Artistas</string>
     <string name="music_liked">Canciones que te gustan</string>
     <string name="music_songs">Canciones</string>
-    <string name="music_search_hint">Canción, artista, álbum…</string>
+    <string name="music_search_hint">Canción, artista, álbum, pódcast…</string>
     <string name="music_search_none">No hay nada para «%1$s»</string>
     <string name="music_shuffle">Aleatorio</string>
     <string name="music_radio">Mix</string>
