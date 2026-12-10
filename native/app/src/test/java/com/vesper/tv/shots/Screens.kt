@@ -85,6 +85,12 @@ internal object Screens {
             Ajustes()
         },
         Screen("ficha", Place.HOME, "a film's page: its marks, Valorar's tray, its saga") { Page(Fakes.filmPage) },
+        Screen("ficha-larga", Place.HOME, "a film's page whose plot runs past its three lines: Leer más and its text") {
+            Page(Fakes.filmPage.copy(title = Fakes.altamar2.copy(overview = Fakes.LONG_PLOT)))
+        },
+        Screen("serie-larga", Place.HOME, "a series' plot past its two lines, its whole text taller than its room") {
+            Page(Fakes.seriesPage.copy(title = Fakes.bruma.copy(overview = Fakes.LONGER_PLOT)), Fakes.seriesEpisodes)
+        },
         Screen("ficha-version", Place.HOME, "a film in three libraries, begun: Elegir versión and its two steps") {
             Page(Fakes.versionPage)
         },

@@ -46,6 +46,7 @@ import com.vesper.tv.ai.NoText
 import com.vesper.tv.ai.Recap
 import com.vesper.tv.ai.RecapState
 import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.ui.GUTTER
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
@@ -85,7 +86,9 @@ internal fun rememberRecapFits(): (List<String>) -> Boolean {
  * Ponme al día's screen (docs/redesign: PonmeAlDia), and ¿Qué me he perdido?'s: over the paused video or
  * the title's backdrop, the dim, the eyebrow with its spark, the logo, where the text stops, the text (or
  * Gemini at work, or why there is none), the buttons and the note at the foot. Dark in every mode. The
- * text fades in and the buttons glide down with it; the first button keeps the focus all along.
+ * text fades in and the buttons glide down with it; the first button keeps the focus all along. [inset]: where the
+ * column starts, 120 over the video, the page's gutter over a page, whose rail stays on show (from 120 the text ran
+ * under it).
  */
 @Composable
 internal fun RecapScreen(
@@ -99,10 +102,11 @@ internal fun RecapScreen(
     first: FocusRequester,
     onResume: () -> Unit,
     onClose: (() -> Unit)?,
+    inset: Int = 120,
 ) {
     val locale = LocalContext.current.resources.configuration.locales[0] ?: Locale.ROOT
     Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(Look.Player.recapDim))) {
-        Column(Modifier.offset(120.dp, 120.dp).width(RECAP_WIDTH.dp)) {
+        Column(Modifier.offset(inset.dp, 120.dp).width(RECAP_WIDTH.dp)) {
             Row(Modifier.height(22.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.spark, LocalLook.current.accentOnArt, size = 22.dp)
@@ -152,7 +156,7 @@ internal fun RecapScreen(
             }
         }
         BasicText(note, style = PlayerStyles.recapNote, maxLines = 2,
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 120.dp, bottom = 64.dp).width(1100.dp))
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = inset.dp, bottom = 64.dp).width(1100.dp))
     }
     LaunchedEffect(Unit) {
         awaitFrame()
@@ -212,7 +216,7 @@ internal fun CatchUpScreen(title: Title, film: Boolean, first: FocusRequester, o
     RecapScreen(stringResource(R.string.catch_up), title, catchUpLine(view.last, view.lastPlayed), view.state,
         working = stringResource(R.string.recap_working), empty = emptyText((view.state as? RecapState.Empty)?.why),
         note = stringResource(if (film) R.string.recap_note_film else R.string.recap_note_series),
-        first = first, onResume = onResume, onClose = onClose)
+        first = first, onResume = onResume, onClose = onClose, inset = GUTTER)
 }
 
 /**

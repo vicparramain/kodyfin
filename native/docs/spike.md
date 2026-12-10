@@ -4324,6 +4324,33 @@ ajustes-movil`).
 9. A second phone with a wrong code five times: «Ese código ya no vale»; Olvidar los móviles: the first phone asked to
    pair again.
 
+## Leer más (10 December 2026: built, not yet seen on the TV)
+
+The household's wish of 10 December 2026: «faltan … el leer más de las sinopsis». Kodyfin's rule, kept: nothing scrolls
+by itself, so a plot that does not fit ends in an ellipsis and the page offers Leer más (`ui/PlotPanel.kt`, with lines
+in `ui/Ficha.kt` and `player/RecapScreen.kt`; on the PC, the shots `ficha-larga` and `serie-larga`: `python
+native/tools/shots.py ficha-larga serie-larga`).
+
+- **The cut.** A film's plot keeps its three lines and a series' its two, as before; one longer now ends at a word with
+  «… Leer más», the two words in the text's colour and SemiBold, the punctuation before the cut dropped. A plot that fits
+  is plain text, as before, and never takes the focus.
+- **The focus.** Up from the page's buttons reaches the cut plot (Down goes back to them): it lifts a little under the
+  buttons' glass, its text where it was. OK opens it.
+- **The text.** Over the page, as Ponme al día opens: the page fades out, the rail stays, and the panel is dark in every
+  mode (the player's dim and type): SINOPSIS, the title's logo (else its name), the whole text in a column of 980 and
+  Cerrar. A text taller than its room (14 lines) moves four lines a step with Up and Down, its last line at the room's
+  foot, and the foot says «Arriba y abajo para leerla entera». Cerrar or Back close it, the focus back on the plot.
+- **Ponme al día over a page** now starts its column at the page's gutter (168), beside the rail; from 120 its text ran
+  under the rail. Over the video, where no rail shows, it stays at 120.
+
+### To see on the TV, in order
+
+1. A film whose plot is longer than three lines: «… Leer más» at the third line's end; Up from Reproducir lifts it.
+2. OK: the whole text over the page, Cerrar focused; Back: the page again, the focus on the plot; Down: Reproducir.
+3. A series with a long plot: Up and Down move a text taller than the screen's room, and stop at its last line.
+4. A title whose plot fits: no Leer más; Up from the buttons goes nowhere new.
+5. Ponme al día from a begun series: its text and buttons beside the rail, none under it.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's

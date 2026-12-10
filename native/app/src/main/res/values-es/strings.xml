@@ -563,6 +563,10 @@
     <string name="recap_note_film">Hecho con Gemini a partir de los subtítulos hasta donde la dejaste. Nada de lo que viene después.</string>
     <string name="missed_note">Hecho con Gemini a partir de los subtítulos de los últimos minutos. Nada de lo que viene después.</string>
     <string name="recap_close">Cerrar</string>
+    <!-- Leer más: a title page's plot cut to its lines, and its whole text over the page -->
+    <string name="plot_more">Leer más</string>
+    <string name="plot_eyebrow">Sinopsis</string>
+    <string name="plot_scroll_note">Arriba y abajo para leerla entera</string>
     <!-- ¿Quién es este? (QuienEsEste) -->
     <string name="xray_title">¿Quién es este?</string>
     <plurals name="xray_window">

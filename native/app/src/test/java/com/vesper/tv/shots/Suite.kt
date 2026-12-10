@@ -113,6 +113,16 @@ class Suite : ShotTest() {
     fun ficha() = play(Screens.named("ficha"), "shot:cabecera right*2 ok shot:valorar back down shot:reparto " +
         "down shot:saga down shot:similares")
 
+    /** Leer más on a film: the plot cut with it, Up from Reproducir lifts it, OK shows the whole text, Back comes back. */
+    @Test
+    fun fichaLarga() = play(Screens.named("ficha-larga"), "shot:cabecera up shot:sinopsis ok shot:leer back shot:vuelta " +
+        "down shot:boton")
+
+    /** A series' plot cut at two lines: its text taller than the room, Down moves it, Back to the plot. */
+    @Test
+    fun serieLarga() = play(Screens.named("serie-larga"), "up shot:sinopsis ok shot:leer down shot:abajo down*3 " +
+        "shot:final back shot:vuelta")
+
     /**
      * Elegir versión on a film in three libraries, begun: the pill after Desde el principio, its copies (the longer cut
      * «desde el principio»), Reanudar or Desde el principio under the HD's name, Back to the versions on it, Back to the

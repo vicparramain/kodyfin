@@ -552,6 +552,10 @@
     <string name="recap_note_film">Made with Gemini from the subtitles up to where you left it. Nothing of what comes after.</string>
     <string name="missed_note">Made with Gemini from the subtitles of the last minutes. Nothing of what comes after.</string>
     <string name="recap_close">Close</string>
+    <!-- Leer más: a title page's plot cut to its lines, and its whole text over the page -->
+    <string name="plot_more">Read more</string>
+    <string name="plot_eyebrow">Synopsis</string>
+    <string name="plot_scroll_note">Up and down to read it all</string>
     <!-- ¿Quién es este? (QuienEsEste) -->
     <string name="xray_title">Who is this?</string>
     <plurals name="xray_window">

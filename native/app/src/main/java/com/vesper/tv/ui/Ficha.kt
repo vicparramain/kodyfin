@@ -227,6 +227,8 @@ private class PageFocus {
     var trailerBack = false
     /** Elegir versión, which its versions give the focus back to as they close. */
     val version = FocusRequester()
+    /** The plot, when it is cut and takes the focus (Leer más): its text over the page gives the focus back to it. */
+    val plot = FocusRequester()
 }
 
 /**
@@ -262,7 +264,21 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
     var catchingUp by remember(start.id) { mutableStateOf(false) }
     val catchUpButton = remember { FocusRequester() }
     val catchUpFirst = remember { FocusRequester() }
-    val recapShown by animateFloatAsState(if (catchingUp) 1f else 0f, tween(PANEL_MS, easing = SOFT), label = "recap")
+    // Leer más: the whole plot over the page (PlotScreen) as Ponme al día's text is, the plot keeping the focus to come back to
+    var reading by remember(start.id) { mutableStateOf(false) }
+    val readFirst = remember { FocusRequester() }
+    var readBack by remember { mutableStateOf(false) }
+    LaunchedEffect(readBack) {
+        if (!readBack) return@LaunchedEffect
+        awaitFrame()
+        runCatching { focus.plot.requestFocus() }
+        readBack = false
+    }
+    fun closeReading() {
+        reading = false
+        readBack = true
+    }
+    val recapShown by animateFloatAsState(if (catchingUp || reading) 1f else 0f, tween(PANEL_MS, easing = SOFT), label = "recap")
     var catchUpBack by remember { mutableStateOf(false) }
     LaunchedEffect(catchUpBack) {
         if (!catchUpBack) return@LaunchedEffect
@@ -388,6 +404,11 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                 if (event.key == Key.Back) closeCatchUp()
                 return@onPreviewKeyEvent event.key == Key.Back
             }
+            // Leer más's text too: Back closes it, back on the plot; Up and Down go on to it, which moves a long text
+            if (reading) {
+                if (event.key == Key.Back) closeReading()
+                return@onPreviewKeyEvent event.key == Key.Back
+            }
             when (event.key) {
                 Key.Back -> {
                     onBack()
@@ -427,7 +448,8 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         // A film's rows come under its head: the loading mark there until they do, under them as they come (a series'
         // waits in its episodes' place)
         if (!series) {
-            LoadingMark(loading && !catchingUp, Modifier.offset(GUTTER.dp, FILM_HEAD.dp).size(ROW_SPAN.dp, (1080 - FILM_HEAD).dp))
+            LoadingMark(loading && !catchingUp && !reading,
+                Modifier.offset(GUTTER.dp, FILM_HEAD.dp).size(ROW_SPAN.dp, (1080 - FILM_HEAD).dp))
         }
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
@@ -441,9 +463,9 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                 onEpisodeMenu = { episode ->
                                     menus.title(context, episodeTitle(title, episode), MenuAt.SERIES_PAGE, actions,
                                         focusBack = { focusBack() })
-                                }, trailer = trailerButton, plan = planButton)
+                                }, trailer = trailerButton, plan = planButton, onRead = { reading = true })
                             else FilmHead(title, ficha, focus.button, onPlay, onCatchUp, catchUpButton, marks, trailerButton,
-                                onVersions, focus.version)
+                                onVersions, focus.version, onRead = { reading = true }, plotFocus = focus.plot)
                         }
                     }
                 }
@@ -494,6 +516,9 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                 },
                 onClose = { closeCatchUp() })
         }
+        AnimatedVisibility(reading, enter = fadeIn(tween(PANEL_MS, easing = SOFT)), exit = fadeOut(tween(220))) {
+            PlotScreen(title, title.overview.orEmpty(), first = readFirst, onClose = { closeReading() })
+        }
         Rail(LocalPlace.current, railOpen,
             onPick = { place ->
                 railOpen = false
@@ -516,16 +541,18 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
 private fun FilmHead(title: Title, ficha: Ficha?, firstButton: FocusRequester, onPlay: (UUID, Int) -> Unit,
                      onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester, marks: PageMarks,
                      trailer: (@Composable () -> Unit)? = null, onVersions: (() -> Unit)? = null,
-                     versionButton: FocusRequester = remember { FocusRequester() }) {
+                     versionButton: FocusRequester = remember { FocusRequester() }, onRead: () -> Unit = {},
+                     plotFocus: FocusRequester = remember { FocusRequester() }) {
     val styles = LocalStyles.current
     val resumable = title.progress != null && title.resumeSeconds > 0
     Box(Modifier.fillMaxWidth().height(FILM_HEAD.dp)) {
         Eyebrow(stringResource(R.string.eyebrow_movie), Modifier.offset(GUTTER.dp, 112.dp))
         PageLogo(title.logo, title.name, 600, 130, Modifier.offset(GUTTER.dp, 146.dp))
         Box(Modifier.offset(GUTTER.dp, 300.dp)) { HeroFacts(title) }
+        // Cut, it ends in "… Leer más" and takes the focus, Up from the buttons (PlotPanel)
         title.overview?.let {
-            BasicText(it, style = styles.body, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.offset(GUTTER.dp, 344.dp).width(760.dp))
+            PagePlot(it, styles.body, maxLines = 3, width = 760.dp, onRead = onRead, requester = plotFocus, down = firstButton,
+                modifier = Modifier.offset(GUTTER.dp, 344.dp))
         }
         ficha?.let { Credits(it, Modifier.offset(GUTTER.dp, 462.dp)) }
         if (resumable) title.progress?.let { Box(Modifier.offset(GUTTER.dp, 512.dp)) { ProgressLine(it, title.remainingMinutes) } }
@@ -568,7 +595,7 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
                        pivot: BringIntoViewSpec, onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester, marks: PageMarks,
                        known: Map<UUID, List<Episode>> = emptyMap(), loading: Boolean = false,
                        onEpisodeMenu: (Episode) -> Unit = {}, trailer: (@Composable () -> Unit)? = null,
-                       plan: (@Composable () -> Unit)? = null) {
+                       plan: (@Composable () -> Unit)? = null, onRead: () -> Unit = {}) {
     val styles = LocalStyles.current
     val context = LocalContext.current
     val seasons = ficha?.seasons.orEmpty()
@@ -605,8 +632,8 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
         PageLogo(title.logo, title.name, 520, 96, Modifier.offset(GUTTER.dp, 126.dp))
         Box(Modifier.offset(GUTTER.dp, 240.dp)) { HeroFacts(title) }
         title.overview?.let {
-            BasicText(it, style = styles.body, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.offset(GUTTER.dp, 282.dp).width(820.dp))
+            PagePlot(it, styles.body, maxLines = 2, width = 820.dp, onRead = onRead, requester = focus.plot, down = focus.button,
+                modifier = Modifier.offset(GUTTER.dp, 282.dp))
         }
         val begun = seasons.any { it.watched > 0 } || next?.progress != null
         val label = next?.let { episode ->

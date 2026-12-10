@@ -171,6 +171,26 @@ internal object Fakes {
     val marea = film(28, "Marea de plata", 2022, 113, 6.9f, "12", listOf("Drama"),
         "Una cofradía de pescadores de Cádiz se juega su futuro en una sola temporada de atún.")
 
+    /** A plot longer than a film page's three lines (Leer más), invented as every title here. */
+    const val LONG_PLOT = "La tripulación del Alcotán cruza el estrecho donde los barcos desaparecen, con un mapa robado y una " +
+        "tormenta detrás. Su capitana juró no volver a esas aguas después del último viaje de su padre, y el cartógrafo " +
+        "que la acompaña no es quien dice ser. Entre corrientes que cambian de rumbo cada noche, una flota que los " +
+        "persigue desde el puerto y un faro que se enciende solo, tendrán que decidir qué están dispuestos a perder para " +
+        "llegar a la costa que nadie ha vuelto a ver."
+
+    /** A plot taller than Leer más's room, so that its text moves with Up and Down. */
+    const val LONGER_PLOT = "En un puerto del norte donde la niebla no se levanta nunca, una inspectora recién llegada hereda " +
+        "un caso que todos quieren olvidar: la desaparición de tres marineros la noche de la gran tormenta, veinte años " +
+        "atrás. El pueblo le cierra las puertas, su compañero cuenta los días para jubilarse y el único testigo vivo pasa " +
+        "las tardes en la lonja repitiendo una canción que nadie entiende. A medida que la investigación avanza aparecen " +
+        "cartas sin remite, un barco que figura como hundido pero sigue pagando amarre y una familia que lleva dos " +
+        "generaciones comprando silencios. La inspectora descubre que su nombramiento no fue casual, y que alguien en la " +
+        "comisaría lleva años esperando a que una persona como ella abra esa carpeta. Mientras la niebla se espesa y el " +
+        "invierno corta la carretera de la costa, tendrá que elegir entre cerrar el caso como le piden o tirar del hilo " +
+        "hasta el final, aunque eso signifique quedarse sola en un pueblo que no perdona a quien remueve el pasado. Tres " +
+        "temporadas de un misterio que se resuelve poco a poco, cada episodio añadiendo una pieza y quitando una " +
+        "certeza, hasta una verdad que cambia lo que el pueblo creía saber de sí mismo y de la noche en que todo empezó."
+
     val altamar1 = film(31, "Crónicas de Altamar", 2019, 134, 7.5f, "12", listOf("Aventura", "Fantasía"),
         "Una cartógrafa y un contrabandista buscan la isla que aparece en todos los mapas antiguos y en ningún mar.")
     val altamar2 = film(32, "Crónicas de Altamar: El estrecho", 2022, 141, 7.8f, "12", listOf("Aventura", "Fantasía"),
