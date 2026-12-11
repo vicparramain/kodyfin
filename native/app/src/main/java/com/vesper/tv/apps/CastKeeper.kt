@@ -560,8 +560,9 @@ object CastKeeper {
             outcome.hadThem -> "had_them"
             else -> "failed"
         }
+        // A receiver that had its credentials says so in the last run too (the status, `home cast`), not no_signer
         next = next.counted("runs_" + why.name.lowercase()).counted(tally).copy(last = CastWatch.Run(now, why.name.lowercase(),
-            outcome.result.name.lowercase(), outcome.seconds, outcome.retries))
+            if (outcome.hadThem) tally else outcome.result.name.lowercase(), outcome.seconds, outcome.retries))
         save(app, next)
         Out.i("cast: ${why.name.lowercase()}: ${outcome.result.name.lowercase()} in ${outcome.seconds} s " +
             "(${outcome.retries} retries seen${if (outcome.refused) ", a phone turned down" else ""}" +
@@ -812,8 +813,8 @@ object CastKeeper {
         }
     }
 
-    private val COUNTS = listOf("runs_boot", "runs_watch", "runs_now", "runs_pc", "fixed", "failed", "skipped", "recovered", "looks",
-        "tls", "wireless_on", "legacy_back", "legacy_not_back", "paired", "pair_failed")
+    private val COUNTS = listOf("runs_boot", "runs_watch", "runs_now", "runs_pc", "fixed", "had_them", "failed", "skipped",
+        "recovered", "looks", "tls", "wireless_on", "legacy_back", "legacy_not_back", "paired", "pair_failed")
 
     private fun publish(app: Context, record: Record = load(app)) {
         val home = HomeCheck.state(app)

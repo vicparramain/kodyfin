@@ -283,6 +283,10 @@ cut or an update neither Vesper nor the computer could reach adbd, and Cast stay
     `CastV2.Authenticate` challenge answered, no "No private key" anywhere).
   - Before then each such end counted as a failure: Ajustes said Cast had failed, and the ritual came back at
     every start of Vesper.
+  - Seen on the TV the same evening: a ritual from the computer (`home cast --yes`) ended so in 47 s, and the keeper
+    said listo with no failure counted.
+  - Its word is `had_them`: in the keeper's last run (its status), its counts, and what `home cast --yes` reports.
+    Until then they said no_signer, and `home cast` took it for a failure.
 - A ritual cut short is put back as Vesper's process starts (`CastKeeper.putBack`, from `VesperApp`), whatever
   starts it, not only once its screen opens.
   - On 11 December 2026 an install's compile stopped Vesper mid-ritual, and its key service started it again with

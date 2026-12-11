@@ -1313,7 +1313,8 @@ KEEPER_STATES = {"hidden": "Vesper no es el inicio", "google_tv": "lo lleva Goog
                  "necesita tu permiso en la tele", "failed": "no se puede"}
 KEEPER_RUNS = (("runs_boot", "al arrancar"), ("runs_watch", "por la vigilancia"), ("runs_now", "con Arreglar ahora"),
                ("runs_pc", "desde el ordenador"))
-KEEPER_ENDS = (("fixed", "arreglados"), ("failed", "fallidos"), ("recovered", "deshechos tras un corte"))
+KEEPER_ENDS = (("fixed", "arreglados"), ("had_them", "con el receptor ya listo"), ("failed", "fallidos"),
+               ("recovered", "deshechos tras un corte"))
 
 
 def keeper_lines(state):
@@ -1703,7 +1704,8 @@ def home_cast(spike):
         spike.say("Vesper: {}.".format(answer.get("fix", "?")))
         for line in keeper_lines(keeper_status(spike)):
             spike.say(line)
-        return 0 if answer.get("fix") in ("fixed", "ready") else 1
+        # had_them: the ritual found the receiver with its credentials all along (CastRitual.Outcome.hadThem)
+        return 0 if answer.get("fix") in ("fixed", "ready", "had_them") else 1
     disabled = set(tvsession.parse_pm_list(spike.shell("pm list packages -d").out))
     if not {LAUNCHERX, SETUPWRAITH} <= disabled and ctx.writes:
         spike.say("Esto es para cuando Vesper es el inicio (launcherx y setupwraith desactivados).")

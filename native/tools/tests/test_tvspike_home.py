@@ -25,7 +25,7 @@ class FakeTV(object):
 
     def __init__(self, installed=True, keeper=True, allowed=False, answer="allowed", rescue="1", crashes="0",
                  disabled=(), stubborn=(), granted=False, wireless="1", tls="tls", pairing=(), pair="paired",
-                 logged_code=None, services="null", drop_keys_on_install=False, wifi="trusted", panel=()):
+                 logged_code=None, services="null", drop_keys_on_install=False, wifi="trusted", panel=(), fix="fixed"):
         self.installed, self.keeper, self.allowed, self.answer = installed, keeper, allowed, answer
         self.rescue, self.crashes = rescue, crashes
         # Vesper's wireless way in: the computer's grant, wireless debugging's switch, what `cast tls` answers (each
@@ -43,6 +43,8 @@ class FakeTV(object):
         self.disabled, self.stubborn = set(disabled), set(stubborn)
         # Panel rápido's runtime permissions Vesper holds
         self.panel = set(panel)
+        # What `cast fix` answers: fixed, or had_them (the receiver had its credentials all along)
+        self.fix = fix
         self.calls = []
         self.casts = []
 
@@ -75,7 +77,7 @@ class FakeTV(object):
                 self.allowed = self.answer == "allowed"
                 return self.status(connect=self.answer)
             if arg == "fix":
-                return self.status(fix="fixed")
+                return self.status(fix=self.fix)
             if arg == "forget":
                 self.allowed = False
                 return self.status(forgotten="true")
@@ -325,6 +327,15 @@ def test_home_cast_goes_through_vespers_keeper_once_it_is_allowed(root):
     assert tv.casts[1:] == ["status", "fix", "status"]
     # The computer turned no package on or off: Vesper did
     assert not any(call[1].startswith(("pm enable", "pm disable")) for call in tv.calls)
+
+
+def test_home_cast_takes_a_receiver_that_had_its_credentials_for_done(root):
+    # The TV, 11 December 2026: a ritual with no signer, no retry and no phone turned down
+    tv = FakeTV(allowed=True, fix="had_them")
+    code, said = run(["home", "cast", "--yes"], tv)
+    assert code == 0 and "Vesper: had_them." in said
+    lines = tvspike.keeper_lines(tvspike.parse_bundle(tv.status(had_them=1)))
+    assert "1 con el receptor ya listo" in lines[1]
 
 
 def test_home_cast_without_the_keeper_is_still_the_computers_ritual(root):
