@@ -903,6 +903,7 @@
     <string name="reminder_episode_set">We\'ll tell you when it reaches Vesper</string>
     <string name="reminder_episode_hint">when it arrives</string>
     <string name="reminder_episode_line">we\'ll remind you</string>
+    <string name="tonight_line">For tonight</string>
     <!-- A card's menu, OK held on it (ui/CardMenu.kt) -->
     <string name="menu_series">Go to the series</string>
     <string name="menu_watch_on">Watch on %1$s</string>

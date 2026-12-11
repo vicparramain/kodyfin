@@ -30,12 +30,17 @@ class AiRowsTest {
 
     private val made = AiMade(today, listOf(id(1) to "Si te gustó «Hielo fino», más suspense", id(2) to "Un 7,8 en TMDb"),
         mapOf(id(3) to "Aventuras con un 7,9 en TMDb"),
-        listOf(Theme("Series de misterio para maratonear", listOf(id(4), id(5)), listOf(card(9601), card(9602, "prime", rental = true)))))
+        listOf(Theme("Series de misterio para maratonear", listOf(id(4), id(5)), listOf(card(9601), card(9602, "prime", rental = true)))),
+        id(6) to "Misterio con un 7,5 en TMDb")
 
     @Test
     fun theRecordReadsBack() {
         val record = AiRecord(made, listOf("Series de misterio para maratonear", "Para una noche de lluvia"), today, 2, false)
         assertEquals(record, AiRows.read(AiRows.write(record)))
+        // A record from before Para esta noche reads with none; Inicio is given it as it was made
+        val before = AiRecord(made.copy(tonight = null))
+        assertEquals(before, AiRows.read(AiRows.write(before)))
+        assertEquals(made.tonight, AiRows.shown(made, emptyList(), false, emptyMap()).tonight)
         assertEquals(AiRecord(), AiRows.read(AiRows.write(AiRecord())))
         assertEquals(AiRecord(null, emptyList(), today, 3, true), AiRows.read(AiRows.write(AiRecord(null, emptyList(), today, 3, true))))
         assertNull(AiRows.read("not json"))

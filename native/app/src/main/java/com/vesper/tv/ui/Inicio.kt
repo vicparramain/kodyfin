@@ -533,12 +533,20 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     var listening by remember { mutableStateOf(InicioShelves.listening?.active() == true) }
     val byHour = InicioPrefs.byHour(context)
     val pinned = InicioPrefs.pinned(context)
+    /**
+     * Para esta noche (Kodyfin's idea, 8 December 2026: "una propuesta diaria a la hora de cenar, según lo que lleváis
+     * viendo"): from seven in the evening, with Inicio según la hora, the day's proposal leads the carousel, and Elegidas
+     * para ti leaves it out meanwhile (one place for each suggestion).
+     */
+    val tonight = data.tonight?.takeIf { byHour && moment == Moment.EVENING }
+    val picks = remember(data, tonight) { tonight?.let { lead -> listOf(lead) + data.picks.filter { it.id != lead.id } } ?: data.picks }
     /** The rows as filled, in the hour's order, and as the cards' menus left them: taken off, marked watched, put aside ([shownRows]). */
     val putAside = PutAside.version
     val takenOff = ContinueHidden.version
-    val rows by remember(data, putAside, takenOff, moment, listening, byHour, pinned) {
+    val rows by remember(data, putAside, takenOff, moment, listening, byHour, pinned, tonight) {
         derivedStateOf {
             val filled = data.rows.map { row -> filledRow(row, shelves, liveNow, shelfItems, TvRows.services, TvRows.youtube) }
+                .map { row -> if (tonight == null || row.key != AiRows.CHOSEN_KEY) row else row.copy(titles = row.titles.filter { it.id != tonight.id }) }
             val family = familyLibraries(data.libraries)
             val ordered = if (!byHour) filled else HourOrder.arrange(filled, { it.key }, pinned, moment, listening) { row ->
                 row.key.startsWith("${Libraries.ROWS_KEY}:") && row.key.substringAfter(':') in family
@@ -555,6 +563,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     var okHeld by remember { mutableStateOf(false) }
 
     var pick by remember { mutableIntStateOf(0) }
+    // Para esta noche comes first as the evening starts, and goes as it ends: the carousel starts again from its first pick
+    LaunchedEffect(tonight?.id) { if (pick != 0) pick = 0 }
     /** The column's item with the focus: 0 the hero's button, 1 the apps (when there are any), then the rows. */
     var focusedItem by remember { mutableIntStateOf(if (apps.isEmpty()) 0 else 1) }
     var focusedTitle by remember { mutableStateOf<Title?>(null) }
@@ -745,7 +755,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     // user's wish, 8 December 2026: Kodyfin dropped its fill, which Kodi drew badly). A key starts the wait again,
     // the fill going back first; a new pick starts empty, and the pill it leaves keeps its fill as it shrinks
     val advances = InicioPrefs.advances(context)
-    val autoAdvance = advances && data.picks.size >= 2
+    val autoAdvance = advances && picks.size >= 2
     val fill = remember { Animatable(0f) }
     var filling by remember { mutableIntStateOf(-1) }
     var leftPick by remember { mutableIntStateOf(-1) }
@@ -765,11 +775,11 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         if (fill.value > 0f) fill.animateTo(0f, tween(FILL_BACK_MS, easing = FastOutSlowInEasing))
         val rest = CAROUSEL_MS - (SystemClock.uptimeMillis() - started)
         fill.animateTo(1f, tween(rest.toInt().coerceAtLeast(1), easing = LinearEasing))
-        pick = (pick + 1) % data.picks.size
+        pick = (pick + 1) % picks.size
     }
     // The focused title stands in only for the frame before the effect above takes it as rested
     // A series the household follows says when its next episode comes, whichever row its card is in (Kodyfin's Próximamente)
-    val subject: Title? = (if (top) data.picks.getOrNull(pick) else restedTitle ?: focusedTitle)?.let { shown ->
+    val subject: Title? = (if (top) picks.getOrNull(pick) else restedTitle ?: focusedTitle)?.let { shown ->
         if (top || shown.coming != null || shown.kind != Kind.SERIES) shown
         else data.coming[shown.id]?.let { shown.copy(coming = it) } ?: shown
     }
@@ -946,7 +956,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
             Image(heroScrims, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height(804.dp))
         }
-        if (Tuning.on("heroinfo")) HeroInfo(subject, top, subjectRank, liveNow, liveTime)
+        if (Tuning.on("heroinfo")) HeroInfo(subject, top, subjectRank, liveNow, liveTime, tonight?.id)
         // The apps alone: Vesper's name and what this Inicio is, where the pick's logo would be
         if (appsOnly) AloneWelcome(shown = top, why = alone)
 
@@ -1022,18 +1032,18 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
 
         // Over the column, never in it: the button keeps its place and can always take the focus at the top; with the apps
         // alone there is no pick to open, and the apps are the top
-        if (!appsOnly) HeroControls(data.picks.size, pick, top, heroButton,
+        if (!appsOnly) HeroControls(picks.size, pick, top, heroButton,
             // Ver tráiler beside Ver ficha: nothing is asked of the pick's trailers until its button is focused or pressed
-            trailer = data.picks.getOrNull(pick)?.let { TrailerAsk.of(it) }, trailerButton = heroTrailer,
+            trailer = picks.getOrNull(pick)?.let { TrailerAsk.of(it) }, trailerButton = heroTrailer,
             onTrailer = { trailerBack = true },
             pager = Pager(autoAdvance, { fill.value }, leftPick, leftFill),
             onFocused = { focusedItem = 0; atEdge = false },
             onDown = { focusBack(1) },
-            onPlay = { data.picks.getOrNull(pick)?.let { onOpen(it) } },
+            onPlay = { picks.getOrNull(pick)?.let { onOpen(it) } },
             onStep = { step ->
                 when {
                     step < 0 && pick == 0 -> railOpen = true
-                    data.picks.isNotEmpty() -> pick = (pick + step + data.picks.size) % data.picks.size
+                    picks.isNotEmpty() -> pick = (pick + step + picks.size) % picks.size
                 }
             })
         // The clock's capsule, and on it ¿Qué vemos? and the music that plays (Up from Ver ficha reaches the first)
@@ -1368,7 +1378,7 @@ private suspend fun preload(context: android.content.Context, data: InicioData) 
             )
         }
     }
-    val heroes = data.picks.flatMap { pick ->
+    val heroes = (listOfNotNull(data.tonight) + data.picks).distinctBy { it.id }.flatMap { pick ->
         listOfNotNull(
             pick.logo?.let { ImageRequest.Builder(context).data(it).scale(Scale.FIT).size(560, 120).build() },
             pick.backdrop?.let {
@@ -1422,7 +1432,7 @@ internal fun Faded(shown: Boolean, content: @Composable () -> Unit) {
  * change fading over the last (ModulateAlpha, as the backdrop).
  */
 @Composable
-private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?, live: LiveNow? = null, now: Long = 0L) {
+private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?, live: LiveNow? = null, now: Long = 0L, tonight: UUID? = null) {
     FadeSwap(subject?.let { Triple(it, top, rank) }) { (title, atTop, place) ->
         // A tile, a channel on now, another part's item: a hero of its own
         when (val special = title.special.takeIf { !atTop }) {
@@ -1440,8 +1450,10 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?, live: LiveNow? =
             ComingLine(it, Reminders.has(episodeId(title.id.toString(), it.season, it.episode)), Modifier.padding(start = GUTTER.dp, top = 104.dp))
         }
         mark?.let { ServiceLine(it, Modifier.padding(start = GUTTER.dp, top = 100.dp)) }
-        // Why it is suggested (the carousel's picks, Elegidas para ti), where no other line stands
-        title.reason?.takeIf { atTop || (mark == null && place == null && title.coming == null) }?.let {
+        // Para esta noche over the evening's first pick, its reason after it; elsewhere why a title is suggested (the
+        // carousel's picks, Elegidas para ti), where no other line stands
+        if (atTop && tonight != null && title.id == tonight) TonightLine(title.reason, Modifier.padding(start = GUTTER.dp, top = 110.dp))
+        else title.reason?.takeIf { atTop || (mark == null && place == null && title.coming == null) }?.let {
             ReasonLine(it, Modifier.padding(start = GUTTER.dp, top = (if (atTop) 110 else 104).dp))
         }
         Column(Modifier.padding(start = GUTTER.dp, top = (if (atTop) 152 else 148).dp).width(1000.dp)) {
@@ -1653,6 +1665,24 @@ private fun ReasonLine(text: String, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         com.vesper.tv.ui.look.Icon(Icons.spark, LocalLook.current.accent, size = 22.dp)
         Text(text, style = LocalStyles.current.reason, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * Para esta noche over the evening's first pick (Kodyfin's idea, 8 December 2026): the moon and the words in the accent,
+ * then the reason Gemini wrote for the title, checked as every reason is (ai/Reasons).
+ */
+@Composable
+private fun TonightLine(reason: String?, modifier: Modifier = Modifier) {
+    val look = LocalLook.current
+    val label = stringResource(R.string.tonight_line)
+    Row(modifier.height(30.dp).widthIn(max = 1000.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.vesper.tv.ui.look.Icon(Icons.moon, look.accent, size = 22.dp)
+        Text(buildAnnotatedString {
+            withStyle(SpanStyle(color = look.accent)) { append(label) }
+            reason?.let { append(" · $it") }
+        }, style = LocalStyles.current.reason, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

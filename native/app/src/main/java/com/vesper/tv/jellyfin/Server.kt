@@ -272,7 +272,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             else ai.themes.map { it.copy(ids = it.ids.visible(off)) }
         val recommendedIds = if (discovery == null || InicioRows.RECOMMENDED in hidden) emptyList() else discovery.recommended.visible(off)
         val unwatchedIds = if (discovery == null || InicioRows.UNWATCHED in hidden) emptyList() else discovery.unwatched.visible(off)
-        val byIds = (chosenIds + themes.flatMap { it.ids } + recommendedIds + unwatchedIds).distinct()
+        // Para esta noche: the day's proposal, which Inicio puts first in the carousel in the evening
+        val tonightId = ai?.tonight?.first?.let { listOf(it).visible(off).firstOrNull() }
+        val byIds = (chosenIds + listOfNotNull(tonightId) + themes.flatMap { it.ids } + recommendedIds + unwatchedIds).distinct()
         val suggested = if (byIds.isEmpty()) null else async {
             runCatching {
                 byIds.chunked(AiRows.IDS_A_REQUEST).flatMap { chunk ->
@@ -285,7 +287,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         // A saga's films come in order: Porque viste offers none of them, Termina la saga the next; nor Elegidas para ti's
         val sagaFilms = sagas?.let { it.next.toSet() + it.rest }.orEmpty()
         val because = if ("because" in hidden) null else async {
-            runCatching { because(user, day, skip = sagaFilms + chosenIds, off = off) }.getOrNull()
+            runCatching { because(user, day, skip = sagaFilms + chosenIds + listOfNotNull(tonightId), off = off) }.getOrNull()
         }
         // Termina la saga: the day's next films (DailyKeeper) as they are now, those begun or finished since left out
         val sagaNext = sagas?.next.orEmpty().visible(off)
@@ -319,9 +321,10 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             }.getOrNull()?.takeIf { it.size >= Top10.FEWEST }
         }
         val chosen = dailyPicks(candidates.await().map { title(it) }, day)
-        // The picks' video streams, for their 4K and HDR badges: asked for the eight alone
+        // The picks' video streams, for their 4K and HDR badges: asked for the eight alone, and Para esta noche's
         val streams = runCatching {
-            api.libraryApi.getItems(userId = user, ids = chosen.map { it.id }, fields = listOf(ItemFields.MEDIA_STREAMS),
+            api.libraryApi.getItems(userId = user, ids = (chosen.map { it.id } + listOfNotNull(tonightId)).distinct(),
+                fields = listOf(ItemFields.MEDIA_STREAMS),
                 enableImages = false, enableTotalRecordCount = false).content.items.associateBy { it.id }
         }.getOrDefault(emptyMap())
         val picks = chosen.map { pick -> streams[pick.id]?.let { pick.copy(badges = badges(it)) } ?: pick }
@@ -329,6 +332,11 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         // The AI rows' titles neither begun nor rated since, none of today's picks
         val found = suggested?.await()
         val keys = tmdbKeys()
+        // Para esta noche as it is now: neither begun nor rated since, and with a backdrop for the carousel's hero
+        // (its copy in a library on, as the AI rows' titles)
+        val tonight = tonightId?.let { found?.get(it) }?.takeIf { !begun(it) && it.userData?.likes == null }?.let { item ->
+            title(item).let { made -> streams[item.id]?.let { made.copy(badges = badges(it)) } ?: made }.copy(reason = ai?.tonight?.second)
+        }?.takeIf { it.backdrop != null }
         fun stillSuggested(ids: List<UUID>): List<Title> {
             val seen = OneEach(keys).apply { picks.forEach { add(it) } }
             return ids.mapNotNull { found?.get(it) }
@@ -373,7 +381,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         // Recomendado para ti and De tus géneros: one place for each suggestion (Kodyfin's order: Top 10, Porque viste,
         // then these), none of today's picks nor of what the new films and series show (Kodyfin's rule), each title once
         val shownBefore = OneEach(keys).apply {
-            (picks + topRow?.titles.orEmpty() + becauseRow?.titles.orEmpty() + moviesRow?.titles.orEmpty() +
+            (picks + listOfNotNull(tonight) + topRow?.titles.orEmpty() + becauseRow?.titles.orEmpty() + moviesRow?.titles.orEmpty() +
                 seriesRow?.titles.orEmpty()).forEach { add(it) }
         }
         fun daily(key: String, name: String, ids: List<UUID>, theirs: List<Title>): Row? {
@@ -418,7 +426,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         ).filterNotNull().filter { it.titles.isNotEmpty() || it.pending || it.key == InicioRows.CONTINUE } +
             rowed.map { Row(Libraries.rowKey(it.id), it.shown, RowShape.POSTER, emptyList(), pending = true) }
         // One place for each suggestion: the AI rows leave out what Top 10 and Porque viste show
-        InicioData(picks, AiRows.withoutShown(rows, keys), libraries = (tiled + rowed).distinct())
+        InicioData(picks, AiRows.withoutShown(rows, keys), libraries = (tiled + rowed).distinct(), tonight = tonight)
     }
 
     /**

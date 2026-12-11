@@ -65,7 +65,7 @@ internal class Screen(val name: String, val place: Place, val about: String, val
 internal object Screens {
     val all = listOf(
         Screen("inicio", Place.HOME, "Inicio: carousel, apps, rows (Ahora en directo, Explorar por género, Bibliotecas...)") { Inicio() },
-        Screen("inicio-tarde", Place.HOME, "Inicio según la hora in the evening: the film suggestions after Seguir viendo") {
+        Screen("inicio-tarde", Place.HOME, "Inicio según la hora in the evening: Para esta noche leads the carousel, film suggestions next") {
             Inicio(EVENING)
         },
         Screen("inicio-escuchando", Place.HOME, "Inicio while music plays: Seguir escuchando first, its covers square and whole") {

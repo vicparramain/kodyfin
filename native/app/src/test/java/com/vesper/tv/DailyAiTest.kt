@@ -3,6 +3,7 @@ package com.vesper.tv
 import com.vesper.tv.ai.AiEntry
 import com.vesper.tv.ai.DailyAi
 import com.vesper.tv.ai.DailyInput
+import com.vesper.tv.ai.DailyResult
 import com.vesper.tv.ai.Gemini
 import com.vesper.tv.ai.LibraryTitle
 import com.vesper.tv.ai.Reply
@@ -108,18 +109,22 @@ class DailyAiTest {
         assertTrue(prompt.contains("Hoy, en el carrusel de Inicio:\n5. Selva (2017) · serie · Aventura · nota 7,9 en TMDb"))
         assertTrue(prompt.contains("- «Elegidas para ti»: elige unos 4 títulos del 1 al 4 "))
         assertTrue(prompt.contains("- «Carrusel»: un motivo para cada título del 5 al 5,"))
+        assertTrue(prompt.contains("- «Para esta noche»: elige del 1 al 4 el título que mejor siga a lo que ha visto estos días"))
         // No id, no premise of the library's, no themes with so few titles
         assertFalse(Regex("[0-9a-f]{8}-[0-9a-f]{4}-").containsMatchIn(prompt))
         assertFalse(prompt.contains("de qué va"))
         assertFalse(prompt.contains("Filas temáticas"))
         val properties = schema.getJSONObject("properties")
-        assertEquals(setOf("elegidas", "motivos"), properties.keys().asSequence().toSet())
+        assertEquals(setOf("elegidas", "noche", "motivos"), properties.keys().asSequence().toSet())
         assertEquals(DailyAi.CHOSEN + DailyAi.SPARE, properties.getJSONObject("elegidas").getInt("maxItems"))
         val number = properties.getJSONObject("elegidas").getJSONObject("items").getJSONObject("properties").getJSONObject("n")
         assertEquals(1 to 4, number.getInt("minimum") to number.getInt("maximum"))
         val pick = properties.getJSONObject("motivos").getJSONObject("items").getJSONObject("properties").getJSONObject("n")
         assertEquals(5 to 5, pick.getInt("minimum") to pick.getInt("maximum"))
-        assertEquals("[\"elegidas\",\"motivos\"]", schema.getJSONArray("required").toString())
+        // Para esta noche: one of Elegidas para ti's candidates, never a carousel pick
+        val night = properties.getJSONObject("noche").getJSONObject("properties").getJSONObject("n")
+        assertEquals(1 to 4, night.getInt("minimum") to night.getInt("maximum"))
+        assertEquals("[\"elegidas\",\"noche\",\"motivos\"]", schema.getJSONArray("required").toString())
     }
 
     @Test
@@ -138,12 +143,13 @@ class DailyAiTest {
         assertTrue(prompt.contains("de 12 a 15 títulos del 1 al 21, el que mejor encaje primero"))
         assertTrue(prompt.contains("que no debes repetir: «Para una noche de lluvia»."))
         val properties = schema.getJSONObject("properties")
-        assertEquals(setOf("elegidas", "temas"), properties.keys().asSequence().toSet())
+        assertEquals(setOf("elegidas", "noche", "temas"), properties.keys().asSequence().toSet())
         val titles = properties.getJSONObject("temas").getJSONObject("items").getJSONObject("properties").getJSONObject("titulos")
         assertEquals(21, titles.getJSONObject("items").getInt("maximum"))
-        // Elegidas para ti chooses among the library's alone
+        // Elegidas para ti chooses among the library's alone, and Para esta noche too
         val number = properties.getJSONObject("elegidas").getJSONObject("items").getJSONObject("properties").getJSONObject("n")
         assertEquals(20, number.getInt("maximum"))
+        assertEquals(20, properties.getJSONObject("noche").getJSONObject("properties").getJSONObject("n").getInt("maximum"))
     }
 
     @Test
@@ -159,8 +165,51 @@ class DailyAiTest {
         // A rating not sent gives way to the one sent
         assertEquals(mapOf(jungle.id to "Aventuras con un 7,9 en TMDb"), result.reasons)
         assertTrue(result.themes.isEmpty())
+        assertNull(result.tonight)
         assertFalse(result.empty)
         assertTrue(DailyAi.result(JSONObject("{}"), input()).chosen.isEmpty())
+    }
+
+    @Test
+    fun paraEstaNocheIsOneOfTheCandidatesWithItsReasonChecked() {
+        fun answered(night: String) = DailyAi.result(JSONObject(answerText.dropLast(1) + ", \"noche\": $night}"), input())
+        fun night(json: String) = answered(json).tonight
+        assertEquals(echo.id!! to "Otra comedia, como «Orilla Norte»", night("""{"n": 3, "motivo": "Otra comedia, como «Orilla Norte»"}"""))
+        // A carousel pick's number (5), a fraction, a number as text: none
+        assertNull(night("""{"n": 5, "motivo": "Aventuras con un 7,9 en TMDb"}"""))
+        assertNull(night("""{"n": 2.5, "motivo": "Más suspense, como en «Hielo fino»"}"""))
+        assertNull(night("""{"n": "1", "motivo": "Si te gustó «Hielo fino», más suspense"}"""))
+        // A rating not sent gives way to one made of the data
+        val fixed = night("""{"n": 1, "motivo": "Un 9,9 en TMDb"}""")
+        assertEquals(tide.id, fixed?.first)
+        assertTrue(fixed!!.second in setOf("Más suspense, como en «Hielo fino»", "Suspense con un 7,8 en TMDb"))
+        // The night said again after "Para esta noche" gives way too, a watched title's name aside
+        assertTrue(night("""{"n": 1, "motivo": "Un 7,8 en TMDb para una noche de suspense"}""")!!.second in
+            setOf("Más suspense, como en «Hielo fino»", "Suspense con un 7,8 en TMDb"))
+        val nightly = DailyInput(20_000L, 2026, history + entry(104, "Noche cerrada", 2020, Kind.MOVIE, listOf("Comedia")),
+            listOf(echo), emptyList(), emptyList(), emptyList())
+        assertEquals(echo.id!! to "Otra comedia, como «Noche cerrada»", DailyAi.result(JSONObject(
+            """{"noche": {"n": 1, "motivo": "Otra comedia, como «Noche cerrada»"}}"""), nightly).tonight)
+        // Praise, and nothing in Duna's data to say instead: none
+        assertNull(night("""{"n": 4, "motivo": "Un drama premiado"}"""))
+        // Elegidas para ti keeps it (Inicio leaves it out of the row only while it leads the carousel)
+        val result = answered("""{"n": 1, "motivo": "Si te gustó «Hielo fino», más suspense"}""")
+        assertEquals(tide.id, result.chosen.first().first)
+        assertEquals(tide.id, result.tonight?.first)
+        assertFalse(DailyResult(emptyList(), emptyMap(), emptyList(), tide.id!! to "Suspense con un 7,8 en TMDb").empty)
+    }
+
+    @Test
+    fun aThemeLeavesOutParaEstaNoche() {
+        val series = (1L..20L).map { entry(10 + it, "Serie $it", 2015, Kind.SERIES, listOf("Misterio", "Drama"), 7.5f) }
+        val comedies = (21L..25L).map { entry(10 + it, "Película $it", 2015, Kind.MOVIE, listOf("Comedia"), 7.1f) }
+        val input = DailyInput(20_000L, 2026, history, series, comedies, emptyList(), emptyList())
+        val answer = JSONObject("""{"elegidas": [{"n": 1, "motivo": "Un 7,5 en TMDb para una noche de misterio"}],
+            "noche": {"n": 2, "motivo": "Misterio con un 7,5 en TMDb"},
+            "temas": [{"nombre": "Series de misterio para maratonear", "titulos": [1,2,3,4,5,6,7,8,9,10,11,12,13,14]}]}""")
+        val result = DailyAi.result(answer, input)
+        assertEquals(series[1].id, result.tonight?.first)
+        assertEquals(series.subList(2, 14).map { it.id }, result.themes.single().ids)
     }
 
     @Test

@@ -915,6 +915,7 @@
     <string name="reminder_episode_set">Te avisamos cuando llegue a Vesper</string>
     <string name="reminder_episode_hint">cuando llegue</string>
     <string name="reminder_episode_line">te avisamos</string>
+    <string name="tonight_line">Para esta noche</string>
     <!-- A card's menu, OK held on it (ui/CardMenu.kt) -->
     <string name="menu_series">Ir a la serie</string>
     <string name="menu_watch_on">Ver en %1$s</string>

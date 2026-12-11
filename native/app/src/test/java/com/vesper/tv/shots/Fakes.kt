@@ -426,7 +426,9 @@ internal object Fakes {
                     listOf(irati, olivos, faro, pasaporte).map { it.asWatched() }),
             ),
             // What comes of each followed series, as the day's list holds it: their heroes say it in any row
-            coming = upcoming.mapNotNull { title -> title.coming?.let { title.id to it } }.toMap())
+            coming = upcoming.mapNotNull { title -> title.coming?.let { title.id to it } }.toMap(),
+            // Para esta noche, one of Elegidas para ti's: first in the carousel in the evening, and out of that row meanwhile
+            tonight = cartografia.copy(reason = "Otro drama, como «Niebla sobre Valdecuervo»"))
     }
 
     /** Próximamente's day list as the shots' household has it: Distrito Bruma's ninth episode of its second season in three days. */

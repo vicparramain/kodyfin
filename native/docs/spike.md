@@ -4440,6 +4440,20 @@ in any row says it over the logo as Próximamente's own cards do (`InicioData.co
 a service speaks first; read with the row switched off too. A day passed says nothing. Shots: `serie-proximamente`,
 `milista` (Distrito Bruma's hero) and `inicio`'s series row.
 
+## Para esta noche (11 December 2026: built, not yet seen on the TV)
+
+Kodyfin's idea from the 8 December list: «una propuesta diaria a la hora de cenar, según lo que lleváis viendo… A la hora
+de cenar será lo primero del carrusel, y encaja con Inicio según la hora». The daily AI pass (`DailyAi`) asks for it in
+the same request: «Para esta noche», one of Elegidas para ti's candidates (the library's titles never begun), the one that
+best follows what the household watched lately, with a reason of 25 to 60 characters checked alone as every reason is
+(`Reasons.settle`); a reason that says «noche» again gives way to one made of the data, as the line says it already. It
+is kept in ai-rows.json (`AiMade.tonight`; a file from before has none) and loaded as it is now: neither begun nor rated
+since, with a backdrop, its copy in a library on (`InicioData.tonight`). From seven in the evening, with Inicio según la
+hora on, it leads the carousel, the moon and «Para esta noche · <reason>» in the accent where a pick's reason goes, and
+Elegidas para ti leaves it out meanwhile; the themed rows and Porque viste never offer it, and the rest of the day it
+shows in Elegidas para ti only where Gemini chose it there too. Shots: `inicio-tarde` (`noche`, and `elegidas` without
+it).
+
 ## Titles without a picture (10 December 2026: built, not yet seen on the TV)
 
 The household's report: some titles had no cover and showed as a dark card with nothing to say what they were. Where

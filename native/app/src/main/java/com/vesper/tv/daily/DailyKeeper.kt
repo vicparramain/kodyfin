@@ -815,9 +815,10 @@ object DailyKeeper {
         } ?: return
         val (result, answer) = answered
         val next = if (result.empty) AiRows.failed(record, today, final = true)
-            else AiRows.succeeded(record, AiMade(today, result.chosen, result.reasons, result.themes))
+            else AiRows.succeeded(record, AiMade(today, result.chosen, result.reasons, result.themes, result.tonight))
         withContext(Dispatchers.IO) { write(context, AiRows.FILE, AiRows.write(next)) }
-        Out.i("daily: the AI rows, ${result.chosen.size} for Elegidas para ti, reasons for ${result.reasons.size} of the " +
+        Out.i("daily: the AI rows, ${result.chosen.size} for Elegidas para ti, ${if (result.tonight != null) 1 else 0} for " +
+            "Para esta noche, reasons for ${result.reasons.size} of the " +
             "carousel's ${input.picks.size}, ${result.themes.size} themed rows of " +
             "${result.themes.map { it.ids.size + it.cards.size }.joinToString("+")} titles ($counts); Gemini: " +
             "${answer.usage.prompt}+${answer.usage.output} tokens, ${answer.tries} tries, ${"%.1f".format(answer.seconds)} s")

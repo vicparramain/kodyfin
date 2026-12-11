@@ -115,10 +115,13 @@ class Suite : ShotTest() {
     fun inicioHeroe() = play(Screens.named("inicio"), "down*3 shot:primera right@0,120,240,360,480,600,800,1100 " +
         "right@0,360,600,1100 left@0,360,600,1100 right*3 shot:tras-paseo")
 
-    /** Inicio según la hora in the evening: Elegidas para ti, Recomendado and Top 10 right after Seguir viendo. */
+    /**
+     * Inicio según la hora in the evening: Para esta noche first in the carousel, then Elegidas para ti (without it),
+     * Recomendado and Top 10 right after Seguir viendo.
+     */
     @Test
-    fun inicioTarde() = play(Screens.named("inicio-tarde"), "down shot:seguir-viendo down shot:elegidas down shot:recomendado " +
-        "down shot:top10")
+    fun inicioTarde() = play(Screens.named("inicio-tarde"), "wait:1s shot:noche down shot:seguir-viendo down shot:elegidas " +
+        "down shot:recomendado down shot:top10")
 
     /**
      * Ajustes › Inicio: its rows in Inicio's order (the new ones with their switches; Recomendado en YouTube off, as Android
