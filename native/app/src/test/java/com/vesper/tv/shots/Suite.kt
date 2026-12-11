@@ -53,6 +53,15 @@ class Suite : ShotTest() {
     fun inicioSinCaratula() = play(Screens.named("inicio-sin-caratula"), "wait:2s down shot:seguir-viendo down shot:top10 " +
         "down shot:elegidas right shot:elegidas-derecha down shot:siguiente")
 
+    /**
+     * The TV's apps on Inicio: Seguir viendo with Netflix's next episode second, Filmin's series among Jellyfin's and Prime
+     * Video's film last (each with its service's logo, the hero saying where OK goes on), the menu of a service's card;
+     * then Recomendado en YouTube under it, its hero and along it.
+     */
+    @Test
+    fun inicioServicios() = play(Screens.named("inicio-servicios"), "wait:2s down shot:seguir-viendo right shot:netflix " +
+        "right*4 shot:filmin hold shot:menu back right*3 shot:prime down shot:youtube right shot:youtube-derecha up shot:vuelta")
+
     /** Menos animaciones: no zoom or rise on the focused card, a ring in the text's colour instead; rows still scroll. */
     @Test
     fun inicioMenosAnimaciones() = play(Screens.named("inicio-menos-animaciones"), "wait:2s down shot:seguir-viendo " +
@@ -112,13 +121,14 @@ class Suite : ShotTest() {
         "down shot:top10")
 
     /**
-     * Ajustes › Inicio: its rows in Inicio's order (the new ones with their switches), Inicio según la hora's switch,
+     * Ajustes › Inicio: its rows in Inicio's order (the new ones with their switches; Recomendado en YouTube off, as Android
+     * has not let Vesper read the TV's listings here), Inicio según la hora's switch, Tus servicios en Seguir viendo's,
      * Bibliotecas de Jellyfin (Estrenos cine switched off) and each place's libraries (Películas Infantil out of Películas).
      * OK is pressed on nothing: the switches are the device's alone.
      */
     @Test
     fun ajustesInicio() = play(Screens.named("ajustes-inicio"), "down shot:inicio right shot:filas down*9 shot:filas-medio " +
-        "down*8 shot:hora down shot:bibliotecas down*5 shot:bibliotecas-abajo down shot:lugares down*4 shot:lugares-series " +
+        "down*10 shot:hora down shot:servicios down shot:bibliotecas down*5 shot:bibliotecas-abajo down shot:lugares down*4 shot:lugares-series " +
         "down*6 shot:lugares-anime down*6 shot:lugares-abajo down*4 shot:animaciones")
 
     /** A film at rest (in Mi lista, rated Me encanta), Valorar's tray (OK opens it; Back closes it), its rows. */

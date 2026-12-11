@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import com.vesper.tv.jellyfin.AppCard
+import com.vesper.tv.jellyfin.ContinueOrder
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.services.PutAside
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +24,8 @@ import kotlin.math.roundToInt
  * hidden.json, spec: Seguir viendo, rule 7): on this device only, nothing is written to Jellyfin. A card stays off
  * until there is something new in it: more of the film watched, another episode of the series in progress or next,
  * a service's card dated anew. So each card is kept by its title (an episode by its series, a service's title by
- * its TMDb id) with a marker of where the household was ([markerOf]), and it shows again as soon as that differs.
+ * its TMDb id, a service's card of Watch Next by its app and name) with a marker of where the household was
+ * ([markerOf]), and it shows again as soon as that differs.
  * The newest [KEEP] are kept.
  */
 internal object ContinueHidden {
@@ -75,12 +78,15 @@ internal object ContinueHidden {
 
     /** The card's title: an episode's series (its next episode is the same card), a service's title by TMDb's id. */
     fun keyOf(title: Title): String {
+        (title.special as? AppCard)?.let { return "app:" + it.packageName + ":" + ContinueOrder.sameName(title.name) }
         title.elsewhere?.let { return "tmdb:" + PutAside.keyOf(it.ref) }
         return (title.seriesId ?: title.id).toString()
     }
 
     /** Where the household is in it: the episode and its resume point, or how far along the service's card says. */
     fun markerOf(title: Title): String {
+        // A service's card comes back when its app dates it anew (Kodyfin's apps.hide_key)
+        (title.special as? AppCard)?.let { return "e" + it.engagedMs }
         if (title.elsewhere != null) return "p" + ((title.progress ?: 0f) * 1000).roundToInt()
         return "${title.id}:${title.resumeSeconds}"
     }

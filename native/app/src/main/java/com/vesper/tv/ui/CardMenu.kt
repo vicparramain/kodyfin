@@ -28,10 +28,12 @@ import com.vesper.tv.VesperApp
 import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.apps.AppRow
 import com.vesper.tv.apps.AppTile
+import com.vesper.tv.apps.TvListings
 import com.vesper.tv.games.Game
 import com.vesper.tv.games.GameStart
 import com.vesper.tv.games.StartFrom
 import com.vesper.tv.games.Systems
+import com.vesper.tv.jellyfin.AppCard
 import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.jellyfin.Kind
@@ -132,6 +134,8 @@ internal object CardChoices {
     fun of(title: Title, at: MenuAt, favourite: Boolean, played: Boolean, saved: Boolean, resumable: Boolean,
            reminded: Boolean? = null, trailer: Boolean = false, versions: Boolean = false): List<Choice> {
         val trailers = Choice.TRAILER.takeIf { trailer && (title.kind == Kind.MOVIE || title.kind == Kind.SERIES) }
+        // A service's card of Seguir viendo, from its app's Watch Next: going on there, or out of the row
+        if (title.special is AppCard) return listOf(Choice.CONTINUE_ON, Choice.HIDE_SERVICE_CARD)
         if (title.elsewhere != null) {
             return if (at == MenuAt.CONTINUE) listOf(Choice.CONTINUE_ON, Choice.HIDE_SERVICE_CARD)
                 else listOfNotNull(Choice.WATCH_ON, trailers, if (saved) Choice.REMOVE_FROM_LIST else Choice.ADD_TO_LIST,
@@ -279,7 +283,13 @@ internal fun CardMenus.title(context: Context, title: Title, at: MenuAt, actions
                 }
                 Choice.PAGE -> actions.open(title)
                 Choice.SERIES -> seriesOf(title)?.let(actions.open)
-                Choice.WATCH_ON, Choice.CONTINUE_ON -> mark?.let { actions.outside(it, title.name) }
+                Choice.WATCH_ON, Choice.CONTINUE_ON -> when (val app = title.special) {
+                    // In its app, where it was left (Inicio's OK)
+                    is AppCard -> if (!TvListings.open(context, app.packageName, app.intent)) {
+                        Out.i("menu: ${app.service}'s app did not open")
+                    }
+                    else -> mark?.let { actions.outside(it, title.name) }
+                }
                 Choice.ADD_TO_LIST, Choice.REMOVE_FROM_LIST -> {
                     val on = choice == Choice.ADD_TO_LIST
                     if (mark != null) saveOutside(context, title, mark, on) else markFavourite(context, this, title, on)
@@ -296,7 +306,8 @@ internal fun CardMenus.title(context: Context, title: Title, at: MenuAt, actions
             }
         }
     }
-    Out.i("menu: a ${if (mark != null) "service's" else title.kind.name.lowercase()} card's, ${items.size} choices")
+    Out.i("menu: a ${if (mark != null || title.special is AppCard) "service's" else title.kind.name.lowercase()} card's, " +
+        "${items.size} choices")
     show(CardMenu(eyebrowOf(context, title), headingOf(context, title), items, focusBack))
 }
 
@@ -473,7 +484,7 @@ private fun playCopy(id: UUID, startS: Int, play: (UUID, Int) -> Unit) {
 
 private fun label(context: Context, choice: Choice, title: Title?): String {
     val kind = title?.kind
-    val service = title?.elsewhere?.serviceName.orEmpty()
+    val service = title?.elsewhere?.serviceName ?: (title?.special as? AppCard)?.serviceName.orEmpty()
     return when (choice) {
         Choice.RESUME -> context.getString(R.string.resume)
         Choice.PLAY -> context.getString(R.string.play)
@@ -530,6 +541,11 @@ private fun hint(context: Context, choice: Choice): String? = when (choice) {
  * 3 TEMPORADAS", an episode's "BRUMA · T2 · E4 · 48 min", a service's "PELÍCULA · 2024 · EN FILMIN".
  */
 internal fun eyebrowOf(context: Context, title: Title): String {
+    // A service's card of Seguir viendo: its episode where its app names one, and whose it is («T1 · E3 · EN NETFLIX»)
+    (title.special as? AppCard)?.let { app ->
+        return listOfNotNull(seasonEpisode(context, title), context.getString(R.string.on_service, app.serviceName).uppercase())
+            .joinToString(" · ")
+    }
     val mark = title.elsewhere
     val parts = if (title.kind == Kind.EPISODE && mark == null) {
         listOfNotNull(title.name.uppercase(), seasonEpisode(context, title), title.minutes?.let(::spokenMinutes))

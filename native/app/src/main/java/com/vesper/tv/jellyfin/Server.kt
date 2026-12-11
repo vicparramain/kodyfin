@@ -233,9 +233,20 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         }
         val nextUp = async {
             api.showApi.getNextUp(
-                userId = user, limit = 20, fields = fields, enableImageTypes = images, imageTypeLimit = 1,
+                userId = user, limit = 20, fields = fields + ItemFields.DATE_CREATED, enableImageTypes = images, imageTypeLimit = 1,
                 enableUserData = true,
             ).content.items.shown(off)
+        }
+        // The episodes watched last, which date Seguir viendo's next episodes by their series' last play (Kodyfin's rule 2:
+        // the server takes about as long for any limit); none on a failure, the next episodes then after the dated cards
+        val watchedLast = async {
+            runCatching {
+                api.libraryApi.getItems(
+                    userId = user, includeItemTypes = listOf(BaseItemKind.EPISODE), recursive = true, isPlayed = true,
+                    sortBy = listOf(ItemSortBy.DATE_PLAYED), sortOrder = listOf(SortOrder.DESCENDING), limit = WATCHED_LAST,
+                    enableImages = false, enableUserData = true, enableTotalRecordCount = false,
+                ).content.items
+            }.getOrDefault(emptyList())
         }
         val movies = if ("movies" in hidden) null else async {
             api.libraryApi.getLatestMedia(
@@ -335,6 +346,20 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val started = resume.await().sortedByDescending { it.userData?.lastPlayedDate }
         val startedSeries = started.mapNotNull { it.seriesId }.toSet()
         val next = nextUp.await().filter { it.seriesId !in startedSeries }
+        // Seguir viendo by the last activity, in progress or next alike (Kodyfin's rules 2 and 3): what is in progress by its
+        // last play, a next episode by its series' last play among the episodes watched last, or by its arrival after it
+        val lastPlays = HashMap<UUID, Long>()
+        watchedLast.await().forEach { episode ->
+            val series = episode.seriesId ?: return@forEach
+            val at = episode.userData?.lastPlayedDate?.let(::epochOf) ?: return@forEach
+            if (at > (lastPlays[series] ?: Long.MIN_VALUE)) lastPlays[series] = at
+        }
+        val continuing = ContinueOrder.byActivity(
+            started.map { title(it, landscape = true).copy(activity = it.userData?.lastPlayedDate?.let(::epochOf)) } +
+                next.map { episode ->
+                    title(episode, landscape = true).copy(activity = ContinueOrder.nextActivity(
+                        episode.seriesId?.let { lastPlays[it] }, episode.dateCreated?.let(::epochOf)))
+                }).take(ContinueOrder.MOST)
         val topRow = ranked?.await()?.let {
             Row("top10", titles.top10, RowShape.POSTER, Outside.mix(it, outside?.top10.orEmpty(), Top10.SHOWN, ranked = true, tmdbOf = keys),
                 note = titles.top10Note, ranked = true)
@@ -367,7 +392,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         val tiled = if (Libraries.TILES_KEY in hidden) emptyList() else Libraries.tiles(libraries, switchedOff)
         val rowed = if (Libraries.ROWS_KEY in hidden) emptyList() else Libraries.rows(libraries, switchedOff)
         val rows = listOf(
-            Row(InicioRows.CONTINUE, titles.resume, RowShape.LANDSCAPE, (started + next).take(20).map { title(it, landscape = true) }),
+            Row(InicioRows.CONTINUE, titles.resume, RowShape.LANDSCAPE, continuing),
+            // Recomendado en YouTube: YouTube's recommended channel on the TV, which Inicio fills itself (TvRows)
+            pendingRow(InicioRows.YOUTUBE, titles.youtube, hidden),
             topRow,
             Row(AiRows.CHOSEN_KEY, titles.chosen, RowShape.POSTER, elegidas, note = titles.aiNote, spark = true),
             becauseRow,
@@ -386,7 +413,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
             themed.getOrNull(2),
             finishing?.await()?.let { Row("saga", titles.finishSaga, RowShape.POSTER, it) },
             tiled.takeIf { it.isNotEmpty() }?.let { Row(Libraries.TILES_KEY, titles.libraries, RowShape.TILE, it.map(::libraryTile)) },
-        ).filterNotNull().filter { it.titles.isNotEmpty() || it.pending } +
+        // Seguir viendo stays even with nothing of Jellyfin's in progress: the household's services' cards may fill it
+        // (TvRows), and Inicio leaves out a row still empty as it shows the rows (shownRows)
+        ).filterNotNull().filter { it.titles.isNotEmpty() || it.pending || it.key == InicioRows.CONTINUE } +
             rowed.map { Row(Libraries.rowKey(it.id), it.shown, RowShape.POSTER, emptyList(), pending = true) }
         // One place for each suggestion: the AI rows leave out what Top 10 and Porque viste show
         InicioData(picks, AiRows.withoutShown(rows, keys), libraries = (tiled + rowed).distinct())
@@ -1736,6 +1765,8 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val LIST_FETCH = 400
         /** The series NextUp is asked for when looking for what is new: every series the household watches. */
         const val NEXT_LIMIT = 300
+        /** The episodes watched last that date Seguir viendo's next episodes (Kodyfin's 100). */
+        const val WATCHED_LAST = 100
         /** The films and episodes begun the AI rows' history reads. */
         const val AI_RESUME_LIMIT = 50
         /** Begun titles Tu resumen reads, the latest first. */

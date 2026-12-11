@@ -6,6 +6,10 @@ import com.vesper.tv.R
 import com.vesper.tv.ai.AskCard
 import com.vesper.tv.ai.AskRow
 import com.vesper.tv.apps.AppTile
+import com.vesper.tv.apps.PreviewProgram
+import com.vesper.tv.apps.TvChannel
+import com.vesper.tv.apps.TvListings
+import com.vesper.tv.apps.WatchNextRow
 import com.vesper.tv.daily.AiRows
 import com.vesper.tv.daily.ServerIndex
 import com.vesper.tv.jellyfin.Coming
@@ -47,6 +51,7 @@ import com.vesper.tv.tmdb.CareerCredit
 import com.vesper.tv.tmdb.Found
 import com.vesper.tv.tmdb.TmdbRef
 import com.vesper.tv.ui.PersonCareer
+import com.vesper.tv.ui.TvCards
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -280,14 +285,68 @@ internal object Fakes {
         art = seed?.let { Pictures.url(Art.CARD, it) }, backdrop = seed?.let { Pictures.url(Art.BACKDROP, it) },
         special = TileMark(Shelf.Genre(name), films, series, latest.map { it.name }))
 
+    /** When the shots' household last played Seguir viendo's first card (epoch seconds); each next card 10,000 s before. */
+    private const val PLAYED_AT = 1_765_400_000L
+
+    /**
+     * Seguir viendo's cards of the household's services as Watch Next tells them, through TvCards.services as the TV reads
+     * them: Filmin's series, between Jellyfin's fourth and fifth cards once Inicio merges them by the last activity; with
+     * [more], the next episode of a series on Netflix, second after Jellyfin's latest, and a film left on Prime Video, older
+     * than all of Jellyfin's. [bare]: Filmin's app gave no picture (Vesper's cover with its name).
+     */
+    fun serviceCards(more: Boolean = false, bare: Boolean = false): List<Title> {
+        val minute = 60_000L
+        val rows = buildList {
+            add(WatchNextRow("com.filmin.androidtv", TvListings.CONTINUE, "Los años de Ébano", "La herencia", "1", "3",
+                thumbnail = Pictures.url(Art.CARD, 61).takeIf { !bare }, intent = "intent://ebano#Intent;end",
+                engagedMs = (PLAYED_AT - 35_000L) * 1000, positionMs = 21 * minute, durationMs = 52 * minute))
+            if (more) {
+                add(WatchNextRow("com.netflix.ninja", TvListings.NEXT, "Las islas de cristal", "El faro apagado", "2", "1",
+                    thumbnail = Pictures.url(Art.CARD, 67), intent = "intent://islas#Intent;end",
+                    engagedMs = (PLAYED_AT - 5_000L) * 1000))
+                add(WatchNextRow("com.amazon.amazonvideo.livingroom", TvListings.CONTINUE, "La última travesía",
+                    thumbnail = Pictures.url(Art.CARD, 68), intent = "intent://travesia#Intent;end",
+                    engagedMs = (PLAYED_AT - 90_000L) * 1000, positionMs = 64 * minute, durationMs = 118 * minute))
+            }
+        }
+        val chosen = listOf("filmin", "netflix", "prime").map { key -> Services.ALL.first { it.key == key } }
+        val logos = mapOf(63 to serviceLogo, 8 to Pictures.path(Art.SERVICE, 8, "Netflix"),
+            119 to Pictures.path(Art.SERVICE, 119, "Prime Video"))
+        return TvCards.services(rows, TvCards.servicesByPackage(chosen, emptyMap()), logos, (PLAYED_AT + 3_600L) * 1000)
+    }
+
+    /**
+     * Recomendado en YouTube as YouTube's channels tell it (TvCards.videos): its recommended channel's videos in YouTube's
+     * order, with their channels and lengths; its other channel, listed first and weighed higher, passed over.
+     */
+    fun youtube(): List<Title> {
+        val recommended = TvChannel(7L, TvListings.YOUTUBE, "Recomendados")
+        val other = TvChannel(8L, TvListings.YOUTUBE, "Suscripciones")
+        val videos = listOf(
+            "Así se construyó el faro más alto del Cantábrico" to "Obras con historia",
+            "Paella de la abuela, paso a paso y sin prisas" to "Cocina de domingo",
+            "Lo que nadie te cuenta de vivir en una isla pequeña" to "Mapas y mareas",
+            "Las diez mejores partidas de ajedrez del año" to "Tablero abierto",
+            "En kayak por los acantilados del norte" to "Remo libre",
+            "Cómo funciona de verdad un tren de alta velocidad" to "Ciencia en el vagón",
+            "Concierto íntegro de la orquesta en el claustro" to "Orquesta del Sur",
+            "Un día con los guardas de un parque natural" to "Bosques vivos")
+        val programs = videos.mapIndexed { index, (name, author) ->
+            PreviewProgram(100L + index, TvListings.YOUTUBE, recommended.id, name, thumbnail = Pictures.url(Art.CARD, 70 + index),
+                intent = "intent://video$index#Intent;end", weight = 100 - index,
+                durationMs = (7 + index * 4) * 60_000L + 30_000L, author = author)
+        } + PreviewProgram(200L, TvListings.YOUTUBE, other.id, "Lo último de tus canales", thumbnail = Pictures.url(Art.CARD, 79),
+            intent = "intent://other#Intent;end", weight = 500)
+        return TvCards.videos(listOf(other, recommended), programs,
+            mapOf(TvCards.YOUTUBE_PROVIDER to Pictures.path(Art.SERVICE, 192, "YouTube")))
+    }
+
     fun inicio(context: Context): InicioData {
-        val outside = Title(id = elsewhereId(TmdbRef(Kind.SERIES, 990_001)), kind = Kind.SERIES, name = "Los años de Ébano",
-            backdrop = Pictures.url(Art.BACKDROP, 61), logo = Pictures.url(Art.LOGO, 61, "Los años de Ébano"),
-            art = Pictures.url(Art.CARD, 61), cardLogo = Pictures.url(Art.LOGO, 61, "Los años de Ébano"), progress = 0.4f,
-            elsewhere = ElsewhereMark(TmdbRef(Kind.SERIES, 990_001), service.key, service.name, serviceLogo))
+        // Jellyfin's cards dated as Server.inicio dates them (their last play): the services' cards go among them by it
         val resume = listOf(bruma.episode(2, 4, "El puente de los cuervos", 0.35f, 31), cobalto.started(0.62f, 53).landscape(),
             aurora.episode(1, 7, "La suite nupcial"), cronistas.episode(3, 2, "La batalla que no fue", 0.12f, 44),
-            outside, finisterre.started(0.8f, 19).landscape(), mendieta.episode(5, 1, "Mudanza"))
+            finisterre.started(0.8f, 19).landscape(), mendieta.episode(5, 1, "Mudanza"))
+            .mapIndexed { index, title -> title.copy(activity = PLAYED_AT - index * 10_000L) }
         // A series the household is up to date on is watched until its next episode comes (Jellyfin's every episode played)
         val upcoming = listOf(ciudad.copy(coming = Coming(2, 1, LocalDate.of(2027, 2, 12).toEpochDay())),
             hoshikaze.copy(coming = Coming(2, 9, LocalDate.of(2026, 12, 14).toEpochDay())),
@@ -328,6 +387,8 @@ internal object Fakes {
                 sinfonia.copy(reason = "Drama de 2024 con un 8,0 en TMDb")),
             rows = listOf(
                 Row("continue", context.getString(R.string.row_continue), RowShape.LANDSCAPE, resume),
+                // Filled by Inicio from what YouTube's channel keeps (TvRows), empty and out of the way in most shots
+                Row(InicioRows.YOUTUBE, context.getString(R.string.row_youtube), RowShape.LANDSCAPE, emptyList(), pending = true),
                 Row("top10", context.getString(R.string.row_top10), RowShape.POSTER,
                     listOf(cometa, bruma, retiro, ciudad, cobalto, sinfonia, hoshikaze, faro, valdecuervo, cronistas),
                     note = context.getString(R.string.row_top10_note), ranked = true),

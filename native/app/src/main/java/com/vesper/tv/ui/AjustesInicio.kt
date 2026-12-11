@@ -1,6 +1,8 @@
 package com.vesper.tv.ui
 
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +27,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,8 +46,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
+import com.vesper.tv.apps.TvListings
 import com.vesper.tv.daily.AiRows
 import com.vesper.tv.jellyfin.InicioRows
 import com.vesper.tv.jellyfin.Libraries
@@ -53,6 +58,7 @@ import com.vesper.tv.resumen.ResumenKeeper
 import com.vesper.tv.weather.Weather
 import com.vesper.tv.weather.WeatherKeeper
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
@@ -70,11 +76,11 @@ import com.vesper.tv.ui.look.Motion
 object InicioPrefs {
     /**
      * The rows a switch can hide, in Inicio's first order (the household's, approved on 8 December 2026: Seguir viendo,
-     * Top 10, Elegidas para ti, Porque viste, the first themed row, Ahora en directo, Recomendado para ti, the new films and
+     * Recomendado en YouTube (Kodyfin's place for it, under Seguir viendo; asked for on 11 December 2026), Top 10, Elegidas para ti, Porque viste, the first themed row, Ahora en directo, Recomendado para ti, the new films and
      * series, Seguir escuchando, the second themed row, Explorar por género, De tus géneros, Próximamente, Seguir jugando,
      * the third themed row, Termina la saga, Bibliotecas and a row per library). Seguir viendo always shows.
      */
-    val ROWS = listOf(InicioRows.TOP10, AiRows.CHOSEN_KEY, InicioRows.BECAUSE, AiRows.THEMED_KEY, InicioRows.LIVE,
+    val ROWS = listOf(InicioRows.YOUTUBE, InicioRows.TOP10, AiRows.CHOSEN_KEY, InicioRows.BECAUSE, AiRows.THEMED_KEY, InicioRows.LIVE,
         InicioRows.RECOMMENDED, InicioRows.MOVIES, InicioRows.SERIES, InicioRows.LISTENING, InicioRows.GENRES,
         InicioRows.UNWATCHED, InicioRows.UPCOMING, InicioRows.GAMES, InicioRows.SAGA, Libraries.TILES_KEY, Libraries.ROWS_KEY)
 
@@ -303,6 +309,7 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     DisposableEffect(Unit) { onDispose { if (moving != null) onMoving(false) } }
     val labels = mapOf(
         InicioPrefs.CONTINUE to stringResource(R.string.row_continue),
+        InicioRows.YOUTUBE to stringResource(R.string.row_youtube),
         InicioRows.TOP10 to stringResource(R.string.row_top10),
         AiRows.CHOSEN_KEY to stringResource(R.string.row_chosen),
         InicioRows.BECAUSE to stringResource(R.string.row_because, "…"),
@@ -326,6 +333,20 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     /** Each of the rail's grids' libraries taken out of it, by the grid's key. */
     var placeOff by remember { mutableStateOf(Libraries.PLACES.associate { it.key to LibraryPrefs.placeOff(context, it) }) }
     var hourly by remember { mutableStateOf(InicioPrefs.byHour(context)) }
+    val scope = rememberCoroutineScope()
+    /**
+     * Android's TV listings (READ_TV_LISTINGS), which Tus servicios en Seguir viendo and Recomendado en YouTube read: asked
+     * with Android's own question as either is turned on; refused, both stay off and the note says where Android keeps it.
+     */
+    var listings by remember { mutableStateOf(TvListings.granted(context)) }
+    var refused by remember { mutableStateOf(false) }
+    var servicesOn by remember { mutableStateOf(TvRows.servicesWanted(context)) }
+    val askListings = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        listings = granted
+        refused = !granted
+        Out.i("ajustes: the TV's listings ${if (granted) "granted" else "refused"}")
+        if (granted) scope.launch { TvRows.refresh(context) }
+    }
     LaunchedEffect(Unit) {
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         runCatching { withContext(Dispatchers.IO) { server.libraries() } }.getOrNull()?.let { libraries = it }
@@ -413,11 +434,14 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
                         }
                     val label = labels[row] ?: row
                     if (row in InicioPrefs.ROWS) {
-                        val shown = row !in hidden
+                        // Recomendado en YouTube shows only with Android's TV listings: off without them, its switch asking
+                        val listed = row != InicioRows.YOUTUBE || listings
+                        val shown = row !in hidden && listed
                         SwitchRow(label, shown, place) {
                             if (moving != null) return@SwitchRow
                             InicioPrefs.setHidden(context, row, shown)
                             hidden = InicioPrefs.hidden(context)
+                            if (!shown && !listed) askListings.launch(TvListings.PERMISSION)
                         }
                     } else {
                         ValueRow(label, stringResource(R.string.home_row_always), place)
@@ -453,6 +477,24 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
         }
         BasicText(stringResource(R.string.home_by_hour_note), style = styles.bio, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp))
+        // Tus servicios en Seguir viendo (Kodyfin's Otros servicios en Seguir viendo, rule 10): what is left half-watched in
+        // the apps of Mis servicios, among Jellyfin's cards by the last activity; on unless switched off, once Android lets
+        // Vesper read it
+        BasicText(stringResource(R.string.row_continue).uppercase(), style = styles.eyebrow,
+            modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 2.dp))
+        SwitchRow(stringResource(R.string.home_services_continue), servicesOn && listings, edge()) {
+            if (moving != null) return@SwitchRow
+            val on = !(servicesOn && listings)
+            servicesOn = on
+            TvRows.setServicesWanted(context, on)
+            when {
+                !on -> Unit
+                listings -> scope.launch { TvRows.refresh(context) }
+                else -> askListings.launch(TvListings.PERMISSION)
+            }
+        }
+        BasicText(stringResource(if (refused) R.string.home_listings_refused else R.string.home_services_continue_note),
+            style = styles.bio, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 20.dp, end = 20.dp))
         // Bibliotecas de Jellyfin: every library of films and series, on until switched off, gone everywhere while off
         if (libraries.isNotEmpty()) {
             BasicText(stringResource(R.string.home_libraries).uppercase(), style = styles.eyebrow,

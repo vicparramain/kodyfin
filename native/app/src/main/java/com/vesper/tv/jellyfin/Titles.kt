@@ -32,6 +32,21 @@ data class LiveMark(val channel: String, val channelName: String, val start: Lon
 data class ShelfMark(val row: String, val key: String, val subtitle: String? = null) : Special
 
 /**
+ * A card of another service's in Seguir viendo (Kodyfin's rule 10, [com.vesper.tv.ui.ServiceCards]): what the household
+ * left half-watched in the app of one of its services, as Android's Watch Next has it. Its service (key, name, TMDb's logo
+ * path), its app, the app's own way back to the title ([intent], an intent URI), when the app last dated it.
+ */
+data class AppCard(val service: String, val serviceName: String, val logo: String?, val packageName: String,
+                   val intent: String?, val engagedMs: Long) : Special
+
+/**
+ * A video of YouTube's recommended channel on the TV (Recomendado en YouTube, Kodyfin's board L20): its channel on YouTube
+ * ([author]), its length, YouTube's logo on TMDb (its path), its app and the app's own way to it ([intent]).
+ */
+data class VideoMark(val author: String?, val durationMs: Long, val logo: String?, val packageName: String,
+                     val intent: String?) : Special
+
+/**
  * A title as Inicio draws it, on a card and in the hero: what Jellyfin says of it, the pictures already
  * as addresses at their drawn sizes, and where the household is in it.
  */
@@ -87,6 +102,12 @@ data class Title(
     val reason: String? = null,
     /** No title of Jellyfin's: a tile, a channel on now, another part of Vesper's item ([Special]). */
     val special: Special? = null,
+    /**
+     * Seguir viendo's order (Kodyfin's rules 2 and 10), in seconds since 1970: the household's last time in it (a film's
+     * or an episode's last play, a next episode's series' last play, or the episode's arrival after it), or when a
+     * service's app last dated its card. Null where it is not known.
+     */
+    val activity: Long? = null,
 )
 
 /**
@@ -186,6 +207,8 @@ data class Row(val key: String, val title: String, val shape: RowShape, val titl
 /** Inicio's rows by their keys, as Ajustes › Inicio switches, moves and orders them (the AI rows' are AiRows'). */
 object InicioRows {
     const val CONTINUE = "continue"
+    /** Recomendado en YouTube (Kodyfin's L20): YouTube's recommended channel on the TV, under Seguir viendo. */
+    const val YOUTUBE = "youtube"
     const val TOP10 = "top10"
     const val BECAUSE = "because"
     const val LIVE = "live"
@@ -326,7 +349,7 @@ data class RowTitles(val resume: String, val newMovies: String, val newEpisodes:
                      val upcoming: String = "", val upcomingNote: String = "", val upcomingCaption: String = "",
                      val chosen: String = "", val aiNote: String = "", val recommended: String = "", val unwatched: String = "",
                      val genres: String = "", val libraries: String = "", val live: String = "", val liveNote: String = "",
-                     val listening: String = "", val games: String = "")
+                     val listening: String = "", val games: String = "", val youtube: String = "")
 
 /** Ages as Spain writes them: "ES-12" and "12" are 12; the US's few become the nearest Spanish ones. */
 fun spanishAge(official: String?): String? {

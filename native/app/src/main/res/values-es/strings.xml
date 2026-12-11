@@ -26,6 +26,11 @@
     <string name="row_live_note">Tus canales</string>
     <string name="row_listening">Seguir escuchando</string>
     <string name="row_games">Seguir jugando</string>
+    <string name="row_youtube">Recomendado en YouTube</string>
+    <string name="app_card_eyebrow">Seguir viendo en %1$s</string>
+    <string name="app_card_ok">OK la abre en %1$s, donde la dejaste.</string>
+    <string name="video_card_ok">OK lo abre en YouTube.</string>
+    <string name="tv_row_app_missing">Esa app ya no está en la tele</string>
     <plurals name="tile_films">
         <item quantity="one">%1$s película</item>
         <item quantity="many">%1$s películas</item>
@@ -785,6 +790,9 @@
     <string name="home_less_motion">Menos animaciones</string>
     <string name="home_less_motion_note">Sin zoom ni desplazamientos de adorno: el foco con su borde y fundidos. Las filas y las páginas se siguen moviendo.</string>
     <string name="home_by_hour">Inicio según la hora</string>
+    <string name="home_services_continue">Tus servicios en Seguir viendo</string>
+    <string name="home_services_continue_note">Lo que dejas a medias en Netflix y tus otros servicios, junto a lo de Jellyfin y por fecha. OK lo abre en su app, donde lo dejaste.</string>
+    <string name="home_listings_refused">Android no lo ha permitido: actívalo en Ajustes de Android › Apps › Vesper › Permisos.</string>
     <string name="home_by_hour_note">Por la tarde suben las películas que te sugerimos; los fines de semana por la mañana, el anime y lo familiar; de madrugada, Seguir viendo. Una fila que moviste se queda donde la pusiste.</string>
     <string name="home_libraries">Bibliotecas de Jellyfin</string>
     <string name="home_libraries_note">Si apagas una biblioteca, no aparece en ningún sitio de Vesper: ni en Inicio, ni en las rejillas, ni en Buscar ni en las sugerencias.</string>

@@ -46,9 +46,10 @@ class RowOrderTest {
             RowOrder.sort(rows, order) { it })
     }
 
+    /** The order of 8 December 2026, with Recomendado en YouTube under Seguir viendo (Kodyfin's place, 11 December 2026). */
     @Test
     fun inicioFirstOrderIsTheOneTheHouseholdApproved() {
-        assertEquals(listOf("continue", "top10", "picks", "because", "themed", "live", "recommended", "movies", "series",
+        assertEquals(listOf("continue", "youtube", "top10", "picks", "because", "themed", "live", "recommended", "movies", "series",
             "listening", "genres", "unwatched", "upcoming", "games", "saga", "libraries", "library"),
             com.vesper.tv.ui.InicioPrefs.ORDER)
     }

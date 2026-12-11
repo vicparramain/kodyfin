@@ -216,6 +216,10 @@ import com.vesper.tv.jellyfin.Shelf
 import com.vesper.tv.jellyfin.ShelfMark
 import com.vesper.tv.jellyfin.Shelves
 import com.vesper.tv.jellyfin.TileMark
+import com.vesper.tv.jellyfin.AppCard
+import com.vesper.tv.jellyfin.ContinueOrder
+import com.vesper.tv.jellyfin.VideoMark
+import com.vesper.tv.apps.TvListings
 import com.vesper.tv.live.Channel
 import com.vesper.tv.live.Favourites
 import com.vesper.tv.live.Guide
@@ -339,8 +343,13 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
         unwatched = stringResource(R.string.row_unwatched), genres = stringResource(R.string.row_genres),
         libraries = stringResource(R.string.row_libraries), live = stringResource(R.string.row_live),
         liveNote = stringResource(R.string.row_live_note), listening = stringResource(R.string.row_listening),
-        games = stringResource(R.string.row_games))
+        games = stringResource(R.string.row_games), youtube = stringResource(R.string.row_youtube))
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // The TV's apps' own rows (Seguir viendo's cards of the household's services, Recomendado en YouTube): read again each
+    // time Inicio comes to the front, as an app moves its card on while Vesper is away (TvRows)
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { TvRows.refresh(context) }
+    }
     // A refresh (after the player) keeps the rows on show until the new ones come, so nothing moves meanwhile.
     // A failure tries again while Vesper is in front (InicioWait): as Android's home Vesper starts with the TV,
     // often before its network, and Inicio said "Jellyfin did not answer" until something played (the TV asleep,
@@ -526,7 +535,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     val takenOff = ContinueHidden.version
     val rows by remember(data, putAside, takenOff, moment, listening, byHour, pinned) {
         derivedStateOf {
-            val filled = data.rows.map { row -> filledRow(row, shelves, liveNow, shelfItems) }
+            val filled = data.rows.map { row -> filledRow(row, shelves, liveNow, shelfItems, TvRows.services, TvRows.youtube) }
             val family = familyLibraries(data.libraries)
             val ordered = if (!byHour) filled else HourOrder.arrange(filled, { it.key }, pinned, moment, listening) { row ->
                 row.key.startsWith("${Libraries.ROWS_KEY}:") && row.key.substringAfter(':') in family
@@ -798,6 +807,15 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         }
     }
 
+    /**
+     * OK on a card of the TV's apps' own rows (a service's in Seguir viendo, a video of YouTube's): its app on it, by the
+     * app's own way back; at the app's home where that cannot be had.
+     */
+    fun openInApp(packageName: String, intent: String?, what: String) {
+        Out.i("inicio: $what opened in its app")
+        if (!TvListings.open(context, packageName, intent)) notice = context.getString(R.string.tv_row_app_missing)
+    }
+
     /** OK on an item of another part of Vesper's (Seguir escuchando, Seguir jugando): that part opens it. */
     fun openItem(mark: ShelfMark) {
         val item = shelfItems[mark.row]?.firstOrNull { it.key == mark.key } ?: return
@@ -972,6 +990,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                                         is TileMark -> onGrid(special.shelf)
                                         is LiveMark -> watchChannel(special.channel)
                                         is ShelfMark -> openItem(special)
+                                        // A service's card goes on in its app where it was left; a video opens in YouTube
+                                        is AppCard -> openInApp(special.packageName, special.intent, "a service's card")
+                                        is VideoMark -> openInApp(special.packageName, special.intent, "a video of YouTube's")
                                         null -> when {
                                             mark != null -> openOutside(mark, title.name)
                                             row.key == "continue" -> play(title)
@@ -1192,10 +1213,13 @@ private fun fills(data: InicioData, have: Set<UUID>): List<RowFill> {
  * escuchando and jugando with their part's items ([items]). A row still empty stays waiting, taking no room.
  */
 internal fun filledRow(row: MediaRowData, shelves: Map<UUID, LibraryShelf>, live: LiveNow?,
-                       items: Map<String, List<ShelfItem>>): MediaRowData {
+                       items: Map<String, List<ShelfItem>>, services: List<Title> = emptyList(),
+                       videos: List<Title> = emptyList()): MediaRowData {
     if (row.key == Libraries.TILES_KEY) {
         return row.copy(titles = row.titles.map { tile -> shelves[tile.id]?.let { tileOf(tile, it) } ?: tile })
     }
+    // Seguir viendo with the household's services' cards among Jellyfin's, by the last activity (Kodyfin's rule 10)
+    if (row.key == InicioRows.CONTINUE) return if (services.isEmpty()) row else row.copy(titles = ContinueOrder.merge(row.titles, services))
     if (!row.pending) return row
     val titles = when {
         row.key.startsWith("${Libraries.ROWS_KEY}:") ->
@@ -1204,6 +1228,7 @@ internal fun filledRow(row: MediaRowData, shelves: Map<UUID, LibraryShelf>, live
             liveRowChannels(now.offered, LiveFavourites.current, now.guide, LiveWatched.current.recent(LiveWatched.nowSeconds()))
                 .map(::channelTitle)
         }
+        row.key == InicioRows.YOUTUBE -> videos
         else -> items[row.key]?.map { InicioShelves.title(row.key, it) }
     }
     return if (titles.isNullOrEmpty()) row else row.copy(titles = titles, pending = false)
@@ -1397,6 +1422,8 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?, live: LiveNow? =
             is TileMark -> return@FadeSwap TileHero(title, special)
             is LiveMark -> return@FadeSwap ChannelHero(special, live, now)
             is ShelfMark -> return@FadeSwap ItemHero(title, special)
+            is AppCard -> return@FadeSwap AppHero(title, special)
+            is VideoMark -> return@FadeSwap VideoHero(title, special)
             null -> Unit
         }
         val mark = title.elsewhere.takeIf { !atTop }
@@ -1539,6 +1566,74 @@ private fun ItemHero(title: Title, mark: ShelfMark) {
         }
     }
 }
+
+/**
+ * A service's card of Seguir viendo in the hero (Kodyfin's board L18): its service's logo and «Seguir viendo en Netflix» over
+ * the title, the episode where the app names one, what OK does in the plot's place (the app gives no plot), how far along.
+ */
+@Composable
+private fun AppHero(title: Title, mark: AppCard) {
+    val styles = LocalStyles.current
+    Row(Modifier.padding(start = GUTTER.dp, top = 100.dp).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+        ServiceMark(mark.logo, mark.serviceName)
+        Spacer(Modifier.width(14.dp))
+        Text(stringResource(R.string.app_card_eyebrow, mark.serviceName).uppercase(), style = styles.eyebrow, maxLines = 1)
+    }
+    Column(Modifier.padding(start = GUTTER.dp, top = 148.dp).width(HERO_TEXT_W.dp)) {
+        Text(title.name, style = styles.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        appEpisodeLine(title)?.let {
+            Spacer(Modifier.height(20.dp))
+            Text(it, style = styles.metaBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(stringResource(R.string.app_card_ok, mark.serviceName), style = styles.body, maxLines = 1)
+        title.progress?.let {
+            Spacer(Modifier.height(18.dp))
+            ProgressLine(it, title.remainingMinutes)
+        }
+    }
+}
+
+/** A service's card's episode, as its app names it: «Serie · T1 · E3 · «La saeta»», «Siguiente · T2 · E8»; none without one. */
+@Composable
+private fun appEpisodeLine(title: Title): String? {
+    val numbers = if (title.season != null && title.episode != null) stringResource(R.string.season_episode, title.season,
+        title.episode) else null
+    val name = title.episodeName?.let { "«$it»" }
+    if (numbers == null && name == null) return null
+    val lead = if (title.nextUp && numbers != null) stringResource(R.string.next_episode, numbers)
+        else listOfNotNull(stringResource(R.string.kind_series), numbers).joinToString(" · ")
+    return listOfNotNull(lead, name).joinToString(" · ")
+}
+
+/**
+ * A video of Recomendado en YouTube in the hero (Kodyfin's board L20): YouTube's logo and the row's name over the video's
+ * title, its channel and length, and what OK does.
+ */
+@Composable
+private fun VideoHero(title: Title, mark: VideoMark) {
+    val styles = LocalStyles.current
+    Row(Modifier.padding(start = GUTTER.dp, top = 100.dp).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+        ServiceMark(mark.logo, YOUTUBE_NAME)
+        Spacer(Modifier.width(14.dp))
+        Text(stringResource(R.string.row_youtube).uppercase(), style = styles.eyebrow, maxLines = 1)
+    }
+    Column(Modifier.padding(start = GUTTER.dp, top = 148.dp).width(HERO_TEXT_W.dp)) {
+        Text(title.name, style = styles.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(20.dp))
+        Text(videoLine(mark), style = styles.metaBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(14.dp))
+        Text(stringResource(R.string.video_card_ok), style = styles.body, maxLines = 1)
+    }
+}
+
+/** A video's channel and length (Kodyfin's L20): «Canal de alguien · 12 min»; YouTube where its channel is not said. */
+private fun videoLine(mark: VideoMark): String {
+    val minutes = ((mark.durationMs + 30_000L) / 60_000L).toInt()
+    return listOfNotNull(mark.author ?: YOUTUBE_NAME, minutes.takeIf { it > 0 }?.let(::spokenMinutes)).joinToString(" · ")
+}
+
+private const val YOUTUBE_NAME = "YouTube"
 
 /**
  * Why a title is suggested, over its logo (docs/redesign: Main, "Porque te gustó…"): the AI's spark in the
@@ -1902,8 +1997,9 @@ internal fun MediaRow(row: MediaRowData, pivot: BringIntoViewSpec, first: FocusR
                     val modifier = focus.card(index, row.titles.size)
                         .then(if (index == 0 && first != null) Modifier.focusRequester(first) else Modifier)
                     val leaving = Modifier.leavingFade(rowState, index, gap)
-                    // A tile, a channel or another part's item is no title of Jellyfin's: no card's menu
-                    val held = onLongClick?.takeIf { title.special == null }?.let { menu -> { menu(title) } }
+                    // A tile, a channel, another part's item or a video of YouTube's is no title of Jellyfin's: no card's
+                    // menu; a service's card in Seguir viendo has its own (Seguir en, Ocultar de Seguir viendo)
+                    val held = onLongClick?.takeIf { title.special == null || title.special is AppCard }?.let { menu -> { menu(title) } }
                     val channel = (title.special as? LiveMark)?.let { live?.channel(it.channel) }
                     when {
                         channel != null && live != null -> Column(Modifier.liftedItem().then(leaving)) {
@@ -2148,8 +2244,13 @@ internal fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, o
     }
     // A watched mark set here (a card's menu) clears the resume point in Jellyfin: no bar from then on
     val progress = title.progress.takeIf { Marked.played(title.id) == null }
+    // A service's card in Seguir viendo with its app's picture, its title already in it
+    val app = title.special as? AppCard
+    val pictured = app != null && title.art != null
     LiftCard(CardShape.LAND, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
-        art = { Picture(title.art, Server.LANDSCAPE_W, Server.LANDSCAPE_H, it, plainCoverOf(title)) },
+        // A service's picture carries its title (Watch Next's, as Google TV draws them): one that cannot be had shows a cover
+        // with the name instead
+        art = { Picture(title.art, Server.LANDSCAPE_W, Server.LANDSCAPE_H, it, if (pictured) coverOf(title) else plainCoverOf(title)) },
         overlay = {
             Spacer(Modifier.matchParentSize().drawBehind {
                 val width = size.width.roundToInt()
@@ -2178,11 +2279,13 @@ internal fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, o
                         size = Size(size.width * progress.coerceIn(0f, 1f), bar))
                 }
             })
-            if (logoUrl == null) {
+            if (logoUrl == null && !pictured) {
                 Text(title.name, style = LocalStyles.current.cardTitle, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 20.dp).width(300.dp))
             }
             chip?.let { ArtChip(it, Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 12.dp)) }
+            // Where it is, at the library mark's place (Kodyfin's rule 10): the service's logo
+            app?.let { ServiceMark(it.logo, it.serviceName, Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 12.dp)) }
         })
 }
 
@@ -2211,17 +2314,35 @@ private fun Caption(title: Title, modifier: Modifier = Modifier) {
             modifier = modifier.width(CardShape.LAND.w.dp))
         return
     }
+    // A video of YouTube's: its channel and its length
+    (title.special as? VideoMark)?.let { mark ->
+        BasicText(videoLine(mark), style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = modifier.width(CardShape.LAND.w.dp))
+        return
+    }
     val episode = if (title.season != null && title.episode != null)
         stringResource(R.string.season_episode, title.season, title.episode) else null
     val left = title.remainingMinutes?.let { stringResource(R.string.left, spokenMinutes(it)) }
+    // A service's card naming no episode says whose it is (Kodyfin's «Netflix · quedan 1 h 5 min»)
+    val service = (title.special as? AppCard)?.serviceName
     val text = buildAnnotatedString {
         val strong = SpanStyle(color = styles.captionStrong.color, fontWeight = styles.captionStrong.fontWeight,
             fontFamily = styles.captionStrong.fontFamily)
         when {
             title.nextUp && episode != null -> append(stringResource(R.string.next_episode, episode))
             episode != null -> {
-                append("$episode · ")
-                if (left != null) withStyle(strong) { append(left) }
+                append(episode)
+                if (left != null) {
+                    append(" · ")
+                    withStyle(strong) { append(left) }
+                }
+            }
+            service != null -> {
+                append(service)
+                if (left != null) {
+                    append(" · ")
+                    withStyle(strong) { append(left) }
+                }
             }
             left != null -> withStyle(strong) { append(left.replaceFirstChar { it.uppercase() }) }
             else -> title.year?.let { append(it.toString()) }

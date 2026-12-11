@@ -27,6 +27,11 @@
     <string name="row_live_note">Your channels</string>
     <string name="row_listening">Keep listening</string>
     <string name="row_games">Keep playing</string>
+    <string name="row_youtube">Recommended on YouTube</string>
+    <string name="app_card_eyebrow">Keep watching on %1$s</string>
+    <string name="app_card_ok">OK opens it on %1$s, where you left it.</string>
+    <string name="video_card_ok">OK opens it in YouTube.</string>
+    <string name="tv_row_app_missing">That app is no longer on the TV</string>
     <plurals name="tile_films">
         <item quantity="one">%1$s film</item>
         <item quantity="other">%1$s films</item>
@@ -773,6 +778,9 @@
     <string name="home_less_motion">Less motion</string>
     <string name="home_less_motion_note">No decorative zooms or slides: the focus with its outline, and fades. Rows and pages still move.</string>
     <string name="home_by_hour">Inicio by the time of day</string>
+    <string name="home_services_continue">Your services in Keep watching</string>
+    <string name="home_services_continue_note">What you leave half-watched on Netflix and your other services, among Jellyfin\'s by date. OK opens it in its app, where you left it.</string>
+    <string name="home_listings_refused">Android didn\'t allow it: turn it on in Android\'s Settings › Apps › Vesper › Permissions.</string>
     <string name="home_by_hour_note">In the evening the film suggestions rise; on weekend mornings, anime and family; late at night, Keep watching. A row you moved stays where you put it.</string>
     <string name="home_libraries">Jellyfin libraries</string>
     <string name="home_libraries_note">A library switched off is nowhere in Vesper: not in Inicio, the grids, Search or the suggestions.</string>

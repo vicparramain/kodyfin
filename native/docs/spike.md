@@ -831,7 +831,8 @@ still to be checked against the boards.
     se estrena «X»», «Hoy: novedades de «X» y «Y»».
   - **Left for later**: Mi lista's titles from the household's services (Kodyfin added their next
     episodes and films' releases in Spain), Trakt's calendar, the series page and Mi lista's hero
-    saying when, Ajustes' switch for the row, and the board's Recomendado en YouTube row.
+    saying when, and Ajustes' switch for the row. The board's Recomendado en YouTube row came on 11 December 2026
+    (below: Tus servicios en Seguir viendo and Recomendado en YouTube).
 - **Elegidas para ti, the carousel's reasons and the themed rows** (the board Main's line over the logo,
   BuscarIA's spark; Kodyfin's daily AI pass, `kodyfin.ai` and `kodyfin.themes`; `ai/Taste.kt`,
   `ai/DailyAi.kt`, `ai/Reasons.kt`, `ai/Themes.kt`, `daily/AiRows.kt`, tested in `TasteTest`,
@@ -4385,6 +4386,48 @@ title was left is read from what Jellyfin said before this playback began (`NowP
 playback as the last play from its start, and its position moves with it. One request to Gemini for each such playback,
 none when the recap for that point is kept; the text it reads is the file's, kept on the device or read once. The log
 says `recaps: ponme al día offered at playback` and `player: ponme al día from its offer`. Shot: `osd-ponme`.
+
+## Tus servicios en Seguir viendo and Recomendado en YouTube (11 December 2026: built, not yet seen on the TV)
+
+Kodyfin's rule 10 and its board L20 («También veo que falta la fila de recomendados de YouTube en el inicio»), from what
+the TV's apps publish for Google TV's home: Android's TvProvider, read with READ_TV_LISTINGS, a permission Android asks
+the household for (`apps/TvListings.kt`, `ui/TvRows.kt`, `jellyfin/ContinueOrder.kt`; tested in `TvRowsTest`).
+
+- **Seguir viendo by the last activity** (Kodyfin's rules 2 and 3): a title begun by its last play; a series' next
+  episode by the series' last play among the 100 episodes watched last, or by the episode's arrival in Jellyfin where it
+  came after that play, as Netflix brings a show back with its new episode. 20 cards at most.
+- **The services' cards** (Ajustes › Inicio's Tus servicios en Seguir viendo, on unless switched off): what Watch Next
+  holds from the apps of the services on in Mis servicios (in progress or next, under 95 % watched, dated in the last 120
+  days, with a way back to it), one card a title (its latest), 12 at most, among Jellyfin's by the same clock (Jellyfin's
+  first on a tie, an undated card after every dated one). A title Jellyfin's row shows stays Jellyfin's alone (names
+  compared without case, accents, signs or a trailing year). Never Jellyfin's apps', YouTube's, Plex's or Vesper's own.
+  The card is the app's picture (the title in it, as Google TV draws them; without one, Vesper's cover with its name),
+  the service's logo where the library's mark goes and the bar of how far along; its hero «SEGUIR VIENDO EN NETFLIX», the
+  title, the episode and what is left, «OK la abre en Netflix, donde la dejaste.» OK opens the app on it, by the app's own
+  intent, checked as the companion checked it (that app only, no grants); a card whose app went says «Esa app ya no está
+  en la tele». Held OK: Seguir viendo en Netflix and Ocultar (hidden until the app dates the card anew).
+- **Recomendado en YouTube**, under Seguir viendo (Kodyfin's place; Inicio según la hora lifts the evening's film rows
+  over it): YouTube's recommended channel on the TV (its name in either language, else its first channel with videos),
+  in YouTube's order, 12 at most: YouTube's own picture of each video (hqdefault, the frame between the bars), its title,
+  channel and length; OK opens it in YouTube. A switch of its own among Ajustes › Inicio's rows, which asks Android's
+  permission as it is turned on without it.
+- **Read again** each time Inicio comes to the front (back from an app that moved its card on) and as the switches
+  change, off the main thread; the rows change in place, only where something did. The log says `tv rows: N cards of the
+  services for Seguir viendo, M videos of YouTube's`: counts, never a title.
+- **The permission**: `tvspike.py install` grants it with the Panel rápido's (journaled, undone with its restore);
+  refused in Android's question, Ajustes says where Android keeps it.
+
+Shots: `inicio-servicios` (Netflix's next episode second, Filmin's series among Jellyfin's, Prime Video's film last, a
+card's menu, the YouTube row), and `inicio`'s Seguir viendo with Filmin's card fifth.
+
+### To see on the TV, in order
+
+1. After the install, the log's `tv rows:` line: how many cards and videos the TV's apps publish.
+2. Seguir viendo: a title left on a service of Mis servicios among Jellyfin's by date, its logo top left; whether the
+   apps' pictures carry their titles (a capture only with the household's OK).
+3. Recomendado en YouTube under it, with YouTube's home's videos. OK on a service's card or a video opens the app and
+   may play in the household's account (its history): only with their OK.
+4. Ajustes › Inicio: Tus servicios en Seguir viendo off (the cards go) and on; the YouTube row hidden and shown.
 
 ## Titles without a picture (10 December 2026: built, not yet seen on the TV)
 

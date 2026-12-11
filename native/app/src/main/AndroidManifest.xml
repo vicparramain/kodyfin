@@ -33,6 +33,11 @@
          location is on. Shown on the screen alone, never logged. Granted at install by tvspike.py (pm grant), with its undo;
          where it was not, the panel asks Android's own question for the devices and shows the Wi-Fi without its name -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Seguir viendo's cards of the household's services and Recomendado en YouTube (apps/TvListings.kt): what the TV's apps
+         publish for Google TV's home (Watch Next, YouTube's recommended channel), read on the TV alone and never sent
+         anywhere. Android's own question asks for it as Ajustes › Inicio turns either on; tvspike.py grants it at install
+         (pm grant), with its undo -->
+    <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 

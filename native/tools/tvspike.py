@@ -88,6 +88,10 @@ SECURE_SETTINGS = "android.permission.WRITE_SECURE_SETTINGS"
 # Android tells only an app with the location permission (COARSE beside FINE, as Android 12 wants them asked together)
 PANEL_PERMISSIONS = ("android.permission.BLUETOOTH_CONNECT", "android.permission.ACCESS_FINE_LOCATION",
                      "android.permission.ACCESS_COARSE_LOCATION")
+# Seguir viendo's cards of the household's services and Recomendado en YouTube (apps/TvListings.kt): what the TV's apps
+# publish for Google TV's home, read on the TV alone; Ajustes › Inicio asks Android's own question where it is missing
+LISTINGS_PERMISSION = "android.permission.READ_TV_LISTINGS"
+GRANTED = PANEL_PERMISSIONS + (LISTINGS_PERMISSION,)
 DEV_URI = "content://com.vesper.tv.dev"
 APK_ON_TV = "/data/local/tmp/vesper.apk"
 LAUNCHERX = tvnight.LAUNCHERX
@@ -450,8 +454,8 @@ def cmd_install(spike, args):
     spike.shell("rm -f " + APK_ON_TV, write=True)
     if result.dry:
         spike.say("  (prueba) después: am start (una vez, 8 s), am force-stop, cmd package compile -m speed-profile -f " + APP)
-        spike.say("  (prueba) y los permisos del Panel rápido que falten: " + ", ".join(
-            "pm grant {} {}".format(APP, permission) for permission in PANEL_PERMISSIONS))
+        spike.say("  (prueba) y los permisos que falten (Panel rápido, tus servicios y YouTube en Inicio): " + ", ".join(
+            "pm grant {} {}".format(APP, permission) for permission in GRANTED))
         return 0
     ok = "Success" in result.out and spike.installed()
     if ident:
@@ -1416,16 +1420,17 @@ def holds(spike, permission):
 
 
 def panel_grants(spike):
-    """Panel rápido's permissions (PANEL_PERMISSIONS), granted from this computer as Android's own questions would grant
+    """Panel rápido's permissions (PANEL_PERMISSIONS) and the TV's listings (LISTINGS_PERMISSION: Seguir viendo's cards of
+    the household's services, Recomendado en YouTube), granted from this computer as Android's own questions would grant
     them, each journaled first with its undo (restore revokes it, before the uninstall); an update keeps them. Where one
-    is missing on the TV the panel still works: it asks Android's question for the devices, and shows the Wi-Fi without
-    its name. Nothing it grants reads the screen or sends anything anywhere."""
+    is missing on the TV Vesper still works: the panel asks Android's question for the devices, and shows the Wi-Fi without
+    its name; Ajustes › Inicio asks for the listings. Nothing it grants reads the screen or sends anything anywhere."""
     ctx = spike.ctx
     if not ctx.writes:
         return
-    missing = [permission for permission in PANEL_PERMISSIONS if not holds(spike, permission)]
+    missing = [permission for permission in GRANTED if not holds(spike, permission)]
     if not missing:
-        spike.say("El Panel rápido ya tiene sus permisos (los dispositivos Bluetooth y el nombre de la red).")
+        spike.say("Vesper ya tiene sus permisos (el Panel rápido, y tus servicios y YouTube en Inicio).")
         return
     for permission in missing:
         command = "pm grant {} {}".format(APP, permission)
@@ -1438,8 +1443,8 @@ def panel_grants(spike):
         ctx.session.journal.mark(ident, "done", result.ok and granted, (result.out + result.err).strip())
         if not granted:
             spike.say("Android no concedió {}: {}".format(permission, (result.out + result.err).strip()[:200]))
-    spike.say("Permisos del Panel rápido: {} de {} concedidos.".format(
-        sum(1 for permission in PANEL_PERMISSIONS if holds(spike, permission)), len(PANEL_PERMISSIONS)))
+    spike.say("Permisos de Vesper (Panel rápido, tus servicios y YouTube en Inicio): {} de {} concedidos.".format(
+        sum(1 for permission in GRANTED if holds(spike, permission)), len(GRANTED)))
 
 
 def has_grant(spike):

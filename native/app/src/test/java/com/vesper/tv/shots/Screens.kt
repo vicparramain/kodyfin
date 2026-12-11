@@ -83,6 +83,9 @@ internal object Screens {
         Screen("inicio-menos-animaciones", Place.HOME, "Inicio with Menos animaciones: the focused card keeps its size, a ring tells it") {
             LessMotion { Inicio() }
         },
+        Screen("inicio-servicios", Place.HOME, "Inicio with the TV's apps: Seguir viendo's cards of Filmin, Netflix and Prime Video, Recomendado en YouTube") {
+            Inicio(tv = true)
+        },
         Screen("inicio-maraton", Place.HOME, "Inicio while a Plan de maratón runs: its series first in Seguir viendo, the day's share said") {
             Inicio(plan = true)
         },
@@ -426,10 +429,13 @@ private val EVENING = LocalDateTime.of(2026, 12, 8, 21, 0)
  */
 @Composable
 private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, ask: Boolean = false, plan: Boolean = false,
-                   bare: Boolean = false) {
+                   bare: Boolean = false, tv: Boolean = false) {
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
+    // The TV's apps' rows (TvRows, kept for the whole run): Filmin's card in Seguir viendo always, as the household has its
+    // app; with [tv], Netflix's and Prime Video's too, and Recomendado en YouTube's videos
+    remember { com.vesper.tv.ui.TvRows.standIn(Fakes.serviceCards(more = tv, bare = bare), if (tv) Fakes.youtube() else emptyList()) }
     remember {
         if (listening) {
             MusicFakes.preset()
