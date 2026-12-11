@@ -424,7 +424,15 @@ internal object Fakes {
                 Row(Libraries.rowKey(anime.id), anime.shown, RowShape.POSTER, listOf(hoshikaze)),
                 Row(Libraries.rowKey(infantil.id), infantil.shown, RowShape.POSTER,
                     listOf(irati, olivos, faro, pasaporte).map { it.asWatched() }),
-            ))
+            ),
+            // What comes of each followed series, as the day's list holds it: their heroes say it in any row
+            coming = upcoming.mapNotNull { title -> title.coming?.let { title.id to it } }.toMap())
+    }
+
+    /** Próximamente's day list as the shots' household has it: Distrito Bruma's ninth episode of its second season in three days. */
+    fun upcomingList(): com.vesper.tv.daily.UpcomingList {
+        val today = LocalDate.now().toEpochDay()
+        return com.vesper.tv.daily.UpcomingList(today, listOf(bruma.id to Coming(2, 9, today + 3)))
     }
 
     fun apps(context: Context): List<AppTile> = listOf("Lumen", "Ondas", "Kiosco", "Arcade", "Radio Faro", "Ajustes del TV")

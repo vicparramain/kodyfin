@@ -410,15 +410,18 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
                                 val libraries = LibraryPrefs.known(context).ifEmpty { runCatching { server.libraries() }.getOrDefault(emptyList()) }
                                 // A row hidden in Ajustes asks for nothing
                                 val hidden = InicioPrefs.hidden(context)
+                                // Próximamente: its row, and the line of a followed series' hero whichever row its card is in
+                                val followed = DailyKeeper.upcoming(context)
                                 val made = server.inicio(titles, if ("top10" in hidden) emptyList() else DailyKeeper.top10(context),
                                     DailyKeeper.sagas(context).takeIf { "saga" !in hidden },
-                                    DailyKeeper.upcoming(context).takeIf { "upcoming" !in hidden }, outside.await(), hidden, ai.await(),
+                                    followed.takeIf { "upcoming" !in hidden }, outside.await(), hidden, ai.await(),
                                     discovery.await(), libraries)
                                 // The plan's series first in Seguir viendo; in the household's order (Ajustes › Inicio's Mover)
                                 val standing = plan.await()
                                 planLine = standing?.line
                                 val led = Marathons.lead(made, standing, titles.resume)
-                                val data = led.copy(rows = RowOrder.sort(led.rows, InicioPrefs.order(context)) { it.key })
+                                val data = led.copy(rows = RowOrder.sort(led.rows, InicioPrefs.order(context)) { it.key },
+                                    coming = followed?.series?.toMap().orEmpty())
                                 DreamStore.keepInicio(context, data)
                                 Out.i("inicio: ${data.picks.size} picks, ${data.rows.size} rows, ${data.rows.sumOf { it.titles.size }} cards, " +
                                     "${apps.size} apps in ${(System.nanoTime() - started) / 1_000_000} ms")
@@ -765,7 +768,11 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         pick = (pick + 1) % data.picks.size
     }
     // The focused title stands in only for the frame before the effect above takes it as rested
-    val subject: Title? = if (top) data.picks.getOrNull(pick) else restedTitle ?: focusedTitle
+    // A series the household follows says when its next episode comes, whichever row its card is in (Kodyfin's Próximamente)
+    val subject: Title? = (if (top) data.picks.getOrNull(pick) else restedTitle ?: focusedTitle)?.let { shown ->
+        if (top || shown.coming != null || shown.kind != Kind.SERIES) shown
+        else data.coming[shown.id]?.let { shown.copy(coming = it) } ?: shown
+    }
     val subjectRank: Int? = if (top) null else if (restedTitle != null) restedRank else focusedRank
 
     // The column moves only here: the focused row's title to its place under the hero, the top for the top
@@ -1428,7 +1435,8 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?, live: LiveNow? =
         }
         val mark = title.elsewhere.takeIf { !atTop }
         if (!atTop && place != null) RankLine(place, Modifier.padding(start = GUTTER.dp, top = 100.dp))
-        if (!atTop) title.coming?.let {
+        // Where neither Top 10's place nor a service says something first
+        if (!atTop && place == null && mark == null) title.coming?.let {
             ComingLine(it, Reminders.has(episodeId(title.id.toString(), it.season, it.episode)), Modifier.padding(start = GUTTER.dp, top = 104.dp))
         }
         mark?.let { ServiceLine(it, Modifier.padding(start = GUTTER.dp, top = 100.dp)) }
@@ -2084,16 +2092,26 @@ private fun comingChip(coming: Coming): String {
 
 /**
  * What comes of a followed series as its hero says it, over its logo (docs/redesign: InicioProximamente):
- * "Nueva temporada · llega el 16 de enero", "Nuevo episodio · llega mañana", "Estreno · aún sin fecha".
+ * "Nueva temporada · llega el 16 de enero", "Nuevo episodio · llega mañana", "Estreno · aún sin fecha". With [numbers],
+ * the episode's after it, quieter ("· T2 · E7", a season's opener "· T3"): the series page's and Mi lista's, in the
+ * plot's first line (Kodyfin's).
  */
 @Composable
-private fun ComingLine(coming: Coming, reminded: Boolean, modifier: Modifier = Modifier) {
+internal fun ComingLine(coming: Coming, reminded: Boolean, modifier: Modifier = Modifier, numbers: Boolean = false) {
     val look = LocalLook.current
+    val said = comingLine(coming) + if (reminded) " · " + stringResource(R.string.reminder_episode_line) else ""
+    val which = when {
+        !numbers -> null
+        coming.opensSeason -> stringResource(R.string.upcoming_chip_season, coming.season)
+        else -> stringResource(R.string.season_episode, coming.season, coming.episode)
+    }
     Row(modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Avísame asked for in its menu (live/Reminders.kt): the bell, and that Vesper will say it
         com.vesper.tv.ui.look.Icon(if (reminded) Icons.bell else Icons.calendar, if (reminded) look.accent else look.text, size = 22.dp)
-        Text(comingLine(coming) + if (reminded) " · " + stringResource(R.string.reminder_episode_line) else "",
-            style = LocalStyles.current.notice, maxLines = 1)
+        Text(buildAnnotatedString {
+            append(said)
+            which?.let { withStyle(SpanStyle(color = look.quiet, fontWeight = FontWeight.Medium)) { append(" · $it") } }
+        }, style = LocalStyles.current.notice, maxLines = 1)
     }
 }
 

@@ -830,9 +830,9 @@ still to be checked against the boards.
     top, after Mi lista's arrivals: «Hoy: nuevo episodio de «X»», «Hoy: nueva temporada de «X»», «Hoy
     se estrena «X»», «Hoy: novedades de «X» y «Y»».
   - **Left for later**: Mi lista's titles from the household's services (Kodyfin added their next
-    episodes and films' releases in Spain), Trakt's calendar, the series page and Mi lista's hero
-    saying when, and Ajustes' switch for the row. The board's Recomendado en YouTube row came on 11 December 2026
-    (below: Tus servicios en Seguir viendo and Recomendado en YouTube).
+    episodes and films' releases in Spain) and Trakt's calendar. Ajustes' switch for the row came with Ajustes ›
+    Inicio's rows; the board's Recomendado en YouTube row, and the series page and the heroes saying when, on 11
+    December 2026 (below).
 - **Elegidas para ti, the carousel's reasons and the themed rows** (the board Main's line over the logo,
   BuscarIA's spark; Kodyfin's daily AI pass, `kodyfin.ai` and `kodyfin.themes`; `ai/Taste.kt`,
   `ai/DailyAi.kt`, `ai/Reasons.kt`, `ai/Themes.kt`, `daily/AiRows.kt`, tested in `TasteTest`,
@@ -4428,6 +4428,17 @@ card's menu, the YouTube row), and `inicio`'s Seguir viendo with Filmin's card f
 3. Recomendado en YouTube under it, with YouTube's home's videos. OK on a service's card or a video opens the app and
    may play in the household's account (its history): only with their OK.
 4. Ajustes › Inicio: Tus servicios en Seguir viendo off (the cards go) and on; the YouTube row hidden and shown.
+
+## Próximamente's line on the series page, Mi lista and Inicio's heroes (11 December 2026: built, not yet seen on the TV)
+
+Kodyfin's rule: the series page, and the hero of a series card on Inicio and Mi lista, say when the next episode of a
+series the household follows comes, from Próximamente's day list (`DailyKeeper.upcoming`, by the series' ids). On the
+series page and Mi lista's hero it takes the plot's first line, the calendar before it (the bell where Avísame was
+asked for) and the episode's numbers quieter after it: «Nuevo episodio · llega el lunes 14 · T2 · E9», «Nueva temporada ·
+llega el 12 de febrero de 2027 · T3»; the plot keeps one line, its Leer más the whole. On Inicio the hero of a series card
+in any row says it over the logo as Próximamente's own cards do (`InicioData.coming`), where neither Top 10's place nor
+a service speaks first; read with the row switched off too. A day passed says nothing. Shots: `serie-proximamente`,
+`milista` (Distrito Bruma's hero) and `inicio`'s series row.
 
 ## Titles without a picture (10 December 2026: built, not yet seen on the TV)
 

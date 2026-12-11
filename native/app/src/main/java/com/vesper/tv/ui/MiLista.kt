@@ -70,7 +70,10 @@ import com.vesper.tv.VesperApp
 import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.daily.DailyKeeper
 import com.vesper.tv.dream.DreamStore
+import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.ElsewhereMark
+import com.vesper.tv.live.Reminders
+import com.vesper.tv.live.episodeId
 import com.vesper.tv.jellyfin.elsewhereId
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.MyList
@@ -341,6 +344,10 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
     val subject = restedCard ?: focusedCard
     val title = subject as? Title
     val music = subject as? MusicItem
+    // Próximamente's line on a followed series' hero (Kodyfin's), as the day's list holds it
+    val coming by produceState(emptyMap<UUID, Coming>()) {
+        value = withContext(Dispatchers.IO) { DailyKeeper.upcoming(context)?.series?.toMap().orEmpty() }
+    }
     val scrims by produceState<ImageBitmap?>(null, look, density.density) {
         value = withContext(Dispatchers.Default) { Baked.listScrims(look, density.density) }
     }
@@ -403,7 +410,7 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
             Image(it, contentDescription = null, contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxWidth().height((LIST_BACKDROP + 4).dp))
         }
-        ListHero(title)
+        ListHero(title, coming)
         MusicHero(music, inRows = true)
 
         when {
@@ -479,13 +486,15 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
 
 /**
  * What the hero says of the focused title (docs/redesign: MiLista): that it is in the list, its logo
- * (else its name), a line of facts and its plot, each change fading over the last.
+ * (else its name), a line of facts and its plot, each change fading over the last; a series the household follows,
+ * when its next episode comes ([coming], by the series' ids) in the plot's first line.
  */
 @Composable
-private fun ListHero(subject: Title?) {
+private fun ListHero(subject: Title?, coming: Map<UUID, Coming> = emptyMap()) {
     val styles = LocalStyles.current
     FadeSwap(subject) { title ->
         val mark = title.elsewhere
+        val next = coming[title.id]?.takeIf { mark == null && title.kind == Kind.SERIES }
         Box(Modifier.fillMaxWidth().height(LIST_TOP.dp)) {
             if (mark == null) {
                 BasicText(stringResource(R.string.mylist_in_list).uppercase(), style = styles.eyebrow, maxLines = 1,
@@ -500,10 +509,14 @@ private fun ListHero(subject: Title?) {
             }
             Box(Modifier.offset(GUTTER.dp, 128.dp)) { HeroLogo(title, 520, 96) }
             Box(Modifier.offset(GUTTER.dp, 244.dp)) { HeroFacts(title) }
+            next?.let {
+                ComingLine(it, Reminders.has(episodeId(title.id.toString(), it.season, it.episode)),
+                    Modifier.offset(GUTTER.dp, 288.dp), numbers = true)
+            }
             // TMDb's Spanish plot where Jellyfin's reads as English (Inicio's hero too)
             (SpanishPlots.of(title.id) ?: title.overview)?.let {
-                BasicText(it, style = styles.body, maxLines = if (mark == null) 2 else 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.offset(GUTTER.dp, 286.dp).width(760.dp))
+                BasicText(it, style = styles.body, maxLines = if (mark == null && next == null) 2 else 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.offset(GUTTER.dp, if (next != null) 324.dp else 286.dp).width(760.dp))
             }
             if (mark != null) {
                 BasicText(stringResource(R.string.elsewhere_ok, mark.serviceName), style = styles.caption, maxLines = 1,

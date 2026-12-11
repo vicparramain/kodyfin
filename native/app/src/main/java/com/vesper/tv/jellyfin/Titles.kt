@@ -227,7 +227,13 @@ object InicioRows {
 data class LibraryShelf(val titles: List<Title>, val count: Int, val art: String?, val backdrop: String?, val latest: List<String>)
 
 /** Inicio as listed: the carousel's picks, the rows in the household's order, and the libraries Bibliotecas tells. */
-data class InicioData(val picks: List<Title>, val rows: List<Row>, val libraries: List<Library> = emptyList())
+/**
+ * Inicio as loaded: the carousel's [picks], the [rows], the household's [libraries], and what comes next of each series
+ * the household follows ([coming], Próximamente's day list by the series' ids), which a series' hero says whichever row
+ * its card is in.
+ */
+data class InicioData(val picks: List<Title>, val rows: List<Row>, val libraries: List<Library> = emptyList(),
+                      val coming: Map<UUID, Coming> = emptyMap())
 
 /**
  * Someone in a title's credits, with their photo at the drawn size: the cast row's, and [photoLarge] for

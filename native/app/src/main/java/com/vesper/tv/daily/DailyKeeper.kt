@@ -132,6 +132,11 @@ object DailyKeeper {
     /** Today's Próximamente for Inicio: the list kept, while it is recent, without the days passed; none before the first. */
     fun upcoming(context: Context): UpcomingList? = Upcoming.current(read(context, UPCOMING_FILE)?.let(Upcoming::read), today())
 
+    /** The shots' Próximamente: [list] kept as the day's, or none (its file gone); never the TV's. */
+    fun standInUpcoming(context: Context, list: UpcomingList?) {
+        if (list == null) File(context.filesDir, UPCOMING_FILE).delete() else write(context, UPCOMING_FILE, Upcoming.write(list))
+    }
+
     /**
      * Today's titles of the household's services for Inicio's rows as their services are now (one switched
      * off since loses its titles at once), ready to draw; none before the first, or with nothing to show.

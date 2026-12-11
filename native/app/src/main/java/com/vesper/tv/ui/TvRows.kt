@@ -158,6 +158,8 @@ object TvRows {
         private set
     var youtube by mutableStateOf<List<Title>>(emptyList())
         private set
+    /** Whether the log has said what the listings gave since Vesper started: the first read is said, empty or not. */
+    private var told = false
 
     /** Ajustes › Inicio's Tus servicios en Seguir viendo (Kodyfin's Otros servicios en Seguir viendo): on unless switched off. */
     fun servicesWanted(context: Context): Boolean = prefs(context).getBoolean(SERVICES, true)
@@ -172,8 +174,9 @@ object TvRows {
     /** Watch Next and YouTube's channel read again; the rows change only where something did. */
     suspend fun refresh(context: Context) {
         val app = context.applicationContext
+        val granted = TvListings.granted(app)
         val (cards, videos) = withContext(Dispatchers.IO) {
-            if (!TvListings.granted(app)) return@withContext emptyList<Title>() to emptyList()
+            if (!granted) return@withContext emptyList<Title>() to emptyList()
             val logos = ProviderLogos.kept(app)
             val cards = if (!servicesWanted(app)) emptyList() else {
                 val chosen = CareerKeeper.mine(app).first
@@ -185,8 +188,10 @@ object TvRows {
             val videos = TvCards.videos(TvListings.channels(app), TvListings.previewPrograms(app), logos)
             cards to videos
         }
-        if (cards != services || videos != youtube) {
-            Out.i("tv rows: ${cards.size} cards of the services for Seguir viendo, ${videos.size} videos of YouTube's")
+        if (!told || cards != services || videos != youtube) {
+            Out.i(if (granted) "tv rows: ${cards.size} cards of the services for Seguir viendo, ${videos.size} videos of YouTube's"
+                else "tv rows: Android has not let Vesper read the TV's listings")
+            told = true
         }
         if (cards != services) services = cards
         if (videos != youtube) youtube = videos

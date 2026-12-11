@@ -43,6 +43,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -94,8 +95,12 @@ import com.vesper.tv.VesperApp
 import com.vesper.tv.player.CatchUpScreen
 import com.vesper.tv.player.PANEL_MS
 import com.vesper.tv.player.SOFT
+import com.vesper.tv.daily.DailyKeeper
+import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Ficha
+import com.vesper.tv.live.Reminders
+import com.vesper.tv.live.episodeId
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Person
 import com.vesper.tv.jellyfin.Roles
@@ -292,6 +297,12 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         catchUpBack = true
     }
     // Plan de maratón (a series): its round calendar before the marks, its dialogs over the page
+    // Próximamente's line (Kodyfin's): a series the household follows says when its next episode comes, as the day's list holds it
+    val coming by produceState<Coming?>(null, title.id, series) {
+        value = if (!series) null else withContext(Dispatchers.IO) {
+            DailyKeeper.upcoming(context)?.series?.firstOrNull { it.first == title.id }?.second
+        }
+    }
     val marathon = rememberMarathonPage(title, ficha, planReads)
     val planButton: (@Composable () -> Unit)? = marathon?.takeIf { it.shows(ficha) }?.let { page ->
         { MarathonButton(page, Modifier.onFocusChanged { if (it.hasFocus) focus.headPart = 0 }.underTray(marks)) }
@@ -460,7 +471,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                     Box(Modifier.onFocusChanged { if (it.hasFocus) focusedRow = -1 }) {
                         Faded(shown = focusedRow < 0) {
                             if (series) SeriesHead(title, ficha, focus, onPlay, pivot, onCatchUp, catchUpButton, marks, episodes,
-                                loading = loading,
+                                loading = loading, coming = coming,
                                 onEpisodeMenu = { episode ->
                                     menus.title(context, episodeTitle(title, episode), MenuAt.SERIES_PAGE, actions,
                                         focusBack = { focusBack() })
@@ -596,7 +607,7 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
                        pivot: BringIntoViewSpec, onCatchUp: (() -> Unit)?, catchUpButton: FocusRequester, marks: PageMarks,
                        known: Map<UUID, List<Episode>> = emptyMap(), loading: Boolean = false,
                        onEpisodeMenu: (Episode) -> Unit = {}, trailer: (@Composable () -> Unit)? = null,
-                       plan: (@Composable () -> Unit)? = null, onRead: () -> Unit = {}) {
+                       plan: (@Composable () -> Unit)? = null, onRead: () -> Unit = {}, coming: Coming? = null) {
     val styles = LocalStyles.current
     val context = LocalContext.current
     val seasons = ficha?.seasons.orEmpty()
@@ -632,9 +643,14 @@ private fun SeriesHead(title: Title, ficha: Ficha?, focus: PageFocus, onPlay: (U
             else stringResource(R.string.kind_series), Modifier.offset(GUTTER.dp, 92.dp))
         PageLogo(title.logo, title.name, 520, 96, Modifier.offset(GUTTER.dp, 126.dp))
         Box(Modifier.offset(GUTTER.dp, 240.dp)) { HeroFacts(title) }
+        // When its next episode comes, in the plot's first line (Kodyfin's), the plot on the line after it
+        coming?.let {
+            ComingLine(it, Reminders.has(episodeId(title.id.toString(), it.season, it.episode)), Modifier.offset(GUTTER.dp, 284.dp),
+                numbers = true)
+        }
         title.overview?.let {
-            PagePlot(it, styles.body, maxLines = 2, width = 820.dp, onRead = onRead, requester = focus.plot, down = focus.button,
-                modifier = Modifier.offset(GUTTER.dp, 282.dp))
+            PagePlot(it, styles.body, maxLines = if (coming != null) 1 else 2, width = 820.dp, onRead = onRead,
+                requester = focus.plot, down = focus.button, modifier = Modifier.offset(GUTTER.dp, if (coming != null) 320.dp else 282.dp))
         }
         val begun = seasons.any { it.watched > 0 } || next?.progress != null
         val label = next?.let { episode ->

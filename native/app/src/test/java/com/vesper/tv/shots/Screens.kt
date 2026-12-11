@@ -99,6 +99,9 @@ internal object Screens {
         Screen("ficha-larga", Place.HOME, "a film's page whose plot runs past its three lines: Leer más and its text") {
             Page(Fakes.filmPage.copy(title = Fakes.altamar2.copy(overview = Fakes.LONG_PLOT)))
         },
+        Screen("serie-proximamente", Place.HOME, "a followed series' page saying when its next episode comes, its plot on the line after") {
+            Page(Fakes.seriesPage, Fakes.seriesEpisodes, coming = true)
+        },
         Screen("serie-larga", Place.HOME, "a series' plot past its two lines, its whole text taller than its room") {
             Page(Fakes.seriesPage.copy(title = Fakes.bruma.copy(overview = Fakes.LONGER_PLOT)), Fakes.seriesEpisodes)
         },
@@ -476,7 +479,10 @@ private fun LessMotion(content: @Composable () -> Unit) {
  * vista) taken from [page] as FichaScreen takes them. A pick in their trays would find no server and say so.
  */
 @Composable
-private fun Page(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap()) {
+private fun Page(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap(), coming: Boolean = false) {
+    val context = LocalContext.current
+    // Próximamente's day list: Distrito Bruma's next episode where the page should say it, else none
+    remember { com.vesper.tv.daily.DailyKeeper.standInUpcoming(context, if (coming) Fakes.upcomingList() else null) }
     val marks = rememberPageMarks(page.title.id, page.title.kind == Kind.SERIES, page, elsewhere = false)
     FichaContent(page.title, page, marks, onPlay = { _, _ -> }, onOpen = {}, onPerson = { _, _ -> }, onPlace = { false },
         onHome = {}, onBack = {}, episodes = episodes)

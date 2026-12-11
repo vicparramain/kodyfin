@@ -131,6 +131,13 @@ class Suite : ShotTest() {
         "down*10 shot:hora down shot:servicios down shot:bibliotecas down*5 shot:bibliotecas-abajo down shot:lugares down*4 shot:lugares-series " +
         "down*6 shot:lugares-anime down*6 shot:lugares-abajo down*4 shot:animaciones")
 
+    /**
+     * A followed series' page whose next episode comes in three days: the line in the plot's first place, with its
+     * numbers quieter, the plot on the line after; Up lifts the plot (Leer más), Down goes back.
+     */
+    @Test
+    fun serieProximamente() = play(Screens.named("serie-proximamente"), "wait:1s shot:cabecera up shot:sinopsis down shot:vuelta")
+
     /** A film at rest (in Mi lista, rated Me encanta), Valorar's tray (OK opens it; Back closes it), its rows. */
     @Test
     fun ficha() = play(Screens.named("ficha"), "shot:cabecera right*2 ok shot:valorar back down shot:reparto " +
