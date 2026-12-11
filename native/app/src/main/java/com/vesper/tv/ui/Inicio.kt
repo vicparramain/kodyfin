@@ -415,7 +415,8 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
                                 val made = server.inicio(titles, if ("top10" in hidden) emptyList() else DailyKeeper.top10(context),
                                     DailyKeeper.sagas(context).takeIf { "saga" !in hidden },
                                     followed.takeIf { "upcoming" !in hidden }, outside.await(), hidden, ai.await(),
-                                    discovery.await(), libraries)
+                                    discovery.await(), libraries,
+                                    upcomingTheirs = if ("upcoming" in hidden) emptyList() else DailyKeeper.upcomingTheirs(context, followed))
                                 // The plan's series first in Seguir viendo; in the household's order (Ajustes › Inicio's Mover)
                                 val standing = plan.await()
                                 planLine = standing?.line
@@ -1445,11 +1446,13 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?, live: LiveNow? =
         }
         val mark = title.elsewhere.takeIf { !atTop }
         if (!atTop && place != null) RankLine(place, Modifier.padding(start = GUTTER.dp, top = 100.dp))
-        // Where neither Top 10's place nor a service says something first
-        if (!atTop && place == null && mark == null) title.coming?.let {
-            ComingLine(it, Reminders.has(episodeId(title.id.toString(), it.season, it.episode)), Modifier.padding(start = GUTTER.dp, top = 104.dp))
-        }
-        mark?.let { ServiceLine(it, Modifier.padding(start = GUTTER.dp, top = 100.dp)) }
+        // Where Top 10's place says nothing first: what comes (a service's card with its logo before it), else where it is
+        val coming = title.coming?.takeIf { !atTop && place == null }
+        if (coming != null) {
+            if (mark != null) ComingLine(coming, reminded = false, Modifier.padding(start = GUTTER.dp, top = 100.dp), service = mark)
+            else ComingLine(coming, Reminders.has(episodeId(title.id.toString(), coming.season, coming.episode)),
+                Modifier.padding(start = GUTTER.dp, top = 104.dp))
+        } else mark?.let { ServiceLine(it, Modifier.padding(start = GUTTER.dp, top = 100.dp)) }
         // Para esta noche over the evening's first pick, its reason after it; elsewhere why a title is suggested (the
         // carousel's picks, Elegidas para ti), where no other line stands
         if (atTop && tonight != null && title.id == tonight) TonightLine(title.reason, Modifier.padding(start = GUTTER.dp, top = 110.dp))
@@ -1466,10 +1469,12 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?, live: LiveNow? =
                 Text(it, style = LocalStyles.current.body, maxLines = if (mark != null) 1 else 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(700.dp))
             }
-            // What OK does, and whose word it is where the title is (Mi lista's hero of a title from elsewhere)
+            // What OK does, and whose word it is where the title is (Mi lista's hero of a title from elsewhere): JustWatch's,
+            // or for a film of Próximamente named by its release's note alone, TMDb's
             mark?.let {
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.elsewhere_ok, it.serviceName), style = LocalStyles.current.caption, maxLines = 1)
+                Text(stringResource(if (it.noted) R.string.elsewhere_ok_noted else R.string.elsewhere_ok, it.serviceName),
+                    style = LocalStyles.current.caption, maxLines = 1)
             }
             if (!atTop) title.progress?.let { progress ->
                 Spacer(Modifier.height(18.dp))
@@ -2103,11 +2108,14 @@ private fun BoxScope.ComingChip(coming: Coming) {
     ArtChip(comingChip(coming), Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 10.dp))
 }
 
-/** The chip's words: the season ("T3") or the episode ("T2 · E7"), then the day: hoy, mañana, 16 ene, 2027. */
+/** The chip's words: the season ("T3") or the episode ("T2 · E7"), then the day: hoy, mañana, 16 ene, 2027; a film's day alone. */
 @Composable
 private fun comingChip(coming: Coming): String {
-    val numbers = if (coming.opensSeason) stringResource(R.string.upcoming_chip_season, coming.season)
-        else stringResource(R.string.season_episode, coming.season, coming.episode)
+    val numbers = when {
+        coming.season <= 0 -> null
+        coming.opensSeason -> stringResource(R.string.upcoming_chip_season, coming.season)
+        else -> stringResource(R.string.season_episode, coming.season, coming.episode)
+    }
     val months = stringArrayResource(R.array.months_short)
     val day = when (val spoken = Upcoming.spoken(coming.day, LocalDate.now().toEpochDay())) {
         ComingDay.Today -> stringResource(R.string.upcoming_today)
@@ -2124,20 +2132,25 @@ private fun comingChip(coming: Coming): String {
  * What comes of a followed series as its hero says it, over its logo (docs/redesign: InicioProximamente):
  * "Nueva temporada · llega el 16 de enero", "Nuevo episodio · llega mañana", "Estreno · aún sin fecha". With [numbers],
  * the episode's after it, quieter ("· T2 · E7", a season's opener "· T3"): the series page's and Mi lista's, in the
- * plot's first line (Kodyfin's).
+ * plot's first line (Kodyfin's). [service]: a card of the household's services, its logo before the line, as where it is
+ * (a film's release: "Estreno · llega el 16 de enero").
  */
 @Composable
-internal fun ComingLine(coming: Coming, reminded: Boolean, modifier: Modifier = Modifier, numbers: Boolean = false) {
+internal fun ComingLine(coming: Coming, reminded: Boolean, modifier: Modifier = Modifier, numbers: Boolean = false,
+                        service: ElsewhereMark? = null) {
     val look = LocalLook.current
     val said = comingLine(coming) + if (reminded) " · " + stringResource(R.string.reminder_episode_line) else ""
     val which = when {
-        !numbers -> null
+        !numbers || coming.season <= 0 -> null
         coming.opensSeason -> stringResource(R.string.upcoming_chip_season, coming.season)
         else -> stringResource(R.string.season_episode, coming.season, coming.episode)
     }
-    Row(modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Avísame asked for in its menu (live/Reminders.kt): the bell, and that Vesper will say it
-        com.vesper.tv.ui.look.Icon(if (reminded) Icons.bell else Icons.calendar, if (reminded) look.accent else look.text, size = 22.dp)
+    Row(modifier.height(if (service != null) 34.dp else 30.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (service != null) 14.dp else 12.dp)) {
+        // A service's logo (ServiceLine's); else Avísame asked for in its menu (live/Reminders.kt): the bell, and that
+        // Vesper will say it
+        if (service != null) ServiceMark(service.logo, service.serviceName)
+        else com.vesper.tv.ui.look.Icon(if (reminded) Icons.bell else Icons.calendar, if (reminded) look.accent else look.text, size = 22.dp)
         Text(buildAnnotatedString {
             append(said)
             which?.let { withStyle(SpanStyle(color = look.quiet, fontWeight = FontWeight.Medium)) { append(" · $it") } }
@@ -2148,7 +2161,8 @@ internal fun ComingLine(coming: Coming, reminded: Boolean, modifier: Modifier = 
 @Composable
 private fun comingLine(coming: Coming): String {
     val kind = stringResource(when {
-        coming.season == 1 && coming.opensSeason -> R.string.upcoming_premiere
+        // A film's release, or a series' first episode
+        coming.season <= 0 || (coming.season == 1 && coming.opensSeason) -> R.string.upcoming_premiere
         coming.opensSeason -> R.string.upcoming_season
         else -> R.string.upcoming_episode
     })
@@ -2564,7 +2578,7 @@ private fun todays(context: android.content.Context, data: InicioData): String? 
     return when {
         named.size > 2 -> context.resources.getQuantityString(R.plurals.upcoming_today_many, named.size - 1, first.name, named.size - 1)
         named.size == 2 -> context.getString(R.string.upcoming_today_two, first.name, named[1].name)
-        coming.season == 1 && coming.opensSeason -> context.getString(R.string.upcoming_today_premiere, first.name)
+        coming.season <= 0 || (coming.season == 1 && coming.opensSeason) -> context.getString(R.string.upcoming_today_premiere, first.name)
         coming.opensSeason -> context.getString(R.string.upcoming_today_season, first.name)
         else -> context.getString(R.string.upcoming_today_episode, first.name)
     }

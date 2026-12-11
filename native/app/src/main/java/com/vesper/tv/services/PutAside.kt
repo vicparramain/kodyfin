@@ -74,6 +74,17 @@ object PutAside {
     }
 
     /**
+     * The titles put aside with No me interesa alone, Vesper's and Kodyfin's (Kodyfin's upcoming.not_for_me): Próximamente
+     * still follows a series marked Ya la he visto, or watched on Trakt.
+     */
+    fun notForMe(context: Context): Set<TmdbRef> = synchronized(this) {
+        val imported = KodyfinImport.kept(context, KodyfinImport.DISMISSED)
+        val theirs = if (imported.isFile) runCatching { decode(imported.readText()) }.getOrDefault(emptyMap()) else emptyMap()
+        listOf(load(context), theirs).flatMap { entries -> entries.filterValues { it.why == NOT_FOR_ME }.keys }
+            .mapNotNullTo(HashSet(), ::refOf)
+    }
+
+    /**
      * No me interesa ([why] [NOT_FOR_ME]) or Ya la he visto ([SEEN]): [ref] put aside now, at once for what is on show, in
      * the file a moment later.
      */

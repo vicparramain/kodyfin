@@ -246,6 +246,12 @@ class TraktClient(
     /** Every rating of [kind] ("movies", "shows"), in pages. */
     fun ratings(kind: String): JSONArray = pages("/sync/ratings/$kind")
 
+    /**
+     * The account's shows airing from [start] (a UTC day, "2026-12-10") for [days] days, read only (Próximamente):
+     * [{"first_aired", "episode": {"season", "number"}, "show": {"ids": {"tmdb"}}}].
+     */
+    fun calendar(start: String, days: Int): JSONArray = array(get("/calendars/my/shows/$start/$days"))
+
     companion object {
         const val API_HOST = "api.trakt.tv"
         /** The OAuth routes, as Trakt's API document serves them. */

@@ -116,6 +116,15 @@ class Suite : ShotTest() {
         "right@0,360,600,1100 left@0,360,600,1100 right*3 shot:tras-paseo")
 
     /**
+     * Inicio's Próximamente: Jellyfin's series first, then the household's services' cards (DailyKeeper.upcomingTheirs): a
+     * series of the Trakt account's on Netflix, its logo before its line, and a film of Mi lista coming to Prime Video by its
+     * release's note, its day alone on its chip and TMDb credited.
+     */
+    @Test
+    fun inicioProximamente() = play(Screens.named("inicio-proximamente"), "down*12 wait:1s shot:fila right*4 wait:1s " +
+        "shot:servicio right wait:1s shot:estreno")
+
+    /**
      * Inicio según la hora in the evening: Para esta noche first in the carousel, then Elegidas para ti (without it),
      * Recomendado and Top 10 right after Seguir viendo.
      */

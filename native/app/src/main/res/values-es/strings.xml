@@ -261,6 +261,7 @@
     </plurals>
     <string name="on_service">En %1$s</string>
     <string name="elsewhere_ok">OK la abre en %1$s · Dónde verla, según JustWatch</string>
+    <string name="elsewhere_ok_noted">OK la abre en %1$s · Su estreno, según TMDb</string>
     <string name="sort_label">Ordenar: %1$s</string>
     <string name="sort_added">Recién añadidas</string>
     <string name="sort_title">Título</string>

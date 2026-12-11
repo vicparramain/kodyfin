@@ -10,6 +10,7 @@ import com.vesper.tv.daily.FinishedFilm
 import com.vesper.tv.daily.Outside
 import com.vesper.tv.daily.OutsideTitles
 import com.vesper.tv.daily.SagaPicks
+import com.vesper.tv.daily.Upcoming
 import com.vesper.tv.daily.UpcomingList
 import com.vesper.tv.daily.ServerIndex
 import com.vesper.tv.tmdb.Sagas
@@ -220,7 +221,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
     suspend fun inicio(titles: RowTitles, top10: List<UUID> = emptyList(), sagas: SagaPicks? = null,
                        upcoming: UpcomingList? = null, outside: OutsideTitles? = null,
                        hidden: Set<String> = emptySet(), ai: AiShown? = null, discovery: DiscoveryMade? = null,
-                       libraries: List<Library> = emptyList()): InicioData = coroutineScope {
+                       libraries: List<Library> = emptyList(), upcomingTheirs: List<Title> = emptyList()): InicioData = coroutineScope {
         val user = userId()
         val off = off()
         val images = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO)
@@ -300,15 +301,17 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
                 Outside.mix(next, outside?.saga.orEmpty(), FinishSagas.SHOWN, ranked = false, tmdbOf = tmdbKeys())
             }.getOrNull()
         }
-        // Próximamente: the day's followed series (DailyKeeper) as they are now, each with what comes
+        // Próximamente: the day's followed series (DailyKeeper) as they are now, each with what comes; then, Jellyfin first,
+        // the household's services' cards (DailyKeeper.upcomingTheirs)
         val followed = upcoming?.series.orEmpty().mapNotNull { (id, next) -> off.visible(id, DailyKeeper.index(context))?.let { it to next } }
-        val coming = if (followed.isEmpty() || "upcoming" in hidden) null else async {
+        val coming = if ((followed.isEmpty() && upcomingTheirs.isEmpty()) || "upcoming" in hidden) null else async {
             runCatching {
-                val found = api.libraryApi.getItems(userId = user, ids = followed.map { it.first }, fields = fields + ItemFields.CHILD_COUNT,
-                    enableImageTypes = images, imageTypeLimit = 1, enableUserData = true, enableTotalRecordCount = false,
+                val found = if (followed.isEmpty()) emptyMap() else api.libraryApi.getItems(userId = user, ids = followed.map { it.first },
+                    fields = fields + ItemFields.CHILD_COUNT, enableImageTypes = images, imageTypeLimit = 1, enableUserData = true,
+                    enableTotalRecordCount = false,
                 ).content.items.shown(off).associateBy { it.id }
-                followed.mapNotNull { (id, next) -> found[id]?.let { title(it).copy(coming = next) } }
-            }.getOrNull()
+                (followed.mapNotNull { (id, next) -> found[id]?.let { title(it).copy(coming = next) } } + upcomingTheirs).take(Upcoming.SHOWN)
+            }.getOrNull()?.takeIf { it.isNotEmpty() }
         }
         // Top 10 de la semana: the day's ranking (DailyKeeper), its titles as they are now, those finished since left out
         val top = top10.visible(off)

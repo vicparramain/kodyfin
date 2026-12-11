@@ -332,6 +332,9 @@ TMDB_ROUTES = [
      ["status", "next_episode_to_air.air_date", "next_episode_to_air.season_number", "next_episode_to_air.episode_number",
       "last_episode_to_air.season_number", "seasons.season_number", "seasons.air_date"],
      "app: Próximamente, a followed series' next episode or season (DailyKeeper)"),
+    ("/3/movie/{movie_id}/release_dates", [],
+     ["results.iso_3166_1", "results.release_dates.release_date", "results.release_dates.type", "results.release_dates.note"],
+     "app: Próximamente, a film of Mi lista coming to a service of theirs in Spain (DailyKeeper)"),
     ("/3/search/multi", ["language", "query", "include_adult", "page"],
      ["results.id", "results.media_type", "results.adult", "results.title", "results.name", "results.release_date",
       "results.first_air_date", "results.poster_path", "results.popularity", "results.vote_count",
@@ -732,6 +735,10 @@ TRAKT_ROUTES = [
     # Called without the rating: optional in Trakt's routes, every rating then
     ("Ratings as Trakt holds them (what may be taken back)", "get", "/sync/ratings/{type}/{rating}", "api.trakt.tv", [],
      ["rating", "rated_at"]),
+    # Read only, once a day from yesterday (its days are UTC's), target "my" (what the account watched, collected or
+    # watchlisted: Vesper keeps the watched); the moment gives the day in the TV's own time
+    ("Próximamente: the account's shows airing in the next month", "get", "/calendars/{target}/shows/{start_date}/{days}",
+     "api.trakt.tv", [], ["first_aired", "episode.season", "episode.number", "show.ids.tmdb"]),
 ]
 # What the current document leaves out of its schemas, though Trakt takes or gives it: an episode without ids of its
 # own scrobbled by its show's ids, season and number; the watched episodes' and the history's movie, episode and

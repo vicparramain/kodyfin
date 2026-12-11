@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -69,6 +70,12 @@ data class SeasonEpisode(val number: Int, val date: String, val overview: String
  * next episode to air and the last one aired, and its seasons' numbers with their air dates.
  */
 data class SeriesNext(val status: String, val next: EpisodeDate?, val last: EpisodeDate?, val seasons: List<Pair<Int, String>>)
+
+/**
+ * A film's release in a country as TMDb lists it (movie/{id}/release_dates): its day ("2027-01-16"), its type (1 premiere,
+ * 2 limited, 3 theatrical, 4 digital, 5 physical, 6 TV) and its note ("Netflix", "Amazon Prime Video", often "").
+ */
+data class FilmRelease(val date: String, val type: Int, val note: String)
 
 /** TMDb's answers as Vesper reads them (the fields native/tools/check_routes.py checks). Pure. */
 object TmdbRead {
@@ -243,6 +250,24 @@ object TmdbRead {
         val season = data.optInt("season_number", -1)
         val episode = data.optInt("episode_number", 0)
         return if (season < 0 || episode <= 0) null else EpisodeDate(season, episode, data.text("air_date"))
+    }
+
+    /**
+     * A film's releases in [region] (movie/{id}/release_dates: results.iso_3166_1, and each of its release_dates' day, type
+     * and note), by day; null when unreadable.
+     */
+    fun releaseDates(body: String, region: String): List<FilmRelease>? = try {
+        val results = JSONObject(body).optJSONArray("results") ?: JSONArray()
+        (0 until results.length()).mapNotNull { results.optJSONObject(it) }.filter { it.text("iso_3166_1") == region }
+            .flatMap { country ->
+                val dates = country.optJSONArray("release_dates") ?: JSONArray()
+                (0 until dates.length()).mapNotNull { dates.optJSONObject(it) }.mapNotNull { release ->
+                    release.text("release_date").take(10).takeIf { it.length == 10 }
+                        ?.let { FilmRelease(it, release.optInt("type", 0), release.text("note")) }
+                }
+            }.sortedBy { it.date }
+    } catch (_: JSONException) {
+        null
     }
 
     /** A season's episodes (episodes.episode_number, air_date and overview), as TMDb numbers them; null when unreadable. */
@@ -446,6 +471,14 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
         if (body == GONE) SeriesNext("", null, null, emptyList()) else TmdbRead.seriesNext(body)
     }
 
+    /**
+     * A film's releases in Spain, for Próximamente (a film of Mi lista coming to a service of theirs): none for a film TMDb
+     * no longer has; null when TMDb did not answer. The route takes no language.
+     */
+    suspend fun releaseDates(id: Int): List<FilmRelease>? = get("movie/$id/release_dates", null, language = null)?.let { body ->
+        if (body == GONE) emptyList() else TmdbRead.releaseDates(body, Services.REGION)
+    }
+
     /** A collection's name and films, none for one TMDb no longer has; null when TMDb did not answer. */
     suspend fun collection(id: String): TmdbCollection? = get("collection/$id", null)?.let { body ->
         if (body == GONE) TmdbCollection("", emptyList()) else TmdbRead.collection(body)
@@ -465,9 +498,11 @@ class Tmdb(private val http: OkHttpClient, private val key: String) {
         if (body == GONE) "" else TmdbRead.overview(body)
     }
 
-    private suspend fun get(route: String, query: String?, language: String = LANGUAGE): String? = withContext(Dispatchers.IO) {
+    /** A route's answer: its body, [GONE] for an id TMDb does not have, null for a failure. [language] null: none sent. */
+    private suspend fun get(route: String, query: String?, language: String? = LANGUAGE): String? = withContext(Dispatchers.IO) {
         val token = isToken(key)
-        val url = BASE + route + "?language=" + language + (query?.let { "&$it" } ?: "") + if (token) "" else "&api_key=$key"
+        val params = listOfNotNull(language?.let { "language=$it" }, query, if (token) null else "api_key=$key")
+        val url = BASE + route + if (params.isEmpty()) "" else "?" + params.joinToString("&")
         val request = Request.Builder().url(url).header("User-Agent", AGENT)
             .apply { if (token) header("Authorization", "Bearer $key") }.build()
         try {

@@ -413,7 +413,7 @@ internal object Fakes {
                 Row(InicioRows.GENRES, context.getString(R.string.row_genres), RowShape.TILE, genres),
                 Row(InicioRows.UNWATCHED, context.getString(R.string.row_unwatched), RowShape.POSTER,
                     listOf(cronistas, academia, comillas, sinfonia, cartografia, jardin)),
-                Row("upcoming", context.getString(R.string.row_upcoming), RowShape.POSTER, upcoming,
+                Row("upcoming", context.getString(R.string.row_upcoming), RowShape.POSTER, upcoming + upcomingTheirs(),
                     note = context.getString(R.string.row_upcoming_note), caption = context.getString(R.string.upcoming_caption)),
                 Row(InicioRows.GAMES, context.getString(R.string.row_games), RowShape.LANDSCAPE, emptyList(), pending = true),
                 Row("saga", context.getString(R.string.row_finish_saga), RowShape.POSTER, listOf(altamar3, brujula, irati)),
@@ -429,6 +429,32 @@ internal object Fakes {
             coming = upcoming.mapNotNull { title -> title.coming?.let { title.id to it } }.toMap(),
             // Para esta noche, one of Elegidas para ti's: first in the carousel in the evening, and out of that row meanwhile
             tonight = cartografia.copy(reason = "Otro drama, como «Niebla sobre Valdecuervo»"))
+    }
+
+    /**
+     * Próximamente's cards of the household's services, after Jellyfin's (DailyKeeper.upcomingTheirs): a series of the Trakt
+     * account's on Netflix opening its second season in four days, and a film of Mi lista coming to Prime Video in five
+     * weeks, which only its Spanish release's note named (TMDb credited).
+     */
+    fun upcomingTheirs(): List<Title> {
+        val today = LocalDate.now()
+        val netflix = Services.ALL.first { it.key == "netflix" }
+        val prime = Services.ALL.first { it.key == "prime" }
+        val vigias = TmdbRef(Kind.SERIES, 990_021)
+        val cartas = TmdbRef(Kind.MOVIE, 990_022)
+        return listOf(
+            Title(id = elsewhereId(vigias), kind = Kind.SERIES, name = "Los vigías del estrecho", year = 2025, rating = 7.6f,
+                genres = listOf("Drama", "Misterio"), seasons = 1,
+                overview = "Dos fareros de orillas opuestas descubren que alguien enciende las luces antes que ellos.",
+                backdrop = Pictures.url(Art.BACKDROP, 71), art = Pictures.url(Art.POSTER, 71, "Los vigías del estrecho"),
+                elsewhere = ElsewhereMark(vigias, netflix.key, netflix.name, Pictures.path(Art.SERVICE, 8, "Netflix")),
+                coming = Coming(2, 1, today.plusDays(4).toEpochDay())),
+            Title(id = elsewhereId(cartas), kind = Kind.MOVIE, name = "Cartas desde Ushuaia", year = 2026, minutes = 112,
+                rating = 7.0f, genres = listOf("Drama", "Aventura"),
+                overview = "Una cartógrafa sigue las cartas de su abuelo hasta el fin del mundo.",
+                backdrop = Pictures.url(Art.BACKDROP, 72), art = Pictures.url(Art.POSTER, 72, "Cartas desde Ushuaia"),
+                elsewhere = ElsewhereMark(cartas, prime.key, prime.name, Pictures.path(Art.SERVICE, 119, "Prime Video"), noted = true),
+                coming = Coming(0, 0, today.plusDays(35).toEpochDay())))
     }
 
     /** Próximamente's day list as the shots' household has it: Distrito Bruma's ninth episode of its second season in three days. */

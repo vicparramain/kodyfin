@@ -23,6 +23,8 @@ object TraktFiles {
     const val TITLES = "titles.json"
     const val SYNC = "sync.json"
     const val OUTBOX = "outbox"
+    /** Trakt's calendar as last read, for Próximamente (Kodyfin's calendar.json). */
+    const val CALENDAR = "calendar.json"
 
     fun read(folder: File, name: String): String? = File(folder, name).takeIf { it.isFile }?.let { runCatching { it.readText() }.getOrNull() }
 

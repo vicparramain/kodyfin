@@ -4454,6 +4454,28 @@ Elegidas para ti leaves it out meanwhile; the themed rows and Porque viste never
 shows in Elegidas para ti only where Gemini chose it there too. Shots: `inicio-tarde` (`noche`, and `elegidas` without
 it).
 
+## Próximamente: the household's services and Trakt's calendar (11 December 2026: built, not yet seen on the TV)
+
+What Kodyfin's Próximamente had and Vesper's lacked (`daily/Upcoming.kt`, `DailyKeeper.makeUpcoming`). With a Trakt
+account, its calendar (`GET /calendars/my/shows/{start_date}/{days}`, read only) is read once a day from yesterday for 31
+days, its days being UTC's, and kept in Trakt's folder (calendar.json, gone with Desconectar); a read of the last two
+days serves while Trakt fails. Its moment says the day in the TV's own time, so it wins over TMDb's air date (the
+network's) for the same episode: an episode aired at 02:00 UTC is today's in Madrid, where TMDb still says yesterday and
+the card would have gone. The account's watched shows (titles.json) in the calendar join the row: the library's as its
+cards, a title once. Then, Jellyfin first, the cards of the household's services, by day, within 90 days, the row's 20
+places shared: the calendar's shows the library lacks, by their look (TMDb's details with where they are, kept a week
+with the rows', 20 asked a day), none put aside with No me interesa (Ya la he visto, or watched on Trakt, still
+follows); Mi lista's series from elsewhere by TMDb's next episode (40 a day); and Mi lista's films of this year or the
+last by their Spanish release dates (`GET /3/movie/{movie_id}/release_dates`, 40 a day): the first release from today
+whose note names a service of theirs ("Amazon Prime Video", "Max"...), else, on the service of theirs that has it
+already, its first digital or TV release. A film named by its note alone credits TMDb («OK la abre en Prime Video · Su
+estreno, según TMDb») rather than JustWatch. Mi lista's titles use what Mi lista's daily look keeps (it now runs
+before Próximamente), with no request but the date's; what Mi lista holds stays put aside or not, and leaves the row
+once taken out. As Inicio loads, the cards follow the services as they are (one switched off, a rental without
+Mostrar alquiler y compra, a title put aside). A service's card in the hero: its logo before «Nuevo episodio · llega el
+martes 15» or «Estreno · llega el 15 de enero»; the poster's chip a film's day alone; the clock's notice «Hoy se
+estrena «X»»; the screensaver's agenda leaves films out. Shots: `inicio-proximamente` (`fila`, `servicio`, `estreno`).
+
 ## Titles without a picture (10 December 2026: built, not yet seen on the TV)
 
 The household's report: some titles had no cover and showed as a dark card with nothing to say what they were. Where

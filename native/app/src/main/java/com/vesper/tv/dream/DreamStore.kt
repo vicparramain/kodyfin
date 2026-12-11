@@ -39,9 +39,9 @@ object DreamStore {
         }
         // Mosaico's posters: every row of posters, each title once
         val posters = data.rows.filter { it.shape == RowShape.POSTER }.flatMap { it.titles }
-        // Reloj y agenda's Próximamente: what comes of the followed series, with its day
+        // Reloj y agenda's Próximamente: what comes of the followed series, with its day (a film's release left out)
         val upcoming = data.rows.firstOrNull { it.key == "upcoming" }?.titles.orEmpty().mapNotNull { title ->
-            title.coming?.let { coming ->
+            title.coming?.takeIf { it.season > 0 }?.let { coming ->
                 JSONObject().put("name", title.name).put("season", coming.season).put("episode", coming.episode)
                     .put("day", coming.day ?: -1L)
             }

@@ -19,6 +19,7 @@ import com.vesper.tv.jellyfin.Copies
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.LibraryMembers
 import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.services.Service
 import com.vesper.tv.services.Services
 import com.vesper.tv.resumen.ResumenKeeper
@@ -32,6 +33,7 @@ import com.vesper.tv.services.PutAside
 import com.vesper.tv.tmdb.SagaCache
 import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.tmdb.TmdbRef
+import com.vesper.tv.trakt.TraktFiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -131,6 +133,18 @@ object DailyKeeper {
 
     /** Today's Próximamente for Inicio: the list kept, while it is recent, without the days passed; none before the first. */
     fun upcoming(context: Context): UpcomingList? = Upcoming.current(read(context, UPCOMING_FILE)?.let(Upcoming::read), today())
+
+    /**
+     * Today's Próximamente cards of the household's services for Inicio, after the library's, as their services are now
+     * ([Upcoming.shown]); none before the first, nor with no service of theirs.
+     */
+    fun upcomingTheirs(context: Context, list: UpcomingList?): List<Title> {
+        val theirs = list?.theirs.orEmpty()
+        if (theirs.isEmpty()) return emptyList()
+        val (chosen, rentals) = CareerKeeper.mine(context)
+        return Upcoming.shown(theirs, chosen, rentals, ProviderLogos.kept(context),
+            SavedTitles.all(context).mapTo(HashSet()) { it.ref }, PutAside.notForMe(context))
+    }
 
     /** The shots' Próximamente: [list] kept as the day's, or none (its file gone); never the TV's. */
     fun standInUpcoming(context: Context, list: UpcomingList?) {
@@ -299,8 +313,9 @@ object DailyKeeper {
         val trending = if (read(context, TOP10_FILE)?.let(Top10::read)?.first == today) null
         else makeTop10(context, server, tmdb, index, today)
         if (read(context, SAGAS_FILE)?.let(FinishSagas::read)?.day != today) makeSagas(context, server, tmdb, index, today)
-        if (read(context, UPCOMING_FILE)?.let(Upcoming::read)?.day != today) makeUpcoming(context, server, tmdb, index, today)
+        // Mi lista's looks first: Próximamente's cards of theirs take where each title is from them
         lookElsewhere(context, tmdb, index, today)
+        if (read(context, UPCOMING_FILE)?.let(Upcoming::read)?.day != today) makeUpcoming(context, server, tmdb, index, today)
         return trending
     }
 
@@ -721,13 +736,17 @@ object DailyKeeper {
     }
 
     /**
-     * Próximamente: the series followed (three requests), then each one's next episode from TMDb by its id
-     * in the index, the latest followed first, [Upcoming.ASKED] at most. TMDb not answering leaves the day's
-     * list for within the hour.
+     * Próximamente ([Upcoming]; Kodyfin's dailyrows.coming): the series followed (three requests), then each one's next
+     * episode from TMDb by its id in the index, the latest followed first, [Upcoming.ASKED] at most, the day of the same
+     * episode in Trakt's calendar winning; the Trakt account's watched shows in its calendar, the library's as its cards;
+     * then the services' cards ([comingTheirs]). TMDb not answering for the library's leaves the day's list for within
+     * the hour.
      */
     private suspend fun makeUpcoming(context: Context, server: Server, tmdb: Tmdb, index: ServerIndex, today: Long) {
         pause()
         val followed = withContext(Dispatchers.IO) { server.followedSeries(Upcoming.PLAYED_DAYS) }
+        val calendar = calendar(context, today)
+        val aired = Upcoming.nextAired(calendar, today, ZoneId.systemDefault())
         val found = ArrayList<Pair<UUID, Coming>>()
         val asked = HashSet<Int>()
         for (series in followed) {
@@ -738,12 +757,123 @@ object DailyKeeper {
             asked += tmdbId
             pause()
             val next = tmdb.seriesNext(tmdbId) ?: return
-            Upcoming.next(next, today)?.let { found += series to it }
+            Upcoming.next(next, today, aired[tmdbId])?.let { found += series to it }
         }
-        val list = UpcomingList(today, Upcoming.order(found))
+        // The Trakt account's watched shows in its calendar: the library's are its cards (a title once), the others the
+        // services' (Kodyfin's)
+        val watched = withContext(Dispatchers.IO) { traktSeries(context) }
+        val shown = found.mapNotNullTo(HashSet()) { (id, _) -> index.entries[id]?.tmdb?.toIntOrNull() }
+        val others = ArrayList<Pair<Int, Coming>>()
+        for ((tmdbId, coming) in aired) {
+            if (tmdbId !in watched || !Upcoming.soon(coming.day, today)) continue
+            val id = index.find(TmdbRef(Kind.SERIES, tmdbId))
+            if (id == null) others += tmdbId to coming else if (shown.add(tmdbId)) found += id to coming
+        }
+        val theirs = comingTheirs(context, tmdb, index, today, others)
+        val list = UpcomingList(today, Upcoming.order(found), theirs)
         write(context, UPCOMING_FILE, Upcoming.write(list))
         Out.i("daily: Próximamente, ${list.series.size} series coming (${list.series.count { it.second.day != null }} with a day) " +
-            "of ${followed.size} followed, ${asked.size} asked of TMDb")
+            "of ${followed.size} followed, ${asked.size} asked of TMDb, ${calendar.size} episodes in Trakt's calendar; " +
+            "${theirs.size} of the household's services (${theirs.count { it.coming.season == 0 }} films)")
+    }
+
+    /** The series the Trakt account has watched (trakt/titles.json, as its last look read it), by TMDb id; none without one. */
+    private fun traktSeries(context: Context): Set<Int> {
+        val trakt = VesperApp.of(context).trakt
+        if (trakt.session.account()?.lost != false) return emptySet()
+        return TraktFiles.readTitles(TraktFiles.read(trakt.folder, TraktFiles.TITLES)).filter { it.kind == Kind.SERIES }
+            .mapTo(HashSet()) { it.id }
+    }
+
+    /**
+     * Trakt's calendar for Próximamente (Kodyfin's upcoming.CALENDAR): the account's shows airing in the next month, read
+     * only, once a day from yesterday (its days are UTC's), kept in Trakt's folder; a read of the last
+     * [Upcoming.CALENDAR_KEEP] days serves while Trakt fails. None without an account.
+     */
+    private suspend fun calendar(context: Context, today: Long): List<CalendarShow> {
+        val trakt = VesperApp.of(context).trakt
+        if (trakt.session.account()?.lost != false) return emptyList()
+        val kept = withContext(Dispatchers.IO) { Upcoming.readCalendar(TraktFiles.read(trakt.folder, TraktFiles.CALENDAR)) }
+        if (kept?.first == today) return kept.second
+        pause()
+        val start = LocalDate.now(ZoneOffset.UTC).minusDays(1).toString()
+        val answer = try {
+            trakt.session.call("calendar") { it.calendar(start, Upcoming.CALENDAR_DAYS) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            Out.i("daily: Trakt's calendar not read (${failed.javaClass.simpleName})")
+            return Upcoming.calendarServes(kept, today)
+        }
+        val shows = Upcoming.calendar(answer)
+        // Desconectar meanwhile: nothing of the account is kept
+        if (trakt.session.account() == null) return emptyList()
+        withContext(Dispatchers.IO) { runCatching { TraktFiles.write(trakt.folder, TraktFiles.CALENDAR, Upcoming.writeCalendar(today, shows)) } }
+        return shows
+    }
+
+    /**
+     * Próximamente's cards of the household's services (Kodyfin's dailyrows.coming), with a service of theirs: the
+     * calendar's shows the library lacks ([shows]), none put aside, by their looks (TMDb's details with where they are,
+     * kept a week with the rows', [Upcoming.LOOKUPS] asked a day); then Mi lista's titles the library lacks, by where Mi
+     * lista's look found them: a series' next episode, and a film of this year or the last coming to a service of theirs
+     * in Spain ([Upcoming.filmRelease]). TMDb not answering keeps what was found, the rest the next day.
+     */
+    private suspend fun comingTheirs(context: Context, tmdb: Tmdb, index: ServerIndex, today: Long,
+                                     shows: List<Pair<Int, Coming>>): List<ComingCard> {
+        val (chosen, rentals) = withContext(Dispatchers.IO) { CareerKeeper.mine(context) }
+        if (chosen.isEmpty()) return emptyList()
+        val keys = chosen.mapTo(HashSet()) { it.key }
+        val out = ArrayList<ComingCard>()
+        if (shows.isNotEmpty()) {
+            val notForMe = withContext(Dispatchers.IO) { PutAside.notForMe(context) }
+            val looks = HashMap(withContext(Dispatchers.IO) { read(context, LOOKS_FILE)?.let(Outside::readLooks).orEmpty() })
+            val gatherer = OutsideGatherer(looks, chosen, rentals, today, budget = Upcoming.LOOKUPS) { ref ->
+                pause()
+                tmdb.detailsAndOffers(ref)
+            }
+            try {
+                for ((tmdbId, coming) in shows) {
+                    val ref = TmdbRef(Kind.SERIES, tmdbId)
+                    if (ref in notForMe) continue
+                    gatherer.take(listOf(ref), 1, ranked = true, tries = 1).firstOrNull()?.let { out += ComingCard(it, coming) }
+                    if (gatherer.failed) return Upcoming.orderTheirs(out)
+                }
+            } finally {
+                if (gatherer.asked > 0) withContext(Dispatchers.IO) { write(context, LOOKS_FILE, Outside.writeLooks(looks, today)) }
+            }
+        }
+        // Mi lista's own titles from elsewhere: what the household saved stays, put aside or not
+        val saved = withContext(Dispatchers.IO) { SavedTitles.all(context) }
+        val where = withContext(Dispatchers.IO) { Elsewhere.read(context) }
+        val year = LocalDate.ofEpochDay(today).year
+        var series = 0
+        var films = 0
+        for (title in saved) {
+            if (out.any { it.card.ref == title.ref } || index.find(title.ref) != null) continue
+            val at = where[title.ref]
+            val offered = at?.where?.takeIf { it in keys }
+            if (title.ref.kind == Kind.SERIES) {
+                if (offered == null || series >= Upcoming.NEXT_A_DAY) continue
+                series++
+                pause()
+                val next = tmdb.seriesNext(title.ref.id) ?: break
+                val coming = Upcoming.next(next, today)?.takeIf { Upcoming.soon(it.day, today) } ?: continue
+                Upcoming.savedCard(title, at, offered)?.let { out += ComingCard(it, coming, listed = true) }
+            } else {
+                // Out long ago: only a film of this year or the last may still be coming
+                val released = title.date.take(4).toIntOrNull()
+                if ((released != null && released < year - 1) || films >= Upcoming.RELEASES_A_DAY) continue
+                films++
+                pause()
+                val releases = tmdb.releaseDates(title.ref.id) ?: break
+                val release = Upcoming.filmRelease(releases, today, keys, offered)?.takeIf { Upcoming.soon(it.day, today) } ?: continue
+                Upcoming.savedCard(title, at, release.service)?.let {
+                    out += ComingCard(it, Coming(0, 0, release.day), noted = release.noted, listed = true)
+                }
+            }
+        }
+        return Upcoming.orderTheirs(out)
     }
 
     /**

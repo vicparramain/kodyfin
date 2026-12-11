@@ -258,6 +258,7 @@
     </plurals>
     <string name="on_service">On %1$s</string>
     <string name="elsewhere_ok">OK opens it on %1$s · Where to watch, per JustWatch</string>
+    <string name="elsewhere_ok_noted">OK opens it on %1$s · Its release, per TMDb</string>
     <string name="sort_label">Sort: %1$s</string>
     <string name="sort_added">Recently added</string>
     <string name="sort_title">Title</string>

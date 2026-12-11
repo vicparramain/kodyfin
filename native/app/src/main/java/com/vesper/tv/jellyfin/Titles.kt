@@ -154,9 +154,11 @@ data class SeenBefore(val position: Double, val played: Boolean, val lastPlayed:
 
 /**
  * Where a title of Mi lista from elsewhere is (Mi lista para todo): its TMDb id, the service of the
- * household's that has it (its key and name) and the service's logo (TMDb's path).
+ * household's that has it (its key and name) and the service's logo (TMDb's path); [noted] for a film of
+ * Próximamente whose service only its release's note named, TMDb's word rather than JustWatch's.
  */
-data class ElsewhereMark(val ref: TmdbRef, val service: String, val serviceName: String, val logo: String?)
+data class ElsewhereMark(val ref: TmdbRef, val service: String, val serviceName: String, val logo: String?,
+                         val noted: Boolean = false)
 
 /**
  * The id of a title Jellyfin does not have (Mi lista's from elsewhere, a row's of a service of the

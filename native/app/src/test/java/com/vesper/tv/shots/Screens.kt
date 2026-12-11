@@ -68,6 +68,9 @@ internal object Screens {
         Screen("inicio-tarde", Place.HOME, "Inicio según la hora in the evening: Para esta noche leads the carousel, film suggestions next") {
             Inicio(EVENING)
         },
+        Screen("inicio-proximamente", Place.HOME, "Inicio's Próximamente: Jellyfin's series first, then a series on Netflix and a film of Mi lista coming to Prime Video") {
+            Inicio()
+        },
         Screen("inicio-escuchando", Place.HOME, "Inicio while music plays: Seguir escuchando first, its covers square and whole") {
             Inicio(listening = true)
         },
