@@ -35,7 +35,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * Juegos' pure parts on the computer (docs/retro.md, native/docs/spike.md: Juegos): the systems' table, names, the
+ * Juegos' pure parts on the computer (Kodyfin's retro study, native/docs/spike.md: Juegos): the systems' table, names, the
  * folder's reading (versions grouped, sheets standing for their tracks, zips, Kodyfin's free titles), fingerprints
  * and their dats, the pictures' matching, the cores' files, the saves, and the keys while a game plays. Every game,
  * file and name here is invented.

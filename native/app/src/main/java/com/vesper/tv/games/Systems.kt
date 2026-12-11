@@ -3,7 +3,7 @@ package com.vesper.tv.games
 import java.text.Normalizer
 
 /**
- * Whether Juegos lists a system's games (Kodyfin's kodyfin.games statuses, docs/retro.md):
+ * Whether Juegos lists a system's games (Kodyfin's kodyfin.games statuses, Kodyfin's retro study):
  * [PLAYS] with its core; [LATER], a system Vesper can run but does not offer yet (Nintendo 64, whose
  * recompiler took the TV's whole process down; the computers and the engines, whose games want a
  * keyboard); [BIOS], one whose core needs a BIOS file Vesper does not handle; [CANNOT], beyond the Streamer.

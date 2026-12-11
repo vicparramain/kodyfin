@@ -18,7 +18,7 @@ import org.json.JSONArray
 import java.util.UUID
 
 /**
- * Trakt's look, by the background work's rules (Kodyfin's traktservice.daily; docs/spec.md: Trakt): while an account is
+ * Trakt's look, by the background work's rules (Kodyfin's traktservice.daily; Kodyfin's spec: Trakt): while an account is
  * connected, a while after Vesper comes to the front and then every few hours (at once after an account is connected or
  * the switch turned on), each request after a pause, only while nobody presses a key and nothing plays ([Quiet]):
  *

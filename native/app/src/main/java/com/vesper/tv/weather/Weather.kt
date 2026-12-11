@@ -36,7 +36,7 @@ enum class SkyKind { CLEAR, PARTLY_CLOUDY, CLOUDY, FOG, DRIZZLE, RAIN, HEAVY_RAI
 
 /**
  * The weather beside the clock (docs/redesign: .clock .wx), as Kodyfin's kodyfin.weather does it and with
- * its checked names (tools/check_server.py checks them against Open-Meteo's document): the place from
+ * its checked names (Kodyfin's tools/check_server.py checked them against Open-Meteo's document): the place from
  * the network, asked once a day at most, or the city typed in Ajustes (Open-Meteo's geocoding offers the places of a
  * name); Open-Meteo's temperature and WMO code now, with today's sunrise
  * and sunset for a moon at night. Pure: no Android, the caller makes the requests (WeatherKeeper).

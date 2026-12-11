@@ -13,7 +13,7 @@ data class Version(val path: String, val label: String)
  * which its versions share), the [path] of the version that stands for it (Spain's or Europe's first) and its
  * others ([versions], empty when it has one), when its newest file came ([added], ms), the dump's own name
  * its fingerprint found ([name], from the [dat]), and a free game's [licence] and [author] (Kodyfin's
- * titles.json, which tools/tvnight.py writes beside them).
+ * titles.json, which Kodyfin's tools/tvnight.py wrote beside them).
  */
 data class Game(
     val key: String,
@@ -267,7 +267,7 @@ object Scan {
 }
 
 /**
- * An arcade set of Kodyfin's table (arcade.tsv.gz, tools/arcade_dat.py: FinalBurn Neo's arcade DAT and MAME
+ * An arcade set of Kodyfin's table (arcade.tsv.gz, native/tools/arcade_dat.py: FinalBurn Neo's arcade DAT and MAME
  * 2003-Plus' metadata): its name, its parent, the BIOS set it [needs] (Neo Geo's), whether it is one
  * ([isBios]), its title and what tells its version.
  */

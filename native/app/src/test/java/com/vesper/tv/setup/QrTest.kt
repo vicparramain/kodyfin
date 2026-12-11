@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Vesper's QR codes against Kodyfin's encoder (script.module.kodyfin's qr.py, which the household's phones have read):
+ * Vesper's QR codes against Kodyfin's encoder (Kodyfin's qr.py, which the household's phones have read):
  * invented texts, made by qr.py module for module, each row as hex digits (dark is 1, padded to whole digits).
  */
 class QrTest {

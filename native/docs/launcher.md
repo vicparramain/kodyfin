@@ -59,7 +59,7 @@ pick Vesper. `tvspike.py home check` prints the candidates and which one would w
 
 ## The script
 
-`python native/tools/tvspike.py home <action>` follows `tools/tvnight.py`'s pattern. Each change
+`python native/tools/tvspike.py home <action>` follows Kodyfin's `tools/tvnight.py` pattern (its session, journal and adb now `native/tools/tvsession.py`). Each change
 writes its undo to the session's `journal.jsonl` and `restore-home.sh` before it runs, and `home
 restore --yes` undoes them newest first. Nothing changes without `--yes`.
 
@@ -409,7 +409,7 @@ longer used, nothing reads it again, so it comes to Vesper first:
 | `approw.json` | Inicio's Aplicaciones as the household arranged them: the order, the apps taken off, the new ones, the last opened | Kept as it came, at `files/kodyfin/approw.json`. The apps row (`apps/AppRow.kt`) takes it over when the file is newer than what it took last. The same file taken again keeps its time |
 | `playlog.jsonl` | Each play of the library's titles from December 2026, with the minutes watched. The service's, in `addon_data/service.kodyfin/` | Its plays from 1 December 2026 on join Tu resumen's play log (`resumen/PlayLog.kt`), each once. The summaries they can change are worked out again |
 
-`python tools/vesper_import.py` does it in two steps:
+Kodyfin's `tools/vesper_import.py` did it, on 8 December 2026, in two steps (the tool left the repo with Kodi):
 
 1. **Without `--yes`, read only.** adb copies the six files into
    `%LOCALAPPDATA%\kodyfin-tv-backups\<date>_<time>_mylist` and the tool prints what each holds,
@@ -419,7 +419,7 @@ longer used, nothing reads it again, so it comes to Vesper first:
    (`content write --uri content://com.vesper.tv.dev/import/<name>`). Then it reads back Vesper's
    counts (`content call --method imports`) and says, for each file, taken, unchanged or refused.
 
-The rules (`services/KodyfinImport.kt`, tested in `KodyfinImportTest` and `tests/test_vesper_import.py`):
+The rules (`services/KodyfinImport.kt`, tested in `KodyfinImportTest`):
 
 - A file is taken only whole and in Kodyfin's shape. A write cut short changes nothing.
 - The same file taken again changes nothing. A title taken out of Mi lista since does not come back.
@@ -479,4 +479,4 @@ no news on Inicio until it moves from nowhere to a service of theirs.
   `PackageManagerService.setEnabledSetting` (the shell changes whole packages only).
 - The household TV: the backup of 1 December 2026 (`home-activities.txt`, `role-home.txt`) and the
   30 November session log (`companion home1`), kept outside the repo.
-- [docs/quiet-launcher.md](../../docs/quiet-launcher.md): what launcherx does on this build.
+- Kodyfin's docs/quiet-launcher.md (git history and the archive, `kodyfin-kodi-parts-20261211.zip`): what launcherx does on this build.

@@ -232,7 +232,7 @@ object GamesKeeper {
     }
 
     /**
-     * Deletes a game from Juegos (docs/retro.md, Deleting a game; GameDelete): every file of it and nothing else, the
+     * Deletes a game from Juegos (Kodyfin's retro study, Deleting a game; GameDelete): every file of it and nothing else, the
      * copies waiting for Kodyfin's intake, its pictures and its entry; its saves only with [saves]. It starts [after] ms
      * from now (the rows fold first) and goes on whatever screen shows meanwhile. Juegos lists again at once without it;
      * then the folder is read again, so a game partly deleted shows as it is now.

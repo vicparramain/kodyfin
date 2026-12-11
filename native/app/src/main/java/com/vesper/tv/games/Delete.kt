@@ -10,7 +10,7 @@ import java.util.Locale
 import kotlin.math.roundToLong
 
 /**
- * Deleting a game from Juegos (Kodyfin's kodyfin.gamedelete; docs/retro.md, Deleting a game): every file of it and
+ * Deleting a game from Juegos (Kodyfin's kodyfin.gamedelete; Kodyfin's retro study, Deleting a game): every file of it and
  * nothing else.
  *
  * A game is its entry of the library ([Game]): its file and its other versions (another region, a revision), each of

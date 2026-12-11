@@ -1,9 +1,0 @@
-{
-  "pagination": {"last_visible_page": 2, "has_next_page": true},
-  "data": [
-    {"mal_id": 1, "url": "https://myanimelist.net/anime/990001/Mar_de_Ceniza/episode/1", "title": "The Burnt Map", "title_japanese": null, "title_romanji": "Yaketa Chizu", "aired": "2019-04-05T00:00:00+00:00", "score": 4.5, "filler": false, "recap": false, "forum_url": "https://myanimelist.net/forum/?topicid=1000001"},
-    {"mal_id": 2, "url": "https://myanimelist.net/anime/990001/Mar_de_Ceniza/episode/2", "title": "A Crew of Misfits", "title_japanese": null, "title_romanji": "Hagure Mono", "aired": "2019-04-12T00:00:00+00:00", "score": 4.4, "filler": false, "recap": false, "forum_url": null},
-    {"mal_id": 3, "url": null, "title": "A Day at the Beach", "title_japanese": null, "title_romanji": null, "aired": "2019-04-19T00:00:00+00:00", "score": 3.9, "filler": true, "recap": false, "forum_url": null},
-    {"mal_id": 4, "url": null, "title": "The Fishing Contest", "title_japanese": null, "title_romanji": null, "aired": "2019-04-26T00:00:00+00:00", "score": 3.8, "filler": true, "recap": false, "forum_url": null}
-  ]
-}

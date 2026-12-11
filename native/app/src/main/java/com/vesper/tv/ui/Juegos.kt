@@ -307,7 +307,7 @@ private val MOVES = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft,
  * the rows (Compose's search would skip the rows faded away above the focus), Left at the start of each opens the rail.
  * OK held on a game opens its menu. Its Eliminar de la tele, as the hero's Eliminar, asks first (Cancelar focused); then
  * the game's cards and the rows it leaves empty fade away, Juegos lists again in place, the rows after them move into
- * their places and the focus goes to the game now in its place (docs/retro.md, Deleting a game).
+ * their places and the focus goes to the game now in its place (Kodyfin's retro study, Deleting a game).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

@@ -1,6 +1,6 @@
 package com.vesper.tv.player
 
-import android.content.ActivityNotFoundException
+import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.os.SystemClock
 import android.view.Surface
@@ -48,6 +48,7 @@ import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Season
 import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.keys.KeyService
 import com.vesper.tv.subs.SubsTrack
 import com.vesper.tv.subs.SubsTracks
 import com.vesper.tv.subs.SubtitleSearch
@@ -1709,9 +1710,9 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
     }
 
     /**
-     * The Temporizador's end: the picture fades to black ([SLEEP_FADE_MS]), then playback stops and the
-     * companion (com.kodyfin.home, its accessibility service) puts the device to sleep, and the TV and the
-     * soundbar with it over HDMI-CEC. Without the companion, playback only stops.
+     * The Temporizador's end: the picture fades to black ([SLEEP_FADE_MS]), then playback stops and Vesper's key
+     * service puts the device to sleep, and the TV and the soundbar with it over HDMI-CEC. Without the service
+     * (accessibility off), playback only stops.
      */
     private fun goToSleep(why: String) {
         if (sleeping || stopped) return
@@ -1727,18 +1728,18 @@ class Playback(private val activity: ComponentActivity, val args: PlayerArgs) {
         }
     }
 
+    /**
+     * Android's lock-screen action, through the key service (keys/KeyService.kt, an accessibility service): on a TV
+     * with no keyguard it is PowerManager.goToSleep (SystemActionPerformer), as Kodyfin's companion app did it.
+     */
     private fun sleepDevice() {
-        val intent = Intent().setClassName(COMPANION, "$COMPANION.LaunchActivity")
-            .putExtra("target", "sleep").putExtra("now", "1")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
-            activity.startActivity(intent)
-            mark("sleep", "asked the companion")
-        } catch (e: ActivityNotFoundException) {
-            mark("sleep", "no companion")
-        } catch (e: SecurityException) {
-            mark("sleep", "the companion refused")
+        val service = KeyService.current
+        if (service == null) {
+            mark("sleep", "no key service")
+            return
         }
+        val asleep = runCatching { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) }.getOrDefault(false)
+        mark("sleep", if (asleep) "asked Android" else "Android refused")
     }
 
     /** The series' seasons, for Episodios (kept for the session: nothing the player does changes them). */
@@ -1938,5 +1939,3 @@ private const val CHANNEL_FILE = "channel_tracks.json"
 internal const val SLEEP_FADE_MS = 1_500L
 /** How often "al terminar" looks at where playback is. */
 private const val SLEEP_POLL_MS = 500L
-/** The companion that puts the device to sleep (companion/: com.kodyfin.home's LaunchActivity, target=sleep). */
-private const val COMPANION = "com.kodyfin.home"

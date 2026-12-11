@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicInteger
  *   from adb's stdin, so the token is never in a command line or a log;
  * - `content write --uri content://com.vesper.tv.dev/import/<name> < <name>`: one of Kodyfin's records
  *   (mylist.json, elsewhere.json, ratings.json, dismissed.json, approw.json) as Kodi stops being
- *   used, for tools/vesper_import.py ([KodyfinImport]);
+ *   used, for Kodyfin's tools/vesper_import.py ([KodyfinImport]; run on 8 December 2026, gone with Kodi);
  * - `content call --uri content://com.vesper.tv.dev --method <m> [--arg <a>]`: status, home on|off
  *   (the HOME alias), run <plan> (a bench on the screen on show), mark start|stop, clear (the config),
  *   imports (what Vesper holds of Kodyfin's records, counts only), cast status|connect|fix|forget (Cast's

@@ -54,7 +54,7 @@ class Tally {
 
 /**
  * Trakt to Jellyfin: what the household watched elsewhere, marked watched in Jellyfin with Trakt's date (Kodyfin's
- * traktimport.py; docs/spec.md: Trakt). Pure: the keeper gathers the inputs and makes the marks.
+ * traktimport.py; Kodyfin's spec: Trakt). Pure: the keeper gathers the inputs and makes the marks.
  *
  * - What is new. The first import reads Trakt's whole history: every play with its episode's own ids and its show's. Later
  *   ones compare Trakt's watched lists (films, and episodes by their own ids) with the snapshot the last one kept: a film or

@@ -232,7 +232,7 @@ internal class GameRun(context: Context, val launch: Launch) : LifecycleOwner {
 private enum class PauseView { MENU, LOAD }
 
 /**
- * A game playing (docs/retro.md: the household's games played inside Vesper): the game full screen, its picture
+ * A game playing (Kodyfin's retro study: the household's games played inside Vesper): the game full screen, its picture
  * LibretroDroid's; the PS button or Back opens Vesper's pause over the frozen picture (a tint, no live blur), in the
  * player's look, dark in every mode: Continuar, Guardar partida, Cargar partida, Reiniciar, Salir. Leaving writes
  * where it was left and the cartridge's memory; the TV going to sleep or another app coming in front does too.

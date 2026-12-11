@@ -6,7 +6,7 @@ session's steps are in [spike.md](spike.md#juegos-phase-1-8-december-2026-built-
 stays as the study that led there.
 
 Notes only: nothing is installed. Today Kodyfin's Juegos plays games in Kodi's RetroPlayer, path A in
-[docs/retro.md](../../docs/retro.md), with 38 cores on the TV. Vesper replaces Kodi, so games need
+Kodyfin's retro study (docs/retro.md, in git history), with 38 cores on the TV. Vesper replaces Kodi, so games need
 another player. The user's wish is "RetroArch… si consigues configurarlo a la perfección".
 
 ## Launching a game with its core, by intent

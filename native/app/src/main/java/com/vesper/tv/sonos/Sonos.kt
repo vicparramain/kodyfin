@@ -79,7 +79,7 @@ object SpeakerName {
 }
 
 /**
- * The Sonos speaker's own local control (Kodyfin's kodyfin.sonos; docs/spec.md: Player additions, the soundbar): no
+ * The Sonos speaker's own local control (Kodyfin's kodyfin.sonos; Kodyfin's spec: Player additions, the soundbar): no
  * account and no cloud. Sonos players answer UPnP on port 1400. An SSDP M-SEARCH for the ZonePlayer device brings each
  * one's LOCATION, its device description, where the MediaRenderer's RenderingControl service takes SOAP's GetEQ and
  * SetEQ with EQType NightMode and DialogLevel. Pure: the requests go through [SonosLink], the search through [Ssdp].

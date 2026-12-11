@@ -147,7 +147,7 @@ household drove from the PC's keyboard:
 ```bash
 SDK="$LOCALAPPDATA/kodyfin-launcher-tools/android-sdk"
 ANDROID_SDK_ROOT="$SDK" "$SDK/emulator/emulator.exe" -avd vesper-tv -gpu host -no-boot-anim -no-snapshot -port 5584
-TVNIGHT_TV=emulator-5584 python native/tools/tvspike.py install --yes --session emulador
+TVSESSION_TV=emulator-5584 python native/tools/tvspike.py install --yes --session emulador
 adb -s emulator-5584 shell cmd locale set-app-locales com.vesper.tv --user 0 --locales es-ES
 ```
 
@@ -158,7 +158,7 @@ adb -s emulator-5584 shell cmd locale set-app-locales com.vesper.tv --user 0 --l
   for Home. A change there needs the emulator started again.
 - The image's Android is in English: `cmd locale set-app-locales` gives Vesper alone Spanish, as the TV
   shows it, and it lasts across boots.
-- `TVNIGHT_TV` sends tvspike.py's adb to the emulator, and a session of its own (`--session emulador`, a
+- `TVSESSION_TV` sends tvspike.py's adb to the emulator, and a session of its own (`--session emulador`, a
   name no TV run picks as its newest) keeps its journal apart: a `restore` of the TV's session never
   replays the emulator's steps (`config`'s undo clears the config).
 - Vesper there is not the home: making it so is the TV's ritual (`home apply`, three Google apps

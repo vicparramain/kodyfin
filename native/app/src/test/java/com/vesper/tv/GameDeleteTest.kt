@@ -17,7 +17,7 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Deleting a game from Juegos (Kodyfin's tests/test_gamedelete.py; docs/retro.md, Deleting a game) takes every file of
+ * Deleting a game from Juegos (Kodyfin's tests/test_gamedelete.py; Kodyfin's retro study, Deleting a game) takes every file of
  * it and nothing else, never outside Juegos' systems' folders but for a game Vesper lists at Juegos' top level. Every
  * game and file name here is invented.
  */

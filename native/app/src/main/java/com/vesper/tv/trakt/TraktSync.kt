@@ -8,7 +8,7 @@ import java.util.UUID
 import kotlin.math.abs
 
 /**
- * What Vesper tells Trakt, and when, worked out with no device and no network (Kodyfin's traktsync.py; docs/spec.md: Trakt):
+ * What Vesper tells Trakt, and when, worked out with no device and no network (Kodyfin's traktsync.py; Kodyfin's spec: Trakt):
  *
  * - [Scrobble]: one play's events from Jellyfin's playback reports: start once the title is known and plays, pause, start
  *   again after a pause or a seek, and stop with the progress as it ends (Trakt adds a play past 80 %).

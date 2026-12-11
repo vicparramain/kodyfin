@@ -6,8 +6,8 @@ in it has run on the TV yet: the TV script below runs each measurement, with the
 
 ## What is built
 
-`native/` is a Gradle project of its own (applicationId `com.vesper.tv`), beside `companion/`, so it
-lives alongside Kodi and the companion during the transition.
+`native/` is a Gradle project of its own (applicationId `com.vesper.tv`). It lived beside Kodyfin's add-ons and its
+companion app until Kodi left the repo on 11 December 2026.
 
 | Part | Where | What it proves |
 |---|---|---|
@@ -48,14 +48,13 @@ python -I native/tools/check_routes.py .env
 
 On 7 December 2026 all ten routes were present on API 12.4.0. None is deprecated and none is legacy.
 
-The Python CI never builds `native/`, and there is no `test_*.py` in it. It runs one test of its tools:
-`tests/test_tvspike_home.py`, the home steps of Cast's keeper (`selfadb`, `cast`, `apply`'s RescueParty check)
-against a fake adb.
+No CI runs since Kodi left the repo (11 December 2026): the Kotlin tests run in the build above, and the tools' own
+with `python -m pytest native/tools/tests`: `test_tvspike_home.py`, the home steps of Cast's keeper (`selfadb`, `cast`,
+`apply`'s RescueParty check), and `test_tvsession.py`, the session, its journal and adb, both against a fake adb.
 
 ## The TV session
 
-`python native/tools/tvspike.py <step>` reuses `tools/tvnight.py`'s session folder, journal and adb
-layer:
+`python native/tools/tvspike.py <step>` keeps its session folder, journal and adb in `native/tools/tvsession.py` (taken from Kodyfin's `tools/tvnight.py`):
 
 - Without `--yes`, a step prints what it would do.
 - Every change writes its undo first.
@@ -1262,7 +1261,7 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
   leaves. The section shows the row as a grid of small banners (six a row): OK on one offers Mover (the
   arrows carry it, OK leaves it, Back puts it back) and Quitar de Inicio (it stays off while installed;
   the Play Store never leaves); Añadir app lists the TV's apps that are not on the row. Kodyfin's
-  `approw.json`, once `tools/vesper_import.py` put it in Vesper's files, is taken over whole the first
+  `approw.json`, once Kodyfin's `tools/vesper_import.py` put it in Vesper's files, is taken over whole the first
   time it is newer than the last taken. The device keeps the row in `app-row.json`.
 - **Ajustes › Ajustes de Android** (`ui/AjustesAndroid.kt`; Google TV's settings panel, which only
   launcherx answers: docs/launcher.md). A row for each of Android's pages the household reaches for: Red e
@@ -1391,7 +1390,7 @@ their old overlays (`overlay` none or tint); the app's own plays ask for `osd`.
 
 ## Filler and recap episodes (phase 1, 8 December 2026: built, not yet seen on the TV)
 
-Kodyfin's `kodyfin.filler` (docs/spec.md's Filler and recap episodes, the user's request of 30 November
+Kodyfin's `kodyfin.filler` (Kodyfin's spec, Filler and recap episodes, the user's request of 30 November
 2026), in `anime/`: MyAnimeList's own per-episode flags, filler and recap, which its community keeps,
 read through Jikan and matched to the server's episodes. A wrong "Relleno" is worse than none, so every
 mark rests on an exact match.
@@ -1637,7 +1636,7 @@ Kodyfin Wrapped's month and year, ported (`resumen/`, the board TuResumen, teste
   adds 15 s at most). A play under a minute is not kept. The file keeps 400 days, 6,000 plays at most. A
   copy switched mid-film ends one play and starts another of the same film, and both count as one
   viewing. Kodyfin's own log of December (service.kodyfin's `playlog.jsonl`) comes over with
-  `tools/vesper_import.py`: its plays from 1 December on, each once.
+  Kodyfin's `tools/vesper_import.py`: its plays from 1 December on, each once.
 - **The summary.** Kodyfin's rules (`kodyfin.wrapped`): a month's summary from the 1st of the next
   month, the year's (January to November) in December. The log's plays come first, then what Jellyfin's
   dates add: a film or an episode last played in the period, and a title begun, at its position. One
@@ -2143,7 +2142,7 @@ its way: [live-tv.md §6](live-tv.md#6-rakuten-tv-plex-and-runtime-live-and-the-
 
 ## Juegos (phase 1, 8 December 2026: built, not yet seen on the TV)
 
-The rail's Juegos, from the board Juegos (docs/redesign) and Kodyfin's Juegos (docs/retro.md). Games play
+The rail's Juegos, from the board Juegos (docs/redesign) and Kodyfin's Juegos (Kodyfin's retro study). Games play
 **inside Vesper**, as [retroarch.md](retroarch.md) recommended and the user confirmed (8 December 2026): libretro's
 own cores loaded by LibretroDroid (Lemuroid's front end), not RetroArch by intent, so no RetroArch menu, config or
 second app exists. Kodyfin's rules came over (systems, names, versions, fingerprints, pictures); its Kodi parts
@@ -2157,7 +2156,7 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
   `.cue` stands for its tracks and an `.m3u` for its discs; BIOS files, dot-folders (Kodyfin's `.kodyfin`, Vesper's
   `.vesper`) and `.part` files still arriving are left out. Kodyfin's `titles.json` of the free games gives their
   titles, authors and licences (the hero's "juego libre", "De … · Licencia …"); an arcade set is named by Kodyfin's
-  table of FinalBurn Neo's sets (`assets/games/arcade.tsv.gz`, `tools/arcade_dat.py`'s), a BIOS set never listed.
+  table of FinalBurn Neo's sets (`assets/games/arcade.tsv.gz`, `native/tools/arcade_dat.py`'s), a BIOS set never listed.
 - **Which consoles.** Listed and played: NES, Super Nintendo, Game Boy, Game Boy Color, Game Boy Advance, Virtual
   Boy, Pokémon Mini, Mega Drive, Master System, Game Gear, SG-1000, 32X, PlayStation, PC Engine, Neo Geo Pocket,
   WonderSwan, Arcade (FinalBurn Neo), Atari 2600 and 7800, Vectrex. Counted, never listed: Nintendo 64 (its
@@ -2243,7 +2242,7 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
   gives the games left last, newest first (id, name, console, the card's picture, the picture of where it was left,
   when), from what Vesper keeps alone; `RecentGames.continueGame(context, id)` prepares Continuar on one (its core
   fetched first if needed) and returns the `Launch` MainActivity's game layer opens (`gaming = launch`).
-- **Deleting a game** (`games/Delete.kt`, Kodyfin's `gamedelete`; docs/retro.md, Deleting a game): OK held on a
+- **Deleting a game** (`games/Delete.kt`, Kodyfin's `gamedelete`; Kodyfin's retro study, Deleting a game): OK held on a
   game's card opens its menu (Continuar or Jugar, Desde el principio, Partidas, Eliminar de la tele), and the hero
   has an Eliminar pill. Both ask first in the glass dialog, Cancelar focused: the console over the game's name, what
   it frees ("Se borrará de la tele y liberarás 48 MB."), and Eliminar también las partidas where it has saves, which
@@ -2824,7 +2823,7 @@ What the household and the lead's QA found on the TV the night of 8 to 9 Decembe
   back), each settling on its own logo, facts and plot; the test data gained a bright midday sky (the first pick's
   backdrop) and a nearly white poster (`Pictures`' bright seeds, a hundred of their own from 90 000).
 - **Estrenos cine** gets its tile and its row while its switch is on (Kodyfin's spec gave it neither; the switch decides now).
-- **Libraries per place** (Kodyfin's Bibliotecas en Películas, en Series, en Anime, en Documentales; docs/spec.md's Rail):
+- **Libraries per place** (Kodyfin's Bibliotecas en Películas, en Series, en Anime, en Documentales; Kodyfin's spec, Rail):
   Ajustes › Inicio lists, under Bibliotecas de Jellyfin, each place's libraries with a switch, every one on until taken out:
   Películas the libraries of films, Series those of series, Anime and Documentales every one (they gather films and series
   by a library's name and by genre). A library switched off above is in none of them. Taken out of a place, its titles leave
@@ -3112,7 +3111,7 @@ Flash-Lite, two of Flash. `PlotTranslationTest` holds Flash's last answer, the c
 
 ## The Sonos soundbar: Modo noche and Mejora de diálogos (9 December 2026: built, not yet seen on the TV)
 
-Kodyfin's soundbar (`kodyfin.sonos` and service.kodyfin's `sonosservice.py`; docs/spec.md: Player additions), ported to
+Kodyfin's soundbar (`kodyfin.sonos` and service.kodyfin's `sonosservice.py`; Kodyfin's spec: Player additions), ported to
 Vesper (`sonos/`): Modo noche (Sonos's NightMode) and Mejora de diálogos (DialogLevel, Sonos's speech enhancement: the
 household's "voz clara") on the household's Sonos soundbar, switched by hand and by the night's hours. Nothing has reached a speaker from the
 PC: the tests answer as invented players, shaped on the answers Sonos documents, the shots stand a soundbar in, and the
@@ -3333,7 +3332,7 @@ else):
    address goes, and the TV moves on to the code.
 5. Quick Connect's code: the household approves it on the phone (Jellyfin › Ajustes › Quick Connect). The TV says Hola,
    and logcat `setup: config saved (keys 0 of 4)`. Jellyfin's Panel › Dispositivos lists Vesper on the TV's name; the
-   dev tools' token still works (`tools/jellyfin_login.py` is not needed).
+   dev tools' token still works (`native/tools/jellyfin_login.py` is not needed).
 6. Claves from the phone: the QR code, the code, TMDb's, Gemini's, Trakt's and OpenSubtitles' key, user name and
    password from `.env` pasted on the phone (or Ahora no). Each line ticks as it comes, OpenSubtitles' saying Con
    cuenta with its account.
@@ -4532,5 +4531,5 @@ native/tools/shots.py ficha-larga serie-larga`).
 - **Blur over video.** Live blur over a SurfaceView video is impossible: its pixels never reach the
   app's window. Glass over video is a translucent tint, which `glass` measures.
 - **The identity on the server.** The dev token (`tvspike.py config`) is used with the dev tools' identity
-  (`kodyfin-dev`, as `tools/devenv.py`), so the server renames no device. The first-run wizard signs in with
+  (`kodyfin-dev`, as `native/tools/devenv.py`), so the server renames no device. The first-run wizard signs in with
   Quick Connect as Vesper itself, with a device id of its own (The first-run wizard, above).

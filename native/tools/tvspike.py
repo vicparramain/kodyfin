@@ -2,7 +2,7 @@
 
 Run from the computer over adb with the user present: the household uses the TV. Nothing changes the
 TV without --yes: without it a step reads what it needs and prints each command it would run, marked
-"(prueba)". Every change writes its undo first, in tools/tvnight.py's journal (journal.jsonl and
+"(prueba)". Every change writes its undo first, in tvsession.py's journal (journal.jsonl and
 restore-<step>.sh in the session folder, %LOCALAPPDATA%\\kodyfin-tv-backups\\<date>_<time>, never the
 repo), and "restore --yes" or "home restore --yes" puts it back, newest change first. Jellyfin's
 address and token come from .env and reach the app through adb's stdin, never a command line; nothing
@@ -58,8 +58,7 @@ import zipfile
 from pathlib import Path
 
 NATIVE = Path(__file__).resolve().parent.parent
-REPO_TOOLS = NATIVE.parent / "tools"
-sys.path.insert(0, str(REPO_TOOLS))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import devenv  # noqa: E402  (prints UTF-8; .env)
 
 
@@ -77,7 +76,7 @@ def main_checkout_env():
 
 
 devenv.ENV_FILE = main_checkout_env()
-import tvnight  # noqa: E402  (the session, its journal, adb; its secrets read the same .env)
+import tvsession  # noqa: E402  (the session, its journal, adb; its secrets read the same .env)
 
 APP = "com.vesper.tv"
 ACTIVITY = APP + "/.MainActivity"
@@ -94,12 +93,11 @@ LISTINGS_PERMISSION = "android.permission.READ_TV_LISTINGS"
 GRANTED = PANEL_PERMISSIONS + (LISTINGS_PERMISSION,)
 DEV_URI = "content://com.vesper.tv.dev"
 APK_ON_TV = "/data/local/tmp/vesper.apk"
-LAUNCHERX = tvnight.LAUNCHERX
+LAUNCHERX = tvsession.LAUNCHERX
 SETUPWRAITH = "com.google.android.tungsten.setupwraith"
 AUDIOPROXY = "com.google.android.audioproxy"
-COMPANION = tvnight.COMPANION
-HOME_QUERY = tvnight.HOME_QUERY
-ROLE_HOME = tvnight.ROLE_HOME
+HOME_QUERY = tvsession.HOME_QUERY
+ROLE_HOME = tvsession.ROLE_HOME
 TICKS = 100
 RESULT = re.compile(r"VESPER_RESULT (\S+) (\d+)/(\d+) (.*)$")
 STEP_SPIKE, STEP_HOME = "spike", "home"
@@ -308,7 +306,7 @@ class Spike(object):
 
     def mark(self):
         time.sleep(1)
-        return self.shell(tvnight.LOGCAT_MARK).out.strip()
+        return self.shell(tvsession.LOGCAT_MARK).out.strip()
 
     def log_since(self, since):
         return self.shell("logcat -d -v time -T {} -s Vesper:V".format(shlex.quote(since)), quiet=True).out
@@ -333,7 +331,7 @@ class Spike(object):
         return None
 
     def installed(self):
-        return APP in tvnight.parse_pm_list(self.shell("pm list packages " + APP).out)
+        return APP in tvsession.parse_pm_list(self.shell("pm list packages " + APP).out)
 
     def version(self):
         match = re.search(r"versionName=(\S+)", self.shell("dumpsys package {} | grep -m1 versionName".format(APP)).out)
@@ -362,7 +360,7 @@ class Spike(object):
         return cpu_ticks(self.shell("cat /proc/{}/stat".format(pid)).out) if pid else None
 
     def playing(self):
-        return tvnight.media_playing(self.shell("dumpsys media_session").out)
+        return tvsession.media_playing(self.shell("dumpsys media_session").out)
 
     def front(self):
         text = self.shell("dumpsys activity activities | grep -E 'topResumedActivity'").out
@@ -447,7 +445,7 @@ def cmd_install(spike, args):
     if ctx.writes and not was:
         ident = ctx.session.journal.plan(ctx.session.run, STEP_SPIKE, "install", APP, ["adb push", "pm install -r"],
                                          [{"shell": "pm uninstall " + APP}], "absent")
-        spike.say("Deshacer escrito antes de tocar nada: {}".format(tvnight.restore_script(ctx.session, STEP_SPIKE)))
+        spike.say("Deshacer escrito antes de tocar nada: {}".format(tvsession.restore_script(ctx.session, STEP_SPIKE)))
         ctx.session.journal.mark(ident, "applying")
     spike.device.call(["push", str(apk), APK_ON_TV], write=True, timeout=300)
     result = spike.shell("pm install -r " + APK_ON_TV, write=True, timeout=300)
@@ -495,7 +493,7 @@ def config_payload():
     missing = [key for key in ("JELLYFIN_URL", "JELLYFIN_TOKEN", "JELLYFIN_DEVICE_ID") if not env.get(key)]
     if missing:
         raise SystemExit("Faltan en .env: " + ", ".join(missing))
-    # The identity the dev token was made with (tools/devenv.py), so the server renames no device
+    # The identity the dev token was made with (devenv.py), so the server renames no device
     # The household's TMDb key, for Top 10 de la semana, and Gemini's, for Ponme al día and ¿Qué me he
     # perdido?, and their Trakt app's Client ID (no secret: the device sign-in takes it alone), for Ajustes'
     # Conectar Trakt: in the app's private files with the token. Never .env's Trakt tokens: the TV signs in
@@ -519,7 +517,7 @@ def content_write(spike, payload):
         spike.say("  (prueba) " + shown)
         return True
     spike.ctx.session.log("WRITE " + shown)
-    argv = tvnight.adb_argv() + ["shell", "content", "write", "--uri", DEV_URI + "/config"]
+    argv = tvsession.adb_argv() + ["shell", "content", "write", "--uri", DEV_URI + "/config"]
     done = subprocess.run(argv, input=payload, capture_output=True, timeout=60)
     spike.ctx.session.log("  exit {}".format(done.returncode))
     return done.returncode == 0
@@ -537,7 +535,7 @@ def cmd_config(spike, args):
         ident = ctx.session.journal.plan(ctx.session.run, STEP_SPIKE, "config", "jellyfin-config",
                                          ["content write " + DEV_URI + "/config (stdin)"],
                                          [{"shell": "content call --uri {} --method clear".format(DEV_URI)}], "none")
-        tvnight.restore_script(ctx.session, STEP_SPIKE)
+        tvsession.restore_script(ctx.session, STEP_SPIKE)
         ctx.session.journal.mark(ident, "applying")
     ok = content_write(spike, payload)
     if not ctx.writes:
@@ -623,7 +621,7 @@ def bench(spike, plan, label, trace=False):
     since = spike.mark()
     tracer = None
     if trace and spike.ctx.writes:
-        tracer = subprocess.Popen(tvnight.adb_argv() + ["shell", "perfetto", "-o", PERFETTO_OUT, "-t", "20s", "-b", "64mb",
+        tracer = subprocess.Popen(tvsession.adb_argv() + ["shell", "perfetto", "-o", PERFETTO_OUT, "-t", "20s", "-b", "64mb",
                                                         "sched", "freq", "idle", "am", "wm", "gfx", "view", "input",
                                                         "dalvik", "hal"], stdout=subprocess.DEVNULL,
                                   stderr=subprocess.DEVNULL)
@@ -1036,7 +1034,7 @@ def aapt2():
 def cmd_apks(spike, args):
     ctx = spike.ctx
     tool = aapt2()
-    packages = [p for p in tvnight.parse_pm_list(spike.shell("pm list packages").out) if APK_PATTERNS.search(p)]
+    packages = [p for p in tvsession.parse_pm_list(spike.shell("pm list packages").out) if APK_PATTERNS.search(p)]
     spike.say("Apps con enlaces que leer: {}.".format(", ".join(packages) or "ninguna"))
     folder = ctx.session.folder("vesper", "apks")
     summary = {}
@@ -1105,9 +1103,9 @@ def rescue_moved(base, count, crashes):
 
 def cmd_home_check(spike, args, short=False):
     candidates = home_priorities(spike.shell("cmd package query-activities --brief " + HOME_QUERY).out)
-    current = tvnight.parse_components(spike.shell("cmd package resolve-activity --brief " + HOME_QUERY).out)
-    roles = tvnight.parse_role_holders(spike.shell("cmd role get-role-holders --user 0 " + ROLE_HOME).out)
-    disabled = set(tvnight.parse_pm_list(spike.shell("pm list packages -d").out))
+    current = tvsession.parse_components(spike.shell("cmd package resolve-activity --brief " + HOME_QUERY).out)
+    roles = tvsession.parse_role_holders(spike.shell("cmd role get-role-holders --user 0 " + ROLE_HOME).out)
+    disabled = set(tvsession.parse_pm_list(spike.shell("pm list packages -d").out))
     spike.say("Inicio (HOME): {}; rol HOME: {}.".format(current[-1] if current else "?", ", ".join(roles) or "nadie"))
     spike.say("Candidatos HOME (prioridad, Android elige la más alta sin mirar el rol):")
     for priority, component in candidates:
@@ -1128,10 +1126,10 @@ def cmd_home_check(spike, args, short=False):
     spike.say("RescueParty: arranques del sistema en su ventana {} (1 es lo normal){}; cierres de sistema en dropbox {}.".format(
         count, ", !! un reinicio reciente" if rescue_alarm(count) else "", crashes))
     keys = spike.shell("cmd package query-receivers --brief -a android.intent.action.GLOBAL_BUTTON").out
-    spike.say("Botones globales del mando (GLOBAL_BUTTON): {}.".format(", ".join(tvnight.parse_components(keys)) or "nadie"))
+    spike.say("Botones globales del mando (GLOBAL_BUTTON): {}.".format(", ".join(tvsession.parse_components(keys)) or "nadie"))
     panel = spike.shell("cmd package query-activities --brief -a android.app.action.TOGGLE_NOTIFICATION_HANDLER_PANEL").out
-    spike.say("Panel al mantener Inicio: {}.".format(", ".join(tvnight.parse_components(panel)) or "nadie"))
-    access = tvnight.parse_accessibility(spike.shell("settings get secure enabled_accessibility_services").out)
+    spike.say("Panel al mantener Inicio: {}.".format(", ".join(tvsession.parse_components(panel)) or "nadie"))
+    access = tvsession.parse_accessibility(spike.shell("settings get secure enabled_accessibility_services").out)
     spike.say("Accesibilidad activa: {}.".format(", ".join(access) or "ninguna"))
     if spike.installed():
         for line in keeper_lines(keeper_status(spike)):
@@ -1146,15 +1144,14 @@ HOME_PLAN = (
     " el puerto 5555 al reiniciar), su entrada por ella probada, y el emparejamiento si la tele no reconoce su clave.",
     "Vesper como inicio de verdad (sin redirección), en este orden, cada paso con su deshacer escrito antes:",
     "  1. alias HOME de Vesper encendido (la app lo enciende ella misma; deshacer: apagado)",
-    "  2. la redirección del companion apagada, si está (deshacer: la accesibilidad como estaba)",
-    "  3. cmd package set-home-activity com.vesper.tv/.HomeAlias (rol HOME; deshacer: el de launcherx)",
-    "  4. pm disable-user com.google.android.audioproxy (si no, se cuelga en bucle sin setupwraith y RescueParty"
+    "  2. cmd package set-home-activity com.vesper.tv/.HomeAlias (rol HOME; deshacer: el de launcherx)",
+    "  3. pm disable-user com.google.android.audioproxy (si no, se cuelga en bucle sin setupwraith y RescueParty"
     " acaba proponiendo un reset de fábrica; coste: altavoces Nest como sonido de la tele)",
-    "  5. pm disable-user com.google.android.tungsten.setupwraith (si no, su RecoveryActivity, prioridad 1, gana HOME"
+    "  4. pm disable-user com.google.android.tungsten.setupwraith (si no, su RecoveryActivity, prioridad 1, gana HOME"
     " y tumba el sistema cada ~47 s; coste: Cast pierde sus credenciales en cada reinicio, que Vesper le devuelve"
     " sola con su conexión adb; las actualizaciones)",
-    "  6. pm disable-user com.google.android.apps.tv.launcherx (prioridad 2: mientras esté, nadie más es HOME)",
-    "  7. set-home-activity otra vez, comprobar HOME, una pulsación de Inicio, RescueParty, la red y adb",
+    "  5. pm disable-user com.google.android.apps.tv.launcherx (prioridad 2: mientras esté, nadie más es HOME)",
+    "  6. set-home-activity otra vez, comprobar HOME, una pulsación de Inicio, RescueParty, la red y adb",
     "Deshacer (home restore): launcherx primero (vuelve a ganar HOME), luego setupwraith, audioproxy, el rol, la"
     " accesibilidad y el alias.",
 )
@@ -1169,7 +1166,7 @@ def cmd_home(spike, args):
             spike.say(line)
         return cmd_home_check(spike, args)
     if action == "restore":
-        return tvnight.run_restore(spike.ctx, STEP_HOME)
+        return tvsession.run_restore(spike.ctx, STEP_HOME)
     if action == "keys":
         return home_keys(spike, args.seconds or 40)
     if action == "apply":
@@ -1189,7 +1186,7 @@ def journal(spike, part, name, change, undo, before):
     if not ctx.writes:
         return None
     ident = ctx.session.journal.plan(ctx.session.run, STEP_HOME, part, name, change, undo, before)
-    tvnight.restore_script(ctx.session, STEP_HOME)
+    tvsession.restore_script(ctx.session, STEP_HOME)
     ctx.session.journal.mark(ident, "applying")
     return ident
 
@@ -1211,7 +1208,7 @@ def home_keys(spike, seconds=40):
     ctx.dry_note()
     before = spike.shell("settings get secure enabled_accessibility_services").out.strip() or "null"
     enabled = spike.shell("settings get secure accessibility_enabled").out.strip() or "null"
-    services = tvnight.parse_accessibility(before)
+    services = tvsession.parse_accessibility(before)
     if KEY_SERVICE in services:
         spike.say("El servicio de botones de Vesper ya está activo.")
     else:
@@ -1247,7 +1244,7 @@ def home_apply(spike, args):
     problems = []
     if not spike.installed():
         problems.append("Vesper no está instalada")
-    disabled = set(tvnight.parse_pm_list(spike.shell("pm list packages -d").out))
+    disabled = set(tvsession.parse_pm_list(spike.shell("pm list packages -d").out))
     if LAUNCHERX in disabled or SETUPWRAITH in disabled:
         problems.append("launcherx o setupwraith ya están desactivados: home restore primero")
     transports, creators = network_facts(spike)
@@ -1261,25 +1258,13 @@ def home_apply(spike, args):
     if problems:
         spike.say("No sigo: " + "; ".join(problems) + ".")
         return 1
-    current = tvnight.parse_components(spike.shell("cmd package resolve-activity --brief " + HOME_QUERY).out)
+    current = tvsession.parse_components(spike.shell("cmd package resolve-activity --brief " + HOME_QUERY).out)
     old_home = current[-1] if current else LAUNCHERX + "/.home.HomeActivity"
 
     ident = journal(spike, "alias", "vesper-home-alias", ["content call home on"],
                     [{"shell": "content call --uri {} --method home --arg off".format(DEV_URI)}], "off")
     _, result = spike.call("home", "on", write=True)
     done(spike, ident, result.ok)
-
-    before = spike.shell("settings get secure enabled_accessibility_services").out.strip() or "null"
-    enabled = spike.shell("settings get secure accessibility_enabled").out.strip() or "null"
-    services = tvnight.parse_accessibility(before)
-    kept = [s for s in services if not s.startswith(COMPANION + "/")]
-    if kept != services:
-        ident = journal(spike, "redirect", "companion-redirect", ["settings put secure enabled_accessibility_services"],
-                        accessibility_undo(before, enabled), {"enabled_accessibility_services": before})
-        value = ":".join(kept) if kept else "null"
-        result = spike.shell("settings put secure enabled_accessibility_services " + shlex.quote(value) if kept else
-                             "settings delete secure enabled_accessibility_services", write=True)
-        done(spike, ident, result.ok)
 
     ident = journal(spike, "role", "home-activity", ["cmd package set-home-activity " + HOME_ALIAS],
                     [{"shell": "cmd package set-home-activity --user 0 " + old_home}], {"home": old_home})
@@ -1301,11 +1286,11 @@ def home_apply(spike, args):
         spike.say("  {} desactivado: {} · RescueParty {} · cierres {}".format(package, result.out.strip()[:80], count, crashes))
         if rescue_moved(base, count, crashes):
             spike.say("!! RescueParty se ha movido: deshago todo ya (home restore).")
-            return tvnight.run_restore(ctx, STEP_HOME)
+            return tvsession.run_restore(ctx, STEP_HOME)
     if not ctx.writes:
         return 0
     spike.shell("cmd package set-home-activity --user 0 " + HOME_ALIAS, write=True)
-    home = tvnight.parse_components(spike.shell("cmd package resolve-activity --brief " + HOME_QUERY).out)
+    home = tvsession.parse_components(spike.shell("cmd package resolve-activity --brief " + HOME_QUERY).out)
     since = spike.mark()
     spike.shell("am start -a android.intent.action.MAIN -c android.intent.category.HOME", write=True)
     time.sleep(3)
@@ -1436,7 +1421,7 @@ def panel_grants(spike):
         command = "pm grant {} {}".format(APP, permission)
         ident = ctx.session.journal.plan(ctx.session.run, STEP_SPIKE, "install", "vesper-" + permission.rsplit(".", 1)[-1].lower(),
                                          [command], [{"shell": "pm revoke {} {}".format(APP, permission)}], "revoked")
-        tvnight.restore_script(ctx.session, STEP_SPIKE)
+        tvsession.restore_script(ctx.session, STEP_SPIKE)
         ctx.session.journal.mark(ident, "applying")
         result = spike.shell(command, write=True)
         granted = holds(spike, permission)
@@ -1466,7 +1451,7 @@ def same_component(a, b):
 
 
 def has_component(text, component):
-    return any(same_component(entry, component) for entry in tvnight.parse_accessibility(text))
+    return any(same_component(entry, component) for entry in tvsession.parse_accessibility(text))
 
 
 def keys_journaled_on(root):
@@ -1476,7 +1461,7 @@ def keys_journaled_on(root):
     state, last = False, ""
     folders = sorted(folder for folder in root.iterdir() if folder.is_dir()) if root.is_dir() else []
     for folder in folders:
-        for entry in tvnight.Journal(folder / "journal.jsonl").entries():
+        for entry in tvsession.Journal(folder / "journal.jsonl").entries():
             if entry.get("step") != STEP_HOME or entry.get("part") != "keys":
                 continue
             kinds = [event["event"] for event in entry["events"]]
@@ -1497,7 +1482,7 @@ def after_update(spike, keys_wanted, grant_before):
     if keys_wanted:
         listed = spike.shell("settings get secure enabled_accessibility_services").out.strip() or "null"
         if not has_component(listed, KEY_SERVICE):
-            services = tvnight.parse_accessibility(listed)
+            services = tvsession.parse_accessibility(listed)
             spike.shell("settings put secure enabled_accessibility_services " + shlex.quote(":".join(services + [KEY_SERVICE])),
                         write=True)
             spike.shell("settings put secure accessibility_enabled 1", write=True)
@@ -1719,7 +1704,7 @@ def home_cast(spike):
         for line in keeper_lines(keeper_status(spike)):
             spike.say(line)
         return 0 if answer.get("fix") in ("fixed", "ready") else 1
-    disabled = set(tvnight.parse_pm_list(spike.shell("pm list packages -d").out))
+    disabled = set(tvsession.parse_pm_list(spike.shell("pm list packages -d").out))
     if not {LAUNCHERX, SETUPWRAITH} <= disabled and ctx.writes:
         spike.say("Esto es para cuando Vesper es el inicio (launcherx y setupwraith desactivados).")
         return 1
@@ -1736,7 +1721,7 @@ def home_cast(spike):
             time.sleep(2)
     spike.shell("pm disable-user --user 0 " + SETUPWRAITH, write=True)
     # Never setupwraith on while launcherx is off: launcherx goes only once the list says setupwraith is off
-    if ctx.writes and SETUPWRAITH not in tvnight.parse_pm_list(spike.shell("pm list packages -d").out):
+    if ctx.writes and SETUPWRAITH not in tvsession.parse_pm_list(spike.shell("pm list packages -d").out):
         spike.say("!! setupwraith sigue encendido: dejo launcherx encendido (Google TV de inicio, que es seguro)."
                   " Repite home cast --yes, o home restore --yes.")
         return 1
@@ -1745,12 +1730,12 @@ def home_cast(spike):
     if ctx.writes:
         spike.say("Credenciales de Cast: {}. HOME: {}.".format(
             "listas" if signed else "no vi «ClientAuthSigner» en 40 s (probad a enviar algo desde el móvil)",
-            ", ".join(tvnight.parse_components(spike.shell("cmd package resolve-activity --brief " + HOME_QUERY).out))))
+            ", ".join(tvsession.parse_components(spike.shell("cmd package resolve-activity --brief " + HOME_QUERY).out))))
     return 0
 
 
 def cmd_restore(spike, args):
-    return tvnight.run_restore(spike.ctx, STEP_SPIKE)
+    return tvsession.run_restore(spike.ctx, STEP_SPIKE)
 
 
 # ----- the command line ---------------------------------------------------------------------------------
@@ -1818,12 +1803,12 @@ def main(argv=None, device_factory=None, out=print):
     if not args.step:
         parser.print_help()
         return 1
-    session = tvnight.Session(name=args.session, out=out)
-    ctx = tvnight.Context(args, session, device_factory)
+    session = tvsession.Session(name=args.session, out=out)
+    ctx = tvsession.Context(args, session, device_factory)
     session.log("=== tvspike.py {} (writes: {})".format(" ".join(argv if argv is not None else sys.argv[1:]), ctx.writes))
     try:
         return STEPS[args.step](Spike(ctx), args)
-    except tvnight.TvUnreachable as error:
+    except tvsession.TvUnreachable as error:
         session.say("No llego a la tele por adb ({}). ¿Encendida, en la red, con la depuración activada?".format(error))
         return 2
 

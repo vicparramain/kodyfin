@@ -199,7 +199,7 @@ internal data class AiRow(val words: String, val row: AskRow? = null, val asking
 }
 
 /**
- * Buscar with nothing typed (just opened, or after Borrar todo): this week's Top 10, Kodyfin's rule (docs/spec.md's
+ * Buscar with nothing typed (just opened, or after Borrar todo): this week's Top 10, Kodyfin's rule (its spec,
  * Borrar todo), Jellyfin's [titles] in their order, and the first one's backdrop small and blurred by Jellyfin for the
  * light behind them ([ambient]), as the results' first title gives theirs.
  */

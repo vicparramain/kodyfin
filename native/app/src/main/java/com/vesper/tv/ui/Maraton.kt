@@ -69,7 +69,7 @@ internal sealed interface PlanDialog {
 }
 
 /**
- * Plan de maratón on a series' page (docs/spec.md: Plan de maratón; docs/redesign: Serie's round calendar between Ponme al
+ * Plan de maratón on a series' page (Kodyfin's spec: Plan de maratón; docs/redesign: Serie's round calendar between Ponme al
  * día and the heart): the button shows while there is an episode to go on with and [Marathon.MIN_LEFT] unwatched, or
  * while the series' plan runs (its calendar in the accent). Its focus reads the episodes from the one the household is at
  * (read only) and what TMDb says comes next, so OK opens at once the goals in the glass dialog, each with its pace; with

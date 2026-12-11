@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Whether a card shows a title watched (Ficha's seenMark, the one mark of every card), as the title's page says it: a
- * mark set on this device first ([Marked]), else Jellyfin's, a film's from any of its copies (docs/spec.md's Duplicates,
+ * mark set on this device first ([Marked]), else Jellyfin's, a film's from any of its copies (Kodyfin's spec, Duplicates,
  * Copies.marks; a series' from its own item, every episode played). A list holds one copy of a film in several
  * libraries, the first it met (OneEach; a saga's and a person's titles the daily index's first), while Jellyfin says
  * watched only of the copy played, unless Vesper played it (Server.watchedEverywhere marks the others) or the day's sweep

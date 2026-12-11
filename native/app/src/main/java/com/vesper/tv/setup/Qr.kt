@@ -2,7 +2,7 @@ package com.vesper.tv.setup
 
 /**
  * QR codes for the phone: the wizard shows one that opens its page on the phone ([PhonePage]). Kodyfin's encoder
- * (script.module.kodyfin's qr.py) in Kotlin, after ISO/IEC 18004 as Project Nayuki's reference library writes it (MIT):
+ * (Kodyfin's qr.py) in Kotlin, after ISO/IEC 18004 as Project Nayuki's reference library writes it (MIT):
  * byte mode only, versions 1 to 40, level M (a phone reads it across the room), the mask with the lowest penalty. QrTest
  * holds codes qr.py made, module for module.
  */

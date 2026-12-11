@@ -67,7 +67,7 @@ interface MarathonWords {
 }
 
 /**
- * Plan de maratón (Kodyfin's kodyfin.marathon; docs/spec.md: Plan de maratón): a series watched up to a goal day, so many
+ * Plan de maratón (Kodyfin's kodyfin.marathon; Kodyfin's spec: Plan de maratón): a series watched up to a goal day, so many
  * episodes a day. The series' page offers the goals: the eve of the next season's premiere when TMDb dates one, spans
  * from today (three days, a week, two...) and a day picked, each with its pace and about how long a day takes, none over
  * [LONGEST_DAY] but the premiere's.

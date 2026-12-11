@@ -26,7 +26,7 @@ data class AppTile(val packageName: String, val label: String, val banner: Image
 data class InstalledApp(val label: String, val installedAt: Long)
 
 /**
- * The installed TV apps with their banners, as the companion reads them (companion/, Apps.kt): the
+ * The installed TV apps with their banners, as Kodyfin's companion app read them (its Apps.kt): the
  * LEANBACK_LAUNCHER entries, each banner taken at the highest density the app ships so it stays
  * sharp at the tile's size. Inicio shows them in the household's own order ([AppRowStore]), which
  * nothing reshuffles: until 8 December 2026 the last opened came first, and the row moved under the

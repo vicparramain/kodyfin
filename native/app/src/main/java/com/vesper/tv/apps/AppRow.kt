@@ -35,11 +35,10 @@ object AppRow {
     const val PLAY_STORE = "com.android.vending"
 
     /**
-     * Never a tile: the launchers and setup Vesper stands in for, the companion, the dream, and Android's settings
-     * (Ajustes › Ajustes de Android opens them). Kodi stays an app like any other.
+     * Never a tile: the launchers and setup Vesper stands in for, the dream, and Android's settings (Ajustes › Ajustes
+     * de Android opens them).
      */
     val EXCLUDED = setOf(
-        "com.kodyfin.home",
         "com.google.android.apps.tv.launcherx", "com.google.android.tvlauncher", "com.google.android.leanbacklauncher",
         "com.google.android.tungsten.setupwraith", "com.google.android.apps.tv.dreamx",
         "com.android.tv.settings", "com.google.android.tv.settings", "com.android.settings",

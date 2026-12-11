@@ -6,7 +6,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 
 /**
- * What a key does while a game plays (docs/retro.md, The DualSense on Google TV): a pad's buttons go to the game by
+ * What a key does while a game plays (Kodyfin's retro study, The DualSense on Google TV): a pad's buttons go to the game by
  * where they sit, as LibretroDroid's RetroPad has them (Cross, at the bottom, is B; Circle, at the right, A; Square
  * Y; Triangle X), its PS button and the remote's Back open Vesper's pause; the remote's arrows are the D-pad and its
  * OK is A, so a game can be tried before a pad is paired. Anything else (the volume, Home) is Android's.

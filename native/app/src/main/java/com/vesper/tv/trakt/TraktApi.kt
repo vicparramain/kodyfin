@@ -257,7 +257,7 @@ class TraktClient(
         /** The OAuth routes, as Trakt's API document serves them. */
         const val AUTH_HOST = "auth.trakt.tv"
         const val API_VERSION = "2"
-        /** The app's redirect URI for a device (Kodyfin's docs/trakt.md). */
+        /** The app's redirect URI for a device, as the household's Trakt app was made with it. */
         const val REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob"
         /** Where Trakt sends people today; its answer says it. */
         const val ACTIVATE = "https://trakt.tv/activate"

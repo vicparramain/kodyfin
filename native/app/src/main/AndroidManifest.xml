@@ -66,8 +66,6 @@
         <package android:name="com.android.tv.settings" />
         <!-- Google's speech recognition, which Buscar's mic names (ui/VoiceInput.kt) -->
         <package android:name="com.google.android.tts" />
-        <!-- The companion puts the device to sleep at the Temporizador's end -->
-        <package android:name="com.kodyfin.home" />
     </queries>
 
     <!-- The banner (Google TV's apps) and the icon: docs/redesign's Marca, drawn by native/tools/brand.py -->

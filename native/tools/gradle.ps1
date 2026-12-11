@@ -1,5 +1,5 @@
 # Runs Vesper's Gradle wrapper with the portable toolchain in %LOCALAPPDATA%\kodyfin-launcher-tools
-# (Temurin 17, the Android SDK, and Gradle's own cache, shared with companion/), so nothing needs
+# (Temurin 17, the Android SDK, and Gradle's own cache), so nothing needs
 # installing or admin rights.
 #
 #   powershell -ExecutionPolicy Bypass -File native\tools\gradle.ps1 testReleaseUnitTest assembleRelease assemblePlain

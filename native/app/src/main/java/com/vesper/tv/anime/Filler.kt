@@ -10,7 +10,7 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 /**
- * Filler and recap episodes of the anime the household follows (Kodyfin's kodyfin.filler, docs/spec.md's Filler and
+ * Filler and recap episodes of the anime the household follows (Kodyfin's kodyfin.filler, Kodyfin's spec, Filler and
  * recap episodes): MyAnimeList's own per-episode flags, which its community keeps, read through Jikan, matched to the
  * server's episodes; and the next episode past them, for Saltar episodios de relleno. Pure, for the tests: the daily
  * work's requests are [FillerKeeper]'s.

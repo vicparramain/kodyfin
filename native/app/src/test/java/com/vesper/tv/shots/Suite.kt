@@ -558,7 +558,7 @@ class Suite : ShotTest() {
         "shot:seguir-derecha down shot:nes right*5 shot:nes-sin-portada down shot:sega up*4 shot:vuelta left shot:rail")
 
     /**
-     * Deleting a game in Juegos (docs/retro.md, Deleting a game): the hero's Eliminar and its confirmation (Cancelar
+     * Deleting a game in Juegos (Kodyfin's retro study, Deleting a game): the hero's Eliminar and its confirmation (Cancelar
      * focused, Eliminar también las partidas for a game left), Back to Eliminar; then OK held on Salto de Nube, the last
      * of its row: its menu, the confirmation, Eliminar frame by frame (its cards and its row fade away, the rows after it
      * rise, the focus on the row now in its place) and the notice; then the last row's game, the focus up to the row

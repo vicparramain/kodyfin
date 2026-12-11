@@ -13,7 +13,8 @@ import java.io.IOException
 
 /**
  * Kodyfin's records of Mi lista and of the household's taste, brought from Kodi's data on the TV as Kodi stops
- * being used, so nothing is lost (tools/vesper_import.py writes each file through DevProvider's import/<name>):
+ * being used, so nothing is lost (Kodyfin's tools/vesper_import.py wrote each file through DevProvider's import/<name>,
+ * on 8 December 2026):
  *
  * - mylist.json, when each favourite was saved: its dates fill [MyListDates]' (a date Vesper has stays);
  * - elsewhere.json, Mi lista's titles the library lacks, which exist only there: they join [SavedTitles] at the

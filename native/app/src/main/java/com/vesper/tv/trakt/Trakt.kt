@@ -48,7 +48,7 @@ sealed class TraktSignIn {
 }
 
 /**
- * Trakt in Vesper (Kodyfin's traktlogin and traktservice; docs/spec.md: Trakt), one for the process (VesperApp.trakt):
+ * Trakt in Vesper (Kodyfin's traktlogin and traktservice; Kodyfin's spec: Trakt), one for the process (VesperApp.trakt):
  *
  * - the account: Conectar Trakt by Trakt's device sign-in ([connect]: a code the household types at Trakt's address, polled
  *   at Trakt's interval for the code's ten minutes), Desconectar ([disconnect]: the token revoked, everything kept of the

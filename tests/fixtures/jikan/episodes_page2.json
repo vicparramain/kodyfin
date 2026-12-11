@@ -1,8 +1,0 @@
-{
-  "pagination": {"last_visible_page": 2, "has_next_page": false},
-  "data": [
-    {"mal_id": 5, "url": null, "title": "How Far We Sailed", "title_japanese": null, "title_romanji": null, "aired": "2019-05-03T00:00:00+00:00", "score": 3.5, "filler": false, "recap": true, "forum_url": null},
-    {"mal_id": 6, "url": null, "title": "The Lighthouse Island", "title_japanese": null, "title_romanji": null, "aired": null, "score": null, "filler": false, "recap": false, "forum_url": null},
-    {"mal_id": 7, "url": null, "title": "Ash and Salt", "title_japanese": null, "title_romanji": null, "aired": "2019-05-17T00:00:00+00:00", "score": 4.6, "filler": false, "recap": false, "forum_url": null}
-  ]
-}

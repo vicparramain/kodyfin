@@ -15,7 +15,7 @@ import java.util.UUID
  * The device's id comes from Android's id for Vesper on this TV (Settings.Secure.ANDROID_ID: one per signing key, device
  * and user, the same after a reinstall), so signing in again, after a reinstall too, is the same device to Jellyfin,
  * which then ends that device's old token instead of listing a second Vesper. It is never the computer's id
- * (tools/devenv.py's JELLYFIN_DEVICE_ID): signing in with that one would end the dev tools' token.
+ * (native/tools/devenv.py's JELLYFIN_DEVICE_ID): signing in with that one would end the dev tools' token.
  */
 data class Identity(val client: String, val device: String, val deviceId: String, val version: String) {
     companion object {

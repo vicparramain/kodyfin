@@ -1485,7 +1485,7 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?, live: LiveNow? =
 }
 
 /**
- * A tile's hero (docs/spec.md: A tile's hero), never half empty: its name in the display font, how many it holds ("5.214
+ * A tile's hero (Kodyfin's spec: A tile's hero), never half empty: its name in the display font, how many it holds ("5.214
  * películas"), its newest titles ("Lo último: …", as many of three as fit on a line) and what OK does, over its picture.
  */
 @Composable

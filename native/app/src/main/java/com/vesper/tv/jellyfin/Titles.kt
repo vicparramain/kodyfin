@@ -20,7 +20,7 @@ enum class RowShape { LANDSCAPE, POSTER, TILE, COVER }
 sealed interface Special
 
 /**
- * A tile (docs/spec.md: A tile's hero): the grid OK opens, how many films and series it holds (one per title; null
+ * A tile (Kodyfin's spec: A tile's hero): the grid OK opens, how many films and series it holds (one per title; null
  * while unknown) and its newest titles' names, which the hero tells ("Lo último: …").
  */
 data class TileMark(val shelf: Shelf, val films: Int? = null, val series: Int? = null, val latest: List<String> = emptyList()) : Special

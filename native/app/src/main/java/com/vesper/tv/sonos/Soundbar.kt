@@ -112,7 +112,7 @@ interface SoundbarStore {
 }
 
 /**
- * The household's Sonos soundbar in Vesper (Kodyfin's kodyfin.sonos and service.kodyfin's sonosservice.py; docs/spec.md:
+ * The household's Sonos soundbar in Vesper (Kodyfin's kodyfin.sonos and service.kodyfin's sonosservice.py; Kodyfin's spec:
  * Player additions, the soundbar; the household's wish of 2 December 2026, brought to Vesper on 9 December): Modo noche
  * and Mejora de diálogos, switched from Ajustes › Sonido and the player's Audio y subtítulos, and by the night's hours.
  * One for the process (VesperApp.soundbar).

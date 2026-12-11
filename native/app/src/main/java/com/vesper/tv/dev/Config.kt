@@ -8,9 +8,9 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /**
- * Where Vesper reaches Jellyfin, as the computer wrote it (tools/tvspike.py config, through
+ * Where Vesper reaches Jellyfin, as the computer wrote it (native/tools/tvspike.py config, through
  * DevProvider): the server's address, the dev token and the identity that token was made with, so
- * the server sees the same device as Kodyfin's dev tools (tools/devenv.py: client, device, version)
+ * the server sees the same device as the dev tools (native/tools/devenv.py: client, device, version)
  * and renames nothing; the household's TMDb and Gemini keys; the Client ID of the household's Trakt app; and OpenSubtitles'
  * app key and account. Kept in the
  * app's private files only; never logged.

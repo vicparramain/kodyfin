@@ -4,7 +4,7 @@ import java.util.UUID
 
 /**
  * A film in several libraries (a 4K copy beside the HD one, Novedades beside Películas) is one title, as in Kodyfin
- * (kodyfin.duplicates, pages.versions_of and progress; docs/spec.md's Duplicates). The daily index groups the copies by
+ * (kodyfin.duplicates, pages.versions_of and progress; Kodyfin's spec, Duplicates). The daily index groups the copies by
  * TMDb id (daily/ServerIndex.copies) and Server.kt reads them:
  * - the player plays the copy with the highest resolution, then the highest bitrate, the one asked for among equals
  *   ([best]), from wherever it was told to start; where the copies' lengths disagree ([disagree]), the one left
