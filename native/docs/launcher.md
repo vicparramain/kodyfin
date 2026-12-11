@@ -288,6 +288,12 @@ cut or an update neither Vesper nor the computer could reach adbd, and Cast stay
   - On 11 December 2026 an install's compile stopped Vesper mid-ritual, and its key service started it again with
     the TV asleep.
   - launcherx and setupwraith stayed on, Google TV's launcher the home, until someone opened Vesper.
+  - Seen on the TV the same evening, the TV asleep throughout. `tvspike.py install` opens Vesper for 8 s, then stops
+    it to compile:
+    - Vesper's first start put back the ritual the earlier install had cut (`cast: a ritual cut short: recovered`);
+    - the boot's run started another, which the stop cut just as before;
+    - Vesper's next start, once compiled, put that one back too;
+    - Home went to Vesper again.
 
 **What the household sees.** Ajustes › Ajustes de Android starts with Chromecast while Vesper is the home:
 
