@@ -56,9 +56,21 @@ class CastRitual(
         LOST,
     }
 
-    /** How a ritual ended: in [seconds], with the receiver's [retries] seen meanwhile, its process once [FIXED]. */
+    /**
+     * How a ritual ended: in [seconds], with the receiver's [retries] seen meanwhile and whether it [refused] a phone
+     * ("No private key"), its process once [FIXED].
+     */
     class Outcome(val result: Result, val seconds: Int = 0, val retries: Int = 0, val pid: Int? = null,
-                  val left: Set<String> = emptySet())
+                  val left: Set<String> = emptySet(), val refused: Boolean = false) {
+        /**
+         * No signer, and the receiver neither retried nor turned a phone down while setupwraith was on: it had its
+         * credentials all along. One without them retries within seconds ("Retry loading factory credentials", the
+         * signer 7 to 30 s after setupwraith on the TV). On 11 December 2026 every ritual of the day ended so, on a
+         * receiver a phone had just cast to, and the keeper took each for a failure: Ajustes said Cast had failed,
+         * and the ritual came back at every start of Vesper.
+         */
+        val hadThem: Boolean get() = result == Result.NO_SIGNER && retries == 0 && !refused
+    }
 
     /** What the system's health read: RescueParty's boot count and the dropbox's system crashes. */
     class Guard(val rescue: Int, val crashes: Int) {
@@ -89,15 +101,17 @@ class CastRitual(
             val deadline = clock() + signerWaitMs
             var polls = 0
             var signed = false
+            var refused = false
             while (true) {
                 val events = CastWatch.parse(shell.run(CastWatch.logCommand(mark)).out)
                 retries = events.count { it.event == CastWatch.Event.RETRY }
+                refused = events.any { it.event == CastWatch.Event.FAILURE }
                 signed = events.any { it.event == CastWatch.Event.SIGNER }
                 if (signed || clock() >= deadline) break
                 if (++polls % GUARD_EVERY == 0 && guard().movedFrom(base)) return restore(on, Result.RESCUE, begun, retries)
                 sleep(POLL_MS)
             }
-            restore(on, if (signed) Result.FIXED else Result.NO_SIGNER, begun, retries)
+            restore(on, if (signed) Result.FIXED else Result.NO_SIGNER, begun, retries, refused)
         } catch (e: IOException) {
             Outcome(Result.LOST, seconds(begun), retries, left = on.toSet())
         }
@@ -121,7 +135,7 @@ class CastRitual(
     }
 
     /** [on] off again in the safe order; what stays on is in the journal and the outcome. */
-    private fun restore(on: MutableSet<String>, result: Result, begun: Long, retries: Int): Outcome {
+    private fun restore(on: MutableSet<String>, result: Result, begun: Long, retries: Int, refused: Boolean = false): Outcome {
         progress(Step.RESTORING)
         if (SETUPWRAITH in on) {
             if (!disable(SETUPWRAITH)) return Outcome(Result.KEPT_GOOGLE_TV, seconds(begun), retries, left = on.toSet())
@@ -138,7 +152,7 @@ class CastRitual(
         }
         shell.run("cmd package set-home-activity --user 0 $HOME_ALIAS")
         val pid = if (result == Result.FIXED) CastWatch.pid(shell.run(CastWatch.pidCommand()).out) else null
-        return Outcome(result, seconds(begun), retries, pid)
+        return Outcome(result, seconds(begun), retries, pid, refused = refused)
     }
 
     /** [pkg] on, in the journal first; true once the package list says so. */

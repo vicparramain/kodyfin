@@ -163,6 +163,27 @@ object CastKeeper {
     }
 
     /**
+     * Vesper's process started, by whatever started it (its key service, an update, the phone's page): a ritual cut
+     * short is put back at once, not only once Vesper's screen opens ([boot]). On 11 December 2026 an install's compile
+     * stopped Vesper mid-ritual, and its key service started it again with the TV asleep: Google TV's launcher stayed
+     * the home, launcherx and setupwraith on, until someone opened Vesper.
+     */
+    fun putBack(context: Context) {
+        val app = context.applicationContext
+        scope.launch {
+            try {
+                lock.withLock {
+                    if (load(app).pending.isNotEmpty()) publish(app, firstLook(app))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Out.failure("cast: putting a ritual back", e)
+            }
+        }
+    }
+
+    /**
      * While Vesper is in front (MainActivity's STARTED): its key service checked, the boot's run if this is the first
      * start after a boot, then a look every four minutes once nobody has pressed a key for a while and nothing plays in
      * Vesper. The activity's scope runs on the main thread: the look and the ritual go to the IO threads. A ritual under
@@ -522,24 +543,30 @@ object CastKeeper {
         }
         val now = System.currentTimeMillis()
         val reason = CastWatch.reasonOf(outcome.result)
-        next = when (outcome.result) {
-            CastRitual.Result.FIXED -> next.copy(known = Known.READY, pid = outcome.pid ?: next.pid, mark = now - MARK_SLACK_MS,
-                failures = 0, failure = null, fixedAt = now)
-            CastRitual.Result.NOT_EXPECTED -> next
+        next = when {
+            outcome.result == CastRitual.Result.FIXED -> next.copy(known = Known.READY, pid = outcome.pid ?: next.pid,
+                mark = now - MARK_SLACK_MS, failures = 0, failure = null, fixedAt = now)
+            outcome.result == CastRitual.Result.NOT_EXPECTED -> next
+            // The receiver had its credentials all along: nothing failed, and nothing to do until its lines say otherwise
+            outcome.hadThem -> next.copy(known = Known.UNKNOWN, mark = now - MARK_SLACK_MS, failures = 0, failure = null)
             // RescueParty moved: no more automatic rituals this boot
-            CastRitual.Result.RESCUE -> next.copy(known = Known.MISSING, failures = CastWatch.MAX_FAILURES, failure = reason)
+            outcome.result == CastRitual.Result.RESCUE ->
+                next.copy(known = Known.MISSING, failures = CastWatch.MAX_FAILURES, failure = reason)
             else -> next.copy(known = Known.MISSING, failures = next.failures + 1, failure = reason)
         }
-        val tally = when (outcome.result) {
-            CastRitual.Result.FIXED -> "fixed"
-            CastRitual.Result.NOT_EXPECTED -> "skipped"
+        val tally = when {
+            outcome.result == CastRitual.Result.FIXED -> "fixed"
+            outcome.result == CastRitual.Result.NOT_EXPECTED -> "skipped"
+            outcome.hadThem -> "had_them"
             else -> "failed"
         }
         next = next.counted("runs_" + why.name.lowercase()).counted(tally).copy(last = CastWatch.Run(now, why.name.lowercase(),
             outcome.result.name.lowercase(), outcome.seconds, outcome.retries))
         save(app, next)
         Out.i("cast: ${why.name.lowercase()}: ${outcome.result.name.lowercase()} in ${outcome.seconds} s " +
-            "(${outcome.retries} retries seen${if (outcome.left.isEmpty()) "" else ", ${outcome.left.size} package(s) left on"})")
+            "(${outcome.retries} retries seen${if (outcome.refused) ", a phone turned down" else ""}" +
+            "${if (outcome.left.isEmpty()) "" else ", ${outcome.left.size} package(s) left on"})" +
+            if (outcome.hadThem) ": the receiver had its credentials" else "")
         return next
     }
 

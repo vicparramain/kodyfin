@@ -276,6 +276,18 @@ cut or an update neither Vesper nor the computer could reach adbd, and Cast stay
   credentials are gone.
 - Automatic rituals stay 5 minutes apart, four an hour at most. After a failure they wait 10 minutes, then 30.
   After three failures in a boot only the household's press runs one.
+- A ritual with no signer, while the receiver neither retried nor turned a phone down, means the receiver had its
+  credentials all along (`CastRitual.Outcome.hadThem`). It is no failure, and nothing more runs until the
+  receiver's lines say otherwise.
+  - On 11 December 2026 every ritual of the day ended so, on a receiver a phone had just cast to (its
+    `CastV2.Authenticate` challenge answered, no "No private key" anywhere).
+  - Before then each such end counted as a failure: Ajustes said Cast had failed, and the ritual came back at
+    every start of Vesper.
+- A ritual cut short is put back as Vesper's process starts (`CastKeeper.putBack`, from `VesperApp`), whatever
+  starts it, not only once its screen opens.
+  - On 11 December 2026 an install's compile stopped Vesper mid-ritual, and its key service started it again with
+    the TV asleep.
+  - launcherx and setupwraith stayed on, Google TV's launcher the home, until someone opened Vesper.
 
 **What the household sees.** Ajustes › Ajustes de Android starts with Chromecast while Vesper is the home:
 

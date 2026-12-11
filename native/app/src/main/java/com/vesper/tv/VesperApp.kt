@@ -67,6 +67,8 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
         com.vesper.tv.music.MusicAwake.recover(this)
         // Vesper en el móvil: the phone's page on the home network while Vesper runs (phone/PhoneService.kt)
         com.vesper.tv.phone.PhoneService.start(this)
+        // A ritual of Cast's keeper cut short (an update stopped Vesper mid-way) put back now, whatever started Vesper
+        com.vesper.tv.apps.CastKeeper.putBack(this)
     }
 
     val http: OkHttpClient by lazy {

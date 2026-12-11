@@ -163,6 +163,35 @@ class CastRitualTest {
     }
 
     @Test
+    fun aQuietReceiverHadItsCredentials() {
+        val quiet = ritual(FakeTv().apply { signerAfterMs = null }).run()
+        assertEquals(Result.NO_SIGNER, quiet.result)
+        assertTrue(quiet.hadThem)
+        // A receiver that retries in the wait lacks them, signer or not
+        val retrying = FakeTv().apply {
+            signerAfterMs = null
+            onCommand = { t, c ->
+                if (c == "pm enable --user 0 ${CastRitual.SETUPWRAITH}") t.log += (t.now + 3_000) to "W cast_shell: Retry loading factory credentials"
+            }
+        }
+        val retried = ritual(retrying).run()
+        assertEquals(Result.NO_SIGNER, retried.result)
+        assertFalse(retried.hadThem)
+        // So does one that turns a phone down
+        val refusing = FakeTv().apply {
+            signerAfterMs = null
+            onCommand = { t, c ->
+                if (c == "pm enable --user 0 ${CastRitual.SETUPWRAITH}") t.log += (t.now + 3_000) to "E cast_shell: No private key, hence empty signature"
+            }
+        }
+        val refused = ritual(refusing).run()
+        assertTrue(refused.refused)
+        assertFalse(refused.hadThem)
+        // The signer seen is no NO_SIGNER at all
+        assertFalse(ritual(FakeTv()).run().hadThem)
+    }
+
+    @Test
     fun aSignerAfterTheWaitIsNotWaitedFor() {
         val tv = FakeTv()
         tv.signerAfterMs = 60_000
