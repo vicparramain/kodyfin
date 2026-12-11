@@ -33,6 +33,7 @@ The project:
 What it was:
 - Vesper replaced Kodyfin, a Kodi front end. Kodyfin was a skin and add-ons, a setup wizard, a Kodi repository on GitHub Pages and a companion launcher app (com.kodyfin.home).
 - Kodi and the companion were uninstalled from the TV. On 11 December 2026 their parts left the repo: addons/, tools/, tests/, pinned/, companion/, the CI and Kodyfin's docs.
+- The same day the Kodi repository left GitHub Pages: the site is unpublished.
 
 Where it is kept:
 - The last commit with Kodyfin is a16577f5.

@@ -2404,7 +2404,7 @@ rediseño es la marca, los iconos y demás»).
   - The icon in Ajustes de Android › Apps.
   - The splash at a cold start (`am force-stop`, then Vesper from the apps) and at boot as HOME: the V on Noche, then
     Inicio fading in with its rows, no black or grey frame between them, and no splash left behind a bench's run.
-## Cast's keeper (phase 1, 8 December 2026: built, not yet seen on the TV)
+## Cast's keeper (phase 1, 8 December 2026: built, seen on the TV on 9 and 11 December)
 
 The user: «Chromecast, esto es muy importante, no puedo perderlo, lo uso especialmente para conectarme a YouTube.»
 Without setupwraith, Cast's receiver loses its device credentials at every reboot and every restart of its
@@ -2438,12 +2438,21 @@ alone. The design, its safety rules and costs, the first night's steps and the w
 - **The log**: `cast: boot: fixed in 9 s (1 retries seen)`, `cast: adb asking on the TV`, `cast: watch: receiver
   restarted, the ritual`: states and counts, never a key or an address.
 
-**To see on the TV**: [launcher.md's steps](launcher.md#on-the-tv-the-first-time), in order: the key allowed, `apply`, a
-cast; a reboot and the boot's run (`home selfadb` reads «Último: fixed (boot)»), a cast; a receiver restart and the
-watch's run; a second reboot. Also: the TV's question on screen and Ajustes' «Necesita tu permiso en la tele» meanwhile,
-a refusal read as one, and how many seconds the signer takes after a boot.
+**Seen on the TV**:
+- The key allowed and `apply`, when Vesper became the home.
+- 9 December: after a reboot the keeper found the receiver's credentials ready and ran no ritual, and a phone cast
+  YouTube.
+- 11 December, after the TV had been powered off:
+  - rituals from the boot, the watch, Arreglar ahora and the computer;
+  - a ritual an install cut, put back at Vesper's next start;
+  - a receiver that had its credentials, read as listo;
+  - a phone casting that evening.
 
-### After a reboot: wireless debugging (9 December 2026: built, checked on the emulator, not yet seen on the TV)
+**Still to see on the TV**: a boot whose ritual sees the signer («Último: fixed (boot)», and how many seconds it takes);
+a receiver restart and the watch's run; Ajustes' «Necesita tu permiso en la tele» while the TV asks, and a refusal read
+as one.
+
+### After a reboot: wireless debugging (9 December 2026: built, checked on the emulator, seen on the TV the same evening)
 
 The night Vesper became the home, adbd listened on 5555 only because `service.adb.tcp.port` was set at runtime: gone at
 the next reboot, and this build refuses `persist.adb.tcp.port`. After a power cut neither Vesper nor the computer could
@@ -2473,8 +2482,10 @@ the library and its costs are in [launcher.md](launcher.md#cast-without-google-t
   legacy port (no pairing), ran its read and had 5555 back 8.6 s after it started. A key never allowed was refused and
   read as Sin emparejar; the reader paired half a second after the pairing screen showed its port.
 
-**To see on the TV**: [launcher.md's steps](launcher.md#on-the-tv-the-first-time): `home pairing --yes` (its Wi-Fi line
-«de confianza»), a reboot with the computer's adb gone and back within two minutes, the phone casting.
+**Seen on the TV** ([launcher.md's steps](launcher.md#on-the-tv-the-first-time)):
+- `home pairing` read the Wi-Fi as «de confianza».
+- 9 December: after a reboot, port 5555 came back by itself about 90 s after the boot, and a phone cast.
+- 11 December: after the TV had been powered off, 5555 was back as well, and a phone cast that evening.
 
 ## Trailers (phase 1, 8 December 2026: built, not yet seen on the TV)
 
