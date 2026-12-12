@@ -105,6 +105,11 @@ dependencies {
     // Juegos: libretro's cores played inside Vesper (native/docs/retroarch.md's recommendation), with Lemuroid's front end.
     // GPL-3.0, as the cores it loads: Vesper is the household's own sideloaded build, never published
     implementation("com.github.Swordfish90:LibretroDroid:0.14.0")
+    // A game sent from the phone as a .7z or .zip, opened on the TV (games/Unpack.kt): the household's own PS1 games come
+    // as .7z (12 December 2026), which no core reads. Commons Compress 1.28.0 (Apache-2.0) reads 7z, XZ for Java 1.12
+    // (BSD Zero Clause) its LZMA and LZMA2; java.util.zip the zips
+    implementation("org.apache.commons:commons-compress:1.28.0")
+    implementation("org.tukaani:xz:1.12")
     // Vesper's own adb connection to the TV it runs on (apps/SelfAdb.kt): Cast's credentials back after a reboot
     // without Google TV (docs/launcher.md). mobile.dev's dadb 2.0.0 (June 2026), Apache-2.0, pure JVM: okio and the
     // Kotlin stdlib, no adb binary, no adb server; it logs nothing unless DADB_LOGGING=true is in the environment

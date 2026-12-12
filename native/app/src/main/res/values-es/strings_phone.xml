@@ -49,8 +49,8 @@
     <string name="phone_web_now_nothing">No suena nada en Vesper ahora mismo.</string>
     <string name="phone_web_photos">Fotos</string>
     <string name="phone_web_photos_note">Se ven en la tele a pantalla completa y no se guardan. Cualquier botón del mando las quita.</string>
-    <string name="phone_web_game">Un juego</string>
-    <string name="phone_web_game_note">Va a Juegos, que lo reconoce por su nombre: .sfc, .gba, .nes, .md… o un .zip con un juego.</string>
+    <string name="phone_web_game">Juegos</string>
+    <string name="phone_web_game_note">Uno o varios archivos: un .gba, un .chd, un .cue con sus .bin… o un .zip o .7z, que la tele descomprime. Si no sabe de qué consola es, te lo pregunta. Deja el móvil encendido hasta que acabe.</string>
     <string name="phone_web_asleep">La tele está apagada.</string>
     <string name="phone_web_busy">Se está viendo algo en la tele: espera a que acabe.</string>
     <string name="phone_web_missing">La tele no ha podido hacerlo.</string>
@@ -74,7 +74,17 @@
     <string name="phone_web_sending_game" formatted="false">Enviando %s…</string>
     <string name="phone_web_sent_game" formatted="false">%s ya está en Juegos.</string>
     <string name="phone_web_access">Vesper no puede guardar juegos: dale acceso a todos los archivos en Ajustes › Juegos.</string>
-    <string name="phone_web_unknown">Juegos no reconoce ese archivo por su nombre.</string>
+    <string name="phone_web_unknown">Juegos no sabe abrir ese tipo de archivo.</string>
     <string name="phone_web_room">No cabe en la tele.</string>
     <string name="phone_web_too_long">Es demasiado grande.</string>
+    <string name="phone_web_which_console">¿De qué consola es?</string>
+    <string name="phone_web_cancel">Cancelar</string>
+    <string name="phone_web_unpacking">Descomprimiendo en la tele…</string>
+    <string name="phone_web_sending_of" formatted="false">Enviando %d de %n: %s…</string>
+    <string name="phone_web_sent_games" formatted="false">Los %d archivos ya están en Juegos.</string>
+    <string name="phone_web_wrong_console">Esa consola no lee ese archivo.</string>
+    <string name="phone_web_broken">No se puede abrir ese archivo comprimido.</string>
+    <string name="phone_web_memory">Ese .7z pide más memoria de la que tiene la tele. Vuelve a comprimirlo en modo normal.</string>
+    <string name="phone_web_empty">Ese archivo comprimido está vacío.</string>
+    <string name="phone_web_nothing_inside">Dentro no hay ningún juego de esa consola.</string>
 </resources>

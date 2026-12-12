@@ -48,3 +48,10 @@
 # Conscrypt keeps its own classes (its AAR's rules); libadb-android finds it by name (org.conscrypt.OpenSSLProvider).
 -keep class io.github.muntashirakon.adb.** { *; }
 -keep class io.github.muntashirakon.crypto.** { *; }
+
+# Commons Compress (games/Unpack.kt) reads 7z alone here: its optional codecs and their libraries (Brotli,
+# Zstandard, Pack200's ASM, OSGi) are not in the app, and nothing reaches them.
+-dontwarn org.brotli.dec.**
+-dontwarn com.github.luben.zstd.**
+-dontwarn org.objectweb.asm.**
+-dontwarn org.osgi.**

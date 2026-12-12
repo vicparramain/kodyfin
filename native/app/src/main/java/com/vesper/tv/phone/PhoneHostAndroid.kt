@@ -28,6 +28,7 @@ import com.vesper.tv.games.GamesKeeper
 import com.vesper.tv.games.Names
 import com.vesper.tv.games.Scan
 import com.vesper.tv.games.Systems
+import com.vesper.tv.games.Unpack
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.keys.KeyService
 import com.vesper.tv.music.MusicHub
@@ -217,20 +218,55 @@ class PhoneHostAndroid(context: Context) : PhoneHost {
         else Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(degrees) }, true)
     }.onFailure { Out.i("phone: a photo not decoded (${it.javaClass.simpleName})") }.getOrNull()
 
-    override fun gameTarget(name: String): GameTarget {
+    override fun gameTarget(name: String, system: String?): GameTarget {
         if (!runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)) return GameTarget.NoAccess
         val ext = Names.extension(name)
-        // Juegos reads a loose file of its top folder by its extension, a zip by its one game's (games/Library.kt)
-        if (ext != ".zip" && Systems.UNIQUE[ext] == null) return GameTarget.Unknown
-        return GameTarget.To(File(GamesKeeper.root(), name))
+        val archive = Unpack.archive(name)
+        if (system == null) {
+            // Juegos reads a loose file of its top folder by its extension (games/Library.kt); any other file goes into its
+            // console's folder, which the household chooses: a disc's .cue, .chd or .bin, an archive (their PS1 .7z)
+            if (!archive) Systems.UNIQUE[ext]?.let { return GameTarget.To(File(GamesKeeper.root(), name)) }
+            val takers = Systems.PLAYABLE.filter { archive || Scan.takes(it, name) }
+            return if (takers.isEmpty()) GameTarget.Unknown else GameTarget.Ask(takers.map { it.key to it.name })
+        }
+        val chosen = Systems.PLAYABLE.firstOrNull { it.key == system } ?: return GameTarget.Unknown
+        // An archive its console reads as it is (an arcade set, a cartridge's zip) stays one; any other is opened
+        val keeps = Scan.takes(chosen, name)
+        if (!archive && !keeps) return GameTarget.Unknown
+        return GameTarget.To(File(folderOf(chosen.key, chosen.name), name), unpack = archive && !keeps)
+    }
+
+    /** A console's folder in Juegos: the one the household has for it already (PSX, PS1...), else one named after it. */
+    private fun folderOf(key: String, name: String): File {
+        val root = GamesKeeper.root()
+        return root.listFiles()?.filter { it.isDirectory && !it.name.startsWith(".") && Systems.ofFolder(it.name)?.key == key }
+            ?.minByOrNull { it.name.lowercase() } ?: File(root, name)
     }
 
     override fun room(file: File): Long = Environment.getExternalStorageDirectory().usableSpace - KEEP_FREE
 
-    override fun gameCame(file: File): Boolean {
-        if (Names.extension(file.name) == ".zip" && Scan.looseSystem(file) == null) return false
+    override fun gameCame(file: File, name: String, unpack: Boolean): GameCame {
+        val folder = file.parentFile ?: return GameCame.Refused("unknown")
+        if (unpack) {
+            val system = Systems.ofFolder(folder.name) ?: return GameCame.Refused("unknown")
+            return when (val opened = Unpack.open(file, name, folder, room(file))) {
+                is Unpack.Result.Failed -> GameCame.Refused(opened.why)
+                is Unpack.Result.Done -> if (Unpack.holds(opened.made) { Scan.takes(system, it) && !Scan.isBios(it) }) {
+                    onMain { GamesKeeper.scan() }
+                    GameCame.Kept(opened.made.name)
+                } else {
+                    // Nothing that console plays: it would only fill the folder unseen
+                    opened.made.deleteRecursively()
+                    GameCame.Refused("nothing")
+                }
+            }
+        }
+        // A zip at the top with no game Juegos knows in it: kept, it would only fill the folder unseen
+        if (folder == GamesKeeper.root() && Names.extension(file.name) == ".zip" && Scan.looseSystem(file) == null) {
+            return GameCame.Refused("unknown")
+        }
         onMain { GamesKeeper.scan() }
-        return true
+        return GameCame.Kept(file.name)
     }
 
     override fun asset(name: String): ByteArray? = runCatching { app.assets.open("phone/$name").use { it.readBytes() } }.getOrNull()
@@ -320,7 +356,12 @@ class PhoneHostAndroid(context: Context) : PhoneHost {
                 "sending" to R.string.phone_web_sending, "sentPhoto" to R.string.phone_web_sent_photo,
                 "sendingGame" to R.string.phone_web_sending_game, "sentGame" to R.string.phone_web_sent_game,
                 "access" to R.string.phone_web_access, "unknown" to R.string.phone_web_unknown, "room" to R.string.phone_web_room,
-                "tooLong" to R.string.phone_web_too_long,
+                "tooLong" to R.string.phone_web_too_long, "whichConsole" to R.string.phone_web_which_console,
+                "cancel" to R.string.phone_web_cancel, "unpacking" to R.string.phone_web_unpacking,
+                "sendingOf" to R.string.phone_web_sending_of, "sentGames" to R.string.phone_web_sent_games,
+                "wrongConsole" to R.string.phone_web_wrong_console, "broken" to R.string.phone_web_broken,
+                "memory" to R.string.phone_web_memory, "empty" to R.string.phone_web_empty,
+                "nothingInside" to R.string.phone_web_nothing_inside,
             ).mapValues { (_, id) -> s(id) }
             return PhoneWords(
                 lang = context.resources.configuration.locales[0]?.language ?: "es",

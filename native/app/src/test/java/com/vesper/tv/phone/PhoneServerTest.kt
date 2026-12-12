@@ -48,6 +48,9 @@ class PhoneServerTest {
         var access = true
         var room = Long.MAX_VALUE
         var zipKnown = true
+        /** Each archive opened: the file it came into, its length then, and the name it was sent as. */
+        val opened = mutableListOf<Triple<String, Long, String>>()
+        var unpacked: GameCame = GameCame.Kept("Un juego")
 
         override val words = WORDS
         override fun key(key: PhoneKey) = done.also { keys += key }
@@ -58,15 +61,23 @@ class PhoneServerTest {
         override fun now() = now
         override fun control(action: String) = done.also { controls += action }
         override fun photo(bytes: ByteArray) = done.also { photos += bytes.size }
-        override fun gameTarget(name: String): GameTarget = when {
+        /** Juegos invented: .sfc and .zip by their names; a disc or a .7z asks its console, which keeps discs in its folder. */
+        override fun gameTarget(name: String, system: String?): GameTarget = when {
             !access -> GameTarget.NoAccess
-            name.endsWith(".sfc") || name.endsWith(".zip") -> GameTarget.To(File(games, name))
+            system == null && (name.endsWith(".sfc") || name.endsWith(".zip")) -> GameTarget.To(File(games, name))
+            system == null && listOf(".cue", ".bin", ".7z").any(name::endsWith) -> GameTarget.Ask(CONSOLES)
+            system == "ps1" && listOf(".cue", ".bin").any(name::endsWith) -> GameTarget.To(File(File(games, "PlayStation"), name))
+            system == "ps1" && name.endsWith(".7z") -> GameTarget.To(File(File(games, "PlayStation"), name), unpack = true)
             else -> GameTarget.Unknown
         }
         override fun room(file: File) = room
-        override fun gameCame(file: File): Boolean {
+        override fun gameCame(file: File, name: String, unpack: Boolean): GameCame {
+            if (unpack) {
+                opened += Triple(file.name, file.length(), name)
+                return unpacked
+            }
             came += file.name
-            return !file.name.endsWith(".zip") || zipKnown
+            return if (!file.name.endsWith(".zip") || zipKnown) GameCame.Kept(file.name) else GameCame.Refused("unknown")
         }
         override fun asset(name: String): ByteArray? = if (name == "app.js") "// the page's script".toByteArray() else null
     }
@@ -107,6 +118,11 @@ class PhoneServerTest {
 
     private fun PhoneServer.postJson(target: String, json: JSONObject, cookie: String?, headers: Map<String, String> = PAGE) =
         post(target, json.toString().toByteArray(), cookie, headers = headers)
+
+    /** A game as the page sends it: its name, and the console the household chose when it was asked. */
+    private fun PhoneServer.sendGame(token: String, name: String, bytes: ByteArray, system: String? = null) =
+        post("/api/game?name=${java.net.URLEncoder.encode(name, "UTF-8")}" + (system?.let { "&system=$it" } ?: ""), bytes, token,
+            type = "application/octet-stream")
 
     /** Pairs with the code open now: the cookie's token. */
     private fun PhoneServer.paired(): String {
@@ -358,8 +374,7 @@ class PhoneServerTest {
         val server = server(host)
         val token = server.paired()
         val rom = ByteArray(300_000) { (it % 251).toByte() }
-        fun send(name: String, bytes: ByteArray = rom) =
-            server.post("/api/game?name=${java.net.URLEncoder.encode(name, "UTF-8")}", bytes, token, type = "application/octet-stream")
+        fun send(name: String, bytes: ByteArray = rom) = server.sendGame(token, name, bytes)
         val first = send("Mi juego.sfc")
         assertEquals(200, first.status)
         assertEquals("Mi juego.sfc", first.json().getString("name"))
@@ -369,8 +384,9 @@ class PhoneServerTest {
         // A path is only its last part
         assertEquals("Otro.sfc", send("../../Otro.sfc").json().getString("name"))
         assertEquals(listOf("Mi juego.sfc", "Mi juego (2).sfc", "Otro.sfc"), host.came)
-        // Not a game Juegos knows by its name, no access, no room
-        assertEquals("unknown", send("disco.bin").json().getString("error"))
+        // Not a game Juegos knows by its name; one whose console only the household knows; no access; no room
+        assertEquals("unknown", send("notas.txt").json().getString("error"))
+        assertEquals("ask", send("disco.bin").json().getString("error"))
         host.access = false
         assertEquals("access", send("Más.sfc").json().getString("error"))
         host.access = true
@@ -386,6 +402,91 @@ class PhoneServerTest {
             "content-length" to "500000")).toList().toTypedArray()), ByteArrayInputStream(rom))
         assertEquals(400, cut.status)
         assertEquals(setOf("Mi juego.sfc", "Mi juego (2).sfc", "Otro.sfc"), games.list()!!.toSet())
+    }
+
+    @Test
+    fun theTvSaysWhetherItTakesAGameBeforeItIsSent() {
+        val host = Host(folder.newFolder())
+        val server = server(host)
+        val token = server.paired()
+        fun check(name: String, size: Long = 1_000, system: String? = null) = server.postJson("/api/game/check",
+            JSONObject().put("name", name).put("size", size).apply { if (system != null) put("system", system) }, token).json()
+        val ok = check("Mi juego.sfc")
+        assertTrue(ok.getBoolean("ok"))
+        assertFalse(ok.getBoolean("unpack"))
+        // A disc that does not say its console: the consoles to choose from, in their order
+        val ask = check("Disco.cue").getJSONArray("ask")
+        assertEquals(CONSOLES, (0 until ask.length()).map { ask.getJSONObject(it).let { c -> c.getString("key") to c.getString("name") } })
+        assertTrue(check("Disco.cue", system = "ps1").getBoolean("ok"))
+        // An archive is opened on the TV
+        assertTrue(check("Juego.7z", system = "ps1").getBoolean("unpack"))
+        // A console that does not read it, a file Juegos does not know, a name that is none, nothing or too much
+        assertEquals("system", check("Juego.sfc", system = "ps1").getString("error"))
+        assertEquals("unknown", check("notas.txt").getString("error"))
+        assertEquals("name", check("sin extensión").getString("error"))
+        assertEquals("too long", check("Mi juego.sfc", size = 0).getString("error"))
+        assertEquals("too long", check("Mi juego.sfc", size = PhoneServer.LONGEST_GAME + 1).getString("error"))
+        // Room: an archive needs what it holds too
+        host.room = 2_500
+        assertTrue(check("Disco.cue", system = "ps1").getBoolean("ok"))
+        assertEquals("room", check("Juego.7z", system = "ps1").getString("error"))
+        host.access = false
+        assertEquals("access", check("Mi juego.sfc").getString("error"))
+        // Asking keeps nothing, and asks as every POST does
+        assertTrue(host.came.isEmpty() && host.opened.isEmpty())
+        val asked = JSONObject().put("name", "Mi juego.sfc").put("size", 1_000)
+        assertEquals(401, server.postJson("/api/game/check", asked, null).status)
+        assertEquals(403, server.postJson("/api/game/check", asked, token, headers = emptyMap()).status)
+    }
+
+    @Test
+    fun aGameTurnedDownIsReadToItsEndSoThePhoneHearsWhy() {
+        val host = Host(folder.newFolder())
+        val server = server(host)
+        val token = server.paired()
+        // Read and let go before the answer: the phone's browser gets the answer, not a connection closed mid-send
+        for ((name, why) in listOf("notas.txt" to "unknown", "disco.bin" to "ask", "sin extensión" to "name")) {
+            val body = ByteArrayInputStream(ByteArray(300_000))
+            val answer = server.answer(head("POST", "/api/game?name=${java.net.URLEncoder.encode(name, "UTF-8")}", *(PAGE + mapOf(
+                "cookie" to "vesper=$token", "content-length" to "300000")).toList().toTypedArray()), body)
+            assertEquals(why, answer.json().getString("error"))
+            assertEquals(0, body.available())
+        }
+        // Longer than what is read to its end: the answer alone, nothing read
+        val big = server.answer(head("POST", "/api/game?name=notas.txt", *(PAGE + mapOf("cookie" to "vesper=$token",
+            "content-length" to (PhoneServer.DRAIN + 1).toString())).toList().toTypedArray()), Unreadable)
+        assertEquals("unknown", big.json().getString("error"))
+        assertTrue(host.came.isEmpty())
+    }
+
+    @Test
+    fun aDiscGoesIntoItsConsolesFolderAndAnArchiveIsOpenedThere() {
+        val games = folder.newFolder()
+        val host = Host(games)
+        val server = server(host)
+        val token = server.paired()
+        val bytes = ByteArray(300_000) { (it % 241).toByte() }
+        val playStation = File(games, "PlayStation")
+        assertEquals("Disco.cue", server.sendGame(token, "Disco.cue", bytes, "ps1").json().getString("name"))
+        assertEquals("Disco (Track 1).bin", server.sendGame(token, "Disco (Track 1).bin", bytes, "ps1").json().getString("name"))
+        assertTrue(File(playStation, "Disco (Track 1).bin").readBytes().contentEquals(bytes))
+        // An archive: opened whole from its part, which goes afterwards; the answer names what it held
+        val unpacked = server.sendGame(token, "Juego.7z", bytes, "ps1")
+        assertEquals(200, unpacked.status)
+        assertEquals("Un juego", unpacked.json().getString("name"))
+        assertEquals(listOf(Triple("Juego.7z.part", 300_000L, "Juego.7z")), host.opened)
+        // One that cannot be opened, or has no room for what it holds once open: the page's word, and nothing stays
+        host.unpacked = GameCame.Refused("broken")
+        val broken = server.sendGame(token, "Roto.7z", bytes, "ps1")
+        assertEquals(415, broken.status)
+        assertEquals("broken", broken.json().getString("error"))
+        host.unpacked = GameCame.Refused("room")
+        assertEquals(507, server.sendGame(token, "Grande.7z", bytes, "ps1").status)
+        assertEquals(setOf("Disco.cue", "Disco (Track 1).bin"), playStation.list()!!.toSet())
+        // Not without a console, nor with one that does not read it
+        assertEquals("ask", server.sendGame(token, "Otro.7z", bytes).json().getString("error"))
+        assertEquals("system", server.sendGame(token, "Otro.sfc", bytes, "ps1").json().getString("error"))
+        assertEquals(listOf("Disco.cue", "Disco (Track 1).bin"), host.came)
     }
 
     @Test
@@ -484,6 +585,7 @@ class PhoneServerTest {
 
     companion object {
         const val NAME = "192.168.1.20:8093"
+        val CONSOLES = listOf("ps1" to "PlayStation", "saturn" to "Saturn")
         val PAGE = mapOf("x-vesper" to "1", "origin" to "http://$NAME", "sec-fetch-site" to "same-origin")
 
         val WORDS = PhoneWords(lang = "es", title = "Vesper", pairTitle = "Vincula este móvil", pairText = "Escribe el código",

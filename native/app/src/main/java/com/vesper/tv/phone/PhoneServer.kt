@@ -1,6 +1,7 @@
 package com.vesper.tv.phone
 
 import com.vesper.tv.Out
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -52,11 +53,25 @@ sealed interface PhoneShared {
 
 /** Where a game sent from the phone goes in Juegos, or why it cannot. */
 sealed interface GameTarget {
-    data class To(val file: File) : GameTarget
+    /** Into [file] (a free name found beside it); [unpack]: an archive opened there (games/Unpack.kt), not kept. */
+    data class To(val file: File, val unpack: Boolean = false) : GameTarget
     /** No All files access for Juegos. */
     data object NoAccess : GameTarget
-    /** Not a file Juegos knows by its name alone (a .bin, a .cue, an .iso: they go in their console's folder). */
+    /** Not a file Juegos takes; with a console chosen, not one that console takes. */
     data object Unknown : GameTarget
+    /**
+     * Juegos needs its console: a file whose name does not say it (a .cue, a .chd, a .bin) or an archive. [systems]:
+     * those that could take it (key, name), which the page offers.
+     */
+    data class Ask(val systems: List<Pair<String, String>>) : GameTarget
+}
+
+/** What became of a game that came whole. */
+sealed interface GameCame {
+    /** Juegos lists it as [name]: the file, or the folder an archive left. */
+    data class Kept(val name: String) : GameCame
+    /** Not kept, [error] the page's word: "unknown", "nothing" (an archive with no game of its console), or Unpack's. */
+    data class Refused(val error: String) : GameCame
 }
 
 /** The TV's side of the phone's page (PhoneHostAndroid; the tests' own): each call on one of the server's threads. */
@@ -69,11 +84,15 @@ interface PhoneHost {
     fun now(): PhoneNow?
     fun control(action: String): PhoneDone
     fun photo(bytes: ByteArray): PhoneDone
-    fun gameTarget(name: String): GameTarget
+    /** Where [name] goes: by its name alone, or into the folder of [system] (games/Systems.kt's key), the household's choice. */
+    fun gameTarget(name: String, system: String?): GameTarget
     /** The bytes the folder of [file] may still take, keeping the device's own room. */
     fun room(file: File): Long
-    /** A game came whole into [file]: whether Juegos lists it (a zip's one game known), Juegos reading its folder again. */
-    fun gameCame(file: File): Boolean
+    /**
+     * A game came whole into [file], sent as [name]: kept (Juegos reading its folder again) or not. [unpack]: an archive
+     * the host opens beside it, the server letting the archive go after.
+     */
+    fun gameCame(file: File, name: String, unpack: Boolean): GameCame
     /** One of the page's own files (assets/phone/): its bytes, or null. */
     fun asset(name: String): ByteArray?
 }
@@ -383,8 +402,31 @@ class PhoneServer(
             val action = asked.optString("do").takeIf { it in CONTROLS } ?: return json(400, JSONObject().put("error", "do"))
             done(host.control(action))
         }
+        "/api/game/check" -> json(200, gameCheck(asked))
         else -> null
     }
+
+    /**
+     * Whether the TV takes a game, before it is sent (the page asks first: a file is never sent only to be turned
+     * down): ok (and whether it will be opened), the consoles to choose from, or the word that says why not.
+     */
+    private fun gameCheck(asked: JSONObject): JSONObject {
+        val name = gameName(asked.optString("name")) ?: return refusal("name")
+        val size = asked.optLong("size", -1L)
+        if (size <= 0 || size > LONGEST_GAME) return refusal("too long")
+        val system = asked.optString("system").takeIf { it.isNotEmpty() }
+        return when (val where = host.gameTarget(name, system)) {
+            GameTarget.NoAccess -> refusal("access")
+            GameTarget.Unknown -> refusal(if (system == null) "unknown" else "system")
+            is GameTarget.Ask -> JSONObject().put("ask", JSONArray().apply {
+                where.systems.forEach { (key, label) -> put(JSONObject().put("key", key).put("name", label)) }
+            })
+            is GameTarget.To -> if (needs(size, where.unpack) > host.room(where.file)) refusal("room") else
+                JSONObject().put("ok", true).put("unpack", where.unpack)
+        }
+    }
+
+    private fun refusal(why: String) = JSONObject().put("error", why)
 
     private fun photo(head: Head, body: InputStream): Answer {
         val type = head.headers["content-type"].orEmpty().substringBefore(';').trim().lowercase()
@@ -397,18 +439,21 @@ class PhoneServer(
     }
 
     private fun game(head: Head, body: InputStream): Answer {
-        val name = gameName(head.query["name"]) ?: return json(400, JSONObject().put("error", "name"))
         val length = head.length ?: return json(411, JSONObject().put("error", "length"))
-        if (length <= 0 || length > LONGEST_GAME) return json(413, JSONObject().put("error", "too long"))
-        val target = when (val where = host.gameTarget(name)) {
-            is GameTarget.To -> where.file
-            GameTarget.NoAccess -> return json(409, JSONObject().put("error", "access"))
-            GameTarget.Unknown -> return json(415, JSONObject().put("error", "unknown"))
+        fun refuse(status: Int, why: String) = refused(body, length, status, why)
+        val name = gameName(head.query["name"]) ?: return refuse(400, "name")
+        if (length <= 0 || length > LONGEST_GAME) return refuse(413, "too long")
+        val system = head.query["system"]?.takeIf { it.isNotEmpty() }
+        val where = when (val target = host.gameTarget(name, system)) {
+            is GameTarget.To -> target
+            GameTarget.NoAccess -> return refuse(409, "access")
+            GameTarget.Unknown -> return refuse(415, if (system == null) "unknown" else "system")
+            is GameTarget.Ask -> return refuse(409, "ask")
         }
-        if (length > host.room(target)) return json(507, JSONObject().put("error", "room"))
-        val folder = target.parentFile ?: return json(500, JSONObject().put("error", "folder"))
-        if (!folder.isDirectory && !folder.mkdirs()) return json(500, JSONObject().put("error", "folder"))
-        val part = File(folder, target.name + ".part")
+        if (needs(length, where.unpack) > host.room(where.file)) return refuse(507, "room")
+        val folder = where.file.parentFile ?: return refuse(500, "folder")
+        if (!folder.isDirectory && !folder.mkdirs()) return refuse(500, "folder")
+        val part = File(folder, where.file.name + ".part")
         val started = clock()
         val whole = try {
             part.outputStream().use { out -> copy(body, out, length) }
@@ -420,20 +465,46 @@ class PhoneServer(
             Out.i("phone: a game cut short")
             return json(400, JSONObject().put("error", "cut"))
         }
-        val final = free(target)
-        if (!part.renameTo(final)) {
-            part.delete()
-            return json(500, JSONObject().put("error", "rename"))
+        val sent = (clock() - started) / 1000
+        val came = if (where.unpack) {
+            // An archive is opened from its part, which goes either way: what it held stays, or nothing does
+            try {
+                host.gameCame(part, name, unpack = true)
+            } finally {
+                part.delete()
+            }
+        } else {
+            val final = free(where.file)
+            if (!part.renameTo(final)) {
+                part.delete()
+                return json(500, JSONObject().put("error", "rename"))
+            }
+            host.gameCame(final, name, unpack = false).also { if (it is GameCame.Refused) final.delete() }
         }
-        if (!host.gameCame(final)) {
-            // A zip with no game Juegos knows in it: kept, it would only fill the folder unseen
-            final.delete()
-            Out.i("phone: a zip with no game known came, not kept")
-            return json(415, JSONObject().put("error", "unknown"))
+        return when (came) {
+            is GameCame.Kept -> {
+                Out.i("phone: a game came (${length / 1_048_576} MB in $sent s${if (where.unpack) ", opened in ${(clock() - started) / 1000 - sent} s" else ""})")
+                json(200, JSONObject().put("done", "done").put("name", came.name))
+            }
+            is GameCame.Refused -> {
+                Out.i("phone: a game came and was not kept (${came.error})")
+                json(if (came.error == "room") 507 else 415, JSONObject().put("error", came.error))
+            }
         }
-        Out.i("phone: a game came (${length / 1_048_576} MB in ${(clock() - started) / 1000} s)")
-        return json(200, JSONObject().put("done", "done").put("name", final.name))
     }
+
+    /**
+     * An upload turned down before its body was read: what it sends is read and dropped first, up to [DRAIN] bytes, so the
+     * phone's browser gets the answer, not a connection closed mid-send (which it calls lost: "no se encuentra la tele").
+     * Larger, the connection closes: the page asks first (/api/game/check) and sends nothing the TV turns down.
+     */
+    private fun refused(body: InputStream, length: Long, status: Int, why: String): Answer {
+        if (length in 1..DRAIN) runCatching { drop(body, length) }
+        return json(status, JSONObject().put("error", why))
+    }
+
+    /** The room a game needs: its size, or for an archive opened here its size and what it holds (thrice its size). */
+    private fun needs(size: Long, unpack: Boolean) = if (unpack) size * 3 else size
 
     private fun done(done: PhoneDone) = json(200, JSONObject().put("done", done.wire))
 
@@ -492,6 +563,8 @@ class PhoneServer(
         private const val LONGEST_SHARED = 4_000
         const val LONGEST_PHOTO = 40L * 1_048_576
         const val LONGEST_GAME = 4L * 1_073_741_824
+        /** What a refused upload may send that is read and dropped before the answer ([refused]). */
+        const val DRAIN = 16L * 1_048_576
         const val COOKIE = "vesper"
         private const val COOKIE_AGE = 400 * 86_400
         val CONTROLS = setOf("toggle", "back", "ahead", "previous", "next")
@@ -534,6 +607,17 @@ class PhoneServer(
                 read += got
             }
             return bytes
+        }
+
+        /** [length] bytes of [input] read and let go (fewer when it ends first). */
+        private fun drop(input: InputStream, length: Long) {
+            val buffer = ByteArray(64 * 1024)
+            var left = length
+            while (left > 0) {
+                val got = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                if (got < 0) return
+                left -= got
+            }
         }
 
         /** [length] bytes of [input] into [out]: false when the phone stopped first. */

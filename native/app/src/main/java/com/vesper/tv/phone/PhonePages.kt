@@ -110,9 +110,10 @@ object PhonePages {
       ${svg(PHOTO)}<b>${esc(words.photos)}</b><span>${esc(words.photosNote)}</span>
     </label>
     <label class="tile">
-      <input type="file" id="gameFile">
+      <input type="file" id="gameFile" multiple>
       ${svg(GAME)}<b>${esc(words.game)}</b><span>${esc(words.gameNote)}</span>
     </label>
+    <div id="systems" class="card" hidden></div>
     <div id="progress" class="progress" hidden><i id="progressBar"></i></div>
     <p id="sendNote" class="quiet" role="status" aria-live="polite"></p>
   </section>

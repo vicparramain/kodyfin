@@ -4288,7 +4288,7 @@ and `sonando-podcast-video`: `python native/tools/shots.py musica-podcasts-youtu
 8. Música › Buscar: a topic («historia», «ciencia»): YouTube's shows first in Pódcasts, a row of Episodios after it.
 9. The log: `podcasts:` lines with counts alone.
 
-## Vesper en el móvil (10 December 2026: built, not yet seen on the TV)
+## Vesper en el móvil (10 December 2026: built; tried by the household on 12 December, games sent again built, not yet seen on the TV)
 
 The household's wish of 10 December 2026: «Tampoco veo la parte del móvil y de enviar juegos fotos y cosas a la tele, ni
 el mando no estamos viendo como hacíamos con kodyfin», the second step of what was left to finish (after the pódcasts,
@@ -4331,9 +4331,30 @@ ajustes-movil`).
 - **Enviar**: photos, made smaller on the phone (2560 px at most, JPEG), shown on the TV full screen over everything on
   black, a new one crossfading over the last; any key takes it away. A video playing waits paused under it and plays
   again as it goes; music plays on. A photo is decoded in memory, turned as its EXIF says, and never written anywhere.
-  A game goes into Juegos' folder (Almacenamiento interno › Juegos) when its name says its console (an extension one
-  console alone takes, or a zip with one game in it; a zip Juegos does not know is not kept), under a free name, never
-  over another; half sent, nothing stays. It needs All files access (Ajustes › Juegos) and room beyond 1.5 GB kept free.
+  Juegos: one file or several at once (a .cue with its .bin), into Juegos' folder (Almacenamiento interno › Juegos),
+  under a free name, never over another; half sent, nothing stays. It needs All files access (Ajustes › Juegos) and
+  room beyond 1.5 GB kept free.
+  - The page asks the TV first, file by file, whether it takes it (`/api/game/check`): a file is never sent only to be
+    turned down. A file one console alone takes by its extension goes to the top, as before.
+  - Any other (a disc's .cue, .chd or .bin, a .zip, a .7z) asks «¿De qué consola es?»: the consoles Juegos plays that
+    read it (for an archive, every one), with Cancelar. The choice is kept for the next files of the batch that console
+    reads. It goes into that console's folder: the household's own (PSX, PS1...) when they have one, else one named
+    after it.
+  - An archive its console reads as it is (an arcade set, a cartridge's zip) stays one. Any other is opened on the TV
+    once sent («Descomprimiendo en la tele…»; `games/Unpack.kt`, with Apache Commons Compress and XZ for Java; tested
+    in `UnpackTest`):
+    - what it holds goes into a folder named after it, its own top folder not repeated; one file alone goes beside the
+      others;
+    - it is written in a dot-folder Juegos never reads, and named at the end;
+    - names that would leave the folder, hidden files and macOS' __MACOSX are left out; a Windows zip's old DOS names
+      are read too;
+    - room for three times its size is asked first; a 7z's dictionary may take a third of Vesper's memory, 256 MB at
+      most (7-Zip's Ultra takes 64);
+    - what it held must hold a game of that console, or nothing stays.
+  - A file turned down is read to its end before the answer (16 MB at most), so the page shows the file's name and why.
+    On 12 December every game the household sent said «no hay conexión»: the TV turned down a file it did not know by
+    its name (a .cue, a .bin, their PS1 .7z) and closed the connection mid-send, which the phone's browser takes for a
+    TV gone.
 - **Ajustes › Vesper en el móvil** (after Juegos): the QR code, the address and the code; Usar Vesper desde el móvil
   (on by default), Móviles vinculados and Olvidar los móviles. The column of sections now has thirteen rows, 2 px
   apart.
@@ -4348,7 +4369,12 @@ ajustes-movil`).
 5. En la tele with a film playing: its name, the bar moving, 10 s back and ahead, pause; with a song: previous and next.
 6. Enviar › Fotos: two photos from the phone's gallery, upright, the second crossfading in; any key of the remote takes
    it away. During a film: paused under it, playing again after.
-7. Enviar › Un juego: a .sfc from the phone: in Juegos at once, under its name.
+7. Enviar › Juegos:
+   - a .sfc from the phone: in Juegos at once, under its name;
+   - one of the household's PS1 .7z: «¿De qué consola es?», PlayStation, «Descomprimiendo en la tele…», then the game
+     in Juegos' PlayStation row;
+   - a .cue with its .bin picked together: the console asked once, both in its folder;
+   - a file Juegos does not read (a .txt): its name and why, never «no hay conexión».
 8. The TV asleep: the page says the TV is off; nothing wakes it.
 9. A second phone with a wrong code five times: «Ese código ya no vale»; Olvidar los móviles: the first phone asked to
    pair again.

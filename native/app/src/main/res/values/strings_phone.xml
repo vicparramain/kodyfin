@@ -48,8 +48,8 @@
     <string name="phone_web_now_nothing">Nothing is playing in Vesper right now.</string>
     <string name="phone_web_photos">Photos</string>
     <string name="phone_web_photos_note">They show on the TV full screen and are not kept. Any button of the remote takes them away.</string>
-    <string name="phone_web_game">A game</string>
-    <string name="phone_web_game_note">It goes to Games, which knows it by its name: .sfc, .gba, .nes, .md… or a .zip holding one game.</string>
+    <string name="phone_web_game">Games</string>
+    <string name="phone_web_game_note">One file or several: a .gba, a .chd, a .cue with its .bin files… or a .zip or .7z, which the TV unpacks. If it cannot tell the console, it asks you. Keep the phone awake until it is done.</string>
     <string name="phone_web_asleep">The TV is off.</string>
     <string name="phone_web_busy">Something is playing on the TV: wait until it ends.</string>
     <string name="phone_web_missing">The TV could not do it.</string>
@@ -73,7 +73,17 @@
     <string name="phone_web_sending_game" formatted="false">Sending %s…</string>
     <string name="phone_web_sent_game" formatted="false">%s is in Games.</string>
     <string name="phone_web_access">Vesper cannot keep games: give it access to all files in Settings › Games.</string>
-    <string name="phone_web_unknown">Games does not know that file by its name.</string>
+    <string name="phone_web_unknown">Games cannot open that kind of file.</string>
     <string name="phone_web_room">It does not fit on the TV.</string>
     <string name="phone_web_too_long">It is too large.</string>
+    <string name="phone_web_which_console">Which console is it for?</string>
+    <string name="phone_web_cancel">Cancel</string>
+    <string name="phone_web_unpacking">Unpacking on the TV…</string>
+    <string name="phone_web_sending_of" formatted="false">Sending %d of %n: %s…</string>
+    <string name="phone_web_sent_games" formatted="false">All %d files are in Games.</string>
+    <string name="phone_web_wrong_console">That console does not read that file.</string>
+    <string name="phone_web_broken">That archive cannot be opened.</string>
+    <string name="phone_web_memory">That .7z needs more memory than the TV has. Compress it again in normal mode.</string>
+    <string name="phone_web_empty">That archive is empty.</string>
+    <string name="phone_web_nothing_inside">There is no game for that console inside.</string>
 </resources>

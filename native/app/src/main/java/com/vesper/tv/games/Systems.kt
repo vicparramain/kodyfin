@@ -158,6 +158,9 @@ object Systems {
 
     val BY_KEY: Map<String, GameSystem> = ALL.associateBy { it.key }
 
+    /** The consoles Juegos plays, by name: those the phone's page offers when it asks which console a file is for. */
+    val PLAYABLE: List<GameSystem> by lazy { ALL.filter { it.status == Status.PLAYS && it.core != null }.sortedBy { fold(it.name) } }
+
     /** A name compared loosely: no accents, no case, letters and digits only (Kodyfin's _fold). */
     fun fold(text: String): String {
         val plain = Normalizer.normalize(text, Normalizer.Form.NFKD)

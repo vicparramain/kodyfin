@@ -199,10 +199,11 @@
   $('nowBack').addEventListener('click', () => control(now && now.kind === 'music' ? 'previous' : 'back'));
   $('nowAhead').addEventListener('click', () => control(now && now.kind === 'music' ? 'next' : 'ahead'));
 
-  // Enviar: photos shown on the TV (made smaller on the phone first), a game into Juegos
+  // Enviar: photos shown on the TV (made smaller on the phone first), games into Juegos
   const progress = $('progress');
   const sendNote = $('sendNote');
-  function upload(path, blob, type) {
+  // [sent]: called once the whole file is on its way and the TV still works on it (an archive it opens)
+  function upload(path, blob, type, sent) {
     return new Promise((resolve) => {
       const request = new XMLHttpRequest();
       request.open('POST', path);
@@ -211,6 +212,7 @@
       request.upload.onprogress = (event) => {
         if (event.lengthComputable) $('progressBar').style.width = `${(100 * event.loaded) / event.total}%`;
       };
+      if (sent) request.upload.onload = sent;
       request.onload = () => {
         let value = {};
         try { value = JSON.parse(request.responseText); } catch (e) { /* none */ }
@@ -234,10 +236,17 @@
       return [file, file.type || 'image/jpeg'];
     }
   }
+  const REFUSALS = {
+    access: 'access', unknown: 'unknown', room: 'room', 'too long': 'tooLong', system: 'wrongConsole', broken: 'broken',
+    memory: 'memory', empty: 'empty', nothing: 'nothingInside',
+  };
+  function refusal(error) {
+    return W[REFUSALS[error]] || W.failed;
+  }
   function failed(status, value) {
     if (status === 0) return W.lost;
     if (status === 401) return W.unpaired;
-    return ({ access: W.access, unknown: W.unknown, room: W.room, 'too long': W.tooLong })[value.error] || W.failed;
+    return refusal(value.error);
   }
   $('photoFiles').addEventListener('change', async (event) => {
     const files = Array.from(event.target.files || []);
@@ -254,16 +263,92 @@
     }
     progress.hidden = true;
   });
+  // Games: the TV says first whether it takes each file and where (a file that does not say its console, a .cue, a .chd,
+  // a .zip or .7z: the household chooses, once for the files after it that the same console takes); an archive is
+  // opened on the TV once sent
+  const systems = $('systems');
+  function chooseConsole(file, options) {
+    return new Promise((resolve) => {
+      systems.replaceChildren();
+      const label = document.createElement('div');
+      label.className = 'kind';
+      label.textContent = W.whichConsole;
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = file.name;
+      const grid = document.createElement('div');
+      grid.className = 'choices';
+      const close = (key) => {
+        systems.hidden = true;
+        systems.replaceChildren();
+        resolve(key);
+      };
+      options.forEach((option) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'wide quietly';
+        button.textContent = option.name;
+        button.addEventListener('click', () => close(option.key));
+        grid.append(button);
+      });
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'wide quietly';
+      cancel.textContent = W.cancel;
+      cancel.addEventListener('click', () => close(null));
+      systems.append(label, name, grid, cancel);
+      systems.hidden = false;
+      systems.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
   $('gameFile').addEventListener('change', async (event) => {
-    const file = (event.target.files || [])[0];
+    const files = Array.from(event.target.files || []);
     event.target.value = '';
-    if (!file) return;
-    progress.hidden = false;
-    $('progressBar').style.width = '0';
-    sendNote.textContent = W.sendingGame.replace('%s', file.name);
-    const { status, value } = await upload(`/api/game?name=${encodeURIComponent(file.name)}`, file, 'application/octet-stream');
-    sendNote.textContent = status === 200 ? W.sentGame.replace('%s', value.name || file.name) : failed(status, value);
+    let chosen = null;
+    let kept = 0;
+    let last = '';
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      let system = '';
+      let answer;
+      try {
+        answer = await api('/api/game/check', { name: file.name, size: file.size });
+        if (answer.ask) {
+          const keys = answer.ask.map((option) => option.key);
+          system = chosen && keys.includes(chosen) ? chosen : await chooseConsole(file, answer.ask);
+          if (!system) {
+            sendNote.textContent = '';
+            break;
+          }
+          chosen = system;
+          answer = await api('/api/game/check', { name: file.name, size: file.size, system });
+        }
+      } catch (e) {
+        break; // said
+      }
+      if (answer.error) {
+        sendNote.textContent = `${file.name}: ${refusal(answer.error)}`;
+        break;
+      }
+      progress.hidden = false;
+      $('progressBar').style.width = '0';
+      sendNote.textContent = files.length > 1
+        ? W.sendingOf.replace('%d', `${i + 1}`).replace('%n', `${files.length}`).replace('%s', file.name)
+        : W.sendingGame.replace('%s', file.name);
+      const path = `/api/game?name=${encodeURIComponent(file.name)}${system ? `&system=${encodeURIComponent(system)}` : ''}`;
+      const { status, value } = await upload(path, file, 'application/octet-stream',
+        answer.unpack ? () => { sendNote.textContent = W.unpacking; } : null);
+      progress.hidden = true;
+      if (status !== 200) {
+        sendNote.textContent = `${file.name}: ${failed(status, value)}`;
+        break;
+      }
+      kept++;
+      last = value.name || file.name;
+    }
     progress.hidden = true;
+    if (kept === files.length && kept > 1) sendNote.textContent = W.sentGames.replace('%d', `${kept}`);
+    else if (kept === files.length && kept === 1) sendNote.textContent = W.sentGame.replace('%s', last);
   });
 
   let first = 'remote';
