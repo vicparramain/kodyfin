@@ -3,30 +3,18 @@ package com.vesper.tv.ui
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.apps.CastKeeper
@@ -35,9 +23,7 @@ import com.vesper.tv.apps.CastWatch.Pairing
 import com.vesper.tv.apps.CastWatch.Phase
 import com.vesper.tv.apps.CastWatch.Reason
 import com.vesper.tv.apps.CastWatch.View
-import com.vesper.tv.ui.look.Icons
-import com.vesper.tv.ui.look.LocalStyles
-import com.vesper.tv.ui.look.PillButton
+import com.vesper.tv.ui.look.PaneSection
 
 /**
  * Ajustes › Ajustes de Android's Chromecast, first while Vesper is Android's home (docs/launcher.md: Cast): its state
@@ -55,9 +41,8 @@ import com.vesper.tv.ui.look.PillButton
  * already be dead. Back in Vesper before the code was read puts the pairing aside.
  */
 @Composable
-internal fun CastSettings(view: View, first: FocusRequester, section: FocusRequester) {
+internal fun CastSettings(view: View, first: FocusRequester) {
     val context = LocalContext.current
-    val styles = LocalStyles.current
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     var away by remember { mutableStateOf(false) }
     LaunchedEffect(windowFocused) {
@@ -80,31 +65,12 @@ internal fun CastSettings(view: View, first: FocusRequester, section: FocusReque
             }
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            ValueRow(stringResource(R.string.cast_row), castState(view), Modifier
-                .weight(1f)
-                .focusRequester(first)
-                .focusProperties {
-                    left = section
-                    up = FocusRequester.Cancel
-                }, onClick = fix)
-            Spacer(Modifier.width(14.dp))
-            PillButton(stringResource(R.string.cast_fix), Icons.restart, onClick = fix,
-                modifier = Modifier.focusProperties { up = FocusRequester.Cancel })
-        }
-        BasicText(castNote(view), style = styles.bio, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            ValueRow(stringResource(R.string.adb_row), linkState(view), Modifier
-                .weight(1f)
-                .focusProperties { left = section }, onClick = pair)
-            Spacer(Modifier.width(14.dp))
-            PillButton(stringResource(R.string.adb_pair), Icons.wifi, onClick = pair)
-        }
-        BasicText(linkNote(view), style = styles.bio, maxLines = 3, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp))
-    }
+    // OK on each row does what its note says to press (Arreglar ahora, Emparejar): the hint names it
+    PaneSection(stringResource(R.string.cast_row), first = true)
+    ValueSetting(stringResource(R.string.cast_row), castState(view), castNote(view), Modifier.focusRequester(first),
+        hint = stringResource(R.string.settings_hint_fix), onClick = fix)
+    ValueSetting(stringResource(R.string.adb_row), linkState(view), linkNote(view), hint = stringResource(R.string.settings_hint_pair),
+        onClick = pair)
 }
 
 @Composable

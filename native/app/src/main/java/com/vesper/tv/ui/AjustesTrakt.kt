@@ -1,10 +1,5 @@
 package com.vesper.tv.ui
 
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,77 +9,62 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
 import com.vesper.tv.trakt.TraktShown
 import com.vesper.tv.trakt.TraktSignIn
 import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.PaneList
+import com.vesper.tv.ui.look.PaneSection
 import kotlinx.coroutines.delay
 
 /** What Ajustes › Trakt opens over the page: Conectar Trakt's code, or Desconectar's question. */
 internal enum class TraktAsk { SIGN_IN, DISCONNECT }
 
 /**
- * Ajustes › Trakt (Kodyfin's Ajustes › Cuentas, Trakt): with no account, Conectar Trakt (its dialog shows the code to type
- * at Trakt's address); connected, the account's name (OK connects again, another account or the same), Sincronizar lo visto
- * con Trakt (off until the household turns it on: what Trakt watched comes to Jellyfin, and what Jellyfin watched goes to
- * Trakt) and Desconectar, which asks first. Trakt no longer taking the token's renewal: Conectar de nuevo. Without the
- * Client ID in the computer's config, Conectar Trakt says so and does nothing. [onAsk] opens a dialog over the page, with
- * the row it goes back to.
+ * Ajustes › Trakt as Vesper Home's pane (Kodyfin's Ajustes › Cuentas, Trakt): with no account, Conectar Trakt (its dialog
+ * shows the code to type at Trakt's address); connected, the account's name at the row's right (OK connects again, another
+ * account or the same), Sincronizar lo visto con Trakt (off until the household turns it on: what Trakt watched comes to
+ * Jellyfin, and what Jellyfin watched goes to Trakt) and Desconectar, which asks first. Trakt no longer taking the token's
+ * renewal: Conectar de nuevo. Without the Client ID in the computer's config, the row says so and OK does nothing.
+ * [onAsk] opens a dialog over the page, with the row it goes back to.
  *
  * The first row is one row whatever the state, its words changing: connected or disconnected under the focus, it keeps it
  * (a row that leaves the screen with the focus leaves no row focused).
  */
 @Composable
-internal fun TraktPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit,
-                        onAsk: (TraktAsk, FocusRequester) -> Unit) {
+internal fun TraktPanel(first: FocusRequester, onAsk: (TraktAsk, FocusRequester) -> Unit) {
     val context = LocalContext.current
     val trakt = remember { VesperApp.of(context).trakt }
     val version = trakt.version
     val shown = remember(version) { trakt.shown() }
     val connected = shown.state == TraktShown.State.CONNECTED
     val account = connected || shown.state == TraktShown.State.LOST
-    val rows = when (shown.state) {
-        TraktShown.State.CONNECTED -> 3
-        TraktShown.State.LOST -> 2
-        else -> 1
-    }
     val disconnectRow = remember { FocusRequester() }
-    Column(Modifier
-        .offset(640.dp, 228.dp)
-        .width(1136.dp)
-        .onFocusChanged { onFocusIn(it.hasFocus) }
-        .focusGroup(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        fun Modifier.place(index: Int) = this.focusProperties {
-            left = section
-            if (index == 0) up = FocusRequester.Cancel
-            if (index == rows - 1) down = FocusRequester.Cancel
-        }
+    PaneList {
+        PaneSection(stringResource(R.string.settings_trakt_heading), first = true)
         val value = when (shown.state) {
             TraktShown.State.NO_APP -> stringResource(R.string.trakt_no_app)
-            TraktShown.State.NONE -> ""
+            TraktShown.State.NONE -> null
             TraktShown.State.LOST -> stringResource(R.string.trakt_reconnect)
             TraktShown.State.CONNECTED -> shown.name
         }
-        ValueRow(stringResource(if (account) R.string.trakt_account else R.string.trakt_connect), value,
-            Modifier.focusRequester(first).place(0)) {
-            if (shown.state != TraktShown.State.NO_APP) onAsk(TraktAsk.SIGN_IN, first)
-        }
+        val opens = shown.state != TraktShown.State.NO_APP
+        // Connected, the account's whole name in the bar (a long one is cut at the row's right)
+        val help = if (connected && shown.name.isNotEmpty()) stringResource(R.string.trakt_connected, shown.name) else null
+        ValueSetting(stringResource(if (account) R.string.trakt_account else R.string.trakt_connect), value, help,
+            Modifier.focusRequester(first), chevron = opens,
+            onClick = if (opens) ({ onAsk(TraktAsk.SIGN_IN, first) }) else null)
         if (connected) {
-            SwitchRow(stringResource(R.string.trakt_sync), shown.sync, Modifier.place(1)) { trakt.setSync(!shown.sync) }
+            SwitchSetting(stringResource(R.string.trakt_sync), shown.sync, null) { trakt.setSync(!shown.sync) }
         }
         if (account) {
-            ValueRow(stringResource(R.string.trakt_disconnect), "", Modifier.focusRequester(disconnectRow).place(rows - 1)) {
-                onAsk(TraktAsk.DISCONNECT, disconnectRow)
-            }
+            ValueSetting(stringResource(R.string.trakt_disconnect), null, stringResource(R.string.trakt_disconnect_question),
+                Modifier.focusRequester(disconnectRow)) { onAsk(TraktAsk.DISCONNECT, disconnectRow) }
         }
     }
 }

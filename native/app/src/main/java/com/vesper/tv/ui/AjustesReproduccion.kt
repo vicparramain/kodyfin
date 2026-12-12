@@ -1,28 +1,17 @@
 package com.vesper.tv.ui
 
 import com.vesper.tv.ui.look.focusGlass
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,15 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,48 +36,32 @@ import com.vesper.tv.player.NextCountdown
 import com.vesper.tv.player.PlaySettings
 import com.vesper.tv.player.RecapMode
 import com.vesper.tv.player.SubtitleMode
-import com.vesper.tv.ui.look.Motion
-import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.PaneList
+import com.vesper.tv.ui.look.PaneSection
 import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.glass
-import com.vesper.tv.ui.look.rememberKeepRoom
 
 /**
- * Reproducción's rows (docs/redesign: AjustesDetalle, .srow glass): 1136 wide, 64 tall, 10 apart, in a column that ends
- * 40 px over the screen's foot and scrolls under the focus beyond it (Aspecto de los subtítulos is one row more), the
- * focused row [ROOM] from its edges.
- */
-private const val ROWS_W = 1136
-private const val ROWS_H = 880
-private const val ROW_H = 64
-private const val ROW_GAP = 10
-private const val ROOM = 16
-
-/**
- * The choice dialog a value opens (docs/redesign: AjustesDetalle): its title, what it decides, the choices
- * with the one in use checked, a line of help. [pick] takes the index chosen; the focus goes back to [from].
- * A [chosen] of -1 is a menu (Aplicaciones' Mover and Quitar): nothing checked, the first choice focused.
+ * A menu over the page (Aplicaciones' Mover and Quitar, Añadir app): its title, what it decides, the choices with the one
+ * in use checked, a line of help. [pick] takes the index chosen; the focus goes back to [from]. A [chosen] of -1 is a menu:
+ * nothing checked, the first choice focused.
  */
 class Asking(val title: String, val sub: String, val note: String?, val options: List<String>, val chosen: Int,
              val pick: (Int) -> Unit, val from: FocusRequester)
 
 /**
- * Ajustes › Reproducción (docs/redesign: AjustesDetalle): Idiomas (Audio, Subtítulos, Aspecto de los subtítulos,
- * Recordar audio y subtítulos por serie, and Traducir con IA si faltan with a Gemini key) and Saltos (Intro, Resumen,
- * Siguiente episodio, Al acabar una película, ¿Sigues ahí?), as Kodyfin's. A value opens the choice dialog
- * ([onAsk]); OK flips a switch; Aspecto de los subtítulos opens its page ([onLook], its row [lookRow], read again
- * for each [lookVersion]); the device keeps them ([PlaySettings]) and the player reads them as each title
- * starts. [first] takes the focus as the section is entered; Left from a row, and Back, go to [section]. The rows
- * scroll under the focus where they outgrow the screen. Saltar episodios de relleno comes with the filler marks.
+ * Ajustes › Reproducción as Vesper Home's pane: Idiomas (Audio, Subtítulos, Aspecto de los subtítulos, Recordar audio y
+ * subtítulos por serie, and Traducir con IA si faltan with a Gemini key) and Saltos (Intro, Resumen, Siguiente episodio,
+ * Saltar episodios de relleno, Al acabar una película, ¿Sigues ahí?), as Kodyfin's. A choice changes in its row with Left
+ * and Right (or OK), what it decides in the bar; OK flips a switch; Aspecto de los subtítulos opens its page ([onLook], its
+ * row [lookRow], read again for each [lookVersion]). The device keeps them ([PlaySettings]) and the player reads them as
+ * each title starts. [first] takes the focus as the section is entered.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit, onAsk: (Asking) -> Unit,
-                  lookRow: FocusRequester, lookVersion: Int, onLook: () -> Unit) {
+fun PlaybackPanel(first: FocusRequester, lookRow: FocusRequester, lookVersion: Int, onLook: () -> Unit) {
     val context = LocalContext.current
-    val styles = LocalStyles.current
     val settings = remember { PlaySettings(context) }
     val subtitleLook = remember(lookVersion) { settings.subtitleLook }
     val hasKey = remember { VesperApp.of(context).recaps.key() != null }
@@ -125,99 +93,66 @@ fun PlaybackPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
     }
     val filmEndOptions = listOf(true to stringResource(R.string.film_end_show), false to stringResource(R.string.film_end_hide))
 
-    // Left from any row goes to the section; Up from the first and Down from the last stay
-    fun edge(top: Boolean = false, bottom: Boolean = false) = Modifier.focusProperties {
-        left = section
-        if (top) up = FocusRequester.Cancel
-        if (bottom) down = FocusRequester.Cancel
-    }
-
-    // The focused row keeps ROOM from the list's edges as it scrolls: grown, it was cut there
-    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(ROOM.dp)) {
-        Column(Modifier
-            .offset(640.dp, 160.dp)
-            .width(ROWS_W.dp)
-            .height(ROWS_H.dp)
-            .onFocusChanged { onFocusIn(it.hasFocus) }
-            .focusGroup()
-            .verticalScroll(rememberScrollState())
-            .padding(top = 4.dp, bottom = ROOM.dp),
-            verticalArrangement = Arrangement.spacedBy(ROW_GAP.dp)) {
-            BasicText(stringResource(R.string.play_languages).uppercase(), style = styles.eyebrow,
-                modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 2.dp))
-            ChoiceRow(stringResource(R.string.play_audio), stringResource(R.string.play_audio_sub), stringResource(R.string.play_audio_note),
-                audioOptions, audio, Modifier.focusRequester(first).then(edge(top = true)), onAsk) {
-                audio = it
-                settings.audio = it
+    PaneList {
+        PaneSection(stringResource(R.string.play_languages), first = true)
+        ChoiceSetting(stringResource(R.string.play_audio), audioOptions, audio,
+            helpOf(stringResource(R.string.play_audio_sub), stringResource(R.string.play_audio_note)), Modifier.focusRequester(first)) {
+            audio = it
+            settings.audio = it
+        }
+        ChoiceSetting(stringResource(R.string.play_subtitles), subtitleOptions, subtitles,
+            helpOf(stringResource(R.string.play_subtitles_sub), stringResource(R.string.play_subtitles_note))) {
+            subtitles = it
+            settings.subtitles = it
+        }
+        ValueSetting(stringResource(R.string.play_subtitle_look), subtitleLookValue(subtitleLook),
+            stringResource(R.string.subtitle_look_note), Modifier.focusRequester(lookRow), chevron = true, onClick = onLook)
+        SwitchSetting(stringResource(R.string.play_remember), keepSeries, null) {
+            keepSeries = !keepSeries
+            settings.rememberSeries = keepSeries
+        }
+        if (hasKey) {
+            SwitchSetting(stringResource(R.string.play_ai), ai, null) {
+                ai = !ai
+                settings.aiSubtitles = ai
             }
-            ChoiceRow(stringResource(R.string.play_subtitles), stringResource(R.string.play_subtitles_sub),
-                stringResource(R.string.play_subtitles_note), subtitleOptions, subtitles, edge(), onAsk) {
-                subtitles = it
-                settings.subtitles = it
-            }
-            ValueRow(stringResource(R.string.play_subtitle_look), subtitleLookValue(subtitleLook),
-                Modifier.focusRequester(lookRow).then(edge()), onClick = onLook)
-            SwitchRow(stringResource(R.string.play_remember), keepSeries, edge()) {
-                keepSeries = !keepSeries
-                settings.rememberSeries = keepSeries
-            }
-            if (hasKey) {
-                SwitchRow(stringResource(R.string.play_ai), ai, edge()) {
-                    ai = !ai
-                    settings.aiSubtitles = ai
-                }
-            }
-            BasicText(stringResource(R.string.play_skips).uppercase(), style = styles.eyebrow,
-                modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 2.dp))
-            ChoiceRow(stringResource(R.string.play_intro), stringResource(R.string.play_intro_sub), stringResource(R.string.play_intro_note),
-                introOptions, intro, edge(), onAsk) {
-                intro = it
-                settings.intro = it
-            }
-            ChoiceRow(stringResource(R.string.play_recap), stringResource(R.string.play_recap_sub), stringResource(R.string.play_recap_note),
-                recapOptions, recap, edge(), onAsk) {
-                recap = it
-                settings.recap = it
-            }
-            ChoiceRow(stringResource(R.string.player_next_episode), stringResource(R.string.play_next_sub),
-                stringResource(R.string.play_next_note), countdownOptions, countdown, edge(), onAsk) {
-                countdown = it
-                settings.countdown = it
-            }
-            SwitchRow(stringResource(R.string.play_filler), fillerSkip, edge()) {
-                fillerSkip = !fillerSkip
-                settings.fillerSkip = fillerSkip
-            }
-            ChoiceRow(stringResource(R.string.play_film_end), stringResource(R.string.play_film_end_sub),
-                stringResource(R.string.play_film_end_note), filmEndOptions, filmEnd, edge(), onAsk) {
-                filmEnd = it
-                settings.filmEnd = it
-            }
-            SwitchRow(stringResource(R.string.player_still_there), stillThere, edge(bottom = true)) {
-                stillThere = !stillThere
-                settings.stillThere = stillThere
-            }
+        }
+        PaneSection(stringResource(R.string.play_skips))
+        ChoiceSetting(stringResource(R.string.play_intro), introOptions, intro,
+            helpOf(stringResource(R.string.play_intro_sub), stringResource(R.string.play_intro_note))) {
+            intro = it
+            settings.intro = it
+        }
+        ChoiceSetting(stringResource(R.string.play_recap), recapOptions, recap,
+            helpOf(stringResource(R.string.play_recap_sub), stringResource(R.string.play_recap_note))) {
+            recap = it
+            settings.recap = it
+        }
+        ChoiceSetting(stringResource(R.string.player_next_episode), countdownOptions, countdown,
+            helpOf(stringResource(R.string.play_next_sub), stringResource(R.string.play_next_note))) {
+            countdown = it
+            settings.countdown = it
+        }
+        SwitchSetting(stringResource(R.string.play_filler), fillerSkip, null) {
+            fillerSkip = !fillerSkip
+            settings.fillerSkip = fillerSkip
+        }
+        ChoiceSetting(stringResource(R.string.play_film_end), filmEndOptions, filmEnd,
+            helpOf(stringResource(R.string.play_film_end_sub), stringResource(R.string.play_film_end_note))) {
+            filmEnd = it
+            settings.filmEnd = it
+        }
+        SwitchSetting(stringResource(R.string.player_still_there), stillThere, null) {
+            stillThere = !stillThere
+            settings.stillThere = stillThere
         }
     }
 }
 
-/** A row whose value opens the choice dialog: its name, and the value in use at its right. */
-@Composable
-internal fun <T> ChoiceRow(label: String, sub: String, note: String?, options: List<Pair<T, String>>, value: T, modifier: Modifier,
-                          onAsk: (Asking) -> Unit, onPick: (T) -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    val focus = remember { FocusRequester() }
-    val chosen = options.indexOfFirst { it.first == value }.coerceAtLeast(0)
-    GlassRow(label, modifier.focusRequester(focus), onClick = {
-        onAsk(Asking(label, sub, note, options.map { it.second }, chosen, pick = { onPick(options[it].first) }, from = focus))
-    }) { lift ->
-        BasicText(options[chosen].second, style = styles.settingsValue.copy(color = lerp(look.meta, look.body, lift)),
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** A row with a value at its right that OK does not change (Inicio's Seguir viendo: Siempre). */
+/**
+ * The first-run wizard's row (setup/SetupScreen.kt: the Jellyfins found), in the look it has until its own screen is
+ * redone: its name, and a value at its right that OK does not change.
+ */
 @Composable
 internal fun ValueRow(label: String, value: String, modifier: Modifier, onClick: () -> Unit = {}) {
     val look = LocalLook.current
@@ -228,23 +163,7 @@ internal fun ValueRow(label: String, value: String, modifier: Modifier, onClick:
     }
 }
 
-/** A row that OK takes to another screen (Ajustes de Android's pages): its name, and a chevron at its right. */
-@Composable
-internal fun LinkRow(label: String, modifier: Modifier, onClick: () -> Unit) {
-    val look = LocalLook.current
-    GlassRow(label, modifier, onClick = onClick) { lift ->
-        Image(rememberVectorPainter(Icons.chevron), contentDescription = null,
-            colorFilter = ColorFilter.tint(lerp(look.meta, look.body, lift)), modifier = Modifier.size(22.dp))
-    }
-}
-
-/** A row with a switch at its right, flipped with OK. */
-@Composable
-internal fun SwitchRow(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    GlassRow(label, modifier, onClick = onClick) { lift -> Switch(on, lift) }
-}
-
-/** A row of glass (docs/redesign: .srow glass): filled and 3 % larger with the focus. */
+/** The wizard's row of glass (docs/redesign: .srow glass): filled and 3 % larger with the focus. */
 @Composable
 private fun GlassRow(label: String, modifier: Modifier, onClick: () -> Unit, trailing: @Composable RowScope.(Float) -> Unit) {
     val look = LocalLook.current
@@ -253,7 +172,7 @@ private fun GlassRow(label: String, modifier: Modifier, onClick: () -> Unit, tra
     val lift = focusLift(focused)
     Row(modifier
         .fillMaxWidth()
-        .height(ROW_H.dp)
+        .height(64.dp)
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
@@ -274,10 +193,10 @@ private fun GlassRow(label: String, modifier: Modifier, onClick: () -> Unit, tra
 }
 
 /**
- * The choice dialog (docs/redesign: AjustesDetalle): the page dimmed, a pane of glass 760 wide, its title,
- * what it decides, the choices (the one in use checked and focused as it opens, else the first) and a line
- * of help. Many choices scroll. OK picks and closes; Back closes. It fades and grows in 240 ms, and fades
- * out in 160 ([GlassDialog], which a card's menu shares).
+ * A menu over the page (docs/redesign: AjustesDetalle): the page dimmed, a pane of glass 760 wide, its title, what it
+ * decides, the choices (the one in use checked and focused as it opens, else the first) and a line of help. Many choices
+ * scroll. OK picks and closes; Back closes. It fades and grows in 240 ms, and fades out in 160 ([GlassDialog], which a
+ * card's menu shares).
  */
 @Composable
 fun ChoiceDialog(asking: Asking, onClose: () -> Unit) {

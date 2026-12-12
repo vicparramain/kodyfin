@@ -1,11 +1,6 @@
 package com.vesper.tv.ui
 
 import android.content.Context
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -16,18 +11,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
 import com.vesper.tv.games.Access
 import com.vesper.tv.games.Cores
 import com.vesper.tv.games.GamesKeeper
 import com.vesper.tv.games.Systems
+import com.vesper.tv.ui.look.LocalSettingsBar
+import com.vesper.tv.ui.look.PaneList
+import com.vesper.tv.ui.look.PaneSection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -50,12 +45,14 @@ internal suspend fun prefetchGames(context: Context) {
 internal fun gamesReady(): Boolean = GamesKept.cores != null
 
 /**
- * Ajustes › Juegos (Kodyfin's Ajustes › Juegos, what Vesper's has so far): whether Vesper may read Juegos (OK opens
- * Android's page for it), the folder and how many games it lists, and the consoles' emulators on the TV with their size.
+ * Ajustes › Juegos as Vesper Home's pane (Kodyfin's Ajustes › Juegos, what Vesper's has so far): Tus juegos, whether Vesper
+ * may read Juegos (OK opens Android's page for it) and the folder with how many games it lists (OK reads it again), then
+ * the consoles' emulators on the TV with their size.
  */
 @Composable
-internal fun GamesPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit) {
+internal fun GamesPanel(first: FocusRequester) {
     val context = LocalContext.current
+    val bar = LocalSettingsBar.current
     remember { GamesKeeper.load(context.applicationContext) }
     val access by GamesKeeper.access.collectAsState()
     val library by GamesKeeper.library.collectAsState()
@@ -73,25 +70,22 @@ internal fun GamesPanel(first: FocusRequester, section: FocusRequester, onFocusI
             names.ifEmpty { core } to size
         }
     }
-    val rows = 2 + consoles.size
-    Column(Modifier
-        .offset(640.dp, 228.dp)
-        .width(1136.dp)
-        .onFocusChanged { onFocusIn(it.hasFocus) }
-        .focusGroup(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        fun Modifier.place(index: Int) = this.focusProperties {
-            left = section
-            if (index == 0) up = FocusRequester.Cancel
-            if (index == rows - 1) down = FocusRequester.Cancel
-        }
-        ValueRow(stringResource(R.string.games_settings_access),
+    val games = pluralStringResource(R.plurals.games_count, count, count)
+    PaneList {
+        PaneSection(stringResource(R.string.settings_games_library), games, first = true)
+        ValueSetting(stringResource(R.string.games_settings_access),
             stringResource(if (access == Access.MISSING) R.string.games_settings_access_missing else R.string.games_settings_access_granted),
-            Modifier.focusRequester(first).place(0)) { openAllFilesAccess(context) }
-        ValueRow(stringResource(R.string.games_settings_folder), pluralStringResource(R.plurals.games_count, count, count),
-            Modifier.place(1)) { GamesKeeper.scan() }
-        consoles.forEachIndexed { index, (names, size) ->
-            ValueRow(names, megabytes(size), Modifier.place(2 + index))
+            if (access == Access.MISSING) stringResource(R.string.games_no_access_note) else null,
+            Modifier.focusRequester(first)) { openAllFilesAccess(context) }
+        ValueSetting(stringResource(R.string.games_settings_folder), games, stringResource(R.string.games_empty_note)) {
+            GamesKeeper.scan()
+            bar.say(context.getString(R.string.settings_said_scan))
+        }
+        if (consoles.isNotEmpty()) {
+            PaneSection(stringResource(R.string.settings_games_cores), megabytes(consoles.sumOf { it.second }))
+            consoles.forEach { (names, size) ->
+                ValueSetting(names, megabytes(size), null)
+            }
         }
     }
 }
