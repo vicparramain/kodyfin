@@ -13,7 +13,8 @@ proves it from this computer.
 In this order (ask before each step):
   1  check                       read only: the device, its display modes and HDR, the sound chain, the home
   2  (this computer)             powershell -File native\\tools\\gradle.ps1 testDebugUnitTest assembleRelease assemblePlain
-  3  install --yes [--variant plain]   the APK, one start, then compiled with its profile as an install would be;
+  3  install --yes [--variant plain] [--despite-playing]   the APK, one start, then compiled with its profile as an
+                                 install would be (--despite-playing: even while something plays, with the household's OK);
                                  Panel rápido's permissions granted once (pm grant, journaled: restore revokes them)
   4  config --yes                Jellyfin's address, the dev token and its identity into the app
   5  items                       read only, from the server: 4K HDR HEVC with E-AC3 or Atmos, an anime episode
@@ -367,9 +368,16 @@ class Spike(object):
         match = re.search(r"topResumedActivity=\S+ \S+ (\S+)", text)
         return match.group(1) if match else "?"
 
-    def guard_screen(self):
-        """Before taking the screen: nothing may be playing (tv-install-guard)."""
+    def guard_screen(self, despite=False):
+        """
+        Before taking the screen: nothing may be playing (tv-install-guard). [despite]: the household said to go on all
+        the same, for this install alone (--despite-playing): what plays stops as Vesper starts.
+        """
         if self.playing():
+            if despite:
+                self.say("Algo se está reproduciendo, pero sigo: lo has permitido (--despite-playing). Se parará al abrir Vesper.")
+                self.ctx.session.log("despite-playing: the household's OK to go on while something played")
+                return True
             self.say("Algo se está reproduciendo en la tele: no toco nada. Páralo y repite.")
             return False
         return True
@@ -432,7 +440,7 @@ def cmd_install(spike, args):
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     ctx.session.log("APK {} ({} bytes, sha256 {})".format(apk, apk.stat().st_size, digest))
     ctx.dry_note()
-    if ctx.writes and not spike.guard_screen():
+    if ctx.writes and not spike.guard_screen(despite=args.despite_playing):
         return 1
     was = spike.installed()
     spike.say("APK: {} ({} MB). En la tele: {}.".format(apk.name, apk.stat().st_size // 1_000_000,
@@ -1754,6 +1762,9 @@ def build_parser():
     install = sub.add_parser("install", parents=[common])
     install.add_argument("--variant", default="release", choices=("release", "plain"))
     install.add_argument("--apk")
+    install.add_argument("--despite-playing", action="store_true",
+                         help="install even while something plays: only with the household's OK for this install, "
+                              "as what plays stops when Vesper starts")
     sub.add_parser("config", parents=[common])
     items = sub.add_parser("items", parents=[common])
     for key in ("hdr", "dts", "ass", "film24"):
