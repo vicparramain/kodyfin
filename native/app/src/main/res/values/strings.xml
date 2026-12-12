@@ -72,6 +72,42 @@
     </plurals>
 
     <string name="view_page">View page</string>
+    <!-- Inicio as Vesper Home's (12 December 2026): the spotlight, the dock, the shelves and the moon chip -->
+    <string name="spot_more_info">More info</string>
+    <string name="spot_new">New on your Jellyfin</string>
+    <!-- Its quantity is the hour it ends at, for Spanish's "a la 1:10" -->
+    <plurals name="left_ends">
+        <item quantity="one">%1$s left · ends at %2$s</item>
+        <item quantity="other">%1$s left · ends at %2$s</item>
+    </plurals>
+    <string name="dock_live_top">Live</string>
+    <string name="dock_live_word">TV</string>
+    <string name="shelf_position">%1$d of %2$d</string>
+    <!-- Its quantity is the hour the timer goes off at -->
+    <plurals name="sleep_until">
+        <item quantity="one">Until %1$s</item>
+        <item quantity="other">Until %1$s</item>
+    </plurals>
+    <string name="sleep_add">+%1$d minutes</string>
+    <string name="sleep_cancel">Cancel the timer</string>
+    <string name="all_apps_title">All apps</string>
+    <string name="all_apps_hint">OK to open · Hold OK for more</string>
+    <string name="all_apps_dock">Your apps on Inicio</string>
+    <string name="all_apps_dock_hint">OK on an app moves it left or right</string>
+    <string name="all_apps_dock_moving">◀ ▶ moves it · OK leaves it here</string>
+    <string name="all_apps_watch">Watch</string>
+    <string name="all_apps_play">Play</string>
+    <string name="all_apps_listen">Listen</string>
+    <string name="all_apps_tools">Tools</string>
+    <string name="all_apps_other">Everything else</string>
+    <string name="all_apps_hidden">Hidden</string>
+    <string name="all_apps_menu_sub">App · %1$s</string>
+    <string name="all_apps_pin">Put on Inicio</string>
+    <string name="all_apps_move_to">Move to %1$s</string>
+    <string name="all_apps_hide">Hide</string>
+    <string name="all_apps_show">Show again</string>
+    <string name="all_apps_info">App info</string>
+    <string name="all_apps_none">No apps on the TV yet</string>
     <string name="eyebrow_movie">Film</string>
     <string name="eyebrow_series">Series · %1$s</string>
     <string name="resume">Resume</string>

@@ -65,11 +65,12 @@ internal enum class Alone(val title: Int, val note: Int) {
  * Quiet, no button: the focus starts on the apps. A new why crossfades in.
  */
 @Composable
-internal fun AloneWelcome(shown: Boolean, why: Alone = Alone.AHORA_NO) {
+internal fun AloneWelcome(shown: Boolean, why: Alone = Alone.AHORA_NO, modifier: Modifier = Modifier) {
     val look = LocalLook.current
     val colors = remember(look) { SetupColors(look) }
     val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(FADE_MS, easing = FastOutSlowInEasing), label = "words")
-    Column(Modifier.padding(start = GUTTER.dp, top = 184.dp).width(1100.dp).graphicsLayer {
+    // Where the spotlight's words would be, over the dock (Vesper Home's left edge)
+    Column(modifier.padding(start = com.vesper.tv.ui.look.Cinema.EDGE.dp).width(1100.dp).graphicsLayer {
         this.alpha = alpha
         compositingStrategy = CompositingStrategy.ModulateAlpha
     }) {

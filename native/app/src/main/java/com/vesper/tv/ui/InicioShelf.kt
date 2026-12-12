@@ -1,0 +1,396 @@
+package com.vesper.tv.ui
+
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.decode.DataSource
+import coil3.request.ImageRequest
+import coil3.size.Scale
+import com.vesper.tv.R
+import com.vesper.tv.Tuning
+import com.vesper.tv.jellyfin.AppCard
+import com.vesper.tv.jellyfin.InicioRows
+import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.LiveMark
+import com.vesper.tv.jellyfin.Row as MediaRowData
+import com.vesper.tv.jellyfin.RowShape
+import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.jellyfin.ShelfMark
+import com.vesper.tv.jellyfin.TileMark
+import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.jellyfin.spokenMinutes
+import com.vesper.tv.live.Channel
+import com.vesper.tv.live.LibraryArt
+import com.vesper.tv.live.Programme
+import com.vesper.tv.live.Schedule
+import com.vesper.tv.ui.look.Baked
+import com.vesper.tv.ui.look.Caps
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.ContinueCard
+import com.vesper.tv.ui.look.Home
+import com.vesper.tv.ui.look.Icon
+import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.MadeCover
+import com.vesper.tv.ui.look.MadeCoverArt
+import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.ServiceTile
+import com.vesper.tv.ui.look.TitleCard
+import com.vesper.tv.ui.look.cinemaFocus
+import com.vesper.tv.ui.look.cinemaRing
+import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.nudge
+import com.vesper.tv.ui.look.pressed
+import kotlinx.coroutines.delay
+
+/**
+ * How a row of Inicio shows as one of Vesper Home's shelves (HomeActivity's shelves box): Seguir viendo as its continue
+ * cards, the rows of tiles (Bibliotecas, Explorar por género) as its service tiles, the covers of Seguir escuchando
+ * square, every other row as its 16:9 title cards.
+ */
+internal enum class ShelfKind { CONTINUE, TITLES, TILES, COVERS }
+
+internal fun shelfKind(row: MediaRowData): ShelfKind = when {
+    row.key == InicioRows.CONTINUE -> ShelfKind.CONTINUE
+    row.shape == RowShape.TILE -> ShelfKind.TILES
+    row.shape == RowShape.COVER -> ShelfKind.COVERS
+    else -> ShelfKind.TITLES
+}
+
+/** A shelf's cards' height: the continue cards', else the title cards' frames (their picture and 6 px round it). */
+private fun cardsHeight(kind: ShelfKind) = if (kind == ShelfKind.CONTINUE) Cinema.CW_H else Cinema.TILE_H + 2 * Cinema.PAD
+
+/** A shelf from its heading to the next one's; none for a row still waiting to be filled, which takes no room. */
+internal fun shelfHeight(row: MediaRowData): Int =
+    if (row.pending) 0 else Home.HEADING_H + Home.ROW_TOP + cardsHeight(shelfKind(row)) + Home.ROW_BOTTOM + Home.SHELF_TAIL
+
+/**
+ * A title's picture on a 16:9 card: a landscape row's own; on a poster row its backdrop at the card's size (Jellyfin's
+ * cut to it, TMDb's smallest), else its poster; another part's item, a channel, a tile or a video, its own.
+ */
+internal fun shelfArt(row: MediaRowData, title: Title): String? = when {
+    title.special != null || row.shape == RowShape.LANDSCAPE -> title.art
+    else -> title.backdrop?.let(::cardBackdrop) ?: title.art
+}
+
+/** A backdrop's address at a card's size. */
+internal fun cardBackdrop(url: String): String = when {
+    "fillWidth=" in url -> LibraryArt.sized(url, Server.LANDSCAPE_W, Server.LANDSCAPE_H)
+    "image.tmdb.org/t/p/" in url -> url.replace(TMDB_SIZE, "/t/p/w300/")
+    else -> url
+}
+
+private val TMDB_SIZE = Regex("/t/p/[a-z0-9]+/")
+
+/**
+ * One of Inicio's shelves (HomeActivity's rows of the shelves box): its heading in Vesper Home's capitals, with its note,
+ * and while it holds the focus where it stands ("2 de 5", read where it is drawn: a move along the row recomposes nothing
+ * else); its cards from the shelves' edge, the focused one settling there as Netflix keeps it, those before it fading out
+ * as they slide past; Left on the first and Right on the last keep the focus with Vesper Home's nudge. The cards take the
+ * focus only while the shelves are [open]. [focus] keeps where the row was left; [home] brings it back to its first card.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun HomeShelf(row: MediaRowData, focus: RowFocus, at: () -> Int?, open: Boolean, live: LiveNow?, now: Long, home: Int,
+                       onFocused: (Int, Title) -> Unit, onClick: (Title) -> Unit, onLongClick: ((Title) -> Unit)?,
+                       modifier: Modifier = Modifier) {
+    val kind = shelfKind(row)
+    Column(modifier.fillMaxWidth().height(shelfHeight(row).dp)) {
+        ShelfHeading(row, at)
+        Spacer(Modifier.height(Home.ROW_TOP.dp))
+        val rowState = rememberLazyListState()
+        HomeReset(home, rowState)
+        // The title cards' frames hold 6 px of room round their picture: the pictures start at the shelves' edge
+        val lead = if (kind == ShelfKind.CONTINUE) Cinema.EDGE else Cinema.EDGE - Cinema.PAD
+        val gap = (if (kind == ShelfKind.CONTINUE) Cinema.GAP else Cinema.GAP - 2 * Cinema.PAD).dp
+        val density = LocalDensity.current
+        val pivot = remember(lead, density) { PivotSpec(with(density) { lead.dp.toPx() }) }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+            LazyRow(state = rowState,
+                modifier = Modifier.fillMaxWidth().height(cardsHeight(kind).dp).then(focus.row()),
+                contentPadding = PaddingValues(start = lead.dp, end = lead.dp),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalAlignment = Alignment.CenterVertically) {
+                itemsIndexed(row.titles, key = { _, title -> title.id }) { index, title ->
+                    val card = focus.card(index, row.titles.size)
+                        .focusProperties { canFocus = open }
+                        .nudge(first = index == 0, last = index == row.titles.lastIndex)
+                        .leavingFade(rowState, index, gap)
+                    // A tile, a channel, another part's item or a video is no title of Jellyfin's: no card's menu; a
+                    // service's card in Seguir viendo has its own (Seguir en, Ocultar de Seguir viendo)
+                    val held = onLongClick?.takeIf { title.special == null || title.special is AppCard }?.let { menu -> { menu(title) } }
+                    val focused: (Boolean) -> Unit = { if (it) onFocused(index, title) }
+                    when (kind) {
+                        ShelfKind.CONTINUE -> ContinueShelfCard(title, card, held, focused) { onClick(title) }
+                        ShelfKind.TILES -> ServiceTile(title.name, (title.special as? TileMark)?.let { tileCount(it) },
+                            onClick = { onClick(title) }, modifier = card, onFocused = focused,
+                            art = title.art?.takeIf { Tuning.on("pictures") }?.let { url ->
+                                { ShelfPicture(url, Server.TILE_W, Server.TILE_H, Modifier.matchParentSize()) }
+                            })
+                        ShelfKind.COVERS -> CoverCard(title.name, onClick = { onClick(title) }, modifier = card, onFocused = focused) {
+                            ShelfPicture(title.art, COVER_REQUEST, COVER_REQUEST, Modifier.matchParentSize(), plainCoverOf(title))
+                        }
+                        ShelfKind.TITLES -> TitleShelfCard(row, title, live, now, card, held, focused) { onClick(title) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A cover's picture is asked for at Música's cards' size, as the preload does (CardShape.COVER). */
+private const val COVER_REQUEST = 360
+
+/**
+ * The shelf's heading (HomeActivity.header): the AI's spark before an AI row's name, its name in capitals, then lighter
+ * its note and, while the shelf holds the focus, where it stands and its line (Próximamente's: Avísame).
+ */
+@Composable
+private fun ShelfHeading(row: MediaRowData, at: () -> Int?) {
+    val accent = LocalLook.current.accent
+    val index = at()
+    val extra = listOfNotNull(row.note, index?.let { stringResource(R.string.shelf_position, it + 1, row.titles.size) },
+        row.caption?.takeIf { index != null }).joinToString("  ·  ")
+    Row(Modifier.height(Home.HEADING_H.dp).padding(horizontal = Cinema.EDGE.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (row.spark) {
+            Icon(Icons.spark, accent, 20.dp)
+            Spacer(Modifier.width(10.dp))
+        }
+        Caps(row.title, 19, Cinema.text.copy(alpha = .85f), Modifier.alignByBaseline())
+        if (extra.isNotEmpty()) {
+            BasicText(extra, Modifier.alignByBaseline().padding(start = 18.dp), style = manrope(20, 500, Cinema.text.copy(alpha = .78f)),
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * Seguir viendo's card (HomeActivity.fillContinue): its picture and how far along, its name and where the household is;
+ * a service's card keeps its service's logo on its picture, and its picture (Watch Next's, its title in it).
+ */
+@Composable
+private fun ContinueShelfCard(title: Title, modifier: Modifier, onLongClick: (() -> Unit)?, onFocused: (Boolean) -> Unit,
+                              onClick: () -> Unit) {
+    val app = title.special as? AppCard
+    // A watched mark set here (a card's menu) clears the resume point in Jellyfin: no bar from then on
+    val progress = title.progress?.takeIf { Marked.played(title.id) == null } ?: 0f
+    ContinueCard(title.name, continueLine(title), onClick = onClick, modifier = modifier, progress = progress,
+        onLongClick = onLongClick, onFocused = onFocused) {
+        ShelfPicture(title.art, Server.LANDSCAPE_W, Server.LANDSCAPE_H, Modifier.matchParentSize(), coverOf(title))
+        app?.let { ServiceMark(it.logo, it.serviceName, Modifier.padding(start = 8.dp, top = 8.dp)) }
+    }
+}
+
+/** Where the household is in a title of Seguir viendo: "T1 · E4 · quedan 23 min", "Siguiente · T3 · E1", "Netflix · quedan 1 h". */
+@Composable
+private fun continueLine(title: Title): String? {
+    val episode = if (title.season != null && title.episode != null)
+        stringResource(R.string.season_episode, title.season, title.episode) else null
+    val left = title.remainingMinutes?.takeIf { Marked.played(title.id) == null }?.let { stringResource(R.string.left, spokenMinutes(it)) }
+    val service = (title.special as? AppCard)?.serviceName
+    return when {
+        title.nextUp && episode != null -> stringResource(R.string.next_episode, episode)
+        episode != null -> listOfNotNull(episode, left).joinToString(" · ")
+        service != null -> listOfNotNull(service, left).joinToString(" · ")
+        left != null -> left.replaceFirstChar { it.uppercase() }
+        else -> title.year?.toString()
+    }
+}
+
+/**
+ * A title card of the shelves (HomeActivity.makeTitleCard): its 16:9 picture, its name with the focus; a channel of
+ * Ahora en directo shows what is on (else its tone) with its mark, and how far along; a title of the household's
+ * services carries its service's logo, a title watched the quiet tick (not Próximamente's, whose next is on its way).
+ */
+@Composable
+private fun TitleShelfCard(row: MediaRowData, title: Title, live: LiveNow?, now: Long, modifier: Modifier, onLongClick: (() -> Unit)?,
+                           onFocused: (Boolean) -> Unit, onClick: () -> Unit) {
+    val channel = (title.special as? LiveMark)?.let { live?.channel(it.channel) }
+    if (channel != null && live != null) {
+        val on = Schedule.now(live.guide[channel.key], now)
+        TitleCard(on?.let { fullTitle(it) } ?: channel.name, onClick = onClick, modifier = modifier,
+            progress = on?.let { Schedule.progress(it, now) } ?: 0f, onFocused = onFocused) {
+            ChannelCardArt(channel, on, live.apps)
+        }
+        return
+    }
+    val progress = title.progress?.takeIf { Marked.played(title.id) == null } ?: 0f
+    TitleCard(captionOf(title), onClick = onClick, modifier = modifier, progress = progress, onLongClick = onLongClick,
+        onFocused = onFocused) {
+        ShelfPicture(shelfArt(row, title), Server.LANDSCAPE_W, Server.LANDSCAPE_H, Modifier.matchParentSize(), coverOf(title))
+        CardCorner(title, seen = row.key != InicioRows.UPCOMING)
+    }
+}
+
+/** A title card's words with the focus (Vesper Home's caption): its name, an episode's numbers before it. */
+@Composable
+private fun captionOf(title: Title): String {
+    // An episode by its numbers before its name; a film or a series by its name alone (the spotlight says the rest)
+    val episode = if (title.special == null && title.kind == Kind.EPISODE && title.season != null && title.episode != null)
+        stringResource(R.string.season_episode, title.season, title.episode) else null
+    return listOfNotNull(episode, title.name).joinToString(" · ")
+}
+
+/** What a channel's card shows: what is on with the channel's mark in its corner, else its tone with the mark in the middle. */
+@Composable
+private fun BoxScope.ChannelCardArt(channel: Channel, on: Programme?, apps: LiveApps) {
+    val art = on?.art?.takeIf { Tuning.on("pictures") }
+    if (art != null) {
+        ShelfPicture(artAt(art, Server.LANDSCAPE_W, Server.LANDSCAPE_H), Server.LANDSCAPE_W, Server.LANDSCAPE_H, Modifier.matchParentSize())
+        ChannelMark(channel, apps, side = 40, radius = 10, letters = 14,
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 10.dp))
+    } else {
+        val scale = LocalDensity.current.density
+        val tone = remember(channel.tone, scale) { Baked.liveTone(channel.tone, Cinema.TILE_W, Cinema.TILE_H, scale) }
+        Image(tone, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.matchParentSize())
+        ChannelMark(channel, apps, side = 60, radius = 14, letters = 20, modifier = Modifier.align(Alignment.Center))
+    }
+}
+
+/** A title of the household's services: its service's logo top left; a title watched: the quiet tick there instead. */
+@Composable
+private fun BoxScope.CardCorner(title: Title, seen: Boolean) {
+    val mark = title.elsewhere
+    when {
+        mark != null -> ServiceMark(mark.logo, mark.serviceName, Modifier.padding(start = 10.dp, top = 10.dp))
+        seen && Seen.of(title) -> Spacer(Modifier.padding(start = 10.dp, top = 10.dp).size(28.dp).drawBehind { seenTick() })
+    }
+}
+
+/** The watched tick on dark glass (the cards' .seen, smaller here): Iconos' check on a disc inside a faint rim. */
+private fun DrawScope.seenTick() {
+    val radius = size.minDimension / 2
+    drawCircle(Look.Mark.seen, radius)
+    drawCircle(Look.Mark.seenRim, radius - .5.dp.toPx(), style = Stroke(1.dp.toPx()))
+    val icon = 16.dp.toPx()
+    translate(center.x - icon / 2, center.y - icon / 2) {
+        scale(icon / 24f, pivot = Offset.Zero) {
+            drawPath(TICK, Look.Mark.seenTick, style = Stroke(3f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+private val TICK = PathParser().parsePathString(Icons.CHECK).toPath()
+
+/**
+ * A square cover of the shelves (Seguir escuchando's albums, lists and mixes), Vesper Home's title card made square: its
+ * picture whole, its name with the focus, the ring and 6 % larger.
+ */
+@Composable
+private fun CoverCard(caption: String, onClick: () -> Unit, modifier: Modifier, onFocused: (Boolean) -> Unit,
+                      art: @Composable BoxScope.() -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val p by cinemaFocus(focused)
+    Box(modifier
+        .pressed(onClick, null) { focused = it; onFocused(it) }
+        .size((Cinema.TILE_H + 2 * Cinema.PAD).dp)
+        .graphicsLayer { val s = 1f + Motion.zoom(Cinema.ZOOM) * p; scaleX = s; scaleY = s }
+        .drawWithContent { drawContent(); cinemaRing(28.dp.toPx(), p) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(Cinema.TILE_H.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF151822))) {
+            art()
+            Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(60.dp).graphicsLayer { alpha = p }
+                .background(Brush.verticalGradient(listOf(Color(0x0006080E), Color(0xCC06080E)))))
+            BasicText(caption, Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = p }.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+                style = manrope(17, 700, Cinema.text).copy(shadow = Cinema.shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * A card's picture on the shelves, as [Picture] asks for it (the same request, so the preload's is found; asked again
+ * twice where it failed, then the title's own cover): faded in over Vesper Home's 250 ms as it comes, at once from the
+ * memory cache, where a picture already seen must not blink.
+ */
+@Composable
+internal fun ShelfPicture(url: String?, width: Int, height: Int, modifier: Modifier, cover: MadeCover? = null) {
+    if (!Tuning.on("pictures")) return
+    if (url == null) {
+        cover?.let { MadeCoverArt(it, modifier) }
+        return
+    }
+    val context = LocalPlatformContext.current
+    val request = remember(url) { ImageRequest.Builder(context).data(url).size(width, height).scale(Scale.FILL).build() }
+    var tries by remember(url) { mutableIntStateOf(0) }
+    var failed by remember(url) { mutableStateOf(false) }
+    LaunchedEffect(url, failed) {
+        if (!failed || tries >= SHELF_RETRIES) return@LaunchedEffect
+        delay(SHELF_RETRY_MS * (tries + 1))
+        failed = false
+        tries++
+    }
+    if (failed && tries >= SHELF_RETRIES && cover != null) {
+        MadeCoverArt(cover, modifier)
+        return
+    }
+    key(tries) {
+        val shown = remember { mutableFloatStateOf(0f) }
+        var fading by remember { mutableStateOf(false) }
+        AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop,
+            modifier = modifier.graphicsLayer { alpha = shown.floatValue },
+            onSuccess = { state ->
+                if (state.result.dataSource == DataSource.MEMORY_CACHE) shown.floatValue = 1f else fading = true
+            },
+            onError = { failed = true })
+        if (fading) LaunchedEffect(Unit) {
+            animate(shown.floatValue, 1f, animationSpec = tween(Cinema.FADE_MS)) { value, _ -> shown.floatValue = value }
+        }
+    }
+}
+
+private const val SHELF_RETRIES = 2
+private const val SHELF_RETRY_MS = 2000L
