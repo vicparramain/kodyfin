@@ -384,7 +384,7 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
     var digits by remember { mutableStateOf(false) }
     var railOpen by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val libraryMark = remember(look, density.density) { Baked.libraryMark(look, density.density, Fonts.serifTypeface(context)) }
+    val libraryMark = remember(look, density.density) { Baked.libraryMark(look, density.density, Fonts.sansTypeface(context)) }
     // Every place the focus can be, by a name of its own, so it comes back there over a closed page
     val requesters = remember { HashMap<String, FocusRequester>() }
     var last by remember { mutableStateOf("key:a") }

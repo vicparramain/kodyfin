@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.SingletonImageLoader
@@ -262,16 +263,18 @@ internal fun ChannelArt(channel: Channel, programme: Programme?, width: Int, hei
 }
 
 private val LETTERS = manrope(170, 800, Look.Live.letters, line = 170, tracking = -0.06f)
-private val LIBRARY_LETTERS = TextStyle(fontFamily = Fonts.serif, fontSize = 170.sp, lineHeight = 170.sp, color = Look.Live.letters,
-    letterSpacing = (-0.02f).em)
+private val LIBRARY_LETTERS = manrope(170, 700, Look.Live.letters, line = 170, tracking = -0.02f)
 
 /** A mark this wide or wider shows a library channel's word; smaller, Vesper's V. */
 private const val LIBRARY_WORD_FROM = 44
 
-/** A library channel's word in Instrument Serif (Vesper's V's type), as large as its mark lets it be, up to [max] px. */
+/** A library channel's word in Vesper's name's type (Manrope 700), as large as its mark lets it be, up to [max] px. */
 @Composable
 private fun LibraryWord(word: String, max: Int, modifier: Modifier = Modifier) {
-    val style = remember { TextStyle(fontFamily = Fonts.serif, color = Look.Dark.text, textAlign = TextAlign.Center) }
+    val style = remember {
+        TextStyle(fontFamily = Fonts.family(700), fontWeight = FontWeight(700), letterSpacing = (-0.02f).em,
+            color = Look.Dark.text, textAlign = TextAlign.Center)
+    }
     BasicText(word, style = style, maxLines = 1, softWrap = false, modifier = modifier,
         autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = max.sp, stepSize = .5.sp))
 }

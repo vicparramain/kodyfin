@@ -2321,7 +2321,7 @@ internal fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, o
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val shade = remember(scale) { Baked.shade(CardShape.LAND, scale) }
-    val libraryMark = remember(look, scale) { Baked.libraryMark(look, scale, Fonts.serifTypeface(context)) }
+    val libraryMark = remember(look, scale) { Baked.libraryMark(look, scale, Fonts.sansTypeface(context)) }
     val logoUrl = title.cardLogo?.takeIf { Tuning.on("pictures") }
     val logo = logoUrl?.let { url ->
         val platform = LocalPlatformContext.current

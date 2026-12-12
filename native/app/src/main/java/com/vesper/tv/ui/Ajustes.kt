@@ -383,7 +383,7 @@ private fun RightSide(section: Section, look: Look, styles: com.vesper.tv.ui.loo
     // Acerca de: Vesper's name as its brand sets it (docs/redesign: Marca), over what it is and whose data and art it shows
     val about = section == Section.ABOUT
     if (about) {
-        Wordmark(64, 10, 15f, 8, look.text, Modifier.offset(640.dp, 156.dp), glow = StarGlow(10f, 2f, .75f), light = look.light)
+        Wordmark(64, 10, look.text, Modifier.offset(640.dp, 156.dp), glow = StarGlow(10f, 2f, .75f), light = look.light)
     }
     if (note != null) {
         BasicText(note, style = styles.bio, modifier = Modifier.offset(640.dp, if (about) 248.dp else 152.dp).width(1000.dp))

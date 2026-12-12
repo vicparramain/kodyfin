@@ -628,7 +628,7 @@ private fun LibraryPoster(title: Title, modifier: Modifier, onFocused: () -> Uni
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
-    val mark = remember(look, scale) { Baked.libraryMark(look, scale, Fonts.serifTypeface(context)) }
+    val mark = remember(look, scale) { Baked.libraryMark(look, scale, Fonts.sansTypeface(context)) }
     // Its tick as its page says it: as this device last set it (a card's menu, a page's button: [Marked]), else in any
     // copy ([Seen]: a person's titles are the daily index's first copies)
     val seen = Seen.of(title)

@@ -29,15 +29,15 @@ object Fonts {
         }
     }
 
-    /** Instrument Serif: Vesper's name alone (docs/redesign: Marca's rule), and the library's V (.vm). */
-    val serif = FontFamily(Font(R.font.instrument_serif))
-
     @Volatile
-    private var serifFace: android.graphics.Typeface? = null
+    private var sansFace: android.graphics.Typeface? = null
 
-    /** Instrument Serif for pictures drawn with Android's canvas (the cards' mark). */
-    fun serifTypeface(context: android.content.Context): android.graphics.Typeface =
-        serifFace ?: context.resources.getFont(R.font.instrument_serif).also { serifFace = it }
+    /**
+     * Manrope for pictures drawn with Android's canvas (the cards' mark): the variable font, its weight set on the paint
+     * (Paint.fontVariationSettings).
+     */
+    fun sansTypeface(context: android.content.Context): android.graphics.Typeface =
+        sansFace ?: context.resources.getFont(R.font.manrope_variable).also { sansFace = it }
 }
 
 internal fun manrope(size: Int, weight: Int, color: Color, line: Int? = null, tracking: Float = 0f,

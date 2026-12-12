@@ -294,7 +294,7 @@ object Baked {
     const val MARK_PAD = 16
 
     /**
-     * The library's mark on what Jellyfin has, La V en lo tuyo (docs/redesign: .vm; Marca): a V in Instrument Serif on
+     * The library's mark on what Jellyfin has, La V en lo tuyo (docs/redesign: .vm; Marca): the brand's V, Manrope 800, on
      * dark glass, [side] board pixels square with 10 px corners. The glass is rgba(12,13,18,.58) under a sheen at 160
      * degrees (.22 to .04), its top edge lit (inset 0 1px 0, .32) inside a rim (.12), lifted by a shadow outside it
      * (0 3px 10px, .4); the white V is [letter] px, its line box centred under a 3 px padding; the accent's star, 6 px
@@ -302,7 +302,7 @@ object Baked {
      * [drawLibraryMark]), as a card made of four nodes cost the Streamer frames while a held key ran along a row
      * (8 December 2026). The board's blur of the art behind the glass is not drawn: a picture cannot.
      */
-    fun libraryMark(look: Look, scale: Float, serif: Typeface, side: Int = 34, letter: Int = 27): ImageBitmap =
+    fun libraryMark(look: Look, scale: Float, face: Typeface, side: Int = 34, letter: Int = 23): ImageBitmap =
         cached("mark-${look.theme}-$scale-$side-$letter") {
             val pad = MARK_PAD * scale
             val s = side * scale
@@ -337,7 +337,8 @@ object Baked {
             canvas.drawRoundRect(RectF(scale / 2, scale / 2, s - scale / 2, s - scale / 2), r - scale / 2, r - scale / 2, paint)
             paint.style = Paint.Style.FILL
             val text = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
-            text.typeface = serif
+            text.typeface = face
+            text.fontVariationSettings = "'wght' 800"
             text.textSize = letter * scale
             text.color = Look.Mark.letter.toArgb()
             text.textAlign = Paint.Align.CENTER

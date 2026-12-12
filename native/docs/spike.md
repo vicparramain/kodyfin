@@ -4632,6 +4632,8 @@ its own section here. After Fase 0 the others may run at once, one agent and wor
   settings, the phone's page.
 - **Fase 6, polish on the TV:** smoothness on the Streamer (ms a frame), Menos animaciones, the empty and
   loading states, every screen seen on the TV.
+- **Added by the user the same day:** the screensaver to the new visuals, and the brand, «same mark, new style»:
+  the V and its evening star in Manrope on Vesper's dark glass with its bright rim, the name in Manrope.
 
 ### Built so far (built, not yet seen on the TV)
 
@@ -4675,6 +4677,17 @@ its own section here. After Fase 0 the others may run at once, one agent and wor
   them. Each page's glass has a frost of its own (`Frost.over`, given in MainActivity), the one under it until its
   own artwork comes, so Back finds Inicio's dock and a ficha's glass as they were left. The buttons (Reproducir,
   Ver ficha, Ver tráiler) take Vesper Home's focus: the glass, a light fill and a bright ring, the words light.
+- **The brand, «same mark, new style»** (the user's choice): the V and its evening star in Manrope 800 on
+  Vesper's dark glass over the evening's gradient, the glass's sheen and bright rim; the name in Manrope 700, the
+  star before it. tools/brand.py draws the banner, the icon's two layers, the monochrome icon and the splash from
+  the board, docs/redesign/Marca.dc.html (`brand.py --check` passes). `Wordmark` (Acerca de, the wizard, Inicio
+  without Jellyfin, Tu resumen, the screensaver) sets the star and the name as the banner does; the cards' V (La
+  V en lo tuyo) and Vesper's own channels' words are Manrope too. Instrument Serif leaves the app: only the PC's
+  shots keep it (src/debug), for the invented titles' logos. Acerca de credits Manrope alone.
+- **The screensaver to the new look:** its theme is the household's, no longer always Mono; the discreet clock
+  and the captions (Cuadros, Naturaleza, Vistas aéreas, Chimenea) lie on the glass, its tint alone (a
+  screensaver's pictures make no frost); Cielo Vesper's clock and Sonando ahora's lyrics in Manrope; the mark
+  bottom right as the new name.
 
 What to see on the TV, in order:
 1. Ajustes › Pantalla y aspecto: the eight themes; choose Ember, then Mono again: every screen follows at once.
@@ -4689,6 +4702,10 @@ What to see on the TV, in order:
 8. Someone from the ficha's Reparto: the sheet over the film's artwork; a title from there, then Back twice: each
    page's glass matches its own artwork.
 9. Buscar and Mi lista from the round buttons: their sheets, the results and the rows cut at the sheet's edges.
+10. A cold start: the splash's new V; the TV's settings › Apps: Vesper's new icon.
+11. Ajustes › Acerca de: the evening star before «Vesper», in Manrope; the credits name Manrope alone.
+12. Ajustes › Salvapantallas › Ver ahora, scene by scene: the clock and the captions on glass in the theme's tint,
+    Cielo Vesper's clock in Manrope, the mark bottom right.
 
 ## Limits worth knowing
 

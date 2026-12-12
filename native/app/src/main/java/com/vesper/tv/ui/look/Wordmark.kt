@@ -17,7 +17,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vesper.tv.R
@@ -26,31 +28,38 @@ import com.vesper.tv.R
 data class StarGlow(val blur: Float, val spread: Float, val alpha: Float)
 
 /**
- * Vesper's name as the boards set it (docs/redesign: Marca; Salvapantallas, TuResumen): "Vesper" in Instrument Serif,
- * the face of the name and of nothing else (the brand's rule), in a line box of line-height 1, and the evening star after
- * it. [size] is the name's, [star] the star's width, [gap] the space between them, and [rise] how far the star's middle
- * sits above the line's (half the boards' negative margin-top, as flexbox centres the star's margin box). On a dark ground
- * the star glows when a board says so ([glow]); on Claro's light ground ([light]) it is the darker amber, without glow,
- * as Marca's light sample draws it.
+ * Vesper's name as the brand sets it since 12 December 2026 (docs/redesign: Marca; tools/brand.py's banner): the evening
+ * star, then "Vesper" in Manrope 700 at letter-spacing -.02em, in a line box of line-height 1. [size] is the name's and
+ * [star] the star's width; the star sits by the capitals' top, 12/64 of the name's size before it, as the banner places
+ * it. On a dark ground the star glows when a board says so ([glow]); on a light ground ([light]) it is the darker amber,
+ * without glow.
  */
 @Composable
-fun Wordmark(size: Int, star: Int, rise: Float, gap: Int, color: Color, modifier: Modifier = Modifier,
-             glow: StarGlow? = null, light: Boolean = false) {
+fun Wordmark(size: Int, star: Int, color: Color, modifier: Modifier = Modifier, glow: StarGlow? = null,
+             light: Boolean = false) {
     val style = remember(size, color) {
-        TextStyle(fontFamily = Fonts.serif, fontSize = size.sp, lineHeight = size.sp, color = color,
+        TextStyle(fontFamily = Fonts.family(NAME_WEIGHT), fontWeight = FontWeight(NAME_WEIGHT), fontSize = size.sp,
+            lineHeight = size.sp, letterSpacing = (-0.02f).em, color = color,
             // CSS puts a line's leading half above and half below the text
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
     }
+    // From the line's middle up to the star's: Manrope's capitals start CAP_TOP of the size under the line box's top, and
+    // the star's middle lies a 64th of the size less than its radius under them (the banner's 4 px at 64)
+    val rise = size * (.5f - CAP_TOP) - star / 2f + size / 64f
     val scale = LocalDensity.current.density
     val halo = if (glow == null || light) null else remember(star, glow, scale) {
         Baked.glow(star / 2f, glow.blur, glow.spread, Look.Brand.starGlow.copy(alpha = glow.alpha), scale)
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        BasicText(stringResource(R.string.app_name), style = style, maxLines = 1)
-        Spacer(Modifier.width(gap.dp))
         Box(Modifier.offset(y = (-rise).dp).size(star.dp).drawBehind {
             halo?.let { drawImage(it, topLeft = center - Offset(it.width / 2f, it.height / 2f)) }
             drawCircle(if (light) Look.Brand.starOnLight else Look.Brand.star)
         })
+        Spacer(Modifier.width((size * 12 / 64f).dp))
+        BasicText(stringResource(R.string.app_name), style = style, maxLines = 1)
     }
 }
+
+/** The name's weight, and where Manrope's capitals start under a line box of line-height 1 (CSS's half leading). */
+private const val NAME_WEIGHT = 700
+private const val CAP_TOP = .163f

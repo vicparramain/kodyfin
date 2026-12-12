@@ -73,7 +73,7 @@ internal fun AloneWelcome(shown: Boolean, why: Alone = Alone.AHORA_NO) {
         this.alpha = alpha
         compositingStrategy = CompositingStrategy.ModulateAlpha
     }) {
-        Wordmark(72, 12, 17f, 9, colors.title, glow = StarGlow(10f, 2f, .75f), light = look.light)
+        Wordmark(72, 12, colors.title, glow = StarGlow(10f, 2f, .75f), light = look.light)
         Spacer(Modifier.height(30.dp))
         Crossfade(why, animationSpec = tween(FADE_MS, easing = FastOutSlowInEasing), label = "why") { told ->
             Column {

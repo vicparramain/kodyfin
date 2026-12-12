@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import com.vesper.tv.Out
-import com.vesper.tv.ui.look.Theme
+import com.vesper.tv.ui.look.Looks
 import com.vesper.tv.ui.look.Board
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.weather.WeatherKeeper
@@ -105,7 +105,9 @@ private class Turn(val scene: DreamScene, val id: Int, video: DreamVideo, sound:
  */
 @Composable
 fun DreamScreen(video: DreamVideo? = null) {
-    Board(look = remember { Look(Theme.MONO) }) { DreamStage(video) }
+    // The household's theme: the glass's tint under the clock and the captions
+    val context = LocalContext.current
+    Board(look = remember { Looks.load(context) }) { DreamStage(video) }
 }
 
 /** The screensaver inside a board already set (Ajustes' Ver ahora shows it over itself). */

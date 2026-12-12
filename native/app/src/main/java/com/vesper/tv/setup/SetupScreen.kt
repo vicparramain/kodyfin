@@ -138,7 +138,7 @@ internal fun SetupContent(model: SetupModel, onLook: (Look) -> Unit, onDone: () 
         }) {
         SkyGround()
         Row(Modifier.offset(120.dp, 72.dp).height(54.dp), verticalAlignment = Alignment.CenterVertically) {
-            Wordmark(54, 9, 13f, 8, colors.title, glow = StarGlow(10f, 2f, .75f), light = look.light)
+            Wordmark(54, 9, colors.title, glow = StarGlow(10f, 2f, .75f), light = look.light)
             Spacer(Modifier.width(18.dp))
             BasicText(stringResource(R.string.setup_title), style = manrope(22, 560, colors.title.copy(alpha = .7f)), maxLines = 1)
         }

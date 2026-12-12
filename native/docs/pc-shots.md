@@ -111,8 +111,8 @@ in `Fakes.kt`, and its plan in `Suite.kt`.
 
 ## What it shows and what it cannot
 
-It draws the app's own composables, fonts (Inter, Instrument Serif), colours, scrims (`Baked`), focus
-rings, lifts and fades, with the focus moved by the same keys as on the TV. It cannot show:
+It draws the app's own composables, fonts (Manrope; Instrument Serif, in the debug build alone, for the
+invented titles' logos), colours, scrims (`Baked`), focus rings, lifts and fades, with the focus moved by the same keys as on the TV. It cannot show:
 
 - Video. The player's controls draw over a painted frame; no picture, no subtitles (libass), no sound,
   no refresh-rate switch. What depends on playback events (paused, a track change, the end panel) stays

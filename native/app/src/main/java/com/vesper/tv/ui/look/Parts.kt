@@ -351,7 +351,7 @@ fun Rating(value: String) {
 }
 
 /**
- * The library's mark on a card of what Jellyfin has: a V in Instrument Serif on dark glass, the accent's
+ * The library's mark on a card of what Jellyfin has: the brand's V (Manrope 800) on dark glass, the accent's
  * star at its corner (docs/redesign: .vm).
  */
 @Composable
@@ -359,13 +359,13 @@ fun BoxScope.LibraryMark() {
     VMark(Modifier.align(Alignment.TopStart).padding(12.dp))
 }
 
-/** The V on its dark glass at any size (the player's top line draws it at 30 with a 23 px V): [Baked.libraryMark]. */
+/** The V on its dark glass at any size (the player's top line draws it at 30 with a 20 px V): [Baked.libraryMark]. */
 @Composable
-fun VMark(modifier: Modifier = Modifier, side: Int = 34, letter: Int = 27) {
+fun VMark(modifier: Modifier = Modifier, side: Int = 34, letter: Int = 23) {
     val look = LocalLook.current
     val context = LocalContext.current
     val scale = LocalDensity.current.density
-    val mark = remember(look, scale, side, letter) { Baked.libraryMark(look, scale, Fonts.serifTypeface(context), side, letter) }
+    val mark = remember(look, scale, side, letter) { Baked.libraryMark(look, scale, Fonts.sansTypeface(context), side, letter) }
     Box(modifier.size(side.dp).drawBehind { drawLibraryMark(mark, 0f, 0f) })
 }
 

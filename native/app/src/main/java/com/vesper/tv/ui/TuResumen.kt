@@ -345,7 +345,7 @@ internal fun TuResumenContent(summary: Summary?, titles: Map<UUID, Title>, onBac
         }) {
             Segments(state, cards.size)
             Row(Modifier.offset(EDGE.dp, HEADER_Y.dp).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
-                Wordmark(34, 6, 8f, 8, look.text, light = look.light)
+                Wordmark(34, 6, look.text, light = look.light)
                 Spacer(Modifier.width(22.dp))
                 BasicText(ResumenKeeper.title(context, current).uppercase(), style = styles.header, maxLines = 1)
             }

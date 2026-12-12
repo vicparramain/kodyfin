@@ -4,25 +4,28 @@
     python -I native/tools/brand.py --check      say whether the committed ones are what this draws (exit 1 if not)
     python -I native/tools/brand.py --preview    also previews in native/captures/brand/ (git ignores captures/)
 
+The mark since 12 December 2026, Vesper Home's look: the same V and evening star, now in Manrope, on Vesper's dark
+glass over the evening's gradient, with the glass's sheen and its bright rim; the name in Manrope, the star before it.
+
 The board draws each piece in its own pixels, which are the TV's (1920x1080, xhdpi: two device pixels a dp).
 Everything here follows its CSS: the gradients (premultiplied, sRGB, as a browser interpolates them), the blurs
-(a box-shadow's or drop-shadow's blur is a Gaussian of half its length), the text set in Instrument Serif from the
-app's own font file with its kerning (GPOS) and the board's letter-spacing, on the baseline CSS gives a line box of
-line-height 1. Edges are drawn 8 times finer and averaged; colours get an ordered dither of half a level, so the
-long gradients never band on the TV.
+(a box-shadow's or drop-shadow's blur is a Gaussian of half its length), the text set in Manrope from the app's own
+variable font at the board's weights, with its kerning (GPOS) and the board's letter-spacing, on the baseline CSS
+gives a line box of line-height 1. Edges are drawn 8 times finer and averaged; colours get an ordered dither of half
+a level, so the long gradients never band on the TV.
 
 What it writes into native/app/src/main/res:
 
 - drawable-xhdpi/banner.png (320x180: the board's banner at its own size, the Streamer's density), and -xxhdpi,
-  -xxxhdpi. Square cornered: Google TV rounds, lifts, scales and brightens a banner itself (the board's second
-  banner shows that focus), and Inicio's apps row rounds it as the board's tiles.
+  -xxxhdpi. Its rim follows the board's corners of 22; a launcher rounds, lifts, scales and brightens a banner
+  itself (the board's second banner shows that focus).
 - mipmap-<mdpi..xxxhdpi>/ic_launcher_background.png and ic_launcher_foreground.png: the board's 300 px icon split
   into an adaptive icon's two layers, its square on the layers' 72 dp viewport (108 dp a layer, 450 board pixels):
-  the gradient, the horizon's glow and the sheen behind; the V with its gradient and shadow and the evening star with
-  its glow in front. Inside the 66 dp safe circle, so any mask keeps them whole. The board's inner top line follows
-  its own rounded square, which a device's mask may not: left out.
+  the gradient, the horizon's glow, the glass's tint and its sheen behind; the V with its gradient and shadow and the
+  evening star with its glow in front. Inside the 66 dp safe circle, so any mask keeps them whole. The board's rim
+  follows its own rounded square, which a device's mask may not: left out.
 - drawable/ic_launcher_monochrome.xml: the V and the star as outlines (Android 13's themed icons).
-- drawable/splash_mark.xml: the V (its gradient, from the font's outline) and the star with its glow, for Android's
+- drawable/splash_mark.xml: the V (its gradient, from Manrope's outline) and the star with its glow, for Android's
   splash screen on Noche: the layer's geometry, so the splash's visible circle (192 of its 288 dp) is the icon's
   square. The V's shadow is left out: rgba(10,8,30,.5) on Noche (12,16,40) is lost to the eye.
 
@@ -39,11 +42,12 @@ import numpy as np
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
 from PIL import Image, ImageDraw, ImageFont
 
 NATIVE = pathlib.Path(__file__).resolve().parent.parent
 RES = NATIVE / "app" / "src" / "main" / "res"
-SERIF = RES / "font" / "instrument_serif.ttf"
+SANS = RES / "font" / "manrope_variable.ttf"
 PREVIEWS = NATIVE / "captures" / "brand"
 
 # The brand's colours (the board: "Colores de la marca (no son los acentos)"): Noche, Índigo, Malva, Horizonte;
@@ -57,6 +61,14 @@ STAR_GLOW = (255, 214, 150)
 HORIZON_GLOW = (255, 196, 120)
 WHITE = (255, 255, 255)
 SHADOW = (10, 8, 30)
+# Vesper's dark glass over the evening, as the app draws its glass (ui/look: Mono's ground at .56, a sheen from .12
+# to .03 white, a ring and a brighter light along the top)
+GLASS = (0x12, 0x12, 0x12)
+GLASS_ALPHA = .56
+SHEEN = (.12, .03)
+RIM, RIM_ALPHA, TOP_LINE_ALPHA = 1.5, .16, .42
+# The evening's gradient: Noche, Índigo, Malva, Horizonte
+EVENING = (NIGHT, INDIGO, MAUVE, HORIZON)
 
 SS = 8  # edges drawn this much finer, then averaged
 
@@ -132,6 +144,17 @@ class Canvas:
         small = big.resize((self.width, self.height), Image.BOX)
         return np.asarray(small, np.float64) / 255
 
+    def rounded(self, box, radius):
+        """A rounded box's coverage, (x, y, w, h) in design pixels."""
+        x, y, w, h = box
+
+        def draw(image, to_pixels, factor):
+            x0, y0 = to_pixels(x, y)
+            x1, y1 = to_pixels(x + w, y + h)
+            ImageDraw.Draw(image).rounded_rectangle([x0, y0, x1 - 1, y1 - 1], radius * factor, fill=255)
+
+        return self.coverage(draw)
+
     def circle(self, cx, cy, r):
         def draw(image, to_pixels, factor):
             x, y = to_pixels(cx, cy)
@@ -174,11 +197,15 @@ def box_shadow_glow(canvas, cx, cy, radius, blur, spread, color, alpha):
     canvas.over(rgba(color), canvas.blur(disc, blur / 2) * alpha)
 
 
-class Serif:
-    """Instrument Serif from the app's font: advances and GPOS kerning (as a browser sets the text) and outlines."""
+class Face:
+    """Manrope from the app's variable font at one weight: advances and GPOS kerning (as a browser sets the text),
+    and outlines."""
 
-    def __init__(self):
-        self.font = TTFont(SERIF)
+    def __init__(self, weight):
+        out = io.BytesIO()
+        instancer.instantiateVariableFont(TTFont(SANS), {"wght": weight}).save(out)
+        self.data = out.getvalue()
+        self.font = TTFont(io.BytesIO(self.data))
         self.units = self.font["head"].unitsPerEm
         self.cmap = self.font.getBestCmap()
         self.ascent = self.font["hhea"].ascent / self.units
@@ -192,7 +219,7 @@ class Serif:
         return self.font["hmtx"][self.glyph(char)][0] / self.units
 
     def kern(self, left, right):
-        """The pair's kerning from GPOS's pair adjustments, in em (Instrument Serif keeps it there only)."""
+        """The pair's kerning from GPOS's pair adjustments, in em."""
         a, b = self.glyph(left), self.glyph(right)
         for lookup in self.font["GPOS"].table.LookupList.Lookup:
             for table in lookup.SubTable:
@@ -212,6 +239,11 @@ class Serif:
                         return value.XAdvance / self.units
         return 0.0
 
+    def width(self, text, size, tracking=0.0):
+        """The line's advance in design pixels, its last letter-spacing left out (what the eye sees)."""
+        pens, _ = self.layout(text, size, 0, 0, tracking)
+        return pens[-1] + self.advance(text[-1]) * size
+
     def layout(self, text, size, left, top, tracking=0.0, width=None):
         """Each character's pen position and the baseline, in design pixels, for a line box of line-height 1 at
         (left, top): CSS halves the line's leading above and below the font's ascent and descent. `width` centres
@@ -230,7 +262,7 @@ class Serif:
         pens, baseline = self.layout(text, size, left, top, tracking, width)
 
         def draw(image, to_pixels, factor):
-            face = ImageFont.truetype(str(SERIF), max(1, round(size * factor)))
+            face = ImageFont.truetype(io.BytesIO(self.data), max(1, round(size * factor)))
             ink = ImageDraw.Draw(image)
             for char, pen in zip(text, pens):
                 ink.text(to_pixels(pen, baseline), char, font=face, fill=255, anchor="ls")
@@ -253,81 +285,122 @@ class Serif:
 # --- The board's pieces (Marca.dc.html), each in its own design pixels ---
 
 BANNER_W, BANNER_H = 320, 180
+BANNER_RADIUS = 22
+# The name: Manrope 700 at 64 px, letter-spacing -.02em, its capitals' middle on the banner's; the star (10 px) before
+# it, by the capitals' top, 12 px from the V
+NAME, NAME_SIZE, NAME_TRACKING, NAME_WEIGHT = "Vesper", 64, -0.02, 700
+NAME_STAR_R, NAME_STAR_GAP = 5, 12
 
 
-def banner(serif, scale):
-    """The board's banner: 320x180, its gradient, the horizon's glow, "Vesper" at 84 px from (44, 46) with
-    letter-spacing -.01em, the star (10 px at 276, 52) with its glow, and the sheen from the top left."""
+class Faces:
+    """The V's Manrope (800) and the name's (700)."""
+
+    def __init__(self):
+        self.v = Face(V_WEIGHT)
+        self.name = Face(NAME_WEIGHT)
+
+
+def evening(canvas, box, glow_box, glow_centre, glow_radii, glow_alpha, middle=.46, clip=True):
+    """The evening's gradient over `box` and the horizon's glow low on it, under Vesper's dark glass and its sheen."""
+    stops = [(0, rgba(NIGHT)), (middle, rgba(INDIGO)), (.78, rgba(MAUVE)), (1, rgba(HORIZON))]
+    canvas.linear(box, 180, stops, clip=clip)
+    canvas.radial(glow_box, glow_centre, glow_radii, [(0, rgba(HORIZON_GLOW, glow_alpha)), (1, rgba(HORIZON_GLOW, 0))])
+    canvas.linear(box, 180, [(0, rgba(GLASS, GLASS_ALPHA)), (1, rgba(GLASS, GLASS_ALPHA))], clip=clip)
+    canvas.linear(box, 180, [(0, rgba(WHITE, SHEEN[0])), (1, rgba(WHITE, SHEEN[1]))], clip=clip)
+
+
+def rim(canvas, box, radius):
+    """The glass's bright rim (the app's innerRing and topLight): a ring just inside the rounded box, and a light along
+    its top, the box less itself moved down, that thins to nothing where the sides turn down."""
+    x, y, w, h = box
+    whole = canvas.rounded(box, radius)
+    inner = canvas.rounded((x + RIM, y + RIM, w - 2 * RIM, h - 2 * RIM), max(0.0, radius - RIM))
+    canvas.over(rgba(WHITE), np.clip(whole - inner, 0, 1) * RIM_ALPHA)
+    lower = canvas.rounded((x, y + RIM, w, h), radius)
+    canvas.over(rgba(WHITE), np.clip(whole - lower, 0, 1) * TOP_LINE_ALPHA)
+
+
+def star(canvas, cx, cy, r, blur, spread, alpha):
+    """The evening star over its glow."""
+    box_shadow_glow(canvas, cx, cy, r, blur, spread, STAR_GLOW, alpha)
+    canvas.over(rgba(STAR), canvas.circle(cx, cy, r))
+
+
+def name_place(faces):
+    """Where the banner's star and name go: the star's centre, and the name's line box (left, top)."""
+    width = faces.name.width(NAME, NAME_SIZE, NAME_TRACKING)
+    group = 2 * NAME_STAR_R + NAME_STAR_GAP + width
+    left = (BANNER_W - group) / 2
+    # The capitals' middle on the banner's: a line box of line-height 1 puts them (cap .72) from .163 em under its top
+    cap = .72 * NAME_SIZE
+    baseline_from_top = (NAME_SIZE - (faces.name.ascent + faces.name.descent) * NAME_SIZE) / 2 + \
+        faces.name.ascent * NAME_SIZE
+    cap_top = BANNER_H / 2 - cap / 2
+    top = cap_top - (baseline_from_top - cap)
+    return (left + NAME_STAR_R, cap_top + NAME_STAR_R - 1), (left + 2 * NAME_STAR_R + NAME_STAR_GAP, top)
+
+
+def banner(faces, scale):
+    """The board's banner: 320x180, the evening under the dark glass with its sheen and rim (corners of 22), the star
+    and "Vesper" in Manrope 700 centred together."""
     canvas = Canvas(round(BANNER_W * scale), round(BANNER_H * scale), scale)
     box = (0, 0, BANNER_W, BANNER_H)
-    canvas.linear(box, 180, [(0, rgba(NIGHT)), (.46, rgba(INDIGO)), (.78, rgba(MAUVE)), (1, rgba(HORIZON))])
-    canvas.radial((0, 90, 320, 90), (160, 180), (0.7 * 320, 90),
-                  [(0, rgba(HORIZON_GLOW, .55)), (1, rgba(HORIZON_GLOW, 0))])
-    canvas.over(rgba(WHITE), serif.mask(canvas, "Vesper", 84, 44, 46, tracking=-0.01))
-    box_shadow_glow(canvas, 281, 57, 5, 10, 2, STAR_GLOW, .8)
-    canvas.over(rgba(STAR), canvas.circle(281, 57, 5))
-    canvas.linear(box, 135, [(0, rgba(WHITE, .18)), (.40, rgba(WHITE, 0))])
+    evening(canvas, box, (0, 90, 320, 90), (160, 180), (0.7 * 320, 90), .55)
+    rim(canvas, box, BANNER_RADIUS)
+    (sx, sy), (left, top) = name_place(faces)
+    star(canvas, sx, sy, NAME_STAR_R, 10, 2, .8)
+    canvas.over(rgba(WHITE), faces.name.mask(canvas, NAME, NAME_SIZE, left, top, tracking=NAME_TRACKING))
     return canvas
 
 
-# The icon's V: a 300 px line box of 236 px Instrument Serif from y 34, centred; its fill white to .72 white
-# from 10 % to 90 % of that box, its drop-shadow 0 8px 18px rgba(10,8,30,.5); the star, 18 px at (204, 66)
-V_SIZE, V_TOP = 236, 34
+# The icon's V: Manrope 800 at 200 px in a line box from y 51, centred (its capital from 84 to 228); its fill white to
+# .72 white from 10 % to 90 % of that box, its drop-shadow 0 8px 18px rgba(10,8,30,.5); the star, 18 px at (236, 66),
+# off the V's right arm
+V_SIZE, V_TOP, V_WEIGHT = 200, 51, 800
 V_FILL = [(.10, rgba(WHITE, 1)), (.90, rgba(WHITE, .72))]
-STAR_CX, STAR_CY, STAR_R = 213, 75, 9
+STAR_CX, STAR_CY, STAR_R = 236, 66, 9
+ICON_RADIUS = 68
 
 
 def icon_back(scale, size):
-    """The icon's back layer: its gradient, the horizon's glow and the sheen, past its square into the layer."""
+    """The icon's back layer: the evening under the dark glass and its sheen, past its square into the layer."""
     canvas = Canvas(size, size, scale, origin=(INSET, INSET))
-    square = (0, 0, ICON, ICON)
-    canvas.linear(square, 180, [(0, rgba(NIGHT)), (.48, rgba(INDIGO)), (.78, rgba(MAUVE)), (1, rgba(HORIZON))],
-                  clip=False)
-    canvas.radial((-INSET, 170, LAYER, 130 + INSET), (150, 300), (0.7 * ICON, 130),
-                  [(0, rgba(HORIZON_GLOW, .6)), (1, rgba(HORIZON_GLOW, 0))])
-    canvas.linear(square, 135, [(0, rgba(WHITE, .22)), (.42, rgba(WHITE, 0))], clip=False)
+    evening(canvas, (0, 0, ICON, ICON), (-INSET, 170, LAYER, 130 + INSET), (150, 300), (0.7 * ICON, 130), .6,
+            middle=.48, clip=False)
     return canvas
 
 
-def icon_front(serif, scale, size, origin=(INSET, INSET)):
+def icon_front(faces, scale, size, origin=(INSET, INSET)):
     """The icon's front layer: the V over its shadow, the star over its glow, on nothing."""
     canvas = Canvas(size, size, scale, origin=origin)
-    v = serif.mask(canvas, "V", V_SIZE, 0, V_TOP, width=ICON)
+    v = faces.v.mask(canvas, "V", V_SIZE, 0, V_TOP, width=ICON)
     fill = gradient((canvas.y - V_TOP) / V_SIZE, V_FILL)
     # The element's alpha is the fill's within the V: its shadow takes that, blurred
     alpha = v * fill[..., 3]
     canvas.over(rgba(SHADOW), canvas.blur(alpha, 9, 0, 8) * .5)
     canvas.over_premultiplied(fill * v[..., None])
-    box_shadow_glow(canvas, STAR_CX, STAR_CY, STAR_R, 14, 3, STAR_GLOW, .8)
-    canvas.over(rgba(STAR), canvas.circle(STAR_CX, STAR_CY, STAR_R))
+    star(canvas, STAR_CX, STAR_CY, STAR_R, 14, 3, .8)
     return canvas
 
 
-def icon_board(serif, scale):
-    """The board's icon whole, for the previews: its square (to be rounded at 68) with the inner top line
-    (inset 0 1px 0 rgba(255,255,255,.3)) under its children, and the sheen over the V and the star."""
+def icon_board(faces, scale):
+    """The board's icon whole, for the previews: its square (to be rounded at 68), the evening under the glass, the V
+    and the star, and the glass's rim over them."""
     size = round(ICON * scale)
     canvas = Canvas(size, size, scale)
     square = (0, 0, ICON, ICON)
-    canvas.linear(square, 180, [(0, rgba(NIGHT)), (.48, rgba(INDIGO)), (.78, rgba(MAUVE)), (1, rgba(HORIZON))])
-    whole = np.asarray(rounded_mask((size, size), 68 * scale), np.float64) / 255
-    lower = np.zeros_like(whole)
-    step = max(1, round(scale))
-    lower[step:] = whole[:-step]
-    canvas.over(rgba(WHITE), whole * (1 - lower) * .3)
-    canvas.radial((0, 170, 300, 130), (150, 300), (0.7 * ICON, 130),
-                  [(0, rgba(HORIZON_GLOW, .6)), (1, rgba(HORIZON_GLOW, 0))])
-    canvas.over_premultiplied(icon_front(serif, scale, size, origin=(0, 0)).pixels)
-    canvas.linear(square, 135, [(0, rgba(WHITE, .22)), (.42, rgba(WHITE, 0))])
+    evening(canvas, square, (0, 170, 300, 130), (150, 300), (0.7 * ICON, 130), .6, middle=.48)
+    canvas.over_premultiplied(icon_front(faces, scale, size, origin=(0, 0)).pixels)
+    rim(canvas, square, ICON_RADIUS)
     return canvas
 
 
 # --- Vectors: the V and the star as outlines ---
 
-def splash_vector(serif):
+def splash_vector(faces):
     """Android's splash icon: the layer's geometry at 288 dp, the V with its fill, the star with its glow drawn as
     a radial gradient through the blurred disc's own profile."""
-    v = serif.outline("V", V_SIZE, 0, V_TOP, width=ICON, offset=(INSET, INSET))
+    v = faces.v.outline("V", V_SIZE, 0, V_TOP, width=ICON, offset=(INSET, INSET))
     top = V_TOP + INSET
     start, end = top + V_FILL[0][0] * V_SIZE, top + V_FILL[1][0] * V_SIZE
     cx, cy = STAR_CX + INSET, STAR_CY + INSET
@@ -337,8 +410,8 @@ def splash_vector(serif):
         '                    <item android:offset="%.3f" android:color="%s" />' % (offset, argb(STAR_GLOW, alpha))
         for offset, alpha in stops)
     return f"""<?xml version="1.0" encoding="utf-8"?>
-<!-- Vesper's splash mark (native/tools/brand.py, from docs/redesign/Marca.dc.html's icon): the V in Instrument
-     Serif, outlined, white to .72 white, and the evening star with its glow, on the splash's Noche. The icon's
+<!-- Vesper's splash mark (native/tools/brand.py, from docs/redesign/Marca.dc.html's icon): the V in Manrope
+     800, outlined, white to .72 white, and the evening star with its glow, on the splash's Noche. The icon's
      450 px adaptive layer on 288 dp: the splash shows its middle 192 dp, the icon's square. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
@@ -377,8 +450,8 @@ def splash_vector(serif):
 """
 
 
-def monochrome_vector(serif):
-    v = serif.outline("V", V_SIZE, 0, V_TOP, width=ICON, offset=(INSET, INSET))
+def monochrome_vector(faces):
+    v = faces.v.outline("V", V_SIZE, 0, V_TOP, width=ICON, offset=(INSET, INSET))
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <!-- The icon's monochrome layer for Android 13's themed icons (native/tools/brand.py): the V and the star -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -443,18 +516,18 @@ def picture(canvas, opaque):
     return Image.fromarray(np.dstack([quantised, a]), "RGBA")
 
 
-def outputs(serif):
+def outputs(faces):
     """Every file this draws: its path under res/ and its bytes."""
     files = {}
     for name in BANNER_DENSITIES:
-        files["drawable-%s/banner.png" % name] = png(picture(banner(serif, DENSITIES[name] / 2), opaque=True))
+        files["drawable-%s/banner.png" % name] = png(picture(banner(faces, DENSITIES[name] / 2), opaque=True))
     for name, factor in DENSITIES.items():
         size = round(108 * factor)
         scale = size / LAYER
         files["mipmap-%s/ic_launcher_background.png" % name] = png(picture(icon_back(scale, size), opaque=True))
-        files["mipmap-%s/ic_launcher_foreground.png" % name] = png(picture(icon_front(serif, scale, size), opaque=False))
-    files["drawable/splash_mark.xml"] = splash_vector(serif).encode("utf-8")
-    files["drawable/ic_launcher_monochrome.xml"] = monochrome_vector(serif).encode("utf-8")
+        files["mipmap-%s/ic_launcher_foreground.png" % name] = png(picture(icon_front(faces, scale, size), opaque=False))
+    files["drawable/splash_mark.xml"] = splash_vector(faces).encode("utf-8")
+    files["drawable/ic_launcher_monochrome.xml"] = monochrome_vector(faces).encode("utf-8")
     return files
 
 
@@ -464,19 +537,19 @@ def png(image):
     return out.getvalue()
 
 
-def previews(serif):
+def previews(faces):
     """The board's pieces as it draws them, at 4x: the banner in its 22 px corners, the icon in its square."""
     PREVIEWS.mkdir(parents=True, exist_ok=True)
     scale = 4
-    banner_canvas = banner(serif, scale)
+    banner_canvas = banner(faces, scale)
     image = picture(banner_canvas, opaque=True).convert("RGBA")
-    image.putalpha(rounded_mask(image.size, 22 * scale))
+    image.putalpha(rounded_mask(image.size, BANNER_RADIUS * scale))
     image.save(PREVIEWS / "banner-4x.png")
-    picture(banner(serif, 1), opaque=True).save(PREVIEWS / "banner-1x.png")
-    board_icon = picture(icon_board(serif, scale), opaque=True).convert("RGBA")
-    board_icon.putalpha(rounded_mask(board_icon.size, 68 * scale))
+    picture(banner(faces, 1), opaque=True).save(PREVIEWS / "banner-1x.png")
+    board_icon = picture(icon_board(faces, scale), opaque=True).convert("RGBA")
+    board_icon.putalpha(rounded_mask(board_icon.size, ICON_RADIUS * scale))
     board_icon.save(PREVIEWS / "icon-4x.png")
-    picture(icon_board(serif, 1), opaque=True).save(PREVIEWS / "icon-1x.png")
+    picture(icon_board(faces, 1), opaque=True).save(PREVIEWS / "icon-1x.png")
     print("previews in", PREVIEWS)
 
 
@@ -498,8 +571,8 @@ def main():
     parser.add_argument("--check", action="store_true", help="compare with the committed files, write nothing")
     parser.add_argument("--preview", action="store_true", help="also draw previews in native/captures/brand")
     args = parser.parse_args()
-    serif = Serif()
-    files = outputs(serif)
+    faces = Faces()
+    files = outputs(faces)
     stale = []
     for relative, data in files.items():
         path = RES / relative
@@ -513,7 +586,7 @@ def main():
             path.write_bytes(data)
             print("wrote", relative)
     if args.preview:
-        previews(serif)
+        previews(faces)
     if args.check:
         if stale:
             print("not what brand.py draws:", ", ".join(stale))

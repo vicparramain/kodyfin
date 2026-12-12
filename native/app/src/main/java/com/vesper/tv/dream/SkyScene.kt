@@ -206,7 +206,7 @@ internal fun SkyContent(place: Spot, weather: SkyKind?, onReady: () -> Unit) {
         val time = minute()
         GuardedClock(Alignment.BottomStart, Modifier.padding(start = 120.dp, bottom = 104.dp)) {
             Column {
-                BasicText(clockText(time), style = DreamStyles.serifClock, maxLines = 1)
+                BasicText(clockText(time), style = DreamStyles.skyClock, maxLines = 1)
                 BasicText(dateLine(time), style = DreamStyles.date, maxLines = 1,
                     modifier = Modifier.padding(start = 6.dp).offset(y = (-24).dp))
             }

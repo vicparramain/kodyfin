@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import com.vesper.tv.ui.look.glass
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -274,7 +276,8 @@ private fun BoxScope.PaintingOnWall(picture: ImageBitmap, progress: () -> Float)
 /** A painting's title, its artist and year, and its museum, bottom left. */
 @Composable
 private fun BoxScope.PaintingWords(painting: Painting) {
-    Column(Modifier.align(Alignment.BottomStart).padding(start = 120.dp, bottom = 64.dp).width(1300.dp)) {
+    Column(Modifier.align(Alignment.BottomStart).padding(start = 120.dp, bottom = 64.dp).widthIn(max = 1300.dp)
+        .glass(GLASS_RADIUS.dp).padding(horizontal = 32.dp, vertical = 22.dp)) {
         BasicText(painting.title, style = DreamStyles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
         listOfNotNull(painting.artist, painting.year).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
             BasicText(it, style = DreamStyles.captionNote, maxLines = 1, overflow = TextOverflow.Ellipsis,

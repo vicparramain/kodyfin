@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import com.vesper.tv.ui.look.glass
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -235,8 +237,8 @@ internal fun VideoWords(caption: String?, eyebrow: String?, alpha: () -> Float =
 @Composable
 internal fun BoxScope.Caption(text: String, eyebrow: String?, alpha: () -> Float = { 1f }) {
     val locale = LocalConfiguration.current.locales[0]
-    Column(Modifier.align(Alignment.BottomStart).padding(start = 120.dp, bottom = 110.dp).width(1100.dp)
-        .graphicsLayer { this.alpha = alpha() }) {
+    Column(Modifier.align(Alignment.BottomStart).padding(start = 120.dp, bottom = 110.dp).widthIn(max = 1100.dp)
+        .graphicsLayer { this.alpha = alpha() }.glass(GLASS_RADIUS.dp).padding(horizontal = 32.dp, vertical = 22.dp)) {
         eyebrow?.let { BasicText(it.uppercase(locale), style = DreamStyles.eyebrow, maxLines = 1) }
         BasicText(text, style = DreamStyles.caption, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = if (eyebrow != null) 10.dp else 0.dp))

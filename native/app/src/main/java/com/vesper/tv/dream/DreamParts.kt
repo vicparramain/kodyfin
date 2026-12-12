@@ -28,16 +28,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vesper.tv.R
-import com.vesper.tv.ui.look.Fonts
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.StarGlow
 import com.vesper.tv.ui.look.Wordmark
+import com.vesper.tv.ui.look.glass
 import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.weather.Weather
 import com.vesper.tv.weather.WeatherKeeper
@@ -76,9 +73,8 @@ internal object DreamStyles {
     val plot = manrope(24, 420, DreamColors.body, line = 35)
     /** The name where a title has no logo, or a dark one: the largest of three sizes that fits one line. */
     val names = listOf(84, 60, 44).map { manrope(it, 720, DreamColors.name, line = it * 11 / 10, tracking = -0.025f) }
-    /** Cielo Vesper's clock, in the brand's face (Instrument Serif): the household's favourite scene. */
-    val serifClock = TextStyle(fontFamily = Fonts.serif, fontSize = 168.sp, lineHeight = 168.sp, color = DreamColors.clock,
-        fontFeatureSettings = "tnum")
+    /** Cielo Vesper's clock, the household's favourite scene: large and light, in the look's face. */
+    val skyClock = manrope(168, 250, DreamColors.clock, line = 168, tracking = -0.04f, tabular = true)
     /** A discreet clock (Chimenea, Naturaleza, Vistas aéreas, Cuadros): small, light. */
     val smallClock = manrope(44, 340, DreamColors.clock, line = 52, tabular = true)
     val smallDate = manrope(20, 520, DreamColors.body, line = 26)
@@ -93,8 +89,7 @@ internal object DreamStyles {
     /** Sonando ahora: the song, who sings it, and the line of the lyrics on show. */
     val songTitle = manrope(56, 720, DreamColors.name, line = 64, tracking = -0.02f)
     val songArtist = manrope(30, 540, DreamColors.body, line = 38)
-    val lyric = TextStyle(fontFamily = Fonts.serif, fontSize = 54.sp, lineHeight = 66.sp, color = DreamColors.name,
-        textAlign = TextAlign.Start)
+    val lyric = manrope(52, 620, DreamColors.name, line = 66, tracking = -0.015f)
 }
 
 /**
@@ -165,19 +160,25 @@ internal fun BoxScope.GuardedClock(alignment: Alignment, padding: Modifier, cont
 }
 
 /**
- * The mark, Vesper's name and its evening star as the board places it (bottom right, 120 px in): the brand's Wordmark,
- * 46 px at .86, the 8 px star 6 after it, glowing 0 0 8px 2px .7.
+ * The mark, the evening star and Vesper's name as the board places it (bottom right, 120 px in): the brand's Wordmark,
+ * 46 px at .86, its 8 px star glowing 0 0 8px 2px .7.
  */
 @Composable
 internal fun BoxScope.Mark(alpha: () -> Float = { 1f }, end: Dp = 120.dp, bottom: Dp = 120.dp) {
-    Wordmark(46, 8, 11f, 6, DreamColors.mark, Modifier.align(Alignment.BottomEnd).padding(bottom = bottom, end = end)
+    Wordmark(46, 8, DreamColors.mark, Modifier.align(Alignment.BottomEnd).padding(bottom = bottom, end = end)
         .graphicsLayer { this.alpha = alpha() }, glow = StarGlow(8f, 2f, .7f))
 }
 
-/** A discreet clock: the time small and its date under it, for the scenes where the picture leads. */
+/** The corners of the glass under the screensaver's clock and captions. */
+internal const val GLASS_RADIUS = 28
+
+/**
+ * A discreet clock: the time small and its date under it, for the scenes where the picture leads, on Vesper Home's glass
+ * (its tint alone: a screensaver's pictures make no frost).
+ */
 @Composable
 internal fun SmallClock(now: LocalDateTime, align: Alignment.Horizontal = Alignment.End) {
-    Column(horizontalAlignment = align) {
+    Column(Modifier.glass(GLASS_RADIUS.dp).padding(horizontal = 28.dp, vertical = 16.dp), horizontalAlignment = align) {
         BasicText(clockText(now), style = DreamStyles.smallClock, maxLines = 1)
         BasicText(dateLine(now), style = DreamStyles.smallDate, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
     }
