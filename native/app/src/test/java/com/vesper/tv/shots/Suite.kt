@@ -309,10 +309,6 @@ class Suite : ShotTest() {
         "down shot:dialogos ok shot:dialogos-encendida")
 
     /**
-     * Ajustes › Salvapantallas: its section, entered (Cielo Vesper focused and chosen), OK on Vistas aéreas (its check),
-     * down to Todas, una tras otra and OK (Cambiar de escena comes under Cómo), Ver ahora, Cómo and its last rows.
-     */
-    /**
      * Ajustes › Vesper en el móvil with an invented address and code: its section, entered (Usar Vesper desde el móvil
      * focused), off with OK (the QR code gives way to the note) and on again, then down to its last rows.
      */
@@ -320,9 +316,23 @@ class Suite : ShotTest() {
     fun ajustesMovil() = play(Screens.named("ajustes-movil"), "down*9 shot:seccion right shot:entra ok shot:apagado ok " +
         "shot:encendido down shot:vinculados down shot:olvidar")
 
+    /**
+     * Ajustes › Salvapantallas: its section, entered (Cielo Vesper focused and chosen, the scenes three to a line), OK on
+     * Vistas aéreas (the accent goes with it), down to Todas, una tras otra across the grid's foot and OK (Cambiar de escena
+     * comes under Cómo), Ver ahora, Cómo and its last rows.
+     */
     @Test
-    fun ajustesSalvapantallas() = play(Screens.named("ajustes-salvapantallas"), "down*6 shot:seccion right shot:elige down ok " +
-        "shot:aereas down*8 ok shot:por-turnos down shot:ver-ahora down*2 shot:como down*4 shot:abajo")
+    fun ajustesSalvapantallas() = play(Screens.named("ajustes-salvapantallas"), "down*6 shot:seccion right shot:elige right ok " +
+        "shot:aereas down*3 ok shot:por-turnos down shot:ver-ahora down shot:como down*4 shot:abajo")
+
+    /**
+     * Ajustes with the longest values, all invented: Ciudad del tiempo's city (whole in the bar), two libraries with long
+     * names at the foot of Bibliotecas de Jellyfin, the Trakt account's name, the soundbar's model with both switches on, and
+     * Configuración; nothing runs out of its row.
+     */
+    @Test
+    fun ajustesLargo() = play(Screens.named("ajustes-largo"), "down right shot:ciudad down*28 shot:bibliotecas back down*2 right " +
+        "shot:trakt back down*4 right shot:sonido back down*4 right shot:configuracion")
 
     /** Cielo Vesper at dusk, at night, at midday and at dawn, each a few seconds on (clouds drift, stars twinkle). */
     @Test

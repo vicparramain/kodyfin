@@ -178,6 +178,9 @@ internal object Screens {
             SoundbarStandIn(SoundbarCase.REFUSED)
             Ajustes()
         },
+        Screen("ajustes-largo", Place.SETTINGS, "Ajustes with long invented values: an account's name, a soundbar, a city, libraries") {
+            AjustesLong()
+        },
         Screen("osd", Place.HOME, "the player's controls over a painted frame, its lines and invented tracks") { PlayerShot() },
         Screen("osd-barra", Place.HOME, "Audio y subtítulos with an invented soundbar: Barra de sonido's two switches") {
             SoundbarStandIn(SoundbarCase.FOUND)
@@ -499,16 +502,21 @@ private fun Page(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap(), c
  * as last heard, Estrenos cine switched off (Bibliotecas de Jellyfin) and Películas Infantil out of Películas' grid.
  */
 @Composable
-private fun Ajustes(trakt: TraktCase? = null, phone: com.vesper.tv.phone.PhoneState? = null) {
+private fun Ajustes(trakt: TraktCase? = null, phone: com.vesper.tv.phone.PhoneState? = null,
+                    libraries: List<com.vesper.tv.jellyfin.Library> = Fakes.libraries, city: com.vesper.tv.weather.City? = null) {
     val context = LocalContext.current
     remember {
+        // Each screen opens Ajustes at its first section, not where the last one left it
+        com.vesper.tv.ui.AjustesOpening.forget(context)
         Device.standIn(context)
         // Vesper en el móvil's page as if open at home, its code invented
         com.vesper.tv.phone.PhoneService.standIn(phone)
         // Películas Infantil taken out of Películas (Bibliotecas en Películas): it still opens from its tile on Inicio
-        LibraryPrefs.standIn(Fakes.libraries, off = setOf(Fakes.libraries[1].id),
+        LibraryPrefs.standIn(libraries, off = setOf(Fakes.libraries[1].id),
             placeOff = mapOf(com.vesper.tv.jellyfin.Shelf.MOVIES to setOf(Fakes.libraries[5].id)))
         trakt?.let { traktStandIn(context, it) }
+        // Ciudad del tiempo: Automático unless the screen types one (the weather's keeper outlives a screen)
+        com.vesper.tv.weather.WeatherKeeper.choose(context, city)
     }
     UnderArt()
     AjustesScreen(onLook = {}, onPlace = { false }, onBack = {})
@@ -528,8 +536,25 @@ internal fun UnderArt() {
     }
 }
 
-/** Ajustes › Trakt in the shots: an invented account connected, its sync on, or none. */
-internal enum class TraktCase { NONE, CONNECTED }
+/** Ajustes › Trakt in the shots: an invented account connected, its sync on, or none; [LONG] one with a long name. */
+internal enum class TraktCase { NONE, CONNECTED, LONG }
+
+/**
+ * Ajustes with the longest values it may hold, all invented: a Trakt account's long name, a soundbar's long model, a city
+ * with a long name, region and country, and libraries with long names, so nothing may run out of its row, chip or pane.
+ */
+@Composable
+private fun AjustesLong() {
+    val context = LocalContext.current
+    remember {
+        com.vesper.tv.VesperApp.of(context).soundbar.standIn(com.vesper.tv.sonos.SoundbarState(
+            presence = com.vesper.tv.sonos.Presence.FOUND, answers = true, model = "Sonos Arc Ultra Edición Cine en Casa Premium",
+            night = true, speech = true, nightAuto = true, speechAuto = true))
+    }
+    Ajustes(trakt = TraktCase.LONG, libraries = Fakes.libraries + Fakes.longLibraries,
+        city = com.vesper.tv.weather.City("Villainventada de los Caballeros del Monte Alto", "Comarca de las Tierras Altas Inventadas",
+            "Reino de Ejemplo", com.vesper.tv.weather.Spot(0.0, 0.0)))
+}
 
 /**
  * Trakt as the shots draw it, with nothing asked of Trakt: an invented Client ID stands for the computer's config, an
@@ -539,10 +564,11 @@ internal enum class TraktCase { NONE, CONNECTED }
  */
 private fun traktStandIn(context: android.content.Context, case: TraktCase) {
     val trakt = com.vesper.tv.VesperApp.of(context).trakt
-    if (case == TraktCase.CONNECTED) {
+    if (case != TraktCase.NONE) {
         val now = System.currentTimeMillis() / 1000
+        val user = if (case == TraktCase.LONG) "Maximiliana Covadonga Echeverría de Villalobos y Montenegro" else "Noa Vidal"
         trakt.session.write(com.vesper.tv.trakt.TraktAccount("t0k3n-inventado", "r3fr3sh-inventado", now, now + 7 * 86_400L,
-            user = "Noa Vidal", username = "noa-vidal"))
+            user = user, username = "noa-vidal"))
         com.vesper.tv.trakt.TraktFiles.setSync(trakt.folder, true)
     }
     trakt.standIn("client-id-inventado")
