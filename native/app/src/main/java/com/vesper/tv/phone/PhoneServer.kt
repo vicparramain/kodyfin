@@ -20,6 +20,9 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -77,6 +80,11 @@ sealed interface GameCame {
 /** The TV's side of the phone's page (PhoneHostAndroid; the tests' own): each call on one of the server's threads. */
 interface PhoneHost {
     val words: PhoneWords
+    /**
+     * This install of Vesper (when it was installed): every answer names it (X-Vesper-Build) and the page carries it, so
+     * a page opened before an update loads itself again rather than speak the old page's ways to the new TV.
+     */
+    val build: String
     fun key(key: PhoneKey): PhoneDone
     fun search(words: String): PhoneDone
     fun read(shared: String): PhoneShared
@@ -123,6 +131,9 @@ data class PhoneState(val address: String? = null, val code: String? = null, val
  *   header too, from the page's own origin: another site's form or script cannot send one ([acts]);
  * - [THREADS] requests at a time, [READ_MS] to send a request's head, [LONGEST_HEAD] bytes of it, [LONGEST_JSON] of a
  *   request's words, [LONGEST_PHOTO] of a photo, [LONGEST_GAME] of a game (and what the folder has room for);
+ * - an archive sent is answered as soon as it came whole and opened after, one at a time ([unpacker]), the page asking
+ *   how it goes (/api/game/opening): a PS1 game's 7z takes the TV minutes, and on 12 December 2026 the phone's browser
+ *   dropped a connection held open that long, saying «no se encuentra la tele» while the game came;
  * - its pages load nothing from elsewhere and run only the page's own script (the Content-Security-Policy).
  * Plain HTTP on the home network, as Kodi's own web server and Kodyfin's page. Nothing sent is logged: the log says
  * routes, kinds and sizes.
@@ -134,12 +145,21 @@ class PhoneServer(
     private val clock: () -> Long = System::currentTimeMillis,
     /** The state changed (a code used or worn out, a phone paired): Ajustes reads [state] again. */
     private val onChange: () -> Unit = {},
+    /** Where archives sent are opened: one at a time, on a thread of their own (the tests' own: at once). */
+    private val unpacker: Executor = UNPACKER,
 ) : Closeable {
+    /** An archive being opened, or opened: what became of it once it is done. */
+    private class Opening(val since: Long) {
+        @Volatile
+        var came: GameCame? = null
+    }
+
     private class Pairing(val code: String, val until: Long) {
         var tries = 0
     }
 
     private val lock = Any()
+    private val build by lazy { host.build.filter { it.isLetterOrDigit() || it in "._-" }.take(40) }
     private var pairing: Pairing? = null
     private var locked = false
     @Volatile
@@ -288,7 +308,7 @@ class PhoneServer(
         val paired = paired(head)
         return when {
             path == "/" && head.method == "GET" ->
-                if (paired) html(PhonePages.app(host.words)) else html(PhonePages.pair(host.words, null))
+                if (paired) html(PhonePages.app(host.words, build)) else html(PhonePages.pair(host.words, null))
             path == "/pair" && (head.method == "GET" || head.method == "POST") -> {
                 val typed = if (head.method == "GET") head.query["code"] else form(readText(head, body) ?: "")["code"]
                 pairWith(typed.orEmpty().filter(Char::isDigit))
@@ -403,6 +423,7 @@ class PhoneServer(
             done(host.control(action))
         }
         "/api/game/check" -> json(200, gameCheck(asked))
+        "/api/game/opening" -> json(200, opening(asked.optString("id")))
         else -> null
     }
 
@@ -426,7 +447,10 @@ class PhoneServer(
         }
     }
 
-    private fun refusal(why: String) = JSONObject().put("error", why)
+    private fun refusal(why: String): JSONObject {
+        Out.i("phone: a game not taken ($why)")
+        return JSONObject().put("error", why)
+    }
 
     private fun photo(head: Head, body: InputStream): Answer {
         val type = head.headers["content-type"].orEmpty().substringBefore(';').trim().lowercase()
@@ -466,31 +490,60 @@ class PhoneServer(
             return json(400, JSONObject().put("error", "cut"))
         }
         val sent = (clock() - started) / 1000
-        val came = if (where.unpack) {
-            // An archive is opened from its part, which goes either way: what it held stays, or nothing does
-            try {
+        if (where.unpack) return unpack(part, name, length, sent)
+        val final = free(where.file)
+        if (!part.renameTo(final)) {
+            part.delete()
+            return json(500, JSONObject().put("error", "rename"))
+        }
+        val came = host.gameCame(final, name, unpack = false).also { if (it is GameCame.Refused) final.delete() }
+        told(came, length, sent, null)
+        return when (came) {
+            is GameCame.Kept -> json(200, JSONObject().put("done", "done").put("name", came.name))
+            is GameCame.Refused -> json(if (came.error == "room") 507 else 415, JSONObject().put("error", came.error))
+        }
+    }
+
+    /**
+     * An archive come whole into [part]: answered at once with the id the page asks about (202), and opened after on
+     * the [unpacker]; the part goes either way, what it held staying or nothing.
+     */
+    private fun unpack(part: File, name: String, length: Long, sent: Long): Answer {
+        val id = ByteArray(12).also(random::nextBytes).joinToString("") { "%02x".format(it) }
+        val opening = Opening(clock())
+        OPENINGS.entries.removeIf { it.value.came != null && opening.since - it.value.since > OPENING_KEPT_MS }
+        OPENINGS[id] = opening
+        unpacker.execute {
+            val started = clock()
+            val came = try {
                 host.gameCame(part, name, unpack = true)
+            } catch (full: OutOfMemoryError) {
+                GameCame.Refused("memory")
+            } catch (failed: Throwable) {
+                // Whatever went wrong, the page hears an end
+                GameCame.Refused("broken")
             } finally {
                 part.delete()
             }
-        } else {
-            val final = free(where.file)
-            if (!part.renameTo(final)) {
-                part.delete()
-                return json(500, JSONObject().put("error", "rename"))
-            }
-            host.gameCame(final, name, unpack = false).also { if (it is GameCame.Refused) final.delete() }
+            told(came, length, sent, (clock() - started) / 1000)
+            opening.came = came
         }
-        return when (came) {
-            is GameCame.Kept -> {
-                Out.i("phone: a game came (${length / 1_048_576} MB in $sent s${if (where.unpack) ", opened in ${(clock() - started) / 1000 - sent} s" else ""})")
-                json(200, JSONObject().put("done", "done").put("name", came.name))
-            }
-            is GameCame.Refused -> {
-                Out.i("phone: a game came and was not kept (${came.error})")
-                json(if (came.error == "room") 507 else 415, JSONObject().put("error", came.error))
-            }
+        return json(202, JSONObject().put("opening", id))
+    }
+
+    /** How an archive sent goes: still opening, done (Juegos' name for what it held), or the word that says why not. */
+    private fun opening(id: String): JSONObject {
+        val opening = OPENINGS[id] ?: return JSONObject().put("error", "gone")
+        return when (val came = opening.came) {
+            null -> JSONObject().put("opening", true)
+            is GameCame.Kept -> JSONObject().put("done", "done").put("name", came.name)
+            is GameCame.Refused -> JSONObject().put("error", came.error)
         }
+    }
+
+    private fun told(came: GameCame, length: Long, sent: Long, openedIn: Long?) = when (came) {
+        is GameCame.Kept -> Out.i("phone: a game came (${length / 1_048_576} MB in $sent s${openedIn?.let { ", opened in $it s" } ?: ""})")
+        is GameCame.Refused -> Out.i("phone: a game came and was not kept (${came.error})")
     }
 
     /**
@@ -499,6 +552,7 @@ class PhoneServer(
      * Larger, the connection closes: the page asks first (/api/game/check) and sends nothing the TV turns down.
      */
     private fun refused(body: InputStream, length: Long, status: Int, why: String): Answer {
+        Out.i("phone: a game turned down as it came ($why${if (length > DRAIN) ", the connection closed" else ""})")
         if (length in 1..DRAIN) runCatching { drop(body, length) }
         return json(status, JSONObject().put("error", why))
     }
@@ -535,6 +589,7 @@ class PhoneServer(
             append("Content-Length: ").append(answer.body.size).append("\r\n")
             answer.headers.forEach { (name, value) -> append(name).append(": ").append(value).append("\r\n") }
             append("Cache-Control: no-store\r\n")
+            if (build.isNotEmpty()) append("X-Vesper-Build: ").append(build).append("\r\n")
             append("Referrer-Policy: no-referrer\r\n")
             append("X-Content-Type-Options: nosniff\r\n")
             append("X-Frame-Options: DENY\r\n")
@@ -563,6 +618,18 @@ class PhoneServer(
         private const val LONGEST_SHARED = 4_000
         const val LONGEST_PHOTO = 40L * 1_048_576
         const val LONGEST_GAME = 4L * 1_073_741_824
+        /** Archives sent, opened one at a time on a thread of their own, below the screen's work (a game may be playing). */
+        private val UNPACKER: Executor by lazy {
+            Executors.newSingleThreadExecutor { work ->
+                Thread(work, "vesper-unpack").apply {
+                    isDaemon = true
+                    priority = Thread.NORM_PRIORITY - 1
+                }
+            }
+        }
+        /** The archives being opened, and those opened in the last [OPENING_KEPT_MS], by the id the page asks with. */
+        private val OPENINGS = ConcurrentHashMap<String, Opening>()
+        const val OPENING_KEPT_MS = 60 * 60_000L
         /** What a refused upload may send that is read and dropped before the answer ([refused]). */
         const val DRAIN = 16L * 1_048_576
         const val COOKIE = "vesper"
@@ -573,7 +640,7 @@ class PhoneServer(
             "/icon.png" to "image/png")
         private const val POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
             "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
-        private val REASONS = mapOf(200 to "OK", 303 to "See Other", 400 to "Bad Request", 401 to "Unauthorized",
+        private val REASONS = mapOf(200 to "OK", 202 to "Accepted", 303 to "See Other", 400 to "Bad Request", 401 to "Unauthorized",
             403 to "Forbidden", 404 to "Not Found", 405 to "Method Not Allowed", 409 to "Conflict", 411 to "Length Required",
             413 to "Content Too Large", 415 to "Unsupported Media Type", 421 to "Misdirected Request", 500 to "Internal Server Error",
             507 to "Insufficient Storage")

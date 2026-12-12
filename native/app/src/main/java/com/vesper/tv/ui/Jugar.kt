@@ -83,6 +83,7 @@ import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.games.Launch
 import com.vesper.tv.games.PadInput
+import com.vesper.tv.games.Pads
 import com.vesper.tv.games.Saves
 import com.vesper.tv.games.StartFrom
 import com.vesper.tv.player.PanelHead
@@ -164,11 +165,29 @@ internal class GameRun(context: Context, val launch: Launch) : LifecycleOwner {
         registry.currentState = Lifecycle.State.RESUMED
     }
 
+    private var deviceIds = IntArray(0)
+    private var players = emptyMap<Int, Int>()
+
+    /**
+     * The game's player [device] is (PadInput.player): the real pads (Pads.isPad) in the order of Android's numbers, read
+     * again when a device comes or goes; 0 for the remote, a keyboard and the phone's virtual remotes.
+     */
+    private fun player(device: InputDevice?): Int {
+        device ?: return 0
+        val ids = InputDevice.getDeviceIds()
+        if (!ids.contentEquals(deviceIds)) {
+            deviceIds = ids
+            val pads = ids.asList().mapNotNull { InputDevice.getDevice(it) }
+                .filter { Pads.isPad(it.name, it.sources, it.controllerNumber, it.isVirtual) }
+            val numbers = pads.map { it.controllerNumber }
+            players = pads.associate { it.id to PadInput.player(it.controllerNumber, numbers) }
+        }
+        return players[device.id] ?: 0
+    }
+
     fun key(event: KeyEvent): Boolean {
         if (paused || failed != null) return false
-        val device = event.device
-        val controller = device?.controllerNumber ?: 0
-        return when (val routed = PadInput.route(event.keyCode, event.action == KeyEvent.ACTION_DOWN, controller)) {
+        return when (val routed = PadInput.route(event.keyCode, event.action == KeyEvent.ACTION_DOWN, player(event.device))) {
             PadInput.Routed.Pass -> false
             PadInput.Routed.Swallow -> true
             PadInput.Routed.Pause -> {
@@ -186,7 +205,7 @@ internal class GameRun(context: Context, val launch: Launch) : LifecycleOwner {
 
     fun motion(event: MotionEvent): Boolean {
         if (paused || failed != null || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return false
-        val port = ((event.device?.controllerNumber ?: 1) - 1).coerceIn(0, 3)
+        val port = (player(event.device) - 1).coerceIn(0, 3)
         val (x, y) = PadInput.dpad(event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y),
             event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y))
         view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, x, y, port)

@@ -22,6 +22,15 @@
     return done === 'done';
   }
 
+  // Vesper updated on the TV since this page came (each answer names the TV's build): the new page at once, which then
+  // says so, rather than this one speaking its old ways to the new TV (a game sent the old way was turned down)
+  function stale(build) {
+    if (!build || !W.build || build === W.build) return false;
+    try { sessionStorage.setItem('vesper.updated', '1'); } catch (e) { /* private mode */ }
+    location.reload();
+    return true;
+  }
+
   async function api(path, body) {
     let answer;
     try {
@@ -33,6 +42,7 @@
       say(W.lost);
       throw e;
     }
+    if (stale(answer.headers.get('X-Vesper-Build'))) throw new Error('updated');
     if (answer.status === 401) {
       say(W.unpaired);
       setTimeout(() => location.reload(), 2500);
@@ -243,6 +253,27 @@
   function refusal(error) {
     return W[REFUSALS[error]] || W.failed;
   }
+  // An archive the TV opens once it came whole (a PS1 game's .7z: a couple of minutes), asked about every 2 s; the
+  // phone asleep or the TV away a moment are waited out, three minutes at most (on 12 December 2026 the phone's browser
+  // dropped a connection held open while the TV opened the game, and said the TV was gone)
+  async function opened(id) {
+    let misses = 0;
+    for (;;) {
+      await new Promise((done) => setTimeout(done, 2000));
+      try {
+        const answer = await fetch('/api/game/opening', {
+          method: 'POST', credentials: 'same-origin', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', 'X-Vesper': '1' }, body: JSON.stringify({ id }),
+        });
+        if (answer.status === 401) return { status: 401, value: {} };
+        const value = await answer.json();
+        misses = 0;
+        if (!value.opening) return { status: answer.status, value };
+      } catch (e) {
+        if (++misses >= 90) return { status: 0, value: {} };
+      }
+    }
+  }
   function failed(status, value) {
     if (status === 0) return W.lost;
     if (status === 401) return W.unpaired;
@@ -336,10 +367,14 @@
         ? W.sendingOf.replace('%d', `${i + 1}`).replace('%n', `${files.length}`).replace('%s', file.name)
         : W.sendingGame.replace('%s', file.name);
       const path = `/api/game?name=${encodeURIComponent(file.name)}${system ? `&system=${encodeURIComponent(system)}` : ''}`;
-      const { status, value } = await upload(path, file, 'application/octet-stream',
+      let { status, value } = await upload(path, file, 'application/octet-stream',
         answer.unpack ? () => { sendNote.textContent = W.unpacking; } : null);
       progress.hidden = true;
-      if (status !== 200) {
+      if (status === 202 && value.opening) {
+        sendNote.textContent = W.unpacking;
+        ({ status, value } = await opened(value.opening));
+      }
+      if (status !== 200 || value.error) {
         sendNote.textContent = `${file.name}: ${failed(status, value)}`;
         break;
       }
@@ -354,5 +389,23 @@
   let first = 'remote';
   try { first = localStorage.getItem('vesper.place') || 'remote'; } catch (e) { /* private mode */ }
   show(goes.some((go) => go.dataset.go === first) ? first : 'remote');
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && place === 'now') ask(); });
+  try {
+    if (sessionStorage.getItem('vesper.updated')) {
+      sessionStorage.removeItem('vesper.updated');
+      say(W.updated, true);
+    }
+  } catch (e) { /* private mode */ }
+  // Back on the page from another app or tab: a quiet look at the TV's build, so a page from before an update goes
+  async function stillFresh() {
+    try {
+      const answer = await fetch('/api/now', { credentials: 'same-origin', cache: 'no-store' });
+      stale(answer.headers.get('X-Vesper-Build'));
+    } catch (e) { /* the TV away: said when the household acts */ }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    stillFresh();
+    if (place === 'now') ask();
+  });
+  window.addEventListener('pageshow', (event) => { if (event.persisted) stillFresh(); });
 })();

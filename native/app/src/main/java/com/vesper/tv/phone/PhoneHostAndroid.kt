@@ -60,6 +60,11 @@ class PhoneHostAndroid(context: Context) : PhoneHost {
 
     override val words: PhoneWords by lazy { wordsOf(app) }
 
+    /** When this Vesper was installed or updated, which an update changes. */
+    override val build: String by lazy {
+        runCatching { app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime.toString() }.getOrDefault("")
+    }
+
     override fun key(key: PhoneKey): PhoneDone {
         if (!awake()) return PhoneDone.ASLEEP
         // The screensaver ends on the first key, as on the remote's, and the key does nothing else
@@ -361,7 +366,7 @@ class PhoneHostAndroid(context: Context) : PhoneHost {
                 "sendingOf" to R.string.phone_web_sending_of, "sentGames" to R.string.phone_web_sent_games,
                 "wrongConsole" to R.string.phone_web_wrong_console, "broken" to R.string.phone_web_broken,
                 "memory" to R.string.phone_web_memory, "empty" to R.string.phone_web_empty,
-                "nothingInside" to R.string.phone_web_nothing_inside,
+                "nothingInside" to R.string.phone_web_nothing_inside, "updated" to R.string.phone_web_updated,
             ).mapValues { (_, id) -> s(id) }
             return PhoneWords(
                 lang = context.resources.configuration.locales[0]?.language ?: "es",

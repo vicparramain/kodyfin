@@ -58,7 +58,8 @@ object PhonePages {
   </form>
 </main>""", script = false)
 
-    fun app(words: PhoneWords): String = page(words, words.title, """
+    /** The app's page; [build] (PhoneHost.build) goes to the script with its words. */
+    fun app(words: PhoneWords, build: String = ""): String = page(words, words.title, """
 <header>
   <div class="brand">${mark()}<span>Vesper</span></div>
   <div id="status" class="status" role="status" aria-live="polite"></div>
@@ -124,7 +125,7 @@ object PhonePages {
   <button data-go="now">${svg(PLAY)}<span>${esc(words.now)}</span></button>
   <button data-go="send">${svg(SEND)}<span>${esc(words.send)}</span></button>
 </nav>
-<script type="application/json" id="words">${json(words.script)}</script>""", script = true)
+<script type="application/json" id="words">${json(if (build.isEmpty()) words.script else words.script + ("build" to build))}</script>""", script = true)
 
     private fun page(words: PhoneWords, title: String, body: String, script: Boolean) = """<!doctype html>
 <html lang="${esc(words.lang)}">

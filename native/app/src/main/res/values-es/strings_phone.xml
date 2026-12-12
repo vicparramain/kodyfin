@@ -87,4 +87,5 @@
     <string name="phone_web_memory">Ese .7z pide más memoria de la que tiene la tele. Vuelve a comprimirlo en modo normal.</string>
     <string name="phone_web_empty">Ese archivo comprimido está vacío.</string>
     <string name="phone_web_nothing_inside">Dentro no hay ningún juego de esa consola.</string>
+    <string name="phone_web_updated">Vesper se ha actualizado en la tele: esta es su nueva página.</string>
 </resources>

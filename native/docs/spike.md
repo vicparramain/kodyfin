@@ -2258,6 +2258,11 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
     L1, R1, L2, R2, L3, R3, Create as Select, Options as Start), each pad its own port; its D-pad (a hat) and its left
     stick past halfway walk the D-pad, both sticks reach analog cores. The remote can play too: its arrows are the
     D-pad, OK is A. The PS button and Back open the pause; the volume and Home stay Android's.
+  - **Players** (`PadInput.player`, `GameRun.player` in `ui/Jugar.kt`): a pad's port is its place among the real pads
+    connected (`Pads.isPad`), in the order of Android's controller numbers, not that number itself. On 12 December
+    2026 the phone's virtual remotes (Google TV's app: `virtual-remote` and `virtual-search`) held numbers 1 and 2,
+    the DualSense was 3, its buttons went to the third player, and a PS1 game waited at «Press Start» whatever was
+    pressed. The remote, a keyboard and the virtual remotes are the first player.
   - **The pause** (the player's side panel, dark in every mode, over the frozen frame copied from the game's surface,
     a tint and no blur): Continuar, Guardar partida, Cargar partida (the moments with their pictures, newest first),
     Reiniciar (where it was kept first, as an automatic save) and Salir. Back or the PS button goes on playing.
@@ -4388,6 +4393,17 @@ ajustes-movil`).
     On 12 December every game the household sent said «no hay conexión»: the TV turned down a file it did not know by
     its name (a .cue, a .bin, their PS1 .7z) and closed the connection mid-send, which the phone's browser takes for a
     TV gone.
+  - The page opened before an update loads itself again (`X-Vesper-Build`, the install's time, on every answer and in
+    the page's words; checked on each request and whenever the page comes back in front), then says «Vesper se ha
+    actualizado en la tele». On 12 December, after the games' fix was installed, the phone still had the old page open
+    and its .7z went the old way: turned down, and «no se encuentra la tele» again. The TV's log names every game it
+    turns down (`phone: a game not taken (…)`, `phone: a game turned down as it came (…)`).
+  - An archive is answered as soon as it came whole (202, an id), then opened on a thread of its own, one at a time and
+    below the screen's work (`PhoneServer`'s unpacker); the page asks `/api/game/opening` every 2 s («Descomprimiendo
+    en la tele…») until it says the game's name or why not, waiting out three minutes without the TV. The same day,
+    with the new page, a PS1 game's 7z of 238 MB came in 17 s and was opened in 131 s, and it played; but the answer
+    waited for the opening, the phone's browser dropped the connection after about a minute, and the page said «no
+    se encuentra la tele» while the game came.
 - **Ajustes › Vesper en el móvil** (after Juegos): the QR code, the address and the code; Usar Vesper desde el móvil
   (on by default), Móviles vinculados and Olvidar los móviles. The column of sections now has thirteen rows, 2 px
   apart.

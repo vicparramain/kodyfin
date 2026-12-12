@@ -44,11 +44,11 @@ object PadInput {
     private val START = setOf(KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY)
 
     /**
-     * A key while a game plays: [down] its press or release, [controller] the pad's number Android gave it (1 for
+     * A key while a game plays: [down] its press or release, [player] the game's player its device is ([player]: 1 for
      * the first pad; 0 for the remote and a keyboard), which picks the game's port.
      */
-    fun route(keyCode: Int, down: Boolean, controller: Int): Routed {
-        val port = (controller - 1).coerceIn(0, 3)
+    fun route(keyCode: Int, down: Boolean, player: Int): Routed {
+        val port = (player - 1).coerceIn(0, 3)
         return when (keyCode) {
             in PAUSE -> if (down) Routed.Pause else Routed.Swallow
             in PAD_KEYS -> Routed.Core(retroKey(keyCode), down, port)
@@ -59,6 +59,13 @@ object PadInput {
             else -> Routed.Pass
         }
     }
+
+    /**
+     * The game's player a pad is, 1 for the first: its place among the real pads connected ([pads]: their controller
+     * numbers), not Android's number itself, which the phone's virtual remotes take first (Google TV's app: 1 and 2;
+     * the DualSense was 3 on 12 December 2026, and its game heard none of its buttons). 0 for a device not among them.
+     */
+    fun player(controller: Int, pads: List<Int>): Int = pads.distinct().sorted().indexOf(controller) + 1
 
     /** A pad's D-pad from its hat, or its left stick pushed past halfway where the hat rests (a stick walks a NES game too). */
     fun dpad(hatX: Float, hatY: Float, stickX: Float, stickY: Float): Pair<Float, Float> {

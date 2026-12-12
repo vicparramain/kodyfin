@@ -18,6 +18,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.SecureRandom
+import java.util.concurrent.Executor
 
 /**
  * Vesper en el móvil's server: its host and network checks, the pairing (one code a phone, five wrong tries close it,
@@ -51,8 +52,11 @@ class PhoneServerTest {
         /** Each archive opened: the file it came into, its length then, and the name it was sent as. */
         val opened = mutableListOf<Triple<String, Long, String>>()
         var unpacked: GameCame = GameCame.Kept("Un juego")
+        /** Opening an archive throws, as a host's own failure would. */
+        var unpackFails = false
 
         override val words = WORDS
+        override val build = "build-7"
         override fun key(key: PhoneKey) = done.also { keys += key }
         override fun search(words: String) = done.also { searches += words }
         override fun read(shared: String): PhoneShared = PhoneLinks.videoIn(shared)?.let { PhoneShared.Video(it, "Un vídeo") }
@@ -73,6 +77,7 @@ class PhoneServerTest {
         override fun room(file: File) = room
         override fun gameCame(file: File, name: String, unpack: Boolean): GameCame {
             if (unpack) {
+                if (unpackFails) throw IllegalStateException("invented")
                 opened += Triple(file.name, file.length(), name)
                 return unpacked
             }
@@ -95,8 +100,9 @@ class PhoneServerTest {
     private var time = 1_000_000L
     private var changes = 0
 
-    private fun server(host: Host = Host(folder.newFolder()), tokens: Tokens = Tokens()): PhoneServer =
-        PhoneServer(host, tokens, SecureRandom(), clock = { time }, onChange = { changes++ }).also {
+    private fun server(host: Host = Host(folder.newFolder()), tokens: Tokens = Tokens(),
+                       unpacker: Executor = Executor { it.run() }): PhoneServer =
+        PhoneServer(host, tokens, SecureRandom(), clock = { time }, onChange = { changes++ }, unpacker = unpacker).also {
             it.standIn(NAME)
             opened += it
         }
@@ -118,6 +124,10 @@ class PhoneServerTest {
 
     private fun PhoneServer.postJson(target: String, json: JSONObject, cookie: String?, headers: Map<String, String> = PAGE) =
         post(target, json.toString().toByteArray(), cookie, headers = headers)
+
+    /** What the page hears of an archive it sent, by the id the TV's answer gave. */
+    private fun PhoneServer.opening(token: String, id: String) =
+        postJson("/api/game/opening", JSONObject().put("id", id), token).json()
 
     /** A game as the page sends it: its name, and the console the household chose when it was asked. */
     private fun PhoneServer.sendGame(token: String, name: String, bytes: ByteArray, system: String? = null) =
@@ -470,23 +480,49 @@ class PhoneServerTest {
         assertEquals("Disco.cue", server.sendGame(token, "Disco.cue", bytes, "ps1").json().getString("name"))
         assertEquals("Disco (Track 1).bin", server.sendGame(token, "Disco (Track 1).bin", bytes, "ps1").json().getString("name"))
         assertTrue(File(playStation, "Disco (Track 1).bin").readBytes().contentEquals(bytes))
-        // An archive: opened whole from its part, which goes afterwards; the answer names what it held
-        val unpacked = server.sendGame(token, "Juego.7z", bytes, "ps1")
-        assertEquals(200, unpacked.status)
-        assertEquals("Un juego", unpacked.json().getString("name"))
+        // An archive: answered once whole (202, an id), opened from its part, which goes afterwards; asked about, the
+        // TV names what it held
+        val unpacking = server.sendGame(token, "Juego.7z", bytes, "ps1")
+        assertEquals(202, unpacking.status)
+        assertEquals("Un juego", server.opening(token, unpacking.json().getString("opening")).getString("name"))
         assertEquals(listOf(Triple("Juego.7z.part", 300_000L, "Juego.7z")), host.opened)
         // One that cannot be opened, or has no room for what it holds once open: the page's word, and nothing stays
+        fun opened(name: String) = server.opening(token, server.sendGame(token, name, bytes, "ps1").json().getString("opening"))
         host.unpacked = GameCame.Refused("broken")
-        val broken = server.sendGame(token, "Roto.7z", bytes, "ps1")
-        assertEquals(415, broken.status)
-        assertEquals("broken", broken.json().getString("error"))
+        assertEquals("broken", opened("Roto.7z").getString("error"))
         host.unpacked = GameCame.Refused("room")
-        assertEquals(507, server.sendGame(token, "Grande.7z", bytes, "ps1").status)
+        assertEquals("room", opened("Grande.7z").getString("error"))
         assertEquals(setOf("Disco.cue", "Disco (Track 1).bin"), playStation.list()!!.toSet())
         // Not without a console, nor with one that does not read it
         assertEquals("ask", server.sendGame(token, "Otro.7z", bytes).json().getString("error"))
         assertEquals("system", server.sendGame(token, "Otro.sfc", bytes, "ps1").json().getString("error"))
         assertEquals(listOf("Disco.cue", "Disco (Track 1).bin"), host.came)
+    }
+
+    @Test
+    fun anArchiveIsOpenedAfterItsAnswerAndThePageAsksHowItGoes() {
+        val host = Host(folder.newFolder())
+        val later = mutableListOf<Runnable>()
+        val server = server(host, unpacker = Executor { later += it })
+        val token = server.paired()
+        val id = server.sendGame(token, "Juego.7z", ByteArray(300_000), "ps1").json().getString("opening")
+        // Answered before it is opened: still under way, its part still there
+        assertTrue(server.opening(token, id).getBoolean("opening"))
+        val part = File(File(host.games, "PlayStation"), "Juego.7z.part")
+        assertTrue(part.exists() && host.opened.isEmpty())
+        later.single().run()
+        assertEquals("Un juego", server.opening(token, id).getString("name"))
+        assertFalse(part.exists())
+        // The host failing on its own while it opens one: broken, and still nothing stays
+        host.unpackFails = true
+        val second = server.sendGame(token, "Otro.7z", ByteArray(300_000), "ps1").json().getString("opening")
+        later.last().run()
+        assertEquals("broken", server.opening(token, second).getString("error"))
+        assertFalse(File(File(host.games, "PlayStation"), "Otro.7z.part").exists())
+        // An id the TV never gave, or one from before Vesper started again; and asked as every POST is
+        assertEquals("gone", server.opening(token, "0123abcd").getString("error"))
+        assertEquals(401, server.postJson("/api/game/opening", JSONObject().put("id", id), null).status)
+        assertEquals(403, server.postJson("/api/game/opening", JSONObject().put("id", id), token, headers = emptyMap()).status)
     }
 
     @Test
@@ -563,6 +599,10 @@ class PhoneServerTest {
         val pressed = exchange(port, "POST /api/key HTTP/1.1\r\nHost: $name\r\nCookie: vesper=$token\r\nX-Vesper: 1\r\n" +
             "Origin: http://$name\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\n\r\n$body")
         assertTrue(pressed, pressed.startsWith("HTTP/1.1 200 ") && pressed.endsWith("""{"done":"done"}"""))
+        // Every answer names the TV's build, which the page compares with its own (a page from before an update reloads)
+        assertTrue(pressed, pressed.contains("\r\nX-Vesper-Build: build-7\r\n"))
+        val page = exchange(port, "GET / HTTP/1.1\r\nHost: $name\r\nCookie: vesper=$token\r\n\r\n")
+        assertTrue(page.contains(""""build":"build-7""""))
         assertEquals(listOf(PhoneKey.OK), host.keys)
         // Another name for the same address
         assertTrue(exchange(port, "GET / HTTP/1.1\r\nHost: localhost:$port\r\n\r\n").startsWith("HTTP/1.1 421 "))

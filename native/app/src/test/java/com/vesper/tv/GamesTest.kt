@@ -490,6 +490,17 @@ class GamesTest {
     }
 
     @Test
+    fun theFirstRealPadIsTheFirstPlayerWhateverNumberAndroidGaveIt() {
+        // The TV on 12 December 2026: the phone's virtual remotes took 1 and 2, the DualSense 3; only real pads count
+        assertEquals(1, PadInput.player(3, listOf(3)))
+        assertEquals(Routed.Core(KeyEvent.KEYCODE_BUTTON_START, true, 0),
+            PadInput.route(KeyEvent.KEYCODE_BUTTON_START, true, PadInput.player(3, listOf(3))))
+        // Two pads: by Android's order; a device not among them (the remote) is none
+        assertEquals(2, PadInput.player(5, listOf(5, 3)))
+        assertEquals(0, PadInput.player(1, listOf(3, 5)))
+    }
+
+    @Test
     fun thePsButtonAndBackPauseAndTheVolumeIsAndroids() {
         assertEquals(Routed.Pause, PadInput.route(KeyEvent.KEYCODE_BUTTON_MODE, true, 1))
         assertEquals(Routed.Swallow, PadInput.route(KeyEvent.KEYCODE_BUTTON_MODE, false, 1))
