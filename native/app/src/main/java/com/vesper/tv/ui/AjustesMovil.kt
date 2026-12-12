@@ -35,7 +35,7 @@ import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.glass
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.delay
 
 /**
@@ -79,11 +79,11 @@ internal fun PhonePanel(first: FocusRequester, section: FocusRequester, onFocusI
                 state.address == null -> BasicText(stringResource(R.string.phone_no_network), style = styles.bio)
                 state.locked -> BasicText(stringResource(R.string.phone_locked), style = styles.bio)
                 else -> {
-                    BasicText(state.address.orEmpty().removePrefix("http://"), style = inter(30, 600, look.text, tabular = true),
+                    BasicText(state.address.orEmpty().removePrefix("http://"), style = manrope(30, 600, look.text, tabular = true),
                         maxLines = 1)
                     Spacer(Modifier.height(16.dp))
                     BasicText(stringResource(R.string.phone_code, state.code?.chunked(3)?.joinToString(" ") ?: "··· ···"),
-                        style = inter(44, 700, look.text, tabular = true, tracking = .04f), maxLines = 1)
+                        style = manrope(44, 700, look.text, tabular = true, tracking = .04f), maxLines = 1)
                     Spacer(Modifier.height(22.dp))
                     BasicText(stringResource(R.string.phone_how), style = styles.bio)
                 }

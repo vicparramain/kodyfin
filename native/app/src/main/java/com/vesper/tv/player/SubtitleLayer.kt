@@ -114,8 +114,8 @@ class SubtitleLayer(context: Context) : ViewGroup(context) {
     /** How far the controls have come in (0 to 1, with their fade), and their foot's top in this layer's pixels (0: none). */
     private var raised = 0f
     private var above = 0f
-    /** Inter Medium, as the boards' text, for every line. */
-    private val face: Typeface? = runCatching { Typeface.create(context.resources.getFont(R.font.inter_variable), 500, false) }.getOrNull()
+    /** Manrope Medium, as Vesper's text, for every line. */
+    private val face: Typeface? = runCatching { Typeface.create(context.resources.getFont(R.font.manrope_variable), 500, false) }.getOrNull()
     /** A context whose dp is [THICK] times the screen's: Media3's 2 dp outline drawn that much wider. */
     private val thick: Context by lazy {
         runCatching {

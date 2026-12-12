@@ -52,25 +52,25 @@ import com.vesper.tv.phone.PhoneService
 import com.vesper.tv.trakt.TraktShown
 import com.vesper.tv.ui.TraktAsk
 import com.vesper.tv.ui.TraktDialog
+import com.vesper.tv.ui.look.Theme
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.MarkSize
-import com.vesper.tv.ui.look.Mode
 import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.StarGlow
 import com.vesper.tv.ui.look.Wordmark
 import com.vesper.tv.ui.look.glass
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.ValueRow
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 
 /**
  * The first-run wizard on the TV (docs/redesign Asistente): Vesper's first start with no config opens it instead of an
- * Inicio with nothing to show, and Ajustes › Configuración opens it again ([again]). [onLook]: Bienvenida's mode, saved
+ * Inicio with nothing to show, and Ajustes › Configuración opens it again ([again]). [onLook]: Bienvenida's theme, saved
  * as Ajustes saves it; [onDone] once Listo's Ir a Inicio is pressed, [onCancel] when Back leaves a run from Ajustes,
  * [onLater] when a first start's Bienvenida says Ahora no (Inicio with the apps alone: [AppsOnly]).
  */
@@ -140,7 +140,7 @@ internal fun SetupContent(model: SetupModel, onLook: (Look) -> Unit, onDone: () 
         Row(Modifier.offset(120.dp, 72.dp).height(54.dp), verticalAlignment = Alignment.CenterVertically) {
             Wordmark(54, 9, 13f, 8, colors.title, glow = StarGlow(10f, 2f, .75f), light = look.light)
             Spacer(Modifier.width(18.dp))
-            BasicText(stringResource(R.string.setup_title), style = inter(22, 560, colors.title.copy(alpha = .7f)), maxLines = 1)
+            BasicText(stringResource(R.string.setup_title), style = manrope(22, 560, colors.title.copy(alpha = .7f)), maxLines = 1)
         }
         Steps(model, colors)
         Box(Modifier
@@ -178,11 +178,7 @@ private fun Steps(model: SetupModel, colors: SetupColors) {
     val trakt = remember { VesperApp.of(context).trakt }
     val traktOn = remember(trakt.version, model.step) { trakt.shown().state == TraktShown.State.CONNECTED }
     val phone by PhoneService.state.collectAsState()
-    val mode = stringResource(when (look.mode) {
-        Mode.OSCURO -> R.string.mode_oscuro
-        Mode.NEGRO -> R.string.mode_negro
-        Mode.CLARO -> R.string.mode_claro
-    })
+    val mode = look.theme.title
     Box(Modifier
         .offset(120.dp, 176.dp)
         .size(500.dp, 820.dp)
@@ -242,10 +238,10 @@ private fun Page(eyebrow: String, title: String, text: String?, buttons: @Compos
         Column(Modifier.padding(start = 64.dp, end = 64.dp, top = 56.dp)) {
             BasicText(eyebrow.uppercase(), style = styles.eyebrow.copy(color = colors.meta), maxLines = 1)
             Spacer(Modifier.height(14.dp))
-            BasicText(title, style = inter(54, 720, colors.title, line = 62, tracking = -0.02f), maxLines = 2)
+            BasicText(title, style = manrope(54, 720, colors.title, line = 62, tracking = -0.02f), maxLines = 2)
             if (text != null) {
                 Spacer(Modifier.height(16.dp))
-                BasicText(text, style = inter(25, 420, colors.body, line = 36), modifier = Modifier.width(900.dp))
+                BasicText(text, style = manrope(25, 420, colors.body, line = 36), modifier = Modifier.width(900.dp))
             }
             body()
         }
@@ -275,7 +271,7 @@ private fun eyebrow(step: Step): String = stringResource(R.string.setup_eyebrow,
     }))
 
 /**
- * Bienvenida: what the wizard does, and the mode, which every screen follows at once. On a first start, Ahora no beside
+ * Bienvenida: what the wizard does, and the theme, which every screen follows at once. On a first start, Ahora no beside
  * Empezar: Inicio with the apps alone, for a day the household's Jellyfin cannot be reached ([onLater], [AppsOnly]); a run
  * from Ajustes has Back for it.
  */
@@ -291,17 +287,21 @@ private fun Welcome(model: SetupModel, onLook: (Look) -> Unit, onLater: () -> Un
             if (!model.again) PillButton(stringResource(R.string.setup_not_now), null, onClick = onLater)
         }) {
         Spacer(Modifier.height(44.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            for ((mode, label) in listOf(Mode.OSCURO to R.string.mode_oscuro, Mode.NEGRO to R.string.mode_negro,
-                    Mode.CLARO to R.string.mode_claro)) {
-                PillButton(stringResource(label), if (look.mode == mode) Icons.check else null,
-                    onClick = { onLook(Look(mode, look.accentName)) },
-                    iconColor = if (look.mode == mode) look.accent else null)
+        // Vesper Home's eight themes, four to a row
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            for (row in Theme.entries.chunked(4)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    for (theme in row) {
+                        PillButton(theme.title, if (look.theme == theme) Icons.check else null,
+                            onClick = { onLook(Look(theme)) },
+                            iconColor = if (look.theme == theme) look.accent else null)
+                    }
+                }
             }
         }
         if (!model.again) {
             Spacer(Modifier.height(48.dp))
-            BasicText(stringResource(R.string.ahora_welcome_note), style = inter(21, 520, colors.meta, line = 30),
+            BasicText(stringResource(R.string.ahora_welcome_note), style = manrope(21, 520, colors.meta, line = 30),
                 modifier = Modifier.width(900.dp))
         }
     }
@@ -414,10 +414,10 @@ private fun PhoneBlock(page: PhoneShown, colors: SetupColors) {
         QrTile(page.url, side = 300)
         Spacer(Modifier.width(48.dp))
         Column {
-            BasicText(page.address.removePrefix("http://"), style = inter(30, 600, colors.title, tabular = true), maxLines = 1)
+            BasicText(page.address.removePrefix("http://"), style = manrope(30, 600, colors.title, tabular = true), maxLines = 1)
             Spacer(Modifier.height(18.dp))
             BasicText(stringResource(R.string.setup_phone_code, page.code.chunked(3).joinToString(" ")),
-                style = inter(44, 700, colors.title, tabular = true, tracking = .04f), maxLines = 1)
+                style = manrope(44, 700, colors.title, tabular = true, tracking = .04f), maxLines = 1)
             Spacer(Modifier.height(28.dp))
             StatusLine(stringResource(R.string.setup_phone_waiting), colors)
         }
@@ -599,16 +599,16 @@ private fun Keys(model: SetupModel) {
                 Column {
                     QrTile(page.url, side = 280)
                     Spacer(Modifier.height(18.dp))
-                    BasicText(page.address.removePrefix("http://"), style = inter(24, 600, colors.title, tabular = true), maxLines = 1)
+                    BasicText(page.address.removePrefix("http://"), style = manrope(24, 600, colors.title, tabular = true), maxLines = 1)
                     Spacer(Modifier.height(6.dp))
                     BasicText(stringResource(R.string.setup_phone_code, page.code.chunked(3).joinToString(" ")),
-                        style = inter(30, 700, colors.title, tabular = true, tracking = .04f), maxLines = 1)
+                        style = manrope(30, 700, colors.title, tabular = true, tracking = .04f), maxLines = 1)
                 }
                 Spacer(Modifier.width(56.dp))
             } else {
                 Column(Modifier.width(336.dp)) {
                     BasicText(stringResource(if (model.keysLocked) R.string.setup_keys_locked else R.string.setup_keys_phone_none),
-                        style = inter(21, 520, colors.meta, line = 30))
+                        style = manrope(21, 520, colors.meta, line = 30))
                 }
                 Spacer(Modifier.width(56.dp))
             }
@@ -755,11 +755,11 @@ private fun PhoneStep(model: SetupModel) {
                 Column {
                     QrTile(url, side = 280)
                     Spacer(Modifier.height(18.dp))
-                    BasicText(state.address.orEmpty().removePrefix("http://"), style = inter(24, 600, colors.title, tabular = true),
+                    BasicText(state.address.orEmpty().removePrefix("http://"), style = manrope(24, 600, colors.title, tabular = true),
                         maxLines = 1)
                     Spacer(Modifier.height(6.dp))
                     BasicText(stringResource(R.string.setup_phone_code, state.code.orEmpty().chunked(3).joinToString(" ")),
-                        style = inter(30, 700, colors.title, tabular = true, tracking = .04f), maxLines = 1)
+                        style = manrope(30, 700, colors.title, tabular = true, tracking = .04f), maxLines = 1)
                 }
             } else {
                 Column(Modifier.width(336.dp)) {
@@ -767,7 +767,7 @@ private fun PhoneStep(model: SetupModel) {
                         !PhoneService.on -> R.string.setup_phone_step_off
                         state.locked -> R.string.setup_phone_step_locked
                         else -> R.string.setup_phone_step_no_network
-                    }), style = inter(21, 520, colors.meta, line = 30))
+                    }), style = manrope(21, 520, colors.meta, line = 30))
                 }
             }
             Spacer(Modifier.width(56.dp))

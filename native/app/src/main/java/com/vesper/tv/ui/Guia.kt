@@ -100,7 +100,7 @@ import com.vesper.tv.ui.look.MetaLine
 import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.glass
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
@@ -141,15 +141,15 @@ private const val MOVE_MS = 240
 
 /** The guide's text (docs/redesign: Guia), in the page's colours. */
 private class GuideStyles(look: Look) {
-    val title = inter(46, 720, look.text, line = 54, tracking = -0.02f)
-    val plot = inter(22, 420, look.body, line = 31)
-    val day = inter(20, 620, look.meta, line = 28)
-    val ruler = inter(18, 600, look.meta, line = 28, tabular = true)
-    val nowPill = inter(16, 700, look.ink, tabular = true)
-    val name = inter(20, 620, look.text, line = 24)
-    val note = inter(16, 500, look.meta, line = 20, tabular = true)
-    val nameFocused = inter(20, 620, look.ink, line = 24)
-    val noteFocused = inter(16, 500, look.ink.copy(alpha = .7f), line = 20, tabular = true)
+    val title = manrope(46, 720, look.text, line = 54, tracking = -0.02f)
+    val plot = manrope(22, 420, look.body, line = 31)
+    val day = manrope(20, 620, look.meta, line = 28)
+    val ruler = manrope(18, 600, look.meta, line = 28, tabular = true)
+    val nowPill = manrope(16, 700, look.ink, tabular = true)
+    val name = manrope(20, 620, look.text, line = 24)
+    val note = manrope(16, 500, look.meta, line = 20, tabular = true)
+    val nameFocused = manrope(20, 620, look.ink, line = 24)
+    val noteFocused = manrope(16, 500, look.ink.copy(alpha = .7f), line = 20, tabular = true)
 }
 
 /**

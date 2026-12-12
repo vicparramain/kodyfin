@@ -29,7 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.vesper.tv.R
 import com.vesper.tv.Startup
 import com.vesper.tv.ui.look.LoadingMark
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.delay
 
 /** Android's splash draws its icon's whole layer at this many of the device's own dp, its middle 192 shown. */
@@ -70,7 +70,7 @@ internal fun EntryCover(waiting: Boolean, online: Boolean) {
         // White on Noche, its arc in the accent made for art
         LoadingMark(waiting, Modifier.offset(y = side * RING_BELOW), color = Color.White)
         BasicText(stringResource(if (online) R.string.cover_jellyfin else R.string.cover_network),
-            style = inter(22, 480, Color.White.copy(alpha = .72f)).copy(textAlign = TextAlign.Center),
+            style = manrope(22, 480, Color.White.copy(alpha = .72f)).copy(textAlign = TextAlign.Center),
             modifier = Modifier.offset(y = side * WORDS_BELOW).graphicsLayer { this.alpha = words })
     }
 }

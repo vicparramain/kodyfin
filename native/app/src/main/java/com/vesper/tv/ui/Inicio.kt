@@ -1,5 +1,7 @@
 package com.vesper.tv.ui
 
+import com.vesper.tv.ui.look.LocalFrost
+import com.vesper.tv.ui.look.Frost
 import android.os.SystemClock
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -176,7 +178,7 @@ import androidx.compose.foundation.text.BasicText
 import coil3.compose.rememberAsyncImagePainter
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.drawscope.translate
-import com.vesper.tv.ui.look.Inter
+import com.vesper.tv.ui.look.Fonts
 import com.vesper.tv.ui.look.Look
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
@@ -2212,7 +2214,7 @@ private const val RANK_BELOW = 24
 
 /** Inter at 820 and 300 px, the figures pressed together (.rank .num: letter-spacing -.08em). */
 private val RankStyle = TextStyle(
-    fontFamily = Inter.family(820, 300f), fontWeight = FontWeight(820), fontSize = 300.sp, lineHeight = 300.sp,
+    fontFamily = Fonts.family(800), fontWeight = FontWeight(800), fontSize = 300.sp, lineHeight = 300.sp,
     letterSpacing = (-0.08).em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
 )
 
@@ -2297,7 +2299,7 @@ internal fun LandCard(title: Title, modifier: Modifier, onFocused: () -> Unit, o
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val shade = remember(scale) { Baked.shade(CardShape.LAND, scale) }
-    val libraryMark = remember(look, scale) { Baked.libraryMark(look, scale, Inter.serifTypeface(context)) }
+    val libraryMark = remember(look, scale) { Baked.libraryMark(look, scale, Fonts.serifTypeface(context)) }
     val logoUrl = title.cardLogo?.takeIf { Tuning.on("pictures") }
     val logo = logoUrl?.let { url ->
         val platform = LocalPlatformContext.current
@@ -2679,8 +2681,11 @@ fun HeroBackdrop(url: String?, standIn: String? = null) {
     var under by remember { mutableStateOf<HeroLayer?>(null) }
     var over by remember { mutableStateOf<HeroLayer?>(null) }
     val fade = remember { Animatable(1f) }
+    val frost = LocalFrost.current
     LaunchedEffect(url, standIn) {
         val loading = async { heroPicture(context, url, standIn) }
+        // The glass's frost, from a small copy of the same picture in Coil's cache
+        val frosting = async { if (frost != null && url != null) Frost.of(context, url) else null }
         // A fade the last change left halfway ends while the next picture loads, never cut
         if (fade.value < 1f) {
             fade.animateTo(1f, tween(((1f - fade.value) * 300).toInt()))
@@ -2689,6 +2694,9 @@ fun HeroBackdrop(url: String?, standIn: String? = null) {
         val next = loading.await()
         // Nothing to tell and nothing on show: the page's ground stays
         if (next == null && over == null) return@LaunchedEffect
+        // The frost follows the picture: a wash's from its own few soft pixels
+        val nextFrost = if (next?.wash == true) Frost.of(next.picture) else frosting.await()
+        launch { frost?.show(nextFrost, next?.takeIf { !it.wash }?.picture) }
         fade.snapTo(0f)
         under = over
         over = next

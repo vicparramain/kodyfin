@@ -102,7 +102,7 @@ import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.drawLibraryMark
 import com.vesper.tv.ui.look.CardShape
-import com.vesper.tv.ui.look.Inter
+import com.vesper.tv.ui.look.Fonts
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
@@ -601,7 +601,7 @@ private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, 
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
-    val mark = remember(look, scale) { Baked.libraryMark(look, scale, Inter.serifTypeface(context)) }
+    val mark = remember(look, scale) { Baked.libraryMark(look, scale, Fonts.serifTypeface(context)) }
     // Watched as its page says it ([Seen]); a watched mark set here (a card's menu) cleared the resume point in Jellyfin,
     // and a film watched shows its tick, not a bar (as the grids')
     val seen = Seen.of(title)

@@ -1,15 +1,15 @@
 """Vesper's screens on this computer, as PNGs: python native/tools/shots.py [screen ...] [--keys "..."]
 
 The app's own composables, drawn at the TV's 1920x1080 by Robolectric's native graphics with invented titles
-and painted pictures (native/docs/pc-shots.md), into native/captures/shots (git ignores it), in Oscuro, Negro
-and Claro, with captures/shots/index.html to look through them side by side.
+and painted pictures (native/docs/pc-shots.md), into native/captures/shots (git ignores it), in Mono (the
+household's theme) or the themes asked for, with captures/shots/index.html to look through them side by side.
 
   python native/tools/shots.py                      every screen of the suite (app/src/test/.../shots/Suite.kt)
   python native/tools/shots.py inicio serie         some of them
   python native/tools/shots.py serie --keys "down down right*3"
                                                     those keys on one screen: a shot at the start and after each
   python native/tools/shots.py --list               the screens
-  --modes oscuro,claro   --accent azul   --settle 600 (ms a key lets pass)   --clean (empty the folder first)
+  --themes ember,mono (or all)   --settle 600 (ms a key lets pass)   --clean (empty the folder first)
 
 Keys: up down left right ok back menu, right*3 for three, right@0,60,120 for shots 60 and 120 ms after it;
 shot:name, wait:15s, frames:name@0,150,300, settle:400. Nothing here reaches the server or the TV.
@@ -28,7 +28,8 @@ NATIVE = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = NATIVE / "captures" / "shots"
 SUITE = NATIVE / "app" / "src" / "test" / "java" / "com" / "vesper" / "tv" / "shots" / "Suite.kt"
 SCREENS = NATIVE / "app" / "src" / "test" / "java" / "com" / "vesper" / "tv" / "shots" / "Screens.kt"
-MODES = ["oscuro", "negro", "claro"]
+# Vesper Home's eight themes (ui/look/Look.kt), in its order
+THEMES = ["ember", "veil", "aurora", "haze", "glacier", "bloom", "mono", "gilded"]
 
 
 def suite_tests():
@@ -78,25 +79,28 @@ def gradle(properties):
 
 
 def index():
-    """captures/shots/index.html: each screen's shots in order, its modes side by side."""
+    """captures/shots/index.html: each screen's shots in order, the themes shot side by side."""
     groups = {}
     for png in sorted(SHOTS.glob("*.png")):
-        match = re.fullmatch(r"(.+)-(oscuro|negro|claro)\.png", png.name)
+        match = re.fullmatch(r"(.+)-(" + "|".join(THEMES) + r")\.png", png.name)
         if not match:
             continue
         groups.setdefault(match.group(1), {})[match.group(2)] = png.name
+    shown = [t for t in THEMES if any(t in themes for themes in groups.values())]
     rows = []
-    for name, modes in groups.items():
+    for name, themes in groups.items():
         cells = "".join(
-            f'<td><a href="{html.escape(modes[m])}"><img src="{html.escape(modes[m])}" loading="lazy"></a></td>'
-            if m in modes else "<td></td>" for m in MODES)
+            f'<td><a href="{html.escape(themes[t])}"><img src="{html.escape(themes[t])}" loading="lazy"></a></td>'
+            if t in themes else "<td></td>" for t in shown)
         rows.append(f"<tr><th>{html.escape(name)}</th>{cells}</tr>")
+    width = 93 // max(1, len(shown))
+    titles = [t.capitalize() for t in shown]
     page = ("<!DOCTYPE html><meta charset='utf-8'><title>Vesper shots</title><style>"
             "body{background:#16181c;color:#e8eaed;font:14px system-ui;margin:16px}"
-            "img{width:100%;display:block;border-radius:4px}td{width:31%;vertical-align:top;padding:4px}"
+            f"img{{width:100%;display:block;border-radius:4px}}td{{width:{width}%;vertical-align:top;padding:4px}}"
             "th{text-align:left;font-weight:500;padding:12px 4px 2px;width:7%}</style>"
-            f"<p>{len(groups)} shots · Oscuro, Negro, Claro</p><table>"
-            "<tr><th></th><th>Oscuro</th><th>Negro</th><th>Claro</th></tr>" + "".join(rows) + "</table>")
+            f"<p>{len(groups)} shots · {', '.join(titles)}</p><table>"
+            "<tr><th></th>" + "".join(f"<th>{t}</th>" for t in titles) + "</tr>" + "".join(rows) + "</table>")
     (SHOTS / "index.html").write_text(page, encoding="utf-8")
 
 
@@ -106,8 +110,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("screens", nargs="*", help="screens of the suite (all if none), or one with --keys")
     parser.add_argument("--keys", help='keys to play on the one screen, a shot after each: "down down right*3"')
-    parser.add_argument("--modes", help="oscuro,negro,claro (all three if not said)")
-    parser.add_argument("--accent", help="menta (the default), azul, lavanda, ambar, coral, rosa, lima, neutro")
+    parser.add_argument("--themes", help=f"{','.join(THEMES)}, or all (Mono, the household's, if not said)")
     parser.add_argument("--settle", help="what each key lets pass, in ms (900)")
     parser.add_argument("--clean", action="store_true", help="empty captures/shots first")
     parser.add_argument("--list", action="store_true", help="the screens, and the suite's")
@@ -130,7 +133,7 @@ def main():
         properties["keys"] = args.keys
     elif args.screens:
         properties["only"] = ",".join(test_name(name) for name in args.screens)
-    for name in ("modes", "accent", "settle"):
+    for name in ("themes", "settle"):
         if getattr(args, name):
             properties[name] = getattr(args, name)
     if args.clean and SHOTS.exists():

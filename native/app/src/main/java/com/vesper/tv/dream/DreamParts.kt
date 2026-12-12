@@ -34,11 +34,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vesper.tv.R
-import com.vesper.tv.ui.look.Inter
+import com.vesper.tv.ui.look.Fonts
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.StarGlow
 import com.vesper.tv.ui.look.Wordmark
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.weather.Weather
 import com.vesper.tv.weather.WeatherKeeper
 import kotlinx.coroutines.delay
@@ -69,31 +69,31 @@ internal object DreamColors {
 }
 
 internal object DreamStyles {
-    val clock = inter(150, 300, DreamColors.clock, line = 150, tracking = -0.04f, tabular = true)
-    val date = inter(26, 520, DreamColors.body, line = 32)
-    val eyebrow = inter(18, 650, DreamColors.body, line = 22, tracking = 0.14f)
-    val meta = inter(22, 520, DreamColors.body, line = 30)
-    val plot = inter(24, 420, DreamColors.body, line = 35)
+    val clock = manrope(150, 300, DreamColors.clock, line = 150, tracking = -0.04f, tabular = true)
+    val date = manrope(26, 520, DreamColors.body, line = 32)
+    val eyebrow = manrope(18, 650, DreamColors.body, line = 22, tracking = 0.14f)
+    val meta = manrope(22, 520, DreamColors.body, line = 30)
+    val plot = manrope(24, 420, DreamColors.body, line = 35)
     /** The name where a title has no logo, or a dark one: the largest of three sizes that fits one line. */
-    val names = listOf(84, 60, 44).map { inter(it, 720, DreamColors.name, line = it * 11 / 10, tracking = -0.025f) }
+    val names = listOf(84, 60, 44).map { manrope(it, 720, DreamColors.name, line = it * 11 / 10, tracking = -0.025f) }
     /** Cielo Vesper's clock, in the brand's face (Instrument Serif): the household's favourite scene. */
-    val serifClock = TextStyle(fontFamily = Inter.serif, fontSize = 168.sp, lineHeight = 168.sp, color = DreamColors.clock,
+    val serifClock = TextStyle(fontFamily = Fonts.serif, fontSize = 168.sp, lineHeight = 168.sp, color = DreamColors.clock,
         fontFeatureSettings = "tnum")
     /** A discreet clock (Chimenea, Naturaleza, Vistas aéreas, Cuadros): small, light. */
-    val smallClock = inter(44, 340, DreamColors.clock, line = 52, tabular = true)
-    val smallDate = inter(20, 520, DreamColors.body, line = 26)
+    val smallClock = manrope(44, 340, DreamColors.clock, line = 52, tabular = true)
+    val smallDate = manrope(20, 520, DreamColors.body, line = 26)
     /** A place or a work under a picture: its name, and the line under it. */
-    val caption = inter(30, 620, DreamColors.name, line = 38, tracking = -0.01f)
-    val captionNote = inter(21, 520, DreamColors.body, line = 28)
+    val caption = manrope(30, 620, DreamColors.name, line = 38, tracking = -0.01f)
+    val captionNote = manrope(21, 520, DreamColors.body, line = 28)
     /** Reloj y agenda: the big clock and the day's lines. */
-    val agendaClock = inter(210, 250, DreamColors.clock, line = 210, tracking = -0.045f, tabular = true)
-    val agendaHead = inter(18, 650, DreamColors.quiet, line = 22, tracking = 0.14f)
-    val agendaLine = inter(30, 560, DreamColors.name, line = 40)
-    val agendaNote = inter(22, 520, DreamColors.body, line = 30, tabular = true)
+    val agendaClock = manrope(210, 250, DreamColors.clock, line = 210, tracking = -0.045f, tabular = true)
+    val agendaHead = manrope(18, 650, DreamColors.quiet, line = 22, tracking = 0.14f)
+    val agendaLine = manrope(30, 560, DreamColors.name, line = 40)
+    val agendaNote = manrope(22, 520, DreamColors.body, line = 30, tabular = true)
     /** Sonando ahora: the song, who sings it, and the line of the lyrics on show. */
-    val songTitle = inter(56, 720, DreamColors.name, line = 64, tracking = -0.02f)
-    val songArtist = inter(30, 540, DreamColors.body, line = 38)
-    val lyric = TextStyle(fontFamily = Inter.serif, fontSize = 54.sp, lineHeight = 66.sp, color = DreamColors.name,
+    val songTitle = manrope(56, 720, DreamColors.name, line = 64, tracking = -0.02f)
+    val songArtist = manrope(30, 540, DreamColors.body, line = 38)
+    val lyric = TextStyle(fontFamily = Fonts.serif, fontSize = 54.sp, lineHeight = 66.sp, color = DreamColors.name,
         textAlign = TextAlign.Start)
 }
 

@@ -101,7 +101,7 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Wordmark
 import com.vesper.tv.ui.look.glass
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -521,31 +521,31 @@ private fun CardSwap(card: Int, content: @Composable (Int) -> Unit) {
 
 /** The story's type, in the page's colours: the boards' sizes, centred. */
 private class StoryStyles(look: Look) {
-    val header = inter(17, 650, look.body, 22, tracking = .12f)
-    val paused = inter(19, 600, look.body, 24)
-    val hint = inter(19, 520, look.quiet, 24)
-    val eyebrow = inter(20, 700, look.accent, 26, tracking = .14f)
-    val huge = inter(220, 780, look.text, 220, tracking = -.05f, tabular = true)
-    val big = inter(120, 780, look.text, 132, tracking = -.03f)
-    val closing = inter(96, 780, look.text, 104, tracking = -.03f).copy(textAlign = TextAlign.Center)
-    val line = inter(32, 560, look.body, 40)
-    val quiet = inter(26, 560, look.meta, 34)
-    val spark = inter(26, 520, look.text, 37).copy(textAlign = TextAlign.Center)
-    val tileNumber = inter(54, 760, look.text, 60, tabular = true)
-    val tileLabel = inter(21, 560, look.body, 26)
-    val footLabel = inter(16, 650, look.meta, 20, tracking = .12f)
-    val footName = inter(28, 680, look.text, 34)
-    val rankName = inter(23, 650, look.text, 29).copy(textAlign = TextAlign.Center)
-    val rankNote = inter(19, 520, look.meta, 24, tabular = true)
-    val rank = inter(20, 800, look.ink, 24, tabular = true)
-    val favLabel = inter(16, 650, look.meta, 20, tracking = .12f)
-    val favName = inter(36, 700, look.text, 44, tracking = -.01f).copy(textAlign = TextAlign.Center)
-    val favLine = inter(24, 560, look.body, 32)
-    val genre = inter(34, 680, look.text, 40)
-    val share = inter(30, 760, look.text, 36, tabular = true)
-    val letter = inter(21, 560, look.body, 26)
-    val streak = inter(30, 650, look.text, 36)
-    val seeYou = inter(40, 650, look.text, 48)
+    val header = manrope(17, 650, look.body, 22, tracking = .12f)
+    val paused = manrope(19, 600, look.body, 24)
+    val hint = manrope(19, 520, look.quiet, 24)
+    val eyebrow = manrope(20, 700, look.accent, 26, tracking = .14f)
+    val huge = manrope(220, 780, look.text, 220, tracking = -.05f, tabular = true)
+    val big = manrope(120, 780, look.text, 132, tracking = -.03f)
+    val closing = manrope(96, 780, look.text, 104, tracking = -.03f).copy(textAlign = TextAlign.Center)
+    val line = manrope(32, 560, look.body, 40)
+    val quiet = manrope(26, 560, look.meta, 34)
+    val spark = manrope(26, 520, look.text, 37).copy(textAlign = TextAlign.Center)
+    val tileNumber = manrope(54, 760, look.text, 60, tabular = true)
+    val tileLabel = manrope(21, 560, look.body, 26)
+    val footLabel = manrope(16, 650, look.meta, 20, tracking = .12f)
+    val footName = manrope(28, 680, look.text, 34)
+    val rankName = manrope(23, 650, look.text, 29).copy(textAlign = TextAlign.Center)
+    val rankNote = manrope(19, 520, look.meta, 24, tabular = true)
+    val rank = manrope(20, 800, look.ink, 24, tabular = true)
+    val favLabel = manrope(16, 650, look.meta, 20, tracking = .12f)
+    val favName = manrope(36, 700, look.text, 44, tracking = -.01f).copy(textAlign = TextAlign.Center)
+    val favLine = manrope(24, 560, look.body, 32)
+    val genre = manrope(34, 680, look.text, 40)
+    val share = manrope(30, 760, look.text, 36, tabular = true)
+    val letter = manrope(21, 560, look.body, 26)
+    val streak = manrope(30, 650, look.text, 36)
+    val seeYou = manrope(40, 650, look.text, 48)
 }
 
 @Composable

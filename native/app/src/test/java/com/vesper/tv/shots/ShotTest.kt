@@ -28,10 +28,9 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureScreenRoboImage
-import com.vesper.tv.ui.look.Accent
+import com.vesper.tv.ui.look.Theme
 import com.vesper.tv.ui.look.FaceFinder
 import com.vesper.tv.ui.look.Look
-import com.vesper.tv.ui.look.Mode
 import org.junit.Rule
 import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
@@ -46,14 +45,13 @@ import java.time.Duration
 /** What the command line asked for (native/tools/shots.py passes them as -Pshots.<name>). */
 internal object Options {
     val dir: File = File(System.getProperty("vesper.shots.dir") ?: "build/shots").apply { mkdirs() }
-    val modes: List<Mode> = (System.getProperty("vesper.shots.modes") ?: "oscuro,negro,claro").split(',').map { name ->
-        Mode.entries.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
-            ?: error("No mode \"$name\": ${Mode.entries.joinToString { it.name.lowercase() }}")
+    /** The themes to shoot in: Mono, the household's default, unless named (-Pshots.themes=ember,mono, or all). */
+    val themes: List<Theme> = (System.getProperty("vesper.shots.themes") ?: "mono").let { names ->
+        if (names.trim() == "all") Theme.entries else names.split(',').map { name ->
+            Theme.entries.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
+                ?: error("No theme \"$name\": ${Theme.entries.joinToString { it.name.lowercase() }}")
+        }
     }
-    val accent: Accent = System.getProperty("vesper.shots.accent")?.let { name ->
-        Accent.entries.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
-            ?: error("No accent \"$name\": ${Accent.entries.joinToString { it.name.lowercase() }}")
-    } ?: Accent.MENTA
     /** What a key lets pass before the next step: the longest of the app's moves and fades, and the hero's rest. */
     val settle: Long = System.getProperty("vesper.shots.settle")?.let(::duration) ?: 900L
 }
@@ -108,19 +106,19 @@ abstract class ShotTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             val shown = look.value ?: return@setContent
-            key(shown.mode) { Stage(shown, screen.place) { screen.content() } }
+            key(shown.theme) { Stage(shown, screen.place) { screen.content() } }
         }
         // Out of touch mode, as a TV always is: Robolectric's window starts in it, and there Compose lets no key
         // reach a card (clickable's focus is the system's: none while touching)
         val window = compose.activity.window.decorView
         window.requestFocusFromTouch()
         check(!window.isInTouchMode) { "The window is still in touch mode" }
-        for (mode in Options.modes) {
-            look.value = Look(mode, Options.accent)
+        for (theme in Options.themes) {
+            look.value = Look(theme)
             pass(OPEN_MS)
             settle()
-            println("open ${screen.name}-${mode.name.lowercase()}: ${focus()} (${real()})")
-            Run(screen.name, mode.name.lowercase(), every).play(plan)
+            println("open ${screen.name}-${theme.name.lowercase()}: ${focus()} (${real()})")
+            Run(screen.name, theme.name.lowercase(), every).play(plan)
         }
     }
 

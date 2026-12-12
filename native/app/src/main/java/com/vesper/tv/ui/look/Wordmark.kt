@@ -37,7 +37,7 @@ data class StarGlow(val blur: Float, val spread: Float, val alpha: Float)
 fun Wordmark(size: Int, star: Int, rise: Float, gap: Int, color: Color, modifier: Modifier = Modifier,
              glow: StarGlow? = null, light: Boolean = false) {
     val style = remember(size, color) {
-        TextStyle(fontFamily = Inter.serif, fontSize = size.sp, lineHeight = size.sp, color = color,
+        TextStyle(fontFamily = Fonts.serif, fontSize = size.sp, lineHeight = size.sp, color = color,
             // CSS puts a line's leading half above and half below the text
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
     }

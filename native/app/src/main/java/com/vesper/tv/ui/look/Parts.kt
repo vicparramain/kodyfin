@@ -369,7 +369,7 @@ fun VMark(modifier: Modifier = Modifier, side: Int = 34, letter: Int = 27) {
     val look = LocalLook.current
     val context = LocalContext.current
     val scale = LocalDensity.current.density
-    val mark = remember(look, scale, side, letter) { Baked.libraryMark(look, scale, Inter.serifTypeface(context), side, letter) }
+    val mark = remember(look, scale, side, letter) { Baked.libraryMark(look, scale, Fonts.serifTypeface(context), side, letter) }
     Box(modifier.size(side.dp).drawBehind { drawLibraryMark(mark, 0f, 0f) })
 }
 

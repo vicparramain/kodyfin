@@ -149,10 +149,10 @@ dependencies {
 // The screenshots render whole screens (seconds each): only `-Pshots` runs them, and then only them
 // (tools/shots.py, docs/pc-shots.md). Their PNGs go to native/captures/shots, which git ignores.
 // -Pshots.only=inicio,serie picks the suite's screens; -Pshots.screen=<name> with -Pshots.keys="down right*3"
-// plays those keys on one screen instead; -Pshots.modes, .accent and .settle reach the tests as they are.
+// plays those keys on one screen instead; -Pshots.themes (mono, ember,mono or all) and .settle reach the tests as they are.
 val shots = providers.gradleProperty("shots").isPresent
 val shotsDir = rootProject.layout.projectDirectory.dir("captures/shots").asFile.absolutePath
-val shotOptions = listOf("modes", "accent", "settle", "screen", "keys")
+val shotOptions = listOf("themes", "settle", "screen", "keys")
     .associateWith { providers.gradleProperty("shots.$it").orNull }.filterValues { it != null }
 val shotScreens = providers.gradleProperty("shots.only").orNull?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
 tasks.withType<Test>().configureEach {

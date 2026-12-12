@@ -1,5 +1,6 @@
 package com.vesper.tv.shots
 
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -406,7 +407,8 @@ internal fun Stage(look: Look, place: Place, content: @Composable () -> Unit) {
     // Nothing plays as a screen is staged (Inicio's mark): Música's shots queue their songs after this
     remember { com.vesper.tv.music.MusicHub.preset(emptyList(), -1) }
     VesperTheme {
-        CompositionLocalProvider(LocalLook provides look, LocalCardMenus provides menus) {
+        CompositionLocalProvider(LocalLook provides look, LocalCardMenus provides menus,
+            com.vesper.tv.ui.look.LocalFrost provides remember { com.vesper.tv.ui.look.Frost() }) {
             Box(Modifier.fillMaxSize().capsuleKeys()) {
                 Board {
                     Box(Modifier.fillMaxSize()) {
@@ -460,7 +462,7 @@ private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, 
     remember { LiveFakes.standIn(context) }
     // Inicio's load bakes the scrims of the mode it loaded in, and the household may pick another in Ajustes later: the
     // shots hand it Oscuro's in every mode, as the TV did after Claro was chosen, and Inicio must draw the mode's own
-    val scrims = remember { Baked.heroScrims(com.vesper.tv.ui.look.Look(com.vesper.tv.ui.look.Mode.OSCURO, look.accentName), scale) }
+    val scrims = remember { Baked.heroScrims(look, scale) }
     val focusStart = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(look.ground)) {
         InicioContent(data, apps, scrims, focusStart, onPlay = { _, _ -> }, onOpen = {}, onPlace = { false }, onReady = {},
@@ -506,6 +508,12 @@ private fun Ajustes(trakt: TraktCase? = null, phone: com.vesper.tv.phone.PhoneSt
         LibraryPrefs.standIn(Fakes.libraries, off = setOf(Fakes.libraries[1].id),
             placeOff = mapOf(com.vesper.tv.jellyfin.Shelf.MOVIES to setOf(Fakes.libraries[5].id)))
         trakt?.let { traktStandIn(context, it) }
+    }
+    // The canvas Ajustes lies on: an invented title's backdrop and its frost, as Inicio's hero leaves them
+    val frost = com.vesper.tv.ui.look.LocalFrost.current
+    remember {
+        val art = Pictures.paint(context, Pictures.url(Art.BACKDROP, 7), 1920, 1080)
+        frost?.preset(com.vesper.tv.ui.look.Frost.make(art).asImageBitmap(), art.asImageBitmap())
     }
     AjustesScreen(onLook = {}, onPlace = { false }, onBack = {})
 }

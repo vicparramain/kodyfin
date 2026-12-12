@@ -78,7 +78,7 @@ import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.Shadow
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -295,9 +295,9 @@ private fun NoticePicture(reminder: Reminder) {
 
 /** The card's words: the player's over the video, the page's in the household's mode elsewhere. */
 private class NoticeStyles(look: Look, onVideo: Boolean) {
-    val eyebrow = if (onVideo) PlayerStyles.cardEyebrow else inter(16, 650, look.meta, line = 20, tracking = .12f, tabular = true)
-    val title = if (onVideo) PlayerStyles.cardTitle else inter(26, 640, look.text, line = 32)
-    val meta = if (onVideo) PlayerStyles.cardMeta else inter(20, 520, look.meta, line = 26)
+    val eyebrow = if (onVideo) PlayerStyles.cardEyebrow else manrope(16, 650, look.meta, line = 20, tracking = .12f, tabular = true)
+    val title = if (onVideo) PlayerStyles.cardTitle else manrope(26, 640, look.text, line = 32)
+    val meta = if (onVideo) PlayerStyles.cardMeta else manrope(20, 520, look.meta, line = 26)
 }
 
 private val VIDEO_LIFT = listOf(Shadow(16f, 30f, -12f, Look.Player.focusShadow))

@@ -115,7 +115,7 @@ import com.vesper.tv.ui.look.drawLibraryMark
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
-import com.vesper.tv.ui.look.Inter
+import com.vesper.tv.ui.look.Fonts
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
@@ -124,7 +124,7 @@ import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.PersonPhoto
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.rememberKeepRoom
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -380,7 +380,7 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
     var digits by remember { mutableStateOf(false) }
     var railOpen by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val libraryMark = remember(look, density.density) { Baked.libraryMark(look, density.density, Inter.serifTypeface(context)) }
+    val libraryMark = remember(look, density.density) { Baked.libraryMark(look, density.density, Fonts.serifTypeface(context)) }
     // Every place the focus can be, by a name of its own, so it comes back there over a closed page
     val requesters = remember { HashMap<String, FocusRequester>() }
     var last by remember { mutableStateOf("key:a") }
@@ -498,8 +498,8 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         // The words: one line, or two smaller ones once they outgrow it (a request: the board BuscarIA), the field
         // 28 taller and the keys under it gliding down as much; said with Voz, the mic before them. Weight 620 (.qfield), not the
         // page title's 720
-        val field = inter(32, 620, styles.title.color, line = 36)
-        val longField = inter(28, 620, styles.title.color, line = 34)
+        val field = manrope(32, 620, styles.title.color, line = 36)
+        val longField = manrope(28, 620, styles.title.color, line = 34)
         val measurer = rememberTextMeasurer()
         val long = remember(query, field, density) {
             query.isNotEmpty() &&
@@ -936,9 +936,9 @@ private fun MoreIdeas(few: Boolean, asking: Boolean, modifier: Modifier, leaving
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
     val shadow = remember(look, scale) { Baked.lift(shape, look, scale) }
-    val name = remember(look) { inter(24, 680, look.text, line = 28) }
+    val name = remember(look) { manrope(24, 680, look.text, line = 28) }
     // Its note and its line at the cards' lines' size, as the picks' reasons
-    val note = remember(look) { inter(19, 500, look.meta, line = 24) }
+    val note = remember(look) { manrope(19, 500, look.meta, line = 24) }
     val reason = LocalStyles.current.caption
     Column(Modifier.liftedItem().then(leaving).width(shape.w.dp)) {
         Box(modifier

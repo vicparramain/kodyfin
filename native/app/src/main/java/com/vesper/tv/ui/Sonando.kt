@@ -81,7 +81,6 @@ import com.vesper.tv.ui.look.MarkSize
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
-import com.vesper.tv.ui.look.Mode
 import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.SoftLight
 import com.vesper.tv.ui.look.Styles
@@ -114,9 +113,9 @@ private const val NOTE_HOLD_MS = 3200L
 @Composable
 internal fun SonandoScreen(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {}) {
     val look = LocalLook.current
-    // The player's darkness in every mode, the household's accent; inside the page's own Board, whose scale it keeps
+    // Every theme is dark: the household's own look, inside the page's own Board, whose scale it keeps
     // (a Board within a Board would scale the screen twice)
-    val dark = remember(look.accentName) { Look(Mode.NEGRO, look.accentName) }
+    val dark = look
     val styles = remember(dark) { Styles(dark) }
     CompositionLocalProvider(LocalLook provides dark, LocalStyles provides styles) {
         // A live station has its own (ui/MusicaRadio.kt): no bar, no lyrics, the stations at the right; a podcast's

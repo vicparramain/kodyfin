@@ -163,7 +163,7 @@ internal fun TopCapsule(modifier: Modifier, music: Boolean, lead: (@Composable R
     val onShow = song ?: last[0]?.takeIf { shown > .01f && music }
     Row(modifier
         .height(CAPSULE_H.dp)
-        .drawBehind { glass(look, size.height / 2, look.glassDense) }
+        .glass(dense = true)
         .padding(start = if (onShow != null || ask != null || quick != null) INSET.dp else SIDE.dp,
             end = if (quick != null) INSET.dp else SIDE.dp),
         verticalAlignment = Alignment.CenterVertically) {

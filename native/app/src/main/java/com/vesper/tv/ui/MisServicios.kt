@@ -73,7 +73,6 @@ import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
-import com.vesper.tv.ui.look.Mode
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
 import com.vesper.tv.ui.look.rememberKeepRoom
@@ -337,7 +336,7 @@ private fun ServiceLogo(service: Service, logo: ImageBitmap?, icon: ImageBitmap?
 @Composable
 internal fun Switch(on: Boolean, lift: Float) {
     val look = LocalLook.current
-    val claro = look.mode == Mode.CLARO
+    val claro = look.light
     val slide by animateFloatAsState(if (on) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "switch")
     val offTrack = if (claro) Color(0x2E111318) else Color(0x38FFFFFF)
     val focusedOn = if (claro) look.accentOnArt else look.ink

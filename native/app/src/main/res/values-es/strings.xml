@@ -56,6 +56,9 @@
     <string name="place_documentaries">Documentales</string>
     <string name="place_live">En directo</string>
     <string name="place_games">Juegos</string>
+    <string name="settings_group_watch">Para ver</string>
+    <string name="settings_group_tv">Esta tele</string>
+    <string name="settings_group_vesper">Vesper</string>
     <string name="place_settings">Ajustes</string>
     <string name="coming_soon">%1$s llega pronto a Vesper</string>
 
@@ -343,7 +346,7 @@
     <string name="services_rentals_note">También lo que puedes alquilar o comprar en tus servicios</string>
     <string name="services_source">Dónde está cada título lo dice JustWatch, a través de TMDb</string>
     <string name="section_look">Pantalla y aspecto</string>
-    <string name="section_look_note">El modo de Vesper y su color de acento. Ahora: %1$s con %2$s.</string>
+    <string name="section_look_note">El tema de Vesper: su fondo y su color. Ahora: %1$s.</string>
     <string name="section_android">Ajustes de Android</string>
     <string name="section_android_note">La red, los mandos, la pantalla y el sonido del sistema. OK los abre.</string>
     <string name="android_network">Red e Internet</string>
@@ -413,7 +416,7 @@
     <string name="home_launcher_back">Google TV ha vuelto a activarse. En el ordenador: tvspike.py home check</string>
     <string name="home_setup_back">Ojo: parte de Google TV ha vuelto. En el ordenador: tvspike.py home restore --yes</string>
     <string name="section_about">Acerca de</string>
-    <string name="section_about_note">Versión %1$s, hecha para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. Saltos: TheIntroDB, IntroDB y AniSkip. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Vesper usa Trakt, pero Trakt no la respalda ni la certifica. Iconos de Lucide (licencia ISC). Letras: Inter e Instrument Serif (licencia SIL Open Font). Salvapantallas: las vistas aéreas de Apple TV, desde los servidores de Apple; vídeos de Pexels, sonidos de Freesound y Wikimedia Commons, cuadros del Art Institute of Chicago y del Metropolitan Museum of Art, y lugares de GeoNames (CC BY 4.0).</string>
+    <string name="section_about_note">Versión %1$s, hecha para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. Saltos: TheIntroDB, IntroDB y AniSkip. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Vesper usa Trakt, pero Trakt no la respalda ni la certifica. Iconos de Lucide (licencia ISC). Letras: Manrope e Instrument Serif (licencia SIL Open Font). Salvapantallas: las vistas aéreas de Apple TV, desde los servidores de Apple; vídeos de Pexels, sonidos de Freesound y Wikimedia Commons, cuadros del Art Institute of Chicago y del Metropolitan Museum of Art, y lugares de GeoNames (CC BY 4.0).</string>
     <string name="section_playback">Reproducción</string>
     <string name="play_languages">Idiomas</string>
     <string name="play_skips">Saltos</string>
@@ -482,20 +485,8 @@
     <string name="end_hint">Atrás oculta el panel y deja correr los créditos</string>
     <string name="end_last_episode">Último capítulo</string>
     <string name="end_last_available">Último disponible</string>
-    <string name="mode_label">Modo</string>
-    <string name="mode_oscuro">Oscuro</string>
-    <string name="mode_negro">Negro</string>
-    <string name="mode_claro">Claro</string>
-    <string name="accent_label">Color de acento</string>
-    <string name="accent_menta">Menta</string>
-    <string name="accent_azul">Azul</string>
-    <string name="accent_lavanda">Lavanda</string>
-    <string name="accent_ambar">Ámbar</string>
-    <string name="accent_coral">Coral</string>
-    <string name="accent_rosa">Rosa</string>
-    <string name="accent_lima">Lima</string>
-    <string name="accent_neutro">Neutro</string>
-    <string name="accent_preview">Así se ve %1$s · el acento solo marca el progreso, lo nuevo y lo que está activo</string>
+    <string name="theme_label">Tema</string>
+    <string name="accent_preview">Así se ve %1$s · su color solo marca el progreso, lo nuevo y lo que está activo</string>
     <string name="accent_switch">Un interruptor encendido</string>
     <string name="accent_new">Lo nuevo</string>
     <string name="accent_progress">El progreso</string>

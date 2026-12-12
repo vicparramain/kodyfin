@@ -29,7 +29,7 @@ import com.vesper.tv.setup.SetupSky
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.StarGlow
 import com.vesper.tv.ui.look.Wordmark
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 
 /** How long the apps-alone top fades as the focus leaves it for a row, or comes back (as Ver ficha's controls). */
 private const val FADE_MS = 200
@@ -41,7 +41,7 @@ private const val FADE_MS = 200
 @Composable
 internal fun AloneSky(shown: Boolean) {
     val look = LocalLook.current
-    val sky = remember(look.mode) { SetupSky.of(look.mode) }
+    val sky = remember { SetupSky.of() }
     val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(FADE_MS, easing = FastOutSlowInEasing), label = "sky")
     Image(sky, contentDescription = null, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.Low,
         modifier = Modifier.fillMaxSize().graphicsLayer {
@@ -77,10 +77,10 @@ internal fun AloneWelcome(shown: Boolean, why: Alone = Alone.AHORA_NO) {
         Spacer(Modifier.height(30.dp))
         Crossfade(why, animationSpec = tween(FADE_MS, easing = FastOutSlowInEasing), label = "why") { told ->
             Column {
-                BasicText(stringResource(told.title), style = inter(34, 640, colors.title, line = 42), maxLines = 1,
+                BasicText(stringResource(told.title), style = manrope(34, 640, colors.title, line = 42), maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(12.dp))
-                BasicText(stringResource(told.note), style = inter(23, 480, colors.body, line = 33), maxLines = 2,
+                BasicText(stringResource(told.note), style = manrope(23, 480, colors.body, line = 33), maxLines = 2,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.width(980.dp))
             }
         }

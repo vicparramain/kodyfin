@@ -86,7 +86,7 @@ import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.android.awaitFrame
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -135,12 +135,12 @@ private const val OUT_MS = 160
 /** The Bluetooth list over the tiles, and back: a fade alone. */
 private const val VIEW_MS = 200
 
-private val CLOCK = inter(44, 700, Look.Dark.text, line = 52, tracking = -0.02f, tabular = true)
-private val DATE = inter(21, 520, Look.Dark.body, line = 28)
-private val TITLE = inter(22, 640, Look.Dark.text, line = 26)
-private val LINE = inter(18, 500, Look.Dark.meta, line = 22)
-private val LEVEL = inter(19, 600, Look.Dark.text, tabular = true)
-private val FOOT = inter(18, 500, Look.Dark.meta, line = 25)
+private val CLOCK = manrope(44, 700, Look.Dark.text, line = 52, tracking = -0.02f, tabular = true)
+private val DATE = manrope(21, 520, Look.Dark.body, line = 28)
+private val TITLE = manrope(22, 640, Look.Dark.text, line = 26)
+private val LINE = manrope(18, 500, Look.Dark.meta, line = 22)
+private val LEVEL = manrope(19, 600, Look.Dark.text, tabular = true)
+private val FOOT = manrope(18, 500, Look.Dark.meta, line = 25)
 /** A focused tile's lift (docs/redesign: 0 18px 34px -12px rgba(0,0,0,.7)). */
 private val TILE_LIFT = listOf(Shadow(18f, 34f, -12f, Color(0xB3000000)))
 

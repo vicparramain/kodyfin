@@ -24,7 +24,6 @@ import com.vesper.tv.jellyfin.Fresh
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
-import com.vesper.tv.ui.look.Mode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -74,7 +73,7 @@ fun FreshChip(fresh: Fresh, modifier: Modifier = Modifier) {
     Box(modifier.height(28.dp).clip(RoundedCornerShape(8.dp)).background(look.accentOnArt).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center) {
         BasicText(stringResource(if (fresh == Fresh.SEASON) R.string.chip_new_season else R.string.chip_new_episode).uppercase(),
-            style = styles.chip.copy(color = Color(Mode.OSCURO.ink)), maxLines = 1)
+            style = styles.chip.copy(color = com.vesper.tv.ui.look.Look.Dark.ink), maxLines = 1)
     }
 }
 

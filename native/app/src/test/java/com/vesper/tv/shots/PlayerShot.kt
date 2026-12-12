@@ -180,7 +180,7 @@ private fun standIn(activity: ComponentActivity, case: PlayerCase, subs: SubsCas
 private fun pgsCue(context: Context): Cue {
     val lines = listOf("Si la niebla no levanta,", "esperaremos al alba.")
     val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = android.graphics.Typeface.create(context.resources.getFont(com.vesper.tv.R.font.inter_variable), 600, false)
+        typeface = android.graphics.Typeface.create(context.resources.getFont(com.vesper.tv.R.font.manrope_variable), 600, false)
         textSize = 46f
         textAlign = android.graphics.Paint.Align.CENTER
     }
@@ -218,7 +218,7 @@ private class AssStandIn(context: Context) : android.view.View(context) {
         setShadowLayer(4f, 0f, 2f, 0xCC000000.toInt())
     }
     private val line = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = android.graphics.Typeface.create(context.resources.getFont(com.vesper.tv.R.font.inter_variable), 600, false)
+        typeface = android.graphics.Typeface.create(context.resources.getFont(com.vesper.tv.R.font.manrope_variable), 600, false)
         textAlign = android.graphics.Paint.Align.CENTER
     }
 

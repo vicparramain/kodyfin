@@ -94,7 +94,7 @@ import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -121,13 +121,13 @@ private const val STRIP_MS = 8_000L
 private const val STRIP_ASIDE = STRIP_W + 96f + 40f
 
 private val ROW_LIFT = listOf(Shadow(16f, 30f, -12f, Look.Player.focusShadow))
-private val HEADER = inter(36, 700, Look.Dark.text, line = 44)
-private val HELP = inter(18, 500, Look.Dark.meta, line = 25)
-private val STRIP_EYEBROW = inter(16, 650, Look.Dark.body, line = 20, tracking = 0.1f)
-private val STRIP_NOW = inter(26, 640, Look.Dark.text, line = 32)
-private val STRIP_LEFT = inter(19, 520, Look.Dark.body, tabular = true)
-private val STRIP_NEXT = inter(20, 520, Look.Dark.body, line = 26, tabular = true)
-private val FILTER = inter(19, 600, Look.Dark.text)
+private val HEADER = manrope(36, 700, Look.Dark.text, line = 44)
+private val HELP = manrope(18, 500, Look.Dark.meta, line = 25)
+private val STRIP_EYEBROW = manrope(16, 650, Look.Dark.body, line = 20, tracking = 0.1f)
+private val STRIP_NOW = manrope(26, 640, Look.Dark.text, line = 32)
+private val STRIP_LEFT = manrope(19, 520, Look.Dark.body, tabular = true)
+private val STRIP_NEXT = manrope(20, 520, Look.Dark.body, line = 26, tabular = true)
+private val FILTER = manrope(19, 600, Look.Dark.text)
 
 /**
  * En directo over its channel (docs/redesign: DirectoReproductor): the strip of what is on and what comes after, and

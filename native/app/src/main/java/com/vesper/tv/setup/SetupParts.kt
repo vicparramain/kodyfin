@@ -61,10 +61,9 @@ import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
-import com.vesper.tv.ui.look.Mode
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.innerRing
 import com.vesper.tv.ui.look.topLight
 import kotlin.math.roundToInt
@@ -94,20 +93,16 @@ internal class SetupColors(look: Look) {
 internal object SetupSky {
     private const val W = 480
     private const val H = 270
-    private val made = HashMap<Mode, ImageBitmap>()
+    private var made: ImageBitmap? = null
 
     @Synchronized
-    fun of(mode: Mode): ImageBitmap = made.getOrPut(mode) { paint(mode).asImageBitmap() }
+    fun of(): ImageBitmap = made ?: paint().asImageBitmap().also { made = it }
 
-    /** The board's evening (Oscuro), a deeper night (Negro) and a morning for Claro; the horizon's glow at the foot. */
-    private fun paint(mode: Mode): Bitmap {
+    /** The board's evening, Vesper's own in every theme; the horizon's glow at the foot. */
+    private fun paint(): Bitmap {
         val stops = floatArrayOf(0f, .42f, .72f, .90f, 1f)
-        val colours = when (mode) {
-            Mode.OSCURO -> longArrayOf(0xFF080B1E, 0xFF16163A, 0xFF33275A, 0xFF6E4470, 0xFFB87258)
-            Mode.NEGRO -> longArrayOf(0xFF000000, 0xFF07081A, 0xFF1A1636, 0xFF3E2848, 0xFF7A4A3C)
-            Mode.CLARO -> longArrayOf(0xFFE6ECF6, 0xFFE2E6F2, 0xFFE9E1EE, 0xFFF3DCD6, 0xFFF7CDB2)
-        }.map { it.toInt() }.toIntArray()
-        val glow = if (mode == Mode.CLARO) 0x4DFFC478 else if (mode == Mode.NEGRO) 0x40FFC478 else 0x59FFC478
+        val colours = longArrayOf(0xFF080B1E, 0xFF16163A, 0xFF33275A, 0xFF6E4470, 0xFFB87258).map { it.toInt() }.toIntArray()
+        val glow = 0x59FFC478
         val bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawRect(0f, 0f, W.toFloat(), H.toFloat(), Paint().apply {
@@ -127,8 +122,7 @@ internal object SetupSky {
 /** The sky over the whole screen. */
 @Composable
 internal fun SkyGround() {
-    val look = LocalLook.current
-    val sky = remember(look.mode) { SetupSky.of(look.mode) }
+    val sky = remember { SetupSky.of() }
     Image(sky, contentDescription = null, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.Low,
         modifier = Modifier.fillMaxSize())
 }
@@ -150,13 +144,13 @@ internal fun StepRow(number: Int, title: String, sub: String, done: Boolean, cur
         .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
             if (done) Icon(Icons.check, colors.ok, size = 26.dp)
-            else BasicText("$number", style = inter(20, 700, colors.title), maxLines = 1)
+            else BasicText("$number", style = manrope(20, 700, colors.title), maxLines = 1)
         }
         Spacer(Modifier.width(18.dp))
         Column {
             BasicText(title, style = styles.settingsRow.copy(color = colors.title), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(6.dp))
-            BasicText(sub, style = inter(17, 500, if (current) colors.meta else colors.quiet), maxLines = 1,
+            BasicText(sub, style = manrope(17, 500, if (current) colors.meta else colors.quiet), maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
     }
@@ -166,7 +160,7 @@ internal fun StepRow(number: Int, title: String, sub: String, done: Boolean, cur
 @Composable
 internal fun CodeTiles(code: String?, colors: SetupColors) {
     val digits = code?.toList() ?: List(6) { ' ' }
-    val style = inter(84, 700, colors.title, tabular = true)
+    val style = manrope(84, 700, colors.title, tabular = true)
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
         digits.forEachIndexed { index, digit ->
             if (index == 3 && digits.size == 6) Spacer(Modifier.width(28.dp))
@@ -195,7 +189,7 @@ internal fun ExpiryLine(left: Float, words: String, colors: SetupColors) {
             if (filled >= size.height) drawRoundRect(colors.expiry, size = Size(filled, size.height), cornerRadius = radius)
         }
         Spacer(Modifier.width(18.dp))
-        BasicText(words, style = inter(21, 520, colors.body), maxLines = 1)
+        BasicText(words, style = manrope(21, 520, colors.body), maxLines = 1)
     }
 }
 
@@ -209,7 +203,7 @@ internal fun StatusLine(words: String, colors: SetupColors, trouble: Boolean = f
             drawCircle(dot)
         }
         Spacer(Modifier.width(12.dp))
-        BasicText(words, style = inter(21, 520, colors.meta, line = 28), maxLines = 2)
+        BasicText(words, style = manrope(21, 520, colors.meta, line = 28), maxLines = 2)
     }
 }
 
@@ -257,9 +251,9 @@ internal fun SetupField(value: String, onValue: (String) -> Unit, label: String,
     val colors = remember(look) { SetupColors(look) }
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
-    val text = inter(30, 560, colors.title)
+    val text = manrope(30, 560, colors.title)
     Column(modifier) {
-        BasicText(label, style = inter(20, 600, colors.meta), maxLines = 1)
+        BasicText(label, style = manrope(20, 600, colors.meta), maxLines = 1)
         Spacer(Modifier.height(10.dp))
         Box(Modifier
             .width(900.dp)
@@ -309,11 +303,11 @@ internal fun KeyLine(name: String, purpose: String, state: String, has: Boolean,
         Column(Modifier.weight(1f)) {
             BasicText(name, style = styles.settingsRow.copy(color = colors.title), maxLines = 1)
             Spacer(Modifier.height(6.dp))
-            BasicText(purpose, style = inter(18, 500, colors.quiet), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(purpose, style = manrope(18, 500, colors.quiet), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(20.dp))
         if (has) Icon(Icons.check, if (fresh) colors.ok else colors.meta, size = 24.dp)
         if (has) Spacer(Modifier.width(10.dp))
-        BasicText(state, style = inter(20, 600, if (has) colors.title else colors.quiet), maxLines = 1)
+        BasicText(state, style = manrope(20, 600, if (has) colors.title else colors.quiet), maxLines = 1)
     }
 }

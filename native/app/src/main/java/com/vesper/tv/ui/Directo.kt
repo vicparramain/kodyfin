@@ -93,7 +93,7 @@ import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.MetaLine
 import com.vesper.tv.ui.look.PillButton
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
@@ -427,7 +427,7 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
 }
 
 /** The eyebrow's line beside the live chip (docs/redesign: Directo, 600 22px/30px in the page's text colour). */
-private fun eyebrowStyle(look: Look) = inter(22, 600, look.text, line = 30)
+private fun eyebrowStyle(look: Look) = manrope(22, 600, look.text, line = 30)
 
 /**
  * What the hero says of the channel: the live chip with the channel and where it comes from, what is on and its episode,

@@ -182,9 +182,9 @@ internal object Pictures {
 
     private fun serif(context: Context): Typeface = context.resources.getFont(R.font.instrument_serif)
 
-    /** The app's Inter at [weight], its variable font's axis set on the paint. */
-    private fun Paint.inter(context: Context, weight: Int) {
-        typeface = context.resources.getFont(R.font.inter_variable)
+    /** The app's Manrope at [weight], its variable font's axis set on the paint. */
+    private fun Paint.manrope(context: Context, weight: Int) {
+        typeface = context.resources.getFont(R.font.manrope_variable)
         fontVariationSettings = "'wght' $weight"
     }
 
@@ -219,7 +219,7 @@ internal object Pictures {
         val name = words.ifEmpty { "Vesper" }
         val serifName = abs(seed) % 3 != 1
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            if (serifName) typeface = serif(context) else inter(context, 800)
+            if (serifName) typeface = serif(context) else manrope(context, 800)
             color = if (abs(seed) % 4 == 3) mix(colours(seed).sun, 0xFFFFFFFF, 0.4f) else 0xFFFFFFFF.toInt()
             textSize = 100f
             if (!serifName) letterSpacing = 0.06f
@@ -330,7 +330,7 @@ internal object Pictures {
         paint.color = mix(colours(seed).horizon, 0xFF000000, 0.15f)
         c.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), w * 0.22f, h * 0.22f, paint)
         paint.color = 0xFFFFFFFF.toInt()
-        paint.inter(context, 800)
+        paint.manrope(context, 800)
         paint.textSize = h * 0.5f
         paint.textAlign = Paint.Align.CENTER
         c.drawText(words.take(1).ifEmpty { "S" }.uppercase(), w / 2f, h / 2f - (paint.ascent() + paint.descent()) / 2f, paint)
@@ -344,7 +344,7 @@ internal object Pictures {
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
         paint.shader = null
         paint.color = 0xFFFFFFFF.toInt()
-        paint.inter(context, 700)
+        paint.manrope(context, 700)
         paint.textSize = h * 0.2f
         paint.textAlign = Paint.Align.CENTER
         c.drawText(words, w / 2f, h / 2f - (paint.ascent() + paint.descent()) / 2f, paint)

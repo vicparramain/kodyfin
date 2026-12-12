@@ -1,23 +1,24 @@
 # Seeing Vesper on the PC
 
 While the TV is busy (the household watches it), Vesper's screens can be drawn on the computer: the app's
-own composables at the TV's 1920x1080, with Vesper's scale (1 dp is 1 px), in Oscuro, Negro and Claro,
-with invented titles and painted pictures. Look at them after every visual change, before the TV.
+own composables at the TV's 1920x1080, with Vesper's scale (1 dp is 1 px), in Vesper Home's themes (Mono, the
+household's, unless others are asked for), with invented titles and painted pictures. Look at them after every visual change, before the TV.
 
 ```bash
-python native/tools/shots.py                         # the suite: every screen, three modes
+python native/tools/shots.py                         # the suite: every screen, in Mono
+python native/tools/shots.py ajustes --themes all     # one screen in the eight themes
 python native/tools/shots.py inicio serie            # some screens of the suite
 python native/tools/shots.py serie --keys "down down right*3"   # your keys on one screen
 python native/tools/shots.py --list                  # the screens
 ```
 
-The PNGs go to `native/captures/shots/` (git ignores `captures/`), named `<screen>-<shot>-<mode>.png`, and
-`captures/shots/index.html` shows each shot's three modes side by side. Options: `--modes oscuro,claro`,
-`--accent azul`, `--settle 600` (what each key lets pass, in ms), `--clean` (empty the folder first).
+The PNGs go to `native/captures/shots/` (git ignores `captures/`), named `<screen>-<shot>-<theme>.png`, and
+`captures/shots/index.html` shows each shot's themes side by side. Options: `--themes ember,mono` (or `all`),
+`--settle 600` (what each key lets pass, in ms), `--clean` (empty the folder first).
 
 Without the script: `cd native && ./gradlew.bat testDebugUnitTest -Pshots` (the suite),
 `-Pshots.only=inicio,buscarFaro` (some of its tests), `-Pshots.screen=serie "-Pshots.keys=down down"`
-(keys), and `-Pshots.modes`, `.accent`, `.settle`. Without `-Pshots` the tests leave the shots out, so
+(keys), and `-Pshots.themes`, `.settle`. Without `-Pshots` the tests leave the shots out, so
 `testDebugUnitTest` takes no longer than before.
 
 ### How long it takes
@@ -29,8 +30,8 @@ the screens: 0.1 to 1 s a key and 0.2 to 1 s a shot (Persona's and Rejilla's key
 costing more). The whole suite, 183 shots in three modes, took 3 to 4 min (186 and 249 s, nearly all of
 it in the tests) and up to 10 min while other agents' builds held the memory (573 s). Persona, Rejilla
 and Inicio take longest (20 to 100 s each for their three modes, by the PC's load), the others under
-20 s; four screens in one mode, Gradle warm, 95 s; one screen alone 30 to 50 s. `--modes oscuro` for a
-first look takes a third of the screens' part.
+20 s; four screens in one mode, Gradle warm, 95 s; one screen alone 30 to 50 s (timed in the three modes of the tvOS look; a run is now Mono alone
+unless `--themes` asks for more, and `--themes all` takes eight times the screens' part).
 
 ## How it works
 
@@ -71,7 +72,7 @@ A shot is taken after a plan of words, played in each mode from a fresh screen:
 | `frames:name@0,150,300` | shots 0, 150 and 300 ms from now, and their strip |
 | `settle:400` | what each key lets pass from here on |
 
-`--keys` takes a shot at the start and after every key (`serie-03-down-oscuro.png`). The clock moves
+`--keys` takes a shot at the start and after every key (`serie-03-down-mono.png`). The clock moves
 only as the plan says, one 16 ms frame at a time (Compose's clock and Android's looper together), so a
 shot 120 ms after a key shows the animation at 120 ms, every time. Two things run on the PC's time
 instead, and the harness waits for them so a shot shows the screen as the TV would:
@@ -93,12 +94,12 @@ inside the focused element, else "(no words)", and its box on the 1920x1080 scre
 the key, and the PC's seconds since the test began:
 
 ```
-  open serie-oscuro: Seguir con T2 · E4 at 168,370 303x64 (0,3 s)
-  focus serie-08-left-oscuro: Seguir con T2 · E4 at 168,370 303x64 (1,0 s)
-  focus serie-09-down-oscuro: Temporada 2 at 340,470 168x44 (1,0 s)
-  focus serie-10-down-oscuro: (no words) at 168,536 352x198 (1,3 s)
-  shot serie-episodios-oscuro.png (1,5 s)
-  focus persona-02-down-oscuro: (no words) at 168,850 128x192 (the key went nowhere) (5,9 s)
+  open serie-mono: Seguir con T2 · E4 at 168,370 303x64 (0,3 s)
+  focus serie-08-left-mono: Seguir con T2 · E4 at 168,370 303x64 (1,0 s)
+  focus serie-09-down-mono: Temporada 2 at 340,470 168x44 (1,0 s)
+  focus serie-10-down-mono: (no words) at 168,536 352x198 (1,3 s)
+  shot serie-episodios-mono.png (1,5 s)
+  focus persona-02-down-mono: (no words) at 168,850 128x192 (the key went nowhere) (5,9 s)
 ```
 
 A key that went nowhere did nothing in the app either: Compose's own focus search found nothing that way.

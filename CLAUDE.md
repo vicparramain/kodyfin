@@ -91,7 +91,7 @@ Vesper Home is the model, chosen by the user on 12 December 2026 in place of App
   - Over playing video it is a tint (the Streamer's limits, below).
 - Themes: Vesper Home's eight (Ember, Veil, Aurora, Haze, Glacier, Bloom, Mono, Gilded), all dark, their tint optionally following the artwork.
   - They replace Oscuro, Negro, Claro and the accents: Claro is gone.
-  - Ember, Vesper Home's own, is the default. Check every screen in all eight.
+  - Mono is the default (the user's choice). Check every screen in all eight.
 - Type: Manrope, with eyebrows in tracked capitals.
 - No rail:
   - top left, a capsule with the clock and the weather;

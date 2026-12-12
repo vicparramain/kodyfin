@@ -91,7 +91,6 @@ import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
-import com.vesper.tv.ui.look.Mode
 import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.Styles
@@ -405,9 +404,8 @@ internal fun AnimatedVisibilityScope.EndPanel(end: EndState, playback: Playback,
     val marks = end.marks ?: return
     val kind = end.endFor ?: return
     val cards = end.cards
-    // The player's layers are dark in every mode: the cards take Oscuro's look, with the household's accent
-    val look = LocalLook.current
-    val dark = remember(look.accentName) { Look(Mode.OSCURO, look.accentName) }
+    // Every theme is dark: the cards take the household's own look
+    val dark = LocalLook.current
     val styles = remember(dark) { Styles(dark) }
     CompositionLocalProvider(LocalLook provides dark, LocalStyles provides styles) {
         Box(Modifier.fillMaxSize()) {

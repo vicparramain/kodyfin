@@ -106,7 +106,7 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.PillButton
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -700,7 +700,7 @@ private fun GameHero(game: Game, data: JuegosData) {
 }
 
 /** The board's .h-xl: the game's name at 88 px. */
-private fun gameTitle(look: Look) = inter(88, 750, look.text, line = 92, tracking = -0.03f)
+private fun gameTitle(look: Look) = manrope(88, 750, look.text, line = 92, tracking = -0.03f)
 
 /**
  * Under the buttons (docs/redesign: Juegos' .cap): where the game was left and that the PS button pauses it; while its
@@ -826,9 +826,9 @@ private fun GameCard(game: Game, picture: String?, modifier: Modifier, onFocused
 
 /** The card's console (.chn small) and name (.chn at 22 px): white with a soft shadow on a picture, the page's text on a plate. */
 private fun cardSystemStyle(look: Look, onArt: Boolean) =
-    inter(14, 650, if (onArt) Look.Dark.body else look.meta, line = 16, tracking = 0.1f)
+    manrope(14, 650, if (onArt) Look.Dark.body else look.meta, line = 16, tracking = 0.1f)
 
-private fun cardNameStyle(look: Look, onArt: Boolean) = inter(22, 720, if (onArt) Look.Dark.text else look.text, line = 26, tracking = -0.01f)
+private fun cardNameStyle(look: Look, onArt: Boolean) = manrope(22, 720, if (onArt) Look.Dark.text else look.text, line = 26, tracking = -0.01f)
     .let { if (onArt) it.copy(shadow = Shadow(Look.Dark.shade, Offset(0f, 2f), 12f)) else it }
 
 /**

@@ -1,5 +1,7 @@
 package com.vesper.tv
 
+import com.vesper.tv.ui.look.LocalFrost
+import com.vesper.tv.ui.look.Frost
 import android.content.Intent
 import android.os.Bundle
 import android.os.Debug
@@ -49,13 +51,12 @@ import com.vesper.tv.ui.GlassScreen
 import com.vesper.tv.ui.InicioScreen
 import com.vesper.tv.ui.TuResumenScreen
 import com.vesper.tv.ui.VesperTheme
+import com.vesper.tv.ui.look.Theme
 import com.vesper.tv.ui.look.Board
-import com.vesper.tv.ui.look.Accent
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Looks
-import com.vesper.tv.ui.look.Mode
 import com.vesper.tv.ui.look.coverable
 import com.vesper.tv.ui.LocalCardMenus
 import com.vesper.tv.ui.CardMenus
@@ -184,7 +185,7 @@ class MainActivity : ComponentActivity(), BenchHost {
      * Ajustes' Volver a configurar opened it; null when it does not show.
      */
     private var setupAgain by mutableStateOf<Boolean?>(null)
-    private var look by mutableStateOf(Look(Mode.OSCURO, Accent.MENTA))
+    private var look by mutableStateOf(Look(Theme.MONO))
     private val handler = Handler(Looper.getMainLooper())
     private var playback: Playback? = null
         set(value) {
@@ -281,9 +282,10 @@ class MainActivity : ComponentActivity(), BenchHost {
             }
         }
         setContent {
+            val frost = remember { Frost() }
             VesperTheme {
-                // The household's mode and accent: Ajustes changes them, and every screen follows at once
-                CompositionLocalProvider(LocalLook provides look) {
+                // The household's theme: Ajustes changes it, and every screen follows at once; the glass's frost
+                CompositionLocalProvider(LocalLook provides look, LocalFrost provides frost) {
                 key(opening) {
                 when (val shown = route) {
                     Route.Inicio -> {

@@ -69,11 +69,11 @@ fun MadeCoverArt(cover: MadeCover, modifier: Modifier) {
             })
             Spacer(Modifier.height((type * .5f).dp))
             if (cover.line != null) {
-                BasicText(cover.line.uppercase(), style = inter((type * .46f).roundToInt().coerceAtLeast(11), 700,
+                BasicText(cover.line.uppercase(), style = manrope((type * .46f).roundToInt().coerceAtLeast(11), 700,
                     Look.Cover.line, tracking = .1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height((type * .28f).dp))
             }
-            BasicText(cover.name, style = inter(type, 760, Look.Cover.name, line = (type * 1.08f).roundToInt(),
+            BasicText(cover.name, style = manrope(type, 760, Look.Cover.name, line = (type * 1.08f).roundToInt(),
                 tracking = -0.015f), maxLines = if (h > w) 5 else 3, overflow = TextOverflow.Ellipsis)
         }
     }

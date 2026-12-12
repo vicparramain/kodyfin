@@ -105,7 +105,7 @@ import com.vesper.tv.ui.look.drawLibraryMark
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LoadingMark
-import com.vesper.tv.ui.look.Inter
+import com.vesper.tv.ui.look.Fonts
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
@@ -647,7 +647,7 @@ private fun LibraryPoster(title: Title, modifier: Modifier, onFocused: () -> Uni
     val context = LocalContext.current
     val look = LocalLook.current
     val scale = LocalDensity.current.density
-    val mark = remember(look, scale) { Baked.libraryMark(look, scale, Inter.serifTypeface(context)) }
+    val mark = remember(look, scale) { Baked.libraryMark(look, scale, Fonts.serifTypeface(context)) }
     // Its tick as its page says it: as this device last set it (a card's menu, a page's button: [Marked]), else in any
     // copy ([Seen]: a person's titles are the daily index's first copies)
     val seen = Seen.of(title)

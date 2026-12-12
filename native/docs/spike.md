@@ -4601,7 +4601,7 @@ native/tools/shots.py ficha-larga serie-larga`).
 4. A title whose plot fits: no Leer más; Up from the buttons goes nowhere new.
 5. Ponme al día from a begun series: its text and buttons beside the rail, none under it.
 
-## The look: Vesper Home's (planned, 12 December 2026: not yet built)
+## The look: Vesper Home's (chosen 12 December 2026: Fase 0 and Fase 1 under way)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose
 Vesper Home's look (github.com/KC900/vesper-home, MIT) for a hybrid: its whole look and visual language,
@@ -4609,7 +4609,7 @@ Vesper's own functions, nothing of Nuvio and no new dependency. CLAUDE.md's Look
 
 The user's two decisions:
 1. **Themes:** Vesper Home's eight (Ember, Veil, Aurora, Haze, Glacier, Bloom, Mono, Gilded) replace Oscuro,
-   Negro, Claro and the accents. Claro goes. Ember is the default.
+   Negro, Claro and the accents. Claro goes. Mono is the default.
 2. **Navigation:** no rail. Top left, the clock and weather capsule; top right, round glass buttons for Buscar,
    Mi lista and Ajustes; under Inicio's spotlight, the dock: Vesper's places, a thin rule, the household's apps
    and Apps.
@@ -4632,6 +4632,36 @@ its own section here. After Fase 0 the others may run at once, one agent and wor
   settings, the phone's page.
 - **Fase 6, polish on the TV:** smoothness on the Streamer (ms a frame), Menos animaciones, the empty and
   loading states, every screen seen on the TV.
+
+### Built so far (built, not yet seen on the TV)
+
+- **The eight themes** (ui/look/Look.kt: `Theme`, `Look(theme)`). Each is a ground and an accent, Vesper Home's;
+  the surfaces, the lines and the glass's tint come from the ground, the text is the same light grey in all. The
+  household's choice is kept as `theme` in the `look` preferences, Mono when none (the old `mode` and `accent`
+  are dropped). Everything that drew Claro or Negro now draws the theme: the player's layers, Sonando, the
+  wizard's sky (its evening, the same in every theme).
+- **Ajustes › Pantalla y aspecto:** the eight as Vesper Home's chips, four to a row: a dot of the theme's colour
+  on its ground and its name on glass, ringed in its colour when chosen. OK chooses, and the whole of Vesper
+  turns at once; under them, what the focused theme's colour marks. The wizard's Bienvenida offers the same
+  eight as pills.
+- **Manrope** (res/font/manrope_variable.ttf, SIL Open Font License, credited in Acerca de) in place of Inter
+  everywhere, the subtitles too: `manrope(size, weight, ...)` and `Fonts.family(weight)` in ui/look/Styles.kt,
+  weights clamped to its 200 to 800. Instrument Serif stays for Vesper's name alone.
+- **The glass's frost** (ui/look/Frost.kt). Inicio's backdrop makes, for each picture, a 192x108 copy from
+  Coil's cache, box-blurred on the CPU (three passes), and `Modifier.glass` paints each panel's own part of it
+  under the tint, the sheen and the rim, fading with the picture (300 ms). A wash (a title with no backdrop)
+  gives its own soft pixels. With no artwork the glass is its tint alone, as over the player. The clock's
+  capsule is the first glass on it.
+- **Ajustes as a sheet (Fase 1):** one sheet of glass (96,48, 1728x984, corners of 36) over the last artwork,
+  dimmed; the sections on its left in three groups (Para ver, Esta tele, Vesper), each eyebrow in the theme's
+  colour; a section focused is ringed on a light fill. No rail: Left from the sections goes nowhere, Back
+  closes Ajustes. The options on the right keep their rows for now.
+
+What to see on the TV, in order:
+1. Ajustes › Pantalla y aspecto: the eight themes; choose Ember, then Mono again: every screen follows at once.
+2. Inicio: the clock's capsule shows the backdrop blurred through it, and the blur changes with the hero.
+3. Ajustes from Inicio: the sheet over the hero's picture, the three groups, Back back to Inicio.
+4. Any text: Manrope throughout, nothing cut that fitted before (Manrope runs a little wider than Inter).
 
 ## Limits worth knowing
 

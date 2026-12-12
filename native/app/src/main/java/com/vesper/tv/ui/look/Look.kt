@@ -6,75 +6,67 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 
-/** Vesper's three modes (docs/redesign: Modos), each a table of the page's colours. */
-enum class Mode(
-    val ground: Long, val surface: Long, val panel: Long, val text: Long, val body: Long, val meta: Long,
-    val quiet: Long, val line: Long, val ink: Long, val fill: Long, val hair: Long, val on: Long,
-    /** The lift under a focused card: its two shadows' colours (docs/redesign: --lift). */
-    val liftFar: Long, val liftNear: Long,
-) {
-    OSCURO(0xFF0A0B0E, 0xFF15171C, 0xFF0F1115, 0xFFF4F5F7, 0xFFC9CCD3, 0xFFA3A7B0, 0xFF8A8F99, 0xFF2E323B,
-        0xFF0A0B0E, 0xFFF4F5F7, 0x1AFFFFFF, 0x24FFFFFF, 0xC7000000, 0x80000000),
-    NEGRO(0xFF000000, 0xFF131418, 0xFF0A0B0D, 0xFFF4F5F7, 0xFFC9CCD3, 0xFFA3A7B0, 0xFF8A8F99, 0xFF2B2F37,
-        0xFF000000, 0xFFF4F5F7, 0x1FFFFFFF, 0x26FFFFFF, 0xE6000000, 0x99000000),
-    CLARO(0xFFEDEFF3, 0xFFFFFFFF, 0xFFF7F8FA, 0xFF111318, 0xFF353B45, 0xFF4C525E, 0xFF58606C, 0xFFC8CDD5,
-        0xFFFFFFFF, 0xFF111318, 0x1F111318, 0x14111318, 0x80111318, 0x2E111318),
-}
-
-/** The eight accents: the dark modes' colour and Claro's darker one, which keeps its contrast on white. */
-enum class Accent(val dark: Long, val light: Long) {
-    MENTA(0xFF5EE6B8, 0xFF0B9772),
-    AZUL(0xFF6CB6FF, 0xFF3F89CF),
-    LAVANDA(0xFFB49CFF, 0xFF8E75D4),
-    AMBAR(0xFFFFC15C, 0xFFB17A04),
-    CORAL(0xFFFF8A70, 0xFFD4634B),
-    ROSA(0xFFFF8AC8, 0xFFCE5E9B),
-    LIMA(0xFFB6E35A, 0xFF6D9100),
-    NEUTRO(0xFFD8DCE3, 0xFF3B4049),
+/**
+ * Vesper Home's eight themes (github.com/KC900/vesper-home, MIT: its V.java's THEMES), each a dark ground and an
+ * accent. They replaced Oscuro, Negro, Claro and the eight accents on 12 December 2026 (CLAUDE.md: Look and
+ * motion); Mono is the household's default. [title] is a name, the same in both languages.
+ */
+enum class Theme(val title: String, val ground: Long, val accent: Long) {
+    EMBER("Ember", 0xFF1B1411, 0xFFFFA45C),
+    VEIL("Veil", 0xFF15171C, 0xFFD9FF6B),
+    AURORA("Aurora", 0xFF0E1621, 0xFF5EF0C2),
+    HAZE("Haze", 0xFF17131F, 0xFFC9B8FF),
+    GLACIER("Glacier", 0xFF0F1820, 0xFF8FD3FF),
+    BLOOM("Bloom", 0xFF1D1217, 0xFFFF8FB1),
+    MONO("Mono", 0xFF121212, 0xFFB9BEC7),
+    GILDED("Gilded", 0xFF0F1116, 0xFFF2C94C),
 }
 
 /**
- * One mode with one accent: every colour a screen draws comes from here, never a literal (Kodyfin's
- * rule, kept). [accent] is the page's; [accentOnArt] stays the dark modes' in every mode, as what lies
- * on artwork (a card's progress, a chip) sits on its dark shade.
+ * One theme: every colour a screen draws comes from here, never a literal (Kodyfin's rule, kept). The page's
+ * surfaces are the theme's ground lifted towards white as Oscuro's were from its own (a card 4.5 %, a panel 2 %,
+ * a line 14.7 %); the text is Oscuro's. Every theme is dark, so [light] is always false: Claro's branches wait
+ * for their screens' phase to go.
  */
-class Look(val mode: Mode, val accentName: Accent) {
-    val ground = Color(mode.ground)
-    val surface = Color(mode.surface)
-    val panel = Color(mode.panel)
-    val text = Color(mode.text)
-    val body = Color(mode.body)
-    val meta = Color(mode.meta)
-    val quiet = Color(mode.quiet)
-    val line = Color(mode.line)
-    val ink = Color(mode.ink)
-    val fill = Color(mode.fill)
-    val hair = Color(mode.hair)
-    val on = Color(mode.on)
-    val liftFar = Color(mode.liftFar)
-    val liftNear = Color(mode.liftNear)
-    val light = mode == Mode.CLARO
-    val accent = Color(if (light) accentName.light else accentName.dark)
-    val accentOnArt = Color(accentName.dark)
-    /** A streak's flame (Tu resumen's Racha): amber whatever the accent, Claro's darker one on its light ground. */
-    val flame = Color(if (light) Accent.AMBAR.light else Accent.AMBAR.dark)
+class Look(val theme: Theme) {
+    val ground = Color(theme.ground)
+    val surface = lift(theme.ground, .045f)
+    val panel = lift(theme.ground, .02f)
+    val text = Color(0xFFF4F5F7)
+    val body = Color(0xFFC9CCD3)
+    val meta = Color(0xFFA3A7B0)
+    val quiet = Color(0xFF8A8F99)
+    val line = lift(theme.ground, .147f)
+    /** What reads on a light fill or on the accent: the theme's own ground. */
+    val ink = Color(theme.ground)
+    val fill = Color(0xFFF4F5F7)
+    val hair = Color(0x1AFFFFFF)
+    val on = Color(0x24FFFFFF)
+    /** The lift under a focused card: its two shadows' colours (docs/redesign: --lift). */
+    val liftFar = Color(0xC7000000)
+    val liftNear = Color(0x80000000)
+    val light = false
+    val accent = Color(theme.accent)
+    val accentOnArt = accent
+    /** A streak's flame (Tu resumen's Racha): amber whatever the theme. */
+    val flame = Color(0xFFFFC15C)
 
-    /** Glass where nothing is blurred behind it: a tint with a light top edge (docs/redesign: .glass). */
-    val glassTint = if (light) Color(0xD9FFFFFF) else if (mode == Mode.NEGRO) Color(0xA308090C) else Color(0x8F12141A)
-    val glassSheenTop = if (light) Color(0x00FFFFFF) else Color(0x1FFFFFFF)
-    val glassSheenBottom = if (light) Color(0x00FFFFFF) else Color(0x08FFFFFF)
-    val glassEdge = if (light) Color(0x1C111318) else Color(0x12FFFFFF)
-    val glassTopLine = if (light) Color(0xFFFFFFFF) else Color(0x3DFFFFFF)
+    /** Glass where nothing is blurred behind it: the theme's ground as a tint with a light top edge. */
+    val glassTint = Color(theme.ground).copy(alpha = .56f)
+    val glassSheenTop = Color(0x1FFFFFFF)
+    val glassSheenBottom = Color(0x08FFFFFF)
+    val glassEdge = Color(0x12FFFFFF)
+    val glassTopLine = Color(0x3DFFFFFF)
     /**
-     * The clock's capsule's tint: the glass denser, as it lies on whatever artwork a screen has under its top right (the
-     * household lost the clock over bright ones, 9 December 2026): the board's top of 80 % over a bright picture
-     * (Cristal: "Tinte 56–80 % según el brillo de debajo"), Claro's white at 90 % (its 74–90 %).
+     * The clock's capsule's tint: the glass denser, as it lies on whatever artwork a screen has under it (the
+     * household lost the clock over bright ones, 9 December 2026): 78 % of the theme's ground.
      */
-    val glassDense = if (light) Color(0xE6FFFFFF) else if (mode == Mode.NEGRO) Color(0xCC08090C) else Color(0xC712141A)
+    val glassDense = Color(theme.ground).copy(alpha = .78f)
 
     /**
      * Vesper's own colours (docs/redesign: Marca, "Colores de la marca (no son los acentos)"), the same in every mode:
@@ -252,22 +244,26 @@ class Look(val mode: Mode, val accentName: Accent) {
     }
 }
 
-val LocalLook = staticCompositionLocalOf { Look(Mode.OSCURO, Accent.MENTA) }
+private fun lift(ground: Long, white: Float): Color = lerp(Color(ground), Color.White, white)
 
-/** The household's look, kept on the device (Ajustes › Pantalla y aspecto): Oscuro with Menta until chosen. */
+val LocalLook = staticCompositionLocalOf { Look(Theme.MONO) }
+
+/**
+ * The household's theme, kept on the device (Ajustes › Pantalla y aspecto): Mono until chosen. The modes' and
+ * accents' old keys are dropped at the first save.
+ */
 object Looks {
     private const val FILE = "look"
 
     fun load(context: Context): Look {
         val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        val mode = prefs.getString("mode", null)?.let { name -> Mode.entries.firstOrNull { it.name == name } } ?: Mode.OSCURO
-        val accent = prefs.getString("accent", null)?.let { name -> Accent.entries.firstOrNull { it.name == name } } ?: Accent.MENTA
-        return Look(mode, accent)
+        val theme = prefs.getString("theme", null)?.let { name -> Theme.entries.firstOrNull { it.name == name } } ?: Theme.MONO
+        return Look(theme)
     }
 
     fun save(context: Context, look: Look) {
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
-            .putString("mode", look.mode.name).putString("accent", look.accentName.name).apply()
+            .putString("theme", look.theme.name).remove("mode").remove("accent").apply()
     }
 }
 

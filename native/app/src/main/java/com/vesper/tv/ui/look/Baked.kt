@@ -126,7 +126,7 @@ object Baked {
 
     /** The left scrim over [backdrop] board pixels, the bottom one from [bottomFrom] to 4 px past it. */
     private fun scrims(look: Look, scale: Float, backdrop: Int, bottomFrom: Int): ImageBitmap =
-        cached("scrims-${look.mode}-$scale-$backdrop-$bottomFrom") {
+        cached("scrims-${look.theme}-$scale-$backdrop-$bottomFrom") {
             val width = size(1920f, scale)
             val height = size(backdrop + 4f, scale)
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -150,7 +150,7 @@ object Baked {
      * darkening into the ground over 520 px, from .2 at the top to .6 at 55 % and whole at the bottom.
      * One column of pixels, stretched across.
      */
-    fun pageTopShade(look: Look, scale: Float): ImageBitmap = cached("pagetop-${look.mode}-$scale") {
+    fun pageTopShade(look: Look, scale: Float): ImageBitmap = cached("pagetop-${look.theme}-$scale") {
         val height = size(520f, scale)
         val bitmap = Bitmap.createBitmap(1, height, Bitmap.Config.ARGB_8888)
         val paint = Paint(Paint.DITHER_FLAG)
@@ -168,7 +168,7 @@ object Baked {
      * out at its edge and goes behind it (the user, 8 December 2026: "el dock por debajo no debe mostrar nada";
      * the boards' rest was the page darkening to .74 at the edge, and the cards and Reparto passed under the icons).
      */
-    fun railRest(look: Look, scale: Float): ImageBitmap = cached("railrest-${look.mode}-$scale") {
+    fun railRest(look: Look, scale: Float): ImageBitmap = cached("railrest-${look.theme}-$scale") {
         railGlass(look, scale, edge = 120f, end = 152f)
     }
 
@@ -177,7 +177,7 @@ object Baked {
      * The boards blur the page behind it; with no blur here it is whole, so the page never shows through it (at 90 %
      * a red logo's ghost still did, the TV, 8 December 2026).
      */
-    fun railOpen(look: Look, scale: Float): ImageBitmap = cached("railopen-${look.mode}-$scale") {
+    fun railOpen(look: Look, scale: Float): ImageBitmap = cached("railopen-${look.theme}-$scale") {
         railGlass(look, scale, edge = 352f, end = 440f)
     }
 
@@ -193,11 +193,8 @@ object Baked {
         val height = size(1080f, scale)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val (tint, top, bottom) = when (look.mode) {
-            Mode.CLARO -> Triple(Color(0x00FFFFFF), Color(0xEDFFFFFF), Color(0xD1FFFFFF))
-            Mode.NEGRO -> Triple(Color(0xBD060709), Color(0x0FFFFFFF), Color(0x03FFFFFF))
-            Mode.OSCURO -> Triple(Color(0xA8101218), Color(0x12FFFFFF), Color(0x05FFFFFF))
-        }
+        // Oscuro's tint (.66) and sheen, in the theme's own panel
+        val (tint, top, bottom) = Triple(look.panel.copy(alpha = .66f), Color(0x12FFFFFF), Color(0x05FFFFFF))
         canvas.drawColor(look.ground.toArgb())
         canvas.drawColor(tint.toArgb())
         val sheen = Paint(Paint.DITHER_FLAG)
@@ -306,7 +303,7 @@ object Baked {
      * (8 December 2026). The board's blur of the art behind the glass is not drawn: a picture cannot.
      */
     fun libraryMark(look: Look, scale: Float, serif: Typeface, side: Int = 34, letter: Int = 27): ImageBitmap =
-        cached("mark-${look.accentName}-$scale-$side-$letter") {
+        cached("mark-${look.theme}-$scale-$side-$letter") {
             val pad = MARK_PAD * scale
             val s = side * scale
             val px = size(side + 2f * MARK_PAD, scale)

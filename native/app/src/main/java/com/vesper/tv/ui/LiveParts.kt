@@ -74,13 +74,13 @@ import com.vesper.tv.live.Rakuten
 import com.vesper.tv.live.Samsung
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Baked
-import com.vesper.tv.ui.look.Inter
+import com.vesper.tv.ui.look.Fonts
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
-import com.vesper.tv.ui.look.inter
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -196,7 +196,7 @@ internal fun LiveDot(dot: ImageBitmap = Baked.liveDot(LocalDensity.current.densi
     })
 }
 
-private val CHIP = inter(14, 700, Look.Dark.text, tracking = 0.08f)
+private val CHIP = manrope(14, 700, Look.Dark.text, tracking = 0.08f)
 
 /**
  * A channel's mark (docs/redesign: Guia's and DirectoReproductor's .lg): its app's icon, else its own logo on the
@@ -232,7 +232,7 @@ internal fun ChannelMark(channel: Channel, apps: LiveApps, side: Int, radius: In
             else -> {
                 val tone = remember(channel.tone, side, radius, scale) { Baked.liveMark(channel.tone, side, radius, scale) }
                 Image(tone, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
-                val style = remember(letters) { inter(letters, 800, Look.Dark.text, tracking = -0.02f) }
+                val style = remember(letters) { manrope(letters, 800, Look.Dark.text, tracking = -0.02f) }
                 BasicText(channel.short, style = style, maxLines = 1, softWrap = false)
             }
         }
@@ -261,8 +261,8 @@ internal fun ChannelArt(channel: Channel, programme: Programme?, width: Int, hei
     }
 }
 
-private val LETTERS = inter(170, 800, Look.Live.letters, line = 170, tracking = -0.06f)
-private val LIBRARY_LETTERS = TextStyle(fontFamily = Inter.serif, fontSize = 170.sp, lineHeight = 170.sp, color = Look.Live.letters,
+private val LETTERS = manrope(170, 800, Look.Live.letters, line = 170, tracking = -0.06f)
+private val LIBRARY_LETTERS = TextStyle(fontFamily = Fonts.serif, fontSize = 170.sp, lineHeight = 170.sp, color = Look.Live.letters,
     letterSpacing = (-0.02f).em)
 
 /** A mark this wide or wider shows a library channel's word; smaller, Vesper's V. */
@@ -271,14 +271,14 @@ private const val LIBRARY_WORD_FROM = 44
 /** A library channel's word in Instrument Serif (Vesper's V's type), as large as its mark lets it be, up to [max] px. */
 @Composable
 private fun LibraryWord(word: String, max: Int, modifier: Modifier = Modifier) {
-    val style = remember { TextStyle(fontFamily = Inter.serif, color = Look.Dark.text, textAlign = TextAlign.Center) }
+    val style = remember { TextStyle(fontFamily = Fonts.serif, color = Look.Dark.text, textAlign = TextAlign.Center) }
     BasicText(word, style = style, maxLines = 1, softWrap = false, modifier = modifier,
         autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = max.sp, stepSize = .5.sp))
 }
 
 /** A card's small line and the channel's name over its shade (docs/redesign: .chn, .chn small). */
-internal val CARD_NOTE = inter(14, 650, Look.Live.cardNote, line = 14, tracking = 0.1f)
-internal val CARD_NAME = inter(26, 720, Look.Dark.text, line = 26, tracking = -0.01f).copy(
+internal val CARD_NOTE = manrope(14, 650, Look.Live.cardNote, line = 14, tracking = 0.1f)
+internal val CARD_NAME = manrope(26, 720, Look.Dark.text, line = 26, tracking = -0.01f).copy(
     shadow = Shadow(Color(0x80000000), Offset(0f, 2f), 12f))
 
 /**
