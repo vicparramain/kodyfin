@@ -74,6 +74,42 @@
     </plurals>
 
     <string name="view_page">Ver ficha</string>
+    <!-- Inicio como el de Vesper Home (12 de diciembre de 2026) -->
+    <string name="spot_more_info">Más info</string>
+    <string name="spot_new">Nuevo en tu Jellyfin</string>
+    <plurals name="left_ends">
+        <item quantity="one">Quedan %1$s · termina a la %2$s</item>
+        <item quantity="many">Quedan %1$s · termina a las %2$s</item>
+        <item quantity="other">Quedan %1$s · termina a las %2$s</item>
+    </plurals>
+    <string name="dock_live_top">Directo</string>
+    <string name="dock_live_word">TV</string>
+    <string name="shelf_position">%1$d de %2$d</string>
+    <plurals name="sleep_until">
+        <item quantity="one">Hasta la %1$s</item>
+        <item quantity="many">Hasta las %1$s</item>
+        <item quantity="other">Hasta las %1$s</item>
+    </plurals>
+    <string name="sleep_add">+%1$d minutos</string>
+    <string name="sleep_cancel">Cancelar el temporizador</string>
+    <string name="all_apps_title">Todas las apps</string>
+    <string name="all_apps_hint">OK para abrir · Mantén pulsado OK para más opciones</string>
+    <string name="all_apps_dock">Tus apps en Inicio</string>
+    <string name="all_apps_dock_hint">OK en una app para moverla a izquierda o derecha</string>
+    <string name="all_apps_dock_moving">◀ ▶ la mueve · OK la deja aquí</string>
+    <string name="all_apps_watch">Ver</string>
+    <string name="all_apps_play">Jugar</string>
+    <string name="all_apps_listen">Escuchar</string>
+    <string name="all_apps_tools">Herramientas</string>
+    <string name="all_apps_other">Todo lo demás</string>
+    <string name="all_apps_hidden">Ocultas</string>
+    <string name="all_apps_menu_sub">Aplicación · %1$s</string>
+    <string name="all_apps_pin">Poner en Inicio</string>
+    <string name="all_apps_move_to">Mover a %1$s</string>
+    <string name="all_apps_hide">Ocultar</string>
+    <string name="all_apps_show">Mostrar de nuevo</string>
+    <string name="all_apps_info">Información de la app</string>
+    <string name="all_apps_none">Aún no hay apps en la tele</string>
     <string name="eyebrow_movie">Película</string>
     <string name="eyebrow_series">Serie · %1$s</string>
     <string name="resume">Reanudar</string>

@@ -8,21 +8,20 @@ import org.junit.Test
  */
 class Suite : ShotTest() {
     /**
-     * Inicio as it opens (the focus on the apps, the first pick's reason over its logo), the rail open, the rows
-     * going down in the household's approved order (the first move frame by frame): Elegidas para ti and a themed row with
-     * their reasons, Ahora en directo (filled as the focus nears it), Recomendado para ti, Explorar por género's tiles and a
-     * tile's hero, De tus géneros, Bibliotecas and a library's row; then Back to Ver ficha, Down to the apps and Up again,
-     * and the carousel's next pick after 15 s with no key, its fill on the way.
+     * Inicio as it opens (the focus on the dock's first app, the caption naming it), the dock's next tile, Up to Más info and
+     * on to the clock's capsule; then the shelves opening (frame by frame) and going down in the household's approved order:
+     * Elegidas para ti and a themed row with their reasons, Ahora en directo (filled as the focus nears it), Recomendado para
+     * ti, Explorar por género's tiles, De tus géneros, Bibliotecas and a library's row; Back to the dock, and the carousel's
+     * next pick after its 12 s.
      */
     @Test
-    fun inicio() = play(Screens.named("inicio"), "shot:arriba left shot:rail-abierto right " +
-        "down@0,60,120,200,300,500 shot:seguir-viendo right@0,60,120,200,300 shot:seguir-viendo-derecha " +
+    fun inicio() = play(Screens.named("inicio"), "shot:dock right shot:dock-segunda up shot:mas-info up shot:capsula " +
+        "down down down@0,60,120,200,300,500 shot:seguir-viendo right@0,60,120,200,300 shot:seguir-viendo-derecha " +
         "down shot:top10 down shot:elegidas down right*3 shot:porque-viste-derecha down shot:tematica " +
         "down shot:directo right shot:directo-derecha down shot:recomendado down*2 shot:series down shot:generos " +
         "right shot:generos-derecha down shot:de-tus-generos down shot:proximamente down shot:saga down shot:bibliotecas " +
         "right shot:bibliotecas-derecha down shot:biblioteca down*3 shot:biblioteca-ultima " +
-        "back down up shot:ver-ficha wait:6s shot:relleno " +
-        "frames:carrusel@7500,7700,7850,8000,8200")
+        "back shot:dock-vuelta frames:carrusel@11600,11800,12000,12300")
 
     /**
      * Inicio while music plays: Seguir escuchando first of the rows, its covers square and whole with their names and lines
@@ -30,18 +29,18 @@ class Suite : ShotTest() {
      */
     @Test
     fun inicioEscuchando() = play(Screens.named("inicio-escuchando"), "wait:3s down shot:escuchando right@0,60,120,200,300 " +
-        "right shot:escuchando-derecha down shot:debajo up*2 up shot:ver-ficha up shot:capsula-sonando right shot:capsula-pausa " +
-        "left back shot:capsula-vuelta")
+        "right shot:escuchando-derecha down shot:debajo up*2 shot:dock up shot:mas-info up shot:capsula-sonando right " +
+        "shot:capsula-pausa left back shot:capsula-vuelta")
 
     /**
-     * ¿Qué vemos? on the clock's capsule while music plays: Up from the apps to Ver ficha and on to the pill, Right to the
-     * music's mark, Left back to the pill, Down to Ver ficha.
+     * ¿Qué vemos? on the clock's capsule while music plays: Up from the dock to Más info and on to the pill, Right to the
+     * music's mark, Left back to the pill, Down to Más info.
      */
     @Test
-    fun inicioIa() = play(Screens.named("inicio-ia"), "wait:3s up shot:ver-ficha up shot:pildora right shot:pildora-sonando " +
+    fun inicioIa() = play(Screens.named("inicio-ia"), "wait:3s up shot:mas-info up shot:pildora right shot:pildora-sonando " +
         "left shot:pildora-vuelta down shot:abajo")
 
-    /** ¿Qué vemos? beside the time alone (no music): Up from Ver ficha reaches it, Down goes back. */
+    /** ¿Qué vemos? beside the time alone (no music): Up from Más info reaches it, Down goes back. */
     @Test
     fun inicioIaReloj() = play(Screens.named("inicio-ia-reloj"), "wait:3s up up shot:pildora down shot:abajo")
 
@@ -75,9 +74,28 @@ class Suite : ShotTest() {
     @Test
     fun capsula() = play(Screens.named("capsula"), "shot:fondos")
 
-    /** Inicio's time and weather, Panel rápido's way in: alone on the capsule, Up from Ver ficha reaches them, Down goes back. */
+    /** Inicio's time and weather, Panel rápido's way in: alone on the capsule, Up from Más info reaches them, Down goes back. */
     @Test
     fun inicioPanel() = play(Screens.named("inicio"), "wait:3s up up shot:reloj down shot:abajo")
+
+    /**
+     * A sleep timer running: the moon chip beside the clock's capsule (Right from the time), its menu (+15 minutos, +30
+     * minutos, Cancelar el temporizador) and Back from it.
+     */
+    @Test
+    fun inicioLuna() = play(Screens.named("inicio-luna"), "wait:2s up up right shot:luna ok shot:menu back shot:vuelta")
+
+    /** Inicio with the apps alone (a fresh install's Ahora no): Vesper's welcome over the wizard's sky, the dock; Up to the time. */
+    @Test
+    fun inicioSolo() = play(Screens.named("inicio-solo"), "wait:2s shot:solo up shot:arriba")
+
+    /**
+     * Todas las apps (the dock's Apps): the focus on Ver's first card, along it, Up to Tus apps en Inicio's chips, one carried
+     * a place to the right and left there; down the sections to an app's menu (OK held) and Back; the hidden one, last.
+     */
+    @Test
+    fun todasLasApps() = play(Screens.named("todas-las-apps"), "wait:2s shot:ver right shot:ver-derecha up shot:orden ok " +
+        "shot:moviendo right shot:movida ok shot:dejada down down shot:jugar hold shot:menu back down*4 shot:ocultas")
 
     /** With ¿Qué vemos? and the music on the capsule: Right from the pill, the mark and the pause to the time, Left back. */
     @Test
@@ -107,9 +125,9 @@ class Suite : ShotTest() {
     fun panelPermiso() = play(Screens.named("panel-permiso"), "shot:permiso")
 
     /**
-     * The hero following the focus along Elegidas para ti, frame by frame: from a title with its backdrop to one Jellyfin has
+     * The spotlight following the focus along the shelves, frame by frame: from a title with its backdrop to one Jellyfin has
      * none for (its white poster washed in, never the last picture), on to the next and back; each settles, after its rest
-     * and fade, on its own name or logo, facts and plot.
+     * and fade, on its own name or logo and facts.
      */
     @Test
     fun inicioHeroe() = play(Screens.named("inicio"), "down*3 shot:primera right@0,120,240,360,480,600,800,1100 " +

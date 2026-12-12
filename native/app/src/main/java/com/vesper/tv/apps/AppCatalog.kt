@@ -22,6 +22,14 @@ import kotlin.math.roundToInt
  */
 data class AppTile(val packageName: String, val label: String, val banner: ImageBitmap?, val lastOpened: Long = 0)
 
+/**
+ * An app as Todas las apps draws it: its TV [banner] (16:9, at the card's size) when it ships one, else its [icon] over its
+ * own [colour] (the icon's, darkened as Vesper Home's Apps.dominant makes it); the section it is in ([group]: the household's
+ * choice, else [AppGroups.guess]) and whether they hid it ([hidden]).
+ */
+data class AllApp(val packageName: String, val label: String, val banner: ImageBitmap?, val icon: ImageBitmap?, val colour: Int,
+                  val group: AppGroup, val hidden: Boolean = false)
+
 /** An app on the TV as Mis servicios knows it: its name and when it was first installed (ms). */
 data class InstalledApp(val label: String, val installedAt: Long)
 
@@ -73,6 +81,88 @@ object AppCatalog {
             AppTile(name, labels.getValue(name), drawable?.let { render(it, shape.focusedW, shape.focusedH).asImageBitmap() },
                 opened.getLong(name, 0L))
         }
+    }
+
+    /**
+     * Todas las apps: every app with a TV entry (but the launchers, the dream and Android's settings: [AppRow.EXCLUDED]), by
+     * name, each with its banner at [bannerW]x[bannerH] and its icon at [iconSide]. Off the main thread.
+     */
+    fun all(context: Context, bannerW: Int, bannerH: Int, iconSide: Int): List<AllApp> {
+        val pm = context.packageManager
+        val hidden = AllAppsPrefs.hidden(context)
+        return entries(context)
+            .filter { it.activityInfo.packageName !in AppRow.EXCLUDED }
+            .map { info ->
+                val activity = info.activityInfo
+                val name = activity.packageName
+                val banner = (sharpest(pm, activity, activity.bannerResource) ?: activity.loadBanner(pm)
+                    ?: activity.applicationInfo.loadBanner(pm))?.let { render(it, bannerW, bannerH).asImageBitmap() }
+                val icon = squareIcon(context, name, iconSide)
+                val app = activity.applicationInfo
+                AllApp(name, info.loadLabel(pm).toString(), banner, icon?.asImageBitmap(), dominant(icon),
+                    AllAppsPrefs.group(context, name)
+                        ?: AppGroups.guess(name, app.category, app.flags and android.content.pm.ApplicationInfo.FLAG_IS_GAME != 0),
+                    name in hidden)
+            }
+            .sortedWith(compareBy({ it.label.lowercase() }, { it.packageName }))
+    }
+
+    /**
+     * [packageName]'s launcher icon drawn [side] pixels square, as Vesper Home's dock shows it: an adaptive icon's layers
+     * whole, their inner 72 of 108 filling the square with no mask (the tile's own corners shape it); null for none of its
+     * own (Android's default icon) or no such app.
+     */
+    fun squareIcon(context: Context, packageName: String, side: Int): Bitmap? {
+        val pm = context.packageManager
+        val drawable = runCatching { pm.getApplicationIcon(packageName) }.getOrNull() ?: return null
+        if (drawable.constantState != null && drawable.constantState == pm.defaultActivityIcon.constantState) return null
+        return runCatching { drawn(drawable, side) }.getOrNull()
+    }
+
+    private fun drawn(drawable: Drawable, side: Int): Bitmap {
+        val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        if (drawable is android.graphics.drawable.AdaptiveIconDrawable) {
+            val bleed = side / 4
+            drawable.background?.apply { setBounds(-bleed, -bleed, side + bleed, side + bleed); draw(canvas) }
+            drawable.foreground?.apply { setBounds(-bleed, -bleed, side + bleed, side + bleed); draw(canvas) }
+        } else {
+            drawable.setBounds(0, 0, side, side)
+            drawable.draw(canvas)
+        }
+        bitmap.prepareToDraw()
+        return bitmap
+    }
+
+    /**
+     * An icon's colour for its card (Vesper Home's Apps.dominant): its opaque pixels averaged, the colourful ones three times
+     * over, no brighter than 55 % and a little more saturated; a dark slate for none.
+     */
+    fun dominant(icon: Bitmap?): Int {
+        val slate = 0xFF2A2F3A.toInt()
+        if (icon == null) return slate
+        val small = Bitmap.createScaledBitmap(icon, 16, 16, true)
+        var r = 0L
+        var g = 0L
+        var b = 0L
+        var n = 0L
+        val hsv = FloatArray(3)
+        for (y in 0 until 16) for (x in 0 until 16) {
+            val px = small.getPixel(x, y)
+            if (android.graphics.Color.alpha(px) < 200) continue
+            android.graphics.Color.colorToHSV(px, hsv)
+            val w = if (hsv[1] > .25f) 3 else 1
+            r += android.graphics.Color.red(px) * w
+            g += android.graphics.Color.green(px) * w
+            b += android.graphics.Color.blue(px) * w
+            n += w
+        }
+        if (small !== icon) small.recycle()
+        if (n == 0L) return slate
+        android.graphics.Color.colorToHSV(android.graphics.Color.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt()), hsv)
+        hsv[2] = minOf(hsv[2], .55f)
+        hsv[1] = minOf(1f, hsv[1] * 1.1f)
+        return android.graphics.Color.HSVToColor(hsv)
     }
 
     /** The TV's apps by package, with no banners drawn: what Mis servicios finds the services' apps among. */
