@@ -5,15 +5,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -34,15 +33,14 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -58,66 +56,63 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
-import com.vesper.tv.jellyfin.Title
-import com.vesper.tv.player.PlayerButton
-import com.vesper.tv.player.PlayerLogo
-import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.Look
-import com.vesper.tv.ui.look.PlayerStyles
-import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.SmallPill
+import com.vesper.tv.ui.look.cinemaFocus
+import com.vesper.tv.ui.look.innerRing
+import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
-import java.util.Locale
-import com.vesper.tv.ui.look.Motion
 
 /*
  * Leer más (Kodyfin's, and the design's own rule in Movimiento: "una sinopsis que no cabe termina en puntos suspensivos y
- * la ficha ofrece Leer más"): a title page's plot that runs past its lines ends in "… Leer más" and takes the focus, Up
- * from the page's buttons, as Apple TV's does; OK shows the whole text over the page (PlotScreen) and Back comes back to it.
+ * la ficha ofrece Leer más"): a page's plot or bio that runs past its lines ends in "… Leer más" and takes the focus, as
+ * Vesper Home's synopsis does; OK shows the whole text over the card (FullText) and Back comes back to it.
  */
 
-/** Room round the plot for its glass as it takes the focus: the text stays where it was. */
-private const val PLOT_PAD_X = 22
-private const val PLOT_PAD_Y = 12
+/** Room round the plot for its focus as it takes it (Vesper Home's synopsis: 6 by 3 dp): the text stays where it was. */
+private const val PLOT_PAD_X = 12
+private const val PLOT_PAD_Y = 6
 
 /**
  * A page's plot: [maxLines] of [style] in [width]. One that fits is plain text; one cut ends in "… Leer más" (the words
- * cut at a word, "Leer más" in the page's text colour), takes the focus with a glass behind it, and OK on it is [onRead].
- * [down] is where Down goes from it (the page's first button). [modifier] places it where the plain text would be.
+ * cut at a word, "Leer más" in the text's own white), takes the focus as Vesper Home's synopsis (a light fill inside the
+ * focus ring, its words whole white) and OK on it is [onRead]. [down] is where Down goes from it (the page's first
+ * button), when there is one. [modifier] places it where the plain text would be.
  */
 @Composable
 internal fun PagePlot(text: String, style: TextStyle, maxLines: Int, width: Dp, onRead: () -> Unit,
-                      requester: FocusRequester, down: FocusRequester, modifier: Modifier = Modifier) {
-    val look = LocalLook.current
+                      requester: FocusRequester, down: FocusRequester? = null, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val more = stringResource(R.string.plot_more)
     val widthPx = with(density) { width.roundToPx() }
-    val cut = remember(text, style, maxLines, widthPx, more, look.text) {
-        PlotCut.of(measurer, text, style, maxLines, widthPx, more, look.text)
+    val cut = remember(text, style, maxLines, widthPx, more) {
+        PlotCut.of(measurer, text, style, maxLines, widthPx, more, Cinema.text)
     }
     if (cut == null) {
         BasicText(text, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier.width(width))
         return
     }
     var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
+    val p by cinemaFocus(focused)
     Box(modifier
-        .offset((-PLOT_PAD_X).dp, (-PLOT_PAD_Y).dp)
         .focusRequester(requester)
-        .focusProperties { this.down = down }
+        .focusProperties { if (down != null) this.down = down }
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onRead)
-        .graphicsLayer {
-            val scale = 1f + Motion.zoom(.02f) * lift.value
-            scaleX = scale
-            scaleY = scale
+        .drawBehind {
+            // Its frame past the words by its padding, so the words take [width] where the plain text would, however
+            // narrow the room round them
+            inset(-PLOT_PAD_X.dp.toPx(), -PLOT_PAD_Y.dp.toPx()) {
+                val r = 20.dp.toPx()
+                rimmed(Color(0x18FFFFFF), r, alpha = p)
+                if (p > .01f) innerRing(Cinema.focus.copy(alpha = Cinema.focus.alpha * p), r, 3.dp.toPx())
+            }
         }) {
-        // The glass alone fades in and out with the focus, the words stay whole
-        Box(Modifier.matchParentSize().graphicsLayer { alpha = lift.value }.drawBehind { glass(look, 22.dp.toPx()) })
-        BasicText(cut, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = PLOT_PAD_X.dp, vertical = PLOT_PAD_Y.dp).width(width))
+        BasicText(cut, style = style.copy(color = lerp(style.color, Cinema.text, p)), maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.width(width))
     }
 }
 
@@ -180,56 +175,62 @@ internal object PlotCut {
     }
 }
 
-/** The text's column and its room: Ponme al día's, from the line under the logo to above the button. */
-private const val PLOT_WIDTH = 980
-private const val PLOT_ROOM = 532
-private const val PLOT_LINE = 38
+/** A line of the whole text, and how many a press of Up or Down moves it. */
+private const val FULL_LINE = 40
+private const val FULL_STEP = 4
 
 /**
- * The whole plot over a title's page (Leer más), dark in every mode as Ponme al día over a page: SINOPSIS, the logo, the
- * text and Cerrar. A text taller than its room moves with Up and Down, a few lines a press, and its foot says so; Back
- * (the page's) or Cerrar closes it.
+ * The whole text over the card (Leer más: Vesper Home's full text, DetailsSheet.openFullText): [heading] and "‹ Volver" at
+ * its top, the text in a quiet box that takes the focus ([first]), its ring showing it does; a text taller than its room
+ * moves with Up and Down, a few lines a press, and Up at its top reaches "‹ Volver". Back (the page's) or "‹ Volver" closes
+ * it ([onClose]). It fills the card's corners ([modifier]).
  */
 @Composable
-internal fun PlotScreen(title: Title, text: String, first: FocusRequester, onClose: () -> Unit) {
-    val locale = LocalContext.current.resources.configuration.locales[0] ?: Locale.ROOT
+internal fun FullText(heading: String, text: String, first: FocusRequester, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
-    Box(Modifier
+    var focused by remember { mutableStateOf(false) }
+    val p by cinemaFocus(focused)
+    Column(modifier
         .fillMaxSize()
-        .background(Brush.horizontalGradient(Look.Player.recapDim))
-        .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            val step = with(density) { (PLOT_LINE * 4).dp.toPx() }
-            when (event.key) {
-                Key.DirectionUp -> { scope.launch { move(scroll, -step) }; true }
-                Key.DirectionDown -> { scope.launch { move(scroll, step) }; true }
-                else -> false
-            }
-        }) {
-        // From the page's gutter: the rail stays on show over the page, and from 120 the text ran under it
-        Column(Modifier.offset(GUTTER.dp, 120.dp).width(PLOT_WIDTH.dp)) {
-            BasicText(stringResource(R.string.plot_eyebrow).uppercase(locale), style = PlayerStyles.recapEyebrow, maxLines = 1,
-                modifier = Modifier.height(22.dp))
-            Spacer(Modifier.height(22.dp))
-            PlayerLogo(title.logo, title.name, 420, 78, nameWidth = PLOT_WIDTH)
-            Spacer(Modifier.height(48.dp))
-            Box(Modifier.heightIn(max = PLOT_ROOM.dp).verticalScroll(scroll, enabled = false)) {
-                BasicText(text, style = PlayerStyles.recapText)
-            }
-            Spacer(Modifier.height(44.dp))
-            PlayerButton(stringResource(R.string.recap_close), null, onClick = onClose,
-                modifier = Modifier.focusRequester(first).focusProperties {
-                    left = FocusRequester.Cancel
-                    right = FocusRequester.Cancel
-                    up = FocusRequester.Cancel
-                    down = FocusRequester.Cancel
-                })
+        .background(Color(0xEB0B0E16))
+        .padding(start = 56.dp, top = 48.dp, end = 56.dp, bottom = 44.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(heading, Modifier.weight(1f), style = manrope(36, 800, Cinema.text, tracking = -.02f), maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+            SmallPill(stringResource(R.string.full_text_back), onClose, Modifier.padding(start = 24.dp))
         }
-        if (scroll.maxValue > 0) {
-            BasicText(stringResource(R.string.plot_scroll_note), style = PlayerStyles.recapNote, maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = GUTTER.dp, bottom = 64.dp))
+        Box(Modifier
+            .padding(top = 28.dp)
+            .fillMaxWidth()
+            .weight(1f)
+            .focusRequester(first)
+            .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val step = with(density) { (FULL_LINE * FULL_STEP).dp.toPx() }
+                when (event.key) {
+                    // At its top, Up goes on to "‹ Volver"
+                    Key.DirectionUp -> if (scroll.value > 0) { scope.launch { move(scroll, -step) }; true } else false
+                    Key.DirectionDown -> { scope.launch { move(scroll, step) }; true }
+                    Key.DirectionLeft, Key.DirectionRight -> true
+                    else -> false
+                }
+            }
+            .focusable()
+            .drawBehind {
+                val r = 24.dp.toPx()
+                rimmed(lerp(Color(0x10FFFFFF), Color(0x16FFFFFF), p), r, Color(0x22FFFFFF), 1.6.dp.toPx(), 1f - p)
+                if (p > .01f) {
+                    drawRoundRect(Color(0x16FFFFFF), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r), alpha = p)
+                    innerRing(Cinema.focus.copy(alpha = Cinema.focus.alpha * p), r, 3.dp.toPx())
+                }
+            }
+            .padding(horizontal = 28.dp, vertical = 24.dp)) {
+            Box(Modifier.verticalScroll(scroll, enabled = false)) {
+                BasicText(text, style = manrope(26, 400, Cinema.text.copy(alpha = .88f), line = FULL_LINE))
+            }
         }
     }
     LaunchedEffect(Unit) {

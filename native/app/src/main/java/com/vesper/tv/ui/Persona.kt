@@ -1,15 +1,16 @@
 package com.vesper.tv.ui
 
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,21 +20,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,33 +43,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.zIndex
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.Out
 import com.vesper.tv.R
@@ -75,38 +67,43 @@ import com.vesper.tv.VesperApp
 import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.daily.DailyKeeper
 import com.vesper.tv.jellyfin.Credit
+import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.Part
 import com.vesper.tv.jellyfin.Person
-import com.vesper.tv.jellyfin.PlotText
 import com.vesper.tv.jellyfin.PersonPage
+import com.vesper.tv.jellyfin.PlotText
 import com.vesper.tv.jellyfin.Roles
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Title
+import com.vesper.tv.jellyfin.elsewhereId
 import com.vesper.tv.jellyfin.sameTitle
+import com.vesper.tv.jellyfin.spokenRating
 import com.vesper.tv.services.CareerKeeper
 import com.vesper.tv.services.OnService
 import com.vesper.tv.services.ProviderLogos
+import com.vesper.tv.services.PutAside
 import com.vesper.tv.services.Services
 import com.vesper.tv.tmdb.CareerCredit
 import com.vesper.tv.tmdb.Tmdb
-import com.vesper.tv.ui.look.Motion
-import com.vesper.tv.ui.look.Baked
-import com.vesper.tv.ui.look.drawLibraryMark
-import com.vesper.tv.ui.look.CardShape
-import com.vesper.tv.ui.look.LiftCard
+import com.vesper.tv.ui.look.ArtUnder
+import com.vesper.tv.ui.look.Caps
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.DetailsCard
+import com.vesper.tv.ui.look.DetailsCardFrame
+import com.vesper.tv.ui.look.DockCaption
+import com.vesper.tv.ui.look.FilterChip
+import com.vesper.tv.ui.look.Hairline
 import com.vesper.tv.ui.look.LoadingMark
-import com.vesper.tv.ui.look.Fonts
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.PersonPhoto
-import com.vesper.tv.ui.look.Shadow
-import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.glass
-import com.vesper.tv.ui.look.ArtUnder
-import com.vesper.tv.ui.look.Sheet
-import com.vesper.tv.ui.look.SheetGlass
+import com.vesper.tv.ui.look.PosterTile
+import com.vesper.tv.ui.look.SheetHeading
+import com.vesper.tv.ui.look.SmallPill
+import com.vesper.tv.ui.look.TileChip
+import com.vesper.tv.ui.look.innerRing
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -116,33 +113,30 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlin.math.ceil
-import kotlin.math.roundToInt
-import com.vesper.tv.jellyfin.ElsewhereMark
-import com.vesper.tv.jellyfin.elsewhereId
-import com.vesper.tv.services.PutAside
 import java.util.UUID
+import kotlin.math.roundToInt
 
-// A person's page, in board pixels (docs/redesign: Persona), its posters at Inicio's size (CardShape: the board's 200x300 and
-// 128x192 read too small on the TV, «las fichas son pequeñas para la tele», 9 December 2026)
-private const val PHOTO_SIZE = 220
-/** Where the name, the facts and the bio begin, right of the photo. */
-private const val INFO_X = 432
-/** The first row's line (Para ver, or También en su carrera without it), under the filters. */
-private const val ROWS_TOP = 406
-/** A row's line: its name, how many, and Para ver's pill of the focused title, as tall as the pill. */
-private const val ROW_LINE = 44
-/** What stays between Para ver's pill and a focused poster at full lift. */
-private const val PILL_CLEAR = 8
-/**
- * From a row's line to its posters: the line, a poster's lift and [PILL_CLEAR], so the line, its pill and a focused poster
- * stay clear of each other (the TV, 9 December 2026: «las fichas se solapan con las filas de información»).
+/*
+ * Someone's page as Vesper Home's person sheet (github.com/KC900/vesper-home, DetailsSheet's person view, and its backTo:
+ * Copyright (c) 2026 Horizon Home Kit contributors and Vesper Home contributors, MIT licence,
+ * assets/licenses/VesperHome-MIT.txt). Its measures are its dp twice, on the Board's 1920, inside the details card.
  */
-private val LINE_TO_POSTERS = ROW_LINE + ceil(CardShape.POSTER.rise).toInt() + PILL_CLEAR
-/** Para ver from its line to También en su carrera's: its posters and Inicio's room under a row. */
-private val TO_WATCH_ROW = LINE_TO_POSTERS + CardShape.POSTER.h + 42
-/** A career poster's year, or day, under it. */
-private const val YEAR_GAP = 12
+/** The round photo (DetailsSheet: 86 dp). */
+private const val PHOTO = 172
+/** The page's top, over the photo and the name (its 24 dp). */
+private const val PAGE_TOP = 48
+/** From the photo to the eyebrow, the name and the bio (its 18 dp). */
+private const val INFO_GAP = 36
+/** The bio's lines' width: the card's inside less the photo and its gap. */
+private const val BIO_W = DetailsCard.INNER_W - PHOTO - INFO_GAP
+/** How far under the head's divider its rows begin: the divider's own margin over it (12 dp). */
+private const val DIVIDER_TOP = 24
+/** A row of posters: a poster's frame and its two lines, with room over and under it for the focus's zoom. */
+private const val ROW_H = 298
+private const val ROW_PAD = 12
+/** The posters' gap (its 8 dp). */
+private const val POSTER_GAP = 16
+/** The page's move as the focus goes into what lies under the card's first view, and back. */
 private const val MOVE_MS = 280
 
 private enum class Filter { ALL, MOVIES, SERIES }
@@ -169,12 +163,11 @@ private class ToWatch(val key: String, val kind: Kind, val name: String, val yea
 }
 
 /**
- * Someone's page, over the title's page it was opened from (docs/redesign: Persona): their photo, what
- * they do, where and when they were born, a line of their bio and what they are known for, then Para ver:
- * their films and series in the library, the newest first, then those on the household's services with
- * the service's logo (OK opens its app); and under it También en su carrera, what else they did, the
- * newest first. Todo, Películas and Series apart when they have both. The light behind it is the page's
- * backdrop, blurred by Jellyfin. TMDb's part comes a moment after the library's, kept six hours.
+ * Someone's page, over the title's page it was opened from: Vesper Home's person sheet. Their photo, what they do, when
+ * and where they were born, their name and three lines of their bio (Leer más), "‹ Volver a" the title; then Para ver:
+ * their films and series in the library, the newest first, then those on the household's services with the service's
+ * logo (OK opens its app); and under the card's first view También en su carrera, what else they did, the newest first.
+ * Todo, Películas and Series apart when they have both. TMDb's part comes a moment after the library's, kept six hours.
  */
 @Composable
 fun PersonaScreen(person: Person, from: Title?, refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> Unit,
@@ -242,13 +235,12 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val look = LocalLook.current
-    val styles = LocalStyles.current
     val density = LocalDensity.current
-    val focusManager = LocalFocusManager.current
     val covered = LocalCovered.current
-    val pivot = remember(density) { PivotSpec(with(density) { GUTTER.dp.toPx() }) }
     val root = remember { FocusRequester() }
-    var railOpen by remember { mutableStateOf(false) }
+    val back = remember { FocusRequester() }
+    val bio = remember { FocusRequester() }
+    val scroll = rememberScrollState()
     var filter by remember { mutableStateOf(Filter.ALL) }
     val menus = LocalCardMenus.current
     // What No me interesa put aside leaves Para ver at once (PutAside)
@@ -265,22 +257,53 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
     val filters = if (movies > 0 && series > 0) Filter.entries.toList() else emptyList()
     val shown = toWatch.filter { filter.keeps(it.kind) }
     val shownCareer = elsewhere.filter { filter.keeps(it.ref.kind) }
+    val logos = career?.logos.orEmpty()
     val filterFocus = remember { RowFocus() }
     // A filter's titles start at their first, as a row entered anew
     val postersFocus = remember(filter) { RowFocus() }
     val careerFocus = remember(filter) { RowFocus() }
     var inFilters by remember { mutableStateOf(false) }
+    var inPosters by remember { mutableStateOf(false) }
     var inCareer by remember { mutableStateOf(false) }
-    var postersFocused by remember { mutableStateOf(false) }
+    var inBio by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf<ToWatch?>(null) }
     var sheet by remember { mutableStateOf<CareerCredit?>(null) }
+    // The sheet gone, the focus back on the title it was opened from, once the sheet has left the page (its focus kept in it)
+    var sheetBack by remember { mutableStateOf(false) }
+    val name = page?.name?.takeIf { it.isNotEmpty() } ?: person.name
+    val overview = page?.overview?.takeIf { it.isNotBlank() }
+    // Leer más: the whole bio over the card (FullText), the bio keeping the focus to come back to
+    var reading by remember(person.id) { mutableStateOf(false) }
+    val readFirst = remember { FocusRequester() }
+    var readBack by remember { mutableStateOf(false) }
+    LaunchedEffect(readBack) {
+        if (!readBack) return@LaunchedEffect
+        awaitFrame()
+        runCatching { bio.requestFocus() }
+        readBack = false
+    }
+    fun closeReading() {
+        reading = false
+        readBack = true
+    }
+    // The card's last row: Para ver's titles, or with none (under a filter too) the rest of their career in its place;
+    // under it, the rest of their career when Para ver is there
+    val careerFirst = shown.isEmpty() && shownCareer.isNotEmpty()
+    val under = shown.isNotEmpty() && shownCareer.isNotEmpty()
 
-    /** The focus back where it was: the filters or a row of titles, the page itself while they load. */
+    /** The focus back where it was: the filters or a row of titles, Volver while they load. */
     fun focusBack() {
         if (inFilters && filterFocus.restore()) return
         if (inCareer && careerFocus.restore()) return
         if (postersFocus.restore() || careerFocus.restore()) return
+        if (runCatching { back.requestFocus() }.getOrDefault(false)) return
         runCatching { root.requestFocus() }
+    }
+    LaunchedEffect(sheetBack) {
+        if (!sheetBack) return@LaunchedEffect
+        awaitFrame()
+        if (!careerFocus.restore()) focusBack()
+        sheetBack = false
     }
 
     /** OK on a service's title: its app on the TV, on the title's search where it has one (Kodyfin's elsewhere). */
@@ -295,16 +318,21 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
             career?.onServices?.firstOrNull { it.credit.ref == mark.ref }?.let(::openOutside)
         })
     }
-    // The page takes the focus as it opens, so no key reaches the page under it, then its first title
+    // The page takes the focus as it opens, on Volver (Vesper Home's), so no key reaches the page under it; then its first title
     LaunchedEffect(Unit) {
         awaitFrame()
-        runCatching { root.requestFocus() }
+        if (!runCatching { back.requestFocus() }.getOrDefault(false)) runCatching { root.requestFocus() }
     }
     var placed by remember { mutableStateOf(false) }
     LaunchedEffect(shown.isNotEmpty() || shownCareer.isNotEmpty()) {
         if (placed || (shown.isEmpty() && shownCareer.isEmpty())) return@LaunchedEffect
         repeat(5) {
             awaitFrame()
+            // Not once the household has moved on from Volver themselves, to the bio or the filters
+            if (reading || inBio || inFilters) {
+                placed = true
+                return@LaunchedEffect
+            }
             if (postersFocus.restore() || careerFocus.restore()) {
                 placed = true
                 return@LaunchedEffect
@@ -325,166 +353,180 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
         focusBack()
     }
 
+    // The card's column moves only here: its first view while the focus is in it; with the focus under it, up until the
+    // rest of the career shows whole, Para ver's divider then at the card's top if it can be
+    var headHeight by remember { mutableIntStateOf(0) }
+    var rowsHeight by remember { mutableIntStateOf(0) }
+    var underHeight by remember { mutableIntStateOf(0) }
+    // A title's sheet opened from the rest of the career keeps the page where it was under it
+    val inUnder = under && (inCareer || sheet != null)
+    LaunchedEffect(inUnder, headHeight, rowsHeight, underHeight) {
+        val target = if (!inUnder || underHeight == 0) 0 else with(density) {
+            val top = DetailsCard.PAD_TOP.dp.toPx()
+            val bottom = DetailsCard.PAD_BOTTOM.dp.toPx()
+            val least = headHeight + underHeight + bottom - DetailsCard.H.dp.toPx()
+            val divider = if (rowsHeight > 0) headHeight - bottom - rowsHeight + DIVIDER_TOP.dp.toPx() else headHeight.toFloat()
+            maxOf(least, divider - top).roundToInt().coerceAtLeast(0)
+        }
+        if (scroll.value != target) scroll.animateScrollTo(target, tween(MOVE_MS, easing = FastOutSlowInEasing))
+    }
+
     Box(Modifier
         .fillMaxSize()
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
             // The sheet over the page takes its own keys
-            if (event.type != KeyEventType.KeyDown || railOpen || sheet != null) return@onPreviewKeyEvent false
-            when (event.key) {
-                Key.Back -> {
-                    onBack()
-                    true
-                }
-                Key.DirectionLeft -> {
-                    if (!focusManager.moveFocus(FocusDirection.Left)) railOpen = true
-                    true
-                }
-                else -> false
+            if (event.type != KeyEventType.KeyDown || sheet != null) return@onPreviewKeyEvent false
+            // Leer más's text: Back closes it, back on the bio; Up and Down go on to it, which moves a long text
+            if (reading) {
+                if (event.key == Key.Back) closeReading()
+                return@onPreviewKeyEvent event.key == Key.Back
             }
+            if (event.key == Key.Back) {
+                onBack()
+                true
+            } else false
         }
         .focusRequester(root)
         .focusable()
     ) {
-        // Vesper Home's page: the artwork of the title it came from full screen and dimmed (else what lay under it),
-        // under one sheet of glass that holds the whole page
-        if (from != null) {
-            HeroBackdrop(from.backdrop, standIn = from.art)
-            Spacer(Modifier.fillMaxSize().background(Color.Black.copy(alpha = SHEET_DIM)))
-        } else ArtUnder(SHEET_DIM)
-        SheetGlass()
-        Photo(person.photoLarge ?: page?.photo, person.name, Modifier.offset(GUTTER.dp, 84.dp))
-        from?.let {
-            val where = it.year?.let { year -> stringResource(R.string.title_year, it.name, year) } ?: it.name
-            val credit = stringResource(if (person.director) R.string.part_directing else R.string.row_cast)
-            BasicText("$credit · $where".uppercase(), style = styles.eyebrow, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.offset(INFO_X.dp, 88.dp).width(1320.dp))
-        }
-        BasicText(page?.name?.takeIf { it.isNotEmpty() } ?: person.name, style = styles.title, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(INFO_X.dp, 116.dp).width(1320.dp))
-        page?.let { Facts(it, Modifier.offset(INFO_X.dp, 190.dp)) }
-        page?.overview?.let {
-            BasicText(it, style = styles.bio, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.offset(INFO_X.dp, 226.dp).width(1100.dp))
-        }
-        page?.let { KnownFor(it, Modifier.offset(INFO_X.dp, 268.dp)) }
-
-        if (filters.isNotEmpty()) {
-            Row(filterFocus.row(Modifier.offset(GUTTER.dp, 338.dp).onFocusChanged { inFilters = it.hasFocus }),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                filters.forEachIndexed { index, each ->
-                    val label = when (each) {
-                        Filter.ALL -> stringResource(R.string.filter_all, movies + series)
-                        Filter.MOVIES -> stringResource(R.string.filter_movies, movies)
-                        Filter.SERIES -> stringResource(R.string.filter_series, series)
-                    }
-                    FilterPill(label, selected = each == filter, modifier = filterFocus.card(index, filters.size),
-                        onFocused = { filter = each })
-                }
-            }
-        }
-
-        // Until Jellyfin answers (or TMDb, when the library has none of theirs): the loading mark where Para ver comes; with
-        // Para ver on show, where the rest of their career comes, until TMDb answers. Under the titles as they come
-        LoadingMark(loading || (careerLoading && shown.isEmpty() && shownCareer.isEmpty()),
-            Modifier.offset(GUTTER.dp, (ROWS_TOP + LINE_TO_POSTERS).dp).size(ROW_SPAN.dp, CardShape.POSTER.h.dp))
-        LoadingMark(careerLoading && shown.isNotEmpty() && shownCareer.isEmpty(),
-            Modifier.offset(GUTTER.dp, (ROWS_TOP + TO_WATCH_ROW + LINE_TO_POSTERS).dp).size(ROW_SPAN.dp, CardShape.POSTER.h.dp))
-
-        // The rows move only here: with the focus in También en su carrera its line comes up to Para ver's place, Para ver
-        // fading away, as Mi lista's rows do; the person's photo and name stay
-        val careerUp = inCareer && shown.isNotEmpty()
-        val rise by animateFloatAsState(if (careerUp) TO_WATCH_ROW.toFloat() else 0f, tween(MOVE_MS, easing = FastOutSlowInEasing),
-            label = "rows")
-        Box(Modifier.fillMaxSize().clip(Sheet.shape).graphicsLayer { translationY = -rise.dp.toPx() }) {
-        if (shown.isNotEmpty()) {
-            val mine = shown.count { it.credit != null }
-            val theirs = shown.size - mine
-            val note = when {
-                theirs == 0 -> stringResource(R.string.in_vesper, mine)
-                mine == 0 -> stringResource(R.string.in_services, theirs)
-                else -> stringResource(R.string.in_vesper_and_services, mine, theirs)
-            }
-            Faded(shown = !careerUp) {
-            // The line as wide as the row: the pill takes what the name and the note leave, cut short there, never over them
-            Row(Modifier.offset(GUTTER.dp, ROWS_TOP.dp).width(ROW_SPAN.dp).height(ROW_LINE.dp), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(stringResource(R.string.to_watch), style = styles.rowTitle, maxLines = 1)
-                Spacer(Modifier.width(14.dp))
-                BasicText(note, style = styles.rowNote, maxLines = 1)
-                Spacer(Modifier.width(28.dp))
-                Box(Modifier.weight(1f)) { FocusedChip(focused, shown = postersFocused) }
-            }
-            key(filter) {
-                val postersState = rememberLazyListState()
-                CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-                    LazyRow(state = postersState,
-                        modifier = postersFocus.row(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
-                            .offset(y = (ROWS_TOP + LINE_TO_POSTERS - LIFT_ROOM_TOP).dp)
-                            .onFocusChanged { postersFocused = it.hasFocus }),
-                        contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp,
-                            bottom = LIFT_ROOM_BOTTOM.dp),
-                        horizontalArrangement = Arrangement.spacedBy(CardShape.POSTER.gap.dp),
-                    ) {
-                        itemsIndexed(shown, key = { _, item -> item.key }) { index, item ->
-                            val modifier = postersFocus.card(index, shown.size).leavingFade(postersState, index, CardShape.POSTER.gap.dp)
-                            val credit = item.credit
-                            val outside = item.outside
-                            // OK held: the card's menu, its focus back on the card as it closes
-                            if (credit != null) {
-                                LibraryPoster(credit.title, modifier, onFocused = { focused = item }, onClick = { onOpen(credit.title) },
-                                    onLongClick = {
-                                        menus.title(context, credit.title, MenuAt.ROW, actions, focusBack = { focusBack() })
-                                    })
-                            } else if (outside != null) {
-                                val logos = career?.logos.orEmpty()
-                                ServicePoster(outside, logos, modifier, onFocused = { focused = item },
-                                    onClick = { openOutside(outside) },
-                                    onLongClick = {
-                                        menus.title(context, serviceTitle(outside, logos), MenuAt.ROW, actions, focusBack = { focusBack() })
-                                    })
+        // Vesper Home's card over the artwork of the title it came from, full screen and dimmed (else what lay under it)
+        if (from != null) HeroBackdrop(from.backdrop, standIn = from.art) else ArtUnder(0f)
+        Spacer(Modifier.fillMaxSize().background(Cinema.overlay))
+        DetailsCardFrame {
+            // The column scrolls only where the page moves it, never to bring a piece into view itself
+            CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
+                Column(Modifier.fillMaxSize().verticalScroll(scroll, enabled = false)) {
+                    Column(Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = DetailsCard.H.dp)
+                        .onSizeChanged { headHeight = it.height }
+                        .padding(top = PAGE_TOP.dp, bottom = DetailsCard.PAD_BOTTOM.dp)) {
+                        Row(Modifier.padding(horizontal = DetailsCard.PAD_X.dp)) {
+                            Photo(person.photoLarge ?: page?.photo, name)
+                            Column(Modifier.weight(1f).padding(start = INFO_GAP.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    val eyebrow = eyebrowOf(page)
+                                    Box(Modifier.weight(1f)) {
+                                        if (eyebrow != null) Caps(eyebrow, 18, look.accent, shadow = true)
+                                    }
+                                    val label = from?.let { stringResource(R.string.back_to, backTo(it.name, it.year, name)) }
+                                        ?: stringResource(R.string.sheet_close)
+                                    SmallPill(label, onClick = onBack, modifier = Modifier.padding(start = 20.dp).focusRequester(back))
+                                }
+                                // A size less past 28 letters, two lines at most (a title's name on its page)
+                                val nameSize = if (name.length > 28) 44 else 52
+                                BasicText(name, Modifier.padding(top = 6.dp),
+                                    style = manrope(nameSize, 800, Cinema.text, line = nameSize + 10, tracking = -.02f)
+                                        .copy(shadow = Cinema.shadow),
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                // Cut, it ends in "… Leer más" and takes the focus (PlotPanel); its lines run on as one paragraph
+                                overview?.let { text ->
+                                    PagePlot(text.lines().filter { it.isNotBlank() }.joinToString(" ") { it.trim() },
+                                        manrope(23, 400, Cinema.text.copy(alpha = .78f), line = 35), maxLines = 3, width = BIO_W.dp,
+                                        onRead = { reading = true }, requester = bio,
+                                        modifier = Modifier.padding(top = 14.dp).onFocusChanged { inBio = it.isFocused })
+                                }
                             }
                         }
+                        Spacer(Modifier.weight(1f))
+                        // Para ver at the card's foot (as a title's rows), the loading mark in its place until it comes
+                        if (loading || careerLoading || shown.isNotEmpty() || shownCareer.isNotEmpty()) {
+                            Column(Modifier.fillMaxWidth().onSizeChanged { rowsHeight = it.height }) {
+                                Hairline(Modifier.padding(start = DetailsCard.PAD_X.dp, end = DetailsCard.PAD_X.dp, top = DIVIDER_TOP.dp,
+                                    bottom = 20.dp))
+                                Row(Modifier.fillMaxWidth().padding(horizontal = DetailsCard.PAD_X.dp).height(44.dp),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Caps(stringResource(if (careerFirst) R.string.also_career else R.string.to_watch), 17,
+                                        Cinema.text.copy(alpha = .62f))
+                                    if (filters.isNotEmpty()) {
+                                        // The focus on a filter applies it
+                                        Row(filterFocus.row(Modifier.padding(start = 24.dp).onFocusChanged { inFilters = it.hasFocus }),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            filters.forEachIndexed { index, each ->
+                                                val label = when (each) {
+                                                    Filter.ALL -> stringResource(R.string.filter_all, movies + series)
+                                                    Filter.MOVIES -> stringResource(R.string.filter_movies, movies)
+                                                    Filter.SERIES -> stringResource(R.string.filter_series, series)
+                                                }
+                                                FilterChip(label, active = each == filter, onClick = { filter = each },
+                                                    modifier = filterFocus.card(index, filters.size), onFocused = { if (it) filter = each })
+                                            }
+                                        }
+                                    } else {
+                                        val note = if (careerFirst) stringResource(R.string.also_career_note) else countNote(shown)
+                                        note?.let {
+                                            BasicText(it, Modifier.padding(start = 18.dp), style = manrope(18, 500, Cinema.text.copy(alpha = .5f)),
+                                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                    }
+                                    Box(Modifier.weight(1f).padding(start = 24.dp), contentAlignment = Alignment.CenterEnd) {
+                                        FocusedLine(focused, shown = inPosters)
+                                    }
+                                }
+                                Box(Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = ROW_H.dp)) {
+                                    LoadingMark(loading || (careerLoading && shown.isEmpty() && shownCareer.isEmpty()),
+                                        Modifier.fillMaxWidth().height(ROW_H.dp))
+                                    key(filter) {
+                                        if (shown.isNotEmpty()) {
+                                            ToWatchRow(shown, logos, postersFocus,
+                                                Modifier.onFocusChanged { inPosters = it.hasFocus },
+                                                onFocused = { focused = it },
+                                                onOpen = { item ->
+                                                    item.credit?.let { onOpen(it.title) } ?: item.outside?.let(::openOutside)
+                                                },
+                                                // OK held: the card's menu, its focus back on the card as it closes
+                                                onMenu = { item ->
+                                                    val title = item.credit?.title ?: item.outside?.let { serviceTitle(it, logos) }
+                                                    title?.let { menus.title(context, it, MenuAt.ROW, actions, focusBack = { focusBack() }) }
+                                                })
+                                        } else if (shownCareer.isNotEmpty()) {
+                                            CareerRow(shownCareer, career?.today.orEmpty(), careerFocus,
+                                                Modifier.onFocusChanged { inCareer = it.hasFocus }, onOpen = { sheet = it })
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            LaunchedEffect(Unit) { rowsHeight = 0 }
+                        }
                     }
+                    // Under the card's first view: the rest of their career, from the newest
+                    if (under) {
+                        Column(Modifier.fillMaxWidth().onSizeChanged { underHeight = it.height }.padding(top = 36.dp)) {
+                            SheetHeading(stringResource(R.string.also_career), stringResource(R.string.also_career_note),
+                                Modifier.padding(horizontal = DetailsCard.PAD_X.dp).height(48.dp))
+                            key(filter) {
+                                CareerRow(shownCareer, career?.today.orEmpty(), careerFocus,
+                                    Modifier.padding(top = 4.dp).onFocusChanged { inCareer = it.hasFocus }, onOpen = { sheet = it })
+                            }
+                        }
+                    } else {
+                        LaunchedEffect(Unit) { underHeight = 0 }
+                    }
+                    // Room to move the column up by, whatever its parts' heights
+                    Spacer(Modifier.height(DetailsCard.H.dp))
                 }
             }
+            // What lies under the card's first view, said at its foot while the focus is above it (Vesper Home's dock caption)
+            if (under) {
+                val below by animateFloatAsState(if (inUnder || reading) 0f else 1f, tween(200), label = "below")
+                DockCaption(stringResource(R.string.more_below, stringResource(R.string.also_career)), strong = false, Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp)
+                    .graphicsLayer { alpha = below })
+            }
+            AnimatedVisibility(reading, enter = fadeIn(tween(170)), exit = fadeOut(tween(150))) {
+                FullText(name, overview.orEmpty(), first = readFirst, onClose = { closeReading() })
             }
         }
-
-        if (shownCareer.isNotEmpty()) {
-            key(filter) {
-                CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-                    CareerRow(shownCareer, career?.today.orEmpty(), top = if (shown.isEmpty()) ROWS_TOP else ROWS_TOP + TO_WATCH_ROW,
-                        focus = careerFocus, modifier = Modifier
-                            .onFocusChanged { inCareer = it.hasFocus }
-                            // Up goes back to Para ver, which went up out of sight with the row: the filters would be nearer
-                            .onPreviewKeyEvent { event ->
-                                event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && shown.isNotEmpty() &&
-                                    postersFocus.restore()
-                            }, onOpen = { sheet = it })
-                }
-            }
-        }
-        }
-
-        Rail(LocalPlace.current, railOpen,
-            onPick = { place ->
-                railOpen = false
-                if (place == Place.HOME) onHome() else if (!onPlace(place)) focusBack()
-            },
-            onLeave = {
-                railOpen = false
-                focusBack()
-            })
         sheet?.let { open ->
             key(open.ref) {
-                CareerSheet(open, page?.name?.takeIf { it.isNotEmpty() } ?: person.name, page?.part, career?.today.orEmpty(),
+                CareerSheet(open, name, page?.part, career?.today.orEmpty(),
                     onClose = {
                         sheet = null
-                        scope.launch {
-                            awaitFrame()
-                            if (!careerFocus.restore()) focusBack()
-                        }
+                        sheetBack = true
                     })
             }
         }
@@ -492,165 +534,140 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
 }
 
 /**
- * The round photo, 220 (docs/redesign: Persona), with its shadow: the face framed ([PersonPhoto]: the board's
- * object-position 50% 20% cut a face sitting high), Iconos' Persona where there is no photo.
+ * "‹ Volver a" the title the page came from (DetailsSheet.backTo): its name cut to 18 letters, with its year when it is
+ * named as the person on show, so it never reads as the page itself.
+ */
+internal fun backTo(prev: String, year: Int?, now: String?): String {
+    val same = now != null && prev.trim().equals(now.trim(), ignoreCase = true)
+    val cut = if (prev.length > 18) prev.substring(0, 17) + "…" else prev
+    return if (same && year != null) "$cut ($year)" else cut
+}
+
+/**
+ * The round photo (DetailsSheet's avatar): the face framed ([PersonPhoto]) in the circle on the glass, inside its light
+ * ring; their initials where there is no photo.
  */
 @Composable
-private fun Photo(photo: String?, name: String, modifier: Modifier) {
-    val look = LocalLook.current
-    val scale = LocalDensity.current.density
-    val shadow = remember(scale) {
-        Baked.shadow(PHOTO_SIZE, PHOTO_SIZE, PHOTO_SIZE / 2, listOf(Shadow(20f, 40f, -16f, Color(0x99000000))), scale)
-    }
-    Box(modifier.size(PHOTO_SIZE.dp)) {
-        Spacer(Modifier.fillMaxSize().drawBehind {
-            val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-            drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height))
-        })
-        PersonPhoto(photo, Server.PERSON_PHOTO, Server.PERSON_PHOTO, look.surface, look.meta, Modifier.fillMaxSize().clip(CircleShape),
-            description = name)
+private fun Photo(photo: String?, name: String) {
+    Box(Modifier
+        .size(PHOTO.dp)
+        .clip(CircleShape)
+        .background(Color(0x1EFFFFFF))
+        .drawWithContent {
+            drawContent()
+            innerRing(Color(0x55FFFFFF), size.minDimension / 2, 3.dp.toPx())
+        }, contentAlignment = Alignment.Center) {
+        if (photo != null) {
+            PersonPhoto(photo, Server.PERSON_PHOTO, Server.PERSON_PHOTO, Color(0x1EFFFFFF), Cinema.text.copy(alpha = .5f),
+                Modifier.matchParentSize(), description = name)
+        } else {
+            BasicText(initials(name), style = manrope(44, 800, Cinema.text.copy(alpha = .85f)), maxLines = 1)
+        }
     }
 }
 
-/** "Interpretación · Manhattan, 1995": what they do most, then where and when they were born. */
+/** "Interpretación · Nació en 1984 · Bilbao, España": what they do most, when and where they were born (DetailsSheet's eyebrow). */
 @Composable
-private fun Facts(page: PersonPage, modifier: Modifier) {
-    val styles = LocalStyles.current
-    val part = page.part?.let {
-        stringResource(when (it) {
-            Part.ACTING -> R.string.part_acting
-            Part.DIRECTING -> R.string.part_directing
-            Part.WRITING -> R.string.part_writing
-            Part.PRODUCTION -> R.string.part_production
-            Part.MUSIC -> R.string.part_music
-            Part.OTHER -> return@let null
-        })
+private fun eyebrowOf(page: PersonPage?): String? {
+    page ?: return null
+    val part = when (page.part) {
+        Part.ACTING -> stringResource(R.string.part_acting)
+        Part.DIRECTING -> stringResource(R.string.part_directing)
+        Part.WRITING -> stringResource(R.string.part_writing)
+        Part.PRODUCTION -> stringResource(R.string.part_production)
+        Part.MUSIC -> stringResource(R.string.part_music)
+        Part.OTHER, null -> null
     }
     val life = when {
         page.born != null && page.died != null -> "${page.born} – ${page.died}"
-        page.born != null -> page.born.toString()
+        page.born != null -> stringResource(R.string.person_born, page.born)
         else -> null
     }
-    val origin = listOfNotNull(page.place, life).joinToString(", ").takeIf { it.isNotEmpty() }
-    if (part == null && origin == null) return
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        part?.let { BasicText(it, style = styles.metaBody, maxLines = 1) }
-        if (part != null && origin != null) BasicText("  ·  ", style = styles.meta, maxLines = 1)
-        origin?.let { BasicText(it, style = styles.meta, maxLines = 1) }
-    }
+    return listOfNotNull(part, life, page.place?.takeIf { it.isNotBlank() }).joinToString("  ·  ").ifEmpty { null }
 }
 
-/** "Destaca en Dune · Call Me by Your Name · Wonka": their three titles the public rates highest. */
+/** "5 en Vesper · 2 en tus servicios": where Para ver's titles are, when no filters say how many. */
 @Composable
-private fun KnownFor(page: PersonPage, modifier: Modifier) {
-    val styles = LocalStyles.current
-    val known = page.credits.filter { it.title.rating != null }.sortedByDescending { it.title.rating }.take(3)
-        .map { it.title.name }
-    if (known.size < 2) return
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        BasicText(stringResource(R.string.known_for), style = styles.meta, maxLines = 1)
-        Spacer(Modifier.width(12.dp))
-        BasicText(known.joinToString(" · "), style = styles.knownFor, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(1100.dp))
+private fun countNote(shown: List<ToWatch>): String? {
+    val mine = shown.count { it.credit != null }
+    val theirs = shown.size - mine
+    return when {
+        shown.isEmpty() -> null
+        theirs == 0 -> stringResource(R.string.in_vesper, mine)
+        mine == 0 -> stringResource(R.string.in_services, theirs)
+        else -> stringResource(R.string.in_vesper_and_services, mine, theirs)
     }
 }
 
 /**
- * The focused title beside the row's title: "Dune: Parte dos  2024 · como Paul Atreides" (docs/redesign);
- * a service's, where it is: "· en Netflix, según JustWatch", whose data it is.
+ * What the focused title is to them, and a service's where it is: "como Ana Ferrán · en Filmin, según JustWatch", whose
+ * data it is. At the row's line's right, while the focus is on Para ver.
  */
 @Composable
-private fun FocusedChip(item: ToWatch?, shown: Boolean) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    val alpha by animateFloatAsState(if (shown && item != null) 1f else 0f, tween(200), label = "chip")
+private fun FocusedLine(item: ToWatch?, shown: Boolean) {
+    val alpha by animateFloatAsState(if (shown && item != null) 1f else 0f, tween(200), label = "line")
     if (item == null) return
-    Row(Modifier
-        .height(44.dp)
-        .graphicsLayer {
-            this.alpha = alpha
-            compositingStrategy = CompositingStrategy.ModulateAlpha
+    // "como Woody", never "como Self": appearing as themselves says no part
+    val role = Roles.characterName(item.role).ifEmpty { null }?.let { stringResource(R.string.as_role, it) }
+    val where = item.outside?.let { stringResource(R.string.on_service_source, it.service.name) }
+    val text = listOfNotNull(role, where).joinToString(" · ")
+    if (text.isEmpty()) return
+    BasicText(text, Modifier.graphicsLayer { this.alpha = alpha },
+        style = manrope(19, 500, Cinema.text.copy(alpha = .72f)).copy(textAlign = TextAlign.End), maxLines = 1,
+        overflow = TextOverflow.Ellipsis)
+}
+
+/** A row of posters across the card, its focused poster kept where the card's text begins (DetailsSheet's credits row). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun <T> PosterRow(items: List<T>, keyOf: (T) -> String, focus: RowFocus, modifier: Modifier,
+                          item: @Composable (index: Int, T, Modifier) -> Unit) {
+    val density = LocalDensity.current
+    // The focused poster's frame where the card's words begin; the row starts a gap before it, so the poster passed
+    // never peeks at the card's edge, and that gap is room for the focus's zoom
+    val start = DetailsCard.PAD_X - Cinema.PAD
+    val pivot = remember(density) { PivotSpec(with(density) { POSTER_GAP.dp.toPx() }) }
+    val state = rememberLazyListState()
+    CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+        LazyRow(state = state, modifier = focus.row(modifier.padding(start = (start - POSTER_GAP).dp).fillMaxWidth()),
+            contentPadding = PaddingValues(start = POSTER_GAP.dp, end = start.dp, top = ROW_PAD.dp, bottom = ROW_PAD.dp),
+            horizontalArrangement = Arrangement.spacedBy(POSTER_GAP.dp)) {
+            itemsIndexed(items, key = { _, each -> keyOf(each) }) { index, each -> item(index, each, focus.card(index, items.size)) }
         }
-        .drawBehind { glass(look, size.height / 2) }
-        .padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(item.name, style = styles.captionStrong, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(end = 10.dp))
-        // "como Woody", never "como Self": appearing as themselves says no part
-        val role = Roles.characterName(item.role).ifEmpty { null }?.let { stringResource(R.string.as_role, it) }
-        val where = item.outside?.let { stringResource(R.string.on_service_source, it.service.name) }
-        val rest = listOfNotNull(item.year?.toString(), role, where).joinToString(" · ")
-        if (rest.isNotEmpty()) BasicText(rest, style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** A filter: a glass pill, the one on show marked (--on and a ring), the focused one lit (.pill.f). */
+/**
+ * Para ver: the library's titles, then the services' with the service's logo on them; under each its year and rating
+ * ("2022 · ★ 7,8"), a tick on those watched ([Seen]). OK opens its page or its service's app, OK held its menu.
+ */
 @Composable
-private fun FilterPill(label: String, selected: Boolean, modifier: Modifier, onFocused: () -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    Box(modifier
-        .height(48.dp)
-        .onFocusChanged {
-            focused = it.isFocused
-            if (it.isFocused) onFocused()
-        }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onFocused)
-        .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + Motion.zoom(.05f) * p
-            scaleY = 1f + Motion.zoom(.05f) * p
-        }
-        .drawBehind {
-            val p = lift.value
-            val radius = size.height / 2
-            if (p < .99f) {
-                glass(look, radius)
-                if (selected) {
-                    val ring = 1.5.dp.toPx()
-                    drawRoundRect(look.on, cornerRadius = CornerRadius(radius))
-                    drawRoundRect(look.text, topLeft = Offset(ring / 2, ring / 2),
-                        size = Size(size.width - ring, size.height - ring), cornerRadius = CornerRadius(radius - ring / 2),
-                        style = Stroke(ring))
+private fun ToWatchRow(shown: List<ToWatch>, logos: Map<Int, String>, focus: RowFocus, modifier: Modifier,
+                       onFocused: (ToWatch) -> Unit, onOpen: (ToWatch) -> Unit, onMenu: (ToWatch) -> Unit) {
+    PosterRow(shown, { it.key }, focus, modifier) { index, item, card ->
+        val credit = item.credit
+        val outside = item.outside
+        val rating = credit?.title?.rating?.let { "★ " + spokenRating(it) }
+        val sub = listOfNotNull(item.year?.toString(), rating).joinToString(" · ").ifEmpty { null }
+        PosterTile(item.name, sub, onClick = { onOpen(item) }, modifier = card, onLongClick = { onMenu(item) },
+            onFocused = {
+                if (it) {
+                    focus.moved(index)
+                    onFocused(item)
                 }
+            }) {
+            if (credit != null) {
+                Picture(credit.title.art, Server.POSTER_W, Server.POSTER_H, Modifier.matchParentSize(), coverOf(credit.title))
+                // Its tick as its page says it: as this device last set it (a card's menu, a page's button), else in any copy
+                if (Seen.of(credit.title)) SeenCorner(26)
+            } else if (outside != null) {
+                Picture(outside.credit.poster?.let { Tmdb.picture(it, 342) }, Server.POSTER_W, Server.POSTER_H, Modifier.matchParentSize(),
+                    coverOf(outside.credit.name, outside.credit.ref.kind, outside.credit.date.take(4).toIntOrNull(),
+                        "tmdb:${outside.credit.ref.kind}:${outside.credit.ref.id}"))
+                ServiceMark(Services.logoOf(outside.service, logos), outside.service.name, Modifier.padding(start = 8.dp, top = 8.dp))
             }
-            if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(radius))
         }
-        .padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
-        BasicText(label, style = styles.pill.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)
     }
-}
-
-/** A title of the library on someone's page: its poster, the V that says Vesper has it, a tick when watched. */
-@Composable
-private fun LibraryPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit, onLongClick: () -> Unit) {
-    val context = LocalContext.current
-    val look = LocalLook.current
-    val scale = LocalDensity.current.density
-    val mark = remember(look, scale) { Baked.libraryMark(look, scale, Fonts.sansTypeface(context)) }
-    // Its tick as its page says it: as this device last set it (a card's menu, a page's button: [Marked]), else in any
-    // copy ([Seen]: a person's titles are the daily index's first copies)
-    val seen = Seen.of(title)
-    LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
-        art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(title)) },
-        overlay = {
-            Spacer(Modifier.matchParentSize().drawBehind {
-                drawLibraryMark(mark)
-                if (seen) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
-            })
-        })
-}
-
-/** A title on one of the household's services: TMDb's poster with the service's logo where the V goes. */
-@Composable
-private fun ServicePoster(on: OnService, logos: Map<Int, String>, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
-                          onLongClick: () -> Unit) {
-    LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
-        art = { Picture(on.credit.poster?.let { Tmdb.picture(it, 342) }, Server.POSTER_W, Server.POSTER_H, it,
-            coverOf(on.credit.name, on.credit.ref.kind, on.credit.date.take(4).toIntOrNull(),
-                "tmdb:${on.credit.ref.kind}:${on.credit.ref.id}")) },
-        overlay = { ServiceMark(Services.logoOf(on.service, logos), on.service.name, Modifier.padding(start = 12.dp, top = 12.dp)) })
 }
 
 /**
@@ -664,47 +681,34 @@ private fun serviceTitle(on: OnService, logos: Map<Int, String>) = Title(
     elsewhere = ElsewhereMark(on.credit.ref, on.service.key, on.service.name, Services.logoOf(on.service, logos)))
 
 /**
- * También en su carrera (docs/redesign: Persona): what else they did that neither the library nor the
- * household's services have, the newest first, posters at Inicio's size with their year under them; one still to
- * come with Próximamente on it and its date. OK opens its sheet (PersonaFicha).
+ * También en su carrera: what else they did that neither the library nor the household's services have, the newest first,
+ * quieter than Para ver (the pictures dimmed but the focused one's), each with its year under it; one still to come with
+ * Próximamente on it and its date. OK opens its sheet (PersonaFicha).
  */
 @Composable
-private fun CareerRow(titles: List<CareerCredit>, today: String, top: Int, focus: RowFocus, modifier: Modifier,
-                      onOpen: (CareerCredit) -> Unit) {
-    val styles = LocalStyles.current
+private fun CareerRow(titles: List<CareerCredit>, today: String, focus: RowFocus, modifier: Modifier, onOpen: (CareerCredit) -> Unit) {
     val locale = LocalContext.current.resources.configuration.locales[0]
     val pattern = stringResource(R.string.short_date_pattern)
     val format = remember(pattern, locale) { DateTimeFormatter.ofPattern(pattern, locale) }
-    Row(Modifier.offset(GUTTER.dp, top.dp).width(ROW_SPAN.dp).height(ROW_LINE.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(stringResource(R.string.also_career), style = styles.rowTitle, maxLines = 1)
-        Spacer(Modifier.width(14.dp))
-        BasicText(stringResource(R.string.also_career_note), style = styles.rowNote, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-    val state = rememberLazyListState()
-    val gap = CardShape.POSTER.gap
-    LazyRow(state = state,
-        modifier = focus.row(modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
-            .offset(y = (top + LINE_TO_POSTERS - LIFT_ROOM_TOP).dp)),
-        contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(gap.dp),
-    ) {
-        itemsIndexed(titles, key = { _, credit -> "${credit.ref.kind}:${credit.ref.id}" }) { index, credit ->
-            val upcoming = credit.date > today
-            Column(Modifier.liftedItem().leavingFade(state, index, gap.dp).width(CardShape.POSTER.w.dp)) {
-                LiftCard(CardShape.POSTER, onClick = { onOpen(credit) }, modifier = focus.card(index, titles.size),
-                    art = { Picture(credit.poster?.let { Tmdb.picture(it, 342) }, Server.POSTER_W, Server.POSTER_H, it,
-                        coverOf(credit.name, credit.ref.kind, credit.date.take(4).toIntOrNull(), "tmdb:${credit.ref.kind}:${credit.ref.id}")) },
-                    overlay = {
-                        if (upcoming) {
-                            ArtChip(stringResource(R.string.chip_upcoming),
-                                Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 10.dp))
-                        }
-                    })
-                Spacer(Modifier.height(YEAR_GAP.dp))
-                val date = if (!upcoming) null else runCatching { LocalDate.parse(credit.date).format(format).replace(".", "") }.getOrNull()
-                if (date != null) BasicText(date, style = styles.captionStrong, maxLines = 1, modifier = Modifier.zIndex(2f))
-                else BasicText(credit.date.take(4), style = styles.cardLine, maxLines = 1, modifier = Modifier.zIndex(2f))
+    val upcomingWord = stringResource(R.string.chip_upcoming)
+    var lit by remember { mutableIntStateOf(-1) }
+    PosterRow(titles, { "${it.ref.kind}:${it.ref.id}" }, focus, modifier) { index, credit, card ->
+        val upcoming = credit.date > today
+        val sub = if (upcoming) runCatching { LocalDate.parse(credit.date).format(format).replace(".", "") }.getOrNull()
+            else credit.date.take(4).ifEmpty { null }
+        val dim by animateFloatAsState(if (lit == index) 1f else .62f, tween(Cinema.FOCUS_MS), label = "career")
+        PosterTile(credit.name, sub, onClick = { onOpen(credit) }, modifier = card,
+            onFocused = {
+                if (it) {
+                    lit = index
+                    focus.moved(index)
+                } else if (lit == index) lit = -1
+            }) {
+            Box(Modifier.matchParentSize().graphicsLayer { alpha = dim }) {
+                Picture(credit.poster?.let { Tmdb.picture(it, 342) }, Server.POSTER_W, Server.POSTER_H, Modifier.matchParentSize(),
+                    coverOf(credit.name, credit.ref.kind, credit.date.take(4).toIntOrNull(), "tmdb:${credit.ref.kind}:${credit.ref.id}"))
             }
+            if (upcoming) TileChip(upcomingWord, small = true)
         }
     }
 }

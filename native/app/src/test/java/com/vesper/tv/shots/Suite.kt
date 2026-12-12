@@ -163,15 +163,36 @@ class Suite : ShotTest() {
 
     /**
      * A followed series' page whose next episode comes in three days: the line in the plot's first place, with its
-     * numbers quieter, the plot on the line after; Up lifts the plot (Leer más), Down goes back.
+     * numbers quieter, the plot on the line after; Up lifts the plot (Leer más), Down goes back; Más offers Avísame.
      */
     @Test
-    fun serieProximamente() = play(Screens.named("serie-proximamente"), "wait:1s shot:cabecera up shot:sinopsis down shot:vuelta")
+    fun serieProximamente() = play(Screens.named("serie-proximamente"), "wait:1s shot:cabecera up shot:sinopsis down shot:vuelta " +
+        "right*2 ok shot:mas")
 
-    /** A film at rest (in Mi lista, rated Me encanta), Valorar's tray (OK opens it; Back closes it), its rows. */
+    /**
+     * A film at rest (in Mi lista, rated Me encanta), Más (OK opens it), Valorar's three as its second step (Back goes back
+     * to Más, Back again to its pill), Reparto, along it on to Más como esta, and Down to the saga under the card's first view.
+     */
     @Test
-    fun ficha() = play(Screens.named("ficha"), "shot:cabecera right*2 ok shot:valorar back down shot:reparto " +
-        "down shot:saga down shot:similares")
+    fun ficha() = play(Screens.named("ficha"), "shot:cabecera right*2 ok shot:mas ok shot:valorar back shot:mas-otra-vez back " +
+        "shot:mas-cerrado down shot:reparto right*10 shot:similares down shot:saga up shot:vuelta")
+
+    /**
+     * A film with the longest of everything: its name in two lines, the director's long name, its facts cut at the genres,
+     * five pills (Reanudar, Ponme al día's note, Mi lista, Más, Ver tráiler) inside the card, Más with its four, Reparto's
+     * long names, and the saga's long name under the card.
+     */
+    @Test
+    fun fichaDesborde() = play(Screens.named("ficha-desborde"), "wait:1s shot:cabecera right shot:ponme right*2 ok shot:mas back " +
+        "right shot:trailer down shot:filas down shot:saga")
+
+    /**
+     * A series with the longest of everything: Seguir con's long episode under it, five pills, Más with Plan de maratón,
+     * Avísame, Valorar and both watched marks, fourteen seasons and the specials as chips, a long episode's tile.
+     */
+    @Test
+    fun serieDesborde() = play(Screens.named("serie-desborde"), "wait:1s shot:cabecera right*3 ok shot:mas back down " +
+        "shot:filas down shot:temporadas right*2 shot:temporadas-derecha left*2 down shot:episodios")
 
     /** Leer más on a film: the plot cut with it, Up from Reproducir lifts it, OK shows the whole text, Back comes back. */
     @Test
@@ -184,12 +205,12 @@ class Suite : ShotTest() {
         "shot:final back shot:vuelta")
 
     /**
-     * Elegir versión on a film in three libraries, begun: the pill after Desde el principio, its copies (the longer cut
-     * «desde el principio»), Reanudar or Desde el principio under the HD's name, Back to the versions on it, Back to the
+     * Elegir versión on a film in three libraries, begun: in Más after Desde el principio, its copies (the longer cut
+     * «desde el principio»), Reanudar or Desde el principio under the HD's name, Back to the versions on it, Back to Más's
      * pill.
      */
     @Test
-    fun fichaVersion() = play(Screens.named("ficha-version"), "shot:cabecera right*2 shot:boton ok shot:versiones " +
+    fun fichaVersion() = play(Screens.named("ficha-version"), "shot:cabecera right*2 ok down shot:boton ok shot:versiones " +
         "down*2 shot:otro-montaje up ok shot:desde-donde back shot:vuelta back shot:cerrada")
 
     /**
@@ -200,25 +221,24 @@ class Suite : ShotTest() {
     fun fichaReparto() = play(Screens.named("ficha"), "down@0,60,120,220 right@0,60,120,220 right*3 shot:sin-foto")
 
     /**
-     * A series at rest, Marcar como vista's tray (the series or the season on show), then its seasons, its
-     * episodes and Reparto (where the backdrop once went away).
+     * A series at rest, Más (Valorar, and the watched marks: the series or the season on show), then Reparto, its seasons
+     * and episodes under the card's first view, and Up back to the card's rows.
      */
     @Test
-    fun serie() = play(Screens.named("serie"), "shot:cabecera right*3 ok shot:marcar-vista back left*3 " +
-        "down shot:temporadas down shot:episodios right*2 shot:episodios-derecha down shot:reparto down shot:similares")
+    fun serie() = play(Screens.named("serie"), "shot:cabecera right*2 ok shot:mas back left*2 " +
+        "down shot:reparto down shot:temporadas down shot:episodios right*2 shot:episodios-derecha up up shot:vuelta")
 
     /**
-     * Plan de maratón on a series' page: its round calendar after Seguir con, the goals with their pace (the premiere's eve,
-     * three days, a week, two), Otra fecha moved three days on, the plan made (its line at the top, the calendar in the
-     * accent), then Tu maratón.
+     * Plan de maratón on a series' page, Más's first: the goals with their pace (the premiere's eve, three days, a week,
+     * two), Otra fecha moved three days on, the plan made (its line at the top), then Tu maratón from Más again.
      */
     @Test
-    fun serieMaraton() = play(Screens.named("serie-maraton"), "right shot:boton ok shot:metas down*4 ok shot:otra-fecha " +
-        "right*3 shot:otra-fecha-mas ok shot:hecho ok shot:tu-maraton")
+    fun serieMaraton() = play(Screens.named("serie-maraton"), "right*2 ok shot:boton ok shot:metas down*4 ok shot:otra-fecha " +
+        "right*3 shot:otra-fecha-mas ok shot:hecho ok ok shot:tu-maraton")
 
-    /** Tu maratón while the series' plan runs: where it stands, Cambiar la fecha's goals, Back to the calendar. */
+    /** Tu maratón while the series' plan runs: where it stands, Cambiar la fecha's goals, Back to Más's pill. */
     @Test
-    fun serieTuMaraton() = play(Screens.named("serie-tu-maraton"), "right shot:boton ok shot:estado ok shot:cambiar " +
+    fun serieTuMaraton() = play(Screens.named("serie-tu-maraton"), "right*2 ok shot:boton ok shot:estado ok shot:cambiar " +
         "back shot:vuelta")
 
     @Test
@@ -258,10 +278,18 @@ class Suite : ShotTest() {
         "down@0,60,120,220 shot:peliculas down@0,60,120,220 shot:series down@0,60,120,220 shot:personas up up " +
         "shot:peliculas-arriba")
 
-    /** Someone's page on its first title, along Para ver, down to the rest of the career and up to the filters. */
+    /**
+     * Someone's page on its first title, along Para ver, down to the rest of the career, OK on one of its titles (the sheet
+     * of a title no one has), Back, and up to the filters.
+     */
     @Test
     fun persona() = play(Screens.named("persona"), "shot:para-ver right*2 shot:para-ver-derecha down shot:carrera " +
-        "up up shot:filtros")
+        "ok shot:hoja back up up shot:filtros")
+
+    /** Someone with the longest of everything: their name in two lines, a long place, a long life (Leer más), long parts. */
+    @Test
+    fun personaDesborde() = play(Screens.named("persona-desborde"), "shot:para-ver right*2 shot:para-ver-derecha up up " +
+        "shot:volver")
 
     @Test
     fun rejilla() = play(Screens.named("rejilla"), "shot:rejilla right*2 down shot:segunda-fila")
@@ -516,11 +544,11 @@ class Suite : ShotTest() {
 
     /** An episode's menu on its series' own page: its playing and its mark, no Ir a la serie. */
     @Test
-    fun menuSerie() = play(Screens.named("menu-serie"), "down*2 hold shot:episodio back shot:vuelta")
+    fun menuSerie() = play(Screens.named("menu-serie"), "down*3 hold shot:episodio back shot:vuelta")
 
     /** A film's page: the menus of another film of its saga and of one of Más como esta. */
     @Test
-    fun menuFicha() = play(Screens.named("menu-ficha"), "down*2 hold shot:saga back down hold shot:similar back")
+    fun menuFicha() = play(Screens.named("menu-ficha"), "down*2 hold shot:saga back right*2 up hold shot:similar back")
 
     /**
      * Directo on Favoritos' first channel (the hero tells it), along the row, down to Tu biblioteca (Vesper's own channels)

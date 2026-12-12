@@ -125,6 +125,11 @@
     </plurals>
     <string name="saga_here">Estás aquí</string>
     <string name="saga_seen">Vista</string>
+    <string name="row_episodes">Episodios</string>
+    <string name="score_label">Nota</string>
+    <string name="more_below">↓ %1$s</string>
+    <string name="page_more">Más</string>
+    <string name="rate_yours">Tu valoración</string>
     <string name="directed_by">Dirección</string>
     <string name="starring">Con</string>
     <string name="started_today">Lo empezaste hoy</string>
@@ -267,9 +272,12 @@
     <string name="part_production">Producción</string>
     <string name="part_music">Música</string>
     <string name="known_for">Destaca en</string>
-    <string name="filter_all">Todo · %1$d</string>
-    <string name="filter_movies">Películas · %1$d</string>
-    <string name="filter_series">Series · %1$d</string>
+    <string name="person_born">Nació en %1$d</string>
+    <string name="back_to">‹ Volver a %1$s</string>
+    <string name="sheet_close">Cerrar</string>
+    <string name="filter_all">Todo (%1$d)</string>
+    <string name="filter_movies">Películas (%1$d)</string>
+    <string name="filter_series">Series (%1$d)</string>
     <string name="to_watch">Para ver</string>
     <string name="in_vesper">%1$d en Vesper</string>
     <string name="as_role">como %1$s</string>
@@ -616,6 +624,7 @@
     <string name="recap_close">Cerrar</string>
     <!-- Leer más: a title page's plot cut to its lines, and its whole text over the page -->
     <string name="plot_more">Leer más</string>
+    <string name="full_text_back">‹ Volver</string>
     <string name="plot_eyebrow">Sinopsis</string>
     <string name="plot_scroll_note">Arriba y abajo para leerla entera</string>
     <!-- ¿Quién es este? (QuienEsEste) -->

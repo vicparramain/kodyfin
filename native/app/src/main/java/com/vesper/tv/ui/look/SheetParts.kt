@@ -1,0 +1,386 @@
+package com.vesper.tv.ui.look
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import kotlin.math.max
+import kotlin.math.pow
+import kotlin.math.roundToInt
+
+/*
+ * Vesper Home's details card and the pieces of its sheets that the kit (Cinema.kt) has not (github.com/KC900/vesper-home:
+ * Copyright (c) 2026 Horizon Home Kit contributors and Vesper Home contributors, MIT licence,
+ * assets/licenses/VesperHome-MIT.txt). Its sizes are its dp on a 960-wide screen, twice them here on the Board's 1920; they
+ * come from its DetailsSheet: the card, its ground, art, veil and rim, the back pill, the cast's faces, More Like This's
+ * small posters, and the wide tiles a title's page adds under them (its episodes, its saga) in the same pieces' manner.
+ */
+
+/** The card in the middle of the screen that a title's page and a person's are (DetailsSheet's card), on the Board. */
+object DetailsCard {
+    /** 82 % of the screen's width and 438 dp high, in the middle. */
+    const val W = 1574
+    const val H = 876
+    const val X = (1920 - W) / 2
+    const val Y = (1080 - H) / 2
+    const val RADIUS = 44
+    /** Its pages' padding (its title page's 28, 22, 28, 20 dp). */
+    const val PAD_X = 56
+    const val PAD_TOP = 44
+    const val PAD_BOTTOM = 40
+    const val INNER_W = W - 2 * PAD_X
+    val shape = RoundedCornerShape(RADIUS.dp)
+}
+
+/** Android's DecelerateInterpolator([factor]): Vesper Home's card grows in by 1.6, its focus by 1. */
+private fun decelerate(factor: Float) = Easing { 1f - (1f - it).pow(2f * factor) }
+
+/**
+ * The card over the screen's dimmed artwork (DetailsSheet: its overlay 0xC205070C is the caller's), [content] inside its
+ * corners over its ground: the card grows in from 95 % over 260 ms and fades in over 220 as Vesper Home's opens (Menos
+ * animaciones: the fade alone). What moves inside it goes under its edges.
+ */
+@Composable
+fun DetailsCardFrame(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val opened = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { opened.animateTo(1f, tween(260, easing = decelerate(1.6f))) }
+    Box(modifier
+        .offset(DetailsCard.X.dp, DetailsCard.Y.dp)
+        .size(DetailsCard.W.dp, DetailsCard.H.dp)
+        .graphicsLayer {
+            val p = opened.value
+            alpha = (p * 260f / 220f).coerceAtMost(1f)
+            val s = 1f - Motion.zoom(.05f) * (1f - p)
+            scaleX = s
+            scaleY = s
+        }
+        .clip(DetailsCard.shape)) {
+        CardGround()
+        content()
+    }
+}
+
+/**
+ * The card's ground: its dark gradient, the artwork under the page ([LocalFrost]: the picture itself, its frost until it
+ * comes) at .24, the veil darkening to its foot, the rim's light from the top and its edge. The gradients are pictures
+ * baked once and drawn stretched (CLAUDE.md: a large gradient drawn live costs the Streamer's GPU dearly).
+ */
+@Composable
+private fun CardGround() {
+    val frost = LocalFrost.current
+    val ground = remember { CardPictures.ground() }
+    val veil = remember { CardPictures.veil() }
+    Spacer(Modifier.fillMaxSize().drawBehind {
+        val whole = IntSize(size.width.roundToInt(), size.height.roundToInt())
+        drawImage(ground, dstSize = whole, filterQuality = FilterQuality.Low)
+        val art = frost?.art ?: frost?.now
+        if (art != null) drawCropped(art, whole, .24f)
+        drawImage(veil, dstSize = whole, filterQuality = FilterQuality.Low)
+        innerRing(Color(0x45FFFFFF), DetailsCard.RADIUS.dp.toPx(), 2.dp.toPx())
+    })
+}
+
+/** [picture] filling [whole] from its middle, cut where it overflows (ImageView's CENTER_CROP). */
+private fun DrawScope.drawCropped(picture: ImageBitmap, whole: IntSize, alpha: Float) {
+    if (picture.width <= 0 || picture.height <= 0) return
+    val scale = max(whole.width.toFloat() / picture.width, whole.height.toFloat() / picture.height)
+    val w = (whole.width / scale).roundToInt().coerceIn(1, picture.width)
+    val h = (whole.height / scale).roundToInt().coerceIn(1, picture.height)
+    drawImage(picture, srcOffset = IntOffset((picture.width - w) / 2, (picture.height - h) / 2), srcSize = IntSize(w, h),
+        dstSize = whole, alpha = alpha, filterQuality = FilterQuality.Low)
+}
+
+/** The card's gradients, small: a gradient stretched stays the same gradient. */
+private object CardPictures {
+    private var ground: ImageBitmap? = null
+    private var veil: ImageBitmap? = null
+
+    /** The card's own ground (GradientDrawable TL_BR, 0xE6141926 to 0xE60B0E16), at the card's proportions. */
+    @Synchronized
+    fun ground(): ImageBitmap = ground ?: run {
+        val w = 160
+        val h = 89
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.DITHER_FLAG)
+        paint.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), 0xE6141926.toInt(), 0xE60B0E16.toInt(), Shader.TileMode.CLAMP)
+        Canvas(bitmap).drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        bitmap.prepareToDraw()
+        bitmap.asImageBitmap().also { ground = it }
+    }
+
+    /** The veil (0x700A0D14, 0xB80A0D14, 0xE0080A10 down the card) and over it the rim's light (0x1AFFFFFF, 0, 0x08FFFFFF). */
+    @Synchronized
+    fun veil(): ImageBitmap = veil ?: run {
+        val h = 256
+        val bitmap = Bitmap.createBitmap(1, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.DITHER_FLAG)
+        paint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(),
+            intArrayOf(0x700A0D14, 0xB80A0D14.toInt(), 0xE0080A10.toInt()), null, Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, 1f, h.toFloat(), paint)
+        paint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(0x1AFFFFFF, 0x00FFFFFF, 0x08FFFFFF), null,
+            Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, 1f, h.toFloat(), paint)
+        bitmap.prepareToDraw()
+        bitmap.asImageBitmap().also { veil = it }
+    }
+}
+
+/** A piece's scale with the focus: Vesper Home's [by], none with Menos animaciones. */
+private fun zoom(by: Float, p: Float) = 1f + Motion.zoom(by) * p
+
+/** OK on a piece, and its long press when it has one; [onFocus] hears the focus come and go (the kit's own). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.press(onClick: () -> Unit, onLongClick: (() -> Unit)?, onFocus: (Boolean) -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }
+    return onFocusChanged { onFocus(it.isFocused) }.then(
+        if (onLongClick == null) Modifier.clickable(source, null, onClick = onClick)
+        else Modifier.combinedClickable(source, null, onLongClick = onLongClick, onClick = onClick),
+    )
+}
+
+/**
+ * What a focused pill does, under it while it has the focus (the dock's caption, there under each pill): Seguir con's
+ * episode, Ponme al día's promise. It takes no room, neither under the pills nor beside its own (the pills after it stay
+ * where they are); it starts under the pill's words and runs right, cut short past [NOTE_W], never out of the card.
+ */
+@Composable
+fun BoxScope.PillNote(text: String, p: () -> Float) {
+    BasicText(text, Modifier
+        .align(Alignment.TopStart)
+        .layout { measurable, _ ->
+            val note = measurable.measure(Constraints(maxWidth = NOTE_W.dp.roundToPx()))
+            layout(0, 0) { note.placeRelative(26.dp.roundToPx(), 80.dp.roundToPx()) }
+        }
+        .graphicsLayer { alpha = p() },
+        style = manrope(17, 600, Cinema.text.copy(alpha = .9f)).copy(shadow = Cinema.shadow), maxLines = 1,
+        overflow = TextOverflow.Ellipsis)
+}
+
+/** A pill's note at its longest: half the card's inside, so a note from its middle pill still ends inside it. */
+private const val NOTE_W = DetailsCard.INNER_W / 2
+
+/** An [ActionPill] whose [note] shows under it while it has the focus (Ponme al día: how far it tells). */
+@Composable
+fun NotedActionPill(label: String, icon: ImageVector?, note: String?, onClick: () -> Unit, modifier: Modifier = Modifier,
+                    primary: Boolean = false) {
+    var focused by remember { mutableStateOf(false) }
+    val p = cinemaFocus(focused)
+    Box(modifier) {
+        ActionPill(label, icon, onClick, primary = primary, onFocused = { focused = it })
+        if (note != null) PillNote(note) { p.value }
+    }
+}
+
+/**
+ * A small pill at a sheet's top right (DetailsSheet's "‹ Back to …" and the full text's "‹ Back"): the action pills'
+ * glass, 56 high.
+ */
+@Composable
+fun SmallPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: (Boolean) -> Unit = {}) {
+    var focused by remember { mutableStateOf(false) }
+    val p by cinemaFocus(focused)
+    val ink = lerp(Cinema.text.copy(alpha = .80f), Cinema.text, p)
+    Box(modifier
+        .press(onClick, null) { focused = it; onFocused(it) }
+        .graphicsLayer { val s = zoom(.04f, p); scaleX = s; scaleY = s }
+        .height(56.dp)
+        .drawBehind {
+            val r = size.height / 2
+            rimmed(Color(0x16FFFFFF), r, Color(0x44FFFFFF), 1.8.dp.toPx(), 1f - p)
+            cinemaGlass(r, p)
+        }
+        .padding(horizontal = 26.dp), contentAlignment = Alignment.Center) {
+        BasicText(label, style = manrope(21, 700, ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * Someone of Top Cast (DetailsSheet.castAvatar): their face in a circle of 80, the ring round it with the focus, their
+ * name (in the accent while focused) and part under it; 9 % larger focused. Their [photo], asked for at [photoSize] and
+ * framed on the face ([PersonPhoto]), fills the circle; without one, their [initials] on the glass.
+ */
+@Composable
+fun CastFace(name: String, part: String?, initials: String, photo: String?, photoSize: Int, onClick: () -> Unit,
+             modifier: Modifier = Modifier, onFocused: (Boolean) -> Unit = {}) {
+    var focused by remember { mutableStateOf(false) }
+    val p by cinemaFocus(focused)
+    val accent = LocalLook.current.accent
+    Column(modifier
+        .press(onClick, null) { focused = it; onFocused(it) }
+        .graphicsLayer { val s = zoom(.09f, p); scaleX = s; scaleY = s }
+        .padding(horizontal = 4.dp, vertical = 6.dp)
+        .width(120.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(92.dp).drawWithContent {
+            drawContent()
+            if (p > .01f) drawCircle(Cinema.focus.copy(alpha = Cinema.focus.alpha * p), radius = size.minDimension / 2 - 1.5.dp.toPx(),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
+        }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(80.dp).clip(CircleShape).background(Color(0x1EFFFFFF)), contentAlignment = Alignment.Center) {
+                if (photo != null) {
+                    PersonPhoto(photo, photoSize, photoSize, Color(0x1EFFFFFF), Cinema.text.copy(alpha = .5f), Modifier.matchParentSize(),
+                        description = name)
+                } else BasicText(initials, style = manrope(22, 700, Cinema.text), maxLines = 1)
+            }
+        }
+        BasicText(name, Modifier.padding(top = 4.dp).fillMaxWidth(),
+            style = manrope(18, 600, lerp(Cinema.text.copy(alpha = .9f), accent, p), tracking = 0f).copy(textAlign = TextAlign.Center),
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (part != null) {
+            BasicText(part, Modifier.fillMaxWidth(),
+                style = manrope(16, 400, Cinema.text.copy(alpha = .55f)).copy(textAlign = TextAlign.Center), maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * A poster of More Like This (DetailsSheet.similarPoster): 112 by 148, the ring round its frame and 7 % larger with the
+ * focus, its [caption] under it only then. [art] fills the poster; [modifier] goes on the poster, which takes the focus.
+ */
+@Composable
+fun SmallPoster(caption: String, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null,
+                onFocused: (Boolean) -> Unit = {}, art: @Composable BoxScope.() -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val p = cinemaFocus(focused, 150)
+    Column(Modifier.width(124.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(modifier
+            .press(onClick, onLongClick) { focused = it; onFocused(it) }
+            .size(124.dp, 160.dp)
+            .graphicsLayer { val s = zoom(.07f, p.value); scaleX = s; scaleY = s }
+            .drawWithContent { drawContent(); cinemaRing(24.dp.toPx(), p.value) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(112.dp, 148.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x1EFFFFFF)), content = art)
+        }
+        BasicText(caption, Modifier.padding(top = 8.dp).width(140.dp).graphicsLayer { alpha = p.value },
+            style = manrope(16, 600, Cinema.text.copy(alpha = .9f)).copy(textAlign = TextAlign.Center), maxLines = 1,
+            overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A wide tile's picture, 16:9: four whole ones across a card's width inside its padding, 24 apart (a row spaced 12). */
+const val WIDE_W = 347
+const val WIDE_H = 195
+
+/**
+ * A wide tile under a title's card (its episodes, its saga), in the shelves' manner: the picture rounded, the ring round
+ * its frame and 6 % larger with the focus, its [title] and [sub] under it. [art] fills the picture; [modifier] goes on the
+ * picture, which takes the focus.
+ */
+@Composable
+fun WideTile(title: String, sub: AnnotatedString?, onClick: () -> Unit, modifier: Modifier = Modifier,
+             onLongClick: (() -> Unit)? = null, onFocused: (Boolean) -> Unit = {}, art: @Composable BoxScope.() -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val p = cinemaFocus(focused)
+    Column(Modifier.width((WIDE_W + 2 * Cinema.PAD).dp)) {
+        Box(modifier
+            .press(onClick, onLongClick) { focused = it; onFocused(it) }
+            .size((WIDE_W + 2 * Cinema.PAD).dp, (WIDE_H + 2 * Cinema.PAD).dp)
+            .graphicsLayer { val s = zoom(Cinema.ZOOM, p.value); scaleX = s; scaleY = s }
+            .drawWithContent { drawContent(); cinemaRing(28.dp.toPx(), p.value) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(WIDE_W.dp, WIDE_H.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF151822)), content = art)
+        }
+        BasicText(title, Modifier.padding(start = 8.dp, top = 10.dp, end = 8.dp),
+            style = manrope(19, 600, Cinema.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (sub != null) {
+            BasicText(sub, Modifier.padding(start = 8.dp, top = 2.dp, end = 8.dp),
+                style = manrope(16, 400, Cinema.text.copy(alpha = .58f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** How much of a tile's title is watched, along its picture's foot (TitleCard's bar). */
+@Composable
+fun BoxScope.TileProgress(progress: Float) {
+    val accent = LocalLook.current.accent
+    Spacer(Modifier
+        .align(Alignment.BottomCenter)
+        .padding(start = 14.dp, end = 14.dp, bottom = 8.dp)
+        .fillMaxWidth()
+        .height(5.dp)
+        .drawBehind {
+            val corner = CornerRadius(3.dp.toPx())
+            drawRoundRect(Color(0x59FFFFFF), cornerRadius = corner)
+            drawRoundRect(accent, size = Size(size.width * progress.coerceIn(0f, 1f), size.height), cornerRadius = corner)
+        })
+}
+
+/**
+ * A small word on a tile's picture, low at its left ("Estás aquí"): dark glass, light words; [small] on a poster, low in its
+ * middle ("Próximamente").
+ */
+@Composable
+fun BoxScope.TileChip(text: String, small: Boolean = false) {
+    BasicText(text, Modifier
+        .align(if (small) Alignment.BottomCenter else Alignment.BottomStart)
+        .padding(start = if (small) 0.dp else 12.dp, bottom = if (small) 10.dp else 12.dp)
+        .drawBehind { rimmed(Color(0xCC0B0E16), size.height / 2, Color(0x44FFFFFF), 1.6.dp.toPx()) }
+        .padding(horizontal = if (small) 10.dp else 14.dp, vertical = if (small) 4.dp else 5.dp),
+        style = manrope(if (small) 14 else 16, 700, Cinema.text), maxLines = 1)
+}
+
+/** A section's heading inside a sheet (Top Cast, More Like This): its name in caps, and after it a quieter [note]. */
+@Composable
+fun SheetHeading(title: String, note: String? = null, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Caps(title, 17, Cinema.text.copy(alpha = .6f))
+        if (!note.isNullOrEmpty()) {
+            BasicText(note, style = manrope(18, 500, Cinema.text.copy(alpha = .5f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}

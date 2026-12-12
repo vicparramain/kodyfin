@@ -256,6 +256,8 @@ internal object Fakes {
         person(54, "Julián Soto Arce", "El farero"), noPhoto, person(55, "Inés Valdivia", "Comisaria Llorente"),
         person(56, "Diego Montalvo", "Tomás"), person(57, "Carmen Aróstegui", "Abuela Pilar"),
         person(58, "Rubén Celaya", "Marcos"), person(59, "Sara Quintana", "Lola"))
+    /** Who directs the pages' film and series: Jellyfin lists them last in a page's people, the page's credit pill names them. */
+    private val director = person(60, "Elvira Monteagudo", null, director = true)
 
     /** The service whose titles the shots show (a card of Seguir viendo, Buscar, a career). */
     private val service = Services.ALL.first { it.key == "filmin" }
@@ -472,7 +474,7 @@ internal object Fakes {
      * A film's page: its people, the titles like it and its saga (the watched with their tick); in Mi lista, rated Me encanta
      * (a like and the favourite).
      */
-    val filmPage = Ficha(altamar2, headerLogo = altamar2.logo, directors = listOf("Elvira Monteagudo"), cast = cast,
+    val filmPage = Ficha(altamar2, headerLogo = altamar2.logo, directors = listOf("Elvira Monteagudo"), cast = cast + director,
         similar = listOf(brujula, cometa, irati, cobalto, faro, jardin, marea).map { it.asWatched() }, seasons = emptyList(),
         next = null, lastPlayed = LocalDate.of(2026, 11, 22),
         saga = Saga("Crónicas de Altamar", listOf(altamar1, altamar2, altamar3).map { it.asWatched() }, altamar2.id),
@@ -500,7 +502,7 @@ internal object Fakes {
         "Agua salada", "Los archivos del puerto", "Marea muerta", "Lo que trajo la niebla")
 
     /** A series' page: its seasons, the episode to go on with, its people and the titles like it. */
-    val seriesPage = Ficha(bruma, headerLogo = bruma.logo, directors = listOf("Elvira Monteagudo"), cast = cast,
+    val seriesPage = Ficha(bruma, headerLogo = bruma.logo, directors = listOf("Elvira Monteagudo"), cast = cast + director,
         similar = listOf(cronistas, ciudad, valdecuervo, tanger, academia, retiro).map { it.asWatched() }, seasons = brumaSeasons,
         next = bruma.episode(2, 4, "El puente de los cuervos", 0.35f, 31), lastPlayed = LocalDate.of(2026, 12, 6))
 
@@ -515,6 +517,51 @@ internal object Fakes {
                 remainingMinutes = if (going) 31 else null, played = played, resumeSeconds = if (going) 1020 else 0)
         }
     }
+
+    // ----- The longest of everything a page shows: nothing of it may run past its card ------------------------------
+
+    /** A film with a long name and no logo, begun and watched before, in two libraries, with every quality and four genres. */
+    val longFilm = film(34, "La extraordinaria y nunca contada historia del último farero de la Costa de los Naufragios", 2026,
+        187, 8.6f, "16", listOf("Ciencia ficción", "Aventura", "Drama", "Misterio"), LONG_PLOT,
+        listOf("4K", "Dolby Vision", "HDR10+", "Dolby Atmos")).copy(logo = null).started(.62f, 72)
+
+    /** Someone with a long name (the director's pill), and people with long names and longer parts. */
+    private val longDirector = person(61, "María de las Mercedes Villaverde Ortiz de Zárate", null, director = true)
+    private val longCast = listOf(person(62, "Bartolomé Larrañaga Echeverría", "El cartógrafo que no es quien dice ser"),
+        person(63, "Inmaculada Arrieta de la Fuente", "La capitana del Alcotán, años después"))
+
+    val longFilmPage = Ficha(longFilm, headerLogo = null, directors = listOf(longDirector.name), cast = longCast + cast + longDirector,
+        similar = listOf(altamar3, cometa, cobalto, jardin, retiro, olivos).map { it.asWatched() }, seasons = emptyList(), next = null,
+        lastPlayed = LocalDate.of(2026, 12, 2),
+        saga = Saga("Crónicas de la Costa de los Naufragios", listOf(altamar1, longFilm, altamar3).map { it.asWatched() }, longFilm.id),
+        marks = TitleMarks(favourite = true, played = true, likes = true),
+        copies = listOf(
+            Copies.Copy(longFilm.id, 3840, 1608, bitrate = 48_000_000, positionTicks = longFilm.resumeSeconds * 10_000_000L,
+                lastPlayed = 1_795_800_000L, hdr = true, minutes = 187),
+            Copies.Copy(id("film:long:hd"), 1920, 804, bitrate = 11_600_000, minutes = 187)),
+        trailers = filmPage.trailers)
+
+    /** A series with a long name and no logo: its specials and fourteen seasons, the episode to go on with long-named. */
+    val longSeries = series(49, "Los extraordinarios y verídicos misterios del Distrito de la Bruma Eterna", 2011, 14, 8.3f, "16",
+        listOf("Crimen", "Drama", "Misterio", "Suspense"), LONG_PLOT, listOf("4K", "Dolby Vision", "HDR10+", "Dolby Atmos"))
+        .copy(logo = null)
+
+    private const val LONG_EPISODE = "El último invierno de los faros olvidados del norte y la canción de la lonja"
+
+    private val longSeasons = listOf(Season(id("long:s0"), 0, "Especiales", 6, 0)) +
+        (1..14).map { n -> Season(id("long:s$n"), n, "Temporada $n", 24, if (n < 12) 24 else if (n == 12) 23 else 0) }
+
+    val longSeriesPage = Ficha(longSeries, headerLogo = null, directors = listOf(longDirector.name), cast = longCast + cast + longDirector,
+        similar = seriesPage.similar, seasons = longSeasons, next = longSeries.episode(12, 24, LONG_EPISODE, .21f, 41),
+        lastPlayed = LocalDate.of(2026, 12, 6), marks = TitleMarks(favourite = true, likes = false), trailers = filmPage.trailers)
+
+    /** Its twelfth season's episodes, every one watched but the last, begun. */
+    val longSeriesEpisodes: Map<UUID, List<Episode>> = mapOf(id("long:s12") to (1..24).map { n ->
+        val going = n == 24
+        Episode(id("${longSeries.name}:12:$n"), 12, n, if (going) LONG_EPISODE else episodeNames[n % episodeNames.size] + ", segunda parte",
+            52, Pictures.url(Art.STILL, longSeries.seed * 100 + 20 + n), progress = if (going) .21f else null,
+            remainingMinutes = if (going) 41 else null, played = !going, resumeSeconds = if (going) 655 else 0)
+    })
 
     /**
      * Every other title without its picture, the first included, as Jellyfin keeps none of some (a film added by hand,
@@ -569,6 +616,23 @@ internal object Fakes {
         elsewhere = listOf(CareerCredit(TmdbRef(Kind.MOVIE, 990_004), "Verano en Zarautz", "2012-07-20",
             Pictures.path(Art.POSTER, 65, "Verano en Zarautz"), "Ane", 4.2, "Una cuadrilla, un verano, una ola que nadie coge.")),
         logos = mapOf(service.providers.first() to serviceLogo), today = "2026-12-08")
+
+    /** Someone with a long name, born and gone, from a long place, with a long life told and long parts. */
+    val longPerson = person(66, "Inmaculada Concepción Arrieta de la Fuente y Salazar", "La capitana del Alcotán, años después")
+
+    val longPersonPage = PersonPage(longPerson.id, longPerson.name, longPerson.photoLarge, Part.ACTING, born = 1931, died = 2019,
+        place = "Santa María del Puerto de la Niebla, Costa de los Naufragios, España",
+        overview = "Nació en una familia de titiriteros y debutó a los seis años en una gira por los pueblos de Castilla. Estudió " +
+            "interpretación en Madrid y en París, trabajó dos décadas en el teatro clásico y no llegó al cine hasta los cuarenta, " +
+            "con un papel de tres frases que acabó cambiando el final de la película. Rodó en cuatro idiomas, dirigió dos obras, " +
+            "escribió unas memorias que nunca quiso publicar y enseñó a varias generaciones de actores en una escuela de barrio " +
+            "que todavía lleva su nombre. Decía que su mejor papel fue el que nunca le dejaron hacer.",
+        credits = listOf(Credit(longFilm, "La capitana del Alcotán, años después"), Credit(longSeries, "La abuela de la inspectora"),
+            Credit(altamar3, "Narradora"), Credit(cometa, "Directora del observatorio astronómico"), Credit(retiro, "Escultora"),
+            Credit(cartografia, "La madre del cartógrafo")).map { it.copy(title = it.title.asWatched()) })
+
+    val longCareer = PersonCareer(library = longPersonPage.credits, onServices = career.onServices, elsewhere = career.elsewhere,
+        logos = career.logos, today = career.today)
 
     /**
      * Gratis en tus servicios after the grid's own films: invented titles of RTVE Play, Plex, Pluto TV, Runtime and Rakuten
