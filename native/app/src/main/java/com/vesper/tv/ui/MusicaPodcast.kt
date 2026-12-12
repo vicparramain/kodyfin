@@ -258,7 +258,7 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Plac
                     onLongClick = if (episode.video != null) ({ watch(episode) }) else null)
             }
         }
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp))
         // Música's place, or Mi lista's for a page opened from there
         Rail(LocalPlace.current, railOpen,
             onPick = { picked ->
@@ -503,7 +503,7 @@ internal fun PodcastSonando(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {}
             style = styles.body.copy(color = if (episode.summary.isEmpty()) look.meta else look.text), maxLines = NOTES_LINES,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(NOTES_X.dp, 210.dp).width(NOTES_W.dp))
         // What plays is this screen: the capsule holds the clock alone
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp), music = false)
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp), music = false)
     }
 }
 

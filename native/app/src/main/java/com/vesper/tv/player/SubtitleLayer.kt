@@ -114,8 +114,11 @@ class SubtitleLayer(context: Context) : ViewGroup(context) {
     /** How far the controls have come in (0 to 1, with their fade), and their foot's top in this layer's pixels (0: none). */
     private var raised = 0f
     private var above = 0f
-    /** Manrope Medium, as Vesper's text, for every line. */
-    private val face: Typeface? = runCatching { Typeface.create(context.resources.getFont(R.font.manrope_variable), 500, false) }.getOrNull()
+    /**
+     * Inter Medium for every line, as before Vesper Home's look: the subtitles must read at a glance, and the household found
+     * them perfect in Inter (12 December 2026), so they keep it while the rest of Vesper is Manrope.
+     */
+    private val face: Typeface? = runCatching { Typeface.create(context.resources.getFont(R.font.inter_variable), 500, false) }.getOrNull()
     /** A context whose dp is [THICK] times the screen's: Media3's 2 dp outline drawn that much wider. */
     private val thick: Context by lazy {
         runCatching {

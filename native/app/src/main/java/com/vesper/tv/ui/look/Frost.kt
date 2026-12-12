@@ -23,6 +23,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -195,38 +197,60 @@ private class Spot {
 }
 
 /**
- * Vesper Home's glass: the frost's part under this panel ([LocalFrost]), then the look's tint, its sheen from the top
- * and its bright rim ([glass]). [radius] its corners, a capsule's (half its height) if not said; [dense] the denser tint
- * of a panel that lies on any artwork (the clock's capsule). Without a frost, the tint alone: so over the player, whose
- * video the frost never shows, [LocalFrost] is null.
+ * Vesper Home's glass (Glass.Panel): the frost's part under this panel ([LocalFrost]) toned as its own is (a little more
+ * saturated, then darkened to 78 %, the blue a shade less) and shown as much as the [pane] shows it; then the pane's tint
+ * and its finish ([panel]). [radius] its corners, a capsule's (half its height) if not said; [dense] the top bar's pane
+ * (the clock's capsule, the round buttons). With no frost, or before it has a picture, the tint is denser, as Vesper
+ * Home's without its blur: so over the player, whose video the frost never shows ([LocalFrost] is null there).
  */
-fun Modifier.glass(radius: Dp = Dp.Unspecified, dense: Boolean = false): Modifier = composed {
-    val look = LocalLook.current
-    val frost = LocalFrost.current
-    val spot = remember { Spot() }
-    onGloballyPositioned { spot.place(it) }
-        .drawBehind {
-            val corner = if (radius.isUnspecified) size.height / 2 else radius.toPx()
-            if (frost != null) frosted(frost, spot, corner)
-            glass(look, corner, if (dense) look.glassDense else look.glassTint)
-        }
-}
+fun Modifier.glass(radius: Dp = Dp.Unspecified, dense: Boolean = false, pane: Pane = if (dense) Pane.BAR else Pane.SHEET): Modifier =
+    composed {
+        val look = LocalLook.current
+        val frost = LocalFrost.current
+        val spot = remember { Spot() }
+        onGloballyPositioned { spot.place(it) }
+            .drawBehind {
+                val corner = if (radius.isUnspecified) size.height / 2 else radius.toPx()
+                val tint = pane.tint(look)
+                val shown = frost != null && frosted(frost, spot, corner, pane.blur)
+                panel(corner, if (shown) tint else unblurred(tint), pane)
+            }
+    }
 
-/** [frost] laid over the whole window and seen through this panel's rounded shape: its own part of the blur. */
-private fun DrawScope.frosted(frost: Frost, spot: Spot, radius: Float) {
+/**
+ * Glass.Panel's tone for the blur behind it: ColorMatrix.setSaturation(1.12), then 0.78, 0.78 and 0.80 of red, green and
+ * blue with 4, 4 and 6 added (on 255).
+ */
+private val TONE: ColorFilter = ColorFilter.colorMatrix(ColorMatrix().apply {
+    setToSaturation(1.12f)
+    val scale = floatArrayOf(.78f, .78f, .80f)
+    val add = floatArrayOf(4f, 4f, 6f)
+    for (row in 0..2) {
+        for (column in 0..4) this[row, column] = this[row, column] * scale[row]
+        this[row, 4] = this[row, 4] + add[row]
+    }
+})
+
+/**
+ * [frost] laid over the whole window and seen through this panel's rounded shape: its own part of the blur, toned
+ * ([TONE]) and at [blur] of its strength. False when the frost has no picture yet.
+ */
+private fun DrawScope.frosted(frost: Frost, spot: Spot, radius: Float, blur: Float): Boolean {
     val now = frost.now
     val before = frost.before
-    if (now == null && before == null || spot.window == IntSize.Zero) return
+    if (now == null && before == null || spot.window == IntSize.Zero) return false
     val mix = frost.mix.value
     val offset = IntOffset((-spot.left / spot.scale).roundToInt(), (-spot.top / spot.scale).roundToInt())
     val size = IntSize((spot.window.width / spot.scale).roundToInt(), (spot.window.height / spot.scale).roundToInt())
     val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, this@frosted.size.width, this@frosted.size.height, CornerRadius(radius))) }
     clipPath(shape) {
         before?.let {
-            drawImage(it, dstOffset = offset, dstSize = size, alpha = if (now == null) 1f - mix else 1f, filterQuality = FilterQuality.Low)
+            drawImage(it, dstOffset = offset, dstSize = size, alpha = blur * if (now == null) 1f - mix else 1f,
+                colorFilter = TONE, filterQuality = FilterQuality.Low)
         }
-        now?.let { drawImage(it, dstOffset = offset, dstSize = size, alpha = mix, filterQuality = FilterQuality.Low) }
+        now?.let { drawImage(it, dstOffset = offset, dstSize = size, alpha = blur * mix, colorFilter = TONE, filterQuality = FilterQuality.Low) }
     }
+    return true
 }
 
 /**

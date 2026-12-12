@@ -101,7 +101,6 @@ import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.ui.look.Sheet
 import com.vesper.tv.ui.look.SheetGlass
 import com.vesper.tv.ui.look.Baked
-import com.vesper.tv.ui.look.drawLibraryMark
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Fonts
 import com.vesper.tv.ui.look.LiftCard
@@ -549,7 +548,7 @@ private fun ListRowView(row: TitleRow, pivot: BringIntoViewSpec, focus: RowFocus
             LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
                     .offset(y = (LIST_TITLE_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row()),
-                contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
+                contentPadding = PaddingValues(start = GUTTER.dp, end = GUTTER.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
                 horizontalArrangement = Arrangement.spacedBy(LIST_GAP.dp),
             ) {
                 itemsIndexed(row.titles, key = { _, title -> title.id }) { index, title ->
@@ -576,7 +575,7 @@ private fun ListMusicRowView(row: MusicListRow, pivot: BringIntoViewSpec, focus:
             LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
                     .offset(y = (MUSIC_TITLE_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row()),
-                contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
+                contentPadding = PaddingValues(start = GUTTER.dp, end = GUTTER.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
                 horizontalArrangement = Arrangement.spacedBy(MUSIC_GAP.dp),
             ) {
                 itemsIndexed(row.items, key = { _, item -> item.key }) { index, item ->
@@ -589,16 +588,12 @@ private fun ListMusicRowView(row: MusicListRow, pivot: BringIntoViewSpec, focus:
 }
 
 /**
- * A poster of Mi lista (docs/redesign: MiLista): the V that says Vesper has it, or a service's logo on a
- * title from elsewhere, the tick of a title watched at its top right beside the V (as Buscar's and Persona's posters),
- * and the bar of a film begun, drawn by one node.
+ * A poster of Mi lista: a service's logo on a title from elsewhere, the tick of a title watched at its top right (as
+ * Buscar's and Persona's posters), and the bar of a film begun, drawn by one node.
  */
 @Composable
 private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit, onLongClick: () -> Unit) {
-    val context = LocalContext.current
     val look = LocalLook.current
-    val scale = LocalDensity.current.density
-    val mark = remember(look, scale) { Baked.libraryMark(look, scale, Fonts.sansTypeface(context)) }
     // Watched as its page says it ([Seen]); a watched mark set here (a card's menu) cleared the resume point in Jellyfin,
     // and a film watched shows its tick, not a bar (as the grids')
     val seen = Seen.of(title)
@@ -608,7 +603,6 @@ private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, 
         overlay = {
             val elsewhere = title.elsewhere
             Spacer(Modifier.matchParentSize().drawBehind {
-                if (elsewhere == null) drawLibraryMark(mark)
                 if (seen) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
                 if (progress != null) {
                     val bar = 6.dp.toPx()
@@ -617,7 +611,7 @@ private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, 
                         size = Size(size.width * progress.coerceIn(0f, 1f), bar))
                 }
             })
-            // A title from elsewhere carries its service's logo where the V goes (docs/redesign: MiLista)
+            // A title from elsewhere carries its service's logo at its top left
             elsewhere?.let { ServiceMark(it.logo, it.serviceName, Modifier.padding(start = 12.dp, top = 12.dp)) }
             Freshness.series[title.id]?.let {
                 FreshChip(it, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 56.dp))

@@ -94,7 +94,7 @@ Vesper Home is the model, chosen by the user on 12 December 2026 in place of App
 - Themes: Vesper Home's eight (Ember, Veil, Aurora, Haze, Glacier, Bloom, Mono, Gilded), all dark, their tint optionally following the artwork.
   - They replace Oscuro, Negro, Claro and the accents: Claro is gone.
   - Mono is the default (the user's choice). Check every screen in all eight.
-- Type: Manrope, with eyebrows in tracked capitals.
+- Type: Manrope, with eyebrows in tracked capitals. The subtitles keep Inter Medium (the user, 12 December: they must be very legible, and were perfect in it).
 - No rail:
   - top left, a capsule with the clock and the weather;
   - top right, round glass buttons: Buscar, Mi lista, Ajustes;

@@ -621,7 +621,7 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
 
         // The pad on the clock's capsule, before the time
         val pad = data.pads.firstOrNull()
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp), lead = if (pad != null) {
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp), lead = if (pad != null) {
             { PadPart(pad) }
         } else null)
         partidas?.let { game ->
@@ -770,7 +770,7 @@ private fun GamesRow(row: GameRow, data: JuegosData, pivot: BringIntoViewSpec, f
             LazyRow(state = state,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
                     .offset(y = (GAMES_TITLE_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row()),
-                contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
+                contentPadding = PaddingValues(start = GUTTER.dp, end = GUTTER.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
                 horizontalArrangement = Arrangement.spacedBy(GAMES_GAP.dp),
             ) {
                 itemsIndexed(row.games, key = { _, game -> game.key }) { index, game ->
@@ -910,7 +910,7 @@ private fun PartidasSheet(game: Game, list: List<ShownSlot>, onPick: (Saves.Slot
             BasicText(stringResource(R.string.games_saves_note), style = styles.body, maxLines = 1)
         }
         LazyRow(Modifier.fillMaxWidth().offset(y = (330 - LIFT_ROOM_TOP).dp),
-            contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
+            contentPadding = PaddingValues(start = GUTTER.dp, end = GUTTER.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
             horizontalArrangement = Arrangement.spacedBy(CardShape.LAND.gap.dp)) {
             itemsIndexed(list, key = { _, shown -> shown.slot.state.path }) { index, shown ->
                 Column(Modifier.liftedItem()) {

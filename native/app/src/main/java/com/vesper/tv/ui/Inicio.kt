@@ -233,8 +233,11 @@ import com.vesper.tv.live.Origin
 import com.vesper.tv.live.Schedule
 import java.time.LocalDateTime
 
-/** Where every row and the hero start on the left (docs/redesign: left 168, beside the rail). */
-internal const val GUTTER = 168
+/**
+ * The side margin of every page, the same on both sides: Vesper Home's EDGE (64 dp, 128 here). Until 12 December 2026 it
+ * was 168 on the left, beside the tvOS look's rail, and the pages kept that room after the rail had gone (the user).
+ */
+internal const val GUTTER = 128
 internal const val HERO_REST_MS = 350L
 /** How long the focus rests on a card before the backdrops round it are fetched ahead ([BackdropsAhead]). */
 private const val BACKDROPS_AHEAD_AFTER_MS = 250L

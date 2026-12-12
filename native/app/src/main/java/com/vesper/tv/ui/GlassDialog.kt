@@ -1,7 +1,6 @@
 package com.vesper.tv.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -52,28 +51,36 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.innerRing
+import com.vesper.tv.ui.look.focusGlass
+import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.Caps
+import com.vesper.tv.ui.look.Cinema
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.glass
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 
-/** A choice's height, and how many show before the choices scroll. */
-private const val CHOICE_H = 64
-private const val CHOICES_SHOWN = 9
+/** A choice's height (GlassMenu.optionRow: 12.5 dp words, 10 dp above and below), the gap between, and the most shown. */
+private const val CHOICE_H = 70
+private const val CHOICE_GAP = 14
+private const val CHOICES_SHOWN = 7
 
 /** A choice of [GlassDialog]: its words, checked while it is the one in use, and a quiet word at its right. */
 internal class DialogChoice(val label: String, val checked: Boolean = false, val hint: String? = null)
 
 /**
- * The glass dialog (docs/redesign: AjustesDetalle): the page dimmed, a pane of glass 760 wide, a line in
- * capitals over its title ([eyebrow]), what it decides ([sub]), the choices ([focusAt] focused as it opens) and a
- * line of help ([note]). More than [CHOICES_SHOWN] choices scroll. OK picks ([onPick]) and closes; Back closes. It
- * fades and grows in 240 ms, and fades out in 160. Ajustes' choices ([ChoiceDialog]) and a card's menu
- * ([CardMenuHost]) are this one. [body] goes between what it decides and its choices (Conectar Trakt's code), and
- * [closing] closes it as Back does, from outside (Trakt connected).
+ * The glass dialog, Vesper Home's menu (GlassMenu): the page darkened behind it, a dark glass card in the middle of the
+ * screen, 680 wide (820 when it says more: [sub], [body]), its title, what it decides ([sub]), the choices ([focusAt]
+ * focused as it opens) and a line of help ([note]); a line in capitals over the title ([eyebrow]) says what a card's menu
+ * is about. More than [CHOICES_SHOWN] choices scroll. OK picks ([onPick]) and closes; Back closes. The darkening fades in
+ * over 160 ms as the card grows from 94 %, 190 ms, decelerating; it all fades out in 130. Ajustes' choices
+ * ([ChoiceDialog]) and a card's menu ([CardMenuHost]) are this one. [body] goes between what it decides and its choices
+ * (Conectar Trakt's code), and [closing] closes it as Back does, from outside (Trakt connected).
  *
  * OK held on a card opens its menu: the key's repeats and its release come here after it, and a choice took
  * a repeat for a press of its own and clicked as the key was let go. So OK counts only from a press that
@@ -84,7 +91,6 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
                          eyebrow: String? = null, sub: String? = null, note: String? = null, closing: Boolean = false,
                          body: (@Composable () -> Unit)? = null) {
     val look = LocalLook.current
-    val styles = LocalStyles.current
     val scope = rememberCoroutineScope()
     val first = remember { FocusRequester() }
     val appear = remember { Animatable(0f) }
@@ -94,20 +100,20 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
         if (leaving) return
         leaving = true
         scope.launch {
-            appear.animateTo(0f, tween(160))
+            appear.animateTo(0f, tween(130))
             onClose()
         }
     }
     LaunchedEffect(Unit) {
-        launch { appear.animateTo(1f, tween(240, easing = FastOutSlowInEasing)) }
+        launch { appear.animateTo(1f, tween(190, easing = Decelerate16)) }
         awaitFrame()
         runCatching { first.requestFocus() }
     }
     LaunchedEffect(closing) { if (closing) leave() }
     Box(Modifier
         .fillMaxSize()
-        .graphicsLayer { alpha = appear.value }
-        .background(look.ground.copy(alpha = .52f))
+        .graphicsLayer { alpha = (appear.value * 190f / 160f).coerceAtMost(1f) }
+        .background(Color(0xD605070C))
         .onPreviewKeyEvent { event ->
             if (!armed && isOk(event)) {
                 if (fresh(event)) armed = true else return@onPreviewKeyEvent true
@@ -124,43 +130,41 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
             }
         }
         .focusGroup()) {
+        val wide = sub != null || body != null
         Column(Modifier
-            .align(Alignment.CenterStart)
-            .offset(x = 600.dp)
-            .width(760.dp)
+            .align(Alignment.Center)
+            .width(if (wide) 820.dp else 680.dp)
             .graphicsLayer {
-                val grow = 1f - Motion.zoom(.04f) * (1f - appear.value)
+                val grow = 1f - Motion.zoom(.06f) * (1f - appear.value)
                 scaleX = grow
                 scaleY = grow
             }
-            // The page's ground under the glass: over Aplicaciones' banners the bare glass let them read
-            // through its choices (the TV, 8 December 2026)
             .drawBehind {
-                drawRoundRect(look.ground, cornerRadius = CornerRadius(34.dp.toPx()))
-                glass(look, 34.dp.toPx())
+                val radius = 40.dp.toPx()
+                drawRoundRect(Brush.linearGradient(listOf(Color(0xF8161B28), Color(0xF80C0F18)), start = Offset.Zero,
+                    end = Offset(size.width, size.height)), cornerRadius = CornerRadius(radius))
+                innerRing(Color(0x45FFFFFF), radius, 2.dp.toPx())
             }
-            .padding(start = 36.dp, end = 36.dp, top = 40.dp, bottom = 34.dp)) {
+            .padding(horizontal = 44.dp, vertical = 36.dp)) {
             eyebrow?.let {
-                BasicText(it, style = styles.eyebrow, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp))
+                Caps(it, 16, Cinema.text.copy(alpha = .62f), Modifier.padding(bottom = 10.dp))
             }
-            BasicText(title, style = styles.dialogTitle, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp))
+            BasicText(title, style = manrope(29, 700, Cinema.text, line = 38), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (sub != null) {
-                BasicText(sub, style = styles.dialogSub, modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 22.dp))
+                BasicText(sub, style = manrope(23, 400, Cinema.text.copy(alpha = .76f), line = 33),
+                    modifier = Modifier.padding(top = 12.dp, bottom = 28.dp))
             } else {
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(24.dp))
             }
             body?.let {
-                Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 26.dp)) { it() }
+                Box(Modifier.padding(bottom = 28.dp)) { it() }
             }
             val focused = focusAt.coerceIn(0, (choices.size - 1).coerceAtLeast(0))
-            // Añadir app may list many: the focused choice scrolls into view (2 dp kept for its 3 % lift)
+            // Añadir app may list many: the focused choice scrolls into view, the box 360 dp high as Vesper Home's
             val scrolls = choices.size > CHOICES_SHOWN
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp),
+            Column(verticalArrangement = Arrangement.spacedBy(CHOICE_GAP.dp),
                 modifier = if (scrolls) {
-                    Modifier.heightIn(max = (CHOICES_SHOWN * (CHOICE_H + 8) - 8 + 4).dp).verticalScroll(rememberScrollState())
-                        .padding(vertical = 2.dp)
+                    Modifier.heightIn(max = 720.dp).verticalScroll(rememberScrollState()).padding(vertical = 6.dp)
                 } else Modifier) {
                 choices.forEachIndexed { index, choice ->
                     ChoiceRow(choice,
@@ -176,7 +180,7 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
                 }
             }
             note?.let {
-                BasicText(it, style = styles.sheetNote, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp))
+                BasicText(it, style = manrope(19, 500, Cinema.text.copy(alpha = .62f), line = 27), modifier = Modifier.padding(top = 22.dp))
             }
         }
     }
@@ -189,13 +193,13 @@ private fun isOk(event: KeyEvent) = event.key == Key.DirectionCenter || event.ke
 private fun fresh(event: KeyEvent) = event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0
 
 /**
- * A choice of the dialog (docs/redesign: .srow): filled and 3 % larger with the focus, the one in use
- * checked, a quiet word at its right where it says more ("◀ ▶ en la fila").
+ * A choice of the dialog (GlassMenu.optionRow): a faint fill inside a hairline, its words a little dimmed; focused, light
+ * at the top fading into dark glass inside the bright ring ([focusGlass]), the words full, 2.5 % larger over 160 ms. The
+ * one in use is checked in the accent; a quiet word at its right says more ("◀ ▶ en la fila").
  */
 @Composable
 internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> Unit) {
     val look = LocalLook.current
-    val styles = LocalStyles.current
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
     Row(modifier
@@ -205,25 +209,25 @@ internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> 
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + Motion.zoom(.03f) * p
-            scaleY = 1f + Motion.zoom(.03f) * p
+            scaleX = 1f + Motion.zoom(.025f) * p
+            scaleY = 1f + Motion.zoom(.025f) * p
         }
-        .drawBehind {
-            if (lift.value > .01f) drawRoundRect(look.fill.copy(alpha = lift.value), cornerRadius = CornerRadius(20.dp.toPx()))
-        }
-        .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        val color = lerp(look.text, look.ink, lift.value)
-        BasicText(choice.label, style = styles.settingsRow.copy(color = color), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        .drawBehind { focusGlass(look, 24.dp.toPx(), lift.value) }
+        .padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+        val ink = lerp(Cinema.text.copy(alpha = .86f), Cinema.text, lift.value)
+        BasicText(choice.label, style = manrope(25, 600, ink), maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f))
         choice.hint?.let {
             Spacer(Modifier.width(18.dp))
-            BasicText(it, style = styles.settingsValue.copy(color = lerp(look.meta, look.ink.copy(alpha = .7f), lift.value)),
-                maxLines = 1)
+            BasicText(it, style = manrope(21, 500, Cinema.text.copy(alpha = .62f)), maxLines = 1)
         }
         if (choice.checked) {
             Spacer(Modifier.width(18.dp))
             Image(rememberVectorPainter(Icons.check), contentDescription = null,
-                colorFilter = ColorFilter.tint(lerp(look.accent, look.ink, lift.value)), modifier = Modifier.size(24.dp))
+                colorFilter = ColorFilter.tint(lerp(look.accent, Cinema.text, lift.value)), modifier = Modifier.size(24.dp))
         }
     }
 }
+
+/** Android's DecelerateInterpolator(1.6): the card's growth as it opens. */
+private val Decelerate16 = androidx.compose.animation.core.Easing { 1f - Math.pow((1f - it).toDouble(), 3.2).toFloat() }

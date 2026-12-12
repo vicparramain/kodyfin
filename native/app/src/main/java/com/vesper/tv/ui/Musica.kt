@@ -638,7 +638,7 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
             }
         }
 
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp))
         Rail(Place.MUSIC, railOpen,
             onPick = { picked ->
                 railOpen = false
@@ -1227,7 +1227,7 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
                         collection.kind != com.vesper.tv.music.CollectionKind.SINGLE, onClick = { start(index) })
             }
         }
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp))
         // Música's place, or Mi lista's for a page opened from there
         Rail(LocalPlace.current, railOpen,
             onPick = { picked ->
@@ -1356,7 +1356,7 @@ private fun ArtistView(artist: Artist, onOpen: (MusicItem) -> Unit, onPlaying: (
             BasicText(stringResource(R.string.music_failed), style = styles.body, modifier = Modifier.offset(GUTTER.dp, 420.dp))
         }
         LoadingMark(page is MusicLoad.Loading, Modifier.offset(GUTTER.dp, (MUSIC_TOP + 120).dp).size(ROW_SPAN.dp, MUSIC_ROW_H.dp))
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp))
         Rail(LocalPlace.current, railOpen,
             onPick = { picked ->
                 railOpen = false

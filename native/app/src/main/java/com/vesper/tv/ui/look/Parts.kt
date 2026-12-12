@@ -1,8 +1,5 @@
 package com.vesper.tv.ui.look
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -40,36 +37,26 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.tv.material3.Text
-import kotlin.math.roundToInt
 import com.vesper.tv.Tuning
 import androidx.compose.runtime.compositionLocalOf
 
-/** The focus's move (docs/redesign: Movimiento): 220 ms, easing out. */
-private val FOCUS = tween<Float>(220, easing = FastOutSlowInEasing)
-
-/** How far a focused card has risen, 0 to 1, animated as the focus comes and goes. */
+/** How far a piece has taken the focus, 0 to 1: Vesper Home's move ([cinemaFocus], 160 ms, decelerating). */
 @Composable
-fun focusLift(focused: Boolean): State<Float> = animateFloatAsState(if (focused) 1f else 0f, FOCUS, label = "lift")
+fun focusLift(focused: Boolean): State<Float> = cinemaFocus(focused)
 
 /**
  * A list that scrolls as little as it must to show the focused row whole with [before] px over it and [after] px under it
@@ -103,28 +90,81 @@ fun rememberKeepRoom(before: Dp, after: Dp = before): BringIntoViewSpec {
 }
 
 /**
- * Glass with nothing blurred behind it: the tint, a lighter top, the light top edge and a faint rim. [tint] the look's
- * glass, or its denser one where it lies on any artwork (the clock's capsule: Look.glassDense).
+ * Vesper Home's three glasses (Glass.Panel: its tint, how much of the blur it shows and the finish that follows): a sheet's
+ * or a panel's, dark and frosted; the top bar's (the clock's capsule, the round buttons), darker over a breath of the blur
+ * and ringed by a dark hairline that keeps it on bright skies; the dock's, all but clear.
  */
-fun DrawScope.glass(look: Look, radius: Float, tint: Color = look.glassTint) {
-    val corner = CornerRadius(radius)
-    drawRoundRect(tint, cornerRadius = corner)
-    drawRoundRect(Brush.verticalGradient(listOf(look.glassSheenTop, look.glassSheenBottom)), cornerRadius = corner)
-    innerRing(look.glassEdge, radius)
-    topLight(look.glassTopLine, radius)
+enum class Pane(val blur: Float, val finish: Float, val edge: Color) {
+    SHEET(235 / 255f, 1f, Color.Transparent),
+    BAR(14 / 255f, .35f, Color(0x2E000000)),
+    DOCK(34 / 255f, .58f, Color.Transparent);
+
+    /** The pane's tint in [look]. */
+    fun tint(look: Look): Color = when (this) {
+        SHEET -> look.glassTint
+        BAR -> look.glassDense
+        DOCK -> Color(0x0A0C121A)
+    }
 }
 
 /**
- * Glass that takes the focus as Vesper Home's rows and chips do: the glass always, and with the focus ([p], 0 to 1) a
- * light fill and a bright ring, the words on it staying light (the tvOS look's white fill and dark words are gone).
+ * Glass with nothing blurred behind it (over playing video, or before the frost has a picture): Vesper Home's tint made
+ * denser as its own is without the blur (60 % of the way to 0xE0101216), then its finish ([panel]). [tint] the look's
+ * glass, or the top bar's ([Look.glassDense]).
+ */
+fun DrawScope.glass(look: Look, radius: Float, tint: Color = look.glassTint,
+                    pane: Pane = if (tint == look.glassDense) Pane.BAR else Pane.SHEET) {
+    panel(radius, unblurred(tint), pane)
+}
+
+/** Glass.Panel's tint where its blur is missing: U.mix(tint, 0xE0101216, 0.6). */
+internal fun unblurred(tint: Color): Color = lerp(tint, UNBLURRED, .6f)
+
+private val UNBLURRED = Color(0xE0101216)
+
+/**
+ * Glass.Panel's finish over [tint]: a delicate sheen down it (light at the top, a bounce at the foot), the pane's dark
+ * hairline at its edge if it has one, and inside it the rim, a refractive hairline lit from the top left that fades
+ * along the diagonal. [Pane.finish] scales both, as the blur it shows does in Vesper Home.
+ */
+internal fun DrawScope.panel(radius: Float, tint: Color, pane: Pane) {
+    drawRoundRect(tint, cornerRadius = CornerRadius(radius))
+    glassFinish(radius, pane)
+}
+
+/** [panel]'s finish alone, over a fill of a piece's own (the player's tints over the video, the wizard's code's tiles). */
+fun DrawScope.glassFinish(radius: Float, pane: Pane = Pane.SHEET) {
+    val corner = CornerRadius(radius)
+    val s = pane.finish
+    drawRoundRect(Brush.verticalGradient(0f to white(.17f * s), .22f to white(.04f * s), .48f to Color.Transparent,
+        .84f to white(.02f * s), 1f to white(.07f * s)), cornerRadius = corner)
+    val line = maxOf(1f, 1.425f.dp.toPx())
+    var inset = 0f
+    if (pane.edge.alpha > 0f) {
+        innerRing(pane.edge, radius, line)
+        inset = line
+    }
+    val top = if (s < .45f) .36f else if (s < 1f) .46f else .58f
+    val mid = if (s < .45f) .10f else .12f
+    val foot = if (s < .45f) .18f else if (s < 1f) .22f else .28f
+    val at = inset + line / 2
+    drawRoundRect(Brush.linearGradient(0f to white(top), .52f to white(mid), 1f to white(foot),
+        start = Offset.Zero, end = Offset(size.width * .65f, size.height)),
+        topLeft = Offset(at, at), size = Size(size.width - 2 * at, size.height - 2 * at),
+        cornerRadius = CornerRadius((radius - at).coerceAtLeast(0f)), style = Stroke(line))
+}
+
+private fun white(alpha: Float) = Color.White.copy(alpha = alpha.coerceIn(0f, 1f))
+
+/**
+ * A plain control that takes the focus as Vesper Home's menus' rows do (GlassMenu.optionRow): a faint fill inside a
+ * hairline at rest; focused ([p], 0 to 1), light at the top fading into dark glass inside the bright focus ring.
  */
 fun DrawScope.focusGlass(look: Look, radius: Float, p: Float) {
-    glass(look, radius)
+    rimmed(Color(0x14FFFFFF), radius, Color(0x24FFFFFF), 1.6.dp.toPx(), 1f - p)
     if (p <= .01f) return
-    val corner = CornerRadius(radius)
-    drawRoundRect(look.on.copy(alpha = look.on.alpha * p), cornerRadius = corner)
-    drawRoundRect(look.text.copy(alpha = p), cornerRadius = corner,
-        style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx()))
+    drawRoundRect(Brush.verticalGradient(listOf(Color(0x26FFFFFF), Color(0x6E0C1018))), cornerRadius = CornerRadius(radius), alpha = p)
+    innerRing(Cinema.focus.copy(alpha = Cinema.focus.alpha * p), radius, 3.dp.toPx())
 }
 
 /**
@@ -150,43 +190,6 @@ fun DrawScope.innerRing(color: Color, radius: Float, line: Float = 1.dp.toPx()) 
 }
 
 /**
- * The light along a rounded shape's top (CSS's inset 0 1px 0): the shape less itself moved [line] down, a
- * crescent that follows the corners and thins to nothing where the sides turn down. Until 8 December 2026
- * it was a straight line from 0.6 of the radius, which stood out over the curve at both ends (the user's
- * "línea errática" on every glass button and pill).
- */
-fun DrawScope.topLight(color: Color, radius: Float, line: Float = 1.dp.toPx()) {
-    drawPath(Crescents.of(size.width, size.height, radius, line), color)
-}
-
-/** The top lights' outlines by size, made once each (a path's difference is work; drawing it again is not). */
-private object Crescents {
-    private data class Key(val w: Int, val h: Int, val r: Int, val line: Int)
-
-    private val made = object : LinkedHashMap<Key, Path>(16, .75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, Path>?) = size > 48
-    }
-
-    @Synchronized
-    fun of(width: Float, height: Float, radius: Float, line: Float): Path {
-        // Quarter pixels: a shape that grows as it takes the focus makes a few dozen, kept a while
-        val key = Key((width * 4).roundToInt(), (height * 4).roundToInt(), (radius * 4).roundToInt(), (line * 4).roundToInt())
-        return made.getOrPut(key) {
-            val r = radius.coerceIn(0f, minOf(width, height) / 2)
-            val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, width, height, CornerRadius(r))) }
-            val lower = Path().apply { addRoundRect(RoundRect(0f, line, width, height + line, CornerRadius(r))) }
-            Path().apply { op(shape, lower, PathOperation.Difference) }
-        }
-    }
-}
-
-/**
- * A card that lifts as it takes the focus, with no ring (docs/redesign: Foco): up 8, 8 % larger, its
- * shadow under it, its picture moving a little the other way and the light across it. The picture
- * and what lies on it are clipped to the card's corners; the shadow and the light are baked pictures
- * ([Baked.lift], [Baked.sheen]) faded in by the lift, read only where they are drawn.
- */
-/**
  * True under a layer (a title's page over Inicio, the player over both): the screen stays composed, as
  * it was, drawing nothing, its timers resting. Its controls stay focusable: the layer on top takes the
  * focus with a move, which lets the screen's restorers note where it was ([coverable] keeps it out).
@@ -203,19 +206,18 @@ fun Modifier.coverable(covered: Boolean): Modifier = this
     .focusGroup()
 
 /**
- * [onLongClick], where a card has a menu: OK held (Compose's long press, 400 ms on the TV) opens it, and the
- * press then clicks nothing as it is let go; a short press clicks as before.
+ * A card with Vesper Home's focus (HomeActivity's cards): 6 % larger as it takes the focus, the bright ring 6 px round its
+ * frame (CARD_PAD 3 dp), its corners the card's and that much more, over 160 ms, decelerating. No rise, shadow, sheen or
+ * moving picture: those were the tvOS look's. [onLongClick], where a card has a menu: OK held (Compose's long press,
+ * 400 ms on the TV) opens it, and the press then clicks nothing as it is let go; a short press clicks as before.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: () -> Unit = {},
              onLongClick: (() -> Unit)? = null, art: @Composable (Modifier) -> Unit, overlay: @Composable BoxScope.() -> Unit = {}) {
     val look = LocalLook.current
-    val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    val shadow = remember(shape, look, scale) { Baked.lift(shape, look, scale) }
-    val sheen = remember(shape, scale) { Baked.sheen(shape.w, shape.h, shape.radius, scale) }
+    val lift = cinemaFocus(focused)
     val corner = remember(shape) { RoundedCornerShape(shape.radius.dp) }
     val presses = remember { MutableInteractionSource() }
     Box(modifier
@@ -229,91 +231,73 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
             else Modifier.combinedClickable(interactionSource = presses, indication = null, onLongClick = onLongClick, onClick = onClick))
         .graphicsLayer {
             val p = lift.value
-            scaleX = 1f + Motion.zoom(.08f) * p
-            scaleY = 1f + Motion.zoom(.08f) * p
-            translationY = -8.dp.toPx() * p * Motion.moves
-        }
-        .drawBehind {
-            val p = lift.value
-            if (p > .01f && Tuning.on("lift")) {
-                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = p)
-            }
+            scaleX = 1f + Motion.zoom(Cinema.ZOOM) * p
+            scaleY = 1f + Motion.zoom(Cinema.ZOOM) * p
         }
         .drawWithContent {
             drawContent()
             val p = lift.value
-            if (p > .01f && Tuning.on("lift")) {
-                drawImage(sheen, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = p)
-            }
-            // Menos animaciones: no zoom to tell the focus, so a ring in the text's colour, as a mode's card has
-            if (p > .01f && Motion.less) {
+            if (p > .01f) {
+                val pad = Cinema.PAD.dp.toPx()
                 val ring = 3.dp.toPx()
-                drawRoundRect(look.text.copy(alpha = p), topLeft = Offset(ring / 2, ring / 2),
-                    size = Size(size.width - ring, size.height - ring),
-                    cornerRadius = CornerRadius(shape.radius.dp.toPx() - ring / 2), style = Stroke(ring))
+                drawRoundRect(Cinema.focus.copy(alpha = Cinema.focus.alpha * p), topLeft = Offset(-pad + ring / 2, -pad + ring / 2),
+                    size = Size(size.width + 2 * pad - ring, size.height + 2 * pad - ring),
+                    cornerRadius = CornerRadius(shape.radius.dp.toPx() + pad - ring / 2), style = Stroke(ring))
             }
         }
     ) {
         Box(Modifier.matchParentSize().then(if (Tuning.on("clip")) Modifier.clip(corner) else Modifier).background(look.surface)) {
-            art(Modifier.matchParentSize().graphicsLayer {
-                val p = lift.value
-                // The picture moves the other way, never past what its zoom gained: on a card narrower than 200 (a round
-                // face, 150) 5 px uncovered its right edge, a crescent of the card's ground
-                translationX = -minOf(5.dp.toPx(), size.width * ART_ZOOM / 2) * p * Motion.moves
-                translationY = -minOf(3.dp.toPx(), size.height * ART_ZOOM / 2) * p * Motion.moves
-                scaleX = 1f + Motion.zoom(ART_ZOOM) * p
-                scaleY = 1f + Motion.zoom(ART_ZOOM) * p
-            })
+            art(Modifier.matchParentSize())
             overlay()
         }
     }
 }
 
-/** How much a focused card's picture grows within it (Foco: Paralaje): CardShape's, which its focused size counts. */
-private const val ART_ZOOM = CardShape.ART_ZOOM
-
 /**
- * A pill button, Vesper Home's: glass at rest; focused, a light fill and a bright ring ([focusGlass]), its words staying
- * light, 6 % larger. [height] under 64 draws its label at 22 px (docs/redesign: Guia's buttons, 56 high).
+ * A pill button as Vesper Home's sheets have them (DetailsSheet's pills, [ActionPillFace]): a faint fill inside a light
+ * hairline at rest, its words a little dimmed; focused, light at the top fading into dark glass inside the bright ring,
+ * the words full, 4 % larger. [round], an icon alone: the top bar's round glass button (HomeActivity.glassIconButton),
+ * its glyph three sevenths of it (12 dp in 28), 6 % larger with the focus. [height] under 64 draws its label at 21 px.
  */
 @Composable
 fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, round: Boolean = false,
                iconColor: Color? = null, height: Int = 64) {
     val look = LocalLook.current
-    val styles = LocalStyles.current
     var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    val content = look.text
+    val lift = cinemaFocus(focused)
+    val ink = lerp(Cinema.text.copy(alpha = .80f), Cinema.text, lift.value)
     Row(modifier
         .height(height.dp)
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + Motion.zoom(.06f) * p
-            scaleY = 1f + Motion.zoom(.06f) * p
+            val s = 1f + Motion.zoom(if (round) Cinema.ZOOM else .04f) * lift.value
+            scaleX = s
+            scaleY = s
         }
-        .drawBehind { focusGlass(look, size.height / 2, lift.value) }
-        .then(if (round) Modifier.width(height.dp) else Modifier.padding(start = 26.dp, end = 30.dp)),
+        .drawBehind {
+            val r = size.height / 2
+            val p = lift.value
+            if (round) glass(look, r, look.glassDense)
+            else rimmed(Color(0x16FFFFFF), r, Color(0x44FFFFFF), 1.8.dp.toPx(), 1f - p)
+            cinemaGlass(r, p)
+        }
+        .then(if (round) Modifier.width(height.dp) else Modifier.padding(start = 28.dp, end = 30.dp)),
         verticalAlignment = Alignment.CenterVertically,
         // Centred: a pill given a width wider than its words (Sonando ahora's Pausa and Reproducir) keeps them in its middle
-        horizontalArrangement = if (round) Arrangement.Center else Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = if (round) Arrangement.Center else Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
     ) {
-        // The spark keeps the accent, at rest and focused (docs/redesign: .spark)
-        if (icon != null) Icon(icon, iconColor ?: content)
-        if (!round) {
-            val style = if (height < 64) styles.button.copy(fontSize = styles.button.fontSize * 22f / 24f) else styles.button
-            Text(label, style = style.copy(color = content), maxLines = 1)
-        }
+        // The spark keeps the accent, at rest and focused
+        if (icon != null) Icon(icon, iconColor ?: ink, size = if (round) (height * 3f / 7f).dp else 22.dp)
+        if (!round) Text(label, style = manrope(if (height < 64) 21 else 22, 700, ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** A glass pill that only shows something (docs/redesign: .pill, the pager). */
+/** A pill that only shows something (V.pill): the faint glass fill inside a light hairline. */
 @Composable
 fun GlassPill(modifier: Modifier = Modifier, height: Int = 48, content: @Composable RowScope.() -> Unit) {
-    val look = LocalLook.current
-    Row(modifier.height(height.dp).drawBehind { glass(look, size.height / 2) }.padding(horizontal = (height * .45f).dp),
+    Row(modifier.height(height.dp).drawBehind { rimmed(Cinema.glass, size.height / 2, Cinema.line, 2.dp.toPx()) }
+        .padding(horizontal = (height * .45f).dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
 }
 
@@ -351,13 +335,12 @@ fun Rating(value: String) {
 }
 
 /**
- * The library's mark on a card of what Jellyfin has: the brand's V (Manrope 800) on dark glass, the accent's
- * star at its corner (docs/redesign: .vm).
+ * The library's mark on a card of what Jellyfin has: none since Vesper Home's look (12 December 2026), whose cards carry
+ * no mark; Jellyfin's titles come first instead, and a service's carry its logo. Kept for the cards that still call it.
  */
+@Suppress("UnusedReceiverParameter")
 @Composable
-fun BoxScope.LibraryMark() {
-    VMark(Modifier.align(Alignment.TopStart).padding(12.dp))
-}
+fun BoxScope.LibraryMark() = Unit
 
 /** The V on its dark glass at any size (the player's top line draws it at 30 with a 20 px V): [Baked.libraryMark]. */
 @Composable

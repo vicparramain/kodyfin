@@ -122,8 +122,7 @@ import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.VMark
 import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.innerRing
-import com.vesper.tv.ui.look.topLight
+import com.vesper.tv.ui.look.glassFinish
 import java.text.DecimalFormatSymbols
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -1528,22 +1527,16 @@ internal fun OsdPill(label: String?, icon: ImageVector, onClick: () -> Unit, mod
     }
 }
 
-/** The player's tint (docs/redesign: .tint-s): a dark gradient, a faint rim and a light top edge. */
+/** The player's tint over the video: a dark gradient with Vesper Home's glass's finish (no blur can reach the video). */
 internal fun DrawScope.tint(radius: Float) {
-    val corner = CornerRadius(radius)
-    val line = 1.dp.toPx()
-    drawRoundRect(Brush.verticalGradient(listOf(Look.Player.tintTop, Look.Player.tintBottom)), cornerRadius = corner)
-    innerRing(Look.Player.tintRing, radius, line)
-    topLight(Look.Player.tintLight, radius, line)
+    drawRoundRect(Brush.verticalGradient(listOf(Look.Player.tintTop, Look.Player.tintBottom)), cornerRadius = CornerRadius(radius))
+    glassFinish(radius)
 }
 
-/** The dense tint of a card over the video (docs/redesign: .tint): its gradient, rim and light top edge. */
+/** The dense tint of a card over the video: its gradient with Vesper Home's glass's finish. */
 internal fun DrawScope.card(radius: Float) {
-    val corner = CornerRadius(radius)
-    val line = 1.dp.toPx()
-    drawRoundRect(Brush.verticalGradient(listOf(Look.Player.cardTop, Look.Player.cardBottom)), cornerRadius = corner)
-    innerRing(Look.Player.cardRing, radius, line)
-    topLight(Look.Player.cardLight, radius, line)
+    drawRoundRect(Brush.verticalGradient(listOf(Look.Player.cardTop, Look.Player.cardBottom)), cornerRadius = CornerRadius(radius))
+    glassFinish(radius)
 }
 
 /**

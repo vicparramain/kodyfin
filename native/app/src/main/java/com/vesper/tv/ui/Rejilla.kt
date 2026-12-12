@@ -124,10 +124,15 @@ import java.util.UUID
 private const val FIRST_ROW = 248
 private const val ROW_GAP = 40
 private const val COLUMNS = 6
-/** Between posters beside the letters (Título's order) and without them. */
+/**
+ * Between posters beside the letters (Título's order) and without them: without, the six fill the width between the
+ * margins (Vesper Home's 128 on both sides, the user's "simétrico", 12 December 2026); beside them, the letters end at
+ * the right margin.
+ */
 private const val GAP_LETTERS = 24
-private const val GAP_PLAIN = 36
-private const val LETTERS_X = 1772
+private const val GAP_PLAIN = 44
+private const val LETTERS_W = 52
+private const val LETTERS_X = 1920 - GUTTER - LETTERS_W
 private const val LETTER_STEP = 28
 private const val PANEL_W = 740
 
@@ -438,7 +443,7 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
                 onLeave = { inLetters = false })
         }
 
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp))
 
         panel?.let { open ->
             // Género counts the free titles too while they show
@@ -698,7 +703,7 @@ private fun Letters(letters: Map<Char, Int>, current: Char?, focused: Boolean, r
     val styles = LocalStyles.current
     val letterStyle = styles.pill.copy(fontSize = styles.pill.fontSize * 18f / 20f, textAlign = TextAlign.Center)
     Column(modifier
-        .width(52.dp)
+        .width(LETTERS_W.dp)
         .onFocusChanged {
             if (it.hasFocus) current?.let(onEntered) else onLeave()
         }

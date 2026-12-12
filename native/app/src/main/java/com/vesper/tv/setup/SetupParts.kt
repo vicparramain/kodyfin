@@ -63,9 +63,9 @@ import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.glassFinish
 import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.innerRing
-import com.vesper.tv.ui.look.topLight
 import kotlin.math.roundToInt
 
 /**
@@ -169,8 +169,7 @@ internal fun CodeTiles(code: String?, colors: SetupColors) {
                 .drawBehind {
                     val radius = 24.dp.toPx()
                     drawRoundRect(colors.tile, cornerRadius = CornerRadius(radius))
-                    topLight(colors.tileTop, radius)
-                    innerRing(colors.tileRing, radius)
+                    glassFinish(radius)
                 }, contentAlignment = Alignment.Center) {
                 if (digit != ' ') BasicText(digit.toString(), style = style, maxLines = 1)
             }

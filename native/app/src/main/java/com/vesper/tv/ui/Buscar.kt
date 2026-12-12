@@ -115,7 +115,6 @@ import com.vesper.tv.ui.look.Sheet
 import com.vesper.tv.ui.look.SheetGlass
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Baked
-import com.vesper.tv.ui.look.drawLibraryMark
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
@@ -681,7 +680,6 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
                                                         // Watched as its page says it (Seen)
                                                         val seen = Seen.of(title)
                                                         Spacer(Modifier.matchParentSize().drawBehind {
-                                                            drawLibraryMark(libraryMark)
                                                             if (seen) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
                                                         })
                                                     })
@@ -780,7 +778,6 @@ private fun TopBlock(top: SearchTop, libraryMark: ImageBitmap, place: (String) -
                         overlay = {
                             val seen = Seen.of(title)
                             Spacer(Modifier.matchParentSize().drawBehind {
-                                drawLibraryMark(libraryMark)
                                 if (seen) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
                             })
                         })
@@ -917,10 +914,6 @@ private fun AiCard(card: AskCard, libraryMark: ImageBitmap, modifier: Modifier, 
                 val mark = card.title.elsewhere
                 if (mark != null) {
                     ServiceMark(mark.logo, mark.serviceName, Modifier.padding(start = 12.dp, top = 12.dp))
-                } else {
-                    Spacer(Modifier.matchParentSize().drawBehind {
-                        drawLibraryMark(libraryMark)
-                    })
                 }
             })
         Spacer(Modifier.height(AI_REASON_GAP.dp))
