@@ -4601,7 +4601,7 @@ native/tools/shots.py ficha-larga serie-larga`).
 4. A title whose plot fits: no Leer más; Up from the buttons goes nowhere new.
 5. Ponme al día from a begun series: its text and buttons beside the rail, none under it.
 
-## The look: Vesper Home's (chosen 12 December 2026: Fases 0 to 3 under way)
+## The look: Vesper Home's (chosen 12 December 2026: the kit built, the screens being redone)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose
 Vesper Home's look (github.com/KC900/vesper-home, MIT) for a hybrid: its whole look and visual language,
@@ -4634,6 +4634,37 @@ its own section here. After Fase 0 the others may run at once, one agent and wor
   loading states, every screen seen on the TV.
 - **Added by the user the same day:** the screensaver to the new visuals, and the brand, «same mark, new style»:
   the V and its evening star in Manrope on Vesper's dark glass with its bright rim, the name in Manrope.
+
+**Fidelity, the user's correction (12 December, late evening).** After Fases 0 to 3 the user saw «muchas cosas de
+Vesper Home que no se han tenido en cuenta» and «mucho de Vesper original que no pega»: glass over the old
+layouts is not Vesper Home's look. And «no tienes que mirar solo las capturas, también el código y el readme».
+So each screen is redone from Vesper Home's own screenshot, code (launcher/src: HomeActivity, DetailsSheet,
+SearchSheet, SettingsActivity, GuideActivity, AllAppsActivity, ServiceActivity, GlassMenu) and its README and
+CHANGELOG, which describe its behaviours. Old pieces that clash go rather than being restyled. A screen is done
+when its PC shot stands beside Vesper Home's and reads as the same app. The way:
+1. **The kit first** (ui/look/Cinema.kt, built): Vesper Home's pieces with its own measurements.
+2. **Then a screen per agent**, two at a time (the PC's disk and memory): Inicio; Ficha and Persona; Ajustes;
+   Buscar and Mi lista; Directo and its guide; then Apps, the services' pages, Música, Juegos, Rejilla, the
+   player, the dialogs, the wizard.
+
+The user's decisions that evening:
+- **Buscar:** Vesper's own grid keyboard stays, redrawn with Vesper Home's pieces (not the system keyboard).
+- **The ficha:** Vesper Home's compact card on top (eyebrow and director pill, logo, facts, a short plot, the
+  pill buttons, Reparto and Más como esta side by side, the rating top right), and below it, in the same sheet,
+  the rest: a series' seasons and episodes, then the saga, the extras.
+- **Ambiente** (Vesper Home's atmosphere: snow, rain, leaves, embers): an option in Pantalla y aspecto, off by
+  default, last of all and only if the Streamer stays smooth.
+- **Four of Vesper Home's functions** (all four chosen): **Novedades** (after an update, a glass card on Inicio
+  once with what changed; Ajustes opens it again); **Copia en el móvil** (Ajustes, the dock, the services and the
+  theme saved to a file on the phone through the QR page, and restored; secrets only if ticked, then under a
+  passphrase); **Almacenamiento** (free space, the caches cleared without signing anyone out, the biggest apps,
+  through Vesper's own adb); **Ajustes de la tele** (faster system animations; a way back to Google TV's home).
+- **Taken in as look, without asking:** Vesper Home's Evening mode (from half an hour after sunset to sunrise the
+  artwork 15 % dimmer and warmer, over 4 s; the weather has the sun's times), the moon chip by the clock while
+  Panel rápido's Temporizador runs, the TV tile's live preview, the household's apps among Buscar's results, and
+  the behaviours of its CHANGELOG (one 6 % focus zoom, a nudge at a row's ends, pictures fading in, «termina a
+  las 22:40»).
+- Still left out: its profiles, Stremio's add-ons, M3U lists, NextDNS, its updater, icon packs, content region.
 
 ### Built so far (built, not yet seen on the TV)
 
@@ -4688,6 +4719,16 @@ its own section here. After Fase 0 the others may run at once, one agent and wor
   and the captions (Cuadros, Naturaleza, Vistas aéreas, Chimenea) lie on the glass, its tint alone (a
   screensaver's pictures make no frost); Cielo Vesper's clock and Sonando ahora's lyrics in Manrope; the mark
   bottom right as the new name.
+- **Vesper Home's kit** (ui/look/Cinema.kt, from its V.java, HomeActivity, DetailsSheet and SettingsActivity, at
+  twice its dp): its colours (`Cinema`), the 160 ms decelerating focus, the focused glass (light top into dark
+  glass, a bright ring), the settings' focused fill, the cards' ring; `Caps` (bold capitals tracked .14), the
+  shelves' and sections' headings; the spotlight's More info button and dots; the sheets' pill buttons, the
+  credit pill, filter chips, the score box, the hairline, the key hint; poster tiles, the shelves' landscape
+  cards (seven between 128 margins) and Continue watching's glass cards (four); the dock's tiles (a glass cap and
+  rim, rising with the focus), its rule, its Live TV and All apps tiles and its caption; settings rows, switches
+  (on: a clear colour, Ember's orange for Mono), option chips and theme swatches; `nudge` at a row's ends. Each
+  piece's face draws from its focus alone, so `shots.py kit` shows them all at rest and focused side by side.
+  Vesper Home's MIT notice is in assets/licenses/VesperHome-MIT.txt and Acerca de credits it.
 
 What to see on the TV, in order:
 1. Ajustes › Pantalla y aspecto: the eight themes; choose Ember, then Mono again: every screen follows at once.

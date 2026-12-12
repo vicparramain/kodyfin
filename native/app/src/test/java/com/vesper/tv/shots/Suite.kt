@@ -219,6 +219,10 @@ class Suite : ShotTest() {
     fun milistaMusica() = play(Screens.named("milista-musica"), "shot:peliculas down*2 shot:emisoras down shot:albumes " +
         "down shot:listas down shot:artistas down shot:podcasts hold shot:menu down ok shot:quitado")
 
+    /** Vesper Home's pieces on one board, each at rest and focused (ui/look/Cinema.kt). */
+    @Test
+    fun kit() = play(Screens.named("kit"), "shot:kit")
+
     /** Buscar before typing: the keys, and this week's Top 10 where the results come, Right from the keys into it. */
     @Test
     fun buscar() = play(Screens.named("buscar"), "shot:teclado right*7 shot:top10")

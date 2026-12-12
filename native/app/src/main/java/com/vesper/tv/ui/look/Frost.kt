@@ -50,7 +50,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /*
- * The glass's frost follows Vesper Home's (github.com/KC900/vesper-home, Copyright (c) KC900, MIT licence: a small copy
+ * The glass's frost follows Vesper Home's (github.com/KC900/vesper-home, Copyright (c) 2026 Horizon Home Kit
+ * contributors and Vesper Home contributors, MIT licence, assets/licenses/VesperHome-MIT.txt: a small copy
  * of the backdrop, blurred on the CPU, of which each glass panel paints its part), written again here for Compose.
  */
 

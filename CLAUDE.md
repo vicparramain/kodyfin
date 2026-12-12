@@ -84,7 +84,9 @@ What Vesper still takes from Kodyfin:
 
 ### Look and motion
 Vesper Home is the model, chosen by the user on 12 December 2026 in place of Apple's tvOS 26:
-- What it is: github.com/KC900/vesper-home, another Google TV launcher named Vesper, MIT. Vesper takes its whole look and visual language and keeps every function of its own: nothing of Nuvio or Stremio, no new dependency. Code borrowed from it keeps its copyright and MIT notice.
+- What it is: github.com/KC900/vesper-home, another Google TV launcher named Vesper, MIT. Vesper takes its whole look and visual language and keeps every function of its own: nothing of Nuvio or Stremio, no new dependency. Code borrowed from it keeps its copyright and MIT notice (assets/licenses/VesperHome-MIT.txt).
+- Fidelity (the user, 12 December): redo each screen from Vesper Home's screenshot, its code and its README and CHANGELOG (its behaviours), with ui/look/Cinema.kt's pieces; drop the old pieces that clash. A screen is done when its PC shot stands beside Vesper Home's as the same app.
+- Four of its functions came too (the user's choice, 12 December): Novedades, Copia en el móvil, Almacenamiento, Ajustes de la tele.
 - The canvas is the title's artwork, full screen, under everything.
 - Glass: panels, sheets, pills and the dock are glass, a tint with a sheen from the top and a bright rim.
   - Its blur is Vesper Home's: a 192x108 copy of the backdrop, blurred on the CPU a few times a second, of which each panel paints its part. Never a full-screen blur every frame.

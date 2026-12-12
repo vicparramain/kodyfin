@@ -145,6 +145,7 @@ internal object Screens {
             DirectoShot()
         },
         Screen("ajustes", Place.SETTINGS, "Ajustes, with invented apps and Android's pages") { Ajustes() },
+        Screen("kit", Place.SETTINGS, "Vesper Home's pieces (ui/look/Cinema.kt), each at rest and focused") { KitBoard() },
         Screen("ajustes-filas", Place.SETTINGS, "Ajustes › Reproducción's rows, the focus moving along them") { Ajustes() },
         Screen("ajustes-subtitulos", Place.SETTINGS, "Ajustes › Reproducción › Aspecto de los subtítulos: its sample and choices") {
             Ajustes()
@@ -518,7 +519,7 @@ private fun Ajustes(trakt: TraktCase? = null, phone: com.vesper.tv.phone.PhoneSt
  * frost, as Inicio's hero leaves them.
  */
 @Composable
-private fun UnderArt() {
+internal fun UnderArt() {
     val context = LocalContext.current
     val frost = com.vesper.tv.ui.look.LocalFrost.current
     remember {
