@@ -3,9 +3,10 @@
     python native/tools/dream_clips.py            # each file's address answers, with the size the manifest says
     python native/tools/dream_clips.py --pages    # and each source page answers (Pexels' pages need a browser: skipped)
 
-Only HEAD requests: nothing is downloaded, the TV downloads the files itself (dream/DreamKeeper.kt), all but the
-films marked stream, which it plays from their addresses. Exits 1 when an
-address fails or a size differs, so the manifest is put right before the TV meets it."""
+Only HEAD requests: nothing is downloaded, the TV downloads the files itself (dream/DreamKeeper.kt), all but any
+marked stream, which it plays from their addresses. Vistas aéreas are not here: the TV reads Apple's list itself
+(native/tools/check_aerials.py checks it). Exits 1 when an address fails or a size differs, so the manifest is put
+right before the TV meets it."""
 
 import json
 import os

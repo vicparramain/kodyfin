@@ -61,7 +61,8 @@ import kotlin.coroutines.resume
  * a SurfaceView under every scene, zoomed to fill the screen as a backdrop is (AspectRatioFrameLayout's ZOOM), so a
  * 4K clip reaches the TV at 4K. A change of clip, and a looping clip's seam, are covered by a still of the frame on show
  * (PixelCopy, 1920 wide), which fades into the new first frame. The sound is a second player, audio alone, looping,
- * faded in and out. Nothing here keeps the screen on, nor holds a wake lock.
+ * faded in and out. Apple's aerials (AerialScene) play from Apple's server straight through, never cached: each is
+ * hundreds of megabytes. Nothing here keeps the screen on, nor holds a wake lock.
  */
 @OptIn(UnstableApi::class)
 class ExoDreamVideo(private val context: Context) : DreamVideo {
@@ -77,7 +78,7 @@ class ExoDreamVideo(private val context: Context) : DreamVideo {
     private var shown: Clip? = null
     private val endings = MutableStateFlow(0)
     private var soundPlayer: ExoPlayer? = null
-    private var soundFile: File? = null
+    private var soundId: String? = null
 
     override val ended: StateFlow<Int> get() = endings
 
@@ -142,7 +143,7 @@ class ExoDreamVideo(private val context: Context) : DreamVideo {
         firstFrame = ready
         val local = withContext(Dispatchers.IO) { ClipStore.local(context, clip) }
         // A clip not downloaded yet plays from its address, kept in the streams' cache as it plays (its loops read the
-        // device); a film far longer than any cache, straight through
+        // device); one never downloaded (Apple's aerials, far larger than the cache), straight through
         val factory = when {
             local != null -> DefaultDataSource.Factory(context)
             clip.stream -> DreamStreams.direct(context)
@@ -200,20 +201,27 @@ class ExoDreamVideo(private val context: Context) : DreamVideo {
         still.value = null
     }
 
-    override fun sound(file: File?) {
+    override fun positionMs(): Long = player?.currentPosition ?: 0L
+
+    override fun sound(sound: Clip?) {
         scope.launch {
-            if (file == soundFile && soundPlayer != null) return@launch
+            if (sound?.id == soundId && soundPlayer != null) return@launch
             soundPlayer?.let { old ->
                 fade(old, old.volume, 0f)
                 old.release()
             }
             soundPlayer = null
-            soundFile = file
-            file ?: return@launch
+            soundId = sound?.id
+            sound ?: return@launch
+            // Its file when it is whole on the device, else from its address, kept in the streams' cache as it plays (its
+            // loops read the device): the household hears it from the first time (12 December 2026, «no hay sonidos»)
+            val local = ClipStore.local(context, sound)
+            val factory = if (local != null) DefaultDataSource.Factory(context) else DreamStreams.cached(context)
             val made = ExoPlayer.Builder(context).build()
             made.volume = 0f
             made.repeatMode = Player.REPEAT_MODE_ONE
-            made.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
+            made.setMediaSource(ProgressiveMediaSource.Factory(factory)
+                .createMediaSource(MediaItem.fromUri(local?.let { Uri.fromFile(it) } ?: Uri.parse(sound.url))))
             made.prepare()
             made.playWhenReady = true
             soundPlayer = made

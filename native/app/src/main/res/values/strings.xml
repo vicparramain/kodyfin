@@ -410,7 +410,7 @@
     <string name="home_launcher_back">"Google TV is on again. On the computer: tvspike.py home check"</string>
     <string name="home_setup_back">"Careful: part of Google TV came back. On the computer: tvspike.py home restore --yes"</string>
     <string name="section_about">About</string>
-    <string name="section_about_note">Version %1$s, made to watch Jellyfin on the TV. Weather data by Open-Meteo.com (CC BY 4.0). Filler and recaps: MyAnimeList, through Jikan. Skips: TheIntroDB, IntroDB and AniSkip. Top 10 and the sagas with data from TMDB: this product uses the TMDB API but is not endorsed or certified by TMDB. Vesper uses Trakt but is not endorsed or certified by Trakt. Icons by Lucide (ISC licence). Typefaces: Inter and Instrument Serif (SIL Open Font License). Screensaver: videos by NASA and Pexels, sounds from Freesound and Wikimedia Commons, paintings from the Art Institute of Chicago and the Metropolitan Museum of Art, and places by GeoNames (CC BY 4.0).</string>
+    <string name="section_about_note">Version %1$s, made to watch Jellyfin on the TV. Weather data by Open-Meteo.com (CC BY 4.0). Filler and recaps: MyAnimeList, through Jikan. Skips: TheIntroDB, IntroDB and AniSkip. Top 10 and the sagas with data from TMDB: this product uses the TMDB API but is not endorsed or certified by TMDB. Vesper uses Trakt but is not endorsed or certified by Trakt. Icons by Lucide (ISC licence). Typefaces: Inter and Instrument Serif (SIL Open Font License). Screensaver: Apple TV\'s aerial views, from Apple\'s servers; videos by Pexels, sounds from Freesound and Wikimedia Commons, paintings from the Art Institute of Chicago and the Metropolitan Museum of Art, and places by GeoNames (CC BY 4.0).</string>
     <string name="section_playback">Playback</string>
     <string name="play_languages">Languages</string>
     <string name="play_skips">Skips</string>
@@ -735,7 +735,7 @@
     <string name="dream_night_value">From %1$s</string>
     <string name="dream_night_never">Never</string>
     <string name="dream_room">Room for videos</string>
-    <string name="dream_room_sub">Aerial views, Calm nature and Fireplace play at once from the internet, and are kept here over Wi-Fi while nobody uses the TV</string>
+    <string name="dream_room_sub">Calm nature and Fireplace play at once from the internet, and are kept here over Wi-Fi while nobody uses the TV. Aerial views always come from Apple.</string>
     <string name="dream_room_note">Choosing less deletes the last ones that came</string>
     <string name="dream_room_value">%1$d GB</string>
     <string name="dream_sleep">Turning the TV off</string>
@@ -765,7 +765,7 @@
     <string name="dream_choose">Your screensaver</string>
     <string name="dream_turns">All, one after another</string>
     <string name="dream_note_turns">Changing every %1$d minutes</string>
-    <string name="dream_note_aerial">Earth from space and places from the air</string>
+    <string name="dream_note_aerial">Apple TV\'s, in 4K</string>
     <string name="dream_note_nature">Rain, waves, a forest and an aquarium</string>
     <string name="dream_note_fire">A fire in 4K</string>
     <string name="dream_playing_first">Now playing while music plays</string>

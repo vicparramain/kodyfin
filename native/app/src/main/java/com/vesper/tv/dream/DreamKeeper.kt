@@ -19,8 +19,8 @@ import java.io.FileOutputStream
 import java.io.IOException
 
 /**
- * The screensaver's work in the background (the daily work's rules, as DailyKeeper's): the clips of Chimenea,
- * Vistas aéreas and Naturaleza tranquila downloaded one at a time, on Wi-Fi or a cable (never a metered network),
+ * The screensaver's work in the background (the daily work's rules, as DailyKeeper's): Apple's list of aerials read
+ * again once a week, and the clips of Chimenea and Naturaleza tranquila downloaded one at a time, on Wi-Fi or a cable (never a metered network),
  * only while nobody presses a key and nothing plays ([Quiet]), a pause before each, under the room Ajustes allows;
  * a download stops the moment a key is pressed or something plays, and goes on from where it stopped later. MainActivity
  * runs [run] while Vesper is started and the screensaver while it shows (the household away): one at a time.
@@ -63,6 +63,10 @@ object DreamKeeper {
         // Cuadros de museos: a few more paintings once a day
         Quiet.await()
         ArtStore.refresh(context, VesperApp.of(context).http)
+        // Vistas aéreas: Apple's list read again once a week, while the scene may show
+        if (DreamSettings.chosen(context).let { it == null || it == Scene.AERIAL }) {
+            withContext(Dispatchers.IO) { AppleAerials.refresh(context, VesperApp.of(context).http, System.currentTimeMillis()) }
+        }
         clips(context)
     }
 

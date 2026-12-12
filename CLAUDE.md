@@ -73,6 +73,7 @@ What Vesper still takes from Kodyfin:
   - Never a row of the services' titles alone.
   - The rows are made once a day by the daily pass, never as Inicio loads.
 - Free and legal sources only: never DRM, tokens or a stream taken from an app. A channel or title that cannot play inside Vesper opens in its official app.
+  - The one exception, the user's choice of 12 December 2026 («Las de Apple»): Salvapantallas' Vistas aéreas streams Apple TV's own aerial videos from Apple's server (dream/AppleAerials.kt). The TV reads Apple's list itself; nothing of it is kept in the repo.
 
 ### What the household reads
 - The name is Vesper, with a capital V, wherever a person reads it. Ids, packages and log tags stay lowercase.

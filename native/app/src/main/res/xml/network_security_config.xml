@@ -4,9 +4,19 @@
      requests carry a name made of its private address ("10-0-0-5.soundbar.invalid", sonos/SpeakerName), which RFC 6761
      keeps from ever resolving anywhere: the speaker's client turns it back into the address itself, and the Guard
      (jellyfin/Guard.kt) lets only its description, GetEQ and SetEQ through. Everything else keeps Android's default: no
-     plain HTTP, the system's certificates. -->
+     plain HTTP, the system's certificates.
+     Apple's aerials (dream/AppleAerials.kt: the household's choice of 12 December 2026) come from Apple's server alone,
+     whose certificate is of Apple Root CA, which Android does not carry: trusted for that one host, beside the system's
+     (res/raw/apple_root_ca.der, Apple's own file; native/tools/check_aerials.py checks its SHA-256). -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">soundbar.invalid</domain>
+    </domain-config>
+    <domain-config>
+        <domain includeSubdomains="false">sylvan.apple.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/apple_root_ca" />
+        </trust-anchors>
     </domain-config>
 </network-security-config>

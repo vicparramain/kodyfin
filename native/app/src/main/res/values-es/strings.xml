@@ -413,7 +413,7 @@
     <string name="home_launcher_back">Google TV ha vuelto a activarse. En el ordenador: tvspike.py home check</string>
     <string name="home_setup_back">Ojo: parte de Google TV ha vuelto. En el ordenador: tvspike.py home restore --yes</string>
     <string name="section_about">Acerca de</string>
-    <string name="section_about_note">Versión %1$s, hecha para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. Saltos: TheIntroDB, IntroDB y AniSkip. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Vesper usa Trakt, pero Trakt no la respalda ni la certifica. Iconos de Lucide (licencia ISC). Letras: Inter e Instrument Serif (licencia SIL Open Font). Salvapantallas: vídeos de la NASA y de Pexels, sonidos de Freesound y Wikimedia Commons, cuadros del Art Institute of Chicago y del Metropolitan Museum of Art, y lugares de GeoNames (CC BY 4.0).</string>
+    <string name="section_about_note">Versión %1$s, hecha para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. Saltos: TheIntroDB, IntroDB y AniSkip. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Vesper usa Trakt, pero Trakt no la respalda ni la certifica. Iconos de Lucide (licencia ISC). Letras: Inter e Instrument Serif (licencia SIL Open Font). Salvapantallas: las vistas aéreas de Apple TV, desde los servidores de Apple; vídeos de Pexels, sonidos de Freesound y Wikimedia Commons, cuadros del Art Institute of Chicago y del Metropolitan Museum of Art, y lugares de GeoNames (CC BY 4.0).</string>
     <string name="section_playback">Reproducción</string>
     <string name="play_languages">Idiomas</string>
     <string name="play_skips">Saltos</string>
@@ -747,7 +747,7 @@
     <string name="dream_night_value">Desde las %1$s</string>
     <string name="dream_night_never">Nunca</string>
     <string name="dream_room">Espacio para vídeos</string>
-    <string name="dream_room_sub">Vistas aéreas, Naturaleza tranquila y Chimenea se ven al momento desde internet, y se guardan aquí con wifi mientras nadie usa la tele</string>
+    <string name="dream_room_sub">Naturaleza tranquila y Chimenea se ven al momento desde internet, y se guardan aquí con wifi mientras nadie usa la tele. Vistas aéreas llegan siempre desde Apple.</string>
     <string name="dream_room_note">Si eliges menos, se borran los últimos que llegaron</string>
     <string name="dream_room_value">%1$d GB</string>
     <string name="dream_sleep">Apagar la tele</string>
@@ -777,7 +777,7 @@
     <string name="dream_choose">Tu salvapantallas</string>
     <string name="dream_turns">Todas, una tras otra</string>
     <string name="dream_note_turns">Cambian cada %1$d minutos</string>
-    <string name="dream_note_aerial">La Tierra desde el espacio y lugares desde el aire</string>
+    <string name="dream_note_aerial">Las de Apple TV, en 4K</string>
     <string name="dream_note_nature">Lluvia, olas, un bosque y un acuario</string>
     <string name="dream_note_fire">Un fuego en 4K</string>
     <string name="dream_playing_first">Sonando ahora mientras suena música</string>

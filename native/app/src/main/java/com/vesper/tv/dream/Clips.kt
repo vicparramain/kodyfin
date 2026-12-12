@@ -28,13 +28,8 @@ data class Clip(
     val height: Int,
     val fps: Double,
     val seconds: Double,
-    /** Played from its address as it plays and never downloaded: a film far longer than the room (NASA's Earth in 4K). */
+    /** Played from its address as it plays and never downloaded: Apple's aerials (AppleAerials), hundreds of MB each. */
     val stream: Boolean = false,
-    /** A film's renditions share a group: the first the device decodes plays, the others never. */
-    val group: String? = null,
-    /** Where a film's footage runs, in seconds (its titles and credits left out); 0 and 0: all of it. */
-    val from: Double = 0.0,
-    val to: Double = 0.0,
 ) {
     /** The file's name in the clips' folder: its id and its own extension. */
     val fileName: String get() = id + "." + url.substringAfterLast('.').substringBefore('?').lowercase()
@@ -43,19 +38,18 @@ data class Clip(
 }
 
 /**
- * The manifest of the screensaver's clips and sounds, and what to download next (pure: ClipsTest). The household's
- * rules (8 December 2026): downloaded on the TV in the background, never offered before they are whole, under the
- * room Ajustes allows (2 GB until changed); licences that allow this use (Pexels', NASA's public domain, CC0, the
- * public domain), crediting where a licence asks.
+ * The manifest of Chimenea's and Naturaleza tranquila's clips and sounds, and what to download next (pure: ClipsTest).
+ * The household's rules (8 December 2026): downloaded on the TV in the background, playing from their addresses until
+ * they are whole, under the room Ajustes allows (2 GB until changed); licences that allow this use (Pexels', CC0, the
+ * public domain), crediting where a licence asks. Vistas aéreas are Apple's, from Apple's server (AppleAerials).
  */
 object Clips {
     /** The licences a clip may carry: none of them asks for credit, so Acerca de names the sources alone. */
-    val LICENCES = setOf("Pexels License", "Public domain (NASA)", "CC0 1.0", "Public domain")
+    val LICENCES = setOf("Pexels License", "CC0 1.0", "Public domain")
     /** Where a clip may come from (their pages and their files). */
-    val HOSTS = setOf("videos.pexels.com", "svs.gsfc.nasa.gov", "images-assets.nasa.gov", "cdn.freesound.org",
-        "upload.wikimedia.org")
+    val HOSTS = setOf("videos.pexels.com", "cdn.freesound.org", "upload.wikimedia.org")
     /** The scenes' order of turns when downloading: each scene's first clip before any scene's second. */
-    val SCENES = listOf(Scene.FIRE, Scene.AERIAL, Scene.NATURE)
+    val SCENES = listOf(Scene.FIRE, Scene.NATURE)
 
     fun read(text: String): List<Clip> {
         val json = JSONObject(text)
@@ -82,9 +76,6 @@ object Clips {
                 fps = item.optDouble("fps", 0.0),
                 seconds = item.optDouble("seconds", 0.0),
                 stream = item.optBoolean("stream", false),
-                group = item.optString("group").takeIf { it.isNotEmpty() },
-                from = item.optDouble("from", 0.0),
-                to = item.optDouble("to", 0.0),
             )
         }
     }
@@ -92,7 +83,7 @@ object Clips {
     /**
      * The order downloads go in: the scene Ajustes chose ([prefer]) whole first, each video with its sound; then each
      * scene's first video and its sound, then each scene's second video, and so on, so every video scene can show as soon
-     * as possible and gains variety after. Films are never downloaded ([Clip.stream]).
+     * as possible and gains variety after. A clip marked [Clip.stream] is never downloaded.
      */
     fun order(clips: List<Clip>, prefer: Scene? = null): List<Clip> {
         val kept = clips.filter { !it.stream }
@@ -152,17 +143,12 @@ object Clips {
     /**
      * What [scene] can play now, in the manifest's order (the household's wish of 10 December 2026: a scene chosen shows
      * at once, not once its clips came): its videos whole on the device and, [online], the others from their addresses as
-     * they play (a film too long to keep, a clip not downloaded yet); of a film's renditions the first not [skipped]
-     * (broken, or one this device cannot decode).
+     * they play; none [skipped] (broken, or one this device cannot decode).
      */
-    fun playable(clips: List<Clip>, scene: Scene, have: Set<String>, skipped: Set<String>, online: Boolean): List<Clip> {
-        val groups = HashSet<String>()
-        return clips.filter { clip ->
-            if (clip.scene != scene || clip.sound || clip.id in skipped) return@filter false
-            if (clip.id !in have && !online) return@filter false
-            clip.group?.let { groups.add(it) } ?: true
+    fun playable(clips: List<Clip>, scene: Scene, have: Set<String>, skipped: Set<String>, online: Boolean): List<Clip> =
+        clips.filter { clip ->
+            clip.scene == scene && !clip.sound && clip.id !in skipped && (clip.id in have || online)
         }
-    }
 }
 
 /**
@@ -249,10 +235,11 @@ object ClipStore {
         return Clips.ready(manifest(context), scene, have)
     }
 
-    fun soundFile(context: Context, clip: Clip): File? {
+    /** [clip]'s sound: whole on the device, else from its address while online; null when it has none or cannot play. */
+    fun soundOf(context: Context, clip: Clip): Clip? {
         val sound = clip.soundId?.let { id -> manifest(context).firstOrNull { it.id == id } } ?: return null
-        val file = file(context, sound)
-        return file.takeIf { it.isFile && it.length() == sound.bytes }
+        if (sound.id in broken(context)) return null
+        return sound.takeIf { local(context, it) != null || online(context) }
     }
 
     /** Whether the device has a decoder for [clip]'s picture at its size and frame rate (sounds always). */

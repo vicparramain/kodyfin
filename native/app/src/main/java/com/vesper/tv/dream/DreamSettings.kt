@@ -9,8 +9,8 @@ import androidx.compose.runtime.setValue
 /**
  * Ajustes › Salvapantallas as the device keeps it: the scene chosen (Cielo Vesper until chosen; or all of them by turns),
  * whether Sonando ahora comes while music plays (yes until switched off), how often the scenes change by turns, whether
- * Chimenea and Naturaleza tranquila play their sound (off until chosen), the night version's hour, and the room the
- * videos may take.
+ * Chimenea and Naturaleza tranquila play their sound (yes until switched off: the household missed it on 12 December
+ * 2026, «no hay sonidos»), the night version's hour, and the room the videos may take.
  */
 object DreamSettings {
     private const val FILE = "dream_settings"
@@ -37,7 +37,7 @@ object DreamSettings {
     private var choice by mutableStateOf(Scene.SKY.key)
     private var playingFirst by mutableStateOf(true)
     private var every by mutableIntStateOf(DreamPace.DEFAULT)
-    private var sound by mutableStateOf(false)
+    private var sound by mutableStateOf(true)
     private var nightFrom by mutableIntStateOf(NightHours.DEFAULT)
     private var cap by mutableIntStateOf(DEFAULT_CAP)
 
@@ -49,7 +49,7 @@ object DreamSettings {
         choice = prefs.getString(CHOICE, null)?.takeIf { it == TURNS || Scene.of(it) in CHOICES } ?: Scene.SKY.key
         playingFirst = prefs.getBoolean(PLAYING, true)
         every = prefs.getInt(EVERY, DreamPace.DEFAULT).takeIf { it in DreamPace.CHOICES } ?: DreamPace.DEFAULT
-        sound = prefs.getBoolean(SOUND, false)
+        sound = prefs.getBoolean(SOUND, true)
         nightFrom = prefs.getInt(NIGHT, NightHours.DEFAULT).takeIf { it == NEVER || it in NightHours.CHOICES } ?: NightHours.DEFAULT
         cap = prefs.getInt(CAP, DEFAULT_CAP).takeIf { it in CAPS } ?: DEFAULT_CAP
         loaded = true
