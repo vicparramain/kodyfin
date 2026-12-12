@@ -1446,7 +1446,9 @@ los de naturaleza solo está el de la lluvia en la ventana y no hay sonidos». �
 motion. The stock aerial clips were short loops, some in 1080p or at 25 frames a second (uneven on a 60 Hz screen),
 many shot in slow motion, at 40 to 70 Mbps from their addresses until downloaded; Naturaleza started with the rain on
 every start (its turn was kept in memory alone) and the sound was off until chosen. Asked, the user chose Apple's own
-aerials («Las de Apple»): an exception to the free and legal sources rule, recorded in CLAUDE.md.
+aerials («Las de Apple»): an exception to the free and legal sources rule, recorded in CLAUDE.md. Naturaleza gained four
+scenes the same day, each with its sound: snow in a forest, a waterfall, a mountain river and a lake at sunset, all 4K
+at 30 frames a second.
 
 
 - **Android's own screensaver.** `VesperDream` is a `DreamService` drawing `DreamScreen` (Compose in the dream's
@@ -1503,7 +1505,8 @@ aerials («Las de Apple»): an exception to the free and legal sources rule, rec
   picture), never the files: Pexels' clips (the Pexels License: free to use, no credit asked, checked on each clip's page
   and the licence page), Freesound's CC0 sounds and public domain ones of Wikimedia Commons; every video has its sound.
   `native/tools/dream_clips.py` checks every address and size again. Chimenea plays a 4K fire, the next after 10
-  minutes; Naturaleza rain on a window, waves, a forest, an aquarium..., 2 minutes each, its caption fading in and out.
+  minutes; Naturaleza rain on a window, waves, a forest, an aquarium, snow in a forest, a waterfall, a mountain river
+  and a lake at sunset, 2 minutes each, its caption fading in and out.
   Each start goes on from the clip after the last one shown (`ClipTurns`, kept on the device: before 12 December every
   start opened with the rain). A clip not downloaded yet plays from its address, through a cache of its own (Media3's
   SimpleCache, 400 MB in the app's cache folder, over Vesper's OkHttp), its first picture awaited 15 s at most (6 s for
@@ -1512,7 +1515,8 @@ aerials («Las de Apple»): an exception to the free and legal sources rule, rec
   covered by a still of the frame on show (PixelCopy, 1920 wide) fading into the new first frame in 600 ms. A clip that
   fails to play three times (its file, or its decoder or container from its address: Media3's errors 3000 to 4999; a
   network's failure only ends it) is kept apart and never offered or downloaded again. The sound (Ajustes, on until
-  switched off since 12 December: the fire's crackle, the rain, the waves, the birds, the aquarium...) is a second
+  switched off since 12 December: the fire's crackle, the rain, the waves, the birds, the aquarium, the snowfall, the
+  waterfall, the river, a summer evening's crickets by a lake) is a second
   player, audio alone, faded in and out, from its file or, until it is downloaded, from its address through the same
   cache; never at night, nor over Vesper's music.
 - **Vistas aéreas: Apple's** (`AppleAerials.kt`, the `AerialScene` of `VideoScenes.kt`, tested in `AppleAerialsTest`;
@@ -1609,7 +1613,8 @@ aerials («Las de Apple»): an exception to the free and legal sources rule, rec
      (`c2.mtk.hevc.decoder` at 3840 x 2160), smooth and at its real speed, no dropped frames; the place under it
      changing with its points of interest; the next video after it ends; Ver ahora again goes on with another one.
    - Naturaleza: from its addresses at once (the first picture within 15 s), with its sound from the first moment;
-     closing and opening Ver ahora again starts with the next clip, not the rain again.
+     closing and opening Ver ahora again starts with the next clip, not the rain again; the eight in turn, the snow,
+     the waterfall, the river and the lake each with a sound of its own.
    - Then the still between two clips (no black flash, no jump), the fire's seam, the caption's fade; the sound on and
      off in Ajustes, none at night.
 5. Cielo Vesper around sunset: the colours against the real sky, the sun setting behind the hills at the real time,
