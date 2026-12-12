@@ -59,7 +59,7 @@ internal fun TraktPanel(first: FocusRequester, section: FocusRequester, onFocusI
     val disconnectRow = remember { FocusRequester() }
     Column(Modifier
         .offset(640.dp, 228.dp)
-        .width(1160.dp)
+        .width(1136.dp)
         .onFocusChanged { onFocusIn(it.hasFocus) }
         .focusGroup(),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {

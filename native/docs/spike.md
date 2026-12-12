@@ -4601,7 +4601,7 @@ native/tools/shots.py ficha-larga serie-larga`).
 4. A title whose plot fits: no Leer más; Up from the buttons goes nowhere new.
 5. Ponme al día from a begun series: its text and buttons beside the rail, none under it.
 
-## The look: Vesper Home's (chosen 12 December 2026: Fase 0 and Fase 1 under way)
+## The look: Vesper Home's (chosen 12 December 2026: Fases 0 to 2 under way)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose
 Vesper Home's look (github.com/KC900/vesper-home, MIT) for a hybrid: its whole look and visual language,
@@ -4655,13 +4655,28 @@ its own section here. After Fase 0 the others may run at once, one agent and wor
 - **Ajustes as a sheet (Fase 1):** one sheet of glass (96,48, 1728x984, corners of 36) over the last artwork,
   dimmed; the sections on its left in three groups (Para ver, Esta tele, Vesper), each eyebrow in the theme's
   colour; a section focused is ringed on a light fill. No rail: Left from the sections goes nowhere, Back
-  closes Ajustes. The options on the right keep their rows for now.
+  closes Ajustes. The options on the right keep their rows, now with Vesper Home's focus: the glass, a light fill
+  and a bright ring, the words staying light (`focusGlass` in ui/look/Parts.kt; no white fill and dark words),
+  the switches in the theme's colour; the panels 1136 wide, inside the sheet.
+- **Inicio (Fase 2), first pass:** the artwork full screen under everything; top left the clock's capsule (its
+  ¿Qué vemos? and Panel rápido as before), top right round glass buttons for Buscar, Mi lista and Ajustes. The
+  spotlight at the foot of the artwork on the left: the reason, the logo (else the name), the facts, no plot;
+  Ver ficha, Ver tráiler and the carousel's dots under it. Under them the dock (ui/Dock.kt): Vesper's places
+  (Películas, Series, Anime, Documentales, TV, Música, Juegos), a thin rule, the household's apps (their banners,
+  Mover and the menu as on the old row) and Apps (Ajustes › Aplicaciones); the line under it names the focused
+  place, else the first rows waiting below. The focus starts on the first app; Down goes to the rows, where the
+  hero tells the focused card at the top as before.
+- **No rail anywhere:** `Rail` draws nothing and closes at once when a screen opens it, so Left at a screen's
+  edge goes nowhere; Back goes to Inicio, whose dock reaches every place.
 
 What to see on the TV, in order:
 1. Ajustes › Pantalla y aspecto: the eight themes; choose Ember, then Mono again: every screen follows at once.
 2. Inicio: the clock's capsule shows the backdrop blurred through it, and the blur changes with the hero.
 3. Ajustes from Inicio: the sheet over the hero's picture, the three groups, Back back to Inicio.
 4. Any text: Manrope throughout, nothing cut that fitted before (Manrope runs a little wider than Inter).
+5. Inicio: the first screen is the artwork, the spotlight and the dock; Left along the dock names each place; OK
+   on Películas opens it and Back comes back; Up from Ver ficha reaches the capsule and the round buttons.
+6. Every place: no rail on the left, Left at the edge does nothing, Back goes to Inicio.
 
 ## Limits worth knowing
 

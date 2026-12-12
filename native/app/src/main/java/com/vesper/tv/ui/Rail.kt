@@ -84,6 +84,8 @@ enum class Place(val icon: ImageVector, @StringRes val label: Int, val group: In
     SETTINGS(Icons.gear, R.string.place_settings, 2),
 }
 
+/** The rail of the tvOS look, kept for now: off since Vesper Home's look. */
+private const val RAIL_SHOWN = false
 private const val ITEM = 56
 private const val ITEM_OPEN = 280
 private const val GAP = 8
@@ -103,6 +105,12 @@ private val MOVE = tween<Float>(240, easing = FastOutSlowInEasing)
  */
 @Composable
 fun Rail(current: Place, open: Boolean, onPick: (Place) -> Unit, onLeave: () -> Unit, modifier: Modifier = Modifier) {
+    // Vesper Home's look has no rail (12 December 2026): nothing is drawn, and a screen that opens it has it closed at once,
+    // its focus staying where it was; Inicio's dock and round buttons take the household to the places, Back to Inicio
+    if (!RAIL_SHOWN) {
+        LaunchedEffect(open) { if (open) onLeave() }
+        return
+    }
     val look = LocalLook.current
     val scale = LocalDensity.current.density
     val alone = AppsOnly.on

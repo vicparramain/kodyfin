@@ -72,7 +72,7 @@ internal object SystemPages {
 }
 
 /** As Reproducción's rows (AjustesReproduccion.kt). */
-private const val PANEL_ROWS_W = 1160
+private const val PANEL_ROWS_W = 1136
 private const val PANEL_ROW_GAP = 10
 
 /**

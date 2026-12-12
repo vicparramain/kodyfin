@@ -1,5 +1,6 @@
 package com.vesper.tv.ui
 
+import com.vesper.tv.ui.look.focusGlass
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -96,7 +97,7 @@ fun SoundPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boole
     // Under the section's note (two lines), as Salvapantallas' rows
     Column(Modifier
         .offset(640.dp, 226.dp)
-        .width(1160.dp)
+        .width(1136.dp)
         .height(814.dp)
         .onFocusChanged { onFocusIn(it.hasFocus) }
         .focusGroup()
@@ -155,14 +156,13 @@ private fun SoundRow(label: String, note: String, on: Boolean, modifier: Modifie
         }
         .drawBehind {
             val radius = 20.dp.toPx()
-            if (lift.value < .99f) glass(look, radius)
-            if (lift.value > .01f) drawRoundRect(look.fill.copy(alpha = lift.value), cornerRadius = CornerRadius(radius))
+            focusGlass(look, radius, lift.value)
         }
         .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(label, style = styles.settingsRow.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1,
+        BasicText(label, style = styles.settingsRow.copy(color = look.text), maxLines = 1,
             modifier = Modifier.weight(1f))
         Spacer(Modifier.width(18.dp))
-        BasicText(note, style = styles.settingsValue.copy(color = lerp(look.meta, look.ink.copy(alpha = .7f), lift.value)),
+        BasicText(note, style = styles.settingsValue.copy(color = lerp(look.meta, look.body, lift.value)),
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.width(18.dp))
         Switch(on, lift.value)

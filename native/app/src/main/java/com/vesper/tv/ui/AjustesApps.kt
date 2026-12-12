@@ -232,7 +232,7 @@ fun AppsPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
     val shown = tiles ?: return
     Column(Modifier
         .offset((640 - LIFT_ROOM).dp, 228.dp)
-        .width((1160 + 2 * LIFT_ROOM).dp)
+        .width((1136 + 2 * LIFT_ROOM).dp)
         .onFocusChanged { onFocusIn(it.hasFocus) }
         .onPreviewKeyEvent { event ->
             if (moving == null || event.key !in MOVE_KEYS) return@onPreviewKeyEvent false

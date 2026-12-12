@@ -1,5 +1,6 @@
 package com.vesper.tv.ui
 
+import com.vesper.tv.ui.look.focusGlass
 import android.content.Context
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -251,10 +252,10 @@ private fun ServiceRow(service: Service, logo: ImageBitmap?, icon: ImageBitmap?,
         ServiceLogo(service, logo, icon)
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
-            BasicText(service.name, style = styles.serviceName.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1,
+            BasicText(service.name, style = styles.serviceName.copy(color = look.text), maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(3.dp))
-            BasicText(note, style = styles.serviceNote.copy(color = lerp(look.meta, look.ink.copy(alpha = .7f), lift.value)),
+            BasicText(note, style = styles.serviceNote.copy(color = lerp(look.meta, look.body, lift.value)),
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(18.dp))
@@ -270,14 +271,14 @@ private fun RentalsRow(on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
     LiftedRow(lift, modifier.width((2 * SERVICE_W + COLUMN_GAP).dp), onFocused = { focused = it }, onClick = onClick) {
-        Icon(Icons.eye, lerp(look.text, look.ink, lift.value))
+        Icon(Icons.eye, look.text)
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
             BasicText(stringResource(R.string.services_rentals),
-                style = styles.serviceName.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)
+                style = styles.serviceName.copy(color = look.text), maxLines = 1)
             Spacer(Modifier.height(3.dp))
             BasicText(stringResource(R.string.services_rentals_note),
-                style = styles.serviceNote.copy(color = lerp(look.meta, look.ink.copy(alpha = .7f), lift.value)), maxLines = 1)
+                style = styles.serviceNote.copy(color = lerp(look.meta, look.body, lift.value)), maxLines = 1)
         }
         Spacer(Modifier.width(18.dp))
         Switch(on, lift.value)
@@ -300,8 +301,7 @@ private fun LiftedRow(lift: State<Float>, modifier: Modifier, onFocused: (Boolea
         }
         .drawBehind {
             val radius = 22.dp.toPx()
-            if (lift.value < .99f) glass(look, radius)
-            if (lift.value > .01f) drawRoundRect(look.fill.copy(alpha = lift.value), cornerRadius = CornerRadius(radius))
+            focusGlass(look, radius, lift.value)
         }
         .padding(start = 18.dp, end = 22.dp),
         verticalAlignment = Alignment.CenterVertically, content = content)
@@ -330,8 +330,8 @@ private fun ServiceLogo(service: Service, logo: ImageBitmap?, icon: ImageBitmap?
 }
 
 /**
- * A switch (docs/redesign: .sw): the accent when on, a faint track when off; in a focused row the board's
- * ink (Claro's focused rows are dark: the accent's bright shade there) and a grey. The knob slides in 200 ms.
+ * A switch (docs/redesign: .sw): the theme's colour when on, a faint track when off, the same in a focused row
+ * ([lift] kept for its callers). The knob slides in 200 ms.
  */
 @Composable
 internal fun Switch(on: Boolean, lift: Float) {
@@ -339,8 +339,8 @@ internal fun Switch(on: Boolean, lift: Float) {
     val claro = look.light
     val slide by animateFloatAsState(if (on) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "switch")
     val offTrack = if (claro) Color(0x2E111318) else Color(0x38FFFFFF)
-    val focusedOn = if (claro) look.accentOnArt else look.ink
-    val track = lerp(lerp(offTrack, look.accent, slide), lerp(FOCUSED_OFF, focusedOn, slide), lift)
+    // A focused row keeps its glass (focusGlass): the switch its own colours, as Vesper Home's
+    val track = lerp(offTrack, look.accent, slide)
     Spacer(Modifier.size(52.dp, 30.dp).drawBehind {
         drawRoundRect(track, cornerRadius = CornerRadius(15.dp.toPx()))
         val knob = 11.dp.toPx()
@@ -350,4 +350,3 @@ internal fun Switch(on: Boolean, lift: Float) {
     })
 }
 
-private val FOCUSED_OFF = Color(0x597F7F7F)

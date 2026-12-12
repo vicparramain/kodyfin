@@ -1,5 +1,6 @@
 package com.vesper.tv.ui
 
+import com.vesper.tv.ui.look.focusGlass
 import android.graphics.Bitmap
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -219,15 +220,14 @@ private fun LookPill(label: String, kept: Boolean, modifier: Modifier, onFocused
         }
         .drawBehind {
             val radius = size.height / 2
-            if (lift.value < .99f) glass(look, radius)
-            if (lift.value > .01f) drawRoundRect(look.fill.copy(alpha = lift.value), cornerRadius = CornerRadius(radius))
+            focusGlass(look, radius, lift.value)
         }
         .padding(horizontal = 26.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(label, style = styles.settingsRow.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)
+        BasicText(label, style = styles.settingsRow.copy(color = look.text), maxLines = 1)
         if (kept) {
             Spacer(Modifier.width(12.dp))
             Image(rememberVectorPainter(Icons.check), contentDescription = null,
-                colorFilter = ColorFilter.tint(lerp(look.accent, look.ink, lift.value)), modifier = Modifier.size(24.dp))
+                colorFilter = ColorFilter.tint(look.accent), modifier = Modifier.size(24.dp))
         }
     }
 }

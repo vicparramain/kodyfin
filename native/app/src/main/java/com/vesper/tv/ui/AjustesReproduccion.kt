@@ -1,5 +1,6 @@
 package com.vesper.tv.ui
 
+import com.vesper.tv.ui.look.focusGlass
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -60,11 +61,11 @@ import com.vesper.tv.ui.look.glass
 import com.vesper.tv.ui.look.rememberKeepRoom
 
 /**
- * Reproducción's rows (docs/redesign: AjustesDetalle, .srow glass): 1160 wide, 64 tall, 10 apart, in a column that ends
+ * Reproducción's rows (docs/redesign: AjustesDetalle, .srow glass): 1136 wide, 64 tall, 10 apart, in a column that ends
  * 40 px over the screen's foot and scrolls under the focus beyond it (Aspecto de los subtítulos is one row more), the
  * focused row [ROOM] from its edges.
  */
-private const val ROWS_W = 1160
+private const val ROWS_W = 1136
 private const val ROWS_H = 880
 private const val ROW_H = 64
 private const val ROW_GAP = 10
@@ -211,7 +212,7 @@ internal fun <T> ChoiceRow(label: String, sub: String, note: String?, options: L
     GlassRow(label, modifier.focusRequester(focus), onClick = {
         onAsk(Asking(label, sub, note, options.map { it.second }, chosen, pick = { onPick(options[it].first) }, from = focus))
     }) { lift ->
-        BasicText(options[chosen].second, style = styles.settingsValue.copy(color = lerp(look.meta, look.ink.copy(alpha = .7f), lift)),
+        BasicText(options[chosen].second, style = styles.settingsValue.copy(color = lerp(look.meta, look.body, lift)),
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -222,7 +223,7 @@ internal fun ValueRow(label: String, value: String, modifier: Modifier, onClick:
     val look = LocalLook.current
     val styles = LocalStyles.current
     GlassRow(label, modifier, onClick = onClick) { lift ->
-        BasicText(value, style = styles.settingsValue.copy(color = lerp(look.meta, look.ink.copy(alpha = .7f), lift)),
+        BasicText(value, style = styles.settingsValue.copy(color = lerp(look.meta, look.body, lift)),
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -233,7 +234,7 @@ internal fun LinkRow(label: String, modifier: Modifier, onClick: () -> Unit) {
     val look = LocalLook.current
     GlassRow(label, modifier, onClick = onClick) { lift ->
         Image(rememberVectorPainter(Icons.chevron), contentDescription = null,
-            colorFilter = ColorFilter.tint(lerp(look.meta, look.ink.copy(alpha = .7f), lift)), modifier = Modifier.size(22.dp))
+            colorFilter = ColorFilter.tint(lerp(look.meta, look.body, lift)), modifier = Modifier.size(22.dp))
     }
 }
 
@@ -262,11 +263,10 @@ private fun GlassRow(label: String, modifier: Modifier, onClick: () -> Unit, tra
         }
         .drawBehind {
             val radius = 20.dp.toPx()
-            if (lift.value < .99f) glass(look, radius)
-            if (lift.value > .01f) drawRoundRect(look.fill.copy(alpha = lift.value), cornerRadius = CornerRadius(radius))
+            focusGlass(look, radius, lift.value)
         }
         .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(label, style = styles.settingsRow.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1,
+        BasicText(label, style = styles.settingsRow.copy(color = look.text), maxLines = 1,
             modifier = Modifier.weight(1f))
         Spacer(Modifier.width(18.dp))
         trailing(lift.value)

@@ -39,7 +39,7 @@ internal fun SetupPanel(first: FocusRequester, section: FocusRequester, onFocusI
     val rows = remember { List(5) { FocusRequester() } }
     Column(Modifier
         .offset(640.dp, 228.dp)
-        .width(1160.dp)
+        .width(1136.dp)
         .onFocusChanged { onFocusIn(it.hasFocus) }
         .focusGroup(),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {

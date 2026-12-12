@@ -375,7 +375,7 @@ fun HomePanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolea
 
     Column(Modifier
         .offset(640.dp, 228.dp)
-        .width(1160.dp)
+        .width(1136.dp)
         // Rows of a day may come (Elegidas para ti, the themed ones): the panel scrolls, the focused row in view
         .heightIn(max = (1080 - 228 - 24).dp)
         .verticalScroll(rememberScrollState())

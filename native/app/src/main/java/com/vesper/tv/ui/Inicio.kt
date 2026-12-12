@@ -250,7 +250,8 @@ private const val PILL = 34f
 private const val DOT_GAP = 10f
 
 // The column's items, in board pixels (docs/redesign: Main, InicioSeguir, InicioTop10)
-private const val HERO_H = 524
+/** The spotlight's room above the dock: the first screen is the artwork, the spotlight and the dock (Vesper Home's). */
+private const val HERO_H = 860
 /**
  * From a row's title to its cards: room for the focused card's lift under the title (InicioSeguir 58, InicioTop10
  * 62; CardShape's table). Aplicaciones takes the landscape rows' 58: at the board's 50 its focused tile touched the
@@ -520,7 +521,10 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     var askBack by remember { mutableStateOf(false) }
     /** Each row's focus by its key, kept across reloads (the player's refresh), so a focused card stays focusable. */
     val rowFocus = remember { HashMap<String, RowFocus>() }
-    val appsFocus = remember { RowFocus() }
+    /** The dock's places (no rail): every place but Inicio, Buscar, Mi lista and Ajustes; with the apps alone, those that work so. */
+    val dockPlaces = remember { AppsOnly.places(Place.entries, AppsOnly.on).filter { it.group == 1 && it != Place.HOME } }
+    /** The dock's focus: on its first app as Inicio opens (the apps row's habit), on its first place with no apps. */
+    val appsFocus = remember { RowFocus(if (apps.isEmpty()) 0 else dockPlaces.size) }
     val menus = LocalCardMenus.current
     /** The apps as the row shows them: an app moved or taken off with its menu changes them here at once. */
     var tiles by remember(apps) { mutableStateOf(apps) }
@@ -569,7 +573,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     // Para esta noche comes first as the evening starts, and goes as it ends: the carousel starts again from its first pick
     LaunchedEffect(tonight?.id) { if (pick != 0) pick = 0 }
     /** The column's item with the focus: 0 the hero's button, 1 the apps (when there are any), then the rows. */
-    var focusedItem by remember { mutableIntStateOf(if (apps.isEmpty()) 0 else 1) }
+    var focusedItem by remember { mutableIntStateOf(1) }
     var focusedTitle by remember { mutableStateOf<Title?>(null) }
     /** The focused card's place in its row. */
     var focusedIndex by remember { mutableIntStateOf(0) }
@@ -578,12 +582,12 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     var focusedRank by remember { mutableStateOf<Int?>(null) }
     var restedRank by remember { mutableStateOf<Int?>(null) }
     var atEdge by remember { mutableStateOf(true) }
-    var railOpen by remember { mutableStateOf(false) }
     var lastKey by remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
     var notice by remember { mutableStateOf<String?>(null) }
     /** The notice of what came from Mi lista's titles from elsewhere, held longer. */
     var arrival by remember { mutableStateOf<String?>(null) }
-    val firstRowItem = if (tiles.isEmpty()) 1 else 2
+    // The dock is always there: its places, whatever apps there are
+    val firstRowItem = 2
     val top = focusedItem < firstRowItem
     /** Under a page or the player, the item the focus goes back to as Inicio shows again; -1 while it shows. */
     var comingBack by remember { mutableIntStateOf(-1) }
@@ -607,7 +611,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     }
     /** Back to the top: the hero's button; with the apps alone (Ahora no), the apps, where the row was left. */
     fun toTop() {
-        focusedItem = if (appsOnly && tiles.isNotEmpty()) 1 else 0
+        focusedItem = if (appsOnly) 1 else 0
         scope.launch {
             awaitFrame()
             if (appsOnly) appsFocus.restore() else runCatching { heroButton.requestFocus() }
@@ -792,7 +796,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     val heights = remember(rows, tiles.isEmpty()) {
         buildList {
             add(HERO_H)
-            if (tiles.isNotEmpty()) add(APPS_H)
+            add(DOCK_H)
             rows.forEach { add(rowHeight(it)) }
         }
     }
@@ -860,7 +864,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         val to = (at + by).coerceIn(0, tiles.lastIndex)
         if (at < 0 || to == at) return
         tiles = tiles.toMutableList().apply { add(to, removeAt(at)) }
-        appsFocus.moved(to)
+        appsFocus.moved(dockPlaces.size + to)
     }
 
     fun endMoving(keep: Boolean) {
@@ -868,7 +872,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         moving = null
         if (!keep) {
             tiles = before
-            appsFocus.moved(before.indexOfFirst { it.packageName == name }.coerceAtLeast(0))
+            appsFocus.moved(dockPlaces.size + before.indexOfFirst { it.packageName == name }.coerceAtLeast(0))
             return
         }
         val after = tiles.getOrNull(tiles.indexOfFirst { it.packageName == name } - 1)?.packageName
@@ -929,12 +933,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                 return@onPreviewKeyEvent true
             }
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            if (railOpen) return@onPreviewKeyEvent false
             when {
-                event.key == Key.DirectionLeft && atEdge -> {
-                    railOpen = true
-                    true
-                }
                 // Back from a row goes to the top, as Netflix's does; at the top it is the activity's
                 event.key == Key.Back && focusedItem >= firstRowItem -> {
                     toTop()
@@ -945,19 +944,20 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
         }
     ) {
         if (Tuning.on("hero")) {
-            Box(Modifier.fillMaxWidth().height(800.dp)) {
+            // The canvas: the artwork full screen, under everything (Vesper Home's)
+            Box(Modifier.fillMaxSize()) {
                 // The apps alone (Ahora no): the wizard's sky at the top, where the carousel's pick would be
                 if (appsOnly) AloneSky(shown = top)
                 // A channel of Ahora en directo: what is on, else the channel's tone, as Directo's hero
                 val channel = (subject?.special as? LiveMark)?.let { liveNow?.channel(it.channel) }
                 if (channel != null && !top) {
-                    LiveBackdrop(Schedule.now(liveNow?.guide?.get(channel.key).orEmpty(), liveTime)?.art, channel.tone, 800)
+                    LiveBackdrop(Schedule.now(liveNow?.guide?.get(channel.key).orEmpty(), liveTime)?.art, channel.tone, 1080)
                 } else HeroBackdrop(subject?.backdrop, standIn = subject?.art)
             }
         }
         if (Tuning.on("scrims")) {
             Image(heroScrims, contentDescription = null, contentScale = ContentScale.FillBounds,
-                modifier = Modifier.fillMaxWidth().height(804.dp))
+                modifier = Modifier.fillMaxSize())
         }
         if (Tuning.on("heroinfo")) HeroInfo(subject, top, subjectRank, liveNow, liveTime, tonight?.id)
         // The apps alone: Vesper's name and what this Inicio is, where the pick's logo would be
@@ -967,12 +967,21 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
             LazyColumn(state = listState, userScrollEnabled = false,
                 modifier = Modifier.fillMaxSize()) {
                 item(key = "hero") { Spacer(Modifier.fillMaxWidth().height(HERO_H.dp)) }
-                if (tiles.isNotEmpty()) item(key = "apps") {
+                // Vesper Home's dock: the places, a thin rule, the apps and Apps; under it, the first rows' names
+                item(key = "apps") {
                     Faded(shown = focusedItem <= 1) {
-                        AppsRow(tiles, pivotSpec, focusStart, appsFocus, moving, home = home,
-                            onFocused = { index ->
+                        Dock(dockPlaces, tiles, rows.filter { !it.pending }.take(3).map { it.title }, focusStart, appsFocus, moving,
+                            home = home,
+                            onFocused = {
                                 focusedItem = 1
-                                atEdge = index == 0
+                                atEdge = false
+                            },
+                            onPlace = { place ->
+                                if (!onPlace(place)) notice = context.getString(R.string.coming_soon, context.getString(place.label))
+                            },
+                            onApps = {
+                                AjustesOpening.onApps()
+                                onPlace(Place.SETTINGS)
                             },
                             onLongClick = { index, app ->
                                 menus.app(context, app, index, tiles.size, onMove = { startMoving(app.packageName) },
@@ -991,7 +1000,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
                         // A row still waiting to be filled holds its place and takes no room
                         if (row.pending) return@item
                         Faded(shown = focusedItem <= itemIndex) {
-                            MediaRow(row, pivotSpec, if (tiles.isEmpty() && rowIndex == 0) focusStart else null,
+                            MediaRow(row, pivotSpec, null,
                                 rowFocus.getOrPut(row.key) { RowFocus() },
                                 onFocused = { index, title ->
                                     focusedItem = itemIndex
@@ -1045,12 +1054,12 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
             onPlay = { picks.getOrNull(pick)?.let { onOpen(it) } },
             onStep = { step ->
                 when {
-                    step < 0 && pick == 0 -> railOpen = true
                     picks.isNotEmpty() -> pick = (pick + step + picks.size) % picks.size
                 }
             })
         // The clock's capsule, and on it ¿Qué vemos? and the music that plays (Up from Ver ficha reaches the first)
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp), ask = onAsk?.let { open ->
+        // Vesper Home's top: the clock's capsule on the left, round buttons on the right
+        Clock(Modifier.align(Alignment.TopStart).padding(top = 48.dp, start = SPOT_X.dp), ask = onAsk?.let { open ->
             AskPart(askFocus, open = {
                 askBack = true
                 open()
@@ -1063,19 +1072,13 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
             focusedItem = 0
             atEdge = false
         }))
-        if (Tuning.on("rail")) Rail(Place.HOME, railOpen,
-            onPick = { place ->
-                railOpen = false
-                if (place == Place.HOME) {
-                    toTop()
-                } else if (!onPlace(place)) {
-                    focusBack()
-                    notice = context.getString(R.string.coming_soon, context.getString(place.label))
-                }
+        TopButtons(Modifier.align(Alignment.TopEnd).padding(top = 48.dp, end = SPOT_X.dp), canFocus = top,
+            onPlace = { place ->
+                if (!onPlace(place)) notice = context.getString(R.string.coming_soon, context.getString(place.label))
             },
-            onLeave = {
-                railOpen = false
-                focusBack()
+            onFocused = {
+                focusedItem = 0
+                atEdge = false
             })
         Notice(notice, onGone = { notice = null }, holdMs = if (notice == arrival) ARRIVAL_HOLD_MS else NOTICE_HOLD_MS)
         MovingLine(moving?.let { name ->
@@ -1117,16 +1120,16 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, scrims: ImageB
     LaunchedEffect(home) {
         if (home == 0) return@LaunchedEffect
         // Every row comes in again on its first card (HomeReset scrolls them there)
-        appsFocus.moved(0)
+        appsFocus.moved(if (tiles.isEmpty()) 0 else dockPlaces.size)
         rowFocus.values.forEach { it.moved(0) }
         listState.scrollToItem(0)
         awaitFrame()
         awaitFrame()
-        runCatching { (if (tiles.isEmpty() && rows.isEmpty()) heroButton else focusStart).requestFocus() }
+        runCatching { focusStart.requestFocus() }
     }
     LaunchedEffect(Unit) {
         awaitFrame()
-        runCatching { (if (tiles.isEmpty() && rows.isEmpty()) heroButton else focusStart).requestFocus() }
+        runCatching { focusStart.requestFocus() }
         delay(2500)
         onReady()
         preload(context, data)
@@ -1437,6 +1440,7 @@ internal fun Faded(shown: Boolean, content: @Composable () -> Unit) {
 @Composable
 private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?, live: LiveNow? = null, now: Long = 0L, tonight: UUID? = null) {
     FadeSwap(subject?.let { Triple(it, top, rank) }) { (title, atTop, place) ->
+        if (atTop) return@FadeSwap Spotlight(title, tonight != null && title.id == tonight)
         // A tile, a channel on now, another part's item: a hero of its own
         when (val special = title.special.takeIf { !atTop }) {
             is TileMark -> return@FadeSwap TileHero(title, special)
@@ -1485,6 +1489,26 @@ private fun HeroInfo(subject: Title?, top: Boolean, rank: Int?, live: LiveNow? =
         }
     }
 }
+
+/**
+ * Vesper Home's spotlight, Inicio's top: the carousel's pick at the foot of its artwork on the left, over its buttons and
+ * the dock: why it is here (Para esta noche, else its reason), its logo (else its name), its facts. No plot: its page has it.
+ */
+@Composable
+private fun Spotlight(title: Title, tonight: Boolean) {
+    Box(Modifier.fillMaxWidth().height(SPOT_FOOT.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).padding(start = SPOT_X.dp).width(1000.dp)) {
+            if (tonight) TonightLine(title.reason) else title.reason?.let { ReasonLine(it) }
+            Spacer(Modifier.height(14.dp))
+            HeroLogo(title, 640, 168)
+            Spacer(Modifier.height(18.dp))
+            HeroFacts(title)
+        }
+    }
+}
+
+/** Where the spotlight's words end, over its buttons (784). */
+private const val SPOT_FOOT = 760
 
 /**
  * A tile's hero (Kodyfin's spec: A tile's hero), never half empty: its name in the display font, how many it holds ("5.214
@@ -1812,7 +1836,8 @@ private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRe
         compositingStrategy = CompositingStrategy.ModulateAlpha
     }) {
         // Ver ficha, and Ver tráiler after it, 18 apart as a page's buttons
-        Row(Modifier.offset(x = GUTTER.dp, y = 426.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Row(Modifier.offset(x = SPOT_X.dp, y = 784.dp), horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalAlignment = Alignment.CenterVertically) {
         PillButton(stringResource(R.string.view_page), Icons.info, onPlay, Modifier
             .focusProperties { canFocus = top }
             .focusRequester(requester)
@@ -1848,11 +1873,8 @@ private fun HeroControls(count: Int, pick: Int, top: Boolean, requester: FocusRe
                     }
                 }, onOpen = onTrailer)
         }
-        }
-        if (count > 1) {
-            GlassPill(Modifier.align(Alignment.TopEnd).offset(x = (-96).dp, y = 441.dp), height = 34) {
-                PagerDots(count, pick, pager)
-            }
+        // The carousel's dots beside the buttons, as Vesper Home's
+        if (count > 1) GlassPill(Modifier.padding(start = 6.dp), height = 34) { PagerDots(count, pick, pager) }
         }
     }
 }
@@ -1946,7 +1968,7 @@ internal fun RowTitle(text: String, modifier: Modifier = Modifier, note: String?
  * since. Until 9 December 2026 only the apps went back, and Seguir viendo began at its second title after Home (the TV).
  */
 @Composable
-private fun HomeReset(home: Int, rowState: LazyListState) {
+internal fun HomeReset(home: Int, rowState: LazyListState) {
     var homed by rememberSaveable { mutableIntStateOf(home) }
     LaunchedEffect(home) {
         if (home == homed) return@LaunchedEffect

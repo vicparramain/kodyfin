@@ -115,6 +115,19 @@ fun DrawScope.glass(look: Look, radius: Float, tint: Color = look.glassTint) {
 }
 
 /**
+ * Glass that takes the focus as Vesper Home's rows and chips do: the glass always, and with the focus ([p], 0 to 1) a
+ * light fill and a bright ring, the words on it staying light (the tvOS look's white fill and dark words are gone).
+ */
+fun DrawScope.focusGlass(look: Look, radius: Float, p: Float) {
+    glass(look, radius)
+    if (p <= .01f) return
+    val corner = CornerRadius(radius)
+    drawRoundRect(look.on.copy(alpha = look.on.alpha * p), cornerRadius = corner)
+    drawRoundRect(look.text.copy(alpha = p), cornerRadius = corner,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx()))
+}
+
+/**
  * A focused pill's fill where the pill sits in a case (the clock's capsule, Música's tabs, a series' season tabs): the
  * pill grown by the same few pixels on every side as it lifts, never scaled about its middle; only the words and icons
  * in it take the scale (modifiers: this fill's drawBehind before the graphicsLayer that scales them). Scaled 6 % about
