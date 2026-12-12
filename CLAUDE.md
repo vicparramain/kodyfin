@@ -7,7 +7,7 @@ Vesper (com.vesper.tv) is the household's own Android TV app on their Google TV 
 
 The project:
 - The code is a Gradle project in native/: Kotlin, Compose for TV and Media3.
-- The design is docs/redesign, with Apple's tvOS 26 (Liquid Glass) as the model.
+- The look is Vesper Home's (github.com/KC900/vesper-home, MIT) since 12 December 2026: its whole look and visual language over Vesper's own functions. Apple's tvOS 26 is no longer the model (Look and motion, below).
 - The working spec and log is native/docs/spike.md. It has one section per feature: what is built, and what to see on the TV, in order.
 
 ## Where things are
@@ -25,7 +25,7 @@ The project:
   - pc-shots.md: Vesper's screens on the PC, and the Android emulator;
   - retroarch.md.
 - native/tools: the computer's tools (Workflow, below), with their tests in native/tools/tests.
-- docs/redesign: the boards (*.dc.html, vesper.css), the source of every screen's look.
+- docs/redesign: the boards (*.dc.html, vesper.css) of the tvOS look. They give way to Vesper Home's look, screen by screen (Look and motion, below).
 - .env: local dev values, git-ignored. See .env.example.
 
 ## Kodyfin, retired (11 December 2026)
@@ -83,7 +83,27 @@ What Vesper still takes from Kodyfin:
 - Nothing scrolls by itself. A plot that does not fit ends in an ellipsis, and the page offers Leer más.
 
 ### Look and motion
-- Every screen follows its board in docs/redesign and the look in ui/look. Check all three modes (Oscuro, Negro, Claro) and the accents. No stock Material look anywhere.
+Vesper Home is the model, chosen by the user on 12 December 2026 in place of Apple's tvOS 26:
+- What it is: github.com/KC900/vesper-home, another Google TV launcher named Vesper, MIT. Vesper takes its whole look and visual language and keeps every function of its own: nothing of Nuvio or Stremio, no new dependency. Code borrowed from it keeps its copyright and MIT notice.
+- The canvas is the title's artwork, full screen, under everything.
+- Glass: panels, sheets, pills and the dock are glass, a tint with a sheen from the top and a bright rim.
+  - Its blur is Vesper Home's: a 192x108 copy of the backdrop, blurred on the CPU a few times a second, of which each panel paints its part. Never a full-screen blur every frame.
+  - Over playing video it is a tint (the Streamer's limits, below).
+- Themes: Vesper Home's eight (Ember, Veil, Aurora, Haze, Glacier, Bloom, Mono, Gilded), all dark, their tint optionally following the artwork.
+  - They replace Oscuro, Negro, Claro and the accents: Claro is gone.
+  - Ember, Vesper Home's own, is the default. Check every screen in all eight.
+- Type: Manrope, with eyebrows in tracked capitals.
+- No rail:
+  - top left, a capsule with the clock and the weather;
+  - top right, round glass buttons: Buscar, Mi lista, Ajustes;
+  - Inicio: the spotlight (the artwork, the title's logo, its facts) and under it the dock: Vesper's places (Películas, Series, Anime, TV, Música, Juegos), a thin rule, the household's apps and Apps. The rows come below the dock.
+- Sheets over the artwork:
+  - Ajustes in two panels: grouped categories on the left, options as a grid of chips on the right, a hint at its foot;
+  - the ficha, Persona and Buscar.
+- A title shows its official logo, Jellyfin's Logo image, else its name.
+- Left out of Vesper Home: its profiles, Stremio's add-ons, M3U lists, NextDNS, its updater.
+- The way there is spike.md's phased plan (The look: Vesper Home's). A screen not yet redone keeps its tvOS look and its board in docs/redesign; ui/look holds the new pieces.
+- No stock Material look anywhere.
 - Light but never abrupt: animate position, scale and opacity. Menos animaciones (Ajustes › Inicio) turns the zooms and rises off.
 - The Streamer cannot blur playing video: a SurfaceView's pixels never reach the app's window. Glass over video is a translucent tint. Real blur only over still pictures.
 - A full-screen gradient drawn live cost about 30 ms a frame on the Streamer's GPU: bake large gradients into pictures (ui/look/Baked.kt, native/tools/brand.py).
@@ -158,7 +178,7 @@ Traps:
   `powershell -ExecutionPolicy Bypass -File native\tools\gradle.ps1 testDebugUnitTest assembleRelease`
   - It uses the portable JDK and SDK in %LOCALAPPDATA%\kodyfin-launcher-tools (no admin rights on this PC).
 - No CI runs since Kodi left. Run the build above and `python -m pytest native/tools/tests` before every push.
-- Look at a visual change on the PC first: `python native/tools/shots.py [screen ...] [--keys "..."]` draws the app's screens at 1920x1080 in the three modes, with an invented household (native/docs/pc-shots.md). Then the TV.
+- Look at a visual change on the PC first: `python native/tools/shots.py [screen ...] [--keys "..."]` draws the app's screens at 1920x1080 in the three modes (the eight themes once Fase 0 is built), with an invented household (native/docs/pc-shots.md). Then the TV.
 - The TV, step by step: `python native/tools/tvspike.py <step>` (check, install, config, home ..., restore; its docstring lists them all).
   - Without --yes, a step only prints what it would do.
   - Every change writes its undo first, in tvsession.py's journal, in %LOCALAPPDATA%\kodyfin-tv-backups, never the repo.

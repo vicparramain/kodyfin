@@ -4601,6 +4601,38 @@ native/tools/shots.py ficha-larga serie-larga`).
 4. A title whose plot fits: no Leer más; Up from the buttons goes nowhere new.
 5. Ponme al día from a begun series: its text and buttons beside the rail, none under it.
 
+## The look: Vesper Home's (planned, 12 December 2026: not yet built)
+
+The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose
+Vesper Home's look (github.com/KC900/vesper-home, MIT) for a hybrid: its whole look and visual language,
+Vesper's own functions, nothing of Nuvio and no new dependency. CLAUDE.md's Look and motion has the rules.
+
+The user's two decisions:
+1. **Themes:** Vesper Home's eight (Ember, Veil, Aurora, Haze, Glacier, Bloom, Mono, Gilded) replace Oscuro,
+   Negro, Claro and the accents. Claro goes. Ember is the default.
+2. **Navigation:** no rail. Top left, the clock and weather capsule; top right, round glass buttons for Buscar,
+   Mi lista and Ajustes; under Inicio's spotlight, the dock: Vesper's places, a thin rule, the household's apps
+   and Apps.
+
+The phases. Each is seen on the PC first (shots.py), then on the TV with the household's OK, then committed with
+its own section here. After Fase 0 the others may run at once, one agent and worktree each.
+- **Fase 0, the foundations (ui/look):** Manrope; the glass (a 192x108 copy of the backdrop blurred on the CPU,
+  each panel painting its part with a tint, a sheen and a rim); the eight themes; the pieces (capsule, round
+  buttons, pills, sheets, dock); the artwork as the canvas; the boards in docs/redesign redone.
+- **Fase 1, Ajustes:** a two-panel glass sheet over the artwork: grouped categories on the left, options as a
+  grid of chips on the right, a hint at its foot. First because it tired the household most, and it brings in
+  the pieces without touching the navigation.
+- **Fase 2, Inicio and the navigation:** the rail goes; the top bar; the spotlight with the title's logo; the
+  dock; the rows below it, Seguir viendo wide with its progress.
+- **Fase 3, Ficha, Persona, Buscar and Mi lista:** sheets over the artwork, the title's official logo, the cast
+  in circles.
+- **Fase 4, the places:** Rejilla, Música and Sonando, TV en directo and the guide, Juegos and its pause, Tu
+  resumen.
+- **Fase 5, the rest:** the player's controls and panels, the dialogs, the first-run wizard, the screensaver's
+  settings, the phone's page.
+- **Fase 6, polish on the TV:** smoothness on the Streamer (ms a frame), Menos animaciones, the empty and
+  loading states, every screen seen on the TV.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's
