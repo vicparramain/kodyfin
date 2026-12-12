@@ -1179,10 +1179,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
             onLongClick = { index, app ->
                 menus.app(context, app, index, tiles.size, onMove = { startMoving(app.packageName) },
                     onRemove = { removeApp(app.packageName) },
-                    onSort = {
-                        AjustesOpening.onApps()
-                        onPlace(Place.SETTINGS)
-                    },
+                    // Ordenar: Todas las apps, whose «Tus apps en Inicio» orders them, as Vesper Home's
+                    onSort = onAllApps,
                     focusBack = { focusBack(1) })
             },
             onUp = {

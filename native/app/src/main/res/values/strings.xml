@@ -944,7 +944,7 @@
     <string name="menu_comes_back">back if you go on</string>
     <string name="menu_not_interested">Not interested</string>
     <string name="apps_open">Open</string>
-    <string name="apps_sort">Arrange in Settings</string>
+    <string name="apps_sort">Arrange in All apps</string>
     <string name="apps_move_hint">◀ ▶ along the row</string>
     <string name="apps_remove_hint">stays installed</string>
     <!-- Tu resumen (ui/TuResumen.kt, resumen/) -->

@@ -956,7 +956,7 @@
     <string name="menu_comes_back">vuelve si la sigues</string>
     <string name="menu_not_interested">No me interesa</string>
     <string name="apps_open">Abrir</string>
-    <string name="apps_sort">Ordenar en Ajustes</string>
+    <string name="apps_sort">Ordenar en Todas las apps</string>
     <string name="apps_move_hint">◀ ▶ en la fila</string>
     <string name="apps_remove_hint">sigue instalada</string>
     <!-- Tu resumen (ui/TuResumen.kt, resumen/) -->

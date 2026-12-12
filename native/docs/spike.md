@@ -1774,8 +1774,9 @@ opened by OK held on a card:
   services: Ver en «servicio» (as OK), Mi lista and No me interesa (not in Mi lista, which is no
   suggestion); a service's card in Seguir viendo: Seguir en «servicio» and Ocultar de Seguir viendo. An app
   of Inicio's row: Abrir, Mover (the arrows carry it, OK leaves it, Back puts it back, as in Ajustes),
-  Quitar de Inicio (it stays installed; the Play Store never leaves) and Ordenar en Ajustes (Ajustes opens
-  on Aplicaciones).
+  Quitar de Inicio (it stays installed; the Play Store never leaves) and Ordenar en Todas las apps (since
+  13 December 2026 Todas las apps, Vesper Home's All apps, whose «Tus apps en Inicio» orders them; it was
+  Ajustes › Aplicaciones).
 - **Where.** Inicio's rows and apps; a page's episodes, La saga (not the page's own film, whose buttons
   are above it) and Más como esta; Mi lista; someone's Para ver; the rail's grids. Not Buscar yet: its
   cards would pass `onLongClick` to their `LiftCard` and call `LocalCardMenus.current.title(...)` as the
