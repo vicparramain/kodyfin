@@ -1,5 +1,9 @@
 package com.vesper.tv.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import com.vesper.tv.ui.look.SheetGlass
+import com.vesper.tv.ui.look.Sheet
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -262,7 +266,6 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
     var railOpen by remember { mutableStateOf(false) }
     val rowsShown by animateFloatAsState(if (focusedRow >= 0) 1f else 0f, tween(MOVE_MS, easing = FastOutSlowInEasing),
         label = "rows")
-    val scrims = remember(look, scale, series) { Baked.pageScrims(look, scale, series) }
     // Ponme al día over the page (PonmeAlDia), with a Gemini key: the page fades under it, its button keeps
     // the focus to come back to
     val context = LocalContext.current
@@ -311,7 +314,6 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
     val onCatchUp: (() -> Unit)? = if (!recapsOn) null else if (series) {
         if (ficha?.seasons.orEmpty().any { it.watched > 0 } || ficha?.next?.progress != null) ({ catchingUp = true }) else null
     } else if (resumable) ({ catchingUp = true }) else null
-    val topShade = remember(look, scale) { Baked.pageTopShade(look, scale) }
     val pivot = remember(density) { PivotSpec(with(density) { GUTTER.dp.toPx() }) }
     val menus = LocalCardMenus.current
     val menuScope = rememberCoroutineScope()
@@ -435,28 +437,11 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
             }
         }
     ) {
-        // The picture as tall as its scrims say (Serie 860, Pelicula 900) and the scrims 4 px past it, so its bottom
-        // edge always lies under their ground: until 8 December 2026 a series' picture went on to 900, past its
-        // scrims' end at 864, a band of bare picture between the episodes and Reparto (the user: "un glitch enorme").
-        // As the rows rise, only the picture dims: faded together, the scrims let its edges through.
-        val backdropHeight = if (series) SERIES_BACKDROP else FILM_BACKDROP
-        Box(Modifier.fillMaxWidth().height((backdropHeight + 4).dp).graphicsLayer {
-            translationY = -BACKDROP_RISE.dp.toPx() * rowsShown
-        }) {
-            Box(Modifier.fillMaxWidth().height(backdropHeight.dp).graphicsLayer {
-                alpha = 1f - .15f * rowsShown
-                compositingStrategy = CompositingStrategy.ModulateAlpha
-            }) {
-                HeroBackdrop(title.backdrop, standIn = title.art)
-            }
-            Image(scrims, contentDescription = null, contentScale = ContentScale.FillBounds,
-                modifier = Modifier.fillMaxWidth().height((backdropHeight + 4).dp))
-        }
-        Image(topShade, contentDescription = null, contentScale = ContentScale.FillBounds,
-            modifier = Modifier.fillMaxWidth().height(520.dp).graphicsLayer {
-                alpha = rowsShown
-                compositingStrategy = CompositingStrategy.ModulateAlpha
-            })
+        // Vesper Home's page: the title's artwork full screen and dimmed, the canvas, under one sheet of glass that holds
+        // the whole page; what moves inside it (the rows rising, a row along) goes under its edges
+        HeroBackdrop(title.backdrop, standIn = title.art)
+        Spacer(Modifier.fillMaxSize().background(Color.Black.copy(alpha = SHEET_DIM)))
+        SheetGlass()
         // A film's rows come under its head: the loading mark there until they do, under them as they come (a series'
         // waits in its episodes' place)
         if (!series) {
@@ -466,7 +451,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
             LazyColumn(state = listState, userScrollEnabled = false,
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 1f - recapShown }) {
+                modifier = Modifier.fillMaxSize().clip(Sheet.shape).graphicsLayer { alpha = 1f - recapShown }) {
                 item(key = "head") {
                     Box(Modifier.onFocusChanged { if (it.hasFocus) focusedRow = -1 }) {
                         Faded(shown = focusedRow < 0) {
@@ -514,7 +499,6 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
             alpha = rowsShown
             compositingStrategy = CompositingStrategy.ModulateAlpha
         })
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp).graphicsLayer { alpha = 1f - recapShown })
         MarkNote(marks)
         marathon?.let { MarathonDialogs(it, onLost = { runCatching { focus.button.requestFocus() } }) }
         AnimatedVisibility(catchingUp, enter = fadeIn(tween(PANEL_MS, easing = SOFT)), exit = fadeOut(tween(220))) {
@@ -542,6 +526,9 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
             })
     }
 }
+
+/** How much a page's own artwork dims round its sheet, so the sheet's glass stands out (Vesper Home's). */
+internal const val SHEET_DIM = .45f
 
 // ----- the head ---------------------------------------------------------------------------------------
 

@@ -274,27 +274,19 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
 private const val ART_ZOOM = CardShape.ART_ZOOM
 
 /**
- * A pill button (docs/redesign: .btn): glass at rest; focused, the page's fill with its ink, 6 % larger
- * on a small lift. [height] under 64 draws its label at 22 px (docs/redesign: Guia's buttons, 56 high).
+ * A pill button, Vesper Home's: glass at rest; focused, a light fill and a bright ring ([focusGlass]), its words staying
+ * light, 6 % larger. [height] under 64 draws its label at 22 px (docs/redesign: Guia's buttons, 56 high).
  */
 @Composable
 fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, round: Boolean = false,
                iconColor: Color? = null, height: Int = 64) {
     val look = LocalLook.current
     val styles = LocalStyles.current
-    val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
-    var measured by remember { mutableStateOf(IntSize.Zero) }
-    val shadow = remember(measured, look, scale) {
-        if (measured == IntSize.Zero) null
-        else Baked.shadow((measured.width / scale).roundToInt(), (measured.height / scale).roundToInt(),
-            (measured.height / scale / 2).roundToInt(), Baked.liftSmall(look), scale)
-    }
-    val content = lerp(look.text, look.ink, lift.value)
+    val content = look.text
     Row(modifier
         .height(height.dp)
-        .onSizeChanged { measured = it }
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
@@ -302,16 +294,7 @@ fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier:
             scaleX = 1f + Motion.zoom(.06f) * p
             scaleY = 1f + Motion.zoom(.06f) * p
         }
-        .drawBehind {
-            val p = lift.value
-            val radius = size.height / 2
-            if (p > .01f && shadow != null) {
-                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = p)
-            }
-            if (p < .99f) glass(look, radius)
-            if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(radius))
-        }
+        .drawBehind { focusGlass(look, size.height / 2, lift.value) }
         .then(if (round) Modifier.width(height.dp) else Modifier.padding(start = 26.dp, end = 30.dp)),
         verticalAlignment = Alignment.CenterVertically,
         // Centred: a pill given a width wider than its words (Sonando ahora's Pausa and Reproducir) keeps them in its middle

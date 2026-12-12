@@ -2,11 +2,12 @@ package com.vesper.tv.ui
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -49,14 +50,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -99,6 +98,8 @@ import com.vesper.tv.services.Service
 import com.vesper.tv.services.Services
 import com.vesper.tv.services.Whereabouts
 import com.vesper.tv.tmdb.Tmdb
+import com.vesper.tv.ui.look.Sheet
+import com.vesper.tv.ui.look.SheetGlass
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.drawLibraryMark
 import com.vesper.tv.ui.look.CardShape
@@ -128,8 +129,6 @@ private val LIST_TITLE_TO_CARDS = CardShape.POSTER.titleToCards
 private val LIST_ROW = LIST_TITLE_TO_CARDS + CardShape.POSTER.h + 42
 /** The gap between a row's posters. */
 private val LIST_GAP = CardShape.POSTER.gap
-/** The backdrop's height: the page's rows start over its lower part. */
-private const val LIST_BACKDROP = 760
 
 /** Mi lista as last heard: drawn at once as the place opens again, while it asks once more. */
 private object MyListCache {
@@ -348,9 +347,6 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
     val coming by produceState(emptyMap<UUID, Coming>()) {
         value = withContext(Dispatchers.IO) { DailyKeeper.upcoming(context)?.series?.toMap().orEmpty() }
     }
-    val scrims by produceState<ImageBitmap?>(null, look, density.density) {
-        value = withContext(Dispatchers.Default) { Baked.listScrims(look, density.density) }
-    }
     // The rows move only here: the focused one's title to the first row's place
     val scroll = remember { Animatable(0f) }
     val scrollTo = tops.getOrElse(focusedRow) { 0 }
@@ -403,13 +399,12 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         .focusRequester(root)
         .focusable()
     ) {
-        // A title's backdrop, or a card of music's own light (Música's), each fading over the other
-        Box(Modifier.fillMaxWidth().height(LIST_BACKDROP.dp)) { HeroBackdrop(title?.backdrop, standIn = title?.art) }
-        Ambient(music?.cover, Modifier.fillMaxWidth().height(LIST_BACKDROP.dp), outside = music?.outside == true)
-        scrims?.let {
-            Image(it, contentDescription = null, contentScale = ContentScale.FillBounds,
-                modifier = Modifier.fillMaxWidth().height((LIST_BACKDROP + 4).dp))
-        }
+        // Vesper Home's page: the focused title's artwork full screen, or a card of music's own light (Música's), each
+        // fading over the other, dimmed under one sheet of glass that holds the whole page
+        HeroBackdrop(title?.backdrop, standIn = title?.art)
+        Ambient(music?.cover, Modifier.fillMaxSize(), outside = music?.outside == true)
+        Spacer(Modifier.fillMaxSize().background(Color.Black.copy(alpha = SHEET_DIM)))
+        SheetGlass()
         ListHero(title, coming)
         MusicHero(music, inRows = true)
 
@@ -427,6 +422,8 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         // Jellyfin's first answer (a list heard before shows at once): the loading mark in the page's middle, under the rows
         LoadingMark(waiting, Modifier.offset(GUTTER.dp, 0.dp).size(ROW_SPAN.dp, 1080.dp))
 
+        // Cut to the sheet: the rows rising go under its edges
+        Box(Modifier.fillMaxSize().clip(Sheet.shape)) {
         Box(Modifier
             .fillMaxWidth()
             .offset(y = LIST_TOP.dp)
@@ -469,8 +466,8 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
                 }
             }
         }
+        }
 
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
         Rail(Place.MY_LIST, railOpen,
             onPick = { picked ->
                 railOpen = false

@@ -4601,7 +4601,7 @@ native/tools/shots.py ficha-larga serie-larga`).
 4. A title whose plot fits: no Leer más; Up from the buttons goes nowhere new.
 5. Ponme al día from a begun series: its text and buttons beside the rail, none under it.
 
-## The look: Vesper Home's (chosen 12 December 2026: Fases 0 to 2 under way)
+## The look: Vesper Home's (chosen 12 December 2026: Fases 0 to 3 under way)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose
 Vesper Home's look (github.com/KC900/vesper-home, MIT) for a hybrid: its whole look and visual language,
@@ -4668,6 +4668,13 @@ its own section here. After Fase 0 the others may run at once, one agent and wor
   hero tells the focused card at the top as before.
 - **No rail anywhere:** `Rail` draws nothing and closes at once when a screen opens it, so Left at a screen's
   edge goes nowhere; Back goes to Inicio, whose dock reaches every place.
+- **Ficha, Persona, Buscar and Mi lista as sheets (Fase 3):** each page lies on one sheet of glass, Ajustes' own
+  (ui/look/Sheet.kt), over its artwork dimmed: the title's for the ficha, the focused title's for Mi lista, the
+  title it came from for Persona, what lay under it for Buscar (and for Persona opened from Buscar). Inside, the
+  pages are as they were; what moves (a row along, the rows rising) goes under the sheet's edges. No clock on
+  them. Each page's glass has a frost of its own (`Frost.over`, given in MainActivity), the one under it until its
+  own artwork comes, so Back finds Inicio's dock and a ficha's glass as they were left. The buttons (Reproducir,
+  Ver ficha, Ver tráiler) take Vesper Home's focus: the glass, a light fill and a bright ring, the words light.
 
 What to see on the TV, in order:
 1. Ajustes › Pantalla y aspecto: the eight themes; choose Ember, then Mono again: every screen follows at once.
@@ -4677,6 +4684,11 @@ What to see on the TV, in order:
 5. Inicio: the first screen is the artwork, the spotlight and the dock; Left along the dock names each place; OK
    on Películas opens it and Back comes back; Up from Ver ficha reaches the capsule and the round buttons.
 6. Every place: no rail on the left, Left at the edge does nothing, Back goes to Inicio.
+7. A ficha from Inicio: the sheet over the title's artwork; Down to the rows, which rise under the sheet's top
+   edge; Back: the dock's glass shows Inicio's artwork again, never the ficha's.
+8. Someone from the ficha's Reparto: the sheet over the film's artwork; a title from there, then Back twice: each
+   page's glass matches its own artwork.
+9. Buscar and Mi lista from the round buttons: their sheets, the results and the rows cut at the sheet's edges.
 
 ## Limits worth knowing
 

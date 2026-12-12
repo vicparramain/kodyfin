@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -109,6 +110,9 @@ import com.vesper.tv.services.OutsideResults
 import com.vesper.tv.services.OutsideSearch
 import com.vesper.tv.services.Services
 import com.vesper.tv.tmdb.Tmdb
+import com.vesper.tv.ui.look.ArtUnder
+import com.vesper.tv.ui.look.Sheet
+import com.vesper.tv.ui.look.SheetGlass
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.drawLibraryMark
@@ -491,9 +495,10 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         .onFocusChanged { holding = it.hasFocus }
         .focusable()
     ) {
-        // The results' light, or the Top 10's while nothing is typed and until the first results come
+        // Vesper Home's search: what lay under it, dimmed, and one sheet of glass that holds the whole page
         val blank = query.isBlank()
-        (if (blank) top?.ambient else results?.ambient ?: top?.ambient?.takeIf { results == null })?.let { Ambient(it) }
+        ArtUnder(SHEET_DIM)
+        SheetGlass()
 
         // The words: one line, or two smaller ones once they outgrow it (a request: the board BuscarIA), the field
         // 28 taller and the keys under it gliding down as much; said with Voz, the mic before them. Weight 620 (.qfield), not the
@@ -738,7 +743,6 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
             }
         }
 
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
         Rail(Place.SEARCH, railOpen,
             onPick = { picked ->
                 railOpen = false
@@ -820,7 +824,9 @@ private fun ResultsTitle(name: String, note: String?, spark: Boolean = false) {
 private fun ResultsColumn(scroll: ScrollState, note: String?, content: @Composable ColumnScope.() -> Unit) {
     val look = LocalLook.current
     val styles = LocalStyles.current
+    // Cut to the sheet: a row going along or the column rising goes under its edges
     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(CARDS_TOP.dp, UNDER_CARDS.dp)) {
+        Box(Modifier.fillMaxSize().clip(Sheet.shape)) {
         Column(Modifier
             .offset(x = (RESULTS_X - 24).dp, y = 92.dp)
             .width((1920 - RESULTS_X + 24).dp)
@@ -833,6 +839,7 @@ private fun ResultsColumn(scroll: ScrollState, note: String?, content: @Composab
                         modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 96.dp))
                 }
             }
+        }
         }
     }
 }

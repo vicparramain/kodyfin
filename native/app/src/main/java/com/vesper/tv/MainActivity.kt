@@ -316,12 +316,18 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                 onAsk = { pages = listOf(Layer.Ask) })
                                         }
                                     }
+                                    // Each page's glass has a frost of its own, from the screen's under it until its own
+                                    // artwork comes (Frost.over)
+                                    var under = frost
                                     pages.forEachIndexed { index, page ->
                                         key(index, page) {
                                             val covered = index != pages.lastIndex || playing != null || gaming != null || overAll ||
                                                 setupAgain != null
+                                            val pageFrost = remember { under.over() }
+                                            under = pageFrost
                                             Box(Modifier.fillMaxSize().coverable(covered)) {
-                                                CompositionLocalProvider(LocalCovered provides covered, LocalPlace provides placeOf(pages.first())) {
+                                                CompositionLocalProvider(LocalCovered provides covered, LocalPlace provides placeOf(pages.first()),
+                                                    LocalFrost provides pageFrost) {
                                                     when (page) {
                                                         is Layer.Page -> FichaScreen(page.title, refresh, onPlay = ::play,
                                                             onOpen = ::open,
@@ -415,9 +421,12 @@ class MainActivity : ComponentActivity(), BenchHost {
                             // itself; a title or a place picked there leaves the player for it
                             playerPerson?.let { layer ->
                                 key(layer) {
+                                    // Its own frost, from its own artwork: the video's pixels never reach the app's window
+                                    val pageFrost = remember { Frost() }
                                     Board { Box(Modifier.fillMaxSize().coverable(overAll)) {
                                         CompositionLocalProvider(LocalCovered provides (overAll),
-                                            LocalPlace provides (pages.firstOrNull()?.let { placeOf(it) } ?: Place.HOME)) {
+                                            LocalPlace provides (pages.firstOrNull()?.let { placeOf(it) } ?: Place.HOME),
+                                            LocalFrost provides pageFrost) {
                                             PersonaScreen(layer.person, layer.from, refresh,
                                                 onOpen = { title ->
                                                     leavePlayer()

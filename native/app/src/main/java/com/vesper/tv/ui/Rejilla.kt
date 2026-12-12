@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -349,7 +350,7 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
         .focusRequester(root)
         .focusable()
     ) {
-        data?.ambient?.let { Ambient(it) }
+        data?.ambient?.let { GridAmbient(it) }
         // Until Jellyfin's first titles (a shelf heard before shows at once): the loading mark where the grid's first two
         // rows come, under them as they do
         LoadingMark(loading, Modifier.offset(GUTTER.dp, FIRST_ROW.dp)
@@ -867,4 +868,31 @@ private fun PanelRow(label: String, count: Int?, on: Boolean, modifier: Modifier
                 modifier = Modifier.size(22.dp))
         }
     }
+}
+
+/**
+ * The grid's light (docs/redesign: .amb and .ambveil), until Fase 4 makes the places Vesper Home's: its first title's
+ * backdrop, small and blurred by Jellyfin, drawn 2160x1320 about the screen's centre, more saturated, under a veil of the
+ * ground.
+ */
+@Composable
+private fun GridAmbient(url: String) {
+    val look = LocalLook.current
+    val context = coil3.compose.LocalPlatformContext.current
+    val request = remember(url) {
+        coil3.request.ImageRequest.Builder(context).data(url)
+            .size(com.vesper.tv.jellyfin.Server.BLURRED_W, com.vesper.tv.jellyfin.Server.BLURRED_H)
+            .scale(coil3.size.Scale.FILL).build()
+    }
+    val saturate = remember {
+        androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+            androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(1.35f) })
+    }
+    coil3.compose.AsyncImage(model = request, contentDescription = null,
+        contentScale = androidx.compose.ui.layout.ContentScale.Crop, colorFilter = saturate,
+        alpha = if (look.light) .42f else .62f,
+        modifier = Modifier.requiredSize(2160.dp, 1320.dp))
+    val veil = if (look.light) listOf(.62f, .84f) else listOf(.55f, .78f)
+    Box(Modifier.fillMaxSize().background(
+        androidx.compose.ui.graphics.Brush.verticalGradient(veil.map { look.ground.copy(alpha = it) })))
 }

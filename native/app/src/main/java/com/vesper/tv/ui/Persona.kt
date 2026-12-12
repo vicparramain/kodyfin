@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -51,10 +50,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -64,7 +60,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -74,10 +69,6 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.request.ImageRequest
-import coil3.size.Scale
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
@@ -113,6 +104,9 @@ import com.vesper.tv.ui.look.PersonPhoto
 import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.ArtUnder
+import com.vesper.tv.ui.look.Sheet
+import com.vesper.tv.ui.look.SheetGlass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -353,7 +347,13 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
         .focusRequester(root)
         .focusable()
     ) {
-        from?.blurred?.let { Ambient(it) }
+        // Vesper Home's page: the artwork of the title it came from full screen and dimmed (else what lay under it),
+        // under one sheet of glass that holds the whole page
+        if (from != null) {
+            HeroBackdrop(from.backdrop, standIn = from.art)
+            Spacer(Modifier.fillMaxSize().background(Color.Black.copy(alpha = SHEET_DIM)))
+        } else ArtUnder(SHEET_DIM)
+        SheetGlass()
         Photo(person.photoLarge ?: page?.photo, person.name, Modifier.offset(GUTTER.dp, 84.dp))
         from?.let {
             val where = it.year?.let { year -> stringResource(R.string.title_year, it.name, year) } ?: it.name
@@ -397,7 +397,7 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
         val careerUp = inCareer && shown.isNotEmpty()
         val rise by animateFloatAsState(if (careerUp) TO_WATCH_ROW.toFloat() else 0f, tween(MOVE_MS, easing = FastOutSlowInEasing),
             label = "rows")
-        Box(Modifier.fillMaxSize().graphicsLayer { translationY = -rise.dp.toPx() }) {
+        Box(Modifier.fillMaxSize().clip(Sheet.shape).graphicsLayer { translationY = -rise.dp.toPx() }) {
         if (shown.isNotEmpty()) {
             val mine = shown.count { it.credit != null }
             val theirs = shown.size - mine
@@ -467,7 +467,6 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
         }
         }
 
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
         Rail(LocalPlace.current, railOpen,
             onPick = { place ->
                 railOpen = false
@@ -490,24 +489,6 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
             }
         }
     }
-}
-
-/**
- * The page's light (docs/redesign: .amb and .ambveil): the backdrop it came from, small and blurred by
- * Jellyfin, drawn 2160x1320 about the screen's centre, more saturated, under a veil of the ground.
- */
-@Composable
-internal fun Ambient(url: String) {
-    val look = LocalLook.current
-    val context = LocalPlatformContext.current
-    val request = remember(url) {
-        ImageRequest.Builder(context).data(url).size(Server.BLURRED_W, Server.BLURRED_H).scale(Scale.FILL).build()
-    }
-    val saturate = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.35f) }) }
-    AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, colorFilter = saturate,
-        alpha = if (look.light) .42f else .62f, modifier = Modifier.requiredSize(2160.dp, 1320.dp))
-    val veil = if (look.light) listOf(.62f, .84f) else listOf(.55f, .78f)
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(veil.map { look.ground.copy(alpha = it) })))
 }
 
 /**

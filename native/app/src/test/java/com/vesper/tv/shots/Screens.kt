@@ -509,13 +509,22 @@ private fun Ajustes(trakt: TraktCase? = null, phone: com.vesper.tv.phone.PhoneSt
             placeOff = mapOf(com.vesper.tv.jellyfin.Shelf.MOVIES to setOf(Fakes.libraries[5].id)))
         trakt?.let { traktStandIn(context, it) }
     }
-    // The canvas Ajustes lies on: an invented title's backdrop and its frost, as Inicio's hero leaves them
+    UnderArt()
+    AjustesScreen(onLook = {}, onPlace = { false }, onBack = {})
+}
+
+/**
+ * The canvas a sheet with no artwork of its own lies on (ArtUnder: Ajustes, Buscar): an invented title's backdrop and its
+ * frost, as Inicio's hero leaves them.
+ */
+@Composable
+private fun UnderArt() {
+    val context = LocalContext.current
     val frost = com.vesper.tv.ui.look.LocalFrost.current
     remember {
         val art = Pictures.paint(context, Pictures.url(Art.BACKDROP, 7), 1920, 1080)
         frost?.preset(com.vesper.tv.ui.look.Frost.make(art).asImageBitmap(), art.asImageBitmap())
     }
-    AjustesScreen(onLook = {}, onPlace = { false }, onBack = {})
 }
 
 /** Ajustes › Trakt in the shots: an invented account connected, its sync on, or none. */
@@ -547,6 +556,7 @@ private fun Buscar(start: String) {
     val faro = query.trim().equals("faro", ignoreCase = true)
     // With nothing typed, Inicio's Top 10 de la semana (SearchTop)
     val top = remember { SearchTop.of(Fakes.inicio(context).rows.first { it.key == "top10" }.titles) }
+    UnderArt()
     BuscarContent(query, onQuery = { query = it }, results = if (faro) Fakes.search() else null,
         outside = if (faro) Fakes.outside() else null, onOpen = {}, onPerson = {}, onPlace = { false }, onBack = {},
         onOutside = {}, top = top)
@@ -599,6 +609,7 @@ private object ShotPlanReads : PlanReads {
 @Composable
 private fun BuscarAll() {
     val words = "faro"
+    UnderArt()
     BuscarContent(words, onQuery = {}, results = Fakes.search(), outside = Fakes.outside(),
         ai = AiRow(words, Fakes.askRow(words)), aiNote = true, onOpen = {}, onPerson = {}, onPlace = { false }, onBack = {},
         onOutside = {})

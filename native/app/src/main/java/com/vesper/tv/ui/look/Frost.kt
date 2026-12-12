@@ -58,8 +58,9 @@ import kotlin.math.roundToInt
  * The frost under Vesper's glass: the artwork on the screen at 192x108, box-blurred on the CPU once for each picture, of
  * which every glass panel paints its own part under its tint ([Modifier.glass]). Real blur over a still picture, and never
  * a full-screen blur each frame (CLAUDE.md, Look and motion). With no artwork (the bare ground, or playing video, whose
- * pixels never reach the app's window) there is no frost and the glass is its tint alone. One for the whole app
- * ([LocalFrost]): the last artwork's frost stays for the screens shown over it.
+ * pixels never reach the app's window) there is no frost and the glass is its tint alone. Inicio's, and one for each page
+ * over it ([over], MainActivity's [LocalFrost]): a page's own artwork changes only its own, so Back finds the glass of the
+ * screen under it as it was left.
  */
 @Stable
 class Frost {
@@ -81,6 +82,12 @@ class Frost {
         now = next
         mix.animateTo(1f, tween(FADE_MS))
         before = null
+    }
+
+    /** A page's own frost, starting from this one's: the page shows what lay under it until its own artwork comes. */
+    fun over(): Frost = Frost().also {
+        it.now = now
+        it.art = art
     }
 
     /** [frosted] and [picture] at once, without the fade: the PC's shots, whose stage has no hero before Ajustes. */
