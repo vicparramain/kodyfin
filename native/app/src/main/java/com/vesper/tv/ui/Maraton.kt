@@ -10,12 +10,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -36,9 +33,6 @@ import com.vesper.tv.marathon.Plan
 import com.vesper.tv.marathon.PlanReads
 import com.vesper.tv.marathon.PlanWords
 import com.vesper.tv.marathon.Progress
-import com.vesper.tv.ui.look.Icons
-import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.PillButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -187,18 +181,6 @@ internal fun rememberMarathonPage(title: Title, ficha: Ficha?, reads: PlanReads?
     LaunchedEffect(title.id, version) { page.load(context) }
     LaunchedEffect(ficha) { page.forget() }
     return page
-}
-
-/** The round calendar: Plan de maratón, Tu maratón while the series' plan runs (the calendar in the accent). */
-@Composable
-internal fun MarathonButton(page: MarathonPage, modifier: Modifier) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val running = page.plan != null
-    PillButton(stringResource(if (running) R.string.marathon_running else R.string.marathon_title), Icons.calendar,
-        onClick = { page.open(context, scope) },
-        modifier = modifier.focusRequester(page.button).onFocusChanged { if (it.isFocused) page.ahead(scope) },
-        round = true, iconColor = if (running) LocalLook.current.accent else null)
 }
 
 /**

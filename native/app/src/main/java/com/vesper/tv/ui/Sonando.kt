@@ -254,7 +254,7 @@ private fun SonandoContent(onBack: () -> Unit, onOpen: (MusicView) -> Unit) {
             }
         }
         // What plays is this screen: the capsule holds the clock alone
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp), music = false)
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp), music = false)
         LikeNote()
     }
 }

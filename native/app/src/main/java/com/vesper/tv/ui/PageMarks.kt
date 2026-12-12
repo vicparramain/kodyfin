@@ -1,20 +1,10 @@
 package com.vesper.tv.ui
 
 import android.content.Context
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,22 +17,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
@@ -54,14 +34,10 @@ import com.vesper.tv.jellyfin.TitleMarks
 import com.vesper.tv.services.MyListDates
 import com.vesper.tv.services.Ratings
 import com.vesper.tv.trakt.TraktRefs
-import com.vesper.tv.ui.look.Motion
-import com.vesper.tv.ui.look.GlassPill
-import com.vesper.tv.ui.look.Icon
+import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Icons
-import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
-import com.vesper.tv.ui.look.PillButton
-import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,9 +52,6 @@ import java.util.UUID
 
 /** How long the line that says a mark was not saved stays. */
 private const val NOTE_HOLD_MS = 3200L
-/** A tray's move in and out (docs/redesign: Movimiento). */
-private const val TRAY_IN_MS = 200
-private const val TRAY_OUT_MS = 160
 
 /**
  * The marks' writes, app-wide, one at a time in the order they were pressed: a page left meanwhile does not cancel
@@ -93,19 +66,17 @@ internal object MarkWrites {
     }
 }
 
-/** A choice of a tray: an icon (the ratings) or words (a series' marks), lit [on] when it is the one on show. */
-class TrayChoice(val label: String, val icon: ImageVector?, val on: Boolean, val pick: () -> Unit)
-
-/** Which button a tray opens over. */
-enum class TrayOf { RATE, SEEN }
+/** A mark the page's Más offers: its words, [on] when it is the one on show (the rating given), and its press. */
+class MarkChoice(val label: String, val on: Boolean, val pick: () -> Unit)
 
 /**
  * A page's marks (docs/redesign: Pelicula, Serie): Mi lista's heart, Valorar and Marcar como vista, written to
  * Jellyfin as Kodyfin did (kodyfin.mylist, kodyfin.ratings; jellyfin/Marks.kt). A press shows its outcome at once
  * and the server is told meanwhile; should it say no, the look goes back and a quiet line says so ([note]). The
  * heart and Me encanta's favourite note their dates for Mi lista ([MyListDates]); the ratings keep their record
- * ([Ratings]). A series' Marcar como vista asks what to mark, the series or the season on show (Kodyfin's seen_menu),
- * and the page reads itself again once Jellyfin has it ([changed]); a film's switches in place, its page as it is.
+ * ([Ratings]). A series' Marcar como vista offers what to mark, the series or the season on show (Kodyfin's seen_menu),
+ * and the page reads itself again once Jellyfin has it ([changed]); a film's switches in place, its page as it is. The
+ * page's Más lists Valorar's three ([rateChoices]) and the watched marks ([seenChoices]).
  */
 @Stable
 class PageMarks(context: Context, val id: UUID, val series: Boolean) {
@@ -127,14 +98,6 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
 
     /** The rating on show: Jellyfin's, Me gusta told from Me encanta by the record. */
     val rating: String get() = Ratings.reconcile(Ratings.state(likes, favourite), entry?.rating ?: Ratings.NONE)
-
-    /** The tray open over a button, its choices and the one lit; null while none is. */
-    var tray by mutableStateOf<List<TrayChoice>?>(null)
-        private set
-    var trayOf by mutableStateOf(TrayOf.RATE)
-        private set
-    var lit by mutableIntStateOf(0)
-        private set
 
     /** The quiet line after a refusal; it goes by itself. */
     var note by mutableStateOf<String?>(null)
@@ -218,26 +181,20 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
         }) { server -> for (target in targets) server.played(target, after) }
     }
 
-    /** Valorar: its three, the rating on show lit (Me gusta when there is none). */
-    fun openRate() {
+    /** Valorar's three, the best first, the rating on show [MarkChoice.on]: pressed again, it is taken back ([rate]). */
+    fun rateChoices(): List<MarkChoice> {
         val shown = rating
-        tray = listOf(Ratings.DOWN, Ratings.UP, Ratings.LOVE).map { choice ->
-            TrayChoice(app.getString(RatingIcons.label(choice)), RatingIcons.of(choice), on = choice == shown) { rate(choice) }
-        }
-        trayOf = TrayOf.RATE
-        lit = when (shown) {
-            Ratings.DOWN -> 0
-            Ratings.LOVE -> 2
-            else -> 1
+        return listOf(Ratings.LOVE, Ratings.UP, Ratings.DOWN).map { choice ->
+            MarkChoice(app.getString(RatingIcons.label(choice)), on = choice == shown) { rate(choice) }
         }
     }
 
-    /** A series' Marcar como vista: the whole series, or the [season] on show (Kodyfin's seen_menu). */
-    fun openSeen(season: Season?) {
-        val choices = mutableListOf<TrayChoice>()
+    /** A series' Marcar como vista: the whole series, and the [season] on show (Kodyfin's seen_menu). */
+    fun seenChoices(season: Season?): List<MarkChoice> {
+        val choices = mutableListOf<MarkChoice>()
         val seriesPlayed = played
-        choices += TrayChoice(app.getString(if (seriesPlayed) R.string.mark_series_unwatched else R.string.mark_series_watched),
-            null, on = false) { markSeries(!seriesPlayed) }
+        choices += MarkChoice(app.getString(if (seriesPlayed) R.string.mark_series_unwatched else R.string.mark_series_watched),
+            on = false) { markSeries(!seriesPlayed) }
         val number = season?.number
         if (season != null && number != null && season.episodes > 0) {
             val seasonPlayed = season.watched >= season.episodes
@@ -246,32 +203,9 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
             } else {
                 app.getString(if (seasonPlayed) R.string.mark_season_unwatched else R.string.mark_season_watched, number)
             }
-            choices += TrayChoice(label, null, on = false) { markSeason(season.id, !seasonPlayed) }
+            choices += MarkChoice(label, on = false) { markSeason(season.id, !seasonPlayed) }
         }
-        tray = choices
-        trayOf = TrayOf.SEEN
-        lit = choices.size - 1
-    }
-
-    /**
-     * The keys while a tray shows, before anything on the page: Left and Right light a choice, OK picks it as it is
-     * let go (so the button under the tray never takes that press), Back, Up and Down close it. False while none shows.
-     */
-    fun key(event: KeyEvent): Boolean {
-        val choices = tray ?: return false
-        val ok = event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter
-        if (event.type == KeyEventType.KeyDown) {
-            when (event.key) {
-                Key.DirectionLeft -> lit = (lit - 1).coerceAtLeast(0)
-                Key.DirectionRight -> lit = (lit + 1).coerceAtMost(choices.size - 1)
-                Key.Back, Key.DirectionUp, Key.DirectionDown -> tray = null
-                else -> Unit
-            }
-        } else if (event.type == KeyEventType.KeyUp && ok) {
-            tray = null
-            choices.getOrNull(lit)?.pick?.invoke()
-        }
-        return true
+        return choices
     }
 
     /** Valorar's [pressed]: it, or none when it is the one on show; Me encanta makes it a favourite (Kodyfin's rate). */
@@ -408,130 +342,6 @@ fun rememberPageMarks(id: UUID, series: Boolean, ficha: Ficha?, elsewhere: Boole
     return marks
 }
 
-/**
- * The page's three marks (Pelicula, Serie): Mi lista, Valorar, Marcar como vista, round glass buttons in the page's
- * row, which come in once Jellyfin said them. Valorar and a series' Marcar como vista open a tray over themselves.
- */
-@Composable
-fun MarkButtons(marks: PageMarks, season: Season?, onFocused: () -> Unit = {}) {
-    if (!marks.known) return
-    val look = LocalLook.current
-    val shown = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { shown.animateTo(1f, tween(240, easing = FastOutSlowInEasing)) }
-    val fade = Modifier
-        .graphicsLayer {
-            alpha = shown.value
-            compositingStrategy = CompositingStrategy.ModulateAlpha
-        }
-        .underTray(marks)
-        .onFocusChanged { if (it.hasFocus) onFocused() }
-    PillButton(stringResource(R.string.mark_my_list), if (marks.favourite) Icons.heartFull else Icons.heart,
-        onClick = marks::toggleFavourite, modifier = fade, round = true)
-    Box(Modifier.size(64.dp).zIndex(if (marks.tray != null && marks.trayOf == TrayOf.RATE) 1f else 0f)) {
-        val rating = marks.rating
-        PillButton(stringResource(R.string.mark_rate), RatingIcons.of(rating), onClick = marks::openRate, modifier = fade,
-            round = true, iconColor = if (rating != Ratings.NONE) look.accent else null)
-        Tray(marks, TrayOf.RATE)
-    }
-    Box(Modifier.size(64.dp).zIndex(if (marks.tray != null && marks.trayOf == TrayOf.SEEN) 1f else 0f)) {
-        PillButton(stringResource(R.string.mark_watched), Icons.check,
-            onClick = { if (marks.series) marks.openSeen(season) else marks.togglePlayed() }, modifier = fade, round = true,
-            iconColor = if (marks.played) look.accent else null)
-        Tray(marks, TrayOf.SEEN)
-    }
-}
-
-/**
- * A button of the page's row fades away while a tray shows over the row, as the tray takes the keys: a series'
- * Marcar como vista, two choices in words, covered half the play button and left "▶ Seg" showing at its left
- * (the PC's shots, 8 December 2026). [MarkButtons] fades its own; the page gives it to the others of the row.
- */
-@Composable
-fun Modifier.underTray(marks: PageMarks): Modifier {
-    val open = marks.tray != null
-    val shown by animateFloatAsState(if (open) 0f else 1f, tween(if (open) TRAY_IN_MS else TRAY_OUT_MS,
-        easing = FastOutSlowInEasing), label = "under tray")
-    return graphicsLayer {
-        alpha = shown
-        compositingStrategy = CompositingStrategy.ModulateAlpha
-    }
-}
-
-/**
- * A tray over its button (docs/redesign: the end panel's three, ReproductorFinal): its choices in a glass case
- * centred on the button, the lit one in the page's fill, the one on show marked; the ratings' name under it.
- */
-@Composable
-private fun BoxScope.Tray(marks: PageMarks, of: TrayOf) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    val open = marks.tray != null && marks.trayOf == of
-    val shown by animateFloatAsState(if (open) 1f else 0f, tween(if (open) TRAY_IN_MS else TRAY_OUT_MS,
-        easing = FastOutSlowInEasing), label = "tray")
-    // The choices stay through the fade out
-    val last = remember { arrayOfNulls<List<TrayChoice>>(1) }
-    if (open) last[0] = marks.tray
-    val choices = last[0] ?: return
-    if (!open && shown < .01f) return
-    Row(Modifier
-        .align(Alignment.Center)
-        .wrapContentSize(unbounded = true)
-        .graphicsLayer {
-            alpha = shown
-            scaleX = .92f + .08f * shown
-            scaleY = .92f + .08f * shown
-        }
-        .drawBehind {
-            val radius = size.height / 2
-            drawRoundRect(look.panel, cornerRadius = CornerRadius(radius))
-            glass(look, radius)
-        }
-        .padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        choices.forEachIndexed { index, choice -> TrayItem(choice, lit = open && index == marks.lit) }
-    }
-    if (of == TrayOf.RATE) {
-        val label = choices.getOrNull(marks.lit)?.label ?: return
-        Box(Modifier
-            .align(Alignment.TopCenter)
-            .offset(y = 88.dp)
-            .wrapContentSize(unbounded = true)
-            .graphicsLayer { alpha = shown }) {
-            GlassPill(height = 40) { BasicText(label, style = styles.captionStrong, maxLines = 1) }
-        }
-    }
-}
-
-/** A tray's choice: the fill and a lift while lit (.pill.f), a light mark for the one on show (--on and its hairline). */
-@Composable
-private fun TrayItem(choice: TrayChoice, lit: Boolean) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    val lift by animateFloatAsState(if (lit) 1f else 0f, tween(TRAY_IN_MS, easing = FastOutSlowInEasing), label = "lit")
-    val content = lerp(look.text, look.ink, lift)
-    val icon = choice.icon
-    Box(Modifier
-        .height(64.dp)
-        .then(if (icon != null) Modifier.width(64.dp) else Modifier)
-        .graphicsLayer {
-            scaleX = 1f + Motion.zoom(.06f) * lift
-            scaleY = 1f + Motion.zoom(.06f) * lift
-        }
-        .drawBehind {
-            val corner = CornerRadius(size.height / 2)
-            if (choice.on && lift < .99f) {
-                drawRoundRect(look.on, cornerRadius = corner)
-                drawRoundRect(look.hair, cornerRadius = corner, style = Stroke(1.dp.toPx()))
-            }
-            if (lift > .01f) drawRoundRect(look.fill.copy(alpha = lift), cornerRadius = corner)
-        }
-        .then(if (icon != null) Modifier else Modifier.padding(horizontal = 28.dp)),
-        contentAlignment = Alignment.Center) {
-        if (icon != null) Icon(icon, if (choice.on) lerp(look.accent, look.ink, lift) else content)
-        else BasicText(choice.label, style = styles.button.copy(color = content), maxLines = 1)
-    }
-}
-
 /** The quiet line that says a mark did not reach Jellyfin, at the top, gone by itself. */
 @Composable
 fun BoxScope.MarkNote(marks: PageMarks) {
@@ -546,12 +356,17 @@ fun BoxScope.MarkNote(marks: PageMarks) {
         }
     }
     val line = shown ?: return
-    GlassPill(Modifier.align(Alignment.TopCenter).padding(top = 40.dp).graphicsLayer {
-        this.alpha = alpha
-        compositingStrategy = CompositingStrategy.ModulateAlpha
-    }) {
-        BasicText(line, style = LocalStyles.current.notice, maxLines = 1)
-    }
+    // On Vesper Home's dark glass, as its sheets' pills
+    BasicText(line, Modifier
+        .align(Alignment.TopCenter)
+        .padding(top = 40.dp)
+        .graphicsLayer {
+            this.alpha = alpha
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
+        .drawBehind { rimmed(Color(0xF0101420), size.height / 2, Color(0x44FFFFFF), 1.8.dp.toPx()) }
+        .padding(horizontal = 28.dp, vertical = 14.dp),
+        style = manrope(21, 600, Cinema.text), maxLines = 1)
 }
 
 /** The ratings' icons (docs/redesign: Iconos' i-thumb, i-thumbdown, i-love) and names: the page's Valorar and the end panel's. */

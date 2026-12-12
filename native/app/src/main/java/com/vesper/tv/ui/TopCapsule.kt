@@ -41,7 +41,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
@@ -62,6 +64,12 @@ import com.vesper.tv.R
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.Song
 import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.Home
+import com.vesper.tv.ui.look.cinemaFocus
+import com.vesper.tv.ui.look.cinemaGlass
+import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.topGlass
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
@@ -102,6 +110,19 @@ internal object CapsuleKeys {
 
     /** The focus on Inicio's time and weather: false where they are no part ([QuickPart]). */
     fun toQuick(): Boolean = quick?.invoke() ?: false
+
+    /** What follows the capsule on Inicio's top bar (the moon chip, else Buscar): Right from its last part reaches it. */
+    @Volatile
+    var right: (() -> Boolean)? = null
+
+    /** The focus past the capsule's right end: false where nothing follows it. */
+    fun toRight(): Boolean = right?.invoke() ?: false
+
+    /** Down from the capsule where the screen says where it goes (Inicio: Más info), else the nearest below. */
+    @Volatile
+    var down: (() -> Boolean)? = null
+
+    fun toDown(): Boolean = down?.invoke() ?: false
 }
 
 /**
@@ -127,6 +148,11 @@ private const val CAPSULE_H = 64
 private const val PART_H = 48
 private const val INSET = 8
 private const val SIDE = 24
+// Inicio's, Vesper Home's top bar's (HomeActivity.buildTopBar): 28 dp high, its parts 6 px in, its sides 13 and 14 dp
+private const val CINEMA_PART_H = 44
+private const val CINEMA_INSET = 6
+private const val CINEMA_START = 26
+private const val CINEMA_END = 28
 /** A part's name ends at this width ("Sonando · <canción>", a pad's name): the capsule never runs across the page. */
 private const val WORDS_MAX = 360
 /** Down and Back from the mark search from the page's left, where its own top begins (Inicio's Ver ficha, Música's Para ti). */
@@ -150,44 +176,58 @@ private const val ASK_SEARCH_Y = 8f
  * Left, Right and Down never enter it), OK on it opens Sonando ahora ([LocalNowPlaying]), Right reaches the pause, which
  * pauses and plays again without leaving; Down or Back go back to the page's top. On Inicio, [ask] first: ¿Qué vemos?
  * ([AskPill]); and with [quick] the time and the weather last, a part of their own that opens Panel rápido ([QuickClock]).
+ *
+ * [cinema]: Inicio's, as Vesper Home's top bar has it (12 December 2026): a little lower, on the bar's darker glass with
+ * its frost, and its parts focused as Vesper Home's buttons are (the focus glass and its ring, the words staying light).
  */
 @Composable
 internal fun TopCapsule(modifier: Modifier, music: Boolean, lead: (@Composable RowScope.() -> Unit)?, ask: AskPart? = null,
-                        quick: QuickPart? = null, clock: @Composable RowScope.() -> Unit) {
-    val look = LocalLook.current
+                        quick: QuickPart? = null, cinema: Boolean = false, clock: @Composable RowScope.() -> Unit) {
     val song = if (music) MusicHub.current else null
     // The music's part fades in and out with the queue; the last song stays on it while it fades
     val shown by animateFloatAsState(if (song != null) 1f else 0f, tween(240, easing = FastOutSlowInEasing), label = "capsule music")
     val last = remember { arrayOfNulls<Song>(1) }
     if (song != null) last[0] = song
     val onShow = song ?: last[0]?.takeIf { shown > .01f && music }
+    val inset = if (cinema) CINEMA_INSET else INSET
     Row(modifier
-        .height(CAPSULE_H.dp)
-        .glass(dense = true)
-        .padding(start = if (onShow != null || ask != null || quick != null) INSET.dp else SIDE.dp,
-            end = if (quick != null) INSET.dp else SIDE.dp),
+        .height((if (cinema) Home.BAR_H else CAPSULE_H).dp)
+        .then(if (cinema) Modifier.topGlass((Home.BAR_H / 2).dp) else Modifier.glass(dense = true))
+        .padding(start = if (onShow != null || ask != null || quick != null) inset.dp else (if (cinema) CINEMA_START else SIDE).dp,
+            end = if (quick != null) inset.dp else (if (cinema) CINEMA_END else SIDE).dp),
         verticalAlignment = Alignment.CenterVertically) {
         ask?.let {
-            AskPill(it)
-            CapsuleDivider()
+            AskPill(it, cinema)
+            CapsuleDivider(cinema)
         }
         onShow?.let {
-            MusicPart(it, queued = song != null, shown = { shown }, before = ask?.focus)
-            CapsuleDivider()
+            MusicPart(it, queued = song != null, shown = { shown }, before = ask?.focus, cinema = cinema)
+            CapsuleDivider(cinema)
         }
         lead?.let {
             it()
-            CapsuleDivider()
+            CapsuleDivider(cinema)
         }
-        if (quick != null) QuickClock(quick, alone = ask == null && onShow == null, before = ask?.focus, clock = clock)
+        if (quick != null) QuickClock(quick, alone = ask == null && onShow == null, before = ask?.focus, cinema = cinema, clock = clock)
         else clock()
     }
 }
 
-/** A hairline between the capsule's parts. */
+/** A hairline between the capsule's parts; on Inicio's, Vesper Home's thin rule between the time and the weather. */
 @Composable
-private fun CapsuleDivider() {
-    Box(Modifier.padding(horizontal = 18.dp).size(1.dp, 28.dp).background(LocalLook.current.hair))
+internal fun CapsuleDivider(cinema: Boolean = false) {
+    if (cinema) Box(Modifier.padding(start = 20.dp, end = 18.dp).size(2.dp, 24.dp).background(CINEMA_RULE))
+    else Box(Modifier.padding(horizontal = 18.dp).size(1.dp, 28.dp).background(LocalLook.current.hair))
+}
+
+private val CINEMA_RULE = Color(0x47FFFFFF)
+
+/** A part's words on Inicio's capsule: Manrope 600, light on the glass, with the focus too. */
+private val CINEMA_WORDS = manrope(26, 600, Cinema.text)
+
+/** A part's focus on Inicio's capsule (Vesper Home's focus glass and ring) or on the others' (the page's fill). */
+private fun DrawScope.partFocus(cinema: Boolean, fill: Color, p: Float) {
+    if (cinema) cinemaGlass(size.height / 2, p) else if (p > .01f) liftFill(fill, p)
 }
 
 /** Where a part of the capsule is on the screen, for the focus's search (read as it searches, never drawn). */
@@ -210,7 +250,7 @@ private class CapsulePlace {
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun AskPill(ask: AskPart) {
+private fun AskPill(ask: AskPart, cinema: Boolean) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val focusManager = LocalFocusManager.current
@@ -224,6 +264,7 @@ private fun AskPill(ask: AskPart) {
 
     /** Back to the page: its top's first control, searched from its left edge. */
     fun leave() {
+        if (CapsuleKeys.toDown()) return
         fromLeft = true
         runCatching { focusManager.moveFocus(FocusDirection.Down) }
         fromLeft = false
@@ -264,9 +305,9 @@ private fun AskPill(ask: AskPart) {
             if (it.hasFocus) CapsuleKeys.holder = keys else if (CapsuleKeys.holder === keys) CapsuleKeys.holder = null
         },
         verticalAlignment = Alignment.CenterVertically) {
-        val lift = focusLift(focused)
+        val lift = if (cinema) cinemaFocus(focused) else focusLift(focused)
         Row(Modifier
-            .height(PART_H.dp)
+            .height((if (cinema) CINEMA_PART_H else PART_H).dp)
             .onGloballyPositioned { partAt.coordinates = it }
             .focusRequester(ask.focus)
             .focusProperties { if (fromLeft) focusRect = partAt.local(left) }
@@ -275,21 +316,18 @@ private fun AskPill(ask: AskPart) {
                 if (it.isFocused) ask.onFocused()
             }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = ask.open)
-            .drawBehind {
-                val p = lift.value
-                if (p > .01f) liftFill(look.fill, p)
-            }
+            .drawBehind { partFocus(cinema, look.fill, lift.value) }
             .graphicsLayer {
                 val p = lift.value
                 scaleX = 1f + Motion.zoom(.06f) * p
                 scaleY = 1f + Motion.zoom(.06f) * p
             }
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = (if (cinema) 20 else 18).dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // The spark keeps the accent, at rest and focused (docs/redesign: .spark)
             Icon(Icons.spark, look.accent, size = 22.dp)
-            BasicText(stringResource(R.string.ask_pill), style = styles.pill.copy(color = lerp(look.text, look.ink, lift.value)),
-                maxLines = 1)
+            BasicText(stringResource(R.string.ask_pill), style = if (cinema) CINEMA_WORDS
+                else styles.pill.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)
         }
     }
 }
@@ -301,7 +339,8 @@ private fun AskPill(ask: AskPart) {
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, before: FocusRequester? = null) {
+private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, before: FocusRequester? = null,
+                               cinema: Boolean = false) {
     val look = LocalLook.current
     val styles = LocalStyles.current
     val open = LocalNowPlaying.current
@@ -322,6 +361,7 @@ private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, 
 
     /** Back to the page: its top's first control, searched from its left edge. */
     fun leave() {
+        if (CapsuleKeys.toDown()) return
         fromLeft = true
         runCatching { focusManager.moveFocus(FocusDirection.Down) }
         fromLeft = false
@@ -382,18 +422,15 @@ private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, 
             compositingStrategy = CompositingStrategy.ModulateAlpha
         },
         verticalAlignment = Alignment.CenterVertically) {
-        val markLift = focusLift(markFocused)
+        val markLift = if (cinema) cinemaFocus(markFocused) else focusLift(markFocused)
         Row(Modifier
-            .height(PART_H.dp)
+            .height((if (cinema) CINEMA_PART_H else PART_H).dp)
             .onGloballyPositioned { markAt.coordinates = it }
             .focusRequester(mark)
             .focusProperties { if (fromLeft) focusRect = markAt.local(left) }
             .onFocusChanged { markFocused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = open)
-            .drawBehind {
-                val p = markLift.value
-                if (p > .01f) liftFill(look.fill, p)
-            }
+            .drawBehind { partFocus(cinema, look.fill, markLift.value) }
             .graphicsLayer {
                 val p = markLift.value
                 scaleX = 1f + Motion.zoom(.06f) * p
@@ -401,15 +438,16 @@ private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, 
             }
             .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val p = markLift.value
+            val p = if (cinema) 0f else markLift.value
             Icon(com.vesper.tv.ui.MusicIcons.playing, lerp(if (MusicHub.playing) look.accent else look.meta, look.ink, p), size = 20.dp)
-            BasicText(stringResource(R.string.music_now_mark, song.title), style = styles.pill.copy(color = lerp(look.text, look.ink, p)),
+            BasicText(stringResource(R.string.music_now_mark, song.title), style = if (cinema) CINEMA_WORDS
+                else styles.pill.copy(color = lerp(look.text, look.ink, p)),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = WORDS_MAX.dp))
         }
         Spacer(Modifier.width(4.dp))
-        val pauseLift = focusLift(pauseFocused)
+        val pauseLift = if (cinema) cinemaFocus(pauseFocused) else focusLift(pauseFocused)
         Box(Modifier
-            .size(PART_H.dp)
+            .size((if (cinema) CINEMA_PART_H else PART_H).dp)
             .onGloballyPositioned { pauseAt.coordinates = it }
             .focusRequester(pause)
             .focusProperties {
@@ -419,16 +457,14 @@ private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, 
             }
             .onFocusChanged { pauseFocused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { MusicHub.toggle() }
-            .drawBehind {
-                val p = pauseLift.value
-                if (p > .01f) liftFill(look.fill, p)
-            }
+            .drawBehind { partFocus(cinema, look.fill, pauseLift.value) }
             .graphicsLayer {
                 val p = pauseLift.value
                 scaleX = 1f + Motion.zoom(.06f) * p
                 scaleY = 1f + Motion.zoom(.06f) * p
             }, contentAlignment = Alignment.Center) {
-            Icon(if (MusicHub.playing) Icons.pause else Icons.play, lerp(look.text, look.ink, pauseLift.value), size = 22.dp)
+            Icon(if (MusicHub.playing) Icons.pause else Icons.play, if (cinema) Cinema.text else lerp(look.text, look.ink, pauseLift.value),
+                size = 22.dp)
         }
     }
 }
@@ -442,7 +478,8 @@ private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, 
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?, clock: @Composable RowScope.() -> Unit) {
+private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?, cinema: Boolean = false,
+                       clock: @Composable RowScope.() -> Unit) {
     val look = LocalLook.current
     val focusManager = LocalFocusManager.current
     val density = LocalDensity.current
@@ -458,6 +495,7 @@ private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?
 
     /** Back to the page: its top's first control, searched from its left edge. */
     fun leave() {
+        if (CapsuleKeys.toDown()) return
         fromLeft = true
         runCatching { focusManager.moveFocus(FocusDirection.Down) }
         fromLeft = false
@@ -471,7 +509,12 @@ private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?
                     if (down && !CapsuleKeys.reach()) ask?.let { pill -> runCatching { pill.requestFocus() } }
                     true
                 }
-                Key.DirectionRight, Key.DirectionUp -> true
+                // On Inicio, on along its top bar: the moon chip, else Buscar (CapsuleKeys.right)
+                Key.DirectionRight -> {
+                    if (down) CapsuleKeys.toRight()
+                    true
+                }
+                Key.DirectionUp -> true
                 Key.DirectionDown, Key.Back, Key.Escape -> {
                     if (down) leave()
                     true
@@ -504,9 +547,9 @@ private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?
             if (it.hasFocus) CapsuleKeys.holder = keys else if (CapsuleKeys.holder === keys) CapsuleKeys.holder = null
         },
         verticalAlignment = Alignment.CenterVertically) {
-        val lift = focusLift(focused)
+        val lift = if (cinema) cinemaFocus(focused) else focusLift(focused)
         Row(Modifier
-            .height(PART_H.dp)
+            .height((if (cinema) CINEMA_PART_H else PART_H).dp)
             .onGloballyPositioned { partAt.coordinates = it }
             .focusRequester(part)
             .focusProperties { if (fromLeft) focusRect = partAt.local(left) }
@@ -515,23 +558,21 @@ private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?
                 if (it.isFocused) quick.onFocused()
             }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = quick.open)
-            .drawBehind {
-                val p = lift.value
-                if (p > .01f) liftFill(look.fill, p)
-            }
+            .drawBehind { partFocus(cinema, look.fill, lift.value) }
             .graphicsLayer {
                 val p = lift.value
                 scaleX = 1f + Motion.zoom(.06f) * p
                 scaleY = 1f + Motion.zoom(.06f) * p
-                // Drawn apart while it lifts, so the ink covers the time and the sky alone (the fill lies under the layer)
-                compositingStrategy = if (p > .01f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                // Drawn apart while it lifts, so the ink covers the time and the sky alone (the fill lies under the layer);
+                // on Inicio's glass they stay light
+                compositingStrategy = if (p > .01f && !cinema) CompositingStrategy.Offscreen else CompositingStrategy.Auto
             }
             .drawWithContent {
                 drawContent()
                 val p = lift.value
-                if (p > .01f) drawRect(look.ink.copy(alpha = p), blendMode = BlendMode.SrcAtop)
+                if (p > .01f && !cinema) drawRect(look.ink.copy(alpha = p), blendMode = BlendMode.SrcAtop)
             }
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = (if (cinema) 20 else 16).dp),
             verticalAlignment = Alignment.CenterVertically) {
             clock()
         }

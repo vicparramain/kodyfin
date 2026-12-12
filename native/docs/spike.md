@@ -1774,8 +1774,9 @@ opened by OK held on a card:
   services: Ver en «servicio» (as OK), Mi lista and No me interesa (not in Mi lista, which is no
   suggestion); a service's card in Seguir viendo: Seguir en «servicio» and Ocultar de Seguir viendo. An app
   of Inicio's row: Abrir, Mover (the arrows carry it, OK leaves it, Back puts it back, as in Ajustes),
-  Quitar de Inicio (it stays installed; the Play Store never leaves) and Ordenar en Ajustes (Ajustes opens
-  on Aplicaciones).
+  Quitar de Inicio (it stays installed; the Play Store never leaves) and Ordenar en Todas las apps (since
+  13 December 2026 Todas las apps, Vesper Home's All apps, whose «Tus apps en Inicio» orders them; it was
+  Ajustes › Aplicaciones).
 - **Where.** Inicio's rows and apps; a page's episodes, La saga (not the page's own film, whose buttons
   are above it) and Más como esta; Mi lista; someone's Para ver; the rail's grids. Not Buscar yet: its
   cards would pass `onLongClick` to their `LiftCard` and call `LocalCardMenus.current.title(...)` as the
@@ -4678,8 +4679,11 @@ The user's decisions that evening:
   turns at once; under them, what the focused theme's colour marks. The wizard's Bienvenida offers the same
   eight as pills.
 - **Manrope** (res/font/manrope_variable.ttf, SIL Open Font License, credited in Acerca de) in place of Inter
-  everywhere, the subtitles too: `manrope(size, weight, ...)` and `Fonts.family(weight)` in ui/look/Styles.kt,
-  weights clamped to its 200 to 800. Instrument Serif stays for Vesper's name alone.
+  everywhere but the subtitles: `manrope(size, weight, ...)` and `Fonts.family(weight)` in ui/look/Styles.kt,
+  weights clamped to its 200 to 800. Instrument Serif stays for Vesper's name alone. The subtitles keep Inter
+  Medium (res/font/inter_variable.ttf, its licence back in assets/licenses): the user, 12 December, found them
+  less legible in Manrope, and perfect as they were. To see on the TV: a film with subtitles, the lines in Inter;
+  Ajustes › Reproducción › Aspecto de los subtítulos, its sample in Inter too.
 - **The glass's frost** (ui/look/Frost.kt). Inicio's backdrop makes, for each picture, a 192x108 copy from
   Coil's cache, box-blurred on the CPU (three passes), and `Modifier.glass` paints each panel's own part of it
   under the tint, the sheen and the rim, fading with the picture (300 ms). A wash (a title with no backdrop)
@@ -4729,6 +4733,44 @@ The user's decisions that evening:
   (on: a clear colour, Ember's orange for Mono), option chips and theme swatches; `nudge` at a row's ends. Each
   piece's face draws from its focus alone, so `shots.py kit` shows them all at rest and focused side by side.
   Vesper Home's MIT notice is in assets/licenses/VesperHome-MIT.txt and Acerca de credits it.
+- **The shared pieces as Vesper Home's** (the user, 12 December: "sigo viendo mucho cristal y botón copiado de
+  tvOS 26"), so every screen not yet redone loses the tvOS look too:
+  - the glass is Glass.Panel's (ui/look/Parts.kt `panel`, `Pane`; Frost.kt): the blur behind it toned (saturation
+    1.12, then .78/.78/.80), shown as much as the pane shows it (a sheet's 235/255, the top bar's 14, the dock's
+    34), the tint (a sheet's dark blue-black with 8 % of the accent at 72 %; the top bar's 0x9E0E131D), a five-stop
+    sheen, a 1.4 px rim lit from the top left along the diagonal, and the top bar's dark hairline. Without a blur
+    (over video, before the frost's first picture) the tint is denser, as Vesper Home's. The tvOS crescent of
+    light along the top is gone everywhere (the player's tints and the wizard's code tiles take the new finish);
+  - every focus moves as Vesper Home's: 160 ms, decelerating (`focusLift`);
+  - cards (`LiftCard`): 6 % larger with the bright ring 6 px round them; no rise, shadow, sheen or moving picture;
+    no V on Jellyfin's cards (Buscar, Mi lista);
+  - pill buttons (`PillButton`): the sheets' pills (a faint fill in a light hairline, focused glass and ring, 4 %);
+    round ones are the top bar's glass buttons; `GlassPill` is Vesper Home's V.pill;
+  - dialogs and card menus (GlassDialog.kt): Vesper Home's GlassMenu, centred, its dark card (680 wide, 820 when
+    it says more), title 29 px, rows of a faint fill whose focus is the glass and ring, 2.5 % larger, darkened
+    behind; a refused mark's note is its say pill;
+  - the margins: 128 on both sides of every page (`GUTTER`, was 168 beside the old rail): rows, Rejilla's grid
+    (six posters filling the width, or the letters ending at the right margin), the clocks at the top right.
+- **Inicio, Vesper Home's home** (ui/Inicio.kt, InicioSpot.kt, InicioShelf.kt, Dock.kt, TopCapsule.kt,
+  ui/look/HomeParts.kt, Evening.kt): the clock and weather's capsule and the round Buscar, Mi lista and Ajustes on
+  the top bar's glass; the spotlight (an eyebrow in the accent, the logo or the name, the facts, one «Más info»,
+  Vesper Home's dots, the next pick every 12 s whether keys are pressed or not, 20 s in the evening, never while the
+  shelves are open); the dock (the places, TV as the live tile, a rule, the household's apps, Apps) and its caption
+  from the focused tile; Down opens the shelves, which rise as the spotlight shrinks and follows the focused card
+  («Quedan 31 min · termina a las 0:32»); Up from the first shelf or Back returns to the dock. The evening (sunset
+  plus 30 minutes to sunrise) dims and warms the backdrop. While a sleep timer runs, a moon chip («Hasta las 0:50»)
+  offers +15, +30 minutos and Cancelar. The user's word on the dots (12 December): Vesper Home's, no pill.
+- **Todas las apps** (ui/TodasLasApps.kt, apps/AppGroups.kt), Vesper Home's All apps, which the dock's Apps opens:
+  «Tus apps en Inicio» as chips (OK picks one up, Left and Right move it, OK leaves it), then the apps by group
+  (Ver, Jugar, Escuchar, Herramientas, Todo lo demás); OK held offers Poner en or Quitar de Inicio, Mover a…,
+  Ocultar (to a quiet Ocultas group) and Información de la app. Ajustes › Aplicaciones stays.
+- **The ficha and Persona, Vesper Home's details sheet** (ui/Ficha.kt, Persona.kt, ui/look/SheetParts.kt): the
+  artwork dimmed under a compact card: the eyebrow, the director's pill (opens Persona), the logo or the name, the
+  facts, the plot in three lines with Leer más, the score top right; the pills Reproducir or Reanudar, Ponme al
+  día, Mi lista, Más (Desde el principio, Elegir versión, the marathon, Avísame, Valorar, the watched marks) and
+  Ver tráiler last; Reparto and Más como esta side by side at its foot; Down, a series' seasons and episodes or a
+  film's saga. Persona: the photo, the name, the bio with Leer más, «‹ Volver a …», filter chips with counts and the
+  posters, Jellyfin's first. Long labels never overflow (the shots ficha-desborde, serie-desborde, persona-desborde).
 
 What to see on the TV, in order:
 1. Ajustes › Pantalla y aspecto: the eight themes; choose Ember, then Mono again: every screen follows at once.
@@ -4740,6 +4782,14 @@ What to see on the TV, in order:
 6. Every place: no rail on the left, Left at the edge does nothing, Back goes to Inicio.
 7. A ficha from Inicio: the sheet over the title's artwork; Down to the rows, which rise under the sheet's top
    edge; Back: the dock's glass shows Inicio's artwork again, never the ficha's.
+8. Música, Juegos, Directo, Mi lista and a grid (Películas › Todas): the same margin left and right; the grid's six
+   posters fill the width between them; the clock at the top right lines up with the rows' right edge.
+9. A card: OK held opens its menu in the middle of the screen, Vesper Home's; Up and Down move along its rows, Back
+   closes it. Any focused card grows with a ring round it, without rising.
+10. Inicio, left alone for a minute: the spotlight moves on every 12 s; press keys along the dock: it still moves on.
+11. Inicio: Down opens the shelves, the spotlight shrinks; Up from the first shelf brings back the dock.
+12. The dock's Apps: Todas las apps; OK on a chip of «Tus apps en Inicio», Right, OK: Inicio's dock follows.
+13. A ficha: the card over the artwork, nothing cut; Más opens its menu; the director's pill opens Persona.
 8. Someone from the ficha's Reparto: the sheet over the film's artwork; a title from there, then Back twice: each
    page's glass matches its own artwork.
 9. Buscar and Mi lista from the round buttons: their sheets, the results and the rows cut at the sheet's edges.

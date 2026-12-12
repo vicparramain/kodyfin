@@ -1,6 +1,9 @@
 package com.vesper.tv.shots
 
 import androidx.compose.ui.graphics.asImageBitmap
+import com.vesper.tv.apps.AllApp
+import com.vesper.tv.apps.AppGroup
+import com.vesper.tv.ui.TodasLasApps
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,7 +48,6 @@ import com.vesper.tv.ui.RejillaContent
 import com.vesper.tv.ui.TuResumenContent
 import com.vesper.tv.ui.VesperTheme
 import com.vesper.tv.ui.capsuleKeys
-import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Board
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
@@ -93,13 +95,28 @@ internal object Screens {
         Screen("inicio-maraton", Place.HOME, "Inicio while a Plan de maratón runs: its series first in Seguir viendo, the day's share said") {
             Inicio(plan = true)
         },
+        Screen("inicio-luna", Place.HOME, "Inicio while a sleep timer runs: the moon chip beside the clock's capsule, its menu") {
+            Inicio(sleep = true)
+        },
+        Screen("inicio-solo", Place.HOME, "Inicio with the apps alone (the wizard's Ahora no, a fresh install): Vesper's welcome, the dock") {
+            Inicio(solo = true)
+        },
+        Screen("todas-las-apps", Place.HOME, "Todas las apps (the dock's Apps): Tus apps en Inicio's chips, each section's cards, one hidden") {
+            AllAppsStage()
+        },
         Screen("capsula", Place.HOME, "the clock's glass capsule over the brightest and darkest pictures: the time alone, with the music, with a pad") {
             CapsuleShot()
         },
         Screen("ajustes-inicio", Place.SETTINGS, "Ajustes › Inicio: the rows, Inicio según la hora, Bibliotecas de Jellyfin") {
             Ajustes()
         },
-        Screen("ficha", Place.HOME, "a film's page: its marks, Valorar's tray, its saga") { Page(Fakes.filmPage) },
+        Screen("ficha", Place.HOME, "a film's page: its pills, Más, Valorar's three, its saga") { Page(Fakes.filmPage) },
+        Screen("ficha-desborde", Place.HOME, "a film's page with the longest of everything: its name, director, facts, pills and Más") {
+            LongPage(Fakes.longFilmPage)
+        },
+        Screen("serie-desborde", Place.HOME, "a series' page with the longest of everything: fourteen seasons, a long episode, Más") {
+            LongPage(Fakes.longSeriesPage, Fakes.longSeriesEpisodes)
+        },
         Screen("ficha-larga", Place.HOME, "a film's page whose plot runs past its three lines: Leer más and its text") {
             Page(Fakes.filmPage.copy(title = Fakes.altamar2.copy(overview = Fakes.LONG_PLOT)))
         },
@@ -134,6 +151,10 @@ internal object Screens {
         Screen("persona", Place.HOME, "someone's page: Vesper's titles, a service's, the rest") {
             PersonaContent(Fakes.lucia, Fakes.bruma, Fakes.personPage, Fakes.career, onOpen = {}, onPlace = { false },
                 onHome = {}, onBack = {})
+        },
+        Screen("persona-desborde", Place.HOME, "someone's page with the longest of everything: name, place, life, parts") {
+            PersonaContent(Fakes.longPerson, Fakes.longFilm, Fakes.longPersonPage, Fakes.longCareer, onOpen = {},
+                onPlace = { false }, onHome = {}, onBack = {})
         },
         Screen("rejilla", Place.MOVIES, "Películas' grid") {
             RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {})
@@ -432,19 +453,66 @@ private val MORNING = LocalDateTime.of(2026, 12, 8, 11, 0)
 private val EVENING = LocalDateTime.of(2026, 12, 8, 21, 0)
 
 /**
+ * Todas las apps with an invented TV's apps over Inicio's frost: Inicio's six on the dock (their banners), more in each
+ * section (some with a banner, some with an icon alone, one with neither) and one hidden. Its changes stay on the screen.
+ */
+@Composable
+private fun AllAppsStage() {
+    val context = LocalContext.current
+    UnderArt()
+    val apps = remember { allApps(context) }
+    TodasLasApps(apps, Fakes.apps(context).map { it.packageName }, onOpen = {}, onPin = { _, _ -> }, onMoved = { _, _ -> },
+        onGroup = { _, _ -> }, onHidden = { _, _ -> }, onInfo = {}, onBack = {})
+}
+
+private fun allApps(context: android.content.Context): List<AllApp> {
+    val docked = Fakes.apps(context).zip(listOf(AppGroup.WATCH, AppGroup.LISTEN, AppGroup.OTHER, AppGroup.PLAY, AppGroup.LISTEN,
+        AppGroup.TOOLS)).map { (tile, group) ->
+        AllApp(tile.packageName, tile.label, tile.banner, null, 0xFF2A2F3A.toInt(), group)
+    }
+    fun app(index: Int, label: String, group: AppGroup, banner: Boolean = false, icon: Boolean = true, hidden: Boolean = false): AllApp {
+        val picture = if (icon) appIcon(label, 0xFF000000.toInt() or (index * 0x2F5B91 and 0xFFFFFF) or 0x203040) else null
+        return AllApp("com.shots.more$index", label, if (banner) Pictures.banner(context, label, 90 + index).asImageBitmap() else null,
+            picture?.asImageBitmap(), com.vesper.tv.apps.AppCatalog.dominant(picture), group, hidden)
+    }
+    return (docked + listOf(
+        app(1, "Cine Norte", AppGroup.WATCH, banner = true), app(2, "Pantalla Azul", AppGroup.WATCH), app(3, "Mar de Fondo", AppGroup.WATCH),
+        app(4, "Sala Retro", AppGroup.PLAY), app(5, "Sintonía", AppGroup.LISTEN), app(6, "Archivos", AppGroup.TOOLS),
+        app(7, "Red Segura", AppGroup.TOOLS), app(8, "Notas", AppGroup.OTHER, icon = false), app(9, "Demo Tienda", AppGroup.OTHER, hidden = true),
+    )).sortedBy { it.label.lowercase() }
+}
+
+/** An invented app's icon: its first letter on a rounded square of [colour], lighter at the top. */
+private fun appIcon(label: String, colour: Int): android.graphics.Bitmap {
+    val side = 96
+    val bitmap = android.graphics.Bitmap.createBitmap(side, side, android.graphics.Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    paint.shader = android.graphics.LinearGradient(0f, 0f, 0f, side.toFloat(), colour or 0x404040, colour, android.graphics.Shader.TileMode.CLAMP)
+    canvas.drawRoundRect(0f, 0f, side.toFloat(), side.toFloat(), 22f, 22f, paint)
+    paint.shader = null
+    paint.color = 0xFFFFFFFF.toInt()
+    paint.textSize = 52f
+    paint.textAlign = android.graphics.Paint.Align.CENTER
+    paint.isFakeBoldText = true
+    canvas.drawText(label.take(1), side / 2f, side / 2f - (paint.ascent() + paint.descent()) / 2f, paint)
+    return bitmap
+}
+
+/**
  * Inicio as InicioScreen draws it once its rows have come, at [moment] (Inicio según la hora), what En directo keeps
  * stood in (LiveFakes: Ahora en directo fills from it as the focus nears it) at its own time. With [listening], music
  * plays and Seguir escuchando comes from YouTube Music's recent listens as MusicShelf reads them (Para ti's Vuelve a
  * escucharlo, the shots' own); without, it stays folded away. With [ask], Gemini can answer: ¿Qué vemos? on the capsule.
  * With [plan], a Plan de maratón of Cronistas del Norte runs: Inicio's listing led Seguir viendo with it and found the
- * day's share to say (Marathons.lead and offer, as InicioScreen calls them).
+ * day's share to say (Marathons.lead and offer, as InicioScreen calls them). With [sleep], Panel rápido's Temporizador
+ * runs (45 minutes): the moon chip.
  */
 @Composable
 private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, ask: Boolean = false, plan: Boolean = false,
-                   bare: Boolean = false, tv: Boolean = false) {
+                   bare: Boolean = false, tv: Boolean = false, sleep: Boolean = false, solo: Boolean = false) {
     val context = LocalContext.current
     val look = LocalLook.current
-    val scale = LocalDensity.current.density
     // The TV's apps' rows (TvRows, kept for the whole run): Filmin's card in Seguir viendo always, as the household has its
     // app; with [tv], Netflix's and Prime Video's too, and Recomendado en YouTube's videos
     remember { com.vesper.tv.ui.TvRows.standIn(Fakes.serviceCards(more = tv, bare = bare), if (tv) Fakes.youtube() else emptyList()) }
@@ -456,6 +524,7 @@ private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, 
         com.vesper.tv.ui.InicioShelves.listening = if (listening) com.vesper.tv.music.MusicShelf else null
     }
     val data = remember {
+        if (solo) return@remember com.vesper.tv.jellyfin.InicioData(emptyList(), emptyList())
         val made = Fakes.inicio(context).let { if (bare) Fakes.bare(it) else it }
         val line = if (!plan) null else Marathons.Told(PlanWords(context).notice(2, Fakes.cronistas.name), java.time.LocalDate.now())
         // Every Inicio here says what its own listing found: none but the plan's
@@ -464,13 +533,13 @@ private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, 
     }
     val apps = remember { Fakes.apps(context) }
     remember { LiveFakes.standIn(context) }
-    // Inicio's load bakes the scrims of the mode it loaded in, and the household may pick another in Ajustes later: the
-    // shots hand it Oscuro's in every mode, as the TV did after Claro was chosen, and Inicio must draw the mode's own
-    val scrims = remember { Baked.heroScrims(look, scale) }
     val focusStart = remember { FocusRequester() }
+    val timer = remember {
+        if (sleep) com.vesper.tv.player.Sleep.At(android.os.SystemClock.elapsedRealtime() + 45 * 60_000L, 45) else null
+    }
     Box(Modifier.fillMaxSize().background(look.ground)) {
-        InicioContent(data, apps, scrims, focusStart, onPlay = { _, _ -> }, onOpen = {}, onPlace = { false }, onReady = {},
-            liveClock = LiveFakes.now, momentAt = moment, onAsk = if (ask) ({}) else null)
+        InicioContent(data, apps, focusStart, onPlay = { _, _ -> }, onOpen = {}, onPlace = { false }, onReady = {},
+            liveClock = LiveFakes.now, momentAt = moment, onAsk = if (ask) ({}) else null, sleepStandIn = timer, appsOnly = solo)
     }
 }
 
@@ -495,6 +564,25 @@ private fun Page(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap(), c
     val marks = rememberPageMarks(page.title.id, page.title.kind == Kind.SERIES, page, elsewhere = false)
     FichaContent(page.title, page, marks, onPlay = { _, _ -> }, onOpen = {}, onPerson = { _, _ -> }, onPlace = { false },
         onHome = {}, onBack = {}, episodes = episodes)
+}
+
+/**
+ * A page with the longest of everything (Fakes.longFilmPage, longSeriesPage): Ponme al día among its pills (as with a
+ * Gemini key), and for a series Próximamente's line and Plan de maratón in Más, so that nothing may run past the card.
+ */
+@Composable
+private fun LongPage(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap()) {
+    val context = LocalContext.current
+    val series = page.title.kind == Kind.SERIES
+    remember {
+        val today = java.time.LocalDate.now().toEpochDay()
+        com.vesper.tv.daily.DailyKeeper.standInUpcoming(context,
+            if (series) com.vesper.tv.daily.UpcomingList(today, listOf(page.title.id to Coming(15, 1, today + 3))) else null)
+        Marathons.clear(context)
+    }
+    val marks = rememberPageMarks(page.title.id, series, page, elsewhere = false)
+    FichaContent(page.title, page, marks, onPlay = { _, _ -> }, onOpen = {}, onPerson = { _, _ -> }, onPlace = { false },
+        onHome = {}, onBack = {}, episodes = episodes, planReads = if (series) ShotPlanReads else null, recaps = true)
 }
 
 /**

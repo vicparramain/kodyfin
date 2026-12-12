@@ -353,15 +353,21 @@ internal fun FilterChipFace(label: String, active: Boolean, p: Float, modifier: 
     }
 }
 
-/** A title's rating (DetailsSheet's score box): its source in caps, the value in the accent, a line under it. */
+/**
+ * A title's rating (DetailsSheet's score box): its source in caps, the value in the accent, a line under it; [icon] before
+ * the value in the accent too (its star: "★ 8.0").
+ */
 @Composable
-fun ScoreBox(value: String, sub: String?, modifier: Modifier = Modifier, label: String = "TMDB") {
+fun ScoreBox(value: String, sub: String?, modifier: Modifier = Modifier, label: String = "TMDB", icon: ImageVector? = null) {
     val accent = LocalLook.current.accent
     Column(modifier
         .drawBehind { rimmed(Color(0x16FFFFFF), 28.dp.toPx(), Color(0x33FFFFFF), 1.6.dp.toPx()) }
         .padding(horizontal = 28.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Caps(label, 16, Cinema.text.copy(alpha = .6f))
-        BasicText(value, style = manrope(36, 800, accent), maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (icon != null) Icon(icon, accent, 30.dp)
+            BasicText(value, style = manrope(36, 800, accent), maxLines = 1)
+        }
         if (sub != null) BasicText(sub, style = manrope(17, 500, Cinema.text.copy(alpha = .55f)), maxLines = 1)
     }
 }
@@ -412,10 +418,12 @@ internal fun PosterTileFace(title: String, sub: String?, p: Float, modifier: Mod
             .drawWithContent { drawContent(); cinemaRing(24.dp.toPx(), p) }, contentAlignment = Alignment.Center) {
             Box(Modifier.size(144.dp, 208.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x1EFFFFFF)), content = art)
         }
-        BasicText(title, Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp), style = manrope(19, 600, Cinema.text), maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
+        // Centred under the poster, as Vesper Home's (Gravity.CENTER)
+        BasicText(title, Modifier.fillMaxWidth().padding(start = 6.dp, top = 6.dp, end = 6.dp),
+            style = manrope(19, 600, Cinema.text).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (sub != null) {
-            BasicText(sub, Modifier.padding(horizontal = 6.dp), style = manrope(16, 400, Cinema.text.copy(alpha = .58f)), maxLines = 1,
+            BasicText(sub, Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                style = manrope(16, 400, Cinema.text.copy(alpha = .58f)).copy(textAlign = TextAlign.Center), maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
     }

@@ -132,6 +132,42 @@
     </plurals>
 
     <string name="view_page">Ver ficha</string>
+    <!-- Inicio como el de Vesper Home (12 de diciembre de 2026) -->
+    <string name="spot_more_info">Más info</string>
+    <string name="spot_new">Nuevo en tu Jellyfin</string>
+    <plurals name="left_ends">
+        <item quantity="one">Quedan %1$s · termina a la %2$s</item>
+        <item quantity="many">Quedan %1$s · termina a las %2$s</item>
+        <item quantity="other">Quedan %1$s · termina a las %2$s</item>
+    </plurals>
+    <string name="dock_live_top">Directo</string>
+    <string name="dock_live_word">TV</string>
+    <string name="shelf_position">%1$d de %2$d</string>
+    <plurals name="sleep_until">
+        <item quantity="one">Hasta la %1$s</item>
+        <item quantity="many">Hasta las %1$s</item>
+        <item quantity="other">Hasta las %1$s</item>
+    </plurals>
+    <string name="sleep_add">+%1$d minutos</string>
+    <string name="sleep_cancel">Cancelar el temporizador</string>
+    <string name="all_apps_title">Todas las apps</string>
+    <string name="all_apps_hint">OK para abrir · Mantén pulsado OK para más opciones</string>
+    <string name="all_apps_dock">Tus apps en Inicio</string>
+    <string name="all_apps_dock_hint">OK en una app para moverla a izquierda o derecha</string>
+    <string name="all_apps_dock_moving">◀ ▶ la mueve · OK la deja aquí</string>
+    <string name="all_apps_watch">Ver</string>
+    <string name="all_apps_play">Jugar</string>
+    <string name="all_apps_listen">Escuchar</string>
+    <string name="all_apps_tools">Herramientas</string>
+    <string name="all_apps_other">Todo lo demás</string>
+    <string name="all_apps_hidden">Ocultas</string>
+    <string name="all_apps_menu_sub">Aplicación · %1$s</string>
+    <string name="all_apps_pin">Poner en Inicio</string>
+    <string name="all_apps_move_to">Mover a %1$s</string>
+    <string name="all_apps_hide">Ocultar</string>
+    <string name="all_apps_show">Mostrar de nuevo</string>
+    <string name="all_apps_info">Información de la app</string>
+    <string name="all_apps_none">Aún no hay apps en la tele</string>
     <string name="eyebrow_movie">Película</string>
     <string name="eyebrow_series">Serie · %1$s</string>
     <string name="resume">Reanudar</string>
@@ -147,6 +183,11 @@
     </plurals>
     <string name="saga_here">Estás aquí</string>
     <string name="saga_seen">Vista</string>
+    <string name="row_episodes">Episodios</string>
+    <string name="score_label">Nota</string>
+    <string name="more_below">↓ %1$s</string>
+    <string name="page_more">Más</string>
+    <string name="rate_yours">Tu valoración</string>
     <string name="directed_by">Dirección</string>
     <string name="starring">Con</string>
     <string name="started_today">Lo empezaste hoy</string>
@@ -289,9 +330,12 @@
     <string name="part_production">Producción</string>
     <string name="part_music">Música</string>
     <string name="known_for">Destaca en</string>
-    <string name="filter_all">Todo · %1$d</string>
-    <string name="filter_movies">Películas · %1$d</string>
-    <string name="filter_series">Series · %1$d</string>
+    <string name="person_born">Nació en %1$d</string>
+    <string name="back_to">‹ Volver a %1$s</string>
+    <string name="sheet_close">Cerrar</string>
+    <string name="filter_all">Todo (%1$d)</string>
+    <string name="filter_movies">Películas (%1$d)</string>
+    <string name="filter_series">Series (%1$d)</string>
     <string name="to_watch">Para ver</string>
     <string name="in_vesper">%1$d en Vesper</string>
     <string name="as_role">como %1$s</string>
@@ -474,7 +518,7 @@
     <string name="home_launcher_back">Google TV ha vuelto a activarse. En el ordenador: tvspike.py home check</string>
     <string name="home_setup_back">Ojo: parte de Google TV ha vuelto. En el ordenador: tvspike.py home restore --yes</string>
     <string name="section_about">Acerca de</string>
-    <string name="section_about_note">Versión %1$s, hecha para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. Saltos: TheIntroDB, IntroDB y AniSkip. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Vesper usa Trakt, pero Trakt no la respalda ni la certifica. Aspecto según el de Vesper Home (licencia MIT). Iconos de Lucide (licencia ISC). Letra: Manrope (licencia SIL Open Font). Salvapantallas: las vistas aéreas de Apple TV, desde los servidores de Apple; vídeos de Pexels, sonidos de Freesound y Wikimedia Commons, cuadros del Art Institute of Chicago y del Metropolitan Museum of Art, y lugares de GeoNames (CC BY 4.0).</string>
+    <string name="section_about_note">Versión %1$s, hecha para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. Saltos: TheIntroDB, IntroDB y AniSkip. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Vesper usa Trakt, pero Trakt no la respalda ni la certifica. Aspecto según el de Vesper Home (licencia MIT). Iconos de Lucide (licencia ISC). Letras: Manrope, e Inter en los subtítulos (licencia SIL Open Font). Salvapantallas: las vistas aéreas de Apple TV, desde los servidores de Apple; vídeos de Pexels, sonidos de Freesound y Wikimedia Commons, cuadros del Art Institute of Chicago y del Metropolitan Museum of Art, y lugares de GeoNames (CC BY 4.0).</string>
     <string name="section_playback">Reproducción</string>
     <string name="play_languages">Idiomas</string>
     <string name="play_skips">Saltos</string>
@@ -638,6 +682,7 @@
     <string name="recap_close">Cerrar</string>
     <!-- Leer más: a title page's plot cut to its lines, and its whole text over the page -->
     <string name="plot_more">Leer más</string>
+    <string name="full_text_back">‹ Volver</string>
     <string name="plot_eyebrow">Sinopsis</string>
     <string name="plot_scroll_note">Arriba y abajo para leerla entera</string>
     <!-- ¿Quién es este? (QuienEsEste) -->
@@ -978,7 +1023,7 @@
     <string name="menu_comes_back">vuelve si la sigues</string>
     <string name="menu_not_interested">No me interesa</string>
     <string name="apps_open">Abrir</string>
-    <string name="apps_sort">Ordenar en Ajustes</string>
+    <string name="apps_sort">Ordenar en Todas las apps</string>
     <string name="apps_move_hint">◀ ▶ en la fila</string>
     <string name="apps_remove_hint">sigue instalada</string>
     <!-- Tu resumen (ui/TuResumen.kt, resumen/) -->

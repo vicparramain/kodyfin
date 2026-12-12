@@ -366,7 +366,7 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
                 .offset(y = 412.dp)
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(start = PILL_ROOM.dp, end = 96.dp, top = 4.dp, bottom = 4.dp),
+                .padding(start = PILL_ROOM.dp, end = GUTTER.dp, top = 4.dp, bottom = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 rows.forEachIndexed { index, (group, _) ->
                     LivePill(stringResource(group.label), on = group == shownGroup,
@@ -411,7 +411,7 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
             }
         }
 
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp))
         Notice(notice, onGone = onNoticeGone)
         Rail(Place.LIVE, railOpen,
             onPick = { picked ->
@@ -493,7 +493,7 @@ private fun LiveRow(group: Group, channels: List<Channel>, guide: Guide, now: Lo
             LazyRow(state = state,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
                     .offset(y = (LIVE_TITLE_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row()),
-                contentPadding = PaddingValues(start = GUTTER.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
+                contentPadding = PaddingValues(start = GUTTER.dp, end = GUTTER.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
                 horizontalArrangement = Arrangement.spacedBy(LIVE_GAP.dp),
             ) {
                 itemsIndexed(channels, key = { _, channel -> channel.key }) { index, channel ->

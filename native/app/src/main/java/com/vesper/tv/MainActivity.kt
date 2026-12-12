@@ -100,6 +100,7 @@ import com.vesper.tv.ui.InicioShelves
 import com.vesper.tv.ui.ShelfItem
 import com.vesper.tv.ui.GameKeys
 import com.vesper.tv.ui.JuegosScreen
+import com.vesper.tv.ui.TodasLasAppsScreen
 import com.vesper.tv.ui.JugarScreen
 import com.vesper.tv.ui.GuiaScreen
 import androidx.compose.runtime.snapshotFlow
@@ -313,7 +314,9 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                 onGrid = { shelf -> pages = pages + Layer.Grid(shelf) },
                                                 onWatch = ::watchLive,
                                                 // ¿Qué vemos?: Buscar, listening as it opens
-                                                onAsk = { pages = listOf(Layer.Ask) })
+                                                onAsk = { pages = listOf(Layer.Ask) },
+                                                // The dock's Apps: Todas las apps
+                                                onAllApps = { pages = listOf(Layer.AllApps) })
                                         }
                                     }
                                     // Each page's glass has a frost of its own, from the screen's under it until its own
@@ -382,6 +385,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                         is Layer.Music -> MusicaScreen(page.nowPlaying, onPlace = ::goTo,
                                                             onBack = { pages = pages.dropLast(1) }, opening = page.opening,
                                                             alone = page.alone)
+                                                        Layer.AllApps -> TodasLasAppsScreen(onBack = { pages = pages.dropLast(1) })
                                                         Layer.Games -> JuegosScreen(gamesRefresh, onPlay = {
                                                                 // Music gives way to a game as to a video
                                                                 MusicHub.pause()
@@ -669,7 +673,7 @@ class MainActivity : ComponentActivity(), BenchHost {
         Layer.Live, is Layer.Guide -> Place.LIVE
         is Layer.Music -> Place.MUSIC
         Layer.Games -> Place.GAMES
-        is Layer.Page, is Layer.People -> Place.HOME
+        is Layer.Page, is Layer.People, Layer.AllApps -> Place.HOME
         is Layer.Resumen -> Place.SETTINGS
     }
 
@@ -715,6 +719,8 @@ class MainActivity : ComponentActivity(), BenchHost {
         data object Live : Layer
         /** Juegos: the household's games, played inside Vesper (ui/Juegos.kt, ui/Jugar.kt). */
         data object Games : Layer
+        /** Todas las apps (Inicio's Apps tile): every app on the TV in its section (ui/TodasLasApps.kt). */
+        data object AllApps : Layer
         data class Guide(val start: String?) : Layer
         /** Tu resumen of a month or a year (its key, "2026-11"), opened from Ajustes › Inicio. */
         data class Resumen(val key: String) : Layer

@@ -30,11 +30,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -69,16 +66,18 @@ import com.vesper.tv.live.Reminders
 import com.vesper.tv.player.PlayerButton
 import com.vesper.tv.player.SOFT
 import com.vesper.tv.player.card
+import com.vesper.tv.ui.look.ActionPill
 import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.Board
+import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
-import com.vesper.tv.ui.look.PillButton
 import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -94,6 +93,9 @@ private const val CARD_Y = 776
 private const val CARD_W = 800
 private const val CARD_H = 208
 private const val RADIUS = 26
+/** Over the pages, Vesper Home's dark card, as tall as its pills need, its foot where the player's card has it. */
+private const val PAGE_CARD_H = 226
+private const val PAGE_RADIUS = 34
 /** It rises this far as it fades in (Movimiento: 240 ms), and fades out in 160. */
 private const val RISE = 16
 /** With no key it goes by itself after this. */
@@ -145,7 +147,8 @@ internal fun ReminderHost(onVideo: Boolean, watching: () -> String?, onWatch: (R
  * A reminder told in Vesper (docs/redesign: ReproductorSiguiente's card, its place and its rise): the programme's picture,
  * else its channel's, or the series' backdrop; "EMPIEZA AHORA · LA 2" or "YA ESTÁ EN VESPER" over its name, when it is
  * on or which episode, then Ver ahora and Ahora no, the first focused. Over the player it is the player's dark card; over
- * the pages, a card of the household's mode. Back, Ahora no or half a minute without a key let it go.
+ * the pages, Vesper Home's (a details card's ground and rim, its action pills). Back, Ahora no or half a minute without a
+ * key let it go.
  */
 @Composable
 internal fun ReminderCard(reminder: Reminder, onVideo: Boolean, onWatch: () -> Unit, onLater: () -> Unit) {
@@ -174,10 +177,11 @@ internal fun ReminderCard(reminder: Reminder, onVideo: Boolean, onWatch: () -> U
         delay(HOLD_MS)
         leave(onLater)
     }
-    val shadow = remember(look, onVideo, scale) {
-        Baked.shadow(CARD_W, CARD_H, RADIUS, if (onVideo) VIDEO_LIFT else Baked.liftShadows(look), scale)
-    }
+    // Over the player its lift; over the pages Vesper Home's card stands on its own rim
+    val shadow = if (onVideo) remember(scale) { Baked.shadow(CARD_W, CARD_H, RADIUS, VIDEO_LIFT, scale) } else null
     val styles = remember(look, onVideo) { NoticeStyles(look, onVideo) }
+    val cardH = if (onVideo) CARD_H else PAGE_CARD_H
+    val cardY = CARD_Y + CARD_H - cardH
     val eyebrow = when (reminder) {
         is ProgrammeReminder -> stringResource(R.string.reminder_now) + " · " + reminder.channelName
         is EpisodeReminder -> stringResource(R.string.reminder_in_vesper)
@@ -205,37 +209,36 @@ internal fun ReminderCard(reminder: Reminder, onVideo: Boolean, onWatch: () -> U
             }
         }) {
         Box(Modifier
-            .offset { IntOffset(CARD_X.dp.roundToPx(), ((CARD_Y + RISE * (1f - appear.value)).dp).roundToPx()) }
-            .size(CARD_W.dp, CARD_H.dp)
+            .offset { IntOffset(CARD_X.dp.roundToPx(), ((cardY + RISE * (1f - appear.value)).dp).roundToPx()) }
+            .size(CARD_W.dp, cardH.dp)
             .graphicsLayer {
                 alpha = appear.value
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }
             .drawBehind {
-                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height))
-                if (onVideo) card(RADIUS.dp.toPx()) else {
-                    val corner = CornerRadius(RADIUS.dp.toPx())
-                    val ring = 1.dp.toPx()
-                    drawRoundRect(look.surface, cornerRadius = corner)
-                    drawRoundRect(look.hair, topLeft = Offset(ring / 2, ring / 2), size = Size(size.width - ring, size.height - ring),
-                        cornerRadius = CornerRadius(RADIUS.dp.toPx() - ring / 2), style = Stroke(ring))
+                if (shadow != null) {
+                    val pad = (Baked.SHADOW_PAD * scale).roundToInt()
+                    drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height))
                 }
+                if (onVideo) card(RADIUS.dp.toPx())
+                else rimmed(Color(0xFF111520), PAGE_RADIUS.dp.toPx(), Color(0x45FFFFFF), 2.dp.toPx())
             }) {
-            Box(Modifier.offset(18.dp, 18.dp).size(304.dp, 171.dp).clip(RoundedCornerShape(14.dp))
-                .background(if (onVideo) Look.Dark.chip else look.panel)) {
+            val top = if (onVideo) 0 else 6
+            Box(Modifier.offset(18.dp, ((cardH - 171) / 2).dp).size(304.dp, 171.dp)
+                .clip(RoundedCornerShape(if (onVideo) 14.dp else 20.dp))
+                .background(if (onVideo) Look.Dark.chip else Color(0x1EFFFFFF))) {
                 NoticePicture(reminder)
             }
-            Row(Modifier.offset(346.dp, 24.dp).width(426.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.offset(346.dp, (24 + top).dp).width(426.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.bell, styles.eyebrow.color, size = 18.dp)
                 BasicText(eyebrow, style = styles.eyebrow, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.offset(x = 8.dp))
             }
             BasicText(heading, style = styles.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.offset(346.dp, 52.dp).width(426.dp))
+                modifier = Modifier.offset(346.dp, (52 + top).dp).width(426.dp))
             BasicText(line, style = styles.meta, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.offset(346.dp, 88.dp).width(426.dp))
-            Row(Modifier.offset(346.dp, 128.dp).focusProperties {
+                modifier = Modifier.offset(346.dp, (88 + top).dp).width(426.dp))
+            Row(Modifier.offset(346.dp, (if (onVideo) 128 else cardH - 68 - 22).dp).focusProperties {
                 up = FocusRequester.Cancel
                 down = FocusRequester.Cancel
             }, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -247,8 +250,8 @@ internal fun ReminderCard(reminder: Reminder, onVideo: Boolean, onWatch: () -> U
                     PlayerButton(watch, Icons.play, small = true, onClick = { leave(onWatch) }, modifier = firstModifier)
                     PlayerButton(later, null, small = true, onClick = { leave(onLater) }, modifier = lastModifier)
                 } else {
-                    PillButton(watch, Icons.play, onClick = { leave(onWatch) }, height = 56, modifier = firstModifier)
-                    PillButton(later, null, onClick = { leave(onLater) }, height = 56, modifier = lastModifier)
+                    ActionPill(watch, Icons.play, onClick = { leave(onWatch) }, modifier = firstModifier, primary = true)
+                    ActionPill(later, null, onClick = { leave(onLater) }, modifier = lastModifier)
                 }
             }
         }
@@ -293,11 +296,11 @@ private fun NoticePicture(reminder: Reminder) {
     }
 }
 
-/** The card's words: the player's over the video, the page's in the household's mode elsewhere. */
+/** The card's words: the player's over the video, Vesper Home's elsewhere (the eyebrow in the accent, tracked). */
 private class NoticeStyles(look: Look, onVideo: Boolean) {
-    val eyebrow = if (onVideo) PlayerStyles.cardEyebrow else manrope(16, 650, look.meta, line = 20, tracking = .12f, tabular = true)
-    val title = if (onVideo) PlayerStyles.cardTitle else manrope(26, 640, look.text, line = 32)
-    val meta = if (onVideo) PlayerStyles.cardMeta else manrope(20, 520, look.meta, line = 26)
+    val eyebrow = if (onVideo) PlayerStyles.cardEyebrow else manrope(16, 700, look.accent, line = 20, tracking = .14f, tabular = true)
+    val title = if (onVideo) PlayerStyles.cardTitle else manrope(26, 800, Cinema.text, line = 32, tracking = -.01f)
+    val meta = if (onVideo) PlayerStyles.cardMeta else manrope(20, 500, Cinema.text.copy(alpha = .66f), line = 26)
 }
 
 private val VIDEO_LIFT = listOf(Shadow(16f, 30f, -12f, Look.Player.focusShadow))

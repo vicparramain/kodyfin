@@ -1,0 +1,472 @@
+package com.vesper.tv.ui.look
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+
+/*
+ * Vesper Home's Inicio pieces that the kit (Cinema.kt) has not (github.com/KC900/vesper-home: Copyright (c) 2026 Horizon
+ * Home Kit contributors and Vesper Home contributors, MIT licence, assets/licenses/VesperHome-MIT.txt): its Glass.Panel
+ * as the top bar and the dock draw it, its Shade's fade, the shelves' scrim, the top bar's round buttons and moon chip,
+ * the dock's places, the services' tiles and the spotlight's dots, from its HomeActivity, Glass and Shade, written again
+ * here for Compose. Its sizes are its dp on a 960-wide screen; ours are twice them on the Board's 1920.
+ */
+
+/** Inicio's measures as Vesper Home's (HomeActivity, its side margin of 64 dp: [Cinema.EDGE]), in board pixels. */
+object Home {
+    /** The top bar: its top (26 + (EDGE - 48) / 2 dp) and height; its parts 8 dp apart. */
+    const val BAR_TOP = 68
+    const val BAR_H = 56
+    const val BAR_GAP = 16
+    /** Under the dock's line, the column's foot (22 + (EDGE - 48) / 2 dp). */
+    const val FOOT = 60
+    /** The spotlight at rest and compact over the open shelves (HomeActivity.updateHeroCompact), and the gap under it. */
+    const val HERO_H = 360
+    const val HERO_COMPACT_H = 224
+    const val HERO_GAP = 36
+    const val HERO_COMPACT_GAP = 12
+    /** The spotlight's logo at most (heroLogo: 440 dp wide, 86 dp high for the trend, 92 for a card, 50 compact). */
+    const val LOGO_W = 880
+    const val LOGO_H = 172
+    const val LOGO_COMPACT_H = 100
+    /** The spotlight's words at most (heroTitle, heroLine: 560 dp). */
+    const val TEXT_W = 1120
+    /** The dock's tiles (38 dp art in a 3 dp frame), their gap, the pill's padding and corners (buildCinemaDock). */
+    const val TILE = 88
+    const val TILE_GAP = 8
+    const val DOCK_PAD_X = 22
+    const val DOCK_PAD_Y = 14
+    const val DOCK_R = 40
+    const val DOCK_PILL_H = TILE + 2 * DOCK_PAD_Y
+    /** The line under the dock: 8 dp under it, one line of 9.5 sp. */
+    const val CAPTION_TOP = 16
+    const val CAPTION_H = 28
+    /** The dock's foot, and where the spotlight ends over it at rest. */
+    const val DOCK_BOTTOM = 1080 - FOOT - CAPTION_H - CAPTION_TOP
+    const val DOCK_TOP = DOCK_BOTTOM - DOCK_PILL_H
+    const val HERO_BOTTOM = DOCK_TOP - HERO_GAP
+    /** The compact spotlight over the open shelves, and the shelves' top under it (three shelves fit, as Vesper Home's). */
+    const val HERO_COMPACT_TOP = 244
+    const val SHELVES_TOP = HERO_COMPACT_TOP + HERO_COMPACT_H + HERO_COMPACT_GAP
+    /** A shelf: its heading's line, the room over and under its cards (HomeActivity.row: 6 and 8 dp), the gap after it. */
+    const val HEADING_H = 28
+    const val ROW_TOP = 12
+    const val ROW_BOTTOM = 16
+    const val SHELF_TAIL = 12
+    /** The services' tiles' glass, at rest and focused (HomeActivity: SVC_FILL, SVC_FILL_FOCUS). */
+    val serviceFill = Color(0x12FFFFFF)
+    val serviceFillFocus = Color(0x24FFFFFF)
+    /** The dock's glass: nearly clear (Glass.Panel 0x0A0C121A with a blur of 34). */
+    val dockTint = Color(0x0A0C121A)
+    const val DOCK_BLUR = 34
+    /** The top bar's: darker, a faint blur and a dark hairline outside its rim (TOP_GLASS, TOP_BAR_EDGE). */
+    const val TOP_BLUR = 14
+}
+
+/** Android's DecelerateInterpolator, Vesper Home's focus. */
+private fun decelerate(t: Float) = 1f - (1f - t) * (1f - t)
+
+/** Where a panel lies in the window, for its part of the frost (Frost.kt's own, for the panels here). */
+@Stable
+private class PanelSpot {
+    var left by mutableStateOf(0f)
+    var top by mutableStateOf(0f)
+    var scale by mutableStateOf(1f)
+    var window by mutableStateOf(IntSize.Zero)
+
+    fun place(at: LayoutCoordinates) {
+        val origin = at.localToRoot(Offset.Zero)
+        val far = at.localToRoot(Offset(at.size.width.toFloat(), 0f))
+        left = origin.x
+        top = origin.y
+        scale = if (at.size.width > 0) (far.x - origin.x) / at.size.width else 1f
+        window = at.findRootCoordinates().size
+    }
+}
+
+/** Glass.Panel's look of the frost: a little more saturated, then 78 to 80 % with a touch of light (its ColorMatrix). */
+private val FROST_TONE: ColorFilter = run {
+    val saturation = ColorMatrix().apply { setToSaturation(1.12f) }
+    val tone = ColorMatrix(floatArrayOf(
+        .78f, 0f, 0f, 0f, 4f,
+        0f, .78f, 0f, 0f, 4f,
+        0f, 0f, .80f, 0f, 6f,
+        0f, 0f, 0f, 1f, 0f))
+    saturation.timesAssign(tone)
+    ColorFilter.colorMatrix(saturation)
+}
+
+/**
+ * Vesper Home's glass panel (Glass.Panel) as its top bar and dock draw it: the frost seen through it at [blur] of 255
+ * ([LocalFrost], none over video), its [tint] (denser where there is no frost), the sheen from the top and the light
+ * rim along its edge, strong as its blur; [edge] a dark hairline outside the rim. [shown] fades all of it (a focused
+ * piece's glass gives way to its focus).
+ */
+fun Modifier.homeGlass(radius: Dp, tint: Color, blur: Int, edge: Color = Color.Transparent, shown: () -> Float = { 1f }): Modifier =
+    composed {
+        val frost = LocalFrost.current
+        val spot = remember { PanelSpot() }
+        onGloballyPositioned { spot.place(it) }.drawBehind {
+            val alpha = shown()
+            if (alpha <= .01f) return@drawBehind
+            val r = radius.toPx()
+            val frosted = frost != null && (frost.now != null || frost.before != null) && spot.window != IntSize.Zero
+            if (frosted) frostIn(frost, spot, r, blur / 255f * alpha)
+            val fill = if (frosted) tint else lerp(tint, Color(0xE0101216), .6f)
+            drawRoundRect(fill.copy(alpha = fill.alpha * alpha), cornerRadius = CornerRadius(r))
+            panelFinish(r, blur, edge, alpha)
+        }
+    }
+
+/** The frost under a panel at [alpha], its own part of it, in Glass.Panel's tone. */
+private fun DrawScope.frostIn(frost: Frost, spot: PanelSpot, radius: Float, alpha: Float) {
+    val now = frost.now
+    val before = frost.before
+    val mix = frost.mix.value
+    val offset = IntOffset((-spot.left / spot.scale).roundToInt(), (-spot.top / spot.scale).roundToInt())
+    val whole = IntSize((spot.window.width / spot.scale).roundToInt(), (spot.window.height / spot.scale).roundToInt())
+    val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius))) }
+    clipPath(shape) {
+        before?.let {
+            drawImage(it, dstOffset = offset, dstSize = whole, alpha = alpha * (if (now == null) 1f - mix else 1f),
+                colorFilter = FROST_TONE, filterQuality = FilterQuality.Low)
+        }
+        now?.let {
+            drawImage(it, dstOffset = offset, dstSize = whole, alpha = alpha * mix, colorFilter = FROST_TONE,
+                filterQuality = FilterQuality.Low)
+        }
+    }
+}
+
+/**
+ * Glass.Panel's finish: the sheen (light at the top, a little at the foot) and the rim, a diagonal of light along the
+ * edge, both as strong as the panel's [blur] makes them; [edge] the dark hairline outside the rim.
+ */
+private fun DrawScope.panelFinish(radius: Float, blur: Int, edge: Color, alpha: Float) {
+    val strength = when {
+        blur < 30 -> .35f
+        blur < 90 -> .58f
+        else -> 1f
+    }
+    val corner = CornerRadius(radius)
+    fun white(a: Float) = Color.White.copy(alpha = (a * alpha).coerceIn(0f, 1f))
+    drawRoundRect(Brush.verticalGradient(0f to white(.17f * strength), .22f to white(.04f * strength), .48f to Color.Transparent,
+        .84f to white(.02f * strength), 1f to white(.07f * strength)), cornerRadius = corner)
+    val line = 1.9.dp.toPx()
+    if (edge.alpha > 0f) {
+        drawRoundRect(edge.copy(alpha = edge.alpha * alpha), topLeft = Offset(line / 2, line / 2),
+            size = Size(size.width - line, size.height - line), cornerRadius = CornerRadius(radius - line / 2), style = Stroke(line))
+    }
+    val top = if (strength < .45f) .36f else if (strength < 1f) .46f else .58f
+    val mid = if (strength < .45f) .10f else .12f
+    val bottom = if (strength < .45f) .18f else if (strength < 1f) .22f else .28f
+    val inset = if (edge.alpha > 0f) line * 1.5f else line / 2
+    drawRoundRect(Brush.linearGradient(0f to white(top), .52f to white(mid), 1f to white(bottom),
+        start = Offset.Zero, end = Offset(size.width * .65f, size.height)),
+        topLeft = Offset(inset, inset), size = Size(size.width - 2 * inset, size.height - 2 * inset),
+        cornerRadius = CornerRadius((radius - inset).coerceAtLeast(0f)), style = Stroke(line))
+}
+
+/** The top bar's glass (TOP_GLASS and its edge), a capsule of [radius]; [shown] its share as the focus comes. */
+fun Modifier.topGlass(radius: Dp, shown: () -> Float = { 1f }): Modifier =
+    homeGlass(radius, Cinema.topGlass, Home.TOP_BLUR, Cinema.topEdge, shown)
+
+/** OK on a piece, its long press where it has one; [onFocus] hears the focus come and go. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun Modifier.pressed(onClick: () -> Unit, onLongClick: (() -> Unit)?, onFocus: (Boolean) -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }
+    return onFocusChanged { onFocus(it.isFocused) }.then(
+        if (onLongClick == null) Modifier.clickable(source, null, onClick = onClick)
+        else Modifier.combinedClickable(source, null, onLongClick = onLongClick, onClick = onClick),
+    )
+}
+
+/** The words over artwork in the top bar keep Vesper Home's small shadow (3 dp, 1 dp down, half black). */
+private val BAR_SHADOW = androidx.compose.ui.graphics.Shadow(Color(0x80000000), Offset(0f, 2f), 6f)
+
+/**
+ * A round button of the top bar (HomeActivity.glassIconButton): its 12 dp glyph on the darker glass; focused, Vesper
+ * Home's focus glass and 6 % larger. [modifier] takes its keys and focus properties.
+ */
+@Composable
+fun TopButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: (Boolean) -> Unit = {}) {
+    var focused by remember { mutableStateOf(false) }
+    val p by cinemaFocus(focused)
+    TopButtonFace(icon, p, modifier.semantics { contentDescription = label }.pressed(onClick, null) { focused = it; onFocused(it) })
+}
+
+@Composable
+internal fun TopButtonFace(icon: ImageVector, p: Float, modifier: Modifier = Modifier) {
+    Box(modifier
+        .size(Home.BAR_H.dp)
+        .graphicsLayer { val s = 1f + Motion.zoom(Cinema.ZOOM) * p; scaleX = s; scaleY = s }
+        .topGlass((Home.BAR_H / 2).dp) { 1f - p }
+        .drawBehind { cinemaGlass(size.height / 2, p) },
+        contentAlignment = Alignment.Center) {
+        Icon(icon, Cinema.text, 24.dp)
+    }
+}
+
+/**
+ * The moon chip beside the clock's capsule while a sleep timer runs (HomeActivity's sleepChip): the moon and the time it
+ * ends ("Hasta las 23:30") on the top bar's glass; focused, the focus glass. OK opens its menu.
+ */
+@Composable
+fun SleepChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: (Boolean) -> Unit = {}) {
+    var focused by remember { mutableStateOf(false) }
+    val p by cinemaFocus(focused)
+    Row(modifier
+        .semantics { contentDescription = text }
+        .pressed(onClick, null) { focused = it; onFocused(it) }
+        .height(Home.BAR_H.dp)
+        .graphicsLayer { val s = 1f + Motion.zoom(Cinema.ZOOM) * p; scaleX = s; scaleY = s }
+        .topGlass((Home.BAR_H / 2).dp) { 1f - p }
+        .drawBehind { cinemaGlass(size.height / 2, p) }
+        .padding(start = 22.dp, end = 24.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.moon, Cinema.text, 26.dp)
+        Spacer(Modifier.width(12.dp))
+        BasicText(text, style = manrope(27, 600, Cinema.text).copy(shadow = BAR_SHADOW), maxLines = 1)
+    }
+}
+
+/** A place of Vesper's on a dock tile (the All apps tile's way: its glyph on glass). */
+@Composable
+fun BoxScope.PlaceTileArt(icon: ImageVector) {
+    Box(Modifier.matchParentSize().background(Color(0x1DFFFFFF)), contentAlignment = Alignment.Center) {
+        Icon(icon, Cinema.text, 36.dp)
+    }
+}
+
+/**
+ * The dock's TV tile (addLiveDockTile's, when no icon is set): "● [top]" over [word] on its crimson glass, the top line
+ * as small as it must be to fit the tile (Spanish's words are longer than "Live").
+ */
+@Composable
+fun BoxScope.LiveTile(top: String, word: String) {
+    Column(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(0xA67A1420), Color(0x661A0A0E)))),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        val size = when {
+            top.length <= 5 -> 15
+            top.length <= 7 -> 13
+            else -> 11
+        }
+        Caps("● $top", size, Cinema.liveTile, tracking = .04f)
+        BasicText(word, Modifier.padding(top = 3.dp), style = manrope(26, 800, Cinema.text, tracking = -.02f), maxLines = 1)
+    }
+}
+
+/**
+ * A tile of the services' shelf (HomeActivity.fillServices), here any shelf of tiles: its picture, else clear glass with
+ * its name; the name over the picture's foot whether focused or not, as a tile says nothing else; with the focus a lighter
+ * glass, the ring and 6 % larger. [art] fills the tile, under its scrim.
+ */
+@Composable
+fun ServiceTile(name: String, line: String?, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: (Boolean) -> Unit = {},
+                art: (@Composable BoxScope.() -> Unit)? = null) {
+    var focused by remember { mutableStateOf(false) }
+    val p by cinemaFocus(focused)
+    Box(modifier
+        .pressed(onClick, null) { focused = it; onFocused(it) }
+        .size((Cinema.TILE_W + 2 * Cinema.PAD).dp, (Cinema.TILE_H + 2 * Cinema.PAD).dp)
+        .graphicsLayer { val s = 1f + Motion.zoom(Cinema.ZOOM) * p; scaleX = s; scaleY = s }
+        .drawWithContent { drawContent(); cinemaRing(28.dp.toPx(), p) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(Cinema.TILE_W.dp, Cinema.TILE_H.dp).clip(RoundedCornerShape(22.dp))
+            .drawBehind {
+                val r = 22.dp.toPx()
+                drawRoundRect(lerp(Home.serviceFill, Home.serviceFillFocus, p), cornerRadius = CornerRadius(r))
+                innerRing(Cinema.hairline, r, 2.dp.toPx())
+            }) {
+            if (art != null) {
+                art()
+                Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(76.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0x0006080E), Color(0xD906080E)))))
+                Column(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 14.dp, bottom = 10.dp)) {
+                    BasicText(name, style = manrope(21, 800, Cinema.text).copy(shadow = Cinema.shadow), maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
+                    if (line != null) {
+                        BasicText(line, style = manrope(17, 500, Cinema.text.copy(alpha = .8f)).copy(shadow = Cinema.shadow),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            } else {
+                BasicText(name, Modifier.align(Alignment.Center).padding(horizontal = 8.dp),
+                    style = manrope(24, 800, Cinema.text).copy(textAlign = TextAlign.Center), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+// ----- baked layers -------------------------------------------------------------------------------------------------
+
+/** The baked layers by key, made once each (a theme's fade, the shelves' scrim). */
+private object HomeBaked {
+    private val made = HashMap<String, ImageBitmap>()
+
+    @Synchronized
+    fun of(key: String, make: () -> Bitmap): ImageBitmap = made.getOrPut(key) { make().also { it.prepareToDraw() }.asImageBitmap() }
+}
+
+/** 0 below [a], 1 above [b], an S-curve between (Shade.ease). */
+private fun ease(a: Float, b: Float, x: Float): Float {
+    val t = (x - a) / (b - a)
+    return when {
+        t <= 0f -> 0f
+        t >= 1f -> 1f
+        else -> t * t * (3f - 2f * t)
+    }
+}
+
+/** A 4x4 ordered dither of one 8-bit step, so a long faint fade shows no bands (Shade.DITHER). */
+private val DITHER = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5).map { (it + .5f) / 16f - .5f }
+
+private fun byteOf(alpha: Float, x: Int, y: Int): Int = (alpha * 255f + DITHER[(y and 3) * 4 + (x and 3)]).roundToInt().coerceIn(0, 255)
+
+/**
+ * The fade between the artwork and Inicio (Vesper Home's Shade.bakeBase), in the theme's ground: strong at the left edge
+ * and gone by 62 % of the width, so the artwork's subject stays lit; a light touch at the top for the top bar; from the
+ * middle down, nearly whole at the foot for the dock and the shelves. Baked at half the screen once a theme, stretched.
+ */
+fun homeShade(look: Look): ImageBitmap = HomeBaked.of("shade-${look.theme}") {
+    val w = 960
+    val h = 540
+    val rgb = look.ground.toArgb() and 0x00FFFFFF
+    val left = FloatArray(w) { x -> .86f * (1f - ease(0f, .62f, x / (w - 1f))) }
+    val pixels = IntArray(w * h)
+    for (y in 0 until h) {
+        val fy = y / (h - 1f)
+        val top = .32f * (1f - ease(0f, .16f, fy))
+        val bottom = .94f * ease(.5f, .97f, fy)
+        val vertical = maxOf(top, bottom)
+        for (x in 0 until w) {
+            val a = left[x] + vertical - left[x] * vertical
+            pixels[y * w + x] = (byteOf(a, x, y) shl 24) or rgb
+        }
+    }
+    Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, w, 0, 0, w, h) }
+}
+
+/**
+ * The shelves' scrim (HomeActivity's shelvesScrim): clear over the top half, then darkening under the spotlight and the
+ * shelves so their words stay readable; one column, stretched across.
+ */
+fun shelvesScrim(): ImageBitmap = HomeBaked.of("shelves") {
+    val h = 540
+    val stops = floatArrayOf(0f, 0f, 0f, .36f, .5f, .58f)
+    val pixels = IntArray(h) { y ->
+        val at = y / (h - 1f) * (stops.size - 1)
+        val i = at.toInt().coerceAtMost(stops.size - 2)
+        val a = stops[i] + (stops[i + 1] - stops[i]) * (at - i)
+        (byteOf(a, 0, y) shl 24) or 0x06080C
+    }
+    Bitmap.createBitmap(1, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, 1, 0, 0, 1, h) }
+}
+
+/**
+ * Todas las apps' veil (AllAppsActivity's: 72 % to 87 % of a blue-black, darker towards the foot) over the frosted home, so
+ * its cards read as glass over it; one column, stretched across.
+ */
+fun allAppsVeil(): ImageBitmap = HomeBaked.of("apps-veil") {
+    val h = 540
+    val alphas = floatArrayOf(0xB8 / 255f, 0xCC / 255f, 0xDF / 255f)
+    val reds = intArrayOf(0x08, 0x09, 0x07)
+    val greens = intArrayOf(0x0A, 0x0B, 0x09)
+    val blues = intArrayOf(0x10, 0x12, 0x0F)
+    val pixels = IntArray(h) { y ->
+        val at = y / (h - 1f) * 2f
+        val i = at.toInt().coerceAtMost(1)
+        val f = at - i
+        fun mix(values: IntArray) = (values[i] + (values[i + 1] - values[i]) * f).roundToInt()
+        (byteOf(alphas[i] + (alphas[i + 1] - alphas[i]) * f, 0, y) shl 24) or (mix(reds) shl 16) or (mix(greens) shl 8) or mix(blues)
+    }
+    Bitmap.createBitmap(1, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, 1, 0, 0, 1, h) }
+}
+
+/**
+ * The accent's glow over Todas las apps (AllAppsActivity's, bottom left to top right): 14 % of [accent] in the foot's left
+ * corner, gone by the screen's middle. Baked small, stretched.
+ */
+fun allAppsGlow(accent: Color): ImageBitmap = HomeBaked.of("apps-glow-${accent.toArgb()}") {
+    val w = 192
+    val h = 108
+    val rgb = accent.toArgb() and 0xFFFFFF
+    val length = (w * w + h * h).toFloat()
+    val pixels = IntArray(w * h) { index ->
+        val x = index % w
+        val y = index / w
+        val t = (x * w + (h - 1 - y) * h) / length
+        (byteOf(.14f * (1f - 2f * t).coerceAtLeast(0f), x, y) shl 24) or rgb
+    }
+    Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, w, 0, 0, w, h) }
+}
+
+/** A baked layer over the whole screen, [alpha] of it. */
+@Composable
+fun ScreenLayer(picture: ImageBitmap, alpha: () -> Float = { 1f }) {
+    Image(picture, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize()
+        .graphicsLayer { this.alpha = alpha() })
+}

@@ -1,5 +1,11 @@
 package com.vesper.tv.ui
 
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.rimmed
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
 import android.content.Context
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -58,8 +64,6 @@ import com.vesper.tv.services.SavedTitle
 import com.vesper.tv.services.SavedTitles
 import com.vesper.tv.services.Services
 import com.vesper.tv.services.Whereabouts
-import com.vesper.tv.ui.look.GlassPill
-import com.vesper.tv.ui.look.LocalStyles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -751,11 +755,13 @@ private fun MenuNote(menus: CardMenus) {
     }
     val line = shown ?: return
     Box(Modifier.fillMaxSize()) {
-        GlassPill(Modifier.align(Alignment.TopCenter).padding(top = 40.dp).graphicsLayer {
+        // Vesper Home's say pill (HomeActivity.say): near-opaque dark glass inside a light hairline
+        Box(Modifier.align(Alignment.TopCenter).padding(top = 40.dp).graphicsLayer {
             this.alpha = alpha
             compositingStrategy = CompositingStrategy.ModulateAlpha
-        }) {
-            BasicText(line, style = LocalStyles.current.notice, maxLines = 1)
+        }.height(56.dp).drawBehind { rimmed(Color(0xF0141925), size.height / 2, Color(0x40FFFFFF), 2.dp.toPx()) }
+            .padding(horizontal = 28.dp), contentAlignment = Alignment.Center) {
+            BasicText(line, style = manrope(21, 600, Cinema.text), maxLines = 1)
         }
     }
 }

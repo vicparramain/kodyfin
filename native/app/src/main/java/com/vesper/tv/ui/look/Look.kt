@@ -56,17 +56,16 @@ class Look(val theme: Theme) {
     /** A streak's flame (Tu resumen's Racha): amber whatever the theme. */
     val flame = Color(0xFFFFC15C)
 
-    /** Glass where nothing is blurred behind it: the theme's ground as a tint with a light top edge. */
-    val glassTint = Color(theme.ground).copy(alpha = .56f)
-    val glassSheenTop = Color(0x1FFFFFFF)
-    val glassSheenBottom = Color(0x08FFFFFF)
-    val glassEdge = Color(0x12FFFFFF)
-    val glassTopLine = Color(0x3DFFFFFF)
     /**
-     * The clock's capsule's tint: the glass denser, as it lies on whatever artwork a screen has under it (the
-     * household lost the clock over bright ones, 9 December 2026): 78 % of the theme's ground.
+     * Vesper Home's glass's tints (Glass.Panel): a sheet's or a panel's, its dark blue-black with a breath of the accent
+     * (8 %) at 72 %; and the top bar's, darker (TOP_GLASS), for the clock's capsule and the round buttons, which lie on
+     * whatever artwork a screen has (the household lost the clock over bright ones, 9 December 2026: the bar's dark
+     * hairline round it keeps it, [Pane.BAR]).
      */
-    val glassDense = Color(theme.ground).copy(alpha = .78f)
+    val glassTint = lerp(Color(0xFF0B0F18), accent, .08f).copy(alpha = .72f)
+    val glassDense = Color(0x9E0E131D)
+    /** A faint rim, for the few pieces that still draw their own (the wizard's, Ajustes › El tiempo's field). */
+    val glassEdge = Color(0x24FFFFFF)
 
     /**
      * Vesper's own colours (docs/redesign: Marca, "Colores de la marca (no son los acentos)"), the same in every mode:

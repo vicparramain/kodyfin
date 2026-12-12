@@ -329,7 +329,7 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
         }
     ) {
         GuideAmbient(rested.second?.art, rested.first?.tone ?: 0)
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 96.dp))
+        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp))
 
         if (channel == null) {
             Message(stringResource(R.string.live_none))
