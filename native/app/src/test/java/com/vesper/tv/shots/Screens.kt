@@ -99,7 +99,13 @@ internal object Screens {
         Screen("ajustes-inicio", Place.SETTINGS, "Ajustes › Inicio: the rows, Inicio según la hora, Bibliotecas de Jellyfin") {
             Ajustes()
         },
-        Screen("ficha", Place.HOME, "a film's page: its marks, Valorar's tray, its saga") { Page(Fakes.filmPage) },
+        Screen("ficha", Place.HOME, "a film's page: its pills, Más, Valorar's three, its saga") { Page(Fakes.filmPage) },
+        Screen("ficha-desborde", Place.HOME, "a film's page with the longest of everything: its name, director, facts, pills and Más") {
+            LongPage(Fakes.longFilmPage)
+        },
+        Screen("serie-desborde", Place.HOME, "a series' page with the longest of everything: fourteen seasons, a long episode, Más") {
+            LongPage(Fakes.longSeriesPage, Fakes.longSeriesEpisodes)
+        },
         Screen("ficha-larga", Place.HOME, "a film's page whose plot runs past its three lines: Leer más and its text") {
             Page(Fakes.filmPage.copy(title = Fakes.altamar2.copy(overview = Fakes.LONG_PLOT)))
         },
@@ -134,6 +140,10 @@ internal object Screens {
         Screen("persona", Place.HOME, "someone's page: Vesper's titles, a service's, the rest") {
             PersonaContent(Fakes.lucia, Fakes.bruma, Fakes.personPage, Fakes.career, onOpen = {}, onPlace = { false },
                 onHome = {}, onBack = {})
+        },
+        Screen("persona-desborde", Place.HOME, "someone's page with the longest of everything: name, place, life, parts") {
+            PersonaContent(Fakes.longPerson, Fakes.longFilm, Fakes.longPersonPage, Fakes.longCareer, onOpen = {},
+                onPlace = { false }, onHome = {}, onBack = {})
         },
         Screen("rejilla", Place.MOVIES, "Películas' grid") {
             RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {})
@@ -492,6 +502,25 @@ private fun Page(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap(), c
     val marks = rememberPageMarks(page.title.id, page.title.kind == Kind.SERIES, page, elsewhere = false)
     FichaContent(page.title, page, marks, onPlay = { _, _ -> }, onOpen = {}, onPerson = { _, _ -> }, onPlace = { false },
         onHome = {}, onBack = {}, episodes = episodes)
+}
+
+/**
+ * A page with the longest of everything (Fakes.longFilmPage, longSeriesPage): Ponme al día among its pills (as with a
+ * Gemini key), and for a series Próximamente's line and Plan de maratón in Más, so that nothing may run past the card.
+ */
+@Composable
+private fun LongPage(page: Ficha, episodes: Map<UUID, List<Episode>> = emptyMap()) {
+    val context = LocalContext.current
+    val series = page.title.kind == Kind.SERIES
+    remember {
+        val today = java.time.LocalDate.now().toEpochDay()
+        com.vesper.tv.daily.DailyKeeper.standInUpcoming(context,
+            if (series) com.vesper.tv.daily.UpcomingList(today, listOf(page.title.id to Coming(15, 1, today + 3))) else null)
+        Marathons.clear(context)
+    }
+    val marks = rememberPageMarks(page.title.id, series, page, elsewhere = false)
+    FichaContent(page.title, page, marks, onPlay = { _, _ -> }, onOpen = {}, onPerson = { _, _ -> }, onPlace = { false },
+        onHome = {}, onBack = {}, episodes = episodes, planReads = if (series) ShotPlanReads else null, recaps = true)
 }
 
 /**
