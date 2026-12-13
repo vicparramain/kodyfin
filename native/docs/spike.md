@@ -4753,7 +4753,7 @@ What to see on the TV, in order:
 4. Each step as the wizard's section above says, watching the rail: the tick on each step done, the light moving to
    the next; Quick Connect's tiles and the bar in the accent; the QR codes on their cards.
 
-## The look: Vesper Home's (chosen 12 December 2026: the kit built, the screens being redone)
+## The look: Vesper Home's (chosen 12 December 2026; every screen redone on 13 December, not yet seen on the TV)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose
 Vesper Home's look (github.com/KC900/vesper-home, MIT) for a hybrid: its whole look and visual language,
@@ -4817,6 +4817,14 @@ The user's decisions that evening:
   the behaviours of its CHANGELOG (one 6 % focus zoom, a nudge at a row's ends, pictures fading in, «termina a
   las 22:40»).
 - Still left out: its profiles, Stremio's add-ons, M3U lists, NextDNS, its updater, icon packs, content region.
+
+**One system, 13 December.** The literal port felt cramped and unfinished, old and new mixed (the user, the night
+of 12 to 13 December). native/docs/look.md now holds the rules every screen follows, and that night every screen was
+redone to them, an agent each: Inicio (its rows all back, the shelves' motion); the ficha and Persona; Ajustes;
+Buscar and Mi lista; the player, its panels and Panel rápido; En directo and its guide; Música and Sonando ahora;
+Rejilla, Juegos and Tu resumen; the first-run wizard. Each has its section above, with what to see on the TV. The
+screensaver is Inicio en reposo, its own section. The tvOS pieces left the code: the rail, the cards that rose with a
+shadow, the white focus fills, and every word under 20 px on the household's screens.
 
 ### Built so far (built, not yet seen on the TV)
 

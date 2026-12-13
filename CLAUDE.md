@@ -26,7 +26,7 @@ The project:
   - look.md: the look's rules, which every screen follows;
   - retroarch.md.
 - native/tools: the computer's tools (Workflow, below), with their tests in native/tools/tests.
-- docs/redesign: the boards (*.dc.html, vesper.css) of the tvOS look. They give way to Vesper Home's look, screen by screen (Look and motion, below).
+- docs/redesign: the boards (*.dc.html, vesper.css) of the tvOS look. Every screen left them on 13 December 2026 for Vesper Home's look (Look and motion, below); code comments still cite them.
 - .env: local dev values, git-ignored. See .env.example.
 
 ## Kodyfin, retired (11 December 2026)
@@ -106,7 +106,7 @@ Vesper Home is the model, chosen by the user on 12 December 2026 in place of App
   - the ficha, Persona and Buscar.
 - A title shows its official logo, Jellyfin's Logo image, else its name.
 - Left out of Vesper Home: its profiles, Stremio's add-ons, M3U lists, NextDNS, its updater.
-- The way there is spike.md's phased plan (The look: Vesper Home's). A screen not yet redone keeps its tvOS look and its board in docs/redesign; ui/look holds the new pieces.
+- Every screen was redone in it on 13 December 2026 (spike.md: The look: Vesper Home's, and a section per screen); ui/look holds its pieces.
 - No stock Material look anywhere.
 - Light but never abrupt: animate position, scale and opacity. Menos animaciones (Ajustes › Inicio) turns the zooms and rises off.
 - The Streamer cannot blur playing video: a SurfaceView's pixels never reach the app's window. Glass over video is a translucent tint. Real blur only over still pictures.
