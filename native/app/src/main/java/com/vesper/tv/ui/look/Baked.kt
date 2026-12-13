@@ -53,14 +53,8 @@ object Baked {
     fun pageScrims(look: Look, scale: Float, series: Boolean): ImageBitmap =
         if (series) scrims(look, scale, 860, 300) else scrims(look, scale, 900, 470)
 
-    /** Mi lista's scrims (docs/redesign: MiLista, its backdrop 760 high and the bottom scrim from 240). */
-    fun listScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 760, 240)
-
     /** En directo's scrims (docs/redesign: Directo, its backdrop 720 high and the bottom scrim from 200). */
     fun liveScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 720, 200)
-
-    /** Juegos' scrims (docs/redesign: Juegos, its picture 760 high and the bottom scrim from 300). */
-    fun gamesScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 760, 300)
 
     /**
      * A channel's tone where no picture of what is on is drawn (docs/redesign: Directo's .neutral): CSS's
@@ -162,59 +156,6 @@ object Baked {
         bitmap
     }
 
-    /**
-     * The rail at rest: a column of the rail's glass behind the icons, whole to 120, its edge of light there, and
-     * fading to nothing by 152, before the first card's lift. Nothing shows through it: a row scrolled left fades
-     * out at its edge and goes behind it (the user, 8 December 2026: "el dock por debajo no debe mostrar nada";
-     * the boards' rest was the page darkening to .74 at the edge, and the cards and Reparto passed under the icons).
-     */
-    fun railRest(look: Look, scale: Float): ImageBitmap = cached("railrest-${look.theme}-$scale") {
-        railGlass(look, scale, edge = 120f, end = 152f)
-    }
-
-    /**
-     * The rail open: the same glass to 352, its edge of light there, fading out by 440 (docs/redesign: .rail.open).
-     * The boards blur the page behind it; with no blur here it is whole, so the page never shows through it (at 90 %
-     * a red logo's ghost still did, the TV, 8 December 2026).
-     */
-    fun railOpen(look: Look, scale: Float): ImageBitmap = cached("railopen-${look.theme}-$scale") {
-        railGlass(look, scale, edge = 352f, end = 440f)
-    }
-
-    /**
-     * The rail's glass, made whole so that nothing passes under it, yet the app's own material in every mode (the
-     * user: opaque, but themed as the rest of Vesper): the boards' panel tint (docs/redesign: .rail.open, Oscuro
-     * rgba(16,18,24,.66), Negro rgba(6,7,9,.74), Claro white .93 to .82) over the mode's ground, its sheen lighter
-     * at the top, whole to [edge] and fading to nothing at [end], with a hair of light at [edge] that fades
-     * towards the screen's top and bottom (.rail.open::after).
-     */
-    private fun railGlass(look: Look, scale: Float, edge: Float, end: Float): Bitmap {
-        val width = size(end, scale)
-        val height = size(1080f, scale)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        // Oscuro's tint (.66) and sheen, in the theme's own panel
-        val (tint, top, bottom) = Triple(look.panel.copy(alpha = .66f), Color(0x12FFFFFF), Color(0x05FFFFFF))
-        canvas.drawColor(look.ground.toArgb())
-        canvas.drawColor(tint.toArgb())
-        val sheen = Paint(Paint.DITHER_FLAG)
-        sheen.shader = LinearGradient(0f, 0f, 0f, height.toFloat(), top.toArgb(), bottom.toArgb(), Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), sheen)
-        // Whole to the edge, then down to nothing
-        val mask = Paint(Paint.DITHER_FLAG)
-        mask.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        mask.shader = LinearGradient(edge * scale, 0f, width.toFloat(), 0f, android.graphics.Color.BLACK, 0,
-            Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), mask)
-        val line = if (look.light) Color(0x4D687A96) else Color(0x1FFFFFFF)
-        val hair = Paint(Paint.DITHER_FLAG)
-        hair.shader = LinearGradient(0f, 0f, 0f, height.toFloat(),
-            intArrayOf(line.copy(alpha = 0f).toArgb(), line.toArgb(), line.toArgb(), line.copy(alpha = 0f).toArgb()),
-            floatArrayOf(0f, .28f, .72f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawRect(edge * scale, 0f, edge * scale + scale.coerceAtLeast(1f), height.toFloat(), hair)
-        return bitmap
-    }
-
     /** How far a shadow picture reaches past its shape on each side, in board pixels. */
     const val SHADOW_PAD = 100
 
@@ -238,18 +179,6 @@ object Baked {
             }
             bitmap
         }
-
-    /** The lift under a focused card (docs/redesign: --lift). */
-    fun lift(shape: CardShape, look: Look, scale: Float): ImageBitmap =
-        shadow(shape.w, shape.h, shape.radius, liftShadows(look), scale)
-
-    fun liftShadows(look: Look) = if (look.light) {
-        listOf(Shadow(26f, 34f, -14f, Color(0x80111318)), Shadow(6f, 12f, -4f, Color(0x2E111318)))
-    } else listOf(Shadow(30f, 46f, -16f, look.liftFar), Shadow(10f, 18f, -8f, look.liftNear))
-
-    /** The smaller lift of a focused button or pill (docs/redesign: --liftb). */
-    fun liftSmall(look: Look) = listOf(
-        if (look.light) Shadow(14f, 24f, -10f, Color(0x73111318)) else Shadow(16f, 30f, -10f, look.liftFar.copy(alpha = .6f)))
 
     /**
      * The light on a focused card: a sheen from its top left corner (118 degrees, 34 % to nothing at

@@ -156,6 +156,10 @@ internal object Screens {
             UnderArt()
             MyListShot(ListLoad.Ready(com.vesper.tv.jellyfin.MyList(emptyList(), emptyList())))
         },
+        Screen("milista-sin-jellyfin", Place.MY_LIST, "Mi lista while Jellyfin is silent: its sentence on glass, and what comes next") {
+            UnderArt()
+            MyListShot(ListLoad.Failed)
+        },
         Screen("buscar", Place.SEARCH, "Buscar before typing: this week's Top 10 where the results come") { Buscar("") },
         Screen("buscar-vacio", Place.SEARCH, "Buscar before typing on a fresh install, no Top 10 yet: its sentence on glass") {
             Buscar("", withTop = false)
@@ -173,10 +177,35 @@ internal object Screens {
                 onPlace = { false }, onHome = {}, onBack = {})
         },
         Screen("rejilla", Place.MOVIES, "Películas' grid") {
+            FirstOrder()
+            UnderArt()
             RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {})
         },
         Screen("rejilla-gratis", Place.MOVIES, "Películas' grid with Gratis en tus servicios after Jellyfin's titles") {
+            FirstOrder()
+            UnderArt()
             RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {}, free = Fakes.freeShelf())
+        },
+        Screen("rejilla-series", Place.SERIES, "Series' grid: what is new on a series' poster, and Anime's kinds") {
+            remember {
+                com.vesper.tv.ui.Freshness.standIn(mapOf(Fakes.bruma.id to com.vesper.tv.jellyfin.Fresh.EPISODE,
+                    Fakes.cronistas.id to com.vesper.tv.jellyfin.Fresh.SEASON))
+            }
+            FirstOrder()
+            UnderArt()
+            RejillaContent(Shelf.ANIME, Fakes.seriesShelf(), onOpen = {}, onPlace = { false }, onBack = {})
+        },
+        Screen("rejilla-vacia", Place.MOVIES, "a grid with nothing in it: the sentence on glass where its posters come") {
+            UnderArt()
+            RejillaContent(Shelf.DOCUMENTARIES, com.vesper.tv.jellyfin.ShelfData(emptyList(), null, done = true), onOpen = {},
+                onPlace = { false }, onBack = {})
+        },
+        Screen("rejilla-sin-jellyfin", Place.MOVIES, "a grid while Jellyfin is silent: the sentence on glass, and what comes next") {
+            UnderArt()
+            val context = LocalContext.current
+            RejillaContent(Shelf.MOVIES, null, onOpen = {}, onPlace = { false }, onBack = {},
+                problem = context.getString(com.vesper.tv.R.string.shelf_failed),
+                problemNote = context.getString(com.vesper.tv.R.string.shelf_failed_note))
         },
         Screen("directo-gratis", Place.LIVE, "Directo's channels of the free services: Rakuten TV's, RTVE Play's, Mediaset's, Plex's") {
             DirectoShot()
@@ -269,7 +298,16 @@ internal object Screens {
             JuegosShot()
         },
         Screen("juegos-permiso", Place.GAMES, "Juegos without All files access: what to do") {
+            UnderArt()
             JuegosShot(com.vesper.tv.games.Access.MISSING)
+        },
+        Screen("juegos-vacio", Place.GAMES, "Juegos with its folder read and no game in it yet") {
+            UnderArt()
+            JuegosEmptyShot(com.vesper.tv.games.Access.GRANTED, com.vesper.tv.games.Library(emptyList()))
+        },
+        Screen("juegos-carga", Place.GAMES, "Juegos as its folder is first read: the loading mark where the rows come") {
+            UnderArt()
+            JuegosEmptyShot(com.vesper.tv.games.Access.UNKNOWN, null)
         },
         Screen("juegos-pausa", Place.GAMES, "a game's pause over its frozen frame, and Cargar partida") { JuegosPauseShot() },
         Screen("trailer", Place.HOME, "a trailer: as it loads, then its controls over a painted frame") { TrailerShot() },
@@ -347,10 +385,12 @@ internal object Screens {
             PersonaContent(Fakes.lucia, Fakes.bruma, page = null, career = null, onOpen = {}, onPlace = { false }, onHome = {},
                 onBack = {}, loading = true)
         },
-        Screen("milista-carga", Place.MY_LIST, "Mi lista before its first answer: the mark in the page's middle") {
+        Screen("milista-carga", Place.MY_LIST, "Mi lista before its first answer: its name and the mark, over what lay under it") {
+            UnderArt()
             MyListShot(ListLoad.Loading)
         },
         Screen("rejilla-carga", Place.MOVIES, "Películas' grid before its first titles: the mark where they come") {
+            UnderArt()
             RejillaContent(Shelf.MOVIES, null, onOpen = {}, onPlace = { false }, onBack = {}, loading = true)
         },
         Screen("buscar-ia", Place.SEARCH, "Buscar while Gemini answers a request: Para lo que pides' places and the mark") {
@@ -659,6 +699,16 @@ internal fun UnderArt() {
         val art = Pictures.paint(context, Pictures.url(Art.BACKDROP, 7), 1920, 1080)
         frost?.preset(com.vesper.tv.ui.look.Frost.make(art).asImageBitmap(), art.asImageBitmap())
     }
+}
+
+/**
+ * The grids' orders as a fresh install has them (each grid keeps its own on the device): a theme's run starts where the
+ * last one's left none.
+ */
+@Composable
+internal fun FirstOrder() {
+    val context = LocalContext.current
+    remember { context.getSharedPreferences("shelves", android.content.Context.MODE_PRIVATE).edit().clear().commit() }
 }
 
 /** Ajustes › Trakt in the shots: an invented account connected, its sync on, or none; [LONG] one with a long name. */

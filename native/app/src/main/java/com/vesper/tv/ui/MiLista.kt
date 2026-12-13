@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -155,7 +156,7 @@ private object MyListCache {
 internal sealed interface ListLoad {
     data object Loading : ListLoad
     data object NotConfigured : ListLoad
-    data class Failed(val why: String) : ListLoad
+    data object Failed : ListLoad
     data class Ready(val list: MyList) : ListLoad
 }
 
@@ -220,8 +221,8 @@ fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> 
         }.onFailure {
             if (it is CancellationException) throw it
             Out.failure("milista: Jellyfin failed", it)
-            // What was on show stays; only an empty page says so
-            if (value !is ListLoad.Ready) value = ListLoad.Failed(it.javaClass.simpleName)
+            // What was on show stays; only an empty page says so, in the household's words (the log keeps why)
+            if (value !is ListLoad.Ready) value = ListLoad.Failed
         }
     }
     LaunchedEffect(Unit) {
@@ -331,11 +332,29 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
     var restedCard by remember { mutableStateOf<Any?>(null) }
     var holding by remember { mutableStateOf(false) }
     var onRoot by remember { mutableStateOf(false) }
+    // The top bar's round buttons (Buscar, Mi lista, Ajustes), and whether the focus is up there or on the clock's capsule
+    val topButtons = remember { List(3) { FocusRequester() } }
+    var inButtons by remember { mutableStateOf(false) }
+    var inCapsule by remember { mutableStateOf(false) }
 
     /** The focus back on the card its row was left on; on the page itself while it has no cards. */
     fun focusBack() {
         val row = rows.getOrNull(focusedIndex())
         if (row == null || rowFocus[row.key]?.restore() != true) runCatching { root.requestFocus() }
+    }
+    // Down from the clock's capsule (the music's mark) comes back to the card left; Right from the music's pause goes on
+    // along the bar to Buscar, as every page's
+    val fromCapsule: () -> Boolean = remember { { focusBack(); true } }
+    val toButtons: () -> Boolean = remember { { runCatching { topButtons[0].requestFocus() }.getOrDefault(false) } }
+    DisposableEffect(covered) {
+        if (!covered) {
+            CapsuleKeys.down = fromCapsule
+            CapsuleKeys.quick = toButtons
+        }
+        onDispose {
+            if (CapsuleKeys.down === fromCapsule) CapsuleKeys.down = null
+            if (CapsuleKeys.quick === toButtons) CapsuleKeys.quick = null
+        }
     }
 
     // The focus is always somewhere here while the page is on top: at first on the page, then on the first
@@ -401,6 +420,9 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
                     onBack()
                     true
                 }
+                // Up from the first row, or from the page itself while it holds nothing, reaches the round buttons
+                Key.DirectionUp -> !inButtons && !inCapsule && focusedIndex() == 0 &&
+                    runCatching { topButtons[0].requestFocus() }.getOrDefault(false)
                 else -> false
             }
         }
@@ -432,6 +454,9 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         val spot = when {
             title != null -> listSpot(title, coming, now)
             music != null -> musicSpot(music)
+            // Nothing in it to tell (Jellyfin's first answer, an empty list): the page's own name over the loading mark or
+            // its sentence, as a place's (look.md 11: never a blank)
+            rows.isEmpty() -> SpotText("mylist", stringResource(Place.MY_LIST.label))
             else -> null
         }
         Box(Modifier.fillMaxWidth().height(SPOT_BOTTOM.dp)) {
@@ -442,7 +467,8 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
             // Jellyfin's word only where nothing else shows: the music kept on the device shows without it
             rows.isNotEmpty() -> Unit
             load is ListLoad.NotConfigured -> ListSentence(stringResource(R.string.not_configured), null)
-            load is ListLoad.Failed -> ListSentence(stringResource(R.string.load_failed, load.why), null)
+            load is ListLoad.Failed ->
+                ListSentence(stringResource(R.string.shelf_failed), stringResource(R.string.shelf_failed_note))
             load is ListLoad.Ready -> ListSentence(stringResource(R.string.mylist_empty), stringResource(R.string.mylist_empty_note))
         }
         // Jellyfin's first answer (a list heard before shows at once): the loading mark in the page's middle, under the rows
@@ -500,6 +526,17 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
             }
         }
         }
+
+        // The top bar, as every page's: the clock's capsule (the music's mark while a song is queued) and the round buttons,
+        // Buscar, Mi lista and Ajustes. Up from the first row reaches them, Down comes back to the card left; Mi lista's own
+        // heart, already here, does nothing
+        Clock(Modifier.padding(start = GUTTER.dp, top = Home.BAR_TOP.dp).onFocusChanged { inCapsule = it.hasFocus })
+        TopButtons(Modifier.align(Alignment.TopEnd).padding(top = Home.BAR_TOP.dp, end = GUTTER.dp)
+            .onFocusChanged { inButtons = it.hasFocus }, topButtons, canFocus = true,
+            onPlace = { place -> if (place != Place.MY_LIST) onPlace(place) },
+            onFocused = {},
+            onLeft = { CapsuleKeys.reach() },
+            onDown = { focusBack(); true })
     }
 }
 

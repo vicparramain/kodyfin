@@ -1,5 +1,10 @@
 package com.vesper.tv.shots
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,19 +58,24 @@ internal object GameFakes {
         val now = System.currentTimeMillis()
         val played = mapOf("gb:saltodenube" to now - DAY - 3_600_000L, "gba:farodepixeles" to now - 3 * DAY,
             "nes:micromagos" to now - 9 * DAY)
+        // Each game's title screen on its card, a moment of play for the page's picture and where it was left, painted
+        // at its console's own size and grown whole, as GamesKeeper keeps them
+        fun art(game: Game, seed: Int, what: String) = Pictures.url(Art.GAME, seed, "${game.system}|${game.title}|$what")
         val pictures = games.mapIndexed { index, game ->
             game.key to if (game.key == "nes:sinportada") GamePictures() else GamePictures(
-                card = Pictures.url(Art.CARD, 40 + index, ""),
-                hero = Pictures.url(Art.BACKDROP, 70 + index),
-                saved = if (game.key in played) Pictures.url(Art.STILL, 90 + index) else null)
+                card = art(game, 40 + index, "title"),
+                hero = art(game, 70 + index, "snap"),
+                saved = if (game.key in played) art(game, 90 + index, "snap") else null)
         }.toMap()
         val hour = 3_600_000L
-        fun moment(name: String, at: Long, seed: Int) =
-            ShownSlot(Saves.Slot(File("/nowhere/$name.state"), null, at, auto = name.startsWith("auto")), Pictures.url(Art.STILL, seed))
+        fun moment(game: Game, name: String, at: Long, seed: Int) =
+            ShownSlot(Saves.Slot(File("/nowhere/$name.state"), null, at, auto = name.startsWith("auto")), art(game, seed, "snap"))
+        val salto = games[0]
+        val faro = games[1]
         val slots = mapOf(
-            "gb:saltodenube" to listOf(moment("auto", now - DAY - hour, 91), moment("manual-2", now - 3 * DAY, 92),
-                moment("auto-1", now - 4 * DAY, 93)),
-            "gba:farodepixeles" to listOf(moment("auto", now - 3 * DAY, 94)),
+            salto.key to listOf(moment(salto, "auto", now - DAY - hour, 91), moment(salto, "manual-2", now - 3 * DAY, 92),
+                moment(salto, "auto-1", now - 4 * DAY, 93)),
+            faro.key to listOf(moment(faro, "auto", now - 3 * DAY, 94)),
         )
         return JuegosData(access, Library(games), played, slots, pictures, listOf(Pad("DualSense", 80)),
             mapOf("nestopia" to CoreState.Downloading(.45f)))
@@ -98,15 +108,50 @@ internal fun JuegosShot(access: Access = Access.GRANTED) {
     JuegosContent(data, starting = null, problem = null, deletion, onStart = {}, onPermission = {}, onPlace = { false }, onBack = {})
 }
 
-/** A game's pause over a painted frame: what JugarScreen shows once the PS button or Back froze the game. */
+/** Juegos with nothing to show yet: its folder not read ([library] null), or read with no game in it. */
+@Composable
+internal fun JuegosEmptyShot(access: Access, library: Library?) {
+    val deletion = remember { GameDeletion(ask = { error("no game to delete") }, delete = { _, _, _ -> error("no game to delete") }) }
+    JuegosContent(JuegosData(access, library), starting = null, problem = null, deletion, onStart = {}, onPermission = {},
+        onPlace = { false }, onBack = {})
+}
+
+/**
+ * A game's pause over its frozen frame, what JugarScreen shows once the PS button or Back froze the game: the game's
+ * screen whole in the TV's height, black at its sides, as the emulator leaves it; Cargar partida's moments each with
+ * its picture, a PNG beside its state as Saves keeps it.
+ */
 @Composable
 internal fun JuegosPauseShot() {
     val context = LocalContext.current
-    val now = System.currentTimeMillis()
-    val slots = listOf(
-        Saves.Slot(File("/nowhere/auto.state"), null, now - 3_600_000L, auto = true),
-        Saves.Slot(File("/nowhere/manual-1.state"), null, now - 26 * 3_600_000L, auto = false),
-        Saves.Slot(File("/nowhere/auto-1.state"), null, now - 50 * 3_600_000L, auto = true),
-    )
-    PauseShot(GameFakes.games.first(), Pictures.paint(context, Pictures.url(Art.BACKDROP, 77), 1920, 1080), slots)
+    val game = GameFakes.games.first()
+    val frame = remember { frozenFrame(context, game) }
+    val slots = remember {
+        val now = System.currentTimeMillis()
+        listOf(Triple("auto", now - 3_600_000L, 95), Triple("manual-1", now - 26 * 3_600_000L, 96),
+            Triple("auto-1", now - 50 * 3_600_000L, 97)).map { (name, at, seed) ->
+            Saves.Slot(File("/nowhere/$name.state"), momentFile(context, game, name, seed), at, auto = name.startsWith("auto"))
+        }
+    }
+    PauseShot(game, frame, slots)
+}
+
+/** A moment of [game]'s play as its emulator draws it: whole in the TV's height, its pixels sharp, black at its sides. */
+private fun frozenFrame(context: Context, game: Game): Bitmap {
+    val snap = Pictures.paint(context, Pictures.url(Art.GAME, 77, "${game.system}|${game.title}|snap"), 1920, 1080)
+    val frame = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(frame)
+    canvas.drawColor(android.graphics.Color.BLACK)
+    val width = 1080f * snap.width / snap.height
+    val left = (1920f - width) / 2f
+    canvas.drawBitmap(snap, null, RectF(left, 0f, left + width, 1080f), Paint().apply { isFilterBitmap = false })
+    return frame
+}
+
+/** A saved moment's picture as Saves keeps it, a PNG beside its state, which the pause reads from its file. */
+private fun momentFile(context: Context, game: Game, name: String, seed: Int): File {
+    val file = File(context.cacheDir, "shots-moment-${game.key.replace(':', '-')}-$name.png")
+    val picture = Pictures.paint(context, Pictures.url(Art.GAME, seed, "${game.system}|${game.title}|snap"), 480, 432)
+    file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    return file
 }

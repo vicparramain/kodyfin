@@ -285,11 +285,15 @@ class Suite : ShotTest() {
 
     @Test
     fun milista() = play(Screens.named("milista"), "shot:peliculas right*2 shot:peliculas-derecha down@0,60,120,220 shot:series " +
-        "up shot:vuelta")
+        "up shot:vuelta up shot:barra right*2 shot:ajustes down shot:de-la-barra")
 
     /** Mi lista with nothing in it: its sentence on glass where the rows come, over Inicio's light. */
     @Test
-    fun milistaVacia() = play(Screens.named("milista-vacia"), "shot:vacia")
+    fun milistaVacia() = play(Screens.named("milista-vacia"), "shot:vacia up shot:barra")
+
+    /** Mi lista while Jellyfin is silent: the same sentence as a grid's, the reason left to the log. */
+    @Test
+    fun milistaSinJellyfin() = play(Screens.named("milista-sin-jellyfin"), "shot:sin-jellyfin")
 
     /** Mi lista with titles that have no picture: their own covers, the first focused, Right to one with its picture. */
     @Test
@@ -347,16 +351,34 @@ class Suite : ShotTest() {
     fun personaDesborde() = play(Screens.named("persona-desborde"), "shot:para-ver right*2 shot:para-ver-derecha up up " +
         "shot:volver")
 
+    /**
+     * Películas' grid: its first title, down a row (the glide, frame by frame) and on to the last row, a card's menu (OK
+     * held), up to the pills and the top bar, Ordenar's menu and Título's order with its letters, down them and back in.
+     */
     @Test
-    fun rejilla() = play(Screens.named("rejilla"), "shot:rejilla right*2 down shot:segunda-fila")
+    fun rejilla() = play(Screens.named("rejilla"), "shot:rejilla right*2 down@0,80,160,250 shot:segunda-fila down " +
+        "shot:tercera-fila down shot:ultima-fila hold shot:menu back up*4 shot:pildoras up shot:botones down ok shot:ordenar " +
+        "down ok shot:titulo down right*5 right shot:letras down*3 shot:letra left shot:letra-vuelta")
 
     /**
      * Películas with the free titles of the household's services after Jellyfin's: the count at the top, down to the
-     * block's heading and its first row (each card its service's logo), further down, and up to the pills (Solo en Vesper).
+     * block's heading and its first row (each card its service's logo), further down, and up to the pills (Solo en Vesper),
+     * then Género's menu and a genre picked (Quitar filtros comes).
      */
     @Test
     fun rejillaGratis() = play(Screens.named("rejilla-gratis"), "shot:cuenta down*4 shot:gratis down shot:gratis-abajo " +
-        "up*6 right*4 shot:solo-vesper ok shot:solo-vesper-on")
+        "up*6 right*4 shot:solo-vesper ok shot:solo-vesper-on left ok shot:generos down ok shot:genero-elegido right*2 " +
+        "shot:quitar-filtros")
+
+    /** Anime's grid of both kinds: what is new on a series' poster, the kinds' pills, Películas alone. */
+    @Test
+    fun rejillaSeries() = play(Screens.named("rejilla-series"), "shot:series up shot:clases right ok shot:solo-peliculas")
+
+    @Test
+    fun rejillaVacia() = play(Screens.named("rejilla-vacia"), "shot:vacia")
+
+    @Test
+    fun rejillaSinJellyfin() = play(Screens.named("rejilla-sin-jellyfin"), "shot:sin-jellyfin")
 
     /**
      * Directo's new channels: down to Cine (RTVE Play's Somos Cine, Rakuten TV's), along it, and down to Entretenimiento
@@ -636,15 +658,26 @@ class Suite : ShotTest() {
         "down shot:desactivados back@0,110,220 shot:cerrado")
 
     /**
-     * Juegos on Seguir jugando's first game (its buttons: Continuar, Desde el principio, Partidas, which OK opens and Back
-     * closes), down Seguir jugando, along NES' row to its game with no picture, down to Sega's, back up and the rail.
+     * Juegos on Seguir jugando's first game (its buttons: Continuar, Partidas, which OK opens and Back closes, Desde el
+     * principio and Eliminar, each naming itself under it with the focus), Up to the top bar and down again, down Seguir
+     * jugando (the rows gliding up, frame by frame), along NES' row to its game with no picture, down to Game Boy's and
+     * Sega's, and back up to the buttons.
      */
     @Test
-    fun juegos() = play(Screens.named("juegos"), "shot:botones right*2 ok shot:partidas back down shot:seguir right " +
-        "shot:seguir-derecha down shot:nes right*5 shot:nes-sin-portada down shot:sega up*4 shot:vuelta left shot:rail")
+    fun juegos() = play(Screens.named("juegos"), "shot:botones right ok shot:partidas back right shot:desde-principio " +
+        "right shot:eliminar-boton up shot:arriba down down shot:seguir right shot:seguir-derecha down@0,80,160,250 " +
+        "shot:nes right*5 shot:nes-sin-portada down shot:game-boy down*2 shot:sega up*5 shot:vuelta")
+
+    /** Juegos with its folder read and no game in it: the sentence on glass where the buttons come, Up to the top bar. */
+    @Test
+    fun juegosVacio() = play(Screens.named("juegos-vacio"), "shot:vacio up shot:arriba")
+
+    /** Juegos as its folder is first read: its name in the spotlight and the loading mark where the rows come. */
+    @Test
+    fun juegosCarga() = play(Screens.named("juegos-carga"), "shot:carga")
 
     /**
-     * Deleting a game in Juegos (Kodyfin's retro study, Deleting a game): the hero's Eliminar and its confirmation (Cancelar
+     * Deleting a game in Juegos (Kodyfin's retro study, Deleting a game): the buttons' Eliminar and its confirmation (Cancelar
      * first and focused, Eliminar and Eliminar también las partidas in red under it for a game left), Back to Eliminar;
      * then OK held on Salto de Nube, the last of its row: its menu, the confirmation, Eliminar frame by frame (its cards
      * and its row fade away, the rows after it rise, the focus on the row now in its place) and the notice; then the last
@@ -655,13 +688,17 @@ class Suite : ShotTest() {
         "down*3 hold shot:menu down*3 ok shot:confirmar-tarjeta down ok@0,120,240,360,480,640 shot:eliminado " +
         "down*2 hold down ok down ok@0,240,480 shot:ultima-fila")
 
-    /** Juegos while a song plays: Up from its buttons to the capsule's mark (Juegos takes Up itself), Back down again. */
+    /**
+     * Juegos while a song plays: Up from its buttons to the capsule's mark (Juegos takes Up itself), Right to its pause and
+     * on to Buscar, Down to the buttons; Up again and Back down from the mark.
+     */
     @Test
-    fun juegosSonando() = play(Screens.named("juegos-sonando"), "up shot:capsula right shot:pausa back shot:vuelta")
+    fun juegosSonando() = play(Screens.named("juegos-sonando"), "up shot:capsula right shot:pausa right shot:buscar " +
+        "down shot:vuelta up back shot:vuelta-atras")
 
-    /** Juegos without All files access: the line that says so and its button. */
+    /** Juegos without All files access: the line that says so and its button; Up to the top bar. */
     @Test
-    fun juegosPermiso() = play(Screens.named("juegos-permiso"), "shot:permiso")
+    fun juegosPermiso() = play(Screens.named("juegos-permiso"), "shot:permiso up shot:arriba")
 
     /** A game's pause over its frozen frame, Cargar partida's moments (OK opens them, Back goes back to the menu). */
     @Test
@@ -672,19 +709,27 @@ class Suite : ShotTest() {
     fun trailer() = play(Screens.named("trailer"), "shot:cargando ok shot:controles")
 
     /**
-     * Música: Para ti as it opens (the tabs focused, the hero telling the first card), Right along the tabs (the page stays:
-     * only OK changes it), down its rows (the hero tells the card), along a row, down to Mixes para ti and along it frame by
-     * frame, Back to the tabs, then OK on Biblioteca (signed out: its line) and on Buscar (its results for "mar").
+     * Música: Para ti as it opens (its tab focused on the top bar, the spotlight telling the first card), Right along the
+     * tabs (the page stays: only OK changes it) to Iniciar sesión, down its rows (each heading landing on one line, the
+     * spotlight telling the card and what OK does), along a row, down to Mixes para ti and along it frame by frame, Back to
+     * the tabs, then OK on Biblioteca (signed out: its sentence and Iniciar sesión), on Pódcasts and on Buscar (the keys,
+     * and its results for "mar" landing row by row), Back to the tabs.
      */
     @Test
-    fun musica() = play(Screens.named("musica"), "shot:pestanas right@0,60,120,200 shot:pestana-biblioteca right " +
-        "shot:pestana-buscar left*2 down shot:seleccion right*2 shot:seleccion-derecha down shot:escuchar down shot:artistas " +
-        "down shot:mixes right@0,60,120,200,300 right*2 right@0,60,120,200,300 shot:mixes-derecha right*4 shot:mixes-final " +
-        "back right ok shot:biblioteca right ok shot:buscar down right*8 shot:resultados down shot:albumes down shot:artistas-busqueda")
+    fun musica() = play(Screens.named("musica"), "shot:pestanas right@0,60,120,200 shot:pestana-biblioteca right*2 " +
+        "shot:pestana-buscar right shot:cuenta left*4 down shot:seleccion right*2 shot:seleccion-derecha down shot:escuchar " +
+        "down shot:artistas down shot:mixes right@0,60,120,200,300 right*2 right@0,60,120,200,300 shot:mixes-derecha right*4 " +
+        "shot:mixes-final back shot:vuelta-pestanas right ok shot:biblioteca down shot:iniciar-sesion up right ok " +
+        "shot:podcasts right ok shot:buscar down shot:teclas right*7 shot:resultados down@0,80,160,300 shot:albumes down " +
+        "shot:artistas-busqueda back shot:buscar-vuelta")
 
-    /** Música's tabs while a song plays: Up from Para ti to the capsule's mark, Right to its pause, Back to the tabs. */
+    /**
+     * Música's top bar while a song plays: Left from Para ti to the clock's capsule's mark, Right to its pause and on along
+     * the bar to Para ti, Left back to the mark, Back to the tab.
+     */
     @Test
-    fun musicaCapsula() = play(Screens.named("musica"), "up shot:capsula right shot:capsula-pausa back shot:capsula-vuelta")
+    fun musicaCapsula() = play(Screens.named("musica"), "left shot:capsula right shot:capsula-pausa right " +
+        "shot:capsula-pestanas left back shot:capsula-vuelta")
 
     /**
      * An album's page: Reproducir focused, Right to Mi lista's heart and OK on it (filled, nothing moved), then Right into

@@ -200,7 +200,6 @@
 
     <string name="not_configured">Vesper does not have your Jellyfin yet. On the computer: python native/tools/tvspike.py config --yes</string>
     <string name="loading">Loading…</string>
-    <string name="load_failed">Jellyfin did not answer: %1$s</string>
 
     <string name="glass_title">Glass: %1$s</string>
     <string name="glass_panel">Panel %1$d</string>
@@ -389,6 +388,11 @@
     <string name="kind_movies_note">films</string>
     <string name="kind_series_note">series</string>
     <string name="shelf_empty">Nothing with these filters</string>
+    <string name="shelf_empty_note">Clear filters, above, shows everything again.</string>
+    <string name="shelf_none">Nothing here yet</string>
+    <string name="shelf_none_note">What you add to your Jellyfin shows up here.</string>
+    <string name="shelf_failed">Your Jellyfin did not answer</string>
+    <string name="shelf_failed_note">Vesper will ask it again the next time you open this place.</string>
     <string name="panel_hint">OK picks and closes</string>
     <string name="panel_hint_filtered">Only what %1$s leaves · OK picks and closes</string>
     <string name="and_list">%1$s and %2$s</string>
@@ -1125,6 +1129,7 @@
     <string name="music_songs">Songs</string>
     <string name="music_search_hint">Song, artist, album, podcast…</string>
     <string name="music_search_none">Nothing found for «%1$s»</string>
+    <string name="music_search_start">Type or say a song, an artist, an album or a podcast</string>
     <string name="music_shuffle">Shuffle</string>
     <string name="music_radio">Mix</string>
     <string name="music_lyrics">Lyrics</string>

@@ -503,6 +503,21 @@ still to be checked against the boards.
     while it asks again.
   - **Gratis en tus servicios** (9 December 2026): after Jellyfin's titles, those free on the household's services
     (below, "The household's free services").
+  - **In one look** (13 December 2026, docs/look.md; built, not yet seen on the TV): the grid is Inicio's page. The
+    title the focus last rested on fills the screen under Inicio's shade; top left the clock's capsule, top right
+    the round buttons (Buscar, Mi lista, Ajustes; reached by Up from the pills, and by Right from the music's pause).
+    The place's name, how many titles it holds and what the filters leave («1 de 21 · solo en Vesper, acción»), then
+    the pills as the big streaming apps offer them: Todo, Películas and Series where the place mixes them, Ordenar
+    (its order's name), Sin ver, 4K, Género, Solo en Vesper where the services add titles, and Quitar filtros once
+    one is on; an active pill carries the accent's ring and a tick, and Ordenar and Género open their choices in the
+    glass dialog (each genre with how many titles it leaves). Six whole posters (2:3) a row between the 128
+    margins, the watched tick top left, 4K, a series' «Nuevo episodio» or «Nueva temporada», each picture fading in
+    over a card of its size. The focused row lands on the grid's first line in one 250 ms glide (a held key takes
+    it on), the rows passing above fading; with Título the letters run down the right on glass, those with no title
+    dimmed and passed over. OK held opens the card's menu. A place with nothing in it says so on glass over the last
+    artwork, dimmed, without the count and the pills (nothing to sort); Jellyfin silent with nothing on show, the
+    same with why; before the first answer, Vesper's loading mark where the posters come. Drawn on the PC:
+    `rejilla`, `rejilla-gratis`, `rejilla-series`, `rejilla-vacia`, `rejilla-sin-jellyfin`, `rejilla-carga`.
 - **Buscar** (`ui/Buscar.kt`, the board Buscar). It opens from the rail.
   - **Typing.** Words come from the keys on the left, which have a page of digits and signs. The
     remote's digits and a keyboard type too. Voz uses the TV's own recogniser
@@ -2125,29 +2140,43 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
     pixels so the screen's scaling keeps it crisp. A game with none is looked for again after two weeks.
   - **What leaves the TV:** the consoles' names (their dats' and repositories' addresses) and the names of the
     household's games' pictures. Never a file, a CRC nor a save.
-- **Juegos on the rail** (`ui/Juegos.kt`; MainActivity's `Layer.Games`): the board's hero for the game the focus
-  rests on (350 ms, Inicio's rule): its console (and "juego libre"), its name at 88 px (60 when long), who made it
-  or its versions, **Continuar** (Jugar for a game never played), **Desde el principio** and **Partidas** (only
-  when there is something to go back to), and the line under them, "Partida guardada ayer a las 21:14 · el botón PS
-  abre la pausa" (or "Sin empezar"). Its picture behind, under Mi lista's scrims at Juegos' sizes. Then **Seguir
-  jugando** (the games left last, newest first, twelve at most, each card showing where it was left) and a row per
-  console ("Nintendo · Game Boy Advance", "3 juegos"), cards of 220 with the console and the name over their shade;
-  a game with no picture is a plate in the page's look with the pad's mark. The pad on the clock's capsule ("DualSense ·
-  80 %", Android's battery, read every 5 s while Juegos shows; its name alone where Android does not know the battery).
-  Only real pads show: a gamepad with a joystick (its sticks or its D-pad's hat) and a controller's number, never a
+- **Juegos, a console's library in Inicio's look** (`ui/Juegos.kt`; MainActivity's `Layer.Games`; since 13 December,
+  docs/look.md): the page is Inicio's. The game the focus rests on (350 ms, Inicio's rule) fills the screen (a moment
+  of play, else its title screen) under Inicio's shade, softened to the glass's own frost: its colours without its
+  pixels, since a game's picture grown to the screen made its score as tall as the top bar; a game with no picture
+  keeps the last one's. Inicio's compact spotlight tells it: its console (and "juego libre") in the eyebrow, its name, who made it or its versions, and the quieter line
+  "Partida guardada ayer a las 21:14 · el botón PS abre la pausa" (or "Sin empezar"; while its console's emulator
+  comes, "Preparando el emulador de Game Boy Advance · 45 %"; why it could not start). Under it the game's buttons,
+  a title's page's: the pills **Continuar** (Jugar for a game never played) and **Partidas**, the round **Desde el
+  principio** and **Eliminar** (each naming itself under it with the focus); Partidas and Desde el principio only
+  when there is something to go back to. Then **Seguir jugando** (the games left last, newest first, twelve at
+  most, each card showing where it was left) and a row per console, Inicio's headings ("NINTENDO · GAME BOY
+  ADVANCE  2 juegos", «3 de 7» while the row has the focus). The cards are the games' screens, 4:3 at 352x264, the
+  picture whole on a screen's dark (never cut), in Vesper Home's card frame (the ring, the 6 % zoom), the name
+  under each, whiter with the focus; a game with no picture shows the pad's mark and its console. The rows glide as
+  Inicio's (the focused row's heading to the first row's line in 250 ms, a held key taking it on; along a row the
+  focused card to the margin), the rows above fading as they pass under the buttons. Top left the clock's capsule
+  with the pad before the time ("DualSense · 80 %", Android's battery, read every 5 s while Juegos shows; its name
+  alone where Android does not know the battery); top right the round buttons (Buscar, Mi lista, Ajustes). Only
+  real pads show: a gamepad with a joystick (its sticks or its D-pad's hat) and a controller's number, never a
   virtual one: the phone's remote (Google TV's app, "virtual-remote") has a gamepad's buttons and showed as
-  "virtual-remote · 0 %" (the TV, 9 December 2026). Up and Down go between the buttons and the rows by
-  hand, the rows rising under the hero as Directo's; Left at an edge opens the rail; Back leaves. Partidas lists
-  the game's saved moments with their pictures; OK starts from one.
-- **Without All files access** Juegos says so ("Vesper necesita permiso para ver tus juegos") with **Dar permiso**,
-  which opens Android's page for it where the TV has one, else Vesper's app page. With no games it says where they go.
+  "virtual-remote · 0 %" (the TV, 9 December 2026). Up and Down go by hand between the top bar, the buttons and the
+  rows (Up from the rows, and the focus after the buttons' Eliminar, land on the game's first button, never on
+  Eliminar);
+  Left and Right at a row's ends keep the focus with the look's nudge (no rail); Back leaves. **Partidas** is
+  a sheet over the dimmed page (a title's page's card): the game's saved moments, each its picture whole with its
+  name and when; OK starts from one, Back closes.
+- **Without All files access** Juegos says so on glass ("Vesper necesita permiso para ver tus juegos") with **Dar
+  permiso** under it, which opens Android's page for it where the TV has one, else Vesper's app page. With no games
+  it says where they go, on the same glass; while the folder is first read, Vesper's loading mark where the rows
+  come. Each over what lay under, dimmed.
 - **Playing** (`games/Play.kt`, `games/Cores.kt`, `ui/Jugar.kt`): OK on a game (or Continuar) prepares it and
   opens it over everything, at the device's size:
   - **The core**: libretro's own 32-bit ARM build of the console's core (`<core>_libretro_android.so`: nestopia,
     snes9x, gambatte, mgba, genesis_plus_gx, picodrive, pcsx_rearmed, mednafen_pce_fast, race, mednafen_wswan,
     mednafen_vb, pokemini, fbneo, stella, prosystem, vecx), fetched from libretro's buildbot the first time a console
     is played (all checked there on 8 December 2026, 33 KB to 16 MB zipped; FinalBurn Neo the big one), kept in the
-    app's files (`cores/`), read only once written (Android 14's rule for loaded code). The hero says how far it is
+    app's files (`cores/`), read only once written (Android 14's rule for loaded code). The spotlight says how far it is
     ("Preparando el emulador de Game Boy Advance · 45 %", with Vesper's loading mark past its first 400 ms) and why it
     failed; the game's name shows over a dark ground, the mark under it, until its first frame. No core is in the repository or the
     APK. LibretroDroid itself (`com.github.Swordfish90:LibretroDroid:0.14.0`, JitPack, GPL-3.0 as the cores) is the
@@ -2185,8 +2214,8 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
   when), from what Vesper keeps alone; `RecentGames.continueGame(context, id)` prepares Continuar on one (its core
   fetched first if needed) and returns the `Launch` MainActivity's game layer opens (`gaming = launch`).
 - **Deleting a game** (`games/Delete.kt`, Kodyfin's `gamedelete`; Kodyfin's retro study, Deleting a game): OK held on a
-  game's card opens its menu (Continuar or Jugar, Desde el principio, Partidas, Eliminar de la tele), and the hero
-  has an Eliminar pill. Both ask first in the glass dialog, Cancelar focused: the console over the game's name, what
+  game's card opens its menu (Continuar or Jugar, Desde el principio, Partidas, Eliminar de la tele), and the game's
+  buttons end with Eliminar. Both ask first in the glass dialog, Cancelar focused: the console over the game's name, what
   it frees ("Se borrará de la tele y liberarás 48 MB."), and Eliminar también las partidas where it has saves, which
   otherwise stay (`.vesper/saves`), so a game added again goes on where it was left. Every file of the game goes and
   nothing else: its versions; a cue sheet's tracks and an image of its name; an .m3u's discs; a ScummVM or Doom
@@ -2196,13 +2225,15 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
   Juegos' top level or in Download (same name and size) go too, for Kodyfin's intake. Its pictures and its entry go
   (`games.json`, `covers.json`); the deletion runs in GamesKeeper's own scope, so leaving Juegos meanwhile still
   finishes it. Juegos: the game's cards and any row it empties fade (200 ms), Juegos lists again in place, the
-  cards and rows after them move into their places (280 ms) and the focus goes to the game now in its place (the
+  cards and rows after them move into their places (250 ms) and the focus goes to the game now in its place (the
   row after, else the one before); "«Faro» eliminado · 48 MB liberados" shows at the top. Inicio's Seguir jugando
   drops its card at once (`GamesKeeper.deleted`).
 - **Built here, not yet tried on the TV:** everything above. The PC cannot run a core (no device, no emulator image
   fits: pc-shots.md), so the shots draw Juegos, its empty states and the pause with invented games and painted
-  pictures (`shots/GamesShots.kt`: `juegos`, `juegosEliminar`, `juegos-permiso`, `juegos-pausa`; Ajustes' `juegos`
-  section).
+  pictures (`shots/GamesShots.kt`: `juegos`, `juegosEliminar`, `juegos-sonando`, `juegos-permiso`, `juegos-vacio`,
+  `juegos-carga`, `juegos-pausa`; Ajustes' `juegos` section). The pictures are painted as GamesKeeper keeps them:
+  pixel art at each console's own size (Game Boy 160x144, GBA 240x160, NES 256x240, Mega Drive 320x224) grown by
+  whole pixels, a title screen for the cards and a moment of play for the page and Partidas.
 - **Not built (phase 2):** Enviar juegos (Kodyfin's page on port 8090 with its pairing code: a small HTTP server, its
   pairing, the drop page; too much for this pass, and Juegos reads a game copied in by any means); favourites;
   Ajustes › Juegos › Espacio ocupado (Kodyfin's games biggest first, each deleted the same way); the intake that
@@ -2218,19 +2249,19 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
      `/sdcard/Juegos/.vesper/saves/gba/<its file's name, plain: lower case, no accents, words joined by ->/`; `adb shell
      ls /sdcard/Juegos/.vesper/saves/gba/` shows it), then `adb pull` Kodi's `savedata.srm`, `adb push` it over that
      folder's `sram.srm`, and delete the folder's `auto*` files (`adb shell rm` them): a state of that first start
-     carries its own empty memory, and Continuar would load it over the pushed one. The hero then offers Jugar, which
+     carries its own empty memory, and Continuar would load it over the pushed one. Its buttons then offer Jugar, which
      boots the game with the household's save. It is the same libretro memory (mGBA's, in Kodi and here).
   4. Pair the DualSense (with it off, hold Create and then PS until the light bar blinks; Google TV's Ajustes ›
      Mandos y accesorios › Vincular accesorio). Juegos shows it on the clock's capsule with its battery; the phone's
      remote (Google TV's app) never shows there.
-  5. Open Juegos from the rail: the household's GBA game listed (its name by fingerprint and its pictures within a
+  5. Open Juegos from Inicio's dock: the household's GBA game listed (its name by fingerprint and its pictures within a
      minute or two of quiet: the log's `games:` lines count them).
   6. The first core: OK on a free game of each console the household has (Kodyfin's free games are in Juegos
      already: Nova the Squirrel on NES, µCity on Game Boy Color, Libbet on Game Boy, 240p Test Suite on GBA and
-     NES). The hero's progress, then the game: picture, sound, speed.
+     NES). The spotlight's progress, then the game: picture, sound, speed.
   7. The DualSense in a game: Cross and Circle where the game expects them, the D-pad, the left stick; the PS button
      (Vesper's pause, or Android's Home? if Home, Back still pauses: report it); Options as Start, Create as Select.
-  8. The pause: Guardar partida, Cargar partida (its pictures), Reiniciar, Salir; then Continuar from the hero goes
+  8. The pause: Guardar partida, Cargar partida (its pictures), Reiniciar, Salir; then Continuar from its buttons goes
      on where it was left, Desde el principio starts clean with the cartridge's save still there.
   9. Frame pacing and sound: a minute of a GBA and a NES game at the TV's 60 Hz (`tvprobe.py` or `dumpsys
      SurfaceFlinger --latency` on SurfaceView's layer; no stutter, no drift), the sound in step through the Beam
@@ -4505,6 +4536,66 @@ native/tools/shots.py ficha-larga serie-larga`).
 4. A title whose plot fits: no Leer más; Up from the buttons goes nowhere new.
 5. Ponme al día from a begun series: its text and buttons beside the rail, none under it.
 
+## Música and Sonando ahora as Vesper Home's (13 December 2026: built, not yet seen on the TV)
+
+Part of the look's redo (The look: Vesper Home's, below; native/docs/look.md), Fase 4's Música and Sonando ahora. Every
+behaviour the household liked on 10 December stays; the look changes. In ui/Musica.kt, ui/MusicaParts.kt,
+ui/MusicaRadio.kt, ui/MusicaPodcast.kt, ui/MusicLinks.kt, ui/MusicBar.kt, ui/Sonando.kt and ui/EpisodeVideo.kt; on the
+PC, the shots `musica`, `musica-album`, `musica-artista`, `sonando`, `sonando-pausa`, `sonando-me-gusta`,
+`sonando-te-gusta`, `musica-radio`, `sonando-radio`, `musica-podcasts`, `musica-podcast`, `musica-podcasts-youtube`,
+`sonando-podcast` and `sonando-podcast-video`, and Suite's `musicaCapsula`, `musicaMenu` and `sonandoEnlaces`:
+- **Música is Inicio's page.** The focused card's cover full screen under Vesper Home's shade (what plays while nothing
+  is focused), the clock's capsule at the top left with what plays, and at the top right, where Inicio has its round
+  buttons, the tabs as capsules of the bar's glass 16 px apart: Para ti, Biblioteca, Pódcasts and Buscar, then the
+  account (Iniciar sesión, or Cerrar sesión's round button, whose question keeps Cancelar first and the sign-out in
+  red). The tab on show is lighter glass with its words whole, the focused one Vesper Home's focus glass in its ring.
+  Walking the tabs keeps the page on show; OK shows one. Left from Para ti reaches the clock's capsule, and Right from
+  its pause comes back to the tabs.
+- **The rows.** Under the bar the compact spotlight tells the card that rests (its kind, its name, its line, and in
+  the rows what OK does). The rows below it are one to a line, their covers 240 and their names at 22 to 25; the
+  focused row's heading lands where the first row's was in one decelerating glide of about 250 ms, and a row going up
+  fades away under the spotlight. Back from the rows, or Up from the first, goes to the tab on show, the rows gliding
+  back to their first; Back from the tabs leaves Música. OK held on a card: its menu (Mi lista).
+- **Every state on glass.** Loading: the loading mark where the rows come. Biblioteca signed out: a sentence and
+  Iniciar sesión's pill. Nothing found or YouTube Music silent: a sentence under the rows that came.
+- **Buscar** is Buscar's: the field and the keys at the left, the results' rows right of them (covers 300), landing as
+  the rows do; a sentence before anything is typed and one when nothing is found. Back from the keys or the results
+  now goes to the tabs first (it left Música).
+- **An album, a playlist, a pódcast.** The cover 400 at the left, its kind in the accent's capitals, its name at 40 and
+  its line; under them the buttons at 68 (Reproducir or Escuchar with words, Aleatorio, the artist and Mi lista's heart
+  round, Ver for a YouTube pódcast); at the right a panel of glass with its heading (Canciones 12, Episodios 8) and its
+  list, which scrolls inside it and fades into its edge where more lies past. Songs and episodes are Ajustes' rows:
+  names at 24, lines at 20, the focused one in the light glass and ring, 2.5 % larger; what plays in the accent with
+  its bars; an episode heard carries Escuchado with its tick, one begun its progress and what is left.
+- **An artist.** Their banner full screen (else their picture, frosted), the compact spotlight, Aleatorio, Mix and Mi
+  lista's heart, their rows below landing as Música's.
+- **Sonando ahora.** The cover 440 at the left, the title at 40, its artists and album as links (each a glass pill
+  focused), the bar and its times at 20, and the round buttons at 68: Anterior, Pausa, Siguiente, Detener and Me
+  gusta, whose word shows in a capsule of the bar's glass at the top. At the right a panel with two chips, Letra and A
+  continuación (the one on show lighter): synced lyrics follow the song (the household's way to sing along), the line
+  that plays whole and 6 % larger; plain ones go with Up and Down; the queue's songs as an album's.
+- **Radio.** The station's logo, EN DIRECTO with its red dot, its name and the stream's line, Pausa, Detener and Mi
+  lista's heart; the stations in the panel at the right. The remote's channel keys zap, the list following unless it
+  has the focus.
+- **A pódcast's episode.** Its picture (16:9 for a video), its title, its show, the bar, 15 s back, Pausa, 30 s on, Ver
+  vídeo for a YouTube episode, Detener and Mi lista's heart; the episode's notes in a panel at the right as tall as
+  its words, ending in an ellipsis (nothing scrolls by itself). Its video (EpisodeVideo) keeps the player's margins,
+  clock, eyebrow and keys.
+- Nothing is under 20 px; nothing has a white fill with dark ink; the lyrics are in Manrope.
+
+What to see on the TV, in order:
+1. Música from the dock: the tabs at the top right, Para ti on show in lighter glass; Down to the first row, Right
+   along it, the spotlight telling the card; Down and Down: the rows glide up; Back: the tabs, the rows at their first.
+2. Left from Para ti: the clock's capsule with what plays; Right from its pause: back on the tabs.
+3. Biblioteca, Pódcasts; Buscar: a few letters, the results right of the keys; Back to the tabs, Back again leaves.
+4. An album: the panel's songs fading into its foot; Down along them; Reproducir.
+5. An artist's page with their banner; a pódcast's page with its episodes (Escuchado, what is left).
+6. Sonando ahora: the round buttons (focus Me gusta only: OK writes to the household's YouTube Music); Up to the
+   artist's link; Letra and A continuación.
+7. Radio en directo: a station; the channel keys; the stations' panel.
+8. A pódcast's episode; Ver vídeo on a YouTube one.
+9. The same in Ember and Glacier, and in every theme: the tabs' focus against the one on show.
+
 ## The player, its panels and Panel rápido as Vesper Home's (13 December 2026: built, not yet seen on the TV)
 
 Part of the look's redo (The look: Vesper Home's, below; native/docs/look.md §2, §5 to §7, §9), after the user's word
@@ -4552,6 +4643,57 @@ What to see on the TV, in order:
 6. Juegos: Back during a game, the pause's card over the frozen frame, frosted; Cargar partida.
 7. Panel rápido: the card at the right in every theme; Left and Right on Sonido; Bluetooth's list and Back to its tile.
 8. Ajustes › Inicio › Menos animaciones on: a panel and Panel rápido only fade in, nothing grows with the focus.
+
+## The places in one look: Rejilla, Juegos, Tu resumen and the waiting states (13 December 2026: built, not yet seen on the TV)
+
+Part of the look's redo (The look: Vesper Home's, below; native/docs/look.md), Fase 4's places after the household's
+word of 13 December («algo bastante churro, mezclando filosofías antiguas y nuevas y algo inacabado»):
+- **Rejilla** (ui/Rejilla.kt; the grids' «In one look», above): Inicio's page. The title the focus last rested on
+  fills the screen under Inicio's shade; the clock's capsule top left, the round buttons top right; the place's name,
+  its count and what the filters leave, then the pills the big streaming apps offer (Todo, Películas and Series where
+  the place mixes them, Ordenar, Sin ver, 4K, Género, Solo en Vesper, Quitar filtros), Ordenar's and Género's choices
+  in the glass dialog. Six whole posters (2:3) a row between the 128 margins at 240x360, the watched tick top left;
+  the focused row lands on the grid's first line in one 250 ms glide, the rows above fading; the letters on glass
+  down the right with Título. Empty, Jellyfin silent or loading: a sentence on glass or the loading mark, over the
+  last artwork dimmed.
+- **Juegos** (ui/Juegos.kt; Juegos' section, above): a console's library in Inicio's look. The game in focus told in
+  Inicio's compact spotlight over its picture, softened to the glass's own frost (a game's pixels grown to the
+  screen made its score as tall as the top bar); its buttons a title's page's (Continuar or Jugar and Partidas as
+  pills, Desde el principio and Eliminar round); Seguir jugando and a row per console under Inicio's headings; the
+  cards the games' screens, 4:3 at 352x264, the picture whole on a screen's dark, Vesper Home's ring and 6 % zoom;
+  Partidas a sheet over the dimmed page; the pad on the clock's capsule; no rail (Left and Right at a row's ends
+  nudge). Up from the rows, and the focus after the buttons' Eliminar, land on the game's first button. The
+  permission, an empty Juegos and the first reading: a sentence on glass, or the loading mark.
+- **Tu resumen** (ui/TuResumen.kt): every word at 20 or more (the header, the pause's sign, the keys' hint, the
+  foot's and the favourites' labels, the top's notes); Tu top 5's places in discs of dark glass with a bright rim,
+  never a white fill with dark ink; the header's wordmark whole (held to its 34 px line it lost its p's foot). The
+  story itself is unchanged: full screen, its own bars along the top.
+- **The waiting states** (look.md, rule 11): the loading mark where content will come, a sentence on glass where
+  nothing is, never a blank; a place with nothing to tell yet says its own name (Juegos in the spotlight's place,
+  Rejilla over its pills, and now Mi lista over its loading mark and its sentence, where it showed the mark alone). A
+  silent Jellyfin is said in the household's words, «Tu Jellyfin no ha respondido» with what comes next under it,
+  in a grid and in Mi lista; it said «Jellyfin no ha respondido: SocketTimeoutException», and the log keeps the
+  reason. The splash is the brand's V and evening star (Marca). Drawn on the PC as `marca`, `espera`,
+  `espera-carga`, `ficha-carga`, `serie-carga`, `persona-carga`, `milista-carga`, `rejilla-carga`, `juegos-carga`,
+  `juegos-vacio`, `juegos-permiso`, `rejilla-vacia`, `rejilla-sin-jellyfin`, `milista-sin-jellyfin`; `juegos-pausa`
+  now over a frozen game's frame, its moments with their pictures.
+- **Gone from these screens:** the rail's call, Juegos' tvOS hero and its board's scrims (`Baked.gamesScrims`), the
+  white fills with dark ink, the rising cards.
+
+What to see on the TV, in order:
+1. Películas from the dock: six whole posters a row between the margins, the capsule top left, the round buttons
+   top right; Down held: each row lands on the first line, the rows above fading; Right to a row's end: the nudge.
+2. Ordenar: the glass dialog, the order in use ticked; Título: the letters down the right; Down along them, then
+   Left into the grid at a letter.
+3. Sin ver, 4K, Género (each genre with how many titles it leaves), Quitar filtros: the count beside the title follows.
+4. Anime: Todo, Películas and Series; a followed series' «Nuevo episodio».
+5. Up from the pills to Buscar; with a song playing, Right from the music's pause on to Buscar.
+6. Juegos from the dock: Seguir jugando's first game in the spotlight over its soft picture, its buttons; Right
+   along them (Desde el principio and Eliminar name themselves under them); Up to Buscar, Down back.
+7. Down into the rows: each heading lands on the same line, the rows above fading under the buttons; along a
+   console's row the focused card comes to the margin; a game with no picture shows its console's plate.
+8. Partidas: the sheet over the dimmed page, each moment whole; Back closes it.
+9. Tu resumen (Ajustes › Inicio): every word readable from the sofa; Tu top 5's discs on dark glass.
 
 ## The look: Vesper Home's (chosen 12 December 2026: the kit built, the screens being redone)
 
@@ -4781,6 +4923,8 @@ The user's decisions that evening:
     shadow. Over the pages its tint hides what lies under it as a frosted sheet does (.975), so no word under it shows
     through its own; over the video it is a translucent tint (.9). The bell and the eyebrow in the accent, Ver ahora
     and Ahora no as the sheets' pills.
+- **The places, Fase 4: Rejilla, Juegos and Tu resumen, and the waiting states** (13 December): in their own
+  section above, «The places in one look».
 
 What to see on the TV, in order:
 1. Ajustes › Pantalla y aspecto: the eight themes; choose Ember, then Mono again: every screen follows at once.
