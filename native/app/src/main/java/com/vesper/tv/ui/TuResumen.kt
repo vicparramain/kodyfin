@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
@@ -93,6 +93,7 @@ import com.vesper.tv.resumen.Resumen
 import com.vesper.tv.resumen.Resumen.Summary
 import com.vesper.tv.resumen.ResumenKeeper
 import com.vesper.tv.resumen.Story
+import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
@@ -102,6 +103,7 @@ import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Wordmark
 import com.vesper.tv.ui.look.glass
 import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -173,6 +175,9 @@ private const val OUT_SLIDE = 24f
 private const val IN_SLIDE = 48f
 /** A frame the TV took longer over moves the story on by this much at most. */
 private const val LONGEST_FRAME_MS = 100L
+/** Tu top 5's place discs: dark glass with its bright rim, the look's chips over a picture. */
+private val RANK_GLASS = Color(0xD60A0B0E)
+private val RANK_RIM = Color(0x40FFFFFF)
 
 private fun easeOut(t: Float): Float = 1f - (1f - t) * (1f - t) * (1f - t)
 
@@ -344,7 +349,9 @@ internal fun TuResumenContent(summary: Summary?, titles: Map<UUID, Title>, onBac
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }) {
             Segments(state, cards.size)
-            Row(Modifier.offset(EDGE.dp, HEADER_Y.dp).height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Centred on the header's line, the name free to keep its descender (held to 34 it lost its p's foot)
+            Row(Modifier.offset(EDGE.dp, HEADER_Y.dp).height(34.dp).wrapContentHeight(unbounded = true),
+                verticalAlignment = Alignment.CenterVertically) {
                 Wordmark(34, 6, look.text, light = look.light)
                 Spacer(Modifier.width(22.dp))
                 BasicText(ResumenKeeper.title(context, current).uppercase(), style = styles.header, maxLines = 1)
@@ -521,9 +528,9 @@ private fun CardSwap(card: Int, content: @Composable (Int) -> Unit) {
 
 /** The story's type, in the page's colours: the boards' sizes, centred. */
 private class StoryStyles(look: Look) {
-    val header = manrope(17, 650, look.body, 22, tracking = .12f)
-    val paused = manrope(19, 600, look.body, 24)
-    val hint = manrope(19, 520, look.quiet, 24)
+    val header = manrope(20, 650, look.body, 24, tracking = .14f)
+    val paused = manrope(21, 600, look.body, 26)
+    val hint = manrope(21, 520, look.quiet, 26)
     val eyebrow = manrope(20, 700, look.accent, 26, tracking = .14f)
     val huge = manrope(220, 780, look.text, 220, tracking = -.05f, tabular = true)
     val big = manrope(120, 780, look.text, 132, tracking = -.03f)
@@ -533,12 +540,12 @@ private class StoryStyles(look: Look) {
     val spark = manrope(26, 520, look.text, 37).copy(textAlign = TextAlign.Center)
     val tileNumber = manrope(54, 760, look.text, 60, tabular = true)
     val tileLabel = manrope(21, 560, look.body, 26)
-    val footLabel = manrope(16, 650, look.meta, 20, tracking = .12f)
+    val footLabel = manrope(20, 650, look.meta, 24, tracking = .14f)
     val footName = manrope(28, 680, look.text, 34)
     val rankName = manrope(23, 650, look.text, 29).copy(textAlign = TextAlign.Center)
-    val rankNote = manrope(19, 520, look.meta, 24, tabular = true)
-    val rank = manrope(20, 800, look.ink, 24, tabular = true)
-    val favLabel = manrope(16, 650, look.meta, 20, tracking = .12f)
+    val rankNote = manrope(20, 520, look.meta, 26, tabular = true)
+    val rank = manrope(22, 800, Cinema.text, 26, tabular = true)
+    val favLabel = manrope(20, 650, look.meta, 24, tracking = .14f)
     val favName = manrope(36, 700, look.text, 44, tracking = -.01f).copy(textAlign = TextAlign.Center)
     val favLine = manrope(24, 560, look.body, 32)
     val genre = manrope(34, 680, look.text, 40)
@@ -664,10 +671,12 @@ private fun GlassTile(number: Int, label: String, flame: Boolean, styles: StoryS
     }
 }
 
-/** Tu top 5: the posters side by side, each with its place in a disc (Top 10's), its name and its time under it. */
+/**
+ * Tu top 5: the posters side by side, each with its place in a disc of dark glass with its bright rim (the look's chips
+ * over a picture, never a white fill), its name and its time under it.
+ */
 @Composable
 private fun TopCard(s: Summary, titles: Map<UUID, Title>, styles: StoryStyles) {
-    val look = LocalLook.current
     BasicText(stringResource(R.string.resumen_top_sub), style = styles.line, maxLines = 1)
     Gap(44)
     Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
@@ -675,7 +684,11 @@ private fun TopCard(s: Summary, titles: Map<UUID, Title>, styles: StoryStyles) {
             Column(Modifier.width(216.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box {
                     Poster(titles[ranked.brief.id], 216, 324, 16)
-                    Box(Modifier.padding(10.dp).size(40.dp).background(look.fill, CircleShape), contentAlignment = Alignment.Center) {
+                    Box(Modifier
+                        .padding(10.dp)
+                        .size(46.dp)
+                        .drawBehind { rimmed(RANK_GLASS, size.minDimension / 2f, RANK_RIM, 1.5.dp.toPx()) },
+                        contentAlignment = Alignment.Center) {
                         BasicText("${index + 1}", style = styles.rank, maxLines = 1)
                     }
                 }
