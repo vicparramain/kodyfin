@@ -116,8 +116,11 @@ object Home {
     /** The compact spotlight over the open shelves, and the shelves' top under it (three shelves fit, as Vesper Home's). */
     const val HERO_COMPACT_TOP = 244
     const val SHELVES_TOP = HERO_COMPACT_TOP + HERO_COMPACT_H + HERO_COMPACT_GAP
-    /** A shelf: its heading's line, the room over and under its cards (HomeActivity.row: 6 and 8 dp), the gap after it. */
-    const val HEADING_H = 38
+    /**
+     * A shelf: its heading's line (the kit's [RowHeading], every row's, 52 high), the room over and under its cards
+     * (HomeActivity.row: 6 and 8 dp), the gap after it.
+     */
+    const val HEADING_H = ROW_HEADING_H
     const val ROW_TOP = 12
     const val ROW_BOTTOM = 16
     const val SHELF_TAIL = 12
@@ -137,9 +140,6 @@ object Home {
     const val BAR_FROST = 200
     const val BAR_FINISH = 14
 }
-
-/** Android's DecelerateInterpolator, Vesper Home's focus. */
-private fun decelerate(t: Float) = 1f - (1f - t) * (1f - t)
 
 /** Where a panel lies in the window, for its part of the frost (Frost.kt's own, for the panels here). */
 @Stable
