@@ -11,17 +11,48 @@ class Suite : ShotTest() {
      * Inicio as it opens (the focus on the dock's first app, the caption naming it), the dock's next tile, Up to Más info and
      * on to the clock's capsule; then the shelves opening (frame by frame) and going down in the household's approved order:
      * Elegidas para ti and a themed row with their reasons, Ahora en directo (filled as the focus nears it), Recomendado para
-     * ti, Explorar por género's tiles, De tus géneros, Bibliotecas and a library's row; Back to the dock, and the carousel's
-     * next pick after its 12 s.
+     * ti, Explorar por género's tiles, De tus géneros, Próximamente, Seguir jugando, Bibliotecas and the libraries' rows
+     * (Inicio fills them itself, as on the TV); Back to the dock, and the carousel's next pick after its 12 s.
      */
     @Test
     fun inicio() = play(Screens.named("inicio"), "shot:dock right shot:dock-segunda up shot:mas-info up shot:capsula " +
         "down down down@0,60,120,200,300,500 shot:seguir-viendo right@0,60,120,200,300 shot:seguir-viendo-derecha " +
         "down shot:top10 down shot:elegidas down right*3 shot:porque-viste-derecha down shot:tematica " +
         "down shot:directo right shot:directo-derecha down shot:recomendado down*2 shot:series down shot:generos " +
-        "right shot:generos-derecha down shot:de-tus-generos down shot:proximamente down shot:saga down shot:bibliotecas " +
+        "right shot:generos-derecha down shot:de-tus-generos down shot:proximamente down shot:jugando down shot:saga down shot:bibliotecas " +
         "right shot:bibliotecas-derecha down shot:biblioteca down*3 shot:biblioteca-ultima " +
         "back shot:dock-vuelta frames:carrusel@11600,11800,12000,12300")
+
+    /**
+     * Every row of Inicio, Down held from the dock as Inicio shows (a key every 100 ms), as the household walks the shelves:
+     * the focus runs past Ahora en directo before it fills, and the rows of Inicio's own under it (Seguir jugando, the
+     * libraries' rows) fill all the same, so the walk goes on to the last library's row; Back to the dock, the row it ran
+     * past fills, and a slow walk down shows every row (the TV, 13 December 2026: rows missing after the redesign).
+     */
+    @Test
+    fun inicioFilas() = play(Screens.named("inicio"), "settle:100 down*30 settle:900 wait:3s down*6 shot:filas-ultima " +
+        "back wait:4s down*6 shot:filas-directo down*30 shot:filas-final")
+
+    /**
+     * The carousel's dots: one for each of the eight picks, the pick's own filling over its 12 s (at a third, two thirds and
+     * its end), the next pick's from empty again; a pick stepped to by hand (Right on Más info) starts its fill again.
+     */
+    @Test
+    fun inicioPuntos() = play(Screens.named("inicio"), "frames:puntos@0,4000,8000,11900,12100,16000 up right " +
+        "frames:puntos-paso@0,3000")
+
+    /**
+     * Inicio's moves frame by frame (look.md, rule 9; the household, 13 December 2026: «los estantes del inicio se sienten
+     * torpes»): Down from the dock, the shelves rising, the dock going and the spotlight going up, smaller, as one move, its
+     * words changing once; row to row, each row's heading coming to the same line; Right along a row, the row sliding under
+     * the card; Down and Right held (a key every 50 ms), the shelves and the row keeping up with the focus; Back, the reverse
+     * of the opening.
+     */
+    @Test
+    fun inicioMovimiento() = play(Screens.named("inicio"), "wait:2s down@0,60,120,180,260,340,420,600 " +
+        "down@0,60,120,180,260,400 down@0,60,120,180,260,400 right@0,60,120,180,260,400 " +
+        "settle:50 down*4@0,100,200,300,400,600 settle:50 right*5@0,100,200,300,400,600 settle:900 " +
+        "back@0,60,120,180,260,340,420,600")
 
     /**
      * Inicio while music plays: Seguir escuchando first of the rows, its covers square and whole with their names and lines
@@ -61,9 +92,12 @@ class Suite : ShotTest() {
     fun inicioServicios() = play(Screens.named("inicio-servicios"), "wait:2s down shot:seguir-viendo right shot:netflix " +
         "right*4 shot:filmin hold shot:menu back right*3 shot:prime down shot:youtube right shot:youtube-derecha up shot:vuelta")
 
-    /** Menos animaciones: no zoom or rise on the focused card, a ring in the text's colour instead; rows still scroll. */
+    /**
+     * Menos animaciones: the carousel's dot whole and still as the carousel waits; no zoom or rise on the focused card, a
+     * ring in the text's colour instead; the shelves go to their place at once, from row to row and along a row.
+     */
     @Test
-    fun inicioMenosAnimaciones() = play(Screens.named("inicio-menos-animaciones"), "wait:2s down shot:seguir-viendo " +
+    fun inicioMenosAnimaciones() = play(Screens.named("inicio-menos-animaciones"), "wait:5s shot:puntos down shot:seguir-viendo " +
         "down shot:top10 right shot:top10-derecha")
 
     /** A Plan de maratón running: the day's share said as Inicio shows, its series' card first in Seguir viendo. */

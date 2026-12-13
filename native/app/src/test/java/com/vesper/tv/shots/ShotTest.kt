@@ -39,6 +39,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLog
 import java.io.File
 import java.time.Duration
 
@@ -119,6 +120,9 @@ abstract class ShotTest {
             settle()
             println("open ${screen.name}-${theme.name.lowercase()}: ${focus()} (${real()})")
             Run(screen.name, theme.name.lowercase(), every).play(plan)
+            // Inicio's rows on show once it filled its own, by their kinds (its log line on the TV)
+            ShadowLog.getLogsForTag(com.vesper.tv.Out.TAG).filter { "rows on show" in it.msg }.forEach { println("log ${it.msg}") }
+            ShadowLog.clear()
         }
     }
 

@@ -67,7 +67,7 @@ def gradle(properties):
     with subprocess.Popen(command, cwd=NATIVE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as process:
         for raw in process.stdout:
             line = decoded(raw).strip()
-            if line.startswith(("shot ", "strip ", "focus ", "open ", "waited ")):
+            if line.startswith(("shot ", "strip ", "focus ", "open ", "waited ", "log ")):
                 shown += line.startswith("shot ")
                 print("  " + line, flush=True)
             elif " FAILED" in line or line.startswith(("e: ", "FAILURE", "BUILD FAILED")) or "Exception" in line:

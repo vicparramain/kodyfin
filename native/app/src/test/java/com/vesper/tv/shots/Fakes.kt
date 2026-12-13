@@ -21,6 +21,7 @@ import com.vesper.tv.jellyfin.Ficha
 import com.vesper.tv.jellyfin.InicioData
 import com.vesper.tv.jellyfin.InicioRows
 import com.vesper.tv.jellyfin.Libraries
+import com.vesper.tv.jellyfin.LibraryShelf
 import com.vesper.tv.jellyfin.Library
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.MyList
@@ -282,10 +283,58 @@ internal object Fakes {
     )
 
     /** A library's tile as its request tells it: its newest backdrop, its count, its newest names. */
-    private fun libraryTile(library: Library, seed: Int, count: Int, latest: List<Title>) = Title(id = library.id, kind = Kind.OTHER,
-        name = library.shown, art = Pictures.url(Art.CARD, seed), backdrop = Pictures.url(Art.BACKDROP, seed),
-        special = TileMark(Shelf.Library(library.id, library.shown, library.series), films = count.takeIf { !library.series },
-            series = count.takeIf { library.series }, latest = latest.map { it.name }))
+    private fun libraryTile(library: Library, shelf: LibraryShelf) = Title(id = library.id, kind = Kind.OTHER,
+        name = library.shown, art = shelf.art, backdrop = shelf.backdrop,
+        special = TileMark(Shelf.Library(library.id, library.shown, library.series), films = shelf.count.takeIf { !library.series },
+            series = shelf.count.takeIf { library.series }, latest = shelf.latest))
+
+    /**
+     * Each library on Inicio and what its one request tells (Server.libraryShelf): its newest titles, one card a title,
+     * the watched with their tick, its count, its newest picture and names. Novedades first, a tile with no row of its own.
+     */
+    private fun libraryShelves(): List<Pair<Library, LibraryShelf>> {
+        fun shelf(seed: Int, count: Int, latest: List<Title>, titles: List<Title>) = LibraryShelf(titles, count,
+            Pictures.url(Art.CARD, seed), Pictures.url(Art.BACKDROP, seed), latest.map { it.name })
+        return listOf(
+            libraries[0] to shelf(33, 112, listOf(altamar3, retiro, mandarina), listOf(altamar3, retiro, mandarina)),
+            libraries[2] to shelf(18, 5214, listOf(cobalto, sinfonia, retiro), films.take(12).map { it.asWatched() }),
+            libraries[3] to shelf(41, 412, listOf(ciudad, bruma, aurora), allSeries.map { it.asWatched() }),
+            libraries[4] to shelf(47, 96, listOf(hoshikaze), listOf(hoshikaze)),
+            libraries[5] to shelf(22, 230, listOf(irati, olivos, faro), listOf(irati, olivos, faro, pasaporte).map { it.asWatched() }),
+        )
+    }
+
+    /** A library's tile and row as Inicio's request for it would bring them (LibraryFill's stand-in in the shots). */
+    fun libraryShelf(library: Library): LibraryShelf? = libraryShelves().firstOrNull { it.first.id == library.id }?.second
+
+    /**
+     * Inicio's rows as Server.inicio lists them, before Inicio fills its own: each library's row waiting, Bibliotecas'
+     * tiles with their names alone. Inicio fills them a library at a time ([libraryShelf]), as from Jellyfin on the TV.
+     */
+    fun inicioListed(context: Context): InicioData {
+        val made = inicio(context)
+        return made.copy(libraries = libraryShelves().map { it.first }, rows = made.rows.map { row ->
+            when {
+                row.key.startsWith("${Libraries.ROWS_KEY}:") -> row.copy(titles = emptyList(), pending = true)
+                row.key == Libraries.TILES_KEY -> row.copy(titles = row.titles.map { tile ->
+                    tile.copy(art = null, backdrop = null,
+                        special = (tile.special as? TileMark)?.copy(films = null, series = null, latest = emptyList()))
+                })
+                else -> row
+            }
+        })
+    }
+
+    /** Seguir jugando's games as Juegos would list them, the one left last first: invented, each on its console. */
+    val games = object : com.vesper.tv.ui.InicioShelf {
+        override suspend fun recent(context: Context): List<com.vesper.tv.ui.ShelfItem> =
+            listOf("Pradera de píxeles" to "Super Nintendo", "Carrera lunar" to "Mega Drive", "La torre de cristal" to "PlayStation",
+                "Bosque de faroles" to "Game Boy Advance").mapIndexed { index, (name, console) ->
+                com.vesper.tv.ui.ShelfItem("game$index", name, console, art = Pictures.url(Art.CARD, 120 + index, name))
+            }
+
+        override fun open(context: Context, item: com.vesper.tv.ui.ShelfItem) = Unit
+    }
 
     /** A genre's tile as the day's discovery made it, counted as Inicio counts it; [seed] null: no backdrop, its tone. */
     private fun genreTile(name: String, seed: Int?, films: Int, series: Int, latest: List<Title>) = Title(
@@ -374,25 +423,21 @@ internal object Fakes {
             overview = "Un farero jubilado vuelve a encender la luz que apagaron hace treinta años.",
             backdrop = Pictures.url(Art.BACKDROP, 62), art = Pictures.url(Art.POSTER, 62, "El guardián de la luz"),
             elsewhere = ElsewhereMark(TmdbRef(Kind.MOVIE, 990_005), service.key, service.name, serviceLogo))
-        val novedades = libraries[0]
-        val peliculas = libraries[2]
-        val seriesLibrary = libraries[3]
-        val anime = libraries[4]
-        val infantil = libraries[5]
         val genres = listOf(genreTile("Drama", 13, 845, 132, listOf(faro, cobalto, retiro)),
             genreTile("Suspense", 16, 412, 98, listOf(retiro, valdecuervo, tanger)),
             genreTile("Ciencia ficción", 18, 230, 61, listOf(cobalto, olivos, cometa)),
             genreTile("Comedia", 20, 377, 140, listOf(mandarina, finisterre, lisboa)),
             genreTile("Animación", null, 96, 44, listOf(olivos, irati, hoshikaze)))
-        val tilesRow = listOf(libraryTile(novedades, 33, 112, listOf(altamar3, retiro, mandarina)),
-            libraryTile(peliculas, 18, 5214, listOf(cobalto, sinfonia, retiro)), libraryTile(seriesLibrary, 41, 412, listOf(ciudad, bruma, aurora)),
-            libraryTile(anime, 47, 96, listOf(hoshikaze)), libraryTile(infantil, 22, 230, listOf(irati, olivos, faro)))
+        val shelves = libraryShelves()
+        val tilesRow = shelves.map { (library, shelf) -> libraryTile(library, shelf) }
         return InicioData(
-            // The first pick over a bright midday sky: what the hero writes over it must read in every mode
+            // Eight, as the TV's (Server.inicio asks the eight's streams). The first over a bright midday sky: what the hero
+            // writes over it must read in every theme
             picks = listOf(cometa.copy(reason = "Un 8,2 en TMDb para una noche de ciencia ficción",
                 backdrop = Pictures.url(Art.BACKDROP, Pictures.BRIGHT_SEEDS)), bruma,
                 retiro.copy(reason = "Si te gustó «Niebla sobre Valdecuervo», más suspense"), ciudad,
-                sinfonia.copy(reason = "Drama de 2024 con un 8,0 en TMDb")),
+                sinfonia.copy(reason = "Drama de 2024 con un 8,0 en TMDb"), cobalto, faro,
+                hoshikaze.copy(reason = "Anime de 2022 para una tarde de aventura")),
             rows = listOf(
                 Row("continue", context.getString(R.string.row_continue), RowShape.LANDSCAPE, resume),
                 // Filled by Inicio from what YouTube's channel keeps (TvRows), empty and out of the way in most shots
@@ -426,13 +471,10 @@ internal object Fakes {
                 Row(InicioRows.GAMES, context.getString(R.string.row_games), RowShape.LANDSCAPE, emptyList(), pending = true),
                 Row("saga", context.getString(R.string.row_finish_saga), RowShape.POSTER, listOf(altamar3, brujula, irati)),
                 Row(Libraries.TILES_KEY, context.getString(R.string.row_libraries), RowShape.TILE, tilesRow),
+            ) + shelves.drop(1).map { (library, shelf) ->
                 // Each library's row as its request filled it: its newest, one card a title, the watched with their tick
-                Row(Libraries.rowKey(peliculas.id), peliculas.shown, RowShape.POSTER, films.take(12).map { it.asWatched() }),
-                Row(Libraries.rowKey(seriesLibrary.id), seriesLibrary.shown, RowShape.POSTER, allSeries.map { it.asWatched() }),
-                Row(Libraries.rowKey(anime.id), anime.shown, RowShape.POSTER, listOf(hoshikaze)),
-                Row(Libraries.rowKey(infantil.id), infantil.shown, RowShape.POSTER,
-                    listOf(irati, olivos, faro, pasaporte).map { it.asWatched() }),
-            ),
+                Row(Libraries.rowKey(library.id), library.shown, RowShape.POSTER, shelf.titles)
+            },
             // What comes of each followed series, as the day's list holds it: their heroes say it in any row
             coming = upcoming.mapNotNull { title -> title.coming?.let { title.id to it } }.toMap(),
             // Para esta noche, one of Elegidas para ti's: first in the carousel in the evening, and out of that row meanwhile

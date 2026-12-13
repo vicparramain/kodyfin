@@ -18,7 +18,7 @@ data class ShelfItem(val key: String, val title: String, val subtitle: String? =
 
 /**
  * What a part of Vesper gives Inicio's row of its own: its recent items, the newest first, and what OK does. Inicio asks
- * for them as it fills the row, near the focus or while nobody presses a key, never as it loads; none folds the row away.
+ * for them as it fills the row, near the focus or a few seconds after it shows, never as it loads; none folds the row away.
  */
 interface InicioShelf {
     /** The recent items, newest first (asked off the main thread). */

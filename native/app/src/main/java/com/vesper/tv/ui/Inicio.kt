@@ -45,7 +45,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -543,7 +542,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
     /** The apps as the dock shows them: an app moved or taken off with its menu changes them here at once. */
     var tiles by remember(apps) { mutableStateOf(apps) }
     /**
-     * What Inicio filled itself of its rows that wait (near the focus or while nobody presses a key, never as it loads):
+     * What Inicio filled itself of its rows that wait (near the focus or a few seconds after it shows, never as it loads):
      * each library's tile and row, Ahora en directo's channels, the other parts' items. Kept across reloads.
      */
     val shelves = remember { mutableStateMapOf<UUID, LibraryShelf>() }
@@ -595,7 +594,6 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
     /** The focused card's place in Top 10 (the spotlight's "N.º 2 de la semana"), and the rested one's. */
     var focusedRank by remember { mutableStateOf<Int?>(null) }
     var restedRank by remember { mutableStateOf<Int?>(null) }
-    var lastKey by remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
     var notice by remember { mutableStateOf<String?>(null) }
     /** The notice of what came from Mi lista's titles from elsewhere, held longer. */
     var arrival by remember { mutableStateOf<String?>(null) }
@@ -758,29 +756,26 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
         }
     }
     // Inicio's own rows (Ahora en directo, Seguir escuchando and jugando, each library's tile and row), filled one at a
-    // time as the focus comes within two rows of them or while nobody presses a key, never as Inicio loads: one light
-    // request a library, none for the channels (what En directo keeps) or the other parts' items (theirs)
+    // time, never as Inicio loads: at once as the focus comes near one, every other a few seconds after Inicio shows, keys
+    // or not ([FillTurn]); one light request a library, none for the channels (what En directo keeps) or the other parts'
+    // items (theirs)
     val coveredNow by rememberUpdatedState(covered)
+    val rowsNow by rememberUpdatedState(rows)
     LaunchedEffect(data) {
         val shownAt = SystemClock.uptimeMillis()
         val app = context.applicationContext
-        // Only a row below the focus fills: one above it, growing, would push the focused row down
-        suspend fun turn(anchor: String) {
-            while (true) {
-                val at = rows.indexOfFirst { it.key == anchor }
-                val focusRow = focusedItem - firstRowItem
-                val ahead = at < 0 || at > focusRow
-                val near = at >= 0 && at - focusRow <= FILL_NEAR_ROWS
-                val now = SystemClock.uptimeMillis()
-                val idle = now - lastKey >= FILL_IDLE_MS && now - shownAt >= FILL_AFTER_MS
-                if (!coveredNow && ahead && (near || idle)) return
-                delay(FILL_POLL_MS)
-            }
-        }
+        val left = fills(data, shelves.keys).toMutableList()
         val started = SystemClock.uptimeMillis()
         var asked = 0
-        for (fill in fills(data, shelves.keys)) {
-            turn(fill.anchor)
+        while (left.isNotEmpty()) {
+            val shown = rowsNow
+            val turn = if (coveredNow) null else FillTurn.next(left.map { fill -> shown.indexOfFirst { it.key == fill.anchor } },
+                focusRow = focusedItem - firstRowItem, settled = SystemClock.uptimeMillis() - shownAt >= FILL_AFTER_MS)
+            if (turn == null) {
+                delay(FILL_POLL_MS)
+                continue
+            }
+            val fill = left.removeAt(turn)
             try {
                 when (fill) {
                     is RowFill.Live -> liveNow = withContext(Dispatchers.IO) {
@@ -795,9 +790,12 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
                         shelfItems[fill.row] = withContext(Dispatchers.IO) { provider.recent(app) }
                         shelvesRead[fill.row] = version
                     }
-                    is RowFill.Lib -> VesperApp.of(app).server()?.let { server ->
-                        asked++
-                        shelves[fill.library.id] = withContext(Dispatchers.IO) { server.libraryShelf(fill.library) }
+                    is RowFill.Lib -> {
+                        val made = LibraryFill.standIn?.invoke(fill.library) ?: VesperApp.of(app).server()?.let { server ->
+                            asked++
+                            withContext(Dispatchers.IO) { server.libraryShelf(fill.library) }
+                        }
+                        if (made != null) shelves[fill.library.id] = made
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -995,7 +993,6 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) okHeld = false
                 else return@onPreviewKeyEvent true
             }
-            if (event.type == KeyEventType.KeyDown) lastKey = SystemClock.uptimeMillis()
             if (moving != null && event.key in MOVE_KEYS) {
                 if (event.type == KeyEventType.KeyDown) when (event.key) {
                     Key.DirectionLeft -> step(-1)
@@ -1102,8 +1099,14 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
 
         // The shelves: the rows under the compact spotlight, the focused one at their top and those above it gone
         val firstShelf = rows.indexOfFirst { !it.pending }
+        /** The shelves' first names, said under the dock: made again only as the rows change, so the dock composes once. */
+        val below = remember(rows) { rows.filter { !it.pending }.take(3).map { it.title } }
+        // Scrolling "by the user" on: with it off Compose also leaves out the column's beyond-bounds layout, and Down could not
+        // reach a row not yet on screen; with the shelves' top at 480 px the row after the next never was, so every other press
+        // of a quick walk went nowhere until the glide brought it up (the PC's shots, 13 December 2026). Nothing on the TV
+        // scrolls a list by touch, and the column still never scrolls to bring a card into view (NoScroll)
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
-            LazyColumn(state = listState, userScrollEnabled = false,
+            LazyColumn(state = listState, userScrollEnabled = true,
                 contentPadding = PaddingValues(top = Home.SHELVES_TOP.dp),
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     alpha = shelvesShown
@@ -1356,14 +1359,39 @@ internal fun keeps(row: String, title: Title, hidden: List<ContinueHidden.Mark>,
     return !suggested || Marked.played(title.id) != true
 }
 
-/** Inicio's own rows are filled as the focus comes within this many rows of them... */
-private const val FILL_NEAR_ROWS = 2
-/** ...or once nobody has pressed a key for this long, after Inicio's first seconds (its own rows and pictures go first). */
-private const val FILL_IDLE_MS = 2_500L
+/** Inicio's own rows far from the focus fill once it has shown this long: its own rows and pictures go first. */
 private const val FILL_AFTER_MS = 4_000L
 private const val FILL_POLL_MS = 200L
 /** Between two of them, so that a key in the meantime is heard first. */
 private const val FILL_STEP_MS = 250L
+
+/**
+ * Which of Inicio's own rows fills next ([InicioContent]'s filling): by their rows' places among the rows on show
+ * ([anchors]: -1 for one not among them) and the focused row's ([focusRow]: below 0 at the top or on the dock), the one
+ * whose row is nearest ahead of the focus; one within [NEAR_ROWS] at once, the others once Inicio has shown a while
+ * ([settled]), keys or not; never one above the focus, which, growing, would push the focused row down: it fills as the
+ * focus goes back above it or the shelves close. Null: none now. None waits behind another: until 13 December 2026 they
+ * filled in their order, each waiting for its turn, and a row the focus had passed held back every row after it until the
+ * focus came back above it (the TV, 13 December: the libraries' rows and the others of Inicio's own never came).
+ */
+internal object FillTurn {
+    const val NEAR_ROWS = 2
+
+    fun next(anchors: List<Int>, focusRow: Int, settled: Boolean): Int? = anchors.indices
+        .filter { index ->
+            val at = anchors[index]
+            val ahead = at < 0 || at > focusRow
+            val near = at >= 0 && at - focusRow <= NEAR_ROWS
+            ahead && (near || settled)
+        }
+        .minByOrNull { index -> anchors[index].let { if (it < 0) Int.MAX_VALUE else it } }
+}
+
+/** What the shots fill a library's tile and row with: an invented household's (docs/pc-shots.md); never set on the TV. */
+internal object LibraryFill {
+    @Volatile
+    var standIn: ((Library) -> LibraryShelf?)? = null
+}
 /** Inicio según la hora reads the moment again every minute while the focus is at the top. */
 private const val MOMENT_EVERY_MS = 60_000L
 
@@ -1379,7 +1407,7 @@ internal class LiveNow(val offered: List<Channel>, val guide: Guide, val apps: L
 }
 
 /** One of Inicio's own rows to fill, and the row whose nearness to the focus fills it. */
-private sealed interface RowFill {
+internal sealed interface RowFill {
     val anchor: String
 
     data object Live : RowFill {
@@ -1395,7 +1423,7 @@ private sealed interface RowFill {
 }
 
 /** Inicio's own rows to fill, in the household's order: those of [have] (libraries filled before a reload) left out. */
-private fun fills(data: InicioData, have: Set<UUID>): List<RowFill> {
+internal fun fills(data: InicioData, have: Set<UUID>): List<RowFill> {
     val keys = data.rows.map { it.key }
     val wanted = buildList<RowFill> {
         if (InicioRows.LIVE in keys) add(RowFill.Live)
