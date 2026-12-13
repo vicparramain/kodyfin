@@ -44,6 +44,7 @@ change size or grey from one screen to the next:
 
 | Role | Size, weight, tone |
 |---|---|
+| A title's name where its logo would be (the spotlight, a title's page; `Type.hero`) | 84/800 down to 64 by its length; 56 or 44 over the open shelves |
 | A place's title (Películas, Mi lista, la Guía) | 48/700, text |
 | A sheet's or a dialog's title | 34/700, text |
 | A title's facts | 26/500, body |
@@ -182,6 +183,7 @@ One set of motions (`Motion`), the same kind of change feeling the same on every
 | A page closing (Back) | a fade of 240 ms over the page under it, which draws again at once and takes the focus back where it was |
 | A sheet opening (Ajustes) | the page's fade, as it grows from .94 |
 | A part that comes late (`appear`) | a fade of 240 ms where it stands |
+| The artwork changing (`HeroBackdrop`) | a crossfade of 300 ms (`Motion.ART_MS`), the glass's tint following it frame for frame |
 
 A page never opens over the bare ground: its artwork fades in over the picture that was on the screen (`HeroBackdrop`'s start), and what comes after the page has shown (a row, the director's pill, Próximamente's line, a pill) fades in where it stands, never moving what is already there. Before the page shows, OK picks nothing on it.
 

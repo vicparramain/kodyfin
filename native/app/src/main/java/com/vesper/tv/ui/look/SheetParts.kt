@@ -369,14 +369,14 @@ fun RoundAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier:
         .semantics { contentDescription = label }
         .press(onClick, null) { focused = it }) {
         Box(Modifier
-            .graphicsLayer { val s = zoom(.06f, p.value); scaleX = s; scaleY = s }
+            .graphicsLayer { val s = zoom(Motion.ZOOM_CARD, p.value); scaleX = s; scaleY = s }
             .size(ROUND_ACTION.dp)
             .drawBehind {
                 val r = size.height / 2
                 rimmed(Color(if (on) 0x30FFFFFF else 0x16FFFFFF), r, Color(0x44FFFFFF), 1.8.dp.toPx(), 1f - p.value)
                 cinemaGlass(r, p.value)
             }, contentAlignment = Alignment.Center) {
-            Icon(icon, lerp(Cinema.text.copy(alpha = if (on) 1f else .82f), Cinema.text, p.value), 28.dp)
+            Icon(icon, lerp(if (on) Look.Dark.text else Look.Dark.body, Look.Dark.text, p.value), 28.dp)
         }
         BasicText(label, Modifier
             .align(Alignment.TopCenter)

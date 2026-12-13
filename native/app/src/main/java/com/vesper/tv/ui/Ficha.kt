@@ -831,9 +831,9 @@ private fun TitleMark(title: Title, modifier: Modifier) {
             alignment = Alignment.CenterStart, colorFilter = logoFilter(LocalLook.current),
             modifier = modifier.width(LOGO_W.dp).height(LOGO_H.dp))
     } else {
-        // A page's title, as a place's: two lines at most
-        BasicText(title.name, modifier.padding(end = 200.dp), style = Type.placeTitle.copy(shadow = Cinema.shadow), maxLines = 2,
-            overflow = TextOverflow.Ellipsis)
+        // As large as a logo stands, as on Inicio's spotlight (Type.hero): two lines at most
+        BasicText(title.name, modifier.padding(end = 200.dp), style = Type.hero(title.name).copy(shadow = Cinema.shadow),
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

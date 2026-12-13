@@ -673,8 +673,8 @@ internal fun OptionChipFace(label: String, selected: Boolean, p: Float, modifier
         .drawBehind {
             val r = 20.dp.toPx()
             if (selected) {
-                drawRoundRect(OPTION_ON, cornerRadius = CornerRadius(r))
-                innerRing(OPTION_ON_RIM.copy(alpha = OPTION_ON_RIM.alpha * (1f - p)), r, 2.dp.toPx())
+                drawRoundRect(CHIP_ON, cornerRadius = CornerRadius(r))
+                innerRing(CHIP_ON_RIM.copy(alpha = CHIP_ON_RIM.alpha * (1f - p)), r, 2.dp.toPx())
             } else rimmed(OPTION_OFF, r, OPTION_OFF_RIM, 2.dp.toPx(), 1f - p)
             cinemaSurface(r, p)
         }
@@ -684,9 +684,7 @@ internal fun OptionChipFace(label: String, selected: Boolean, p: Float, modifier
     }
 }
 
-/** An [OptionChip]'s fills: the chosen one a [SelectChip]'s lighter one in its brighter rim, the others the pane's quiet glass. */
-private val OPTION_ON = Color(0x2EFFFFFF)
-private val OPTION_ON_RIM = Color(0x3DFFFFFF)
+/** An [OptionChip]'s fills: the chosen one a [SelectChip]'s ([CHIP_ON], in its brighter rim), the others the pane's quiet glass. */
 private val OPTION_OFF = Color(0x0EFFFFFF)
 private val OPTION_OFF_RIM = Color(0x1AFFFFFF)
 

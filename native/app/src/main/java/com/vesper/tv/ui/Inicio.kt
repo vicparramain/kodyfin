@@ -2265,12 +2265,13 @@ internal fun <T> FadeSwap(target: T?, content: @Composable (T) -> Unit) {
         leaving = shown
         shown = target
         fade.snapTo(0f)
-        fade.animateTo(1f, tween(220))
+        fade.animateTo(1f, Motion.fade())
         leaving = null
     }
     leaving?.let {
         Box(Modifier.graphicsLayer {
-            alpha = (1f - fade.value * 220f / 160f).coerceAtLeast(0f)
+            // The old words gone by three quarters of the fade, never two lines of words over each other for long
+            alpha = (1f - fade.value * 4f / 3f).coerceAtLeast(0f)
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }) { content(it) }
     }
@@ -2300,7 +2301,8 @@ internal fun <T> FadeSwap(target: T?, content: @Composable (T) -> Unit) {
  * once, the first picture fading in over it rather than over the bare ground.
  */
 @Composable
-fun HeroBackdrop(url: String?, standIn: String? = null, tone: ColorFilter? = null, fadeMs: Int = 300, start: ImageBitmap? = null) {
+fun HeroBackdrop(url: String?, standIn: String? = null, tone: ColorFilter? = null, fadeMs: Int = Motion.ART_MS,
+                 start: ImageBitmap? = null) {
     if (!Tuning.on("modulate")) return CrossfadeBackdrop(url)
     val context = LocalPlatformContext.current
     var under by remember { mutableStateOf<HeroLayer?>(null) }
@@ -2458,7 +2460,7 @@ private fun CrossfadeBackdrop(url: String?) {
         val result = SingletonImageLoader.get(context).execute(request)
         (result as? SuccessResult)?.image?.toBitmap()?.let { shown = it.asImageBitmap() }
     }
-    Crossfade(targetState = shown, animationSpec = tween(300), label = "hero") { bitmap ->
+    Crossfade(targetState = shown, animationSpec = tween(Motion.ART_MS), label = "hero") { bitmap ->
         if (bitmap != null) {
             Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {

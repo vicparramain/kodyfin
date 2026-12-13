@@ -55,6 +55,8 @@ object Motion {
     const val PAGE_IN_MS = 320
     const val PAGE_OUT_MS = 240
     const val GLIDE_MS = 260
+    /** The artwork changing under a screen (HeroBackdrop): a crossfade a little longer than a fade, the glass following. */
+    const val ART_MS = 300
     const val SHEET_FROM = .94f
     const val ZOOM_CARD = .06f
     const val ZOOM_PILL = .04f

@@ -1,8 +1,6 @@
 package com.vesper.tv.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -18,8 +16,8 @@ import kotlinx.coroutines.launch
 
 /**
  * How a column of rows moves as the focus goes from row to row (Buscar's results, Mi lista): the focused row's heading
- * lands on one line, every time, in one decelerating glide from where the row was ([MOVE_MS]); with Menos animaciones it
- * is there at once, and the rows come up in a short fade ([fade]). [shift] is how far below that line the focused row is
+ * lands on one line, every time, in one glide from where the row was (Motion's: [Motion.GLIDE_MS] along [Motion.Glide]);
+ * with Menos animaciones it is there at once, and the rows come up in a fade ([fade], Motion's). [shift] is how far below that line the focused row is
  * drawn: 0 once it has landed. The column is drawn from it and from where the focused row lies in the same frame, so a
  * row that comes or goes above the focused one never moves it; a key held down retargets the glide from where the row
  * is, never queueing a move after another.
@@ -41,7 +39,7 @@ internal class Landing(private val scope: CoroutineScope) {
             shift = 0f
             glide = scope.launch {
                 fade.snapTo(.2f)
-                fade.animateTo(1f, tween(MOVE_FADE_MS))
+                fade.animateTo(1f, Motion.fade())
             }
             return
         }
@@ -50,7 +48,7 @@ internal class Landing(private val scope: CoroutineScope) {
             val start = withFrameNanos { it }
             while (true) {
                 val t = ((withFrameNanos { it } - start) / 1_000_000f / MOVE_MS).coerceAtMost(1f)
-                shift = from * (1f - LinearOutSlowInEasing.transform(t))
+                shift = from * (1f - Motion.Glide.transform(t))
                 if (t >= 1f) break
             }
         }
@@ -61,10 +59,8 @@ internal class Landing(private val scope: CoroutineScope) {
     }
 
     companion object {
-        /** The glide, as the look's moves (docs/look.md, Motion). */
-        const val MOVE_MS = 250
-        /** With Menos animaciones, no glide: the rows come up in this fade. */
-        const val MOVE_FADE_MS = 140
+        /** The glide: the look's moves (docs/look.md, Motion). */
+        const val MOVE_MS = Motion.GLIDE_MS
     }
 }
 

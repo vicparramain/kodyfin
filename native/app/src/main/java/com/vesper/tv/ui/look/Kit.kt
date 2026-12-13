@@ -187,8 +187,8 @@ private fun SelectChipFace(label: String, on: Boolean, p: () -> Float, modifier:
 
 /** A [SelectChip]'s height, and its fills: the chosen one lighter, inside a brighter rim. */
 const val SELECT_H = 52
-private val CHIP_ON = Color(0x2EFFFFFF)
-private val CHIP_ON_RIM = Color(0x3DFFFFFF)
+internal val CHIP_ON = Color(0x2EFFFFFF)
+internal val CHIP_ON_RIM = Color(0x3DFFFFFF)
 private val CHIP_OFF = Color(0x12FFFFFF)
 private val CHIP_OFF_RIM = Color(0x24FFFFFF)
 
