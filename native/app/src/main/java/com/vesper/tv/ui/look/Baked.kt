@@ -53,9 +53,6 @@ object Baked {
     fun pageScrims(look: Look, scale: Float, series: Boolean): ImageBitmap =
         if (series) scrims(look, scale, 860, 300) else scrims(look, scale, 900, 470)
 
-    /** Mi lista's scrims (docs/redesign: MiLista, its backdrop 760 high and the bottom scrim from 240). */
-    fun listScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 760, 240)
-
     /** En directo's scrims (docs/redesign: Directo, its backdrop 720 high and the bottom scrim from 200). */
     fun liveScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 720, 200)
 

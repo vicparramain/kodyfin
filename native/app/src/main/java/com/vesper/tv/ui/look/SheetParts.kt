@@ -218,10 +218,12 @@ fun BoxScope.PillNote(text: String, p: () -> Float) {
 /**
  * A sheet's round action (the ficha's Desde el principio, watched mark, Valorar, Elegir versión, Plan de maratón,
  * Avísame): its [icon] on the action pills' glass, as high as they are, lighter while [on] (a mark given); focused, the
- * focus glass, 6 % larger, and its [label] under it, as a pill's note shows, taking no room.
+ * focus glass, 6 % larger, and its [label] under it, as a pill's note shows, taking no room. A row's [first] action, at
+ * the screen's margin, never starts its label left of itself: centred, «Reproducir» ran 16 px past the margin.
  */
 @Composable
-fun RoundAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, on: Boolean = false) {
+fun RoundAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, on: Boolean = false,
+                first: Boolean = false) {
     var focused by remember { mutableStateOf(false) }
     val p = cinemaFocus(focused)
     Box(modifier
@@ -241,7 +243,9 @@ fun RoundAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier:
             .align(Alignment.TopCenter)
             .layout { measurable, _ ->
                 val note = measurable.measure(Constraints(maxWidth = NOTE_W.dp.roundToPx()))
-                layout(0, 0) { note.placeRelative(-note.width / 2, (ROUND_ACTION + 12).dp.roundToPx()) }
+                val centred = -note.width / 2
+                val x = if (first) maxOf(centred, -ROUND_ACTION.dp.roundToPx() / 2) else centred
+                layout(0, 0) { note.placeRelative(x, (ROUND_ACTION + 12).dp.roundToPx()) }
             }
             .graphicsLayer { alpha = p.value },
             style = manrope(20, 600, Cinema.text.copy(alpha = .9f)).copy(shadow = Cinema.shadow), maxLines = 1,

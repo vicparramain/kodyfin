@@ -1129,6 +1129,7 @@
     <string name="music_songs">Songs</string>
     <string name="music_search_hint">Song, artist, album, podcast…</string>
     <string name="music_search_none">Nothing found for «%1$s»</string>
+    <string name="music_search_start">Type or say a song, an artist, an album or a podcast</string>
     <string name="music_shuffle">Shuffle</string>
     <string name="music_radio">Mix</string>
     <string name="music_lyrics">Lyrics</string>

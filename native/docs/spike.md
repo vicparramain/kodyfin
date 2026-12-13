@@ -1945,6 +1945,58 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   a channel number to type; a library channel running a series in order (whole seasons from its first episode);
   pictures for the broadcasters' programmes (TDTChannels' guide has none Vesper draws).
 
+## En directo and its guide as Vesper Home's (13 December 2026: built, not yet seen on the TV)
+
+Part of the look's redo (The look: Vesper Home's, below; native/docs/look.md). Directo (`ui/Directo.kt`) and the
+guide (`ui/Guia.kt`, `ui/LiveParts.kt`) lose the tvOS pieces (the pills and cards that turned white, the rail, the
+notices at the top) and keep every function of En directo, above.
+- **Directo is Inicio's page with its shelves open.** What is on the channel the focus rests on (350 ms) fills the
+  screen under Inicio's shade, and the glass takes its frost from it; the clock's capsule at the top left, the round
+  Buscar, Mi lista and Ajustes at the top right (no rail: Left at a row's start nudges). Inicio's compact spotlight
+  tells the channel: the live dot, the channel and where it comes from in the eyebrow, what is on (else the channel's
+  name), its times and kind, its bar with «quedan 7 min · después, …», or where an app's channel opens. Under it Ver
+  ahora, Guía and Canal favorito, the ficha's pills; then the groups as Vesper Home's filter chips, the one on show
+  marked, OK on one taking the focus to its row. The rows are Inicio's shelves of Ahora en directo's cards (what is
+  on, the channel's mark, its bar, the name under it), headed in Inicio's capitals with their note (Favoritos: «Los
+  que marcaste, primero»; Tu biblioteca: «Hechos con lo que ya has visto») and «2 de 9» while focused; each heading
+  lands on one line in one glide (with Menos animaciones at once), the rows above going under the chips. Up from the
+  first row reaches the chips, then the pills, then the round buttons. An app that did not open says so in the pill
+  at the foot.
+- **Directo with nothing to show:** while the first lineup is made, «Preparando los canales…» on glass over what lay
+  under the page, dimmed, and the loading mark where the rows come; with no channel to offer, the sentence alone.
+- **The guide, Vesper Home's GuideActivity in Inicio's look.** At the top, over what the focus rests on (else its
+  channel's tone), what the focus is on: the live dot, the channel and where it comes from, the name at 44, «Ahora ·
+  quedan 7 min · 3:30 – 4:25 · Tertulia» after its bar, or «Hoy · 4:25 – 5:00» («Mañana · …») for a programme to
+  come, the bell and «Te avisamos», the plot in one line; under it Ver ahora, Canal favorito and, on a programme to
+  come, Avísame or Quitar aviso, last. Below, one frosted sheet: the day in capitals by the ruler's half hours, five
+  channels at a time (the favourites first, a heart before their names, the focused row's cell lit), each programme
+  a block as long as it lasts, the one on now lighter, and lighter still where it has gone; a block too narrow for a
+  title stays empty (Vesper Home's CHANGELOG 1.3.1). The focused block takes Vesper Home's focus glass and ring,
+  grown 4 px round it, its words unchanged. Vesper Home's line of now: a translucent red behind the blocks and their
+  words, its dot on the ruler's line. The hint at the sheet's foot says what OK does, and makes way while the pill at
+  the foot says «Te avisamos a las 4:25» or «Aviso quitado». Left and Right walk the programmes, the ruler gliding
+  (250 ms; with Menos animaciones at once); Up and Down the channels, those coming and going fading; Up from the first
+  channel reaches the pills, then the round buttons.
+- Every word at 20 or more: the cells' names at 22 and their sources at 20, the blocks' titles at 24 and their times
+  at 20, the ruler's times at 22.
+
+What to see on the TV, in order:
+1. Directo from the dock's TV: the spotlight on Favoritos' first channel over what is on; Right along the row: the
+   spotlight follows once the focus rests; the cards as Inicio's Ahora en directo.
+2. Down the rows: each heading lands on the same line, the rows above going under the chips; Up from the first row:
+   the chips, then the pills; OK on Canal favorito: Favoritos shows the channel at once.
+3. Up from the pills: Buscar's round button (while a song is queued, the capsule's music first); OK opens Buscar in
+   Directo's place, as the dock would, and Back goes to Inicio.
+4. Down to the chips, Right, OK on one: its row comes with the focus on it.
+5. An app's channel whose app does not open: the pill at the foot says so.
+6. Guía from Directo's pill: on the spotlight's channel; Right to a programme to come: «Hoy · …», Avísame among the
+   pills; OK: the bell on its block and in the words, the pill at the foot in the hint's place; OK again: «Aviso
+   quitado».
+7. The line of now behind the blocks, its dot on the ruler; a programme too narrow for its title, empty.
+8. Down past the fifth channel: the rows glide, those coming and going fading; Up to the pills and the round buttons.
+9. Ember and Glacier: Directo and the guide follow the theme.
+10. A fresh install (or with the lineup's file gone): «Preparando los canales…» with the loading mark, then the rows.
+
 ## The household's free services: their channels and their free titles (phase 1, 9 December 2026: built, not yet seen on the TV)
 
 The user, 8 December 2026: "Ya he instalado y me he registrado en Atresplayer, Plex, RTVE, Mediaset, Rakuten y Runtime; […]
@@ -4483,6 +4535,66 @@ native/tools/shots.py ficha-larga serie-larga`).
 3. A series with a long plot: Up and Down move a text taller than the screen's room, and stop at its last line.
 4. A title whose plot fits: no Leer más; Up from the buttons goes nowhere new.
 5. Ponme al día from a begun series: its text and buttons beside the rail, none under it.
+
+## Música and Sonando ahora as Vesper Home's (13 December 2026: built, not yet seen on the TV)
+
+Part of the look's redo (The look: Vesper Home's, below; native/docs/look.md), Fase 4's Música and Sonando ahora. Every
+behaviour the household liked on 10 December stays; the look changes. In ui/Musica.kt, ui/MusicaParts.kt,
+ui/MusicaRadio.kt, ui/MusicaPodcast.kt, ui/MusicLinks.kt, ui/MusicBar.kt, ui/Sonando.kt and ui/EpisodeVideo.kt; on the
+PC, the shots `musica`, `musica-album`, `musica-artista`, `sonando`, `sonando-pausa`, `sonando-me-gusta`,
+`sonando-te-gusta`, `musica-radio`, `sonando-radio`, `musica-podcasts`, `musica-podcast`, `musica-podcasts-youtube`,
+`sonando-podcast` and `sonando-podcast-video`, and Suite's `musicaCapsula`, `musicaMenu` and `sonandoEnlaces`:
+- **Música is Inicio's page.** The focused card's cover full screen under Vesper Home's shade (what plays while nothing
+  is focused), the clock's capsule at the top left with what plays, and at the top right, where Inicio has its round
+  buttons, the tabs as capsules of the bar's glass 16 px apart: Para ti, Biblioteca, Pódcasts and Buscar, then the
+  account (Iniciar sesión, or Cerrar sesión's round button, whose question keeps Cancelar first and the sign-out in
+  red). The tab on show is lighter glass with its words whole, the focused one Vesper Home's focus glass in its ring.
+  Walking the tabs keeps the page on show; OK shows one. Left from Para ti reaches the clock's capsule, and Right from
+  its pause comes back to the tabs.
+- **The rows.** Under the bar the compact spotlight tells the card that rests (its kind, its name, its line, and in
+  the rows what OK does). The rows below it are one to a line, their covers 240 and their names at 22 to 25; the
+  focused row's heading lands where the first row's was in one decelerating glide of about 250 ms, and a row going up
+  fades away under the spotlight. Back from the rows, or Up from the first, goes to the tab on show, the rows gliding
+  back to their first; Back from the tabs leaves Música. OK held on a card: its menu (Mi lista).
+- **Every state on glass.** Loading: the loading mark where the rows come. Biblioteca signed out: a sentence and
+  Iniciar sesión's pill. Nothing found or YouTube Music silent: a sentence under the rows that came.
+- **Buscar** is Buscar's: the field and the keys at the left, the results' rows right of them (covers 300), landing as
+  the rows do; a sentence before anything is typed and one when nothing is found. Back from the keys or the results
+  now goes to the tabs first (it left Música).
+- **An album, a playlist, a pódcast.** The cover 400 at the left, its kind in the accent's capitals, its name at 40 and
+  its line; under them the buttons at 68 (Reproducir or Escuchar with words, Aleatorio, the artist and Mi lista's heart
+  round, Ver for a YouTube pódcast); at the right a panel of glass with its heading (Canciones 12, Episodios 8) and its
+  list, which scrolls inside it and fades into its edge where more lies past. Songs and episodes are Ajustes' rows:
+  names at 24, lines at 20, the focused one in the light glass and ring, 2.5 % larger; what plays in the accent with
+  its bars; an episode heard carries Escuchado with its tick, one begun its progress and what is left.
+- **An artist.** Their banner full screen (else their picture, frosted), the compact spotlight, Aleatorio, Mix and Mi
+  lista's heart, their rows below landing as Música's.
+- **Sonando ahora.** The cover 440 at the left, the title at 40, its artists and album as links (each a glass pill
+  focused), the bar and its times at 20, and the round buttons at 68: Anterior, Pausa, Siguiente, Detener and Me
+  gusta, whose word shows in a capsule of the bar's glass at the top. At the right a panel with two chips, Letra and A
+  continuación (the one on show lighter): synced lyrics follow the song (the household's way to sing along), the line
+  that plays whole and 6 % larger; plain ones go with Up and Down; the queue's songs as an album's.
+- **Radio.** The station's logo, EN DIRECTO with its red dot, its name and the stream's line, Pausa, Detener and Mi
+  lista's heart; the stations in the panel at the right. The remote's channel keys zap, the list following unless it
+  has the focus.
+- **A pódcast's episode.** Its picture (16:9 for a video), its title, its show, the bar, 15 s back, Pausa, 30 s on, Ver
+  vídeo for a YouTube episode, Detener and Mi lista's heart; the episode's notes in a panel at the right as tall as
+  its words, ending in an ellipsis (nothing scrolls by itself). Its video (EpisodeVideo) keeps the player's margins,
+  clock, eyebrow and keys.
+- Nothing is under 20 px; nothing has a white fill with dark ink; the lyrics are in Manrope.
+
+What to see on the TV, in order:
+1. Música from the dock: the tabs at the top right, Para ti on show in lighter glass; Down to the first row, Right
+   along it, the spotlight telling the card; Down and Down: the rows glide up; Back: the tabs, the rows at their first.
+2. Left from Para ti: the clock's capsule with what plays; Right from its pause: back on the tabs.
+3. Biblioteca, Pódcasts; Buscar: a few letters, the results right of the keys; Back to the tabs, Back again leaves.
+4. An album: the panel's songs fading into its foot; Down along them; Reproducir.
+5. An artist's page with their banner; a pódcast's page with its episodes (Escuchado, what is left).
+6. Sonando ahora: the round buttons (focus Me gusta only: OK writes to the household's YouTube Music); Up to the
+   artist's link; Letra and A continuación.
+7. Radio en directo: a station; the channel keys; the stations' panel.
+8. A pódcast's episode; Ver vídeo on a YouTube one.
+9. The same in Ember and Glacier, and in every theme: the tabs' focus against the one on show.
 
 ## The player, its panels and Panel rápido as Vesper Home's (13 December 2026: built, not yet seen on the TV)
 

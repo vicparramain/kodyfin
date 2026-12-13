@@ -599,25 +599,35 @@ class Suite : ShotTest() {
     fun menuFicha() = play(Screens.named("menu-ficha"), "down*2 hold shot:saga back down hold shot:similar back")
 
     /**
-     * Directo on Favoritos' first channel (the hero tells it), along the row, down to Tu biblioteca (Vesper's own channels)
-     * and along it, down the groups' rows, up to the pills and the buttons, the heart marking the hero's channel (in the
-     * shot only), and the rail.
+     * Directo on Favoritos' first channel (the spotlight tells it), along the row, down to Tu biblioteca (Vesper's own
+     * channels) and along it, down the groups' rows, up to the groups' chips and the pills, the heart marking the
+     * spotlight's channel (in the shot only), up to the round buttons, and down to the chips again, OK on one taking the
+     * focus to its row.
      */
     @Test
     fun directo() = play(Screens.named("directo"), "shot:favoritos right*2 shot:favoritos-derecha down shot:biblioteca " +
         "right*2 shot:biblioteca-derecha down shot:generalistas down*4 shot:abajo up*7 shot:grupos up shot:botones right*2 ok " +
-        "shot:corazon left*2 left shot:rail")
+        "shot:corazon up shot:barra down down right*4 ok shot:grupo")
+
+    /** Directo on a fresh install, its first channels on their way: the sentence over the loading mark. */
+    @Test
+    fun directoPreparando() = play(Screens.named("directo-preparando"), "shot:preparando")
+
+    /** Directo with no channel to offer: its sentence over what lay under the page. */
+    @Test
+    fun directoVacio() = play(Screens.named("directo-vacio"), "shot:vacio")
 
     /**
      * Guía on the first favourite's programme on now, along its row to one to come (Avísame) and OK on it (the reminder
-     * set, its bell), on to the one with a reminder already (Quitar aviso), down the channels to Vesper's own and a page
-     * further, the buttons: Avísame among them on a programme to come.
+     * set, its bell, the pill at the foot), on to the one with a reminder already (Quitar aviso), down the channels to
+     * Vesper's own and a page further, the pills (Avísame last on a programme to come) and the round buttons.
      */
     @Test
     fun guia() = play(Screens.named("guia"), "shot:ahora right shot:despues ok shot:aviso right*2 shot:mas-tarde down*2 " +
-        "shot:abajo down*3 shot:biblioteca down*3 shot:pagina up*8 up shot:botones right shot:avisame right shot:favorito")
+        "shot:abajo down*3 shot:biblioteca down*3 shot:pagina up*8 up shot:botones right shot:favorito right shot:avisame " +
+        "up shot:barra")
 
-    /** Guía just past a half hour: the ruler's first time gives way to the pill of now, never half covered by it. */
+    /** Guía just past a half hour: the ruler's first time gives way to the line of now's dot, never half covered by it. */
     @Test
     fun guiaMedia() = play(Screens.named("guia-media"), "shot:ahora")
 
@@ -699,19 +709,27 @@ class Suite : ShotTest() {
     fun trailer() = play(Screens.named("trailer"), "shot:cargando ok shot:controles")
 
     /**
-     * Música: Para ti as it opens (the tabs focused, the hero telling the first card), Right along the tabs (the page stays:
-     * only OK changes it), down its rows (the hero tells the card), along a row, down to Mixes para ti and along it frame by
-     * frame, Back to the tabs, then OK on Biblioteca (signed out: its line) and on Buscar (its results for "mar").
+     * Música: Para ti as it opens (its tab focused on the top bar, the spotlight telling the first card), Right along the
+     * tabs (the page stays: only OK changes it) to Iniciar sesión, down its rows (each heading landing on one line, the
+     * spotlight telling the card and what OK does), along a row, down to Mixes para ti and along it frame by frame, Back to
+     * the tabs, then OK on Biblioteca (signed out: its sentence and Iniciar sesión), on Pódcasts and on Buscar (the keys,
+     * and its results for "mar" landing row by row), Back to the tabs.
      */
     @Test
-    fun musica() = play(Screens.named("musica"), "shot:pestanas right@0,60,120,200 shot:pestana-biblioteca right " +
-        "shot:pestana-buscar left*2 down shot:seleccion right*2 shot:seleccion-derecha down shot:escuchar down shot:artistas " +
-        "down shot:mixes right@0,60,120,200,300 right*2 right@0,60,120,200,300 shot:mixes-derecha right*4 shot:mixes-final " +
-        "back right ok shot:biblioteca right ok shot:buscar down right*8 shot:resultados down shot:albumes down shot:artistas-busqueda")
+    fun musica() = play(Screens.named("musica"), "shot:pestanas right@0,60,120,200 shot:pestana-biblioteca right*2 " +
+        "shot:pestana-buscar right shot:cuenta left*4 down shot:seleccion right*2 shot:seleccion-derecha down shot:escuchar " +
+        "down shot:artistas down shot:mixes right@0,60,120,200,300 right*2 right@0,60,120,200,300 shot:mixes-derecha right*4 " +
+        "shot:mixes-final back shot:vuelta-pestanas right ok shot:biblioteca down shot:iniciar-sesion up right ok " +
+        "shot:podcasts right ok shot:buscar down shot:teclas right*7 shot:resultados down@0,80,160,300 shot:albumes down " +
+        "shot:artistas-busqueda back shot:buscar-vuelta")
 
-    /** Música's tabs while a song plays: Up from Para ti to the capsule's mark, Right to its pause, Back to the tabs. */
+    /**
+     * Música's top bar while a song plays: Left from Para ti to the clock's capsule's mark, Right to its pause and on along
+     * the bar to Para ti, Left back to the mark, Back to the tab.
+     */
     @Test
-    fun musicaCapsula() = play(Screens.named("musica"), "up shot:capsula right shot:capsula-pausa back shot:capsula-vuelta")
+    fun musicaCapsula() = play(Screens.named("musica"), "left shot:capsula right shot:capsula-pausa right " +
+        "shot:capsula-pestanas left back shot:capsula-vuelta")
 
     /**
      * An album's page: Reproducir focused, Right to Mi lista's heart and OK on it (filled, nothing moved), then Right into

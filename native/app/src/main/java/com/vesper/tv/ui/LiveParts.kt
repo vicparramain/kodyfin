@@ -5,10 +5,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -31,18 +30,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,17 +69,19 @@ import com.vesper.tv.live.PlutoGuide
 import com.vesper.tv.live.Programme
 import com.vesper.tv.live.Rakuten
 import com.vesper.tv.live.Samsung
-import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Baked
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.Frost
+import com.vesper.tv.ui.look.Icon
+import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.Fonts
-import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
-import com.vesper.tv.ui.look.LocalStyles
-import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.glass
 import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
@@ -279,33 +277,36 @@ private fun LibraryWord(word: String, max: Int, modifier: Modifier = Modifier) {
         autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = max.sp, stepSize = .5.sp))
 }
 
-/** A card's small line and the channel's name over its shade (docs/redesign: .chn, .chn small). */
-internal val CARD_NOTE = manrope(14, 650, Look.Live.cardNote, line = 14, tracking = 0.1f)
-internal val CARD_NAME = manrope(26, 720, Look.Dark.text, line = 26, tracking = -0.01f).copy(
-    shadow = Shadow(Color(0x80000000), Offset(0f, 2f), 12f))
-
 /**
- * The hero's picture in En directo: what is on, faded in over the last one once it has loaded, else the channel's
- * tone (docs/redesign: Directo's backdrop 1920 x [height]). Each layer's alpha goes to its own draw (ModulateAlpha), as
- * Inicio's HeroBackdrop.
+ * The canvas of En directo, its guide and Inicio's Ahora en directo: what is on, faded in over the last one once it has
+ * loaded, else the channel's tone, 1920 x [height]. Each layer's alpha goes to its own draw (ModulateAlpha), as Inicio's
+ * HeroBackdrop; and as it, the page's glass takes its frost from the same picture ([LocalFrost]), the tone's own where
+ * there is none.
  */
 @Composable
 internal fun LiveBackdrop(art: String?, tone: Int, height: Int) {
     val context = LocalPlatformContext.current
     val scale = LocalDensity.current.density
+    val frost = LocalFrost.current
     var under by remember { mutableStateOf<ImageBitmap?>(null) }
     var over by remember { mutableStateOf<ImageBitmap?>(null) }
     val fade = remember { Animatable(1f) }
     LaunchedEffect(art, tone) {
-        val loaded = if (art != null && Tuning.on("pictures")) {
-            val request = ImageRequest.Builder(context).data(artAt(art, 1920, 1080)).size(1920, 1080).build()
-            (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()?.let {
-                it.prepareToDraw()
-                it.asImageBitmap()
+        val url = art?.takeIf { Tuning.on("pictures") }?.let { artAt(it, 1920, 1080) }
+        val loaded = url?.let {
+            val request = ImageRequest.Builder(context).data(it).size(1920, 1080).build()
+            (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()?.let { bitmap ->
+                bitmap.prepareToDraw()
+                bitmap.asImageBitmap()
             }
-        } else null
+        }
         val next = loaded ?: withContext(Dispatchers.Default) { Baked.liveTone(tone, 1920, height, scale) }
         if (next === over) return@LaunchedEffect
+        // The glass's frost follows the canvas: a small copy of the same picture from Coil's cache, else the tone's
+        if (frost != null) launch {
+            val frosted = if (loaded != null) Frost.of(context, url) else Frost.of(next)
+            frost.show(frosted, loaded)
+        }
         if (fade.value < 1f) fade.snapTo(1f)
         fade.snapTo(0f)
         under = over
@@ -325,41 +326,25 @@ internal fun LiveBackdrop(art: String?, tone: Int, height: Int) {
     }
 }
 
-/** A pill of Directo's groups (docs/redesign: .pill): glass; the group on show marked (--on and a ring); focused, lit. */
+/**
+ * Where En directo or its guide has nothing to show (the channels still being made, or none yet): a sentence on glass
+ * where the channels come, as Mi lista's (look.md, rule 11), [note] under it.
+ */
 @Composable
-internal fun LivePill(label: String, on: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    Box(modifier
-        .height(48.dp)
-        .onFocusChanged {
-            focused = it.isFocused
-            if (it.isFocused) onFocused()
-        }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + Motion.zoom(.05f) * p
-            scaleY = 1f + Motion.zoom(.05f) * p
-        }
-        .drawBehind {
-            val p = lift.value
-            val radius = size.height / 2
-            if (p < .99f) {
-                glass(look, radius)
-                if (on) {
-                    val ring = 1.5.dp.toPx()
-                    drawRoundRect(look.on, cornerRadius = CornerRadius(radius))
-                    drawRoundRect(look.text, topLeft = Offset(ring / 2, ring / 2), size = Size(size.width - ring, size.height - ring),
-                        cornerRadius = CornerRadius(radius - ring / 2), style = Stroke(ring))
-                }
+internal fun LiveSentence(text: String, note: String? = null, modifier: Modifier = Modifier) {
+    Row(modifier
+        .widthIn(max = 1100.dp)
+        .drawBehind { rimmed(Color(0x14FFFFFF), 32.dp.toPx(), Color(0x24FFFFFF), 1.6.dp.toPx()) }
+        .padding(horizontal = 40.dp, vertical = 34.dp), verticalAlignment = Alignment.Top) {
+        Icon(Icons.live, Cinema.text.copy(alpha = .8f), 32.dp, Modifier.padding(top = 2.dp))
+        Spacer(Modifier.width(24.dp))
+        Column {
+            BasicText(text, style = manrope(30, 700, Cinema.text, line = 38))
+            note?.let {
+                Spacer(Modifier.height(12.dp))
+                BasicText(it, style = manrope(24, 500, Cinema.text.copy(alpha = .78f), line = 34))
             }
-            if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(radius))
         }
-        .padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
-        BasicText(label, style = styles.pill.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)
     }
 }
 
