@@ -244,8 +244,16 @@ internal object Screens {
         Screen("menu-ficha", Place.HOME, "the menus of a film's saga and of Más como esta") { Page(Fakes.filmPage) },
         Screen("directo", Place.LIVE, "Directo: the hero of what is on, Favoritos first, a row per group") { DirectoShot() },
         Screen("guia", Place.LIVE, "Guía: the channels' programmes on a time ruler, the focused one told above") { GuiaShot() },
-        Screen("guia-media", Place.LIVE, "Guía two and a half minutes past a half hour: the pill of now over the ruler's first time") {
+        Screen("guia-media", Place.LIVE, "Guía two and a half minutes past a half hour: the line of now's dot by the ruler's first time") {
             GuiaShot(now = LiveFakes.now / 1800 * 1800 + 150)
+        },
+        Screen("directo-preparando", Place.LIVE, "Directo on a fresh install: its first channels on their way, the loading mark") {
+            UnderArt()
+            DirectoShot(empty = true, preparing = true)
+        },
+        Screen("directo-vacio", Place.LIVE, "Directo with no channel to offer: its sentence over what lay under the page") {
+            UnderArt()
+            DirectoShot(empty = true)
         },
         Screen("directo-reproductor", Place.LIVE, "a channel playing: its strip, and the channel list Up or Down opens") {
             LivePlayerShot()
