@@ -6,6 +6,8 @@ import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -15,26 +17,26 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,18 +74,28 @@ import com.vesper.tv.apps.AppRowState
 import com.vesper.tv.apps.AppRowStore
 import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.EmptyState
+import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.RowHeading
 import com.vesper.tv.ui.look.ScreenLayer
+import com.vesper.tv.ui.look.Type
 import com.vesper.tv.ui.look.allAppsGlow
 import com.vesper.tv.ui.look.allAppsVeil
 import com.vesper.tv.ui.look.cinemaFocus
+import com.vesper.tv.ui.look.cinemaGlass
+import com.vesper.tv.ui.look.cinemaRing
+import com.vesper.tv.ui.look.glass
 import com.vesper.tv.ui.look.innerRing
-import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.nudge
 import com.vesper.tv.ui.look.pressed
+import com.vesper.tv.ui.look.rememberKeepRoom
+import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -173,6 +185,8 @@ internal fun TodasLasApps(apps: List<AllApp>?, dock: List<String>, onOpen: (AllA
     var refocus by remember { mutableStateOf<String?>(null) }
     /** Where a menu's pick sends the focus instead of its own card (Ocultar: the card beside it). */
     var next by remember { mutableStateOf<String?>(null) }
+    /** The app whose card has the focus (none on the dock's chips), for Back. */
+    var focusedApp by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     val all = shown.orEmpty()
@@ -269,13 +283,31 @@ internal fun TodasLasApps(apps: List<AllApp>?, dock: List<String>, onOpen: (AllA
         }
     }
 
+    /** The first app of the first section (or of the hidden ones): where Back's first step takes the focus. */
+    val firstApp = (sections.firstOrNull()?.third?.firstOrNull() ?: hidden.firstOrNull())?.packageName
+    /** Back's first step: the page back at its top, the focus on its first app; false with no apps. */
+    fun toFirst(): Boolean {
+        val name = firstApp ?: return false
+        scope.launch {
+            listState.glideTo(0)
+            if (!runCatching { requester(name).requestFocus() }.getOrDefault(false)) {
+                withFrameNanos { }
+                runCatching { requester(name).requestFocus() }
+            }
+        }
+        return true
+    }
+
     Box(Modifier
         .fillMaxSize()
         .drawWithContent { if (!covered) drawContent() }
-        .background(Color(0xFF15171C))
+        .background(look.ground)
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown || event.key != Key.Back) return@onPreviewKeyEvent false
-            if (moving != null) stopMoving() else onBack()
+            // A chip carried along is left where it is; else Back as on every page of rows: to the first app, the page
+            // back at its top, and from there out
+            if (moving != null) stopMoving()
+            else backOnRows(atStart = firstApp == null || focusedApp == firstApp, toStart = { toFirst() }, out = onBack)
             true
         }
         .focusRequester(root)
@@ -286,22 +318,30 @@ internal fun TodasLasApps(apps: List<AllApp>?, dock: List<String>, onOpen: (AllA
         }
         ScreenLayer(remember { allAppsVeil() })
         ScreenLayer(remember(accent) { allAppsGlow(accent) })
+        // While the apps are read: the loading mark where they come
+        LoadingMark(shown == null, Modifier.offset(Cinema.EDGE.dp, CONTENT_TOP.dp)
+            .size(Cinema.SHELF.dp, (2 * AllAppsGrid.CELL_H + AllAppsGrid.GAP).dp))
 
+        // A focused row shows whole with room over it for its section's heading and under it for the next row's start (the
+        // grids' KeepRoom), the page resting at its top where the first rows show whole there
+        CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(ROOM_OVER.dp, ROOM_UNDER.dp, list = listState)) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = Cinema.EDGE.dp, end = Cinema.EDGE.dp, top = 60.dp, bottom = 84.dp)) {
             item(key = "head") {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    BasicText(stringResource(R.string.all_apps_title), style = manrope(48, 800, Cinema.text).copy(shadow = Cinema.shadow))
-                    BasicText(stringResource(R.string.all_apps_hint), Modifier.padding(start = 28.dp, bottom = 7.dp),
-                        style = manrope(21, 500, Cinema.text.copy(alpha = .58f)), maxLines = 1)
+                Row {
+                    BasicText(stringResource(R.string.all_apps_title), Modifier.alignByBaseline(),
+                        style = Type.placeTitle.copy(shadow = Cinema.shadow), maxLines = 1)
+                    BasicText(stringResource(R.string.all_apps_hint), Modifier.alignByBaseline().padding(start = 28.dp),
+                        style = Type.hint, maxLines = 1)
                 }
             }
             if (docked.isNotEmpty()) item(key = "dock") {
                 DockOrder(docked, moving, accent, requester = ::requester,
                     // The dock's card sits under the title: a chip that takes the focus shows them both whole
                     onFocused = {
+                        focusedApp = null
                         scope.launch {
-                            if (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0) listState.animateScrollToItem(0)
+                            if (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0) listState.glideTo(0)
                         }
                     },
                     onClick = { app ->
@@ -316,34 +356,60 @@ internal fun TodasLasApps(apps: List<AllApp>?, dock: List<String>, onOpen: (AllA
                         }
                     })
             }
+            // Each section under its heading, every row's (RowHeading)
             sections.forEach { (group, name, inGroup) ->
                 item(key = "head-${group.name}") {
-                    Caps(stringResource(name), 22, accent, Modifier.padding(top = 40.dp, bottom = 16.dp))
+                    RowHeading(stringResource(name), Modifier.padding(top = HEADING_OVER.dp, bottom = HEADING_UNDER.dp))
                 }
                 inGroup.chunked(AllAppsGrid.PER_ROW).forEachIndexed { rowIndex, row ->
                     item(key = "row-${group.name}-$rowIndex") {
                         CardRow(row, order, accent, quiet = false, requester = ::requester, onOpen = onOpen,
-                            onMenu = { menu(it) })
+                            onMenu = { menu(it) }, onFocused = { focusedApp = it.packageName })
                     }
                 }
             }
             if (hidden.isNotEmpty()) {
                 item(key = "head-hidden") {
-                    Caps(stringResource(R.string.all_apps_hidden), 22, Cinema.text.copy(alpha = .6f), Modifier.padding(top = 40.dp, bottom = 16.dp))
+                    RowHeading(stringResource(R.string.all_apps_hidden), Modifier.padding(top = HEADING_OVER.dp, bottom = HEADING_UNDER.dp))
                 }
                 hidden.chunked(AllAppsGrid.PER_ROW).forEachIndexed { rowIndex, row ->
                     item(key = "row-hidden-$rowIndex") {
                         CardRow(row, order, accent, quiet = true, requester = ::requester, onOpen = onOpen,
-                            onMenu = { menu(it) })
+                            onMenu = { menu(it) }, onFocused = { focusedApp = it.packageName })
                     }
                 }
             }
+            // No app on the TV to show: the sentence on glass, every screen's, where the apps come
             if (shown != null && all.isEmpty()) item(key = "none") {
-                BasicText(stringResource(R.string.all_apps_none), Modifier.padding(top = 48.dp),
-                    style = manrope(24, 500, Cinema.text.copy(alpha = .7f)))
+                EmptyState(stringResource(R.string.all_apps_none), Modifier.padding(top = (CONTENT_TOP - HEAD_BOTTOM).dp), icon = Icons.grid)
             }
         }
+        }
     }
+}
+
+/** Where the apps start under the title and its hint, for the loading mark and the sentence of a TV with none... */
+private const val CONTENT_TOP = 214
+/** ...and where the title's line ends: the list's top padding and the title's line (Type.placeTitle). */
+private const val HEAD_BOTTOM = 60 + 56
+/** A section's heading: room over it, from the row before, and under it, to its cards' frames. */
+private const val HEADING_OVER = 28
+private const val HEADING_UNDER = 4
+/** A focused row's room in view: over it for its section's heading, under it for the next row's start. */
+private const val ROOM_OVER = 96
+private const val ROOM_UNDER = 84
+
+/**
+ * The list to [index] at its start in the app's glide (Motion.glide) from where it shows, else Compose's own way there; at
+ * once with Menos animaciones (look.md, rule 9).
+ */
+private suspend fun LazyListState.glideTo(index: Int) {
+    if (Motion.less) {
+        scrollToItem(index)
+        return
+    }
+    val seen = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+    if (seen != null) animateScrollBy(seen.offset.toFloat(), Motion.glide()) else animateScrollToItem(index)
 }
 
 /**
@@ -357,18 +423,15 @@ private fun DockOrder(apps: List<AllApp>, moving: String?, accent: Color, reques
     Column(Modifier
         .padding(top = 28.dp)
         .fillMaxWidth()
-        .drawBehind {
-            val r = 32.dp.toPx()
-            drawRoundRect(Brush.verticalGradient(listOf(Color(0x1AFFFFFF), Color(0x0EFFFFFF))), cornerRadius = CornerRadius(r))
-            innerRing(Color(0x38FFFFFF), r, 1.8.dp.toPx())
-        }
+        .glass(32.dp)
         .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Caps(stringResource(R.string.all_apps_dock), 21, accent)
             BasicText(stringResource(if (moving != null) R.string.all_apps_dock_moving else R.string.all_apps_dock_hint),
-                Modifier.padding(start = 24.dp), style = manrope(21, 500, if (moving != null) accent else Cinema.text.copy(alpha = .66f)),
-                maxLines = 1)
+                Modifier.padding(start = 24.dp), style = if (moving != null) Type.hint.copy(color = accent) else Type.hint, maxLines = 1)
         }
+        // The chips keep a little room round the focused one as they slide along (the list's KeepRoom, its own)
+        CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(CHIP_ROOM.dp, list = rowState)) {
         LazyRow(state = rowState, contentPadding = PaddingValues(start = 4.dp, top = 16.dp, end = 32.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             itemsIndexed(apps, key = { _, app -> "chip-" + app.packageName }) { index, app ->
@@ -388,19 +451,27 @@ private fun DockOrder(apps: List<AllApp>, moving: String?, accent: Color, reques
                     onClick = { onClick(app) })
             }
         }
-        // The chip carried along keeps the focus as the chips change places
+        }
+        // The chip carried along keeps the focus as the chips change places, the row gliding with it
         LaunchedEffect(moving, apps) {
             val name = moving ?: return@LaunchedEffect
             val at = apps.indexOfFirst { it.packageName == name }
             if (at >= 0) {
-                runCatching { rowState.animateScrollToItem(maxOf(0, at - 3)) }
+                runCatching { rowState.glideTo(maxOf(0, at - 3)) }
                 runCatching { requester("chip-$name").requestFocus() }
             }
         }
     }
 }
 
-/** A chip of the dock's card (AllAppsActivity.rebuildDockStrip): the app's icon and name on glass; Vesper Home's focus. */
+/** Room left round the dock's focused chip as its row slides. */
+private const val CHIP_ROOM = 40
+
+/**
+ * A chip of the dock's card (AllAppsActivity.rebuildDockStrip): the app's icon and name, at rest a faint fill in a light
+ * rim, focused the app's one focus (the focus glass and its ring, a tile's zoom); the one carried along keeps the accent's
+ * fill under it and its arrows.
+ */
 @Composable
 private fun DockChip(app: AllApp, lifted: Boolean, accent: Color, onFocused: () -> Unit, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
@@ -410,32 +481,31 @@ private fun DockChip(app: AllApp, lifted: Boolean, accent: Color, onFocused: () 
             focused = it
             if (it) onFocused()
         }
-        .graphicsLayer { val s = 1f + Motion.zoom(.05f) * p; scaleX = s; scaleY = s }
+        .graphicsLayer { val s = 1f + Motion.zoom(Motion.ZOOM_CARD) * p; scaleX = s; scaleY = s }
         .drawBehind {
             val r = 22.dp.toPx()
-            val idle = if (lifted) accent.copy(alpha = .28f) else Color(0x16FFFFFF)
-            drawRoundRect(idle, cornerRadius = CornerRadius(r), alpha = 1f - p)
-            if (p > .01f) {
-                val top = if (lifted) accent.copy(alpha = .36f) else Color(0x26FFFFFF)
-                drawRoundRect(Brush.verticalGradient(listOf(top, Color(0x6E0C1018))), cornerRadius = CornerRadius(r), alpha = p)
-            }
-            val ring = if (lifted) accent else lerp(Color(0x33FFFFFF), Cinema.focus, p)
-            innerRing(ring, r, (if (lifted) 3.6f else 1.6f + 1.4f * p).dp.toPx())
+            if (lifted) drawRoundRect(accent.copy(alpha = .28f), cornerRadius = CornerRadius(r))
+            else rimmed(CHIP_FILL, r, CHIP_RIM, 1.6.dp.toPx(), 1f - p)
+            cinemaGlass(r, p)
         }
         .padding(start = 16.dp, top = 12.dp, end = 22.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(app.colour))) {
             AppPicture(app.icon ?: app.banner, Modifier.fillMaxSize())
         }
-        BasicText(if (lifted) "◀ ${app.label} ▶" else app.label, Modifier.padding(start = 14.dp), style = manrope(21, 600, Cinema.text),
-            maxLines = 1)
+        BasicText(if (lifted) "◀ ${app.label} ▶" else app.label, Modifier.padding(start = 14.dp),
+            style = Type.chip.copy(color = if (lifted) Look.Dark.text else lerp(Look.Dark.body, Look.Dark.text, p)), maxLines = 1)
     }
 }
+
+/** A dock chip at rest: the faint fill and light rim of every chip (SelectChip's). */
+private val CHIP_FILL = Color(0x12FFFFFF)
+private val CHIP_RIM = Color(0x24FFFFFF)
 
 /** A row of a section's cards: Left and Right keep to it (a nudge at its ends), never jumping to another section. */
 @Composable
 private fun CardRow(row: List<AllApp>, dock: List<String>, accent: Color, quiet: Boolean, requester: (String) -> FocusRequester,
-                    onOpen: (AllApp) -> Unit, onMenu: (AllApp) -> Unit) {
+                    onOpen: (AllApp) -> Unit, onMenu: (AllApp) -> Unit, onFocused: (AllApp) -> Unit) {
     Row(Modifier.padding(bottom = (AllAppsGrid.GAP - 2 * AllAppsGrid.PAD).coerceAtLeast(0).dp),
         horizontalArrangement = Arrangement.spacedBy((AllAppsGrid.GAP).dp)) {
         row.forEachIndexed { index, app ->
@@ -443,35 +513,39 @@ private fun CardRow(row: List<AllApp>, dock: List<String>, accent: Color, quiet:
                 modifier = Modifier
                     .focusRequester(requester(app.packageName))
                     .nudge(first = index == 0, last = index == row.lastIndex),
-                onClick = { onOpen(app) }, onLongClick = { onMenu(app) })
+                onClick = { onOpen(app) }, onLongClick = { onMenu(app) }, onFocused = { onFocused(app) })
         }
     }
 }
 
 /**
  * An app's card (AllAppsActivity.tile): its TV banner filling it, else its icon over its own colour with its name under;
- * a sheen and a fine rim over it, the accent's dot at its corner while it is on Inicio. With the focus it grows 6 %, clears
- * and takes Vesper Home's ring round its frame; a hidden app's ([quiet]) stays dim until then.
+ * a sheen and a fine rim over it, the accent's dot at its corner while it is on Inicio. With the focus, every card's: 6 %
+ * larger and the ring round its frame; whole at rest, never dimmed beside the focused one, but for a hidden app's
+ * ([quiet]), dim until the focus comes.
  */
 @Composable
 private fun AppCard(app: AllApp, docked: Boolean, accent: Color, quiet: Boolean, modifier: Modifier, onClick: () -> Unit,
-                    onLongClick: () -> Unit) {
+                    onLongClick: () -> Unit, onFocused: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val p by cinemaFocus(focused)
     val pad = AllAppsGrid.PAD
     Box(modifier
         .size(AllAppsGrid.CELL_W.dp, AllAppsGrid.CELL_H.dp)
         .semantics { contentDescription = app.label }
-        .pressed(onClick, onLongClick) { focused = it }
-        .graphicsLayer { val s = 1f + Motion.zoom(Cinema.ZOOM) * p; scaleX = s; scaleY = s }
+        .pressed(onClick, onLongClick) {
+            focused = it
+            if (it) onFocused()
+        }
+        .graphicsLayer { val s = 1f + Motion.zoom(Motion.ZOOM_CARD) * p; scaleX = s; scaleY = s }
         .drawWithContent {
             drawContent()
-            if (p > .01f) innerRing(Cinema.focus.copy(alpha = Cinema.focus.alpha * p), 30.dp.toPx(), 3.dp.toPx())
+            cinemaRing((AllAppsGrid.RADIUS + pad).dp.toPx(), p)
         }) {
         Box(Modifier
             .padding(pad.dp)
             .fillMaxSize()
-            .graphicsLayer { alpha = (if (quiet) .45f else .80f) + (if (quiet) .55f else .20f) * p }
+            .graphicsLayer { if (quiet) alpha = .45f + .55f * p }
             .clip(RoundedCornerShape(AllAppsGrid.RADIUS.dp))) {
             CardFace(app)
         }
@@ -520,7 +594,7 @@ private fun BoxScope.CardFace(app: AllApp) {
     }
     BasicText(app.label, Modifier.align(if (app.icon != null) Alignment.BottomCenter else Alignment.Center)
         .padding(start = 16.dp, end = 16.dp, bottom = if (app.icon != null) 16.dp else 0.dp),
-        style = manrope(23, 600, Cinema.text).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        style = Type.cardName.copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
