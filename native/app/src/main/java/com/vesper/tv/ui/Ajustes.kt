@@ -405,8 +405,7 @@ private fun Rail(shown: Section, inPanel: Boolean, rows: Map<Section, FocusReque
     val helps = Section.entries.associateWith { sectionHelp(it, look) }
     val badges = badges()
     Column(Modifier.width(SettingsSheet.RAIL.dp).fillMaxHeight().railGround()) {
-        RailBrand(stringResource(R.string.settings_brand), "v${BuildConfig.VERSION_NAME}",
-            Modifier.padding(start = 32.dp, top = 32.dp, end = 28.dp, bottom = 24.dp))
+        RailBrand(stringResource(R.string.settings_brand), Modifier.padding(start = 32.dp, top = 32.dp, end = 28.dp, bottom = 24.dp))
         SheetLine(SettingsSheet.railLine)
         val railScroll = rememberScrollState()
         CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(24.dp, scroll = railScroll)) {
@@ -577,11 +576,11 @@ private const val SAMPLE_W = 230
 private fun AboutPane() {
     val look = LocalLook.current
     PaneList {
-        PaneSection(stringResource(R.string.settings_about_credits), "v${BuildConfig.VERSION_NAME}", first = true, grid = true)
+        PaneSection(stringResource(R.string.settings_about_credits), first = true, grid = true)
         SettingCard {
             Column(Modifier.weight(1f)) {
                 Wordmark(52, 8, Look.Dark.text, glow = StarGlow(10f, 2f, .75f), light = look.light)
-                BasicText(stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME), Modifier.padding(top = 22.dp),
+                BasicText(stringResource(R.string.section_about_note), Modifier.padding(top = 22.dp),
                     style = manrope(20, 400, Look.Dark.body, line = 29))
             }
         }

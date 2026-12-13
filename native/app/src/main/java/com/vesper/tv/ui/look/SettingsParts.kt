@@ -170,22 +170,21 @@ fun SheetLine(color: Color, modifier: Modifier = Modifier) {
 }
 
 /**
- * The rail's head (SettingsActivity's brand row): Vesper's evening star and the sheet's name in tracked capitals, and the
- * version in a pill at its right.
+ * The rail's head (SettingsActivity's brand row): Vesper's evening star and the sheet's name in tracked capitals. No
+ * version: the household reads none («sobran», 13 December 2026), as high as the version's pill made it.
  */
 @Composable
-fun RailBrand(title: String, version: String, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+fun RailBrand(title: String, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().height(RAIL_BRAND_H.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             Spacer(Modifier.size(11.dp).drawBehind { drawCircle(Look.Brand.star) })
         }
         Caps(title, 20, Look.Dark.meta, Modifier.weight(1f).padding(start = 9.dp), tracking = .14f)
-        BasicText(version, Modifier
-            .padding(start = 12.dp)
-            .drawBehind { rimmed(Color(0x16FFFFFF), 12.dp.toPx(), Color(0x1EFFFFFF), 2.dp.toPx()) }
-            .padding(horizontal = 12.dp, vertical = 4.dp), style = manrope(20, 600, Look.Dark.meta), maxLines = 1)
     }
 }
+
+/** The rail's head's line: the version's pill's height once, so the rail's sections stay where they were. */
+private const val RAIL_BRAND_H = 36
 
 /** A group's name over its sections (SettingsActivity's eyebrows): the household's own in the accent, the others quiet. */
 @Composable

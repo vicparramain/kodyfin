@@ -531,7 +531,7 @@
     <string name="home_launcher_back">Google TV ha vuelto a activarse como inicio. Se arregla desde el ordenador.</string>
     <string name="home_setup_back">Ojo: parte de Google TV ha vuelto. Se arregla desde el ordenador.</string>
     <string name="section_about">Acerca de</string>
-    <string name="section_about_note">Versión %1$s, hecha para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0), y las ciudades, de GeoNames (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. Saltos: TheIntroDB, IntroDB y AniSkip. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Vesper usa Trakt, pero Trakt no la respalda ni la certifica. Aspecto según el de Vesper Home (licencia MIT). Iconos de Lucide (licencia ISC). Letras: Manrope, e Inter en los subtítulos (licencia SIL Open Font).</string>
+    <string name="section_about_note">Hecha para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0), y las ciudades, de GeoNames (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. Saltos: TheIntroDB, IntroDB y AniSkip. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Vesper usa Trakt, pero Trakt no la respalda ni la certifica. Aspecto según el de Vesper Home (licencia MIT). Iconos de Lucide (licencia ISC). Letras: Manrope, e Inter en los subtítulos (licencia SIL Open Font).</string>
     <string name="section_playback">Reproducción</string>
     <string name="play_languages">Idiomas</string>
     <string name="play_skips">Saltos</string>

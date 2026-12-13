@@ -265,8 +265,7 @@ private fun Steps(model: SetupModel) {
     val phone by PhoneService.state.collectAsState()
     val step = model.step
     Column(Modifier.width(SettingsSheet.RAIL.dp).fillMaxHeight().railGround()) {
-        RailBrand(stringResource(R.string.setup_title), "v${BuildConfig.VERSION_NAME}",
-            Modifier.padding(start = 32.dp, top = 32.dp, end = 28.dp, bottom = 24.dp))
+        RailBrand(stringResource(R.string.setup_title), Modifier.padding(start = 32.dp, top = 32.dp, end = 28.dp, bottom = 24.dp))
         SheetLine(SettingsSheet.railLine)
         Column(Modifier.weight(1f).fillMaxWidth().padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
