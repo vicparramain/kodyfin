@@ -762,11 +762,16 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         return { title -> ServerIndex.tmdbKey(index, title) }
     }
 
-    /** What OK on a series plays: its next episode, else its first. */
+    /**
+     * What OK on a series plays: its next episode, else its first; with its plot, which Inicio's spotlight tells over Plan de
+     * maratón's card in Seguir viendo, as over the row's other episodes.
+     */
     suspend fun episodeToPlay(series: UUID): Title? {
         val user = userId()
-        val next = api.showApi.getNextUp(userId = user, seriesId = series, limit = 1, enableUserData = true).content.items
-        val episode = next.firstOrNull() ?: api.showApi.getEpisodes(seriesId = series, userId = user, limit = 1,
+        val fields = listOf(ItemFields.OVERVIEW)
+        val next = api.showApi.getNextUp(userId = user, seriesId = series, limit = 1, fields = fields, enableUserData = true)
+            .content.items
+        val episode = next.firstOrNull() ?: api.showApi.getEpisodes(seriesId = series, userId = user, limit = 1, fields = fields,
             enableUserData = true).content.items.firstOrNull() ?: return null
         return title(episode, landscape = true)
     }
