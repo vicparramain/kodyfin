@@ -24,17 +24,18 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.focusLift
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.cinemaFocus
+import com.vesper.tv.ui.look.cinemaGlass
 
 /** A name under what plays: its words, and the page OK on them opens (null: plain words, a name with no page of its own). */
 internal class LinePart(val words: String, val open: (() -> Unit)? = null)
@@ -49,7 +50,6 @@ internal class LinePart(val words: String, val open: (() -> Unit)? = null)
 @Composable
 internal fun LinkLine(parts: List<LinePart>, style: TextStyle, room: Int, first: FocusRequester, onFirst: (Boolean) -> Unit,
                       modifier: Modifier = Modifier, lines: Int = 2) {
-    val look = LocalLook.current
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val words = parts.map { it.words }
@@ -64,7 +64,7 @@ internal fun LinkLine(parts: List<LinePart>, style: TextStyle, room: Int, first:
                 line.forEachIndexed { at, placed ->
                     if (at > 0) {
                         Spacer(Modifier.width(LINK_GAP.dp))
-                        Box(Modifier.size(DOT.dp).background(look.meta.copy(alpha = .7f), CircleShape))
+                        Box(Modifier.size(DOT.dp).background(style.color.copy(alpha = style.color.alpha * .8f), CircleShape))
                         Spacer(Modifier.width(LINK_GAP.dp))
                     }
                     val part = parts[placed.index]
@@ -89,28 +89,28 @@ internal fun LinkLine(parts: List<LinePart>, style: TextStyle, room: Int, first:
 }
 
 /**
- * A name under what plays that opens its page: its words as the line around it draws them; focused, lit as a pill is (the
- * page's fill behind them, reaching a little past, and its ink), the words keeping their place.
+ * A name under what plays that opens its page: its words as the line around it draws them; focused, a text pill's focus
+ * (the focus glass and its ring round the words, reaching a little past them, 4 % larger) and the words in full white,
+ * keeping their place.
  */
 @Composable
 internal fun MusicLink(words: String, style: TextStyle, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val look = LocalLook.current
     var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    BasicText(words, style = style.copy(color = lerp(look.meta, look.ink, lift.value)), maxLines = 1,
+    val p = cinemaFocus(focused)
+    BasicText(words, style = style.copy(color = lerp(style.color, Cinema.text, p.value)), maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .graphicsLayer {
+                val s = 1f + Motion.zoom(.04f) * p.value
+                scaleX = s
+                scaleY = s
+            }
             .drawBehind {
-                val p = lift.value
-                if (p > .01f) {
-                    val x = LINK_PAD_X.dp.toPx()
-                    val y = LINK_PAD_Y.dp.toPx()
-                    val height = size.height + 2 * y
-                    drawRoundRect(look.fill.copy(alpha = p), topLeft = Offset(-x, -y), size = Size(size.width + 2 * x, height),
-                        cornerRadius = CornerRadius(height / 2))
-                }
+                val x = LINK_PAD_X.dp.toPx()
+                val y = LINK_PAD_Y.dp.toPx()
+                inset(-x, -y, -x, -y) { cinemaGlass(size.height / 2, p.value) }
             })
 }
 
@@ -152,10 +152,10 @@ internal object LinkLines {
     }
 }
 
-/** The room on each side of the dot between two names: a focused link's fill reaches [LINK_PAD_X] past its words. */
+/** The room on each side of the dot between two names: a focused link's glass reaches [LINK_PAD_X] past its words. */
 private const val LINK_GAP = 18
 private const val DOT = 4
-/** Between the line's two lines: a focused link's fill reaches [LINK_PAD_Y] over and under its words. */
+/** Between the line's two lines: a focused link's glass reaches [LINK_PAD_Y] over and under its words. */
 private const val LINE_GAP = 6
-private const val LINK_PAD_X = 10
+private const val LINK_PAD_X = 12
 private const val LINK_PAD_Y = 6

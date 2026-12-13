@@ -40,9 +40,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.player.PlayerTime
+import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -54,8 +55,8 @@ internal const val MUSIC_STEP_MS = 10_000L
 private const val MUSIC_SETTLE_MS = 650L
 /** How often the bar and the times read where the music is. */
 private const val MUSIC_READ_MS = 250L
-/** Sonando ahora's round buttons (PillButton's round side), and the room between two where they do not fill the bar. */
-internal const val MUSIC_ROUND = 64
+/** Sonando ahora's round buttons (RoundAction's side), and the room between two where they do not fill the bar. */
+internal const val MUSIC_ROUND = 68
 internal const val MUSIC_ROUND_GAP = 40
 /** The bar's track (its height in the column, the knob drawn over it), and the knob's radius while the bar has the focus. */
 private const val TRACK = 10
@@ -141,7 +142,7 @@ internal fun MusicBar(time: MusicTime, bar: FocusRequester, up: FocusRequester?,
     val look = LocalLook.current
     var focused by remember { mutableStateOf(false) }
     val knob by animateFloatAsState(if (focused) 1f else 0f, tween(KNOB_MS), label = "music knob")
-    val knobPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Look.Dark.text.toArgb() } }
+    val knobPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Cinema.text.toArgb() } }
     Box(modifier
         .fillMaxWidth()
         .height(TRACK.dp)
@@ -192,9 +193,11 @@ internal fun MusicBar(time: MusicTime, bar: FocusRequester, up: FocusRequester?,
 /** The times under the bar: where the knob is (the music's place, or where Left and Right took it) and the length. */
 @Composable
 internal fun MusicTimes(time: MusicTime) {
-    val styles = LocalStyles.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        BasicText(PlayerTime.of(time.shown), style = styles.caption, maxLines = 1)
-        BasicText(PlayerTime.of(time.duration), style = styles.caption, maxLines = 1)
+        BasicText(PlayerTime.of(time.shown), style = TIMES, maxLines = 1)
+        BasicText(PlayerTime.of(time.duration), style = TIMES, maxLines = 1)
     }
 }
+
+/** The times at 20, their figures as wide as each other, over the light's shadow. */
+private val TIMES = manrope(20, 600, Cinema.text.copy(alpha = .8f), tabular = true).copy(shadow = Cinema.shadow)

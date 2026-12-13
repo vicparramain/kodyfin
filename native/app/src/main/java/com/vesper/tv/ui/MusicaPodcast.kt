@@ -3,10 +3,12 @@ package com.vesper.tv.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +25,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -43,6 +46,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
@@ -50,13 +55,15 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.jellyfin.spokenMinutes
@@ -69,61 +76,59 @@ import com.vesper.tv.music.PodcastFeed
 import com.vesper.tv.music.PodcastKept
 import com.vesper.tv.music.PodcastStore
 import com.vesper.tv.music.Podcasts
-import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.ActionPill
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.Home
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.MarkSize
-import com.vesper.tv.ui.look.PillButton
-import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.RoundAction
+import com.vesper.tv.ui.look.ScreenLayer
+import com.vesper.tv.ui.look.cinemaFocus
+import com.vesper.tv.ui.look.cinemaGlass
+import com.vesper.tv.ui.look.cinemaSurface
+import com.vesper.tv.ui.look.homeShade
+import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.pressed
+import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.withContext
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
-// A podcast's page, in board pixels (an album's page's places: no board draws it), its episodes where an album's songs are
-private const val PODCAST_COVER = 400
-private const val PODCAST_COLUMN = 440
-private const val EPISODES_X = 660
-private const val EPISODES_W = 1100
+/** An episode's line on a podcast's page: its name at 24, its day, length and place at 20, the start of its notes. */
 private const val EPISODE_H = 116
-// Sonando ahora for an episode: Sonando's places, its notes from 760
-private const val EPISODE_SIDE = 480
-/** A YouTube episode's picture there: its video's, 16:9 at the column's width. */
-private const val EPISODE_WIDE_H = 270
 /** A YouTube show's next episodes are asked this many from the list's end. */
 private const val MORE_AHEAD = 8
-private const val NOTES_X = 760
-private const val NOTES_W = 1000
 private const val SKIP_BACK_MS = 15_000L
 private const val SKIP_ON_MS = 30_000L
+/** An episode's notes on Sonando ahora's panel: as many lines at 34 as its height holds, the last ending in an ellipsis. */
+private const val NOTES_LINES = 22
 
 /**
- * A podcast's page (no board draws it: an album's page's places and look): its artwork, name, who makes it and what it
- * is at the left, Reproducir (the episode left halfway, else the newest not heard) and Mi lista's heart (its follow); at
- * the right its episodes, newest first, each with its day, its length and how far it was heard (Escuchado once heard to
- * its last minute). OK on one plays it from where it was left and opens Sonando ahora. What it keeps (followed, heard)
- * stays on the device (PodcastStore). A YouTube show's has Escuchar and Ver (its video) for Reproducir, counts YouTube's
- * own places where Vesper keeps none, brings its later episodes as the list nears its end, and OK held on an episode
- * watches it.
+ * A podcast's page, an album's: its artwork's light, its artwork, name, who makes it and what it is at the left with
+ * Reproducir (the episode left halfway, else the newest not heard) and Mi lista's heart (its follow) under them; its
+ * episodes at the right on a glass panel, newest first, each with its day, its length and how far it was heard (Escuchado
+ * once heard to its last minute). OK on one plays it from where it was left and opens Sonando ahora. What it keeps
+ * (followed, heard) stays on the device (PodcastStore). A YouTube show's has Escuchar and Ver (its video) for Reproducir,
+ * counts YouTube's own places where Vesper keeps none, brings its later episodes as the list nears its end, and OK held
+ * on an episode watches it.
  */
 @Composable
-internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
+internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
-    val styles = LocalStyles.current
     val covered = LocalCovered.current
     val play = remember { FocusRequester() }
     // Right from the buttons: the first episode in view, not the one level with them
     val firstEpisode = remember { FocusRequester() }
-    // The rail, opened by Left on Reproducir (the page's left edge)
-    var railOpen by remember { mutableStateOf(false) }
-    var atEdge by remember { mutableStateOf(true) }
     val list = rememberLazyListState()
     var failed by remember { mutableStateOf(false) }
     val feed by produceState(Podcasts.keptFeed(podcast), podcast.id) {
@@ -188,104 +193,88 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onPlace: (Plac
         awaitFrame()
         runCatching { play.requestFocus() }
     }
+    val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
     Box(Modifier
         .fillMaxSize()
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || railOpen) return@onPreviewKeyEvent false
-            when {
-                event.key == Key.Back -> {
-                    onBack()
-                    true
-                }
-                event.key == Key.DirectionLeft && atEdge -> {
-                    railOpen = true
-                    true
-                }
-                else -> false
-            }
+            if (event.type == KeyEventType.KeyDown && event.key == Key.Back) {
+                onBack()
+                true
+            } else false
         }) {
-        // The artwork's light to the screen's foot under a flat veil of the page's ground (an album's page's)
-        Ambient(show.cover, Modifier.fillMaxSize(), outside = show.outside)
-        Box(Modifier.fillMaxSize().background(look.ground.copy(alpha = .78f)))
-        Column(Modifier.offset(GUTTER.dp, 110.dp).width(PODCAST_COLUMN.dp)) {
-            MusicCover(show.cover, PODCAST_COVER, Modifier.size(PODCAST_COVER.dp).clip(RoundedCornerShape(20.dp)),
-                fallback = Icons.mic, outside = show.outside)
-            Spacer(Modifier.height(26.dp))
-            BasicText(stringResource(R.string.podcast_kind).uppercase(), style = styles.eyebrow, maxLines = 1)
-            Spacer(Modifier.height(8.dp))
-            BasicText(podcast.title, style = styles.sheetTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(8.dp))
-            BasicText(show.line(), style = styles.meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            // What it is, in its own words (its feed's), a few lines
+        // The artwork's light full screen under Vesper Home's shade (an album's page's)
+        MusicLight(show.cover, outside = show.outside)
+        shade?.let { ScreenLayer(it) }
+        Column(Modifier.offset(GUTTER.dp, MUSIC_PAGE_TOP.dp).width(MUSIC_PAGE_COLUMN.dp)) {
+            MusicCover(show.cover, 544, Modifier.size(MUSIC_PAGE_COVER.dp).clip(RoundedCornerShape(20.dp)), fallback = Icons.mic,
+                outside = show.outside)
+            Spacer(Modifier.height(28.dp))
+            PageWords(stringResource(R.string.podcast_kind), podcast.title, show.line())
+            // What it is, in its own words (its feed's), two lines
             feed?.summary?.takeIf { it.isNotEmpty() }?.let { words ->
                 Spacer(Modifier.height(12.dp))
-                BasicText(words.replace('\n', ' '), style = styles.caption, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                BasicText(words.replace('\n', ' '), style = manrope(22, 500, Cinema.text.copy(alpha = .74f), line = 30)
+                    .copy(shadow = Cinema.shadow), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Spacer(Modifier.height(26.dp))
+            Spacer(Modifier.height(30.dp))
             val toEpisodes = Modifier.focusProperties { if (episodes.isNotEmpty()) right = firstEpisode }
-            Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically) {
                 // A YouTube show's: Escuchar (its sound, as Reproducir) and Ver (its video)
-                PillButton(stringResource(if (podcast.onYouTube) R.string.podcast_listen else R.string.play), Icons.play,
-                    onClick = { next()?.let(::open) },
-                    modifier = Modifier.focusRequester(play).onFocusChanged { if (it.isFocused) atEdge = true })
+                ActionPill(stringResource(if (podcast.onYouTube) R.string.podcast_listen else R.string.play), Icons.play,
+                    onClick = { next()?.let(::open) }, primary = true, modifier = Modifier.focusRequester(play))
                 if (podcast.onYouTube) {
-                    PillButton(stringResource(R.string.podcast_watch), Icons.tv, onClick = { next()?.let(::watch) },
-                        modifier = Modifier.onFocusChanged { if (it.isFocused) atEdge = false })
+                    ActionPill(stringResource(R.string.podcast_watch), Icons.tv, onClick = { next()?.let(::watch) })
                 }
                 // Its follow: in Mi lista, and first in Música's row of pódcasts
-                MyListHeart(show, modifier = Modifier.onFocusChanged { if (it.isFocused) atEdge = false }.then(toEpisodes))
+                MyListHeart(show, modifier = toEpisodes)
             }
         }
-        when {
-            failed -> BasicText(stringResource(R.string.podcast_failed), style = styles.body,
-                modifier = Modifier.offset(EPISODES_X.dp, 140.dp).width(EPISODES_W.dp))
-            feed != null && episodes.isEmpty() -> BasicText(stringResource(R.string.podcast_empty), style = styles.body,
-                modifier = Modifier.offset(EPISODES_X.dp, 140.dp).width(EPISODES_W.dp))
-        }
-        LoadingMark(feed == null && !failed, Modifier.offset(EPISODES_X.dp, 100.dp).size(EPISODES_W.dp, 600.dp))
-        // Down at the last episode stays there
-        LazyColumn(state = list, modifier = Modifier.offset(EPISODES_X.dp, 100.dp).width(EPISODES_W.dp).height(940.dp)
-            .onFocusChanged { if (it.hasFocus) atEdge = false }
-            .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } },
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            itemsIndexed(episodes, key = { index, episode -> "${episode.id}#$index" }) { index, episode ->
-                EpisodeLine(podcast, episode,
-                    if (index == list.firstVisibleItemIndex) Modifier.focusRequester(firstEpisode) else Modifier,
-                    onClick = { open(episode) },
-                    // OK held on a YouTube episode: its video
-                    onLongClick = if (episode.video != null) ({ watch(episode) }) else null)
+        PagePanel({
+            PanelHeading(stringResource(R.string.podcast_episodes_row), episodes.size.takeIf { it > 0 && shown?.more == null }?.toString())
+        }) {
+            when {
+                failed -> MusicSentence(stringResource(R.string.podcast_failed), Modifier.padding(start = 18.dp, top = 8.dp, end = 18.dp),
+                    icon = Icons.mic)
+                feed != null && episodes.isEmpty() -> MusicSentence(stringResource(R.string.podcast_empty),
+                    Modifier.padding(start = 18.dp, top = 8.dp, end = 18.dp), icon = Icons.mic)
+            }
+            LoadingMark(feed == null && !failed, Modifier.fillMaxSize())
+            // Down at the last episode stays there
+            CompositionLocalProvider(LocalBringIntoViewSpec provides rememberMusicListSpec(120.dp)) {
+                LazyColumn(state = list, modifier = Modifier.fillMaxSize().panelFade(list)
+                    .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } },
+                    contentPadding = PaddingValues(horizontal = MUSIC_LIST_PAD.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    itemsIndexed(episodes, key = { index, episode -> "${episode.id}#$index" }) { index, episode ->
+                        EpisodeLine(podcast, episode,
+                            if (index == list.firstVisibleItemIndex) Modifier.focusRequester(firstEpisode) else Modifier,
+                            onClick = { open(episode) },
+                            // OK held on a YouTube episode: its video
+                            onLongClick = if (episode.video != null) ({ watch(episode) }) else null)
+                    }
+                }
             }
         }
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp))
-        // Música's place, or Mi lista's for a page opened from there
-        Rail(LocalPlace.current, railOpen,
-            onPick = { picked ->
-                railOpen = false
-                if (onPlace(picked)) return@Rail
-                runCatching { play.requestFocus() }
-            },
-            onLeave = {
-                railOpen = false
-                runCatching { play.requestFocus() }
-            })
+        Clock(Modifier.padding(start = Cinema.EDGE.dp, top = Home.BAR_TOP.dp))
     }
 }
 
 /**
- * An episode of a podcast's page: its name, its day and length, how far it was heard (a bar and what is left; Vesper's
- * place, else YouTube's) or Escuchado, and the start of its notes; lit with the focus as an album's songs are, the
- * accent's bars on the one that plays. OK held ([onLongClick]): a YouTube episode's video.
+ * An episode of a podcast's page: its name at 24, its day and length, how far it was heard (a bar and what is left;
+ * Vesper's place, else YouTube's) or Escuchado, and the start of its notes at 20; focused, Ajustes' rows' light surface and
+ * ring, 2.5 % larger (look.md: rows); the accent's bars and its name in the accent on the one that plays. OK held
+ * ([onLongClick]): a YouTube episode's video.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun EpisodeLine(podcast: Podcast, episode: Episode, modifier: Modifier, onClick: () -> Unit,
                         onLongClick: (() -> Unit)? = null) {
     val look = LocalLook.current
-    val styles = LocalStyles.current
     var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
+    val p = cinemaFocus(focused)
     val playing = MusicHub.episode?.let { it.podcast.id == podcast.id && it.episode.id == episode.id } == true
     val heard = PodcastStore.shown(podcast.id, episode)
     Row(modifier
@@ -295,57 +284,49 @@ private fun EpisodeLine(podcast: Podcast, episode: Episode, modifier: Modifier, 
         .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
             onLongClick = onLongClick, onClick = onClick)
         .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + Motion.zoom(.015f) * p
-            scaleY = 1f + Motion.zoom(.015f) * p
+            val s = 1f + Motion.zoom(LINE_ZOOM) * p.value
+            scaleX = s
+            scaleY = s
         }
-        .drawBehind {
-            val p = lift.value
-            if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(18.dp.toPx()))
-        }
+        .drawBehind { cinemaSurface(18.dp.toPx(), p.value) }
         .padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-        val ink = lerp(look.text, look.ink, lift.value)
-        val quiet = lerp(look.meta, look.ink.copy(alpha = .7f), lift.value)
-        val mark = if (focused) look.ink else look.accent
+        val quiet = manrope(20, 500, look.meta, line = 28)
         Column(Modifier.weight(1f)) {
-            BasicText(episode.title, style = styles.settingsRow.copy(color = if (playing && !focused) look.accent else ink),
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(6.dp))
+            BasicText(episode.title, style = manrope(24, 600, if (playing) look.accent else Cinema.text, line = 32), maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val facts = listOfNotNull(episodeDay(episode.published), episode.seconds?.let { minutesOf(it * 1000L) })
-                if (facts.isNotEmpty()) {
-                    BasicText(facts.joinToString(" · "), style = styles.caption.copy(color = quiet), maxLines = 1)
-                }
+                if (facts.isNotEmpty()) BasicText(facts.joinToString(" · "), style = quiet, maxLines = 1)
                 when {
                     heard?.heard == true -> {
-                        Spacer(Modifier.width(16.dp))
-                        Icon(Icons.check, mark, size = 18.dp)
+                        Spacer(Modifier.width(18.dp))
+                        Icon(Icons.check, look.accent, size = 20.dp)
                         Spacer(Modifier.width(6.dp))
-                        BasicText(stringResource(R.string.podcast_heard), style = styles.caption.copy(color = mark), maxLines = 1)
+                        BasicText(stringResource(R.string.podcast_heard), style = manrope(20, 600, look.accent, line = 28), maxLines = 1)
                     }
                     heard != null && heard.at > 0 && heard.length > 0 -> {
-                        Spacer(Modifier.width(16.dp))
+                        Spacer(Modifier.width(18.dp))
                         // How far it was heard, as Seguir viendo's cards tell it: the accent along a track
                         Box(Modifier.width(120.dp).height(6.dp).drawBehind {
                             val corner = CornerRadius(size.height / 2)
-                            drawRoundRect(look.hair, cornerRadius = corner)
-                            drawRoundRect(mark, size = Size(size.width * heard.fraction.coerceAtLeast(.04f), size.height), cornerRadius = corner)
+                            drawRoundRect(Color(0x3DFFFFFF), cornerRadius = corner)
+                            drawRoundRect(look.accent, size = Size(size.width * heard.fraction.coerceAtLeast(.04f), size.height),
+                                cornerRadius = corner)
                         })
-                        Spacer(Modifier.width(10.dp))
-                        BasicText(stringResource(R.string.podcast_left, minutesOf(heard.left)), style = styles.caption.copy(color = quiet),
-                            maxLines = 1)
+                        Spacer(Modifier.width(12.dp))
+                        BasicText(stringResource(R.string.podcast_left, minutesOf(heard.left)), style = quiet, maxLines = 1)
                     }
                 }
             }
             if (episode.summary.isNotEmpty()) {
-                Spacer(Modifier.height(6.dp))
-                BasicText(episode.summary.replace('\n', ' '), style = styles.caption.copy(color = quiet), maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(2.dp))
+                BasicText(episode.summary.replace('\n', ' '), style = quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (playing) {
             Spacer(Modifier.width(16.dp))
-            Icon(MusicIcons.playing, mark, size = 20.dp)
+            Icon(MusicIcons.playing, look.accent, size = 24.dp)
         }
     }
 }
@@ -381,17 +362,15 @@ internal fun episodeDay(published: Long): String? {
 }
 
 /**
- * Sonando ahora for a podcast's episode, dark in every mode as Sonando ahora is: its picture large on the podcast's own
- * light (a YouTube episode's its video's, 16:9), its name, the podcast and its day, the bar and its times, 15 s back,
- * Pausa, 30 s on, Ver vídeo (a YouTube episode's: the video from where the sound is, the sound going on from where the
- * video is left), Detener and the heart; at the right its notes. The media keys pause and play, and rewind and fast-forward (or previous and next) go 15 s back and 30 s on. Back
- * goes back; the episode goes on, its place kept.
+ * Sonando ahora for a podcast's episode, as a song's ([SonandoCanvas]): its picture on the podcast's own light (a YouTube
+ * episode's its video's, 16:9, in a wider column), its name, the podcast (a link to its page) and its day, the bar and
+ * its times, 15 s back, Pausa, 30 s on, Ver vídeo (a YouTube episode's: the video from where the sound is, the sound going
+ * on from where the video is left), Detener and the heart; at the right its notes on a glass panel. The media keys pause
+ * and play, and rewind and fast-forward (or previous and next) go 15 s back and 30 s on. Back goes back; the episode goes
+ * on, its place kept.
  */
 @Composable
 internal fun PodcastSonando(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {}) {
-    val context = LocalContext.current
-    val look = LocalLook.current
-    val styles = LocalStyles.current
     val covered = LocalCovered.current
     val now = MusicHub.episode ?: return
     val podcast = now.podcast
@@ -410,128 +389,122 @@ internal fun PodcastSonando(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {}
         awaitFrame()
         runCatching { playButton.requestFocus() }
     }
-    Box(Modifier
-        .fillMaxSize()
-        .background(Look.Player.night)
-        .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (event.key) {
-                Key.Back -> {
-                    onBack()
-                    true
-                }
-                Key.MediaPlayPause -> { MusicHub.toggle(); true }
-                Key.MediaRewind, Key.MediaSkipBackward, Key.MediaPrevious -> { MusicHub.seekBy(-SKIP_BACK_MS); true }
-                Key.MediaFastForward, Key.MediaSkipForward, Key.MediaNext -> { MusicHub.seekBy(SKIP_ON_MS); true }
-                else -> false
+    // A YouTube episode's picture is its video's, whole (16:9), its column wider for its six round buttons; a feed's
+    // episode's, its square artwork, as a song's cover
+    val wide = episode.video != null
+    val side = if (wide) SONANDO_WIDE else SONANDO_SIDE
+    SonandoCanvas(podcast.cover ?: episode.cover, outside = !podcast.onYouTube, keys = { event ->
+        when (event.key) {
+            Key.Back -> {
+                onBack()
+                true
             }
-        }) {
-        // The podcast's own light: its artwork, small, blurred and drawn large, under the player's dim (Sonando ahora's)
-        (podcast.cover ?: episode.cover)?.let { cover ->
-            val request = remember(cover) { softLight(context, cover, outside = !podcast.onYouTube) }
-            AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = .7f })
+            Key.MediaPlayPause -> { MusicHub.toggle(); true }
+            Key.MediaRewind, Key.MediaSkipBackward, Key.MediaPrevious -> { MusicHub.seekBy(-SKIP_BACK_MS); true }
+            Key.MediaFastForward, Key.MediaSkipForward, Key.MediaNext -> { MusicHub.seekBy(SKIP_ON_MS); true }
+            else -> false
         }
-        Box(Modifier.fillMaxSize().background(Look.Player.recapDim.last()))
-
-        Column(Modifier.offset(GUTTER.dp, 120.dp).width(EPISODE_SIDE.dp)) {
-            // A YouTube episode's picture is its video's, whole (16:9); a feed's episode's, its square artwork
-            val wide = episode.video != null
-            Box(Modifier.size(EPISODE_SIDE.dp, (if (wide) EPISODE_WIDE_H else EPISODE_SIDE).dp)) {
-                if (wide) EpisodePicture(episode.cover ?: podcast.cover, EPISODE_SIDE,
-                    Modifier.matchParentSize().clip(RoundedCornerShape(22.dp)))
-                else MusicCover(episode.cover ?: podcast.cover, EPISODE_SIDE,
-                    Modifier.size(EPISODE_SIDE.dp).clip(RoundedCornerShape(22.dp)), fallback = Icons.mic, outside = !podcast.onYouTube)
+    }) {
+        Column(Modifier.offset(GUTTER.dp, MUSIC_PAGE_TOP.dp).width(side.dp)) {
+            Box(Modifier.size(side.dp, (if (wide) side * 9 / 16 else side).dp)) {
+                if (wide) EpisodePicture(episode.cover ?: podcast.cover, side, Modifier.matchParentSize().clip(RoundedCornerShape(22.dp)))
+                else MusicCover(episode.cover ?: podcast.cover, 544, Modifier.matchParentSize().clip(RoundedCornerShape(22.dp)),
+                    fallback = Icons.mic, outside = !podcast.onYouTube)
                 // The episode's first bytes (a feed's host may be slow): the mark over its picture
-                LoadingMark(MusicHub.loading && MusicHub.wantsPlay, Modifier.matchParentSize(), MarkSize.LARGE, Look.Dark.text,
+                LoadingMark(MusicHub.loading && MusicHub.wantsPlay, Modifier.matchParentSize(), MarkSize.LARGE, Cinema.text,
                     halo = Look.Player.knobShadow)
             }
-            Spacer(Modifier.height(30.dp))
-            BasicText(episode.title, style = styles.sheetTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(28.dp))
+            SonandoTitle(episode.title)
             Spacer(Modifier.height(8.dp))
             // The podcast's name opens its page (its other episodes), the episode going on; a failure says so instead
-            if (MusicHub.episodeFailed) BasicText(stringResource(R.string.podcast_episode_failed),
-                style = styles.meta.copy(fontFeatureSettings = null), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (MusicHub.episodeFailed) BasicText(stringResource(R.string.podcast_episode_failed), style = SONANDO_LINE, maxLines = 2,
+                overflow = TextOverflow.Ellipsis)
             else {
                 val day = episodeDay(episode.published)
                 val parts = remember(podcast, day) {
                     listOfNotNull(LinePart(podcast.title) { open(MusicView.PodcastOpen(podcast)) }, day?.let { LinePart(it) })
                 }
-                LinkLine(parts, styles.meta.copy(fontFeatureSettings = null), EPISODE_SIDE - 1, linkFocus,
-                    onFirst = { linkThere = it })
+                LinkLine(parts, SONANDO_LINE, side - 1, linkFocus, onFirst = { linkThere = it })
             }
-            Spacer(Modifier.height(26.dp))
-            // The bar, as Sonando ahora's (Look.Player's track, the accent heard): Left and Right on it go 10 s back and on,
-            // Up to the podcast's name, Down to Pausa
+            Spacer(Modifier.height(24.dp))
+            // The bar, as a song's: Left and Right on it go 10 s back and on, Up to the podcast's name, Down to Pausa
             MusicBar(time, bar, up = linkFocus.takeIf { linkThere }, down = playButton)
             Spacer(Modifier.height(10.dp))
             MusicTimes(time)
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(22.dp))
             // On while it plays or its first bytes come; Reproducir once paused, ended or failed
             val on = !MusicHub.episodeFailed && (MusicHub.playing || (MusicHub.loading && MusicHub.wantsPlay))
-            // The round buttons spread under the bar from end to end, as Sonando ahora's: 15 s back, Pausa (one round button
-            // for Pausa and Reproducir, so nothing moves as it pauses), 30 s on, Detener and Mi lista's heart (the podcast's
-            // follow, as its page's heart). Up from any of them goes to the bar.
+            // The round buttons spread under the bar from end to end, as a song's: 15 s back, Pausa (one round button for
+            // Pausa and Reproducir, so nothing moves as it pauses), 30 s on, Ver vídeo, Detener and Mi lista's heart (the
+            // podcast's follow, as its page's heart). Up from any of them goes to the bar.
             val toBar = Modifier.focusProperties { up = bar }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                SkipButton(15, forward = false, onClick = { MusicHub.seekBy(-SKIP_BACK_MS) },
+                SkipRound(15, forward = false, onClick = { MusicHub.seekBy(-SKIP_BACK_MS) },
                     modifier = Modifier.focusProperties { left = FocusRequester.Cancel }.then(toBar))
-                PillButton(stringResource(if (on) R.string.music_pause else R.string.music_play), if (on) Icons.pause else Icons.play,
-                    onClick = { MusicHub.toggle() }, round = true, modifier = Modifier.focusRequester(playButton).then(toBar))
-                SkipButton(30, forward = true, onClick = { MusicHub.seekBy(SKIP_ON_MS) }, modifier = toBar)
+                RoundAction(stringResource(if (on) R.string.music_pause else R.string.music_play), if (on) Icons.pause else Icons.play,
+                    onClick = { MusicHub.toggle() }, modifier = Modifier.focusRequester(playButton).then(toBar))
+                SkipRound(30, forward = true, onClick = { MusicHub.seekBy(SKIP_ON_MS) }, modifier = toBar)
                 // A YouTube episode's video, from where its sound is (which goes on from where the video is left)
                 if (episode.video != null) {
-                    PillButton(stringResource(R.string.podcast_watch_video), Icons.tv,
-                        onClick = { videos(EpisodeVideoAsk.of(podcast, episode)) }, round = true, modifier = toBar)
+                    RoundAction(stringResource(R.string.podcast_watch_video), Icons.tv,
+                        onClick = { videos(EpisodeVideoAsk.of(podcast, episode)) }, modifier = toBar)
                 }
-                PillButton(stringResource(R.string.music_stop), MusicIcons.signOut, onClick = {
+                RoundAction(stringResource(R.string.music_stop), MusicIcons.stop, onClick = {
                     MusicHub.stop()
                     onBack()
-                }, round = true, modifier = toBar)
+                }, modifier = toBar)
                 MyListHeart(podcast, modifier = toBar)
             }
         }
-
         // At the right: the episode's notes, as its feed gives them (nothing scrolls by itself: a long one ends in an ellipsis)
-        Row(Modifier.offset(NOTES_X.dp, 120.dp).height(52.dp).drawBehind { glass(look, size.height / 2) }.padding(4.dp)) {
-            Box(Modifier.height(44.dp).drawBehind { drawRoundRect(look.on, cornerRadius = CornerRadius(size.height / 2)) }
-                .padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                BasicText(stringResource(R.string.podcast_notes), style = styles.pill, maxLines = 1)
-            }
+        PagePanel({ PanelHeading(stringResource(R.string.podcast_notes)) }, x = GUTTER + side + SONANDO_PANEL_GAP, hug = true) {
+            BasicText(episode.summary.ifEmpty { stringResource(R.string.podcast_no_notes) },
+                style = manrope(24, 500, Cinema.text.copy(alpha = if (episode.summary.isEmpty()) .62f else .9f), line = 34),
+                maxLines = NOTES_LINES, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 18.dp))
         }
-        BasicText(episode.summary.ifEmpty { stringResource(R.string.podcast_no_notes) },
-            style = styles.body.copy(color = if (episode.summary.isEmpty()) look.meta else look.text), maxLines = NOTES_LINES,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(NOTES_X.dp, 210.dp).width(NOTES_W.dp))
-        // What plays is this screen: the capsule holds the clock alone
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp), music = false)
     }
 }
 
-/** The notes' lines, from 210 to the safe area's foot at the body's 34 px. */
-private const val NOTES_LINES = 23
-
 /**
- * A round button of Sonando ahora (PillButton's glass, lift and ink) that goes [seconds] back or on: its arc with the
- * seconds inside, drawn over the pill and lit and grown with it.
+ * A round button of Sonando ahora that goes [seconds] back or on: a round action's glass and focus (6 % larger, the focus
+ * glass and ring, its name under it while focused), its arc with the seconds inside.
  */
 @Composable
-private fun SkipButton(seconds: Int, forward: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
+private fun SkipRound(seconds: Int, forward: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val label = stringResource(if (forward) R.string.podcast_forward else R.string.podcast_back)
     var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    Box(contentAlignment = Alignment.Center) {
-        PillButton(stringResource(if (forward) R.string.podcast_forward else R.string.podcast_back), null, onClick = onClick,
-            modifier = modifier.onFocusChanged { focused = it.isFocused }, round = true)
-        val color = lerp(look.text, look.ink, lift.value)
-        Box(Modifier.size(64.dp).graphicsLayer {
-            val scale = 1f + .06f * lift.value
-            scaleX = scale
-            scaleY = scale
-        }, contentAlignment = Alignment.Center) {
-            Icon(if (forward) MusicIcons.skipForward else MusicIcons.skipBack, color, size = 40.dp)
-            BasicText(seconds.toString(), style = styles.button.copy(color = color, fontSize = styles.button.fontSize * 14f / 24f),
-                maxLines = 1, modifier = Modifier.offset(y = 1.dp))
+    val p = cinemaFocus(focused)
+    Box(modifier
+        .semantics { contentDescription = label }
+        .pressed(onClick, null) { focused = it }) {
+        Box(Modifier
+            .graphicsLayer {
+                val s = 1f + Motion.zoom(Cinema.ZOOM) * p.value
+                scaleX = s
+                scaleY = s
+            }
+            .size(MUSIC_ROUND.dp)
+            .drawBehind {
+                val r = size.height / 2
+                rimmed(Color(0x16FFFFFF), r, Color(0x44FFFFFF), 1.8.dp.toPx(), 1f - p.value)
+                cinemaGlass(r, p.value)
+            }, contentAlignment = Alignment.Center) {
+            val ink = lerp(Cinema.text.copy(alpha = .82f), Cinema.text, p.value)
+            Icon(if (forward) MusicIcons.skipForward else MusicIcons.skipBack, ink, size = 46.dp)
+            BasicText(seconds.toString(), style = manrope(20, 800, ink), maxLines = 1, modifier = Modifier.offset(y = 2.dp))
         }
+        // Its name under it while it has the focus, taking no room (a round action's); 15 s back, first in its row, has its
+        // name from its own left edge, so the words keep to the page's margin
+        BasicText(label, Modifier
+            .align(Alignment.TopCenter)
+            .layout { measurable, _ ->
+                val note = measurable.measure(Constraints(maxWidth = 420.dp.roundToPx()))
+                val x = if (forward) -note.width / 2 else -(MUSIC_ROUND / 2).dp.roundToPx()
+                layout(0, 0) { note.placeRelative(x, (MUSIC_ROUND + 12).dp.roundToPx()) }
+            }
+            .graphicsLayer { alpha = p.value },
+            style = manrope(20, 600, Cinema.text.copy(alpha = .9f)).copy(shadow = Cinema.shadow), maxLines = 1,
+            overflow = TextOverflow.Ellipsis)
     }
 }

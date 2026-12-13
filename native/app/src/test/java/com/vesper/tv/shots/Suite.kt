@@ -672,19 +672,27 @@ class Suite : ShotTest() {
     fun trailer() = play(Screens.named("trailer"), "shot:cargando ok shot:controles")
 
     /**
-     * Música: Para ti as it opens (the tabs focused, the hero telling the first card), Right along the tabs (the page stays:
-     * only OK changes it), down its rows (the hero tells the card), along a row, down to Mixes para ti and along it frame by
-     * frame, Back to the tabs, then OK on Biblioteca (signed out: its line) and on Buscar (its results for "mar").
+     * Música: Para ti as it opens (its tab focused on the top bar, the spotlight telling the first card), Right along the
+     * tabs (the page stays: only OK changes it) to Iniciar sesión, down its rows (each heading landing on one line, the
+     * spotlight telling the card and what OK does), along a row, down to Mixes para ti and along it frame by frame, Back to
+     * the tabs, then OK on Biblioteca (signed out: its sentence and Iniciar sesión), on Pódcasts and on Buscar (the keys,
+     * and its results for "mar" landing row by row), Back to the tabs.
      */
     @Test
-    fun musica() = play(Screens.named("musica"), "shot:pestanas right@0,60,120,200 shot:pestana-biblioteca right " +
-        "shot:pestana-buscar left*2 down shot:seleccion right*2 shot:seleccion-derecha down shot:escuchar down shot:artistas " +
-        "down shot:mixes right@0,60,120,200,300 right*2 right@0,60,120,200,300 shot:mixes-derecha right*4 shot:mixes-final " +
-        "back right ok shot:biblioteca right ok shot:buscar down right*8 shot:resultados down shot:albumes down shot:artistas-busqueda")
+    fun musica() = play(Screens.named("musica"), "shot:pestanas right@0,60,120,200 shot:pestana-biblioteca right*2 " +
+        "shot:pestana-buscar right shot:cuenta left*4 down shot:seleccion right*2 shot:seleccion-derecha down shot:escuchar " +
+        "down shot:artistas down shot:mixes right@0,60,120,200,300 right*2 right@0,60,120,200,300 shot:mixes-derecha right*4 " +
+        "shot:mixes-final back shot:vuelta-pestanas right ok shot:biblioteca down shot:iniciar-sesion up right ok " +
+        "shot:podcasts right ok shot:buscar down shot:teclas right*7 shot:resultados down@0,80,160,300 shot:albumes down " +
+        "shot:artistas-busqueda back shot:buscar-vuelta")
 
-    /** Música's tabs while a song plays: Up from Para ti to the capsule's mark, Right to its pause, Back to the tabs. */
+    /**
+     * Música's top bar while a song plays: Left from Para ti to the clock's capsule's mark, Right to its pause and on along
+     * the bar to Para ti, Left back to the mark, Back to the tab.
+     */
     @Test
-    fun musicaCapsula() = play(Screens.named("musica"), "up shot:capsula right shot:capsula-pausa back shot:capsula-vuelta")
+    fun musicaCapsula() = play(Screens.named("musica"), "left shot:capsula right shot:capsula-pausa right " +
+        "shot:capsula-pestanas left back shot:capsula-vuelta")
 
     /**
      * An album's page: Reproducir focused, Right to Mi lista's heart and OK on it (filled, nothing moved), then Right into

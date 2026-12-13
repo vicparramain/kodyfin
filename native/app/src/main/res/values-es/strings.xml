@@ -1147,6 +1147,7 @@
     <string name="music_songs">Canciones</string>
     <string name="music_search_hint">Canción, artista, álbum, pódcast…</string>
     <string name="music_search_none">No hay nada para «%1$s»</string>
+    <string name="music_search_start">Escribe o di una canción, un artista, un álbum o un pódcast</string>
     <string name="music_shuffle">Aleatorio</string>
     <string name="music_radio">Mix</string>
     <string name="music_lyrics">Letra</string>
