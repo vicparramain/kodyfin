@@ -510,8 +510,8 @@ internal fun InicioWithoutJellyfin(focusStart: FocusRequester, onPlace: (Place) 
     val buttons = remember(focusStart) { listOf(FocusRequester(), FocusRequester(), focusStart) }
     Box(Modifier.fillMaxSize()) {
         Clock(Modifier.padding(start = Cinema.EDGE.dp, top = Home.BAR_TOP.dp))
-        EmptyState(stringResource(R.string.inicio_no_jellyfin), Modifier.padding(start = Cinema.EDGE.dp, top = Home.SHELVES_TOP.dp),
-            line = stringResource(R.string.inicio_no_jellyfin_line))
+        EmptyState(stringResource(R.string.no_jellyfin), Modifier.padding(start = Cinema.EDGE.dp, top = Home.SHELVES_TOP.dp),
+            line = stringResource(R.string.no_jellyfin_line))
         TopButtons(Modifier.align(Alignment.TopEnd).padding(top = Home.BAR_TOP.dp, end = Cinema.EDGE.dp), buttons, canFocus = true,
             onPlace = { onPlace(it) }, onFocused = {}, onLeft = { true }, onDown = { true })
     }

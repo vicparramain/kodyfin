@@ -3,20 +3,16 @@ package com.vesper.tv.ui
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,14 +26,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -48,14 +43,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -64,13 +57,9 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -104,11 +93,11 @@ import com.vesper.tv.jellyfin.Show
 import com.vesper.tv.jellyfin.Sort
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.ui.look.ArtUnder
-import com.vesper.tv.ui.look.Caps
+import com.vesper.tv.ui.look.CardBar
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.EmptyState
 import com.vesper.tv.ui.look.Home
-import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LoadingMark
@@ -116,18 +105,18 @@ import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.RowHeading
 import com.vesper.tv.ui.look.ScreenLayer
+import com.vesper.tv.ui.look.SelectChip
+import com.vesper.tv.ui.look.Type
 import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaGlass
-import com.vesper.tv.ui.look.homeShade
-import com.vesper.tv.ui.look.innerRing
+import com.vesper.tv.ui.look.homeShadeOpen
 import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.nudge
-import com.vesper.tv.ui.look.rimmed
-import com.vesper.tv.ui.look.shelvesScrim
-import com.vesper.tv.ui.look.topGlass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -135,15 +124,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.UUID
+import androidx.compose.ui.graphics.vector.ImageVector
 
 // The grid's page, in board pixels (docs/look.md): Inicio's top bar, the place's name and how many it holds, its pills,
 // then its posters at Inicio's 288x432 (CardShape.POSTER), five to a row between the 128 margins, under the focused title's
 // artwork
-/** The place's name and its count, under the top bar. */
-private const val TITLE_TOP = 140
-/** The pills' line, and their height. */
-private const val PILLS_TOP = 214
-private const val PILL_H = 56
+/** The pills' line, where a place's content starts under its name (PlaceTitle). */
+private const val PILLS_TOP = PLACE_CONTENT_TOP
 /** The grid's window: from under the pills to the screen's foot; a row going up passes under its top, fading away. */
 private const val GRID_TOP = 284
 /** Where every focused row lands in the window, room above it for a focused poster's zoom and ring. */
@@ -227,7 +214,8 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
     LaunchedEffect(shelf, refresh, libraries) {
         val server = VesperApp.of(context).server()
         if (server == null) {
-            problem = context.getString(R.string.not_configured)
+            problem = context.getString(R.string.no_jellyfin)
+            problemNote = context.getString(R.string.no_jellyfin_line)
             return@LaunchedEffect
         }
         val started = SystemClock.uptimeMillis()
@@ -331,6 +319,7 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
     val pivot = remember(density) { GridPivot(with(density) { LAND.dp.toPx() }, with(density) { (FREE_HEAD_H + ROW_GAP).dp.toPx() }) }
     val landPx = with(density) { LAND.dp.toPx() }
     val fadePx = with(density) { FADE_SPAN.dp.toPx() }
+    val pitchPx = with(density) { (CardShape.POSTER.h + ROW_GAP).dp.toPx() }
     val root = remember { FocusRequester() }
     val pillFocus = remember { RowFocus() }
     val topButtons = remember { List(3) { FocusRequester() } }
@@ -343,8 +332,12 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
     var inLetters by remember { mutableStateOf(false) }
     var jumped by remember { mutableStateOf<Char?>(null) }
     var panel by remember { mutableStateOf<Panel?>(null) }
-    // The page itself holds the focus while it has nothing to focus (Jellyfin's first answer, an empty place)
+    // The page itself holds the focus while it has nothing to focus (Jellyfin's first answer, an empty place); [holding],
+    // the focus anywhere on the page (its pills, the top bar)
     var onRoot by remember { mutableStateOf(false) }
+    var holding by remember { mutableStateOf(false) }
+    // The grid's glide to a letter's first title, or back to its top: the next one takes over from where it is
+    val glide = remember { arrayOfNulls<Job>(1) }
     // A place with nothing in it, or Jellyfin silent with nothing on show: no pills, nothing to sort or filter
     val nothing = all.isEmpty() && free.isEmpty() && (data?.done == true || problem != null)
 
@@ -370,21 +363,47 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
         lastCard = index
         inLetters = false
     }
-    LaunchedEffect(Unit) {
-        awaitFrame()
-        runCatching { root.requestFocus() }
+    /** The grid glided to [index]'s row, its row on the landing line; [then] once it is there. */
+    fun glideGrid(index: Int, then: () -> Unit = {}) {
+        glide[0]?.cancel()
+        glide[0] = scope.launch {
+            gridState.glideTo(index, pitchPx)
+            then()
+        }
     }
-    // Its first title takes the focus once it shows, as the page's own first place
-    var placed by remember { mutableStateOf(false) }
-    LaunchedEffect(total > 0) {
-        if (placed || total == 0) return@LaunchedEffect
-        repeat(5) {
-            awaitFrame()
-            if (focusCard(0)) {
-                placed = true
-                return@LaunchedEffect
+    /**
+     * Back's first step: the focus to the grid's first title, the grid back at its top (the pivot glides it there with
+     * the focus; from far down the grid glides back first); false with nothing in it.
+     */
+    fun toFirst(): Boolean {
+        if (total == 0) return false
+        lastCard = 0
+        if (focusCard(0)) return true
+        glideGrid(0) {
+            if (!focusCard(0)) scope.launch {
+                awaitFrame()
+                focusCard(0)
             }
         }
+        return true
+    }
+    // The focus comes to the page as it opens, straight to its first title as soon as it shows (a shelf heard before shows
+    // it on the first frame); until then, Jellyfin's first answer or an empty place, the page itself holds the keys, Up
+    // still reaching the top bar. The first titles then take the focus from the page, never from the pills or the top bar.
+    var placed by remember { mutableStateOf(false) }
+    LaunchedEffect(total > 0) {
+        if (placed) return@LaunchedEffect
+        if (total > 0 && (onRoot || !holding)) {
+            repeat(5) {
+                awaitFrame()
+                if (focusCard(0)) {
+                    placed = true
+                    return@LaunchedEffect
+                }
+            }
+        }
+        awaitFrame()
+        if (!holding) runCatching { root.requestFocus() }
     }
     // A new order or filter starts the grid at its top, the focus staying on its pill
     LaunchedEffect(view) {
@@ -421,15 +440,18 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown || panel != null) return@onPreviewKeyEvent false
             when (event.key) {
+                // Back as on every page of rows: from anywhere to the grid's first title, the grid back at its top; from
+                // there (or with nothing in it), out
                 Key.Back -> {
-                    onBack()
+                    backOnRows(atStart = total == 0 || (focusedCard == 0 && !inLetters && !onRoot && holding),
+                        toStart = { toFirst() }, out = onBack)
                     true
                 }
                 Key.DirectionLeft -> {
                     if (!inLetters) return@onPreviewKeyEvent false
-                    // From the letters, back into the grid at the letter's first title
+                    // From the letters, back into the grid at the letter's first title (once there, if it is still gliding)
                     val start = jumped?.let { letters[it] } ?: focusedCard.coerceAtLeast(0)
-                    if (!focusCard(start)) focusCard(gridState.firstVisibleItemIndex)
+                    if (!focusCard(start)) glideGrid(start) { if (!focusCard(start)) focusCard(gridState.firstVisibleItemIndex) }
                     true
                 }
                 // Nothing on the page to focus: Up still reaches the top bar
@@ -437,14 +459,18 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
                 else -> false
             }
         }
-        .onFocusChanged { onRoot = it.isFocused }
+        .onFocusChanged {
+            onRoot = it.isFocused
+            holding = it.hasFocus
+        }
         .focusRequester(root)
         .focusable()
     ) {
         // Inicio's page: the focused title's artwork full screen, under Vesper Home's fade in the theme's ground and the
-        // shelves' darker scrim. With nothing to tell yet (Jellyfin's first answer, an empty grid), what lay under it,
-        // dimmed; it fades away as the first title's artwork comes
-        val bare by animateFloatAsState(if (rested == null) 1f else 0f, tween(300), label = "under")
+        // shelves' darker scrim, baked as one picture and read at once, there from the first frame. With nothing to tell
+        // yet (Jellyfin's first answer, an empty grid), what lay under it, dimmed; it fades away as the first title's
+        // artwork comes
+        val bare by animateFloatAsState(if (rested == null) 1f else 0f, Motion.fade(), label = "under")
         if (bare > 0f) {
             Box(Modifier.fillMaxSize().graphicsLayer {
                 alpha = bare
@@ -452,14 +478,10 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
             }) { ArtUnder(SHEET_DIM) }
         }
         HeroBackdrop(rested?.backdrop, standIn = rested?.art)
-        val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
-        shade?.let { ScreenLayer(it) }
-        ScreenLayer(remember { shelvesScrim() })
+        ScreenLayer(remember(look) { homeShadeOpen(look) })
 
         // The place's name, how many it holds and in what order
-        Row(Modifier.offset(GUTTER.dp, TITLE_TOP.dp).widthIn(max = (1920 - 2 * GUTTER).dp)) {
-            BasicText(shelfName(shelf), Modifier.alignByBaseline(),
-                style = manrope(48, 800, Cinema.text, tracking = -.02f).copy(shadow = Cinema.shadow), maxLines = 1)
+        PlaceTitle(shelfName(shelf)) {
             if (data?.done == true && !nothing) {
                 Count(shelf, view, shown.size, all.size, freeShown.size, Modifier.alignByBaseline().padding(start = 28.dp))
             }
@@ -490,7 +512,7 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
         }
         // Under the pills; where there are none, in their place
         sentence?.let { (text, note) ->
-            GridSentence(text, note, Modifier.offset(GUTTER.dp, (if (nothing) PILLS_TOP else GRID_TOP + LAND).dp))
+            EmptyState(text, Modifier.offset(GUTTER.dp, (if (nothing) PILLS_TOP else GRID_TOP + LAND).dp), note, Icons.film)
         }
         // Until Jellyfin's first titles (a shelf heard before shows at once): the loading mark where the grid's first two
         // rows come, under them as they do
@@ -559,9 +581,10 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
                     inLetters = true
                     jumped = letter
                 },
+                // Each letter glides its first title's row to the grid's first line, at once with Menos animaciones
                 onFocusLetter = { letter ->
                     jumped = letter
-                    letters[letter]?.let { start -> scope.launch { gridState.scrollToItem(start) } }
+                    letters[letter]?.let { start -> glideGrid(start) }
                 },
                 onLeave = { inLetters = false })
         }
@@ -615,9 +638,9 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
 }
 
 /**
- * Where the grid lands its focused row: on the window's first line ([landPx]), sliding there critically damped over about
- * 250 ms as Inicio's shelves do ([ShelfPivot]), each press taking the slide on from where it is; the free block's first
- * row ([headed]) lands its heading there instead. With Menos animaciones the row is there at once.
+ * Where the grid lands its focused row: on the window's first line ([landPx]), in the app's one glide (Motion.glide, as
+ * Inicio's shelves move), each press taking the glide on from where it is; the free block's first row ([headed]) lands its
+ * heading there instead. With Menos animaciones the row is there at once.
  */
 @OptIn(ExperimentalFoundationApi::class)
 private class GridPivot(private val landPx: Float, private val headPx: Float) : BringIntoViewSpec {
@@ -628,10 +651,30 @@ private class GridPivot(private val landPx: Float, private val headPx: Float) : 
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override val scrollAnimationSpec: AnimationSpec<Float>
-        get() = if (Motion.less) snap() else GRID_GLIDE
+        get() = Motion.glide()
 }
 
-private val GRID_GLIDE = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 700f)
+/**
+ * The grid to [index]'s row, on the landing line, in one glide ([Motion.glide]): from where it shows, or from a row's
+ * [pitchPx] away on the side it comes from when it is far, so a letter far down never sweeps the whole grid past. At once
+ * with Menos animaciones.
+ */
+private suspend fun LazyGridState.glideTo(index: Int, pitchPx: Float) {
+    if (Motion.less) {
+        scrollToItem(index)
+        return
+    }
+    val seen = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+    if (seen != null) {
+        animateScrollBy(seen.offset.y.toFloat(), Motion.glide())
+        return
+    }
+    // Far: the row put a step short of the line, below it going down and above it going up, then glided there
+    val down = index > (layoutInfo.visibleItemsInfo.firstOrNull()?.index ?: firstVisibleItemIndex)
+    scrollToItem(index)
+    scrollBy(if (down) -pitchPx else pitchPx)
+    animateScrollBy(if (down) pitchPx else -pitchPx, Motion.glide())
+}
 
 /**
  * A row of the grid fading as it goes up past the landing line ([landPx]), gone [spanPx] above it, by where it is
@@ -656,7 +699,8 @@ private fun shelfName(shelf: Shelf): String = when (shelf) {
 
 /**
  * "5.214 películas · recién añadidas primero", "86 de 5.214 · sin ver, por título"; with the free block,
- * "5.214 películas · 1.230 gratis en tus servicios · recién añadidas primero". The count in full white, the rest lighter.
+ * "5.214 películas · 1.230 gratis en tus servicios · recién añadidas primero". A row's note (Type.rowNote), the count in
+ * the text's white.
  */
 @Composable
 private fun Count(shelf: Shelf, view: ShelfView, shown: Int, total: Int, free: Int, modifier: Modifier) {
@@ -686,7 +730,7 @@ private fun Count(shelf: Shelf, view: ShelfView, shown: Int, total: Int, free: I
         val bold = head.indexOf(count)
         if (bold >= 0) {
             append(head.substring(0, bold))
-            withStyle(SpanStyle(color = Cinema.text, fontWeight = FontWeight(700))) { append(count) }
+            withStyle(SpanStyle(color = Look.Dark.text, fontWeight = FontWeight(700))) { append(count) }
             append(head.substring(bold + count.length))
         } else append(head)
         freeCount?.let {
@@ -696,8 +740,7 @@ private fun Count(shelf: Shelf, view: ShelfView, shown: Int, total: Int, free: I
         append(" · ")
         append(notes.joinToString(", "))
     }
-    BasicText(text, modifier, style = manrope(24, 500, Cinema.text.copy(alpha = .8f)).copy(shadow = Cinema.shadow), maxLines = 1,
-        overflow = TextOverflow.Ellipsis)
+    BasicText(text, modifier, style = Type.rowNote.copy(shadow = Cinema.shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 private fun sortName(sort: Sort) = when (sort) {
@@ -723,22 +766,26 @@ private fun sortNote(sort: Sort) = when (sort) {
 @Composable
 private fun Pills(shelf: Shelf, view: ShelfView, focus: RowFocus, modifier: Modifier, withFree: Boolean, onFocus: () -> Unit,
                   onChange: (ShelfView) -> Unit, onPanel: (Panel) -> Unit, onUp: () -> Boolean, onDown: () -> Boolean) {
-    class Pill(val label: String, val on: Boolean, val icon: ImageVector?, val menu: Boolean, val click: () -> Unit)
+    class Pill(val label: String, val on: Boolean, val icon: ImageVector? = null, val opens: Boolean = false, val click: () -> Unit)
     val pills = buildList {
         if (shelf.mixed) {
-            add(Pill(stringResource(R.string.show_all), view.show == Show.ALL, null, false) { onChange(view.copy(show = Show.ALL)) })
-            add(Pill(stringResource(R.string.place_movies), view.show == Show.MOVIES, null, false) { onChange(view.copy(show = Show.MOVIES)) })
-            add(Pill(stringResource(R.string.place_series), view.show == Show.SERIES, null, false) { onChange(view.copy(show = Show.SERIES)) })
+            add(Pill(stringResource(R.string.show_all), view.show == Show.ALL) { onChange(view.copy(show = Show.ALL)) })
+            add(Pill(stringResource(R.string.place_movies), view.show == Show.MOVIES) { onChange(view.copy(show = Show.MOVIES)) })
+            add(Pill(stringResource(R.string.place_series), view.show == Show.SERIES) { onChange(view.copy(show = Show.SERIES)) })
         }
-        add(Pill(stringResource(R.string.sort_label, stringResource(sortName(view.sort))), false, Icons.sort, true) { onPanel(Panel.SORT) })
-        add(Pill(stringResource(R.string.unwatched), view.unwatched, null, false) { onChange(view.copy(unwatched = !view.unwatched)) })
-        add(Pill(stringResource(R.string.only_4k), view.only4k, null, false) { onChange(view.copy(only4k = !view.only4k)) })
+        add(Pill(stringResource(R.string.sort_label, stringResource(sortName(view.sort))), false, Icons.sort, opens = true) {
+            onPanel(Panel.SORT)
+        })
+        add(Pill(stringResource(R.string.unwatched), view.unwatched) { onChange(view.copy(unwatched = !view.unwatched)) })
+        add(Pill(stringResource(R.string.only_4k), view.only4k) { onChange(view.copy(only4k = !view.only4k)) })
         add(Pill(view.genre?.let { stringResource(R.string.genre_is, it) } ?: stringResource(R.string.genre), view.genre != null,
-            null, true) { onPanel(Panel.GENRE) })
+            opens = true) {
+            onPanel(Panel.GENRE)
+        })
         if (withFree || view.onlyVesper) {
-            add(Pill(stringResource(R.string.only_vesper), view.onlyVesper, null, false) { onChange(view.copy(onlyVesper = !view.onlyVesper)) })
+            add(Pill(stringResource(R.string.only_vesper), view.onlyVesper) { onChange(view.copy(onlyVesper = !view.onlyVesper)) })
         }
-        if (view.filtered) add(Pill(stringResource(R.string.clear_filters), false, Icons.close, false) { onChange(ShelfView(sort = view.sort)) })
+        if (view.filtered) add(Pill(stringResource(R.string.clear_filters), false) { onChange(ShelfView(sort = view.sort)) })
     }
     Row(focus.row(modifier
         .fillMaxWidth()
@@ -753,58 +800,12 @@ private fun Pills(shelf: Shelf, view: ShelfView, focus: RowFocus, modifier: Modi
         })
         .horizontalScroll(rememberScrollState())
         .padding(horizontal = GUTTER.dp), horizontalArrangement = Arrangement.spacedBy(Home.BAR_GAP.dp)) {
+        // The app's choice chips (SelectChip): a filter switched on lighter, the focus its glass and ring
         pills.forEachIndexed { index, pill ->
             key(index) {
-                GridPill(pill.label, pill.icon, pill.on, pill.menu,
-                    focus.card(index, pills.size).nudge(first = index == 0, last = index == pills.lastIndex), pill.click)
+                SelectChip(pill.label, pill.on, pill.click,
+                    focus.card(index, pills.size).nudge(first = index == 0, last = index == pills.lastIndex), pill.icon, pill.opens)
             }
-        }
-    }
-}
-
-/**
- * A pill of the grid: the top bar's clear frosted glass, its words at 22; a filter switched on carries the accent's ring
- * and check; Ordenar's and Género's say with a chevron that they open a menu. Focused: Vesper Home's focus glass and its
- * ring, 4 % larger (look.md: a text pill).
- */
-@Composable
-private fun GridPill(label: String, icon: ImageVector?, on: Boolean, menu: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val accent = LocalLook.current.accent
-    var focused by remember { mutableStateOf(false) }
-    val lift = cinemaFocus(focused)
-    val ink = if (focused || on) Cinema.text else Cinema.text.copy(alpha = .86f)
-    Row(modifier
-        .onFocusChanged { focused = it.isFocused }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val s = 1f + Motion.zoom(.04f) * lift.value
-            scaleX = s
-            scaleY = s
-        }
-        .height(PILL_H.dp)
-        .topGlass((PILL_H / 2).dp) { 1f - lift.value }
-        .drawBehind {
-            val r = size.height / 2
-            val p = lift.value
-            if (on && p < .99f) innerRing(accent.copy(alpha = .9f * (1f - p)), r, 2.2.dp.toPx())
-            cinemaGlass(r, p)
-        }
-        .padding(start = if (on || icon != null) 20.dp else 26.dp, end = if (menu) 18.dp else 26.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        when {
-            on -> {
-                Icon(Icons.check, accent, 24.dp)
-                Spacer(Modifier.width(10.dp))
-            }
-            icon != null -> {
-                Icon(icon, ink, 24.dp)
-                Spacer(Modifier.width(10.dp))
-            }
-        }
-        BasicText(label, style = manrope(22, 600, ink).copy(shadow = Cinema.shadow), maxLines = 1)
-        if (menu) {
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.chevronDown, ink.copy(alpha = .8f), 24.dp)
         }
     }
 }
@@ -838,19 +839,14 @@ private fun GenreDialog(shelf: Shelf, view: ShelfView, all: List<ShelfTitle>, on
 }
 
 /**
- * The free block's heading, as Inicio's rows have theirs: "Gratis en tus servicios" in its capitals, then lighter how
- * many, whose data it is and OK's way.
+ * The free block's heading, every row's ([RowHeading]): "Gratis en tus servicios" in its capitals, then lighter how many,
+ * whose data it is and OK's way.
  */
 @Composable
 private fun FreeHead(count: Int, modifier: Modifier) {
     val number = String.format(Locale.getDefault(), "%,d", count)
-    Row(modifier.fillMaxWidth().height(FREE_HEAD_H.dp).padding(top = (FREE_HEAD_H - Home.HEADING_H).dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Caps(stringResource(R.string.free_block), 24, Cinema.text.copy(alpha = .92f), Modifier.alignByBaseline(), shadow = true,
-            tracking = .1f)
-        BasicText(stringResource(R.string.free_block_note, number), Modifier.alignByBaseline().padding(start = 20.dp),
-            style = manrope(24, 500, Cinema.text.copy(alpha = .8f)).copy(shadow = Cinema.shadow), maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
+    Box(modifier.fillMaxWidth().height(FREE_HEAD_H.dp).padding(top = (FREE_HEAD_H - Home.HEADING_H).dp)) {
+        RowHeading(stringResource(R.string.free_block), Modifier.headingLine(), note = stringResource(R.string.free_block_note, number))
     }
 }
 
@@ -875,61 +871,23 @@ private fun FreePoster(each: ShelfTitle, modifier: Modifier, onFocused: () -> Un
         })
 }
 
-/** What lies on a poster: the watched tick at its top left, 4K at its top right, what is new at its foot, the bar of a film begun. */
+/**
+ * What lies on a poster: the watched tick at its top left, 4K at its top right (ArtChip), what is new at its foot, and the
+ * bar of a film begun, every card's (CardBar), what is new over it.
+ */
 @Composable
 private fun Marks(each: ShelfTitle) {
-    val look = LocalLook.current
     // Watched as its page says it: as this device last set it (a card's menu, a page's button: [Marked]), else in any
     // copy ([Seen]); a mark set here cleared the resume point in Jellyfin, and a film watched shows its tick, not a bar
     val marked = Marked.played(each.title.id)
     val played = Seen.of(each.title.id, each.played)
     val progress = each.title.progress.takeIf { marked == null && !played }
     Box(Modifier.fillMaxSize()) {
-        Spacer(Modifier.matchParentSize().drawBehind {
-            if (played) seenMark(Offset(10.dp.toPx(), 10.dp.toPx()), 28.dp)
-            if (progress != null) {
-                val bar = 6.dp.toPx()
-                drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))
-                drawRect(look.accentOnArt, topLeft = Offset(0f, size.height - bar), size = Size(size.width * progress.coerceIn(0f, 1f), bar))
-            }
-        })
-        if (each.is4k) ArtWord("4K", Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp))
+        if (played) Spacer(Modifier.matchParentSize().drawBehind { seenMark(Offset(10.dp.toPx(), 10.dp.toPx()), 28.dp) })
+        if (progress != null) CardBar(progress)
+        if (each.is4k) ArtChip("4K", Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp))
         Freshness.series[each.title.id]?.let {
-            FreshChip(it, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = if (progress != null) 16.dp else 10.dp))
-        }
-    }
-}
-
-/** A word on a poster's artwork (4K): white at 20 on dark glass, a faint rim round it. */
-@Composable
-private fun ArtWord(text: String, modifier: Modifier) {
-    Box(modifier
-        .height(32.dp)
-        .clip(RoundedCornerShape(10.dp))
-        .drawBehind { rimmed(Color(0xC20A0B0E), 10.dp.toPx(), Color(0x33FFFFFF), 1.dp.toPx()) }
-        .padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
-        BasicText(text, style = manrope(20, 800, Cinema.text, tracking = .04f), maxLines = 1)
-    }
-}
-
-/**
- * Where the grid has nothing to show (nothing with these filters, an empty place, Jellyfin not set up or silent): a
- * sentence on glass where the posters come, look.md's intended state, [note] under it.
- */
-@Composable
-private fun GridSentence(text: String, note: String?, modifier: Modifier) {
-    Row(modifier
-        .widthIn(max = 1100.dp)
-        .drawBehind { rimmed(Color(0x14FFFFFF), 32.dp.toPx(), Color(0x24FFFFFF), 1.6.dp.toPx()) }
-        .padding(horizontal = 40.dp, vertical = 34.dp), verticalAlignment = Alignment.Top) {
-        Icon(Icons.film, Cinema.text.copy(alpha = .8f), 32.dp, Modifier.padding(top = 2.dp))
-        Spacer(Modifier.width(24.dp))
-        Column {
-            BasicText(text, style = manrope(30, 700, Cinema.text, line = 38))
-            note?.let {
-                Spacer(Modifier.height(12.dp))
-                BasicText(it, style = manrope(24, 500, Cinema.text.copy(alpha = .78f), line = 34))
-            }
+            FreshChip(it, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = if (progress != null) 26.dp else 10.dp))
         }
     }
 }
@@ -981,9 +939,9 @@ private fun Letters(letters: Map<Char, Int>, current: Char?, requesters: HashMap
                     if (lift.value > .01f) inset(0f, -grow, 0f, -grow) { cinemaGlass(12.dp.toPx(), lift.value) }
                 }, contentAlignment = Alignment.Center) {
                 val color = when {
-                    isFocused -> Cinema.text
+                    isFocused -> Look.Dark.text
                     marked -> accent
-                    else -> Cinema.text.copy(alpha = .78f)
+                    else -> Look.Dark.body
                 }
                 BasicText(letter.toString(), style = manrope(20, if (marked || isFocused) 800 else 600, color, tracking = 0f)
                     .copy(textAlign = TextAlign.Center, shadow = Cinema.shadow), maxLines = 1)

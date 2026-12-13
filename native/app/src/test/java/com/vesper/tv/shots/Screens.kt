@@ -170,9 +170,9 @@ internal object Screens {
             UnderArt()
             MyListShot(ListLoad.Ready(com.vesper.tv.jellyfin.MyList(emptyList(), emptyList())))
         },
-        Screen("milista-sin-jellyfin", Place.MY_LIST, "Mi lista while Jellyfin is silent: its sentence on glass, and what comes next") {
+        Screen("milista-sin-jellyfin", Place.MY_LIST, "Mi lista before Vesper has a Jellyfin: its name, its sentence on glass, where to connect it") {
             UnderArt()
-            MyListShot(ListLoad.Failed)
+            MyListShot(ListLoad.NotConfigured)
         },
         Screen("buscar", Place.SEARCH, "Buscar before typing: this week's Top 10 where the results come") { Buscar("") },
         Screen("buscar-vacio", Place.SEARCH, "Buscar before typing on a fresh install, no Top 10 yet: its sentence on glass") {
@@ -221,12 +221,12 @@ internal object Screens {
             RejillaContent(Shelf.DOCUMENTARIES, com.vesper.tv.jellyfin.ShelfData(emptyList(), null, done = true), onOpen = {},
                 onPlace = { false }, onBack = {})
         },
-        Screen("rejilla-sin-jellyfin", Place.MOVIES, "a grid while Jellyfin is silent: the sentence on glass, and what comes next") {
+        Screen("rejilla-sin-jellyfin", Place.MOVIES, "a grid before Vesper has a Jellyfin: the sentence on glass, where to connect it") {
             UnderArt()
             val context = LocalContext.current
             RejillaContent(Shelf.MOVIES, null, onOpen = {}, onPlace = { false }, onBack = {},
-                problem = context.getString(com.vesper.tv.R.string.shelf_failed),
-                problemNote = context.getString(com.vesper.tv.R.string.shelf_failed_note))
+                problem = context.getString(com.vesper.tv.R.string.no_jellyfin),
+                problemNote = context.getString(com.vesper.tv.R.string.no_jellyfin_line))
         },
         Screen("directo-gratis", Place.LIVE, "Directo's channels of the free services: Rakuten TV's, RTVE Play's, Mediaset's, Plex's") {
             DirectoShot()

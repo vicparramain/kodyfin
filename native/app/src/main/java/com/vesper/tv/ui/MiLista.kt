@@ -2,9 +2,7 @@ package com.vesper.tv.ui
 
 import android.content.Context
 import androidx.annotation.StringRes
-import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,12 +20,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -49,11 +44,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -63,7 +56,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.vesper.tv.Out
@@ -104,25 +96,16 @@ import com.vesper.tv.services.Whereabouts
 import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.ui.look.ArtUnder
 import com.vesper.tv.ui.look.CardBar
-import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.CardShape
-import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Home
-import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.GlassPill
 import com.vesper.tv.ui.look.ScreenLayer
-import com.vesper.tv.ui.look.homeShade
-import com.vesper.tv.ui.look.manrope
-import com.vesper.tv.ui.look.rimmed
-import com.vesper.tv.ui.look.shelvesScrim
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
-import com.vesper.tv.ui.look.Look
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -132,6 +115,11 @@ import kotlinx.coroutines.withContext
 import androidx.compose.runtime.derivedStateOf
 import java.util.UUID
 import com.vesper.tv.ui.look.PlayingBars
+import com.vesper.tv.ui.look.CardWords
+import com.vesper.tv.ui.look.EmptyState
+import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.RowHeading
+import com.vesper.tv.ui.look.homeShadeOpen
 
 // Mi lista's places, in board pixels: Inicio's page over the open shelves (Vesper Home's), its posters at Inicio's size
 // (CardShape: the board's 200x300 were «pequeñas de ver», the user, 9 December 2026)
@@ -145,8 +133,8 @@ private val LIST_TITLE_TO_CARDS = CardShape.POSTER.titleToCards
 private val LIST_ROW = LIST_TITLE_TO_CARDS + CardShape.POSTER.h + 42
 /** The gap between a row's posters. */
 private val LIST_GAP = CardShape.POSTER.gap
-/** A row of music: Música's cards, each name at 22 and its line at 20 under it (Música's own are at 19). */
-private const val LIST_MUSIC_ROW = MUSIC_TITLE_TO_CARDS + MUSIC_CARD + 14 + 30 + 28 + 40
+/** A row of music: Música's cards, each with its name and its line under it (CardWords), and Inicio's room under a row. */
+private const val LIST_MUSIC_ROW = MUSIC_TITLE_TO_CARDS + MUSIC_CARD + 14 + 28 + 26 + 40
 
 /** Mi lista as last heard: drawn at once as the place opens again, while it asks once more. */
 private object MyListCache {
@@ -294,7 +282,6 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val look = LocalLook.current
-    val styles = LocalStyles.current
     val density = LocalDensity.current
     val covered = LocalCovered.current
     val menus = LocalCardMenus.current
@@ -358,14 +345,19 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         }
     }
 
-    // The focus is always somewhere here while the page is on top: at first on the page, then on the first
-    // card once there are cards; back where it was as a page over it closes, or when a reload took its card.
-    // Not while a card's menu has it: the menu gives it back as it closes
+    // The focus is always somewhere here while the page is on top: on the first card as soon as it is composed (a list
+    // heard before shows it on the first frame), the page itself holding the keys only while it has no cards, never in
+    // between; back where it was as a page over it closes, or when a reload took its card. Not while a card's menu has
+    // it: the menu gives it back as it closes
     val menuShown = menus.shown != null
     LaunchedEffect(holding, onRoot, covered, rows, menuShown) {
         if (covered || menuShown || (holding && !(onRoot && rows.isNotEmpty()))) return@LaunchedEffect
-        awaitFrame()
-        focusBack()
+        repeat(if (rows.isEmpty()) 1 else 3) {
+            awaitFrame()
+            val row = rows.getOrNull(focusedIndex())
+            if (row != null && rowFocus[row.key]?.restore() == true) return@LaunchedEffect
+        }
+        if (!onRoot) runCatching { root.requestFocus() }
     }
     // The hero tells the first card at once, then a card only once the focus rests on it (Inicio's rule)
     LaunchedEffect(focusedCard) {
@@ -417,8 +409,13 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (event.key) {
+                // Back as on every page of rows: from anywhere (another row, a card along, the top bar) to the first row's
+                // first title, the rows back at their top; from there (or with nothing in it), out
                 Key.Back -> {
-                    onBack()
+                    val first = rows.firstOrNull()
+                    backOnRows(atStart = first == null || (focusedIndex() == 0 && rowFocus[first.key]?.atHome != false &&
+                        holding && !onRoot && !inButtons && !inCapsule),
+                        toStart = { first != null && rowFocus.getOrPut(first.key) { RowFocus() }.home() }, out = onBack)
                     true
                 }
                 // Up from the first row, or from the page itself while it holds nothing, reaches the round buttons
@@ -439,7 +436,7 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         // darker scrim; the spotlight tells the focused card over the rows
         // With nothing to tell (an empty list, Jellyfin's first answer), what lay under it, dimmed as under Buscar; it fades
         // away as the first card's picture comes
-        val bare by animateFloatAsState(if (subject == null) 1f else 0f, tween(300), label = "under")
+        val bare by animateFloatAsState(if (subject == null) 1f else 0f, Motion.fade(), label = "under")
         if (bare > 0f) {
             Box(Modifier.fillMaxSize().graphicsLayer {
                 alpha = bare
@@ -448,32 +445,34 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         }
         HeroBackdrop(title?.backdrop, standIn = title?.art)
         Ambient(music?.cover, Modifier.fillMaxSize(), outside = music?.outside == true)
-        val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
-        shade?.let { ScreenLayer(it) }
-        ScreenLayer(remember { shelvesScrim() })
+        ScreenLayer(remember(look) { homeShadeOpen(look) })
         val now = remember(subject) { System.currentTimeMillis() / 1000 }
         val spot = when {
             title != null -> listSpot(title, coming, now)
             music != null -> musicSpot(music)
-            // Nothing in it to tell (Jellyfin's first answer, an empty list): the page's own name over the loading mark or
-            // its sentence, as a place's (look.md 11: never a blank)
-            rows.isEmpty() -> SpotText("mylist", stringResource(Place.MY_LIST.label))
             else -> null
         }
         Box(Modifier.fillMaxWidth().height(SPOT_BOTTOM.dp)) {
             Spotlight(spot, compact = true, modifier = Modifier.align(Alignment.BottomStart))
         }
+        // Nothing in it to tell (Jellyfin's first answer, an empty list, no Jellyfin): the place's own name at the page's
+        // top, as every grid has it, its sentence or the loading mark where its content comes (look.md 11: never a blank);
+        // it gives way to the spotlight as the first card comes
+        val named by animateFloatAsState(if (rows.isEmpty()) 1f else 0f, Motion.fade(), label = "named")
+        if (named > 0f) PlaceTitle(stringResource(Place.MY_LIST.label), Modifier.graphicsLayer { alpha = named })
 
-        when {
-            // Jellyfin's word only where nothing else shows: the music kept on the device shows without it
-            rows.isNotEmpty() -> Unit
-            load is ListLoad.NotConfigured -> ListSentence(stringResource(R.string.not_configured), null)
-            load is ListLoad.Failed ->
-                ListSentence(stringResource(R.string.shelf_failed), stringResource(R.string.shelf_failed_note))
-            load is ListLoad.Ready -> ListSentence(stringResource(R.string.mylist_empty), stringResource(R.string.mylist_empty_note))
+        // Jellyfin's word only where nothing else shows: the music kept on the device shows without it
+        val sentence = when {
+            rows.isNotEmpty() -> null
+            load is ListLoad.NotConfigured ->
+                stringResource(R.string.no_jellyfin) to stringResource(R.string.no_jellyfin_line)
+            load is ListLoad.Failed -> stringResource(R.string.shelf_failed) to stringResource(R.string.shelf_failed_note)
+            load is ListLoad.Ready -> stringResource(R.string.mylist_empty) to stringResource(R.string.mylist_empty_note)
+            else -> null
         }
-        // Jellyfin's first answer (a list heard before shows at once): the loading mark in the page's middle, under the rows
-        LoadingMark(waiting, Modifier.offset(GUTTER.dp, 0.dp).size(ROW_SPAN.dp, 1080.dp))
+        sentence?.let { (text, line) -> EmptyState(text, Modifier.offset(GUTTER.dp, PLACE_CONTENT_TOP.dp), line, Icons.heart) }
+        // Jellyfin's first answer (a list heard before shows at once): the loading mark where the first row comes
+        LoadingMark(waiting, Modifier.offset(GUTTER.dp, LIST_TOP.dp).size(ROW_SPAN.dp, LIST_ROW.dp))
 
         // The rows, under the spotlight's foot: one going up goes under it, fading away (Vesper Home's shelves)
         Box(Modifier
@@ -577,39 +576,13 @@ private fun musicSpot(item: MusicItem): SpotText {
 }
 
 /**
- * Where Mi lista has nothing to show (empty, or Jellyfin not set up or silent): a sentence on glass where the rows come,
- * look.md's intended state, [note] under it.
- */
-@Composable
-private fun ListSentence(text: String, note: String?) {
-    Row(Modifier
-        .offset(GUTTER.dp, LIST_TOP.dp)
-        .widthIn(max = 1100.dp)
-        .drawBehind { rimmed(Color(0x14FFFFFF), 32.dp.toPx(), Color(0x24FFFFFF), 1.6.dp.toPx()) }
-        .padding(horizontal = 40.dp, vertical = 34.dp), verticalAlignment = Alignment.Top) {
-        Icon(Icons.heart, Cinema.text.copy(alpha = .8f), 32.dp, Modifier.padding(top = 2.dp))
-        Spacer(Modifier.width(24.dp))
-        Column {
-            BasicText(text, style = manrope(30, 700, Cinema.text, line = 38))
-            note?.let {
-                Spacer(Modifier.height(12.dp))
-                BasicText(it, style = manrope(24, 500, Cinema.text.copy(alpha = .78f), line = 34))
-            }
-        }
-    }
-}
-
-/**
- * A row's heading, Inicio's: its name in tracked capitals at 24, and after it how many it holds, or, while it has the focus,
- * which of them is focused ("3 de 7").
+ * A row's heading, every row's ([RowHeading]): its name in tracked capitals, and after it how many it holds, or, while it
+ * has the focus, which of them is focused ("3 de 7"); a row of one keeps saying how many.
  */
 @Composable
 private fun ListRowTitle(label: String, count: Int, at: Int?) {
-    Row(Modifier.padding(start = GUTTER.dp).height(Home.HEADING_H.dp), verticalAlignment = Alignment.CenterVertically) {
-        Caps(label, 24, Cinema.text.copy(alpha = .92f), Modifier.alignByBaseline(), tracking = .1f)
-        BasicText(if (at != null) stringResource(R.string.shelf_position, at + 1, count) else count.toString(),
-            Modifier.alignByBaseline().padding(start = 20.dp), style = manrope(24, 500, Cinema.text.copy(alpha = .8f)), maxLines = 1)
-    }
+    RowHeading(label, Modifier.padding(start = GUTTER.dp).headingLine(), note = count.toString().takeIf { at == null || count < 2 },
+        at = at, of = count)
 }
 
 /** A row of Mi lista: its name and how many, then its posters (docs/redesign: MiLista's .rt; the posters Inicio's 288x432). */
@@ -628,7 +601,8 @@ private fun ListRowView(row: TitleRow, pivot: BringIntoViewSpec, focus: RowFocus
                 horizontalArrangement = Arrangement.spacedBy(LIST_GAP.dp),
             ) {
                 itemsIndexed(row.titles, key = { _, title -> title.id }) { index, title ->
-                    ListPoster(title, focus.card(index, row.titles.size).leavingFade(rowState, index, LIST_GAP.dp),
+                    ListPoster(title, Modifier.animateItem(fadeInSpec = null, placementSpec = Motion.glide(), fadeOutSpec = Motion.fade())
+                        .then(focus.card(index, row.titles.size)).leavingFade(rowState, index, LIST_GAP.dp),
                         { onFocused(index, title) }, { onClick(title) }, { onLongClick(title) })
                 }
             }
@@ -656,7 +630,8 @@ private fun ListMusicRowView(row: MusicListRow, pivot: BringIntoViewSpec, focus:
             ) {
                 itemsIndexed(row.items, key = { _, item -> item.key }) { index, item ->
                     ListMusicCard(item, focus.card(index, row.items.size),
-                        Modifier.liftedItem().leavingFade(rowState, index, MUSIC_GAP.dp),
+                        Modifier.animateItem(fadeInSpec = null, placementSpec = Motion.glide(), fadeOutSpec = Motion.fade())
+                            .liftedItem().leavingFade(rowState, index, MUSIC_GAP.dp),
                         onFocused = { onFocused(index, item) }, onClick = { onClick(item) }, onLongClick = { onLongClick(item) })
                 }
             }
@@ -666,28 +641,26 @@ private fun ListMusicRowView(row: MusicListRow, pivot: BringIntoViewSpec, focus:
 
 /**
  * A poster of Mi lista, Inicio's: in its corner a service's logo on a title from elsewhere, else the tick of a title
- * watched; the bar of a film begun. What is new in a series is the spotlight's to say.
+ * watched; the bar of a film begun (every card's). What is new in a series is the spotlight's to say. Taken out of the
+ * list (its menu, its page's heart), it takes the focus no more while it fades away, so the focus given back goes to
+ * the card now in its place.
  */
 @Composable
 private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit, onLongClick: () -> Unit) {
-    val look = LocalLook.current
     // Watched as its page says it ([Seen]); a watched mark set here (a card's menu) cleared the resume point in Jellyfin,
     // and a film watched shows its tick, not a bar (as the grids')
     val seen = Seen.of(title)
     val progress = title.progress.takeIf { Marked.played(title.id) == null && !seen }
-    LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
+    val listed = stillListed(title)
+    LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier.focusProperties { canFocus = listed }, onFocused = onFocused,
+        onLongClick = onLongClick,
         art = { Picture(title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(title)) },
         overlay = {
             val elsewhere = title.elsewhere
-            Spacer(Modifier.matchParentSize().drawBehind {
-                if (seen && elsewhere == null) seenMark(Offset(10.dp.toPx(), 10.dp.toPx()), 28.dp)
-                if (progress != null) {
-                    val bar = 6.dp.toPx()
-                    drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))
-                    drawRect(look.accentOnArt, topLeft = Offset(0f, size.height - bar),
-                        size = Size(size.width * progress.coerceIn(0f, 1f), bar))
-                }
-            })
+            if (seen && elsewhere == null) {
+                Spacer(Modifier.matchParentSize().drawBehind { seenMark(Offset(10.dp.toPx(), 10.dp.toPx()), 28.dp) })
+            }
+            if (progress != null) CardBar(progress)
             // A title from elsewhere carries its service's logo at its top left
             elsewhere?.let { ServiceMark(it.logo, it.serviceName, Modifier.padding(start = 10.dp, top = 10.dp)) }
         })
@@ -695,8 +668,8 @@ private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, 
 
 /**
  * A card of Mi lista's music, Música's (MusicCard: a station's logo whole, an artist round, a podcast's artwork, an episode
- * begun with its bar, the mark of what plays), its name at 22 and its line at 20 under it, as the sofa reads them (look.md:
- * nothing under 20; Música's own captions are at 19).
+ * begun with its bar, the mark of what plays), its name and its line under it in every card's words (CardWords). Taken out
+ * of the list, it takes the focus no more while it fades away.
  */
 @Composable
 private fun ListMusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
@@ -712,7 +685,9 @@ private fun ListMusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, 
     var focused by remember { mutableStateOf(false) }
     val lit by cinemaFocus(focused)
     Column(modifier.width(shape.w.dp).onFocusChanged { focused = it.hasFocus }) {
-        LiftCard(shape, onClick = onClick, modifier = focus, onFocused = onFocused, onLongClick = onLongClick, art = {
+        val kept = MusicSaved.has(item)
+        LiftCard(shape, onClick = onClick, modifier = focus.focusProperties { canFocus = kept }, onFocused = onFocused,
+            onLongClick = onLongClick, art = {
             when (item) {
                 is Station -> MusicCover(item.cover, 260, it, fit = true, fallback = MusicIcons.radio)
                 is Podcast -> MusicCover(item.cover, 260, it, fallback = Icons.mic, outside = item.outside)
@@ -729,9 +704,6 @@ private fun ListMusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, 
             }
         })
         Spacer(Modifier.height(14.dp))
-        BasicText(item.title, style = manrope(22, 600, lerp(look.body, Cinema.text, lit), line = 30), maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.zIndex(2f))
-        BasicText(item.shownLine(), style = manrope(20, 500, look.meta, line = 28), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.zIndex(2f))
+        CardWords(item.title, item.shownLine(), lit, Modifier.zIndex(2f))
     }
 }

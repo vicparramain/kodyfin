@@ -158,21 +158,26 @@ fun CardWords(name: String, line: String?, lit: Float, modifier: Modifier = Modi
  * second focus in Mono; the focus is the shared glass and ring, 4 % larger.
  */
 @Composable
-fun SelectChip(label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
-               onFocused: (Boolean) -> Unit = {}) {
+fun SelectChip(label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null,
+               opens: Boolean = false, onFocused: (Boolean) -> Unit = {}) {
     var focused by remember { mutableStateOf(false) }
     val p = cinemaFocus(focused)
-    SelectChipFace(label, on, { p.value }, modifier.pressed(onClick, null) { focused = it; onFocused(it) })
+    SelectChipFace(label, on, { p.value }, modifier.pressed(onClick, null) { focused = it; onFocused(it) }, icon, opens)
 }
 
 /** [SelectChip] at a still focus [p] (the kit's board). */
 @Composable
-internal fun SelectChipFace(label: String, on: Boolean, p: Float, modifier: Modifier = Modifier) =
-    SelectChipFace(label, on, { p }, modifier)
+internal fun SelectChipFace(label: String, on: Boolean, p: Float, modifier: Modifier = Modifier, icon: ImageVector? = null,
+                            opens: Boolean = false) =
+    SelectChipFace(label, on, { p }, modifier, icon, opens)
 
+/**
+ * A choice's face: [icon] before its words where it has one (Ordenar's), and where it opens a list rather than choosing
+ * ([opens]: Ordenar, Género), a chevron after them saying so.
+ */
 @Composable
-private fun SelectChipFace(label: String, on: Boolean, p: () -> Float, modifier: Modifier) {
-    Box(modifier
+private fun SelectChipFace(label: String, on: Boolean, p: () -> Float, modifier: Modifier, icon: ImageVector?, opens: Boolean) {
+    Row(modifier
         .graphicsLayer { val s = 1f + Motion.zoom(Motion.ZOOM_PILL) * p(); scaleX = s; scaleY = s }
         .height(SELECT_H.dp)
         .drawBehind {
@@ -186,9 +191,20 @@ private fun SelectChipFace(label: String, on: Boolean, p: () -> Float, modifier:
             }
             cinemaGlass(r, focus)
         }
-        .padding(horizontal = 26.dp), contentAlignment = Alignment.Center) {
+        .padding(start = if (icon != null) 20.dp else 26.dp, end = if (opens) 18.dp else 26.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        // The icons in the words' tone, read with the focus only where a chip has one
+        val ink = if (icon == null && !opens) Look.Dark.body else if (on) Look.Dark.text else lerp(Look.Dark.body, Look.Dark.text, p())
+        if (icon != null) {
+            Icon(icon, ink, 24.dp)
+            Spacer(Modifier.width(10.dp))
+        }
         BasicText(label, style = Type.chip, maxLines = 1,
             color = { if (on) Look.Dark.text else lerp(Look.Dark.body, Look.Dark.text, p()) })
+        if (opens) {
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.chevronDown, ink, 24.dp)
+        }
     }
 }
 
