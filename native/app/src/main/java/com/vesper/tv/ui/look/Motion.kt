@@ -8,8 +8,9 @@ import androidx.compose.runtime.setValue
 /**
  * Menos animaciones (Ajustes › Inicio, Kodyfin's): the moves that only decorate become plain fades. No zoom or rise on
  * focus (cards, buttons, keys, rows of Ajustes, faces), a card's focus then drawn as a ring, dialogs and Leer más without
- * their scale, and the player's Saltar intro, next episode and end panel without their rise. Rows and pages still scroll,
- * as that is where things go, and the player's side panels still slide with its work.
+ * their scale, and the player's Saltar intro, next episode and end panel without their rise. Inicio's shelves go to their
+ * place at once, from row to row and along a row (look.md, rule 9: moves become fades or instant); other pages still
+ * scroll, and the player's side panels still slide with its work.
  */
 object Motion {
     private const val FILE = "motion"

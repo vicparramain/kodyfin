@@ -1,10 +1,15 @@
 package com.vesper.tv.ui
 
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -158,11 +163,12 @@ private val TMDB_SIZE = Regex("/t/p/[a-z0-9]+/")
  * and while it holds the focus where it stands ("2 de 5", read where it is drawn: a move along the row recomposes nothing
  * else); its cards from the shelves' edge, the focused one settling there as Netflix keeps it, those before it fading out
  * as they slide past; Left on the first and Right on the last keep the focus with Vesper Home's nudge. The cards take the
- * focus only while the shelves are [open]. [focus] keeps where the row was left; [home] brings it back to its first card.
+ * focus only while the shelves are [open] (read where the focus asks: opening composes no row again). [focus] keeps where
+ * the row was left; [home] brings it back to its first card.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun HomeShelf(row: MediaRowData, focus: RowFocus, at: () -> Int?, open: Boolean, live: LiveNow?, now: Long, home: Int,
+internal fun HomeShelf(row: MediaRowData, focus: RowFocus, at: () -> Int?, open: () -> Boolean, live: LiveNow?, now: Long, home: Int,
                        onFocused: (Int, Title) -> Unit, onClick: (Title) -> Unit, onLongClick: ((Title) -> Unit)?,
                        modifier: Modifier = Modifier) {
     val kind = shelfKind(row)
@@ -175,7 +181,7 @@ internal fun HomeShelf(row: MediaRowData, focus: RowFocus, at: () -> Int?, open:
         val lead = if (kind == ShelfKind.CONTINUE) Cinema.EDGE else Cinema.EDGE - Cinema.PAD
         val gap = (if (kind == ShelfKind.CONTINUE) Cinema.GAP else Cinema.GAP - 2 * Cinema.PAD).dp
         val density = LocalDensity.current
-        val pivot = remember(lead, density) { PivotSpec(with(density) { lead.dp.toPx() }) }
+        val pivot = remember(lead, density) { ShelfPivot(with(density) { lead.dp.toPx() }) }
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().height(cardsHeight(kind).dp).then(focus.row()),
@@ -184,7 +190,7 @@ internal fun HomeShelf(row: MediaRowData, focus: RowFocus, at: () -> Int?, open:
                 verticalAlignment = Alignment.CenterVertically) {
                 itemsIndexed(row.titles, key = { _, title -> title.id }) { index, title ->
                     val card = focus.card(index, row.titles.size)
-                        .focusProperties { canFocus = open }
+                        .focusProperties { canFocus = open() }
                         .nudge(first = index == 0, last = index == row.titles.lastIndex)
                         .leavingFade(rowState, index, gap)
                     // A tile, a channel, another part's item or a video is no title of Jellyfin's: no card's menu; a
@@ -209,6 +215,26 @@ internal fun HomeShelf(row: MediaRowData, focus: RowFocus, at: () -> Int?, open:
         }
     }
 }
+
+/**
+ * Where a shelf's focused card settles, at the shelves' edge as [PivotSpec] keeps it, the row sliding there critically
+ * damped over about 250 ms ([ROW_SLIDE]): never past its place, and a held key's next press takes the slide on at its speed
+ * (Compose's own retargeting), so it never queues or lags. Compose's own slide took 170 ms, abrupt beside the shelves'
+ * glide from row to row. With Menos animaciones the row is there at once (look.md, rule 9).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+internal class ShelfPivot(private val leadingPx: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset - leadingPx
+
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override val scrollAnimationSpec: AnimationSpec<Float>
+        get() = if (Motion.less) snap() else ROW_SLIDE
+}
+
+private val ROW_SLIDE = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 700f)
+
+/** A cover's name's scrim, made once. */
+private val COVER_SCRIM = Brush.verticalGradient(listOf(Color(0x0006080E), Color(0xCC06080E)))
 
 /** A cover's picture is asked for at Música's cards' size, as the preload does (CardShape.COVER). */
 private const val COVER_REQUEST = 360
@@ -385,7 +411,7 @@ private fun CoverCard(caption: String, onClick: () -> Unit, modifier: Modifier, 
         Box(Modifier.size(COVER_SIDE.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF151822))) {
             art()
             Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(60.dp).graphicsLayer { alpha = p }
-                .background(Brush.verticalGradient(listOf(Color(0x0006080E), Color(0xCC06080E)))))
+                .background(COVER_SCRIM))
             BasicText(caption, Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = p }.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
                 style = manrope(22, 700, Cinema.text).copy(shadow = Cinema.shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
