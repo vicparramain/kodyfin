@@ -285,11 +285,11 @@ class Suite : ShotTest() {
 
     @Test
     fun milista() = play(Screens.named("milista"), "shot:peliculas right*2 shot:peliculas-derecha down@0,60,120,220 shot:series " +
-        "up shot:vuelta")
+        "up shot:vuelta up shot:barra right*2 shot:ajustes down shot:de-la-barra")
 
     /** Mi lista with nothing in it: its sentence on glass where the rows come, over Inicio's light. */
     @Test
-    fun milistaVacia() = play(Screens.named("milista-vacia"), "shot:vacia")
+    fun milistaVacia() = play(Screens.named("milista-vacia"), "shot:vacia up shot:barra")
 
     /** Mi lista while Jellyfin is silent: the same sentence as a grid's, the reason left to the log. */
     @Test

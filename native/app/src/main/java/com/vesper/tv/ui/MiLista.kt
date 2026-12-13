@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -331,11 +332,29 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
     var restedCard by remember { mutableStateOf<Any?>(null) }
     var holding by remember { mutableStateOf(false) }
     var onRoot by remember { mutableStateOf(false) }
+    // The top bar's round buttons (Buscar, Mi lista, Ajustes), and whether the focus is up there or on the clock's capsule
+    val topButtons = remember { List(3) { FocusRequester() } }
+    var inButtons by remember { mutableStateOf(false) }
+    var inCapsule by remember { mutableStateOf(false) }
 
     /** The focus back on the card its row was left on; on the page itself while it has no cards. */
     fun focusBack() {
         val row = rows.getOrNull(focusedIndex())
         if (row == null || rowFocus[row.key]?.restore() != true) runCatching { root.requestFocus() }
+    }
+    // Down from the clock's capsule (the music's mark) comes back to the card left; Right from the music's pause goes on
+    // along the bar to Buscar, as every page's
+    val fromCapsule: () -> Boolean = remember { { focusBack(); true } }
+    val toButtons: () -> Boolean = remember { { runCatching { topButtons[0].requestFocus() }.getOrDefault(false) } }
+    DisposableEffect(covered) {
+        if (!covered) {
+            CapsuleKeys.down = fromCapsule
+            CapsuleKeys.quick = toButtons
+        }
+        onDispose {
+            if (CapsuleKeys.down === fromCapsule) CapsuleKeys.down = null
+            if (CapsuleKeys.quick === toButtons) CapsuleKeys.quick = null
+        }
     }
 
     // The focus is always somewhere here while the page is on top: at first on the page, then on the first
@@ -401,6 +420,9 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
                     onBack()
                     true
                 }
+                // Up from the first row, or from the page itself while it holds nothing, reaches the round buttons
+                Key.DirectionUp -> !inButtons && !inCapsule && focusedIndex() == 0 &&
+                    runCatching { topButtons[0].requestFocus() }.getOrDefault(false)
                 else -> false
             }
         }
@@ -504,6 +526,17 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
             }
         }
         }
+
+        // The top bar, as every page's: the clock's capsule (the music's mark while a song is queued) and the round buttons,
+        // Buscar, Mi lista and Ajustes. Up from the first row reaches them, Down comes back to the card left; Mi lista's own
+        // heart, already here, does nothing
+        Clock(Modifier.padding(start = GUTTER.dp, top = Home.BAR_TOP.dp).onFocusChanged { inCapsule = it.hasFocus })
+        TopButtons(Modifier.align(Alignment.TopEnd).padding(top = Home.BAR_TOP.dp, end = GUTTER.dp)
+            .onFocusChanged { inButtons = it.hasFocus }, topButtons, canFocus = true,
+            onPlace = { place -> if (place != Place.MY_LIST) onPlace(place) },
+            onFocused = {},
+            onLeft = { CapsuleKeys.reach() },
+            onDown = { focusBack(); true })
     }
 }
 
