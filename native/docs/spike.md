@@ -503,6 +503,21 @@ still to be checked against the boards.
     while it asks again.
   - **Gratis en tus servicios** (9 December 2026): after Jellyfin's titles, those free on the household's services
     (below, "The household's free services").
+  - **In one look** (13 December 2026, docs/look.md; built, not yet seen on the TV): the grid is Inicio's page. The
+    title the focus last rested on fills the screen under Inicio's shade; top left the clock's capsule, top right
+    the round buttons (Buscar, Mi lista, Ajustes; reached by Up from the pills, and by Right from the music's pause).
+    The place's name, how many titles it holds and what the filters leave («1 de 21 · solo en Vesper, acción»), then
+    the pills as the big streaming apps offer them: Todo, Películas and Series where the place mixes them, Ordenar
+    (its order's name), Sin ver, 4K, Género, Solo en Vesper where the services add titles, and Quitar filtros once
+    one is on; an active pill carries the accent's ring and a tick, and Ordenar and Género open their choices in the
+    glass dialog (each genre with how many titles it leaves). Six whole posters (2:3) a row between the 128
+    margins, the watched tick top left, 4K, a series' «Nuevo episodio» or «Nueva temporada», each picture fading in
+    over a card of its size. The focused row lands on the grid's first line in one 250 ms glide (a held key takes
+    it on), the rows passing above fading; with Título the letters run down the right on glass, those with no title
+    dimmed and passed over. OK held opens the card's menu. A place with nothing in it says so on glass over the last
+    artwork, dimmed, without the count and the pills (nothing to sort); Jellyfin silent with nothing on show, the
+    same with why; before the first answer, Vesper's loading mark where the posters come. Drawn on the PC:
+    `rejilla`, `rejilla-gratis`, `rejilla-series`, `rejilla-vacia`, `rejilla-sin-jellyfin`, `rejilla-carga`.
 - **Buscar** (`ui/Buscar.kt`, the board Buscar). It opens from the rail.
   - **Typing.** Words come from the keys on the left, which have a page of digits and signs. The
     remote's digits and a keyboard type too. Voz uses the TV's own recogniser

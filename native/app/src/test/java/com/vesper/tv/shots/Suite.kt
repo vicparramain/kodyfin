@@ -347,16 +347,34 @@ class Suite : ShotTest() {
     fun personaDesborde() = play(Screens.named("persona-desborde"), "shot:para-ver right*2 shot:para-ver-derecha up up " +
         "shot:volver")
 
+    /**
+     * Películas' grid: its first title, down a row (the glide, frame by frame) and on to the last row, a card's menu (OK
+     * held), up to the pills and the top bar, Ordenar's menu and Título's order with its letters, down them and back in.
+     */
     @Test
-    fun rejilla() = play(Screens.named("rejilla"), "shot:rejilla right*2 down shot:segunda-fila")
+    fun rejilla() = play(Screens.named("rejilla"), "shot:rejilla right*2 down@0,80,160,250 shot:segunda-fila down " +
+        "shot:tercera-fila down shot:ultima-fila hold shot:menu back up*4 shot:pildoras up shot:botones down ok shot:ordenar " +
+        "down ok shot:titulo down right*5 right shot:letras down*3 shot:letra left shot:letra-vuelta")
 
     /**
      * Películas with the free titles of the household's services after Jellyfin's: the count at the top, down to the
-     * block's heading and its first row (each card its service's logo), further down, and up to the pills (Solo en Vesper).
+     * block's heading and its first row (each card its service's logo), further down, and up to the pills (Solo en Vesper),
+     * then Género's menu and a genre picked (Quitar filtros comes).
      */
     @Test
     fun rejillaGratis() = play(Screens.named("rejilla-gratis"), "shot:cuenta down*4 shot:gratis down shot:gratis-abajo " +
-        "up*6 right*4 shot:solo-vesper ok shot:solo-vesper-on")
+        "up*6 right*4 shot:solo-vesper ok shot:solo-vesper-on left ok shot:generos down ok shot:genero-elegido right*2 " +
+        "shot:quitar-filtros")
+
+    /** Anime's grid of both kinds: what is new on a series' poster, the kinds' pills, Películas alone. */
+    @Test
+    fun rejillaSeries() = play(Screens.named("rejilla-series"), "shot:series up shot:clases right ok shot:solo-peliculas")
+
+    @Test
+    fun rejillaVacia() = play(Screens.named("rejilla-vacia"), "shot:vacia")
+
+    @Test
+    fun rejillaSinJellyfin() = play(Screens.named("rejilla-sin-jellyfin"), "shot:sin-jellyfin")
 
     /**
      * Directo's new channels: down to Cine (RTVE Play's Somos Cine, Rakuten TV's), along it, and down to Entretenimiento

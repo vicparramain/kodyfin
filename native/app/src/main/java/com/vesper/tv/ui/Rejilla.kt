@@ -2,17 +2,20 @@ package com.vesper.tv.ui
 
 import android.content.Context
 import android.os.SystemClock
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,66 +23,67 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -99,29 +103,50 @@ import com.vesper.tv.jellyfin.Shelves
 import com.vesper.tv.jellyfin.Show
 import com.vesper.tv.jellyfin.Sort
 import com.vesper.tv.jellyfin.Title
-import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.ArtUnder
+import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.CardShape
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.Home
+import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
-import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.ScreenLayer
+import com.vesper.tv.ui.look.cinemaFocus
+import com.vesper.tv.ui.look.cinemaGlass
+import com.vesper.tv.ui.look.homeShade
+import com.vesper.tv.ui.look.innerRing
+import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.nudge
+import com.vesper.tv.ui.look.rimmed
+import com.vesper.tv.ui.look.shelvesScrim
+import com.vesper.tv.ui.look.topGlass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.UUID
 
-// The grid, in board pixels (docs/redesign: Rejilla)
-/** Where the first row of posters starts; the header (name, count, pills) above it scrolls away with it. */
-private const val FIRST_ROW = 248
+// The grid's page, in board pixels (docs/look.md): Inicio's top bar, the place's name and how many it holds, its pills,
+// then its posters at Inicio's 240x360, six to a row between the 128 margins, under the focused title's artwork
+/** The place's name and its count, under the top bar. */
+private const val TITLE_TOP = 140
+/** The pills' line, and their height. */
+private const val PILLS_TOP = 214
+private const val PILL_H = 56
+/** The grid's window: from under the pills to the screen's foot; a row going up passes under its top, fading away. */
+private const val GRID_TOP = 284
+/** Where every focused row lands in the window, room above it for a focused poster's zoom and ring. */
+private const val LAND = 22
 private const val ROW_GAP = 40
 private const val COLUMNS = 6
 /**
@@ -134,7 +159,10 @@ private const val GAP_PLAIN = 44
 private const val LETTERS_W = 52
 private const val LETTERS_X = 1920 - GUTTER - LETTERS_W
 private const val LETTER_STEP = 28
-private const val PANEL_W = 740
+/** The free block's heading inside the grid: room above its line, then the line (Inicio's heading). */
+private const val FREE_HEAD_H = 18 + Home.HEADING_H
+/** How far a row going up travels from the landing line while it fades away. */
+private const val FADE_SPAN = 160
 
 private enum class Panel { SORT, GENRE }
 
@@ -148,7 +176,7 @@ private object ShelfCache {
     val free = HashMap<Shelf, Pair<Int, List<ShelfTitle>>>()
 }
 
-/** The rail's place a grid marks: its own, or Inicio's for a library's or a genre's, opened from Inicio's tiles. */
+/** The place a grid stands for: its own, or Inicio's for a library's or a genre's, opened from Inicio's tiles. */
 internal fun Shelf.place(): Place = when (this) {
     Shelf.MOVIES -> Place.MOVIES
     Shelf.SERIES -> Place.SERIES
@@ -157,7 +185,7 @@ internal fun Shelf.place(): Place = when (this) {
     is Shelf.Library, is Shelf.Genre -> Place.HOME
 }
 
-/** The shelf a place of the rail shows, if it is one of the grids. */
+/** The shelf a place shows, if it is one of the grids. */
 fun Place.shelf(): Shelf? = when (this) {
     Place.MOVIES -> Shelf.MOVIES
     Place.SERIES -> Shelf.SERIES
@@ -167,9 +195,9 @@ fun Place.shelf(): Shelf? = when (this) {
 }
 
 /**
- * One of the rail's grids (docs/redesign: Rejilla and its kin): the place's name and count, its pills
- * (Anime's and Documentales' kinds, the order, Sin ver, 4K, Género, Solo en Vesper, Quitar filtros), its titles six to a
- * row, and with Título's order the letters down the right. Jellyfin sends the shelf once; every order and
+ * One of the places' grids (Películas, Series, Anime, Documentales, a library's, a genre's): the place's name and count,
+ * its pills (Anime's and Documentales' kinds, the order, Sin ver, 4K, Género, Solo en Vesper, Quitar filtros), its titles
+ * six to a row, and with Título's order the letters down the right. Jellyfin sends the shelf once; every order and
  * filter is the device's ([Shelves]). The order is kept per shelf; the filters last while it is open. After Jellyfin's
  * titles, those free on the household's services (Gratis en tus servicios: FreeKeeper's catalogue, made in the
  * background, never asked for as the grid opens), sorted and filtered the same way; OK on one opens its service's app.
@@ -178,19 +206,25 @@ fun Place.shelf(): Shelf? = when (this) {
 fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> Unit, onPlace: (Place) -> Boolean,
                   onBack: () -> Unit) {
     val context = LocalContext.current
-    // A library switched off or on, or taken out of this place of the rail or put back (Ajustes › Inicio): the shelf is
-    // heard again, none of what it held drawn meanwhile
+    // A library switched off or on, or taken out of this place or put back (Ajustes › Inicio): the shelf is heard again,
+    // none of what it held drawn meanwhile
     val libraries = LibraryPrefs.gridVersion
     var data by remember(shelf, libraries) { mutableStateOf(ShelfCache.shelves[shelf]?.takeIf { it.first == libraries }?.second) }
     // Jellyfin asked for the shelf: until its first titles the loading mark shows where the grid comes
     var asking by remember(shelf) { mutableStateOf(false) }
+    // Jellyfin not set up, or silent with nothing on show: a sentence where the grid comes
+    var problem by remember(shelf) { mutableStateOf<String?>(null) }
     LaunchedEffect(shelf) {
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         launch { Seen.refresh(server) }
         if (shelf != Shelf.MOVIES) Freshness.refresh(server)
     }
     LaunchedEffect(shelf, refresh, libraries) {
-        val server = VesperApp.of(context).server() ?: return@LaunchedEffect
+        val server = VesperApp.of(context).server()
+        if (server == null) {
+            problem = context.getString(R.string.not_configured)
+            return@LaunchedEffect
+        }
         val started = SystemClock.uptimeMillis()
         var first = true
         asking = true
@@ -209,8 +243,17 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
                 }
             }
         }
-            .onSuccess { Out.i("rejilla: $shelf, ${data?.titles?.size} titles in ${SystemClock.uptimeMillis() - started} ms") }
-            .onFailure { if (it !is CancellationException) Out.failure("rejilla: Jellyfin failed", it) }
+            .onSuccess {
+                problem = null
+                Out.i("rejilla: $shelf, ${data?.titles?.size} titles in ${SystemClock.uptimeMillis() - started} ms")
+            }
+            .onFailure {
+                if (it !is CancellationException) {
+                    Out.failure("rejilla: Jellyfin failed", it)
+                    // What was on show stays; only an empty grid says so
+                    if (data == null) problem = context.getString(R.string.load_failed, it.javaClass.simpleName)
+                }
+            }
         // A newer read took over when this one was cancelled: it says when it is done
         if (isActive) asking = false
     }
@@ -228,22 +271,26 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
     }
     val scope = rememberCoroutineScope()
     RejillaContent(shelf, data, onOpen, onPlace, onBack, onPlay, loading = asking && data == null, free = free,
-        onOutside = { mark, name -> openOnService(context, scope, mark, name) })
+        onOutside = { mark, name -> openOnService(context, scope, mark, name) }, problem = problem)
 }
 
 /**
- * A shelf's grid; [loading] while Jellyfin's first titles for it have not come (the loading mark where they will). [free]:
- * the titles free on the household's services, after Jellyfin's under their own heading; OK on one goes to [onOutside].
+ * A shelf's grid as Inicio's page (Vesper Home's): the focused title's artwork full screen once the focus rests on it,
+ * under Inicio's shade; the top bar (the clock's capsule, the round buttons); the place's name, its count and its pills;
+ * then its posters, each focused row landing on the window's first line in one decelerating glide, the row above fading
+ * as it goes up. [loading] while Jellyfin's first titles for it have not come (the loading mark where they will);
+ * [problem], Jellyfin not set up or silent with nothing on show. [free]: the titles free on the household's services,
+ * after Jellyfin's under their own heading; OK on one goes to [onOutside].
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
                            onBack: () -> Unit, onPlay: (UUID, Int) -> Unit = { _, _ -> }, loading: Boolean = false,
-                           free: List<ShelfTitle> = emptyList(), onOutside: (ElsewhereMark, String) -> Unit = { _, _ -> }) {
+                           free: List<ShelfTitle> = emptyList(), onOutside: (ElsewhereMark, String) -> Unit = { _, _ -> },
+                           problem: String? = null) {
     val look = LocalLook.current
-    val styles = LocalStyles.current
     val context = LocalContext.current
-    val focusManager = LocalFocusManager.current
+    val density = LocalDensity.current
     val covered = LocalCovered.current
     val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences("shelves", Context.MODE_PRIVATE) }
@@ -267,23 +314,30 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
     val freeShown = remember(free, view) { if (view.onlyVesper) emptyList() else Shelves.apply(free, view) }
     val total = shown.size + freeShown.size
     /** A card by its place: Jellyfin's first, then the free block's. */
-    fun cardAt(index: Int): ShelfTitle? = shown.getOrNull(index) ?: freeShown.getOrNull(index - shown.size)
+    fun cardAt(index: Int): ShelfTitle? = if (index < 0) null else shown.getOrNull(index) ?: freeShown.getOrNull(index - shown.size)
     val withLetters = view.sort == Sort.TITLE
     val letters = remember(shown, withLetters) { if (withLetters) Shelves.letters(shown) else emptyMap() }
     val gap = if (withLetters) GAP_LETTERS else GAP_PLAIN
     val gridState = rememberLazyGridState()
-    val gridSpec = remember { GridSpec() }
-    val firstRowPx = with(LocalDensity.current) { FIRST_ROW.dp.roundToPx() }
+    val pivot = remember(density) { GridPivot(with(density) { LAND.dp.toPx() }, with(density) { (FREE_HEAD_H + ROW_GAP).dp.toPx() }) }
+    val landPx = with(density) { LAND.dp.toPx() }
+    val fadePx = with(density) { FADE_SPAN.dp.toPx() }
     val root = remember { FocusRequester() }
     val pillFocus = remember { RowFocus() }
+    val topButtons = remember { List(3) { FocusRequester() } }
     val cards = remember { HashMap<Int, FocusRequester>() }
     val letterFocus = remember { HashMap<Char, FocusRequester>() }
-    // Where the focus is: -1 the pills, a card's index, or the letters
+    // Where the focus is: -1 the pills (or the top bar), a card's index, or the letters
     var focusedCard by remember { mutableIntStateOf(-1) }
+    // The card the grid was last left on, for Down from the pills
+    var lastCard by remember { mutableIntStateOf(0) }
     var inLetters by remember { mutableStateOf(false) }
     var jumped by remember { mutableStateOf<Char?>(null) }
     var panel by remember { mutableStateOf<Panel?>(null) }
-    var railOpen by remember { mutableStateOf(false) }
+    // The page itself holds the focus while it has nothing to focus (Jellyfin's first answer, an empty place)
+    var onRoot by remember { mutableStateOf(false) }
+    // A place with nothing in it, or Jellyfin silent with nothing on show: no pills, nothing to sort or filter
+    val nothing = all.isEmpty() && free.isEmpty() && (data?.done == true || problem != null)
 
     val menus = LocalCardMenus.current
     /** What the cards' menus do here: a title's page over the grid, the player, a free title's service's app. */
@@ -296,6 +350,16 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
         if (pillFocus.restore()) return
         if (focusCard(0)) return
         runCatching { root.requestFocus() }
+    }
+    /** Down from the pills or the top bar: the card the grid was left on, else its first one in view. */
+    fun intoGrid(): Boolean = focusCard(lastCard.coerceIn(0, maxOf(total - 1, 0))) ||
+        focusCard(gridState.firstVisibleItemIndex.coerceAtMost(maxOf(shown.size - 1, 0)))
+    /** The card a focused one is: where the grid lands it (the free block's first row with its heading), and the hero's. */
+    fun focused(index: Int) {
+        pivot.headed = freeShown.isNotEmpty() && index >= shown.size && index - shown.size < COLUMNS
+        focusedCard = index
+        lastCard = index
+        inLetters = false
     }
     LaunchedEffect(Unit) {
         awaitFrame()
@@ -317,6 +381,8 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
     LaunchedEffect(view) {
         if (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0) gridState.scrollToItem(0)
         focusedCard = -1
+        lastCard = 0
+        pivot.headed = false
     }
     var wasCovered by remember { mutableStateOf(false) }
     LaunchedEffect(covered) {
@@ -329,101 +395,149 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
         awaitFrame()
         focusBack()
     }
+    // The canvas tells the first title at once, then a title only once the focus rests on it (Inicio's rule); on the pills
+    // the last stays
+    val focusedTitle = cardAt(focusedCard)?.title
+    var rested by remember { mutableStateOf<Title?>(null) }
+    LaunchedEffect(focusedTitle?.id) {
+        if (focusedTitle == null) return@LaunchedEffect
+        if (rested != null) delay(HERO_REST_MS)
+        rested = focusedTitle
+    }
 
     Box(Modifier
         .fillMaxSize()
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || railOpen || panel != null) return@onPreviewKeyEvent false
+            if (event.type != KeyEventType.KeyDown || panel != null) return@onPreviewKeyEvent false
             when (event.key) {
                 Key.Back -> {
                     onBack()
                     true
                 }
                 Key.DirectionLeft -> {
-                    if (inLetters) {
-                        // From the letters, back into the grid at the letter's first title
-                        val start = jumped?.let { letters[it] } ?: focusedCard.coerceAtLeast(0)
-                        if (!focusCard(start)) focusManager.moveFocus(FocusDirection.Left)
-                    } else if (!focusManager.moveFocus(FocusDirection.Left)) railOpen = true
+                    if (!inLetters) return@onPreviewKeyEvent false
+                    // From the letters, back into the grid at the letter's first title
+                    val start = jumped?.let { letters[it] } ?: focusedCard.coerceAtLeast(0)
+                    if (!focusCard(start)) focusCard(gridState.firstVisibleItemIndex)
                     true
                 }
+                // Nothing on the page to focus: Up still reaches the top bar
+                Key.DirectionUp -> onRoot && (CapsuleKeys.reach() || runCatching { topButtons[0].requestFocus() }.getOrDefault(false))
                 else -> false
             }
         }
+        .onFocusChanged { onRoot = it.isFocused }
         .focusRequester(root)
         .focusable()
     ) {
-        data?.ambient?.let { GridAmbient(it) }
+        // Inicio's page: the focused title's artwork full screen, under Vesper Home's fade in the theme's ground and the
+        // shelves' darker scrim. With nothing to tell yet (Jellyfin's first answer, an empty grid), what lay under it,
+        // dimmed; it fades away as the first title's artwork comes
+        val bare by animateFloatAsState(if (rested == null) 1f else 0f, tween(300), label = "under")
+        if (bare > 0f) {
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                alpha = bare
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }) { ArtUnder(SHEET_DIM) }
+        }
+        HeroBackdrop(rested?.backdrop, standIn = rested?.art)
+        val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
+        shade?.let { ScreenLayer(it) }
+        ScreenLayer(remember { shelvesScrim() })
+
+        // The place's name, how many it holds and in what order
+        Row(Modifier.offset(GUTTER.dp, TITLE_TOP.dp).widthIn(max = (1920 - 2 * GUTTER).dp)) {
+            BasicText(shelfName(shelf), Modifier.alignByBaseline(),
+                style = manrope(48, 800, Cinema.text, tracking = -.02f).copy(shadow = Cinema.shadow), maxLines = 1)
+            if (data?.done == true && !nothing) {
+                Count(shelf, view, shown.size, all.size, freeShown.size, Modifier.alignByBaseline().padding(start = 28.dp))
+            }
+        }
+        if (!nothing) {
+            Pills(shelf, view, pillFocus, Modifier.offset(y = PILLS_TOP.dp), withFree = free.isNotEmpty(),
+                onFocus = { focusedCard = -1 },
+                onChange = { next ->
+                    change(next)
+                    scope.launch {
+                        awaitFrame()
+                        pillFocus.restore()
+                    }
+                },
+                onPanel = { panel = it },
+                onUp = { CapsuleKeys.reach() || runCatching { topButtons[0].requestFocus() }.getOrDefault(false) },
+                onDown = { intoGrid() })
+        }
+
+        // Jellyfin not set up or silent, or nothing with these filters: a sentence on glass where the grid comes
+        val sentence = when {
+            loading || total > 0 -> null
+            problem != null -> problem to null
+            data?.done == true && view.filtered ->
+                stringResource(R.string.shelf_empty) to stringResource(R.string.shelf_empty_note)
+            data?.done == true -> stringResource(R.string.shelf_none) to stringResource(R.string.shelf_none_note)
+            else -> null
+        }
+        // Under the pills; where there are none, in their place
+        sentence?.let { (text, note) ->
+            GridSentence(text, note, Modifier.offset(GUTTER.dp, (if (nothing) PILLS_TOP else GRID_TOP + LAND).dp))
+        }
         // Until Jellyfin's first titles (a shelf heard before shows at once): the loading mark where the grid's first two
         // rows come, under them as they do
-        LoadingMark(loading, Modifier.offset(GUTTER.dp, FIRST_ROW.dp)
+        LoadingMark(loading, Modifier.offset(GUTTER.dp, (GRID_TOP + LAND).dp)
             .size((COLUMNS * CardShape.POSTER.w + (COLUMNS - 1) * gap).dp, (2 * CardShape.POSTER.h + ROW_GAP).dp))
 
-        CompositionLocalProvider(LocalBringIntoViewSpec provides gridSpec) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(COLUMNS),
-                state = gridState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = GUTTER.dp, end = (1920 - GUTTER - COLUMNS * CardShape.POSTER.w - (COLUMNS - 1) * gap).dp,
-                    bottom = 120.dp),
-                horizontalArrangement = Arrangement.spacedBy(gap.dp),
-                verticalArrangement = Arrangement.spacedBy(ROW_GAP.dp),
-            ) {
-                item(key = "head", span = { GridItemSpan(COLUMNS) }) {
-                    Box(Modifier.fillMaxWidth().height((FIRST_ROW - ROW_GAP).dp)) {
-                        Row(Modifier.offset(y = 70.dp).height(66.dp), verticalAlignment = Alignment.CenterVertically) {
-                            BasicText(shelfName(shelf), style = styles.title, maxLines = 1)
-                            Spacer(Modifier.width(32.dp))
-                            if (data?.done == true) Count(shelf, view, shown.size, all.size, freeShown.size, Modifier.offset(y = 7.dp))
-                        }
-                        Pills(shelf, view, pillFocus, Modifier.offset(y = 164.dp), withFree = free.isNotEmpty(),
-                            onFocus = { focusedCard = -1 },
-                            onChange = { next ->
-                                change(next)
-                                scope.launch {
-                                    awaitFrame()
-                                    pillFocus.restore()
-                                }
-                            },
-                            onPanel = { panel = it })
-                    }
-                }
-                itemsIndexed(shown, key = { _, each -> each.title.id }) { index, each ->
-                    val requester = remember(index) { FocusRequester() }
-                    cards[index] = requester
-                    LiftCard(CardShape.POSTER, onClick = { onOpen(each.title) },
-                        modifier = Modifier.focusRequester(requester),
-                        onFocused = {
-                            focusedCard = index
-                            inLetters = false
-                        },
-                        // OK held: the card's menu, its focus back on the card as it closes
-                        onLongClick = { menus.title(context, each.title, MenuAt.ROW, actions, focusBack = { focusBack() }) },
-                        art = { Picture(each.title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(each.title)) },
-                        overlay = { Marks(each) })
-                }
-                if (freeShown.isNotEmpty()) {
-                    item(key = "free", span = { GridItemSpan(COLUMNS) }) { FreeHead(freeShown.size) }
-                    itemsIndexed(freeShown, key = { _, each -> each.title.id }) { at, each ->
-                        val index = shown.size + at
+        // The posters' window, under the pills: a row going up passes under its top, fading as it goes
+        Box(Modifier
+            .fillMaxWidth()
+            .offset(y = GRID_TOP.dp)
+            .height((1080 - GRID_TOP).dp)
+            .clipToBounds()) {
+            CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(COLUMNS),
+                    state = gridState,
+                    modifier = Modifier.fillMaxSize(),
+                    // Room under the last row for it to land on the same line as every other
+                    contentPadding = PaddingValues(start = GUTTER.dp,
+                        end = (1920 - GUTTER - COLUMNS * CardShape.POSTER.w - (COLUMNS - 1) * gap).dp,
+                        top = LAND.dp, bottom = (1080 - GRID_TOP - LAND - CardShape.POSTER.h).dp),
+                    horizontalArrangement = Arrangement.spacedBy(gap.dp),
+                    verticalArrangement = Arrangement.spacedBy(ROW_GAP.dp),
+                ) {
+                    itemsIndexed(shown, key = { _, each -> each.title.id }) { index, each ->
                         val requester = remember(index) { FocusRequester() }
                         cards[index] = requester
-                        LiftCard(CardShape.POSTER, onClick = { each.title.elsewhere?.let { onOutside(it, each.title.name) } },
-                            modifier = Modifier.focusRequester(requester),
-                            onFocused = {
-                                focusedCard = index
-                                inLetters = false
-                            },
-                            onLongClick = { menus.title(context, each.title, MenuAt.ROW, actions, focusBack = { focusBack() }) },
-                            art = { Picture(each.title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(each.title)) },
-                            overlay = { each.title.elsewhere?.let { FreeMark(it) } })
+                        val column = index % COLUMNS
+                        GridPoster(each,
+                            Modifier
+                                .passing(landPx, fadePx)
+                                .focusRequester(requester)
+                                .nudge(first = column == 0,
+                                    last = !withLetters && (column == COLUMNS - 1 || index == shown.lastIndex)),
+                            onFocused = { focused(index) },
+                            onClick = { onOpen(each.title) },
+                            // OK held: the card's menu, its focus back on the card as it closes
+                            onLongClick = { menus.title(context, each.title, MenuAt.ROW, actions, focusBack = { focusBack() }) })
                     }
-                }
-                if (data?.done == true && total == 0) {
-                    item(key = "empty", span = { GridItemSpan(COLUMNS) }) {
-                        BasicText(stringResource(R.string.shelf_empty), style = styles.body, modifier = Modifier.padding(top = 24.dp))
+                    if (freeShown.isNotEmpty()) {
+                        item(key = "free", span = { GridItemSpan(COLUMNS) }) { FreeHead(freeShown.size, Modifier.passing(landPx, fadePx)) }
+                        itemsIndexed(freeShown, key = { _, each -> each.title.id }) { at, each ->
+                            val index = shown.size + at
+                            val requester = remember(index) { FocusRequester() }
+                            cards[index] = requester
+                            val column = at % COLUMNS
+                            FreePoster(each,
+                                Modifier
+                                    .passing(landPx, fadePx)
+                                    .focusRequester(requester)
+                                    .nudge(first = column == 0,
+                                        last = !withLetters && (column == COLUMNS - 1 || at == freeShown.lastIndex)),
+                                onFocused = { focused(index) },
+                                onClick = { each.title.elsewhere?.let { onOutside(it, each.title.name) } },
+                                onLongClick = { menus.title(context, each.title, MenuAt.ROW, actions, focusBack = { focusBack() }) })
+                        }
                     }
                 }
             }
@@ -431,31 +545,45 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
 
         if (withLetters && letters.isNotEmpty()) {
             val current = if (inLetters) jumped else cardAt(focusedCard)?.letter
-            Letters(letters, current, inLetters, letterFocus, Modifier.offset(LETTERS_X.dp, FIRST_ROW.dp),
+            Letters(letters, current, letterFocus, Modifier.offset(LETTERS_X.dp, (GRID_TOP + LAND).dp),
                 onEntered = { letter ->
                     inLetters = true
                     jumped = letter
                 },
                 onFocusLetter = { letter ->
                     jumped = letter
-                    letters[letter]?.let { start -> scope.launch { gridState.scrollToItem(start + 1, -firstRowPx) } }
+                    letters[letter]?.let { start -> scope.launch { gridState.scrollToItem(start) } }
                 },
                 onLeave = { inLetters = false })
         }
 
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp))
+        // The top bar: the clock's capsule, the round buttons (Buscar, Mi lista, Ajustes)
+        Clock(Modifier.padding(start = GUTTER.dp, top = Home.BAR_TOP.dp))
+        TopButtons(Modifier.align(Alignment.TopEnd).padding(top = Home.BAR_TOP.dp, end = GUTTER.dp), topButtons, canFocus = true,
+            onPlace = { place -> onPlace(place) },
+            onFocused = { focusedCard = -1 },
+            onLeft = { CapsuleKeys.reach() },
+            onDown = { pillFocus.restore() || intoGrid() })
+        // Down from the clock's capsule (the music's mark) comes back to the pills; Right from the music's pause goes on
+        // along the bar to Buscar, as Inicio's goes on to its time
+        val toPills: () -> Boolean = remember { { pillFocus.restore() } }
+        val toButtons: () -> Boolean = remember { { runCatching { topButtons[0].requestFocus() }.getOrDefault(false) } }
+        DisposableEffect(covered) {
+            if (!covered) {
+                CapsuleKeys.down = toPills
+                CapsuleKeys.quick = toButtons
+            }
+            onDispose {
+                if (CapsuleKeys.down === toPills) CapsuleKeys.down = null
+                if (CapsuleKeys.quick === toButtons) CapsuleKeys.quick = null
+            }
+        }
 
-        panel?.let { open ->
-            // Género counts the free titles too while they show
-            SidePanel(open, shelf, view, if (view.onlyVesper) all else all + free,
-                onPick = { next ->
-                    change(next)
-                    panel = null
-                    scope.launch {
-                        awaitFrame()
-                        pillFocus.restore()
-                    }
-                },
+        when (panel) {
+            Panel.SORT -> GlassDialog(stringResource(R.string.sort_panel),
+                Sort.entries.map { DialogChoice(stringResource(sortName(it)), checked = it == view.sort) },
+                focusAt = Sort.entries.indexOf(view.sort),
+                onPick = { change(view.copy(sort = Sort.entries[it])) },
                 onClose = {
                     panel = null
                     scope.launch {
@@ -463,41 +591,53 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
                         pillFocus.restore()
                     }
                 })
+            Panel.GENRE -> GenreDialog(shelf, view, if (view.onlyVesper) all else all + free,
+                onPick = { change(it) },
+                onClose = {
+                    panel = null
+                    scope.launch {
+                        awaitFrame()
+                        pillFocus.restore()
+                    }
+                })
+            null -> Unit
         }
-
-        Rail(shelf.place(), railOpen,
-            onPick = { place ->
-                railOpen = false
-                // A library's or a genre's grid lies over Inicio: Inicio on the rail goes back to it
-                if (shelf.fromInicio && place == Place.HOME) return@Rail onBack()
-                if (place != shelf.place() && onPlace(place)) return@Rail
-                focusBack()
-            },
-            onLeave = {
-                railOpen = false
-                focusBack()
-            })
     }
 }
 
 /**
- * Down to a row below the second: it comes up to the second row's place; up to a row above the first's
- * place: it goes down to it, and the header shows again with the first row.
+ * Where the grid lands its focused row: on the window's first line ([landPx]), sliding there critically damped over about
+ * 250 ms as Inicio's shelves do ([ShelfPivot]), each press taking the slide on from where it is; the free block's first
+ * row ([headed]) lands its heading there instead. With Menos animaciones the row is there at once.
  */
 @OptIn(ExperimentalFoundationApi::class)
-private class GridSpec : BringIntoViewSpec {
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val top = containerSize * FIRST_ROW / 1080f
-        val lowest = containerSize * (FIRST_ROW + 360 + ROW_GAP + 360) / 1080f
-        return when {
-            offset < top -> offset - top
-            offset + size > lowest -> offset + size - lowest
-            else -> 0f
-        }
-    }
+private class GridPivot(private val landPx: Float, private val headPx: Float) : BringIntoViewSpec {
+    var headed = false
+
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+        offset - landPx - if (headed) headPx else 0f
+
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override val scrollAnimationSpec: AnimationSpec<Float>
+        get() = if (Motion.less) snap() else GRID_GLIDE
 }
 
-/** A grid's name: the rail's place's, a library's own (its prefix gone), a genre's. */
+private val GRID_GLIDE = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 700f)
+
+/**
+ * A row of the grid fading as it goes up past the landing line ([landPx]), gone [spanPx] above it, by where it is
+ * placed: nothing composes again as the grid glides.
+ */
+private fun Modifier.passing(landPx: Float, spanPx: Float): Modifier = composed {
+    val top = remember { mutableFloatStateOf(landPx) }
+    onPlaced { top.floatValue = it.positionInParent().y }
+        .graphicsLayer {
+            alpha = ((top.floatValue - (landPx - spanPx)) / spanPx).coerceIn(0f, 1f)
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
+}
+
+/** A grid's name: its place's, a library's own (its prefix gone), a genre's. */
 @Composable
 private fun shelfName(shelf: Shelf): String = when (shelf) {
     is Shelf.Library -> shelf.name
@@ -506,12 +646,11 @@ private fun shelfName(shelf: Shelf): String = when (shelf) {
 }
 
 /**
- * "5.214 películas · recién añadidas primero", "86 de 5.214 · sin ver, por título" (docs/redesign); with the free block,
- * "5.214 películas · 1.230 gratis en tus servicios · recién añadidas primero".
+ * "5.214 películas · recién añadidas primero", "86 de 5.214 · sin ver, por título"; with the free block,
+ * "5.214 películas · 1.230 gratis en tus servicios · recién añadidas primero". The count in full white, the rest lighter.
  */
 @Composable
 private fun Count(shelf: Shelf, view: ShelfView, shown: Int, total: Int, free: Int, modifier: Modifier) {
-    val styles = LocalStyles.current
     val number = { n: Int -> String.format(Locale.getDefault(), "%,d", n) }
     val count = number(shown)
     val head = when {
@@ -538,7 +677,7 @@ private fun Count(shelf: Shelf, view: ShelfView, shown: Int, total: Int, free: I
         val bold = head.indexOf(count)
         if (bold >= 0) {
             append(head.substring(0, bold))
-            withStyle(SpanStyle(color = styles.metaBody.color)) { append(count) }
+            withStyle(SpanStyle(color = Cinema.text, fontWeight = FontWeight(700))) { append(count) }
             append(head.substring(bold + count.length))
         } else append(head)
         freeCount?.let {
@@ -548,7 +687,8 @@ private fun Count(shelf: Shelf, view: ShelfView, shown: Int, total: Int, free: I
         append(" · ")
         append(notes.joinToString(", "))
     }
-    BasicText(text, style = styles.meta, maxLines = 1, modifier = modifier)
+    BasicText(text, modifier, style = manrope(24, 500, Cinema.text.copy(alpha = .8f)).copy(shadow = Cinema.shadow), maxLines = 1,
+        overflow = TextOverflow.Ellipsis)
 }
 
 private fun sortName(sort: Sort) = when (sort) {
@@ -566,142 +706,234 @@ private fun sortNote(sort: Sort) = when (sort) {
 }
 
 /**
- * The grid's pills (docs/redesign): Anime's and Documentales' Todo, Películas and Series, then Ordenar,
- * Sin ver, 4K, Género, Solo en Vesper while the grid has free titles ([withFree]) and, with a filter on, Quitar filtros.
- * OK switches a filter; Ordenar and Género open their panel.
+ * The grid's pills, as the big streaming apps offer their sorts and filters: Anime's and Documentales' Todo, Películas
+ * and Series, then Ordenar, Sin ver, 4K, Género, Solo en Vesper while the grid has free titles ([withFree]) and, with a
+ * filter on, Quitar filtros. OK switches a filter; Ordenar and Género open their menu. They run to the screen's edge,
+ * sliding along with the focus where they do not fit. Up goes to the top bar ([onUp]), Down to the grid ([onDown]).
  */
 @Composable
 private fun Pills(shelf: Shelf, view: ShelfView, focus: RowFocus, modifier: Modifier, withFree: Boolean, onFocus: () -> Unit,
-                  onChange: (ShelfView) -> Unit, onPanel: (Panel) -> Unit) {
-    data class Pill(val label: String, val on: Boolean, val click: () -> Unit)
+                  onChange: (ShelfView) -> Unit, onPanel: (Panel) -> Unit, onUp: () -> Boolean, onDown: () -> Boolean) {
+    class Pill(val label: String, val on: Boolean, val icon: ImageVector?, val menu: Boolean, val click: () -> Unit)
     val pills = buildList {
         if (shelf.mixed) {
-            add(Pill(stringResource(R.string.show_all), view.show == Show.ALL) { onChange(view.copy(show = Show.ALL)) })
-            add(Pill(stringResource(R.string.place_movies), view.show == Show.MOVIES) { onChange(view.copy(show = Show.MOVIES)) })
-            add(Pill(stringResource(R.string.place_series), view.show == Show.SERIES) { onChange(view.copy(show = Show.SERIES)) })
+            add(Pill(stringResource(R.string.show_all), view.show == Show.ALL, null, false) { onChange(view.copy(show = Show.ALL)) })
+            add(Pill(stringResource(R.string.place_movies), view.show == Show.MOVIES, null, false) { onChange(view.copy(show = Show.MOVIES)) })
+            add(Pill(stringResource(R.string.place_series), view.show == Show.SERIES, null, false) { onChange(view.copy(show = Show.SERIES)) })
         }
-        add(Pill(stringResource(R.string.sort_label, stringResource(sortName(view.sort))), false) { onPanel(Panel.SORT) })
-        add(Pill(stringResource(R.string.unwatched), view.unwatched) { onChange(view.copy(unwatched = !view.unwatched)) })
-        add(Pill(stringResource(R.string.only_4k), view.only4k) { onChange(view.copy(only4k = !view.only4k)) })
-        add(Pill(view.genre?.let { stringResource(R.string.genre_is, it) } ?: stringResource(R.string.genre), view.genre != null) {
-            onPanel(Panel.GENRE)
-        })
+        add(Pill(stringResource(R.string.sort_label, stringResource(sortName(view.sort))), false, Icons.sort, true) { onPanel(Panel.SORT) })
+        add(Pill(stringResource(R.string.unwatched), view.unwatched, null, false) { onChange(view.copy(unwatched = !view.unwatched)) })
+        add(Pill(stringResource(R.string.only_4k), view.only4k, null, false) { onChange(view.copy(only4k = !view.only4k)) })
+        add(Pill(view.genre?.let { stringResource(R.string.genre_is, it) } ?: stringResource(R.string.genre), view.genre != null,
+            null, true) { onPanel(Panel.GENRE) })
         if (withFree || view.onlyVesper) {
-            add(Pill(stringResource(R.string.only_vesper), view.onlyVesper) { onChange(view.copy(onlyVesper = !view.onlyVesper)) })
+            add(Pill(stringResource(R.string.only_vesper), view.onlyVesper, null, false) { onChange(view.copy(onlyVesper = !view.onlyVesper)) })
         }
-        if (view.filtered) add(Pill(stringResource(R.string.clear_filters), false) { onChange(ShelfView(sort = view.sort)) })
+        if (view.filtered) add(Pill(stringResource(R.string.clear_filters), false, Icons.close, false) { onChange(ShelfView(sort = view.sort)) })
     }
-    Row(focus.row(modifier.onFocusChanged { if (it.hasFocus) onFocus() }), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(focus.row(modifier
+        .fillMaxWidth()
+        .onFocusChanged { if (it.hasFocus) onFocus() }
+        .onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (event.key) {
+                Key.DirectionUp -> onUp() || true
+                Key.DirectionDown -> onDown()
+                else -> false
+            }
+        })
+        .horizontalScroll(rememberScrollState())
+        .padding(horizontal = GUTTER.dp), horizontalArrangement = Arrangement.spacedBy(Home.BAR_GAP.dp)) {
         pills.forEachIndexed { index, pill ->
             key(index) {
-                GridPill(pill.label, pill.on, focus.card(index, pills.size), pill.click)
+                GridPill(pill.label, pill.icon, pill.on, pill.menu,
+                    focus.card(index, pills.size).nudge(first = index == 0, last = index == pills.lastIndex), pill.click)
             }
         }
-    }
-}
-
-/** A pill: glass, the filters on marked (--on and a ring), the focused one lit (.pill.f). */
-@Composable
-private fun GridPill(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    Box(modifier
-        .height(48.dp)
-        .onFocusChanged { focused = it.isFocused }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + Motion.zoom(.05f) * p
-            scaleY = 1f + Motion.zoom(.05f) * p
-        }
-        .drawBehind {
-            val p = lift.value
-            val radius = size.height / 2
-            if (p < .99f) {
-                glass(look, radius)
-                if (on) {
-                    val ring = 1.5.dp.toPx()
-                    drawRoundRect(look.on, cornerRadius = CornerRadius(radius))
-                    drawRoundRect(look.text, topLeft = Offset(ring / 2, ring / 2),
-                        size = Size(size.width - ring, size.height - ring), cornerRadius = CornerRadius(radius - ring / 2),
-                        style = Stroke(ring))
-                }
-            }
-            if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(radius))
-        }
-        .padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
-        BasicText(label, style = styles.pill.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)
     }
 }
 
 /**
- * The free block's heading, the whole width (Inicio's row titles: docs/redesign's .rowtitle): "Gratis en tus servicios",
- * how many, and whose data it is, then OK's way, quieter.
+ * A pill of the grid: the top bar's clear frosted glass, its words at 22; a filter switched on carries the accent's ring
+ * and check; Ordenar's and Género's say with a chevron that they open a menu. Focused: Vesper Home's focus glass and its
+ * ring, 4 % larger (look.md: a text pill).
  */
 @Composable
-private fun FreeHead(count: Int) {
-    val styles = LocalStyles.current
+private fun GridPill(label: String, icon: ImageVector?, on: Boolean, menu: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val accent = LocalLook.current.accent
+    var focused by remember { mutableStateOf(false) }
+    val lift = cinemaFocus(focused)
+    val ink = if (focused || on) Cinema.text else Cinema.text.copy(alpha = .86f)
+    Row(modifier
+        .onFocusChanged { focused = it.isFocused }
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .graphicsLayer {
+            val s = 1f + Motion.zoom(.04f) * lift.value
+            scaleX = s
+            scaleY = s
+        }
+        .height(PILL_H.dp)
+        .topGlass((PILL_H / 2).dp) { 1f - lift.value }
+        .drawBehind {
+            val r = size.height / 2
+            val p = lift.value
+            if (on && p < .99f) innerRing(accent.copy(alpha = .9f * (1f - p)), r, 2.2.dp.toPx())
+            cinemaGlass(r, p)
+        }
+        .padding(start = if (on || icon != null) 20.dp else 26.dp, end = if (menu) 18.dp else 26.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        when {
+            on -> {
+                Icon(Icons.check, accent, 24.dp)
+                Spacer(Modifier.width(10.dp))
+            }
+            icon != null -> {
+                Icon(icon, ink, 24.dp)
+                Spacer(Modifier.width(10.dp))
+            }
+        }
+        BasicText(label, style = manrope(22, 600, ink).copy(shadow = Cinema.shadow), maxLines = 1)
+        if (menu) {
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.chevronDown, ink.copy(alpha = .8f), 24.dp)
+        }
+    }
+}
+
+/**
+ * Género's menu (the glass dialog, look.md 8): Todos los géneros, then each genre with how many titles it leaves, the one
+ * in force checked; with other filters on, its note says the counts are theirs. OK picks and closes; Back closes.
+ */
+@Composable
+private fun GenreDialog(shelf: Shelf, view: ShelfView, all: List<ShelfTitle>, onPick: (ShelfView) -> Unit, onClose: () -> Unit) {
+    val genres = remember(all, view) { Shelves.genres(all, view).filter { it.first != (shelf as? Shelf.Genre)?.name } }
+    val choices = listOf(DialogChoice(stringResource(R.string.all_genres), checked = view.genre == null)) +
+        genres.map { (genre, count) ->
+            DialogChoice(genre, checked = genre == view.genre, hint = String.format(Locale.getDefault(), "%,d", count))
+        }
+    val filters = buildList {
+        if (view.unwatched) add(stringResource(R.string.unwatched))
+        if (view.only4k) add(stringResource(R.string.only_4k))
+        if (shelf.mixed && view.show == Show.MOVIES) add(stringResource(R.string.place_movies))
+        if (shelf.mixed && view.show == Show.SERIES) add(stringResource(R.string.place_series))
+    }
+    val note = if (filters.isEmpty()) null else {
+        val joined = if (filters.size == 1) filters[0]
+        else stringResource(R.string.and_list, filters.dropLast(1).joinToString(", "), filters.last())
+        stringResource(R.string.panel_hint_filtered, joined)
+    }
+    GlassDialog(stringResource(R.string.genre), choices,
+        focusAt = (genres.indexOfFirst { it.first == view.genre } + 1).coerceAtLeast(0),
+        onPick = { index -> onPick(view.copy(genre = genres.getOrNull(index - 1)?.first)) },
+        onClose = onClose, note = note)
+}
+
+/**
+ * The free block's heading, as Inicio's rows have theirs: "Gratis en tus servicios" in its capitals, then lighter how
+ * many, whose data it is and OK's way.
+ */
+@Composable
+private fun FreeHead(count: Int, modifier: Modifier) {
     val number = String.format(Locale.getDefault(), "%,d", count)
-    Row(Modifier.fillMaxWidth().padding(top = 32.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
-        BasicText(stringResource(R.string.free_block), style = styles.rowTitle, maxLines = 1)
-        Spacer(Modifier.width(16.dp))
-        BasicText(stringResource(R.string.free_block_note, number), style = styles.rowNote, maxLines = 1,
+    Row(modifier.fillMaxWidth().height(FREE_HEAD_H.dp).padding(top = (FREE_HEAD_H - Home.HEADING_H).dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Caps(stringResource(R.string.free_block), 24, Cinema.text.copy(alpha = .92f), Modifier.alignByBaseline(), shadow = true,
+            tracking = .1f)
+        BasicText(stringResource(R.string.free_block_note, number), Modifier.alignByBaseline().padding(start = 20.dp),
+            style = manrope(24, 500, Cinema.text.copy(alpha = .8f)).copy(shadow = Cinema.shadow), maxLines = 1,
             overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** A free title's mark: its service's official logo where the library's tick goes (docs/redesign: .slogo). */
+/**
+ * A poster of Jellyfin's in the grid, Inicio's (240x360, the ring and 6 % larger with the focus): the watched tick at its
+ * top left, 4K at its top right, what is new in a series at its foot, and the bar of a film begun.
+ */
 @Composable
-private fun FreeMark(mark: ElsewhereMark) {
-    ServiceMark(mark.logo, mark.serviceName, Modifier.padding(start = 12.dp, top = 12.dp))
+private fun GridPoster(each: ShelfTitle, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit, onLongClick: () -> Unit) {
+    LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
+        art = { Picture(each.title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(each.title)) },
+        overlay = { Marks(each) })
 }
 
-/** What lies on a poster: 4K at its top right, the watched mark at its top left, the bar of a film begun. */
+/** A free title's poster: its service's official logo where the library's tick goes. */
+@Composable
+private fun FreePoster(each: ShelfTitle, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit, onLongClick: () -> Unit) {
+    LiftCard(CardShape.POSTER, onClick = onClick, modifier = modifier, onFocused = onFocused, onLongClick = onLongClick,
+        art = { Picture(each.title.art, Server.POSTER_W, Server.POSTER_H, it, coverOf(each.title)) },
+        overlay = {
+            each.title.elsewhere?.let { ServiceMark(it.logo, it.serviceName, Modifier.padding(start = 10.dp, top = 10.dp)) }
+        })
+}
+
+/** What lies on a poster: the watched tick at its top left, 4K at its top right, what is new at its foot, the bar of a film begun. */
 @Composable
 private fun Marks(each: ShelfTitle) {
-    val styles = LocalStyles.current
     val look = LocalLook.current
     // Watched as its page says it: as this device last set it (a card's menu, a page's button: [Marked]), else in any
-    // copy ([Seen])
+    // copy ([Seen]); a mark set here cleared the resume point in Jellyfin, and a film watched shows its tick, not a bar
     val marked = Marked.played(each.title.id)
     val played = Seen.of(each.title.id, each.played)
+    val progress = each.title.progress.takeIf { marked == null && !played }
     Box(Modifier.fillMaxSize()) {
-        // The watched tick as every card draws it (Ficha's seenMark: docs/redesign's .seen)
-        if (played) Spacer(Modifier.offset(12.dp, 12.dp).size(32.dp).drawBehind { seenMark(Offset.Zero) })
-        if (each.is4k) {
-            Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).height(24.dp)
-                .clip(RoundedCornerShape(8.dp)).background(Look.Dark.chip).padding(horizontal = 7.dp),
-                contentAlignment = Alignment.Center) {
-                BasicText("4K", style = styles.chip.copy(fontSize = styles.chip.fontSize * 13f / 15f), maxLines = 1)
+        Spacer(Modifier.matchParentSize().drawBehind {
+            if (played) seenMark(Offset(10.dp.toPx(), 10.dp.toPx()), 28.dp)
+            if (progress != null) {
+                val bar = 6.dp.toPx()
+                drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))
+                drawRect(look.accentOnArt, topLeft = Offset(0f, size.height - bar), size = Size(size.width * progress.coerceIn(0f, 1f), bar))
             }
-        }
+        })
+        if (each.is4k) ArtWord("4K", Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp))
         Freshness.series[each.title.id]?.let {
-            FreshChip(it, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 10.dp))
+            FreshChip(it, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = if (progress != null) 16.dp else 10.dp))
         }
-        // A mark set here cleared the resume point in Jellyfin
-        val progress = each.title.progress.takeIf { marked == null }
-        if (progress != null && !played) {
-            Spacer(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).drawBehind {
-                drawRect(Look.Dark.track)
-                drawRect(look.accentOnArt, size = Size(size.width * progress.coerceIn(0f, 1f), size.height))
-            })
+    }
+}
+
+/** A word on a poster's artwork (4K): white at 20 on dark glass, a faint rim round it. */
+@Composable
+private fun ArtWord(text: String, modifier: Modifier) {
+    Box(modifier
+        .height(32.dp)
+        .clip(RoundedCornerShape(10.dp))
+        .drawBehind { rimmed(Color(0xC20A0B0E), 10.dp.toPx(), Color(0x33FFFFFF), 1.dp.toPx()) }
+        .padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
+        BasicText(text, style = manrope(20, 800, Cinema.text, tracking = .04f), maxLines = 1)
+    }
+}
+
+/**
+ * Where the grid has nothing to show (nothing with these filters, an empty place, Jellyfin not set up or silent): a
+ * sentence on glass where the posters come, look.md's intended state, [note] under it.
+ */
+@Composable
+private fun GridSentence(text: String, note: String?, modifier: Modifier) {
+    Row(modifier
+        .widthIn(max = 1100.dp)
+        .drawBehind { rimmed(Color(0x14FFFFFF), 32.dp.toPx(), Color(0x24FFFFFF), 1.6.dp.toPx()) }
+        .padding(horizontal = 40.dp, vertical = 34.dp), verticalAlignment = Alignment.Top) {
+        Icon(Icons.film, Cinema.text.copy(alpha = .8f), 32.dp, Modifier.padding(top = 2.dp))
+        Spacer(Modifier.width(24.dp))
+        Column {
+            BasicText(text, style = manrope(30, 700, Cinema.text, line = 38))
+            note?.let {
+                Spacer(Modifier.height(12.dp))
+                BasicText(it, style = manrope(24, 500, Cinema.text.copy(alpha = .78f), line = 34))
+            }
         }
     }
 }
 
 /**
- * The letters down the right with Título's order (docs/redesign: Rejilla): the focused title's marked,
- * those with no title dimmed and passed over. Up and Down along them move the grid to each letter's
- * first title; Left goes into the grid there.
+ * The letters down the right with Título's order: the focused title's in the accent, those with no title dimmed and
+ * passed over. Up and Down along them bring each letter's first title to the grid's first line; Left goes into the grid
+ * there. The focused letter takes the focus glass and its ring.
  */
 @Composable
-private fun Letters(letters: Map<Char, Int>, current: Char?, focused: Boolean, requesters: HashMap<Char, FocusRequester>,
-                    modifier: Modifier, onEntered: (Char) -> Unit, onFocusLetter: (Char) -> Unit, onLeave: () -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    val letterStyle = styles.pill.copy(fontSize = styles.pill.fontSize * 18f / 20f, textAlign = TextAlign.Center)
+private fun Letters(letters: Map<Char, Int>, current: Char?, requesters: HashMap<Char, FocusRequester>, modifier: Modifier,
+                    onEntered: (Char) -> Unit, onFocusLetter: (Char) -> Unit, onLeave: () -> Unit) {
+    val accent = LocalLook.current.accent
     Column(modifier
         .width(LETTERS_W.dp)
         .onFocusChanged {
@@ -716,10 +948,11 @@ private fun Letters(letters: Map<Char, Int>, current: Char?, focused: Boolean, r
             val has = letter in letters
             val requester = requesters.getOrPut(letter) { FocusRequester() }
             var isFocused by remember { mutableStateOf(false) }
+            val lift = cinemaFocus(isFocused)
             val marked = letter == current
             Box(Modifier
                 .height(LETTER_STEP.dp)
-                .width(36.dp)
+                .width(LETTERS_W.dp)
                 .focusRequester(requester)
                 .focusProperties { canFocus = has }
                 .onFocusChanged {
@@ -727,177 +960,25 @@ private fun Letters(letters: Map<Char, Int>, current: Char?, focused: Boolean, r
                     if (it.isFocused) onFocusLetter(letter)
                 }
                 .focusable()
-                .graphicsLayer { alpha = if (has) 1f else .35f }
+                .graphicsLayer {
+                    val s = 1f + Motion.zoom(Cinema.ZOOM) * lift.value
+                    scaleX = s
+                    scaleY = s
+                    alpha = if (has) 1f else .32f
+                }
                 .drawBehind {
-                    val radius = CornerRadius(10.dp.toPx())
-                    when {
-                        isFocused -> drawRoundRect(look.fill, topLeft = Offset(0f, .5f.dp.toPx()),
-                            size = Size(size.width, size.height - 1.dp.toPx()), cornerRadius = radius)
-                        marked -> drawRoundRect(look.on, topLeft = Offset(0f, .5f.dp.toPx()),
-                            size = Size(size.width, size.height - 1.dp.toPx()), cornerRadius = radius)
-                    }
+                    // The focus glass a little taller than the step, over its neighbours' room
+                    val grow = 5.dp.toPx()
+                    if (lift.value > .01f) inset(0f, -grow, 0f, -grow) { cinemaGlass(12.dp.toPx(), lift.value) }
                 }, contentAlignment = Alignment.Center) {
                 val color = when {
-                    isFocused -> look.ink
-                    marked || focused -> look.text
-                    else -> look.meta
+                    isFocused -> Cinema.text
+                    marked -> accent
+                    else -> Cinema.text.copy(alpha = .78f)
                 }
-                BasicText(letter.toString(), style = letterStyle.copy(color = color), maxLines = 1)
+                BasicText(letter.toString(), style = manrope(20, if (marked || isFocused) 800 else 600, color, tracking = 0f)
+                    .copy(textAlign = TextAlign.Center, shadow = Cinema.shadow), maxLines = 1)
             }
         }
     }
-}
-
-/**
- * Ordenar's and Género's panel (docs/redesign: RejillaAnime): glass down the right, over the grid dimmed
- * towards it; each row a choice, the one in force ticked, Género's with how many titles it leaves. OK
- * picks and closes; Back closes.
- */
-@Composable
-private fun SidePanel(panel: Panel, shelf: Shelf, view: ShelfView, all: List<ShelfTitle>, onPick: (ShelfView) -> Unit,
-                      onClose: () -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    data class Choice(val label: String, val count: Int?, val on: Boolean, val view: ShelfView)
-    val choices = when (panel) {
-        Panel.SORT -> Sort.entries.map { Choice(stringResource(sortName(it)), null, it == view.sort, view.copy(sort = it)) }
-        Panel.GENRE -> {
-            val genres = remember(all, view) { Shelves.genres(all, view).filter { it.first != (shelf as? Shelf.Genre)?.name } }
-            listOf(Choice(stringResource(R.string.all_genres), null, view.genre == null, view.copy(genre = null))) +
-                genres.map { (genre, count) -> Choice(genre, count, genre == view.genre, view.copy(genre = genre)) }
-        }
-    }
-    val hintFilters = buildList {
-        if (view.unwatched) add(stringResource(R.string.unwatched))
-        if (view.only4k) add(stringResource(R.string.only_4k))
-        if (shelf.mixed && view.show == Show.MOVIES) add(stringResource(R.string.place_movies))
-        if (shelf.mixed && view.show == Show.SERIES) add(stringResource(R.string.place_series))
-    }
-    val hint = if (panel == Panel.GENRE && hintFilters.isNotEmpty()) {
-        val joined = if (hintFilters.size == 1) hintFilters[0]
-        else stringResource(R.string.and_list, hintFilters.dropLast(1).joinToString(", "), hintFilters.last())
-        stringResource(R.string.panel_hint_filtered, joined)
-    } else stringResource(R.string.panel_hint)
-    val first = remember { FocusRequester() }
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (choices.indexOfFirst { it.on }).coerceAtLeast(0))
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        shown = true
-        awaitFrame()
-        runCatching { first.requestFocus() }
-    }
-    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(240, easing = FastOutSlowInEasing), label = "panelIn")
-    Box(Modifier
-        .fillMaxSize()
-        .graphicsLayer {
-            this.alpha = alpha
-            compositingStrategy = CompositingStrategy.ModulateAlpha
-        }
-        .onPreviewKeyEvent { event ->
-            if (event.type == KeyEventType.KeyDown && event.key == Key.Back) {
-                onClose()
-                true
-            } else event.key == Key.DirectionLeft || event.key == Key.DirectionRight
-        }
-        // The grid under it never takes the focus from it
-        .focusProperties { onExit = { cancelFocusChange() } }
-        .focusGroup()) {
-        // The grid dimmed towards the panel
-        Spacer(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-            0.4f to look.ground.copy(alpha = 0f), 1f to look.ground.copy(alpha = .45f))))
-        Box(Modifier
-            .align(Alignment.TopEnd)
-            .width(PANEL_W.dp)
-            .fillMaxHeight()
-            .graphicsLayer { translationX = (1f - alpha) * 40.dp.toPx() }
-            .drawBehind {
-                // Glass, its left edge fading in over 64 px
-                val fade = 64.dp.toPx()
-                drawRect(Brush.horizontalGradient(0f to look.glassTint.copy(alpha = 0f), fade / size.width to look.glassTint,
-                    1f to look.glassTint))
-            }
-            .padding(start = 112.dp, end = 64.dp, top = 64.dp)) {
-            Column {
-                BasicText(stringResource(if (panel == Panel.SORT) R.string.sort_panel else R.string.genre),
-                    style = styles.title.copy(fontSize = styles.title.fontSize * 38f / 60f, lineHeight = styles.title.lineHeight * 46f / 66f),
-                    modifier = Modifier.padding(start = 20.dp))
-                BasicText(hint, style = styles.caption.copy(fontSize = styles.caption.fontSize * 20f / 19f),
-                    modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 20.dp))
-                LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(6.dp),
-                    contentPadding = PaddingValues(bottom = 48.dp)) {
-                    itemsIndexed(choices) { index, choice ->
-                        val start = choices.indexOfFirst { it.on }.coerceAtLeast(0)
-                        PanelRow(choice.label, choice.count, choice.on,
-                            if (index == start) Modifier.focusRequester(first) else Modifier) { onPick(choice.view) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** A row of the panel (docs/redesign: .srow): its label, its count right, a tick when in force. */
-@Composable
-private fun PanelRow(label: String, count: Int?, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    val rowStyle = styles.pill.copy(fontSize = styles.pill.fontSize * 23f / 20f)
-    Row(modifier
-        .fillMaxWidth()
-        .height(64.dp)
-        .onFocusChanged { focused = it.isFocused }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + Motion.zoom(.03f) * p
-            scaleY = 1f + Motion.zoom(.03f) * p
-        }
-        .drawBehind {
-            val radius = CornerRadius(20.dp.toPx())
-            if (on && lift.value < .99f) drawRoundRect(look.on, cornerRadius = radius)
-            if (lift.value > .01f) drawRoundRect(look.fill.copy(alpha = lift.value), cornerRadius = radius)
-        }
-        .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        val color = lerp(look.text, look.ink, lift.value)
-        BasicText(label, style = rowStyle.copy(color = color), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f))
-        count?.let {
-            BasicText(String.format(Locale.getDefault(), "%,d", it),
-                style = rowStyle.copy(color = lerp(look.meta, look.ink, lift.value), fontWeight = styles.meta.fontWeight), maxLines = 1)
-        }
-        if (on) {
-            Spacer(Modifier.width(18.dp))
-            Image(rememberVectorPainter(Icons.check), contentDescription = null, colorFilter = ColorFilter.tint(color),
-                modifier = Modifier.size(22.dp))
-        }
-    }
-}
-
-/**
- * The grid's light (docs/redesign: .amb and .ambveil), until Fase 4 makes the places Vesper Home's: its first title's
- * backdrop, small and blurred by Jellyfin, drawn 2160x1320 about the screen's centre, more saturated, under a veil of the
- * ground.
- */
-@Composable
-private fun GridAmbient(url: String) {
-    val look = LocalLook.current
-    val context = coil3.compose.LocalPlatformContext.current
-    val request = remember(url) {
-        coil3.request.ImageRequest.Builder(context).data(url)
-            .size(com.vesper.tv.jellyfin.Server.BLURRED_W, com.vesper.tv.jellyfin.Server.BLURRED_H)
-            .scale(coil3.size.Scale.FILL).build()
-    }
-    val saturate = remember {
-        androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-            androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(1.35f) })
-    }
-    coil3.compose.AsyncImage(model = request, contentDescription = null,
-        contentScale = androidx.compose.ui.layout.ContentScale.Crop, colorFilter = saturate,
-        alpha = if (look.light) .42f else .62f,
-        modifier = Modifier.requiredSize(2160.dp, 1320.dp))
-    val veil = if (look.light) listOf(.62f, .84f) else listOf(.55f, .78f)
-    Box(Modifier.fillMaxSize().background(
-        androidx.compose.ui.graphics.Brush.verticalGradient(veil.map { look.ground.copy(alpha = it) })))
 }

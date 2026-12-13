@@ -394,6 +394,9 @@
     <string name="kind_movies_note">películas</string>
     <string name="kind_series_note">series</string>
     <string name="shelf_empty">Nada con estos filtros</string>
+    <string name="shelf_empty_note">Quitar filtros, arriba, vuelve a mostrarlo todo.</string>
+    <string name="shelf_none">Aún no hay nada aquí</string>
+    <string name="shelf_none_note">Lo que añadas a tu Jellyfin aparecerá aquí.</string>
     <string name="panel_hint">OK elige y cierra</string>
     <string name="panel_hint_filtered">Solo los que quedan con %1$s · OK elige y cierra</string>
     <string name="and_list">%1$s y %2$s</string>

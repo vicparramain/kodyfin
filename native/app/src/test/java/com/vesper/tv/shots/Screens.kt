@@ -173,10 +173,34 @@ internal object Screens {
                 onPlace = { false }, onHome = {}, onBack = {})
         },
         Screen("rejilla", Place.MOVIES, "Películas' grid") {
+            FirstOrder()
+            UnderArt()
             RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {})
         },
         Screen("rejilla-gratis", Place.MOVIES, "Películas' grid with Gratis en tus servicios after Jellyfin's titles") {
+            FirstOrder()
+            UnderArt()
             RejillaContent(Shelf.MOVIES, Fakes.shelf(), onOpen = {}, onPlace = { false }, onBack = {}, free = Fakes.freeShelf())
+        },
+        Screen("rejilla-series", Place.SERIES, "Series' grid: what is new on a series' poster, and Anime's kinds") {
+            remember {
+                com.vesper.tv.ui.Freshness.standIn(mapOf(Fakes.bruma.id to com.vesper.tv.jellyfin.Fresh.EPISODE,
+                    Fakes.cronistas.id to com.vesper.tv.jellyfin.Fresh.SEASON))
+            }
+            FirstOrder()
+            UnderArt()
+            RejillaContent(Shelf.ANIME, Fakes.seriesShelf(), onOpen = {}, onPlace = { false }, onBack = {})
+        },
+        Screen("rejilla-vacia", Place.MOVIES, "a grid with nothing in it: the sentence on glass where its posters come") {
+            UnderArt()
+            RejillaContent(Shelf.DOCUMENTARIES, com.vesper.tv.jellyfin.ShelfData(emptyList(), null, done = true), onOpen = {},
+                onPlace = { false }, onBack = {})
+        },
+        Screen("rejilla-sin-jellyfin", Place.MOVIES, "a grid while Jellyfin is silent: the sentence on glass, Jellyfin's words") {
+            UnderArt()
+            val context = LocalContext.current
+            RejillaContent(Shelf.MOVIES, null, onOpen = {}, onPlace = { false }, onBack = {},
+                problem = context.getString(com.vesper.tv.R.string.load_failed, "SocketTimeoutException"))
         },
         Screen("directo-gratis", Place.LIVE, "Directo's channels of the free services: Rakuten TV's, RTVE Play's, Mediaset's, Plex's") {
             DirectoShot()
@@ -343,6 +367,7 @@ internal object Screens {
             MyListShot(ListLoad.Loading)
         },
         Screen("rejilla-carga", Place.MOVIES, "Películas' grid before its first titles: the mark where they come") {
+            UnderArt()
             RejillaContent(Shelf.MOVIES, null, onOpen = {}, onPlace = { false }, onBack = {}, loading = true)
         },
         Screen("buscar-ia", Place.SEARCH, "Buscar while Gemini answers a request: Para lo que pides' places and the mark") {
@@ -630,6 +655,16 @@ internal fun UnderArt() {
         val art = Pictures.paint(context, Pictures.url(Art.BACKDROP, 7), 1920, 1080)
         frost?.preset(com.vesper.tv.ui.look.Frost.make(art).asImageBitmap(), art.asImageBitmap())
     }
+}
+
+/**
+ * The grids' orders as a fresh install has them (each grid keeps its own on the device): a theme's run starts where the
+ * last one's left none.
+ */
+@Composable
+internal fun FirstOrder() {
+    val context = LocalContext.current
+    remember { context.getSharedPreferences("shelves", android.content.Context.MODE_PRIVATE).edit().clear().commit() }
 }
 
 /** Ajustes › Trakt in the shots: an invented account connected, its sync on, or none; [LONG] one with a long name. */

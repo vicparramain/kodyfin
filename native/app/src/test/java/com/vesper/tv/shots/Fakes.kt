@@ -715,4 +715,10 @@ internal object Fakes {
         ShelfTitle(title, order = title.name.lowercase(), letter = title.name.first().uppercaseChar(),
             played = title.id in watched, is4k = "4K" in title.badges, genres = title.genres, added = title.dateAdded ?: 0L)
     }, ambient = cometa.blurred, done = true)
+
+    /** A grid of both kinds, as Anime's and Documentales' are: the series first, then a few films. */
+    fun seriesShelf(): ShelfData = ShelfData((allSeries + films.take(6)).map { title ->
+        ShelfTitle(title, order = title.name.lowercase(), letter = title.name.first().uppercaseChar(),
+            played = title.id in watched, is4k = "4K" in title.badges, genres = title.genres, added = title.dateAdded ?: 0L)
+    }, ambient = bruma.blurred, done = true)
 }
