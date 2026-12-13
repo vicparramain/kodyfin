@@ -208,12 +208,12 @@ class Suite : ShotTest() {
         "shot:servicio right wait:1s shot:estreno")
 
     /**
-     * Inicio según la hora in the evening: Para esta noche first in the carousel, then Elegidas para ti (without it),
-     * Recomendado and Top 10 right after Seguir viendo.
+     * Inicio según la hora in the evening: Para esta noche first in the carousel, then Top 10, Elegidas para ti (without
+     * it) and Recomendado right after Seguir viendo.
      */
     @Test
-    fun inicioTarde() = play(Screens.named("inicio-tarde"), "wait:1s shot:noche down shot:seguir-viendo down shot:elegidas " +
-        "down shot:recomendado down shot:top10")
+    fun inicioTarde() = play(Screens.named("inicio-tarde"), "wait:1s shot:noche down shot:seguir-viendo down shot:top10 " +
+        "down shot:elegidas down shot:recomendado")
 
     /**
      * Ajustes › Inicio: its rows in Inicio's order (the new ones with their switches; Recomendado en YouTube off, as Android
@@ -256,12 +256,12 @@ class Suite : ShotTest() {
 
     /**
      * A series with the longest of everything: Seguir con's long episode under it, its pills and round pills (the watched
-     * marks' two in their menu, Valorar, Plan de maratón, Avísame), fourteen seasons and the specials as chips, a long
-     * episode's tile, and Más como esta under the episodes.
+     * marks' two in their menu, Valorar, Plan de maratón, Avísame), fourteen seasons and the specials as chips under the
+     * pills, a long episode's tile, then what lies under the page's first view.
      */
     @Test
     fun serieDesborde() = play(Screens.named("serie-desborde"), "wait:1s shot:cabecera right*3 shot:vista ok shot:vistas back " +
-        "right*6 shot:ultima down shot:filas down shot:temporadas right*2 shot:temporadas-derecha left*2 down shot:episodios " +
+        "right*6 shot:ultima down shot:temporadas right*2 shot:temporadas-derecha left*2 down shot:episodios down shot:filas " +
         "down shot:similares")
 
     /** Leer más on a film: the plot cut with it, Up from Reproducir lifts it, OK shows the whole text, Back comes back. */
@@ -291,14 +291,14 @@ class Suite : ShotTest() {
     fun fichaReparto() = play(Screens.named("ficha"), "down@0,60,120,220 right@0,60,120,220 right*3 shot:sin-foto")
 
     /**
-     * A series at rest: the watched marks' round pill (its menu: the series or the season on show), Valorar; then
-     * Reparto, its seasons and episodes under the card's first view, Más como esta under them, and Up back to the card's
-     * foot.
+     * A series at rest: the watched marks' round pill (its menu: the series or the season on show), Valorar; then its
+     * seasons and episodes under the pills (the household, 13 December 2026: before Reparto), Reparto under the page's
+     * first view, Más como esta under it, and Up back to the pills.
      */
     @Test
     fun serie() = play(Screens.named("serie"), "shot:cabecera right*2 shot:vista ok shot:vistas back right shot:valorar left*3 " +
-        "down shot:reparto down shot:temporadas down shot:episodios right*2 shot:episodios-derecha down shot:similares " +
-        "up*3 shot:vuelta")
+        "down shot:temporadas down shot:episodios right*2 shot:episodios-derecha down shot:reparto down shot:similares " +
+        "up*4 shot:vuelta")
 
     /**
      * Plan de maratón on a series' page, its round pill after Valorar: the goals with their pace (the premiere's eve, three
@@ -346,9 +346,9 @@ class Suite : ShotTest() {
     @Test
     fun buscar() = play(Screens.named("buscar"), "shot:teclado right*7 shot:top10")
 
-    /** Buscar's keys: down to Voz, Espacio and Borrar, each lit in turn and never over the key beside it. */
+    /** Buscar's keys: down to Voz, Espacio, Borrar and Borrar todo, each lit in turn and never over the key beside it. */
     @Test
-    fun buscarTeclas() = play(Screens.named("buscar"), "down*4 shot:voz right shot:espacio right shot:borrar")
+    fun buscarTeclas() = play(Screens.named("buscar"), "down*4 shot:voz right shot:espacio right shot:borrar right shot:borrar-todo")
 
     /** Buscar listening, Vesper's own (no Google window): Voz turned Parar, the bars and Te escucho, then the words. */
     @Test
@@ -359,8 +359,8 @@ class Suite : ShotTest() {
     fun buscarVacio() = play(Screens.named("buscar-vacio"), "shot:inicio")
 
     @Test
-    fun buscarFaro() = play(Screens.named("buscar-faro"), "shot:resultados up shot:borrar-todo down*5 shot:borrar down " +
-        "shot:sugerencia")
+    fun buscarFaro() = play(Screens.named("buscar-faro"), "shot:resultados down*4 right*2 shot:borrar right shot:borrar-todo " +
+        "down shot:sugerencia")
 
     /**
      * Buscar's results read from the sofa: Para lo que pides, Películas with a service's film, Series and Personas, the

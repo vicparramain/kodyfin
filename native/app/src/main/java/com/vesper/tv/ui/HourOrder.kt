@@ -13,7 +13,7 @@ enum class Moment {
     WEEKEND_MORNING,
     /** From seven in the evening: the film suggestions. */
     EVENING,
-    /** The rest of the day: the household's order as it is. */
+    /** The rest of the day: the household's order, Top 10 right after Seguir viendo. */
     DAY,
 }
 
@@ -24,7 +24,9 @@ enum class Moment {
  * ([arrange]'s pinned, Ajustes' Mover) stays exactly where they put it. Inicio applies it as it builds its rows, and moves
  * nothing while the focus is in them. Pure.
  *
- * - In the evening the film suggestions rise: Elegidas para ti, Recomendado para ti, Top 10.
+ * - By day and in the evening Top 10 comes right after Seguir viendo (the household, 13 December 2026: Top 10 «accesible,
+ *   bonito y destacado como en netflix»), and in the evening the film suggestions after it: Elegidas para ti, Recomendado
+ *   para ti.
  * - On weekend mornings, the rows of the household's anime and children's libraries.
  * - Late at night, Seguir viendo and the new episodes, short things.
  * - While music plays, Seguir escuchando comes first of all.
@@ -42,10 +44,10 @@ object HourOrder {
     /** The rows that rise at [moment], by their keys' stems, in the order they take. */
     fun rising(moment: Moment, listening: Boolean): List<String> = (if (listening) listOf(InicioRows.LISTENING) else emptyList()) +
         when (moment) {
-            Moment.EVENING -> listOf(InicioRows.CONTINUE, AiRows.CHOSEN_KEY, InicioRows.RECOMMENDED, InicioRows.TOP10)
+            Moment.EVENING -> listOf(InicioRows.CONTINUE, InicioRows.TOP10, AiRows.CHOSEN_KEY, InicioRows.RECOMMENDED)
             Moment.LATE -> listOf(InicioRows.CONTINUE, InicioRows.SERIES)
             Moment.WEEKEND_MORNING -> listOf(InicioRows.CONTINUE, FAMILY)
-            Moment.DAY -> emptyList()
+            Moment.DAY -> listOf(InicioRows.CONTINUE, InicioRows.TOP10)
         }
 
     /** Stands, in [rising], for the rows of the household's anime and children's libraries ([arrange]'s family). */

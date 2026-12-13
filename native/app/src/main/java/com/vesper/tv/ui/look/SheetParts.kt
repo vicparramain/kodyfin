@@ -125,22 +125,30 @@ object DetailsPage {
  * A title's page or a person's over the screen, the artwork under it the caller's: a page's shade ([pageShade], Inicio's
  * with its left deeper for the words, one baked layer), then the theme's ground deeper as the page moves down to what lies
  * under its first view ([moved], its column's move in pixels), so its rows read over any picture; [content] over them, and
- * over the top margin, once the page has moved, the ground fading out what went up ([pageTop]); the whole of it fading in
- * over 220 ms (a page, no card growing in).
+ * over the top margin, once the page has moved, the ground fading out what went up ([pageTop]). The shade comes in at once
+ * ([SHADE_MS]), the screen dimming as OK opens the page; the words once the page is [ready] (what it shows has come), all
+ * in one move: fading in over [OPEN_MS] as they rise [RISE] into place (Menos animaciones: the fade alone).
  */
 @Composable
-fun DetailsPageFrame(moved: () -> Int, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun DetailsPageFrame(moved: () -> Int, modifier: Modifier = Modifier, ready: Boolean = true,
+                     content: @Composable BoxScope.() -> Unit) {
     val look = LocalLook.current
     val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { pageShade(look) } }
     val top by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { pageTop(look) } }
+    val shaded = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { shaded.animateTo(1f, tween(SHADE_MS)) }
     val opened = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { opened.animateTo(1f, tween(220)) }
-    Box(modifier.fillMaxSize().graphicsLayer { alpha = opened.value }) {
-        shade?.let { ScreenLayer(it) }
+    LaunchedEffect(ready) { if (ready) opened.animateTo(1f, tween(OPEN_MS, easing = decelerate(1.6f))) }
+    Box(modifier.fillMaxSize()) {
+        shade?.let { ScreenLayer(it) { shaded.value } }
         Spacer(Modifier.fillMaxSize().graphicsLayer {
             alpha = DetailsPage.DEEP * (moved() / DetailsPage.DEEP_AT.dp.toPx()).coerceIn(0f, 1f)
         }.background(look.ground))
-        content()
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            val p = opened.value
+            alpha = p
+            translationY = (1f - p) * RISE.dp.toPx() * Motion.moves
+        }) { content() }
         top?.let { band ->
             Image(band, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier
                 .fillMaxWidth()
@@ -149,6 +157,11 @@ fun DetailsPageFrame(moved: () -> Int, modifier: Modifier = Modifier, content: @
         }
     }
 }
+
+/** A page's shade coming in as it opens, the words' fade and their rise into place ([DetailsPageFrame]). */
+private const val SHADE_MS = 240
+private const val OPEN_MS = 320
+private const val RISE = 24
 
 /**
  * What lies under a details card's first view shows at the card's foot when this much of it would (its heading and the

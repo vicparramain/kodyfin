@@ -31,13 +31,16 @@ class HourOrderTest {
     }
 
     @Test
-    fun inTheDayTheHouseholdsOrderHolds() {
+    fun inTheDayTheHouseholdsOrderHoldsTop10RightAfterSeguirViendo() {
         assertEquals(rows, arrange(Moment.DAY))
+        val withYoutube = listOf("continue", "youtube", "top10", "picks", "because")
+        assertEquals(listOf("continue", "top10", "youtube", "picks", "because"),
+            HourOrder.arrange(withYoutube, { it }, emptySet(), Moment.DAY, listening = false))
     }
 
     @Test
-    fun inTheEveningTheFilmSuggestionsRise() {
-        assertEquals(listOf("continue", "picks", "recommended", "top10", "because", "themed:0", "live"), arrange(Moment.EVENING).take(7))
+    fun inTheEveningTop10ThenTheFilmSuggestionsRise() {
+        assertEquals(listOf("continue", "top10", "picks", "recommended", "because", "themed:0", "live"), arrange(Moment.EVENING).take(7))
     }
 
     @Test
@@ -52,7 +55,7 @@ class HourOrderTest {
 
     @Test
     fun withMusicPlayingSeguirEscuchandoComesFirst() {
-        assertEquals(listOf("listening", "continue", "picks"), arrange(Moment.EVENING, listening = true).take(3))
+        assertEquals(listOf("listening", "continue", "top10"), arrange(Moment.EVENING, listening = true).take(3))
         assertEquals(listOf("listening", "continue", "top10"), arrange(Moment.DAY, listening = true).take(3))
     }
 

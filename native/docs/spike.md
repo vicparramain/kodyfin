@@ -5041,6 +5041,53 @@ What to see on the TV, in order:
    picture behind them, in one move, nothing after it has settled.
 2. The same from a live channel in Ahora en directo, and in Música (Sonando's light).
 
+## The household's afternoon on the TV: darker rows, a series' episodes first, a page in one move, Borrar todo, Top 10's figures (13 December 2026: built, not yet seen on the TV)
+
+The household looked at the evening's install (25a2e286) that afternoon: «está mejorando mucho pero aún veo muchos
+pequeños fallos». What they named, and what changed:
+- **The artwork under the rows** («el arte detrás de los estantes y detrás de la sinopsis dificulta la lectura»; Directo
+  «muy difícil de leer», with a photo): the shelves' scrim (`shelvesScrim`, ui/look/HomeParts.kt) now dims the whole
+  picture, .48 at the top to .82 at the foot (Vesper Home's was clear over the top half and .58 at the foot), wherever
+  rows lie over the artwork: Inicio's open shelves, Directo, Mi lista, the grids, Música, Juegos and the guide. A title's
+  page and a person's keep Vesper Home's under their own deeper left (`pageScrim`).
+- **A series' page** («primero temporadas y episodios antes que el reparto, es lo lógico»): Episodios (the season chips
+  and the season's episodes) right under the pills, Reparto under the page's first view, Más como esta last; «↓ Reparto»
+  at the foot while the focus is above it. A film's page as it was: Reparto under the pills, then the saga.
+- **A page coming in** («los efectos de aparición de las cosas son raros y erráticos y poco fluidos»): the screen went
+  to the bare ground (Inicio stops drawing under a page), the words faded in alone, then the artwork came back over
+  300 ms, then each part popped in as Jellyfin answered. Now the page's artwork fades in over the picture that was on the
+  screen (`HeroBackdrop`'s `start`, from the page's frost: from Inicio's own picture, nothing changes), its shade comes in
+  at once (240 ms), and its words come once Jellyfin has answered, 450 ms at most (`OPEN_WAIT_MS`), in one move: a fade
+  of 320 ms as they rise 24 px into place (`DetailsPageFrame`; Menos animaciones: the fade alone). The row under the
+  pills, the director's pill and Próximamente's line fade in where they stand if they come later. Until the page shows,
+  OK picks nothing on it (a second OK from the card would have played the title unseen).
+- **Borrar todo** («en las búsquedas ha desaparecido el borrar todo»): since Buscar became Vesper Home's it was the
+  field's ×, showing only with words and never noticed. It is a key again, at the end of the keys' last row: Voz,
+  Espacio, Borrar (its sign alone) and Borrar todo. The field's × is gone; Música's Buscar the same.
+- **Top 10** («desapareció la forma bonita de enseñar el top 10… algo accesible, bonito y destacado como en netflix»):
+  its places in large figures before each poster again, as Netflix shows them and as the tvOS look had them, in
+  Vesper Home's glass: Manrope at 800 and 440 px, a sheen fading down inside a bright rim drawn outside their edge, the
+  poster over their right side; with the focus the poster grows and rings as any and the figures brighten
+  (`RankedShelfCard` in ui/InicioShelf.kt). The whole card takes the focus, so the row settles with the figures at the
+  shelves' edge; a 10 takes the room it needs. Inicio según la hora puts the row right after Seguir viendo by day and in
+  the evening (`HourOrder`; Recomendado en YouTube after it by day); a row placed by hand stays where the household put
+  it.
+- **A page's rating**, seen on the PC: since the pages are the whole screen, the NOTA box stands over the bare artwork,
+  often its brightest part, and its clear tint left it faint. It wears the top bar's glass now, the clock's.
+- Drawn on the PC as `inicio-sin-caratula` (Top 10), `inicio-filas`, `inicio-tarde`, `directo`, `serie`,
+  `serie-desborde`, `ficha`, `buscar` and `buscar-faro`.
+
+What to see on the TV, in order:
+1. Inicio, Down into the shelves: the artwork dims behind the spotlight's plot and the rows; every word reads.
+2. The second shelf, Top 10: its large glass figures before the posters; Right along it: the row settles with the
+   figure at the edge, the focused figure brighter; the 10 whole.
+3. A film's card, OK: the screen dims at once, the page's words rise into place in one move, nothing popping in after;
+   NOTA, at the top right, reads over a bright sky.
+4. A series' page: Episodios under the pills; Down past the episodes: Reparto, then Más como esta.
+5. Directo: the title, the chips and the rows readable over a bright programme's picture.
+6. Buscar: type a few letters, then Borrar todo at the keys' last row: the words go and the focus stays on the key.
+   Música › Buscar: the same.
+
 ## The look: Vesper Home's (chosen 12 December 2026; every screen redone on 13 December and installed that morning: Inicio, Ajustes, the screensaver, Mi lista, Películas, Directo, Música and Juegos seen on the TV, the rest not yet)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose

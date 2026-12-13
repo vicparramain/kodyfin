@@ -124,7 +124,6 @@ import com.vesper.tv.ui.look.TopButton
 import com.vesper.tv.ui.look.barWords
 import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaGlass
-import com.vesper.tv.ui.look.cinemaSurface
 import com.vesper.tv.ui.look.focusGlass
 import com.vesper.tv.ui.look.homeShade
 import com.vesper.tv.ui.look.manrope
@@ -880,10 +879,10 @@ private const val SEARCH_ROW_H = SEARCH_TO_CARDS + SEARCH_COVER + 14 + 30 + 28 +
 private const val SEARCH_PAUSE = 500L
 
 /**
- * Buscar of Música, as Buscar's: the field and the keys at the left (Voz the TV's recogniser, 123 the signs, the field's ×
- * Borrar todo), and the songs, albums, artists, lists, pódcasts and episodes found at the right, each kind its own row
- * (the searches at once, YouTube Music's filters), kept by their words. The rows land as Inicio's ([Landing]), the
- * focused card's light the page's ([onFocused]). Up from the keys goes to the × and the tabs ([onUp]).
+ * Buscar of Música, as Buscar's: the field and the keys at the left (Voz Vesper's own listening, 123 the signs, Borrar todo
+ * a key), and the songs, albums, artists, lists, pódcasts and episodes found at the right, each kind its own row (the
+ * searches at once, YouTube Music's filters), kept by their words. The rows land as Inicio's ([Landing]), the focused
+ * card's light the page's ([onFocused]). Up from the keys goes to the tabs ([onUp]).
  */
 @Composable
 private fun MusicSearchView(focus: MusicFocus, firstKey: FocusRequester, onOpen: (MusicItem) -> Unit, onUp: () -> Unit,
@@ -893,7 +892,6 @@ private fun MusicSearchView(focus: MusicFocus, firstKey: FocusRequester, onOpen:
     val menus = LocalCardMenus.current
     var query by remember { mutableStateOf(MusicSearchState.query) }
     var digits by remember { mutableStateOf(false) }
-    val clear = remember { FocusRequester() }
     // A search under way (the loading mark where its rows come), and the words of one YouTube Music did not answer
     var asking by remember { mutableStateOf(false) }
     var failedFor by remember { mutableStateOf<String?>(null) }
@@ -929,22 +927,17 @@ private fun MusicSearchView(focus: MusicFocus, firstKey: FocusRequester, onOpen:
     fun quiet() {
         if (ear.on) ear.cancel(tell = false)
     }
-    /** Up from the keys' first row: the field's × where there are words, else the tabs. */
-    fun keysUp() {
-        if (query.isEmpty() || !runCatching { clear.requestFocus() }.getOrDefault(false)) onUp()
-    }
+    /** Up from the keys' first row: the tabs. */
     val upFromKeys = Modifier.onPreviewKeyEvent { event ->
         if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
-            keysUp()
+            onUp()
             true
         } else false
     }
 
-    SearchField(query, ear, clear, onUp = onUp) {
-        query = ""
-        runCatching { firstKey.requestFocus() }
-    }
-    // The keys: Vesper Home's glass chips, a letter or a sign each; then Voz, Espacio and Borrar
+    SearchField(query, ear)
+    // The keys: Vesper Home's glass chips, a letter or a sign each; then Voz, Espacio, Borrar (its sign alone) and Borrar
+    // todo, in view as a key, as Buscar's
     Column(Modifier.offset(GUTTER.dp, KEYS_TOP.dp), verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
         val rows = if (digits) DIGITS else LETTERS
         rows.forEachIndexed { rowIndex, row ->
@@ -968,13 +961,17 @@ private fun MusicSearchView(focus: MusicFocus, firstKey: FocusRequester, onOpen:
             // Listening, Voz says Parar: OK takes what was said so far
             SearchKey(stringResource(if (ear.on) R.string.voice_stop else R.string.search_voice), 2 * KEY_W + KEY_GAP, icon = Icons.mic,
                 small = true) { if (ear.on) ear.stop() else hear() }
-            SearchKey(stringResource(R.string.search_space), 3 * KEY_W + 2 * KEY_GAP, small = true) {
+            SearchKey(stringResource(R.string.search_space), 2 * KEY_W + KEY_GAP, small = true) {
                 quiet()
                 query += " "
             }
-            SearchKey(stringResource(R.string.search_erase), 2 * KEY_W + KEY_GAP, icon = Icons.erase, small = true) {
+            SearchKey(stringResource(R.string.search_erase), KEY_W, icon = Icons.erase, small = true, words = false) {
                 quiet()
                 query = query.dropLast(1)
+            }
+            SearchKey(stringResource(R.string.search_clear), 2 * KEY_W + KEY_GAP, small = true) {
+                quiet()
+                query = ""
             }
         }
     }
@@ -1099,11 +1096,11 @@ private fun SearchSentence(text: String, modifier: Modifier) {
 
 /**
  * The field, Buscar's (Vesper Home's input box made for the sofa): a faint capsule in a hairline, the magnifier, the words on
- * one line (their end in view as they outgrow it), the caret in the accent; with words, the × that clears them all
- * ([clear], Borrar todo). Up from the × goes to the tabs ([onUp]).
+ * one line (their end in view as they outgrow it), the caret in the accent. Nothing in it takes the focus: Borrar todo is
+ * a key, as Buscar's.
  */
 @Composable
-private fun SearchField(query: String, ear: Ear, clear: FocusRequester, onUp: () -> Unit, onClear: () -> Unit) {
+private fun SearchField(query: String, ear: Ear) {
     val look = LocalLook.current
     val words = remember { manrope(30, 600, Cinema.text, line = 38) }
     Row(Modifier
@@ -1132,42 +1129,17 @@ private fun SearchField(query: String, ear: Ear, clear: FocusRequester, onUp: ()
                 Spacer(Modifier.size(3.dp, 34.dp).background(look.accent))
             }
         }
-        if (query.isNotEmpty()) {
-            Spacer(Modifier.width(10.dp))
-            ClearButton(Modifier.focusRequester(clear).onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
-                    onUp()
-                    true
-                } else false
-            }, onClear)
-        }
-    }
-}
-
-/** The field's × (Buscar's): its glyph at 72 %; focused, the light fill inside the ring. */
-@Composable
-private fun ClearButton(modifier: Modifier, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val p by cinemaFocus(focused)
-    Box(modifier
-        .size(56.dp)
-        .semantics { contentDescription = "×" }
-        .onFocusChanged { focused = it.isFocused }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer { val s = 1f + Motion.zoom(Cinema.ZOOM) * p; scaleX = s; scaleY = s }
-        .drawBehind { cinemaSurface(size.height / 2, p) }, contentAlignment = Alignment.Center) {
-        Icon(Icons.close, lerp(Cinema.text.copy(alpha = .72f), Cinema.text, p), 26.dp)
     }
 }
 
 /**
  * A key, Buscar's (Vesper Home's glass chips): a faint fill in a hairline; with the focus its focus glass and ring, larger
  * by no more than its gap allows, so it never covers the key beside it. A letter at 28; [small], a word at 22 (Voz,
- * Espacio, Borrar, 123), after its [icon] where it has one.
+ * Espacio, Borrar todo, 123), after its [icon] where it has one; without [words], the icon alone (Borrar's sign).
  */
 @Composable
 private fun SearchKey(label: String, width: Int, modifier: Modifier = Modifier, icon: ImageVector? = null, small: Boolean = false,
-                      onClick: () -> Unit) {
+                      words: Boolean = true, onClick: () -> Unit) {
     val look = LocalLook.current
     var focused by remember { mutableStateOf(false) }
     val p by cinemaFocus(focused)
@@ -1185,10 +1157,10 @@ private fun SearchKey(label: String, width: Int, modifier: Modifier = Modifier, 
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         val ink = lerp(Cinema.text.copy(alpha = .86f), Cinema.text, p)
         if (icon != null) {
-            Icon(icon, ink, 26.dp)
-            Spacer(Modifier.width(10.dp))
+            Icon(icon, ink, if (words) 26.dp else 30.dp)
+            if (words) Spacer(Modifier.width(10.dp))
         }
-        BasicText(label, style = if (small) manrope(22, 650, ink) else manrope(28, 600, ink), maxLines = 1)
+        if (words) BasicText(label, style = if (small) manrope(22, 650, ink) else manrope(28, 600, ink), maxLines = 1)
     }
 }
 

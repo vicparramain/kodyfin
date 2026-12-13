@@ -451,19 +451,31 @@ private fun shade(look: Look, left: (Float) -> Float): Bitmap {
 }
 
 /**
- * The shelves' scrim (HomeActivity's shelvesScrim): clear over the top half, then darkening under the spotlight and the
- * shelves so their words stay readable; one column, stretched across.
+ * The shelves' scrim, over the artwork wherever rows lie over it (Inicio's open shelves, Directo, Mi lista, the grids,
+ * Música, Juegos, the guide): the whole picture dimmed, from .48 at the top to .82 at the foot, so the spotlight's plot,
+ * the chips and the rows read over any picture and the artwork stays a quiet ground. Vesper Home's (clear over the top
+ * half, .58 at the foot) left the plot's end and the rows over a bright picture hard to read on the TV (the household,
+ * 13 December 2026: «el arte detrás de los estantes y detrás de la sinopsis dificulta la lectura»; Directo «muy difícil
+ * de leer»). One column, stretched across.
  */
-fun shelvesScrim(): ImageBitmap = HomeBaked.of("shelves") {
+fun shelvesScrim(): ImageBitmap = HomeBaked.of("shelves") { scrim(floatArrayOf(.48f, .52f, .58f, .68f, .76f, .82f)) }
+
+/**
+ * Vesper Home's own scrim (HomeActivity's shelvesScrim): clear over the top half, then darkening under the words to .58 at
+ * the foot. A title's or a person's page keeps it under its own deeper left ([pageShade]): its words lie at the left.
+ */
+private fun pageScrim(): Bitmap = scrim(floatArrayOf(0f, 0f, 0f, .36f, .5f, .58f))
+
+/** A scrim of one column, [stops] evenly from the top to the foot, in a blue-black. */
+private fun scrim(stops: FloatArray): Bitmap {
     val h = 540
-    val stops = floatArrayOf(0f, 0f, 0f, .36f, .5f, .58f)
     val pixels = IntArray(h) { y ->
         val at = y / (h - 1f) * (stops.size - 1)
         val i = at.toInt().coerceAtMost(stops.size - 2)
         val a = stops[i] + (stops[i + 1] - stops[i]) * (at - i)
         (byteOf(a, 0, y) shl 24) or 0x06080C
     }
-    Bitmap.createBitmap(1, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, 1, 0, 0, 1, h) }
+    return Bitmap.createBitmap(1, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, 1, 0, 0, 1, h) }
 }
 
 /**
@@ -476,12 +488,13 @@ fun homeShadeOpen(look: Look): ImageBitmap = HomeBaked.of("shade-open-${look.the
 }
 
 /**
- * A page's shade (a title's and a person's, the whole screen since 13 December 2026): [homeShadeOpen] with its left deeper
+ * A page's shade (a title's and a person's, the whole screen since 13 December 2026): Inicio's shade with its left deeper
  * and wider, nearly whole to 48 % of the width and gone by 98 %, so the page's words (lines of 1120 from the gutter) read
- * over a bright sky too, and the artwork's right stays lit. One picture, as Inicio's.
+ * over a bright sky too, and the artwork's right stays lit; under it Vesper Home's own scrim ([pageScrim]). One picture,
+ * as Inicio's.
  */
 fun pageShade(look: Look): ImageBitmap = HomeBaked.of("shade-page-${look.theme}") {
-    withScrim(shade(look) { fx -> .88f * (1f - ease(.48f, .98f, fx)) }, shelvesScrim().asAndroidBitmap())
+    withScrim(shade(look) { fx -> .88f * (1f - ease(.48f, .98f, fx)) }, pageScrim())
 }
 
 /**

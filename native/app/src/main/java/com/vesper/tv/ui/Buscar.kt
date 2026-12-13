@@ -118,7 +118,6 @@ import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.PersonPhoto
 import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaGlass
-import com.vesper.tv.ui.look.cinemaSurface
 import com.vesper.tv.ui.look.focusGlass
 import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.rimmed
@@ -468,7 +467,7 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         awaitFrame()
         focusBack()
     }
-    // A suggestion taken, or the words cleared with the ×, goes away with what it was: the focus it had comes back to the keys
+    // A suggestion taken goes away with what it was: the focus it had comes back to the keys
     var holding by remember { mutableStateOf(false) }
     LaunchedEffect(holding, covered) {
         if (holding || covered) return@LaunchedEffect
@@ -526,9 +525,10 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         FrostUnder()
 
         // The words, on one line: a long request shows its end (the keys never move under the focus as it grows)
-        SearchField(query, spoken, ear, place("fn:clear")) { onQuery("") }
+        SearchField(query, spoken, ear)
 
-        // The keys: Vesper Home's glass chips, a letter or a sign each; then Voz, Espacio and Borrar
+        // The keys: Vesper Home's glass chips, a letter or a sign each; then Voz, Espacio, Borrar (its sign alone) and Borrar
+        // todo, in view as a key (the household, 13 December 2026: the field's × that cleared the words went unseen)
         Column(Modifier.offset(GUTTER.dp, KEYS_TOP.dp), verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
             val rows = if (digits) DIGITS else LETTERS
             rows.forEachIndexed { rowIndex, row ->
@@ -552,10 +552,14 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
                 // Listening, Voz says Parar: OK takes what was said so far
                 Key(stringResource(if (ear.on) R.string.voice_stop else R.string.search_voice), 2 * KEY_W + KEY_GAP, place("fn:voice"),
                     icon = Icons.mic, small = true) { if (ear.on) ear.stop() else hear() }
-                Key(stringResource(R.string.search_space), 3 * KEY_W + 2 * KEY_GAP, place("fn:space"), small = true) {
+                Key(stringResource(R.string.search_space), 2 * KEY_W + KEY_GAP, place("fn:space"), small = true) {
                     if (query.isNotEmpty() && !query.endsWith(" ")) type(" ")
                 }
-                Key(stringResource(R.string.search_erase), 2 * KEY_W + KEY_GAP, place("fn:erase"), icon = Icons.erase, small = true) { erase() }
+                Key(stringResource(R.string.search_erase), KEY_W, place("fn:erase"), icon = Icons.erase, small = true, words = false) { erase() }
+                Key(stringResource(R.string.search_clear), 2 * KEY_W + KEY_GAP, place("fn:clear"), small = true) {
+                    quiet()
+                    onQuery("")
+                }
             }
         }
 
@@ -715,10 +719,10 @@ private fun Block(key: String, above: Boolean, pivot: BringIntoViewSpec, onFocus
 /**
  * The field, Vesper Home's input box made for the sofa: a faint capsule in a hairline, the magnifier at 72 % (the mic when
  * the words were said), the words on one line, their end in view as a request outgrows it, the caret in the accent after
- * them; with words, the × that clears them ([clear]: Borrar todo), lit with the focus as Vesper Home's.
+ * them. Nothing in it takes the focus: Borrar todo is a key (the × it had went unseen).
  */
 @Composable
-private fun SearchField(query: String, spoken: Boolean, ear: Ear, clear: Modifier, onClear: () -> Unit) {
+private fun SearchField(query: String, spoken: Boolean, ear: Ear) {
     val look = LocalLook.current
     val words = remember { manrope(30, 600, Cinema.text, line = 38) }
     Row(Modifier
@@ -748,10 +752,6 @@ private fun SearchField(query: String, spoken: Boolean, ear: Ear, clear: Modifie
                 Caret(look.accent)
             }
         }
-        if (query.isNotEmpty()) {
-            Spacer(Modifier.width(10.dp))
-            ClearButton(clear, onClear)
-        }
     }
 }
 
@@ -760,32 +760,16 @@ private fun Caret(color: Color) {
     Spacer(Modifier.size(3.dp, 34.dp).background(color))
 }
 
-/** The field's × (Vesper Home's clear button): its glyph at 72 %; focused, the light fill inside the ring. */
-@Composable
-private fun ClearButton(modifier: Modifier, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val p by cinemaFocus(focused)
-    val label = stringResource(R.string.search_clear)
-    Box(modifier
-        .size(56.dp)
-        .onFocusChanged { focused = it.isFocused }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer { val s = 1f + Motion.zoom(Cinema.ZOOM) * p; scaleX = s; scaleY = s }
-        .drawBehind { cinemaSurface(size.height / 2, p) }, contentAlignment = Alignment.Center) {
-        Image(rememberVectorPainter(Icons.close), contentDescription = label,
-            colorFilter = ColorFilter.tint(lerp(Cinema.text.copy(alpha = .72f), Cinema.text, p)), modifier = Modifier.size(26.dp))
-    }
-}
-
 /**
  * A key, one of Vesper Home's glass chips: a faint fill in a hairline; with the focus its focus glass (light at the top
  * fading into dark glass inside the bright ring), larger by no more than its gap allows, so it never covers the key
  * beside it (the user, 13 December 2026: Espacio, white and 10 % larger, covered the keys beside it). A letter at 28;
- * [small], a word at 22 (Voz, Espacio, Borrar, 123), after its [icon] where it has one.
+ * [small], a word at 22 (Voz, Espacio, Borrar todo, 123), after its [icon] where it has one; without [words], the icon
+ * alone (Borrar's sign), its word what it says.
  */
 @Composable
 private fun Key(label: String, width: Int, modifier: Modifier, icon: ImageVector? = null, small: Boolean = false,
-                onClick: () -> Unit) {
+                words: Boolean = true, onClick: () -> Unit) {
     val look = LocalLook.current
     var focused by remember { mutableStateOf(false) }
     val p by cinemaFocus(focused)
@@ -802,11 +786,11 @@ private fun Key(label: String, width: Int, modifier: Modifier, icon: ImageVector
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         val ink = lerp(Cinema.text.copy(alpha = .86f), Cinema.text, p)
         if (icon != null) {
-            Image(rememberVectorPainter(icon), contentDescription = if (small) null else label, colorFilter = ColorFilter.tint(ink),
-                modifier = Modifier.size(26.dp))
-            Spacer(Modifier.width(10.dp))
+            Image(rememberVectorPainter(icon), contentDescription = if (small && words) null else label, colorFilter = ColorFilter.tint(ink),
+                modifier = Modifier.size(if (words) 26.dp else 30.dp))
+            if (words) Spacer(Modifier.width(10.dp))
         }
-        BasicText(label, style = if (small) manrope(22, 650, ink) else manrope(28, 600, ink), maxLines = 1)
+        if (words) BasicText(label, style = if (small) manrope(22, 650, ink) else manrope(28, 600, ink), maxLines = 1)
     }
 }
 

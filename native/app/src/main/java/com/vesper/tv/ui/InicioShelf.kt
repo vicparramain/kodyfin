@@ -45,21 +45,30 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.decode.DataSource
@@ -210,7 +219,9 @@ internal fun HomeShelf(row: MediaRowData, focus: RowFocus, at: () -> Int?, open:
                         ShelfKind.COVERS -> CoverCard(title.name, onClick = { onClick(title) }, modifier = card, onFocused = focused) {
                             ShelfPicture(title.art, COVER_REQUEST, COVER_REQUEST, Modifier.matchParentSize(), plainCoverOf(title))
                         }
-                        ShelfKind.POSTERS -> PosterShelfCard(row, title, card, held, focused) { onClick(title) }
+                        // Top 10 as Netflix shows it: the place in large figures before each poster
+                        ShelfKind.POSTERS -> if (row.ranked) RankedShelfCard(index + 1, title, card, held, focused) { onClick(title) }
+                            else PosterShelfCard(row, title, card, held, focused) { onClick(title) }
                         ShelfKind.TITLES -> TitleShelfCard(row, title, live, now, card, held, focused) { onClick(title) }
                     }
                 }
@@ -345,6 +356,122 @@ private fun PosterShelfCard(row: MediaRowData, title: Title, modifier: Modifier,
             if (progress > 0f) CardBar(progress)
         }
     }
+}
+
+/**
+ * Top 10's card, as Netflix shows its ranking (the household, 13 December 2026: «la forma bonita de enseñar el top 10…
+ * algo accesible, bonito y destacado como en netflix»; the tvOS look had its figures until that day): the place in large
+ * figures of glass ([RankFigure]), the poster over their right side, as the shelves' posters with the focus (6 % larger,
+ * the ring), the figures brighter. The whole card takes the focus, so the row settles with its figures at the shelves'
+ * edge; a place of two figures (10) takes the room it needs.
+ */
+@Composable
+private fun RankedShelfCard(rank: Int, title: Title, modifier: Modifier, onLongClick: (() -> Unit)?, onFocused: (Boolean) -> Unit,
+                            onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val p by cinemaFocus(focused)
+    val progress = title.progress?.takeIf { Marked.played(title.id) == null } ?: 0f
+    val measurer = rememberTextMeasurer(cacheSize = 1)
+    val figure = remember(rank, measurer) { measurer.measure(rank.toString(), RANK_STYLE) }
+    val density = LocalDensity.current
+    val place = remember(rank, density) { with(density) { figurePlace(rank, RANK_SIZE.sp.toPx(), Cinema.PAD.dp.toPx()) } }
+    // The poster's frame begins its pad before its picture
+    val lane = with(density) { place.poster.toDp() } - Cinema.PAD.dp
+    val frame = (POSTER.w + 2 * Cinema.PAD).dp
+    val high = (POSTER.h + 2 * Cinema.PAD).dp
+    Box(modifier
+        .pressed(onClick, onLongClick) { focused = it; onFocused(it) }
+        .size(lane + frame, high)) {
+        RankFigure(figure, place.x) { p }
+        Box(Modifier
+            .align(Alignment.CenterEnd)
+            .size(frame, high)
+            .graphicsLayer { val s = 1f + Motion.zoom(Cinema.ZOOM) * p; scaleX = s; scaleY = s }
+            .drawWithContent { drawContent(); cinemaRing((POSTER_RADIUS + Cinema.PAD).dp.toPx(), p) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(POSTER.w.dp, POSTER.h.dp).clip(RoundedCornerShape(POSTER_RADIUS.dp)).background(Color(0xFF151822))) {
+                ShelfPicture(title.art, Server.POSTER_W, Server.POSTER_H, Modifier.matchParentSize(), coverOf(title))
+                CardCorner(title, seen = true)
+                if (progress > 0f) CardBar(progress)
+            }
+        }
+    }
+}
+
+/** Top 10's figures: Manrope at its heaviest, 440 px (the figures 320 high, three quarters of the poster's), pressed together. */
+private const val RANK_SIZE = 440
+private const val RANK_TRACKING = -.06f
+private val RANK_STYLE = manrope(RANK_SIZE, 800, Color.White, line = RANK_SIZE, tracking = RANK_TRACKING)
+
+/** Where a place's figures are drawn in their card ([x], their text's left) and where its poster's picture begins ([poster]). */
+internal class FigurePlace(val x: Float, val poster: Float)
+
+/**
+ * A place's figures laid by their own outlines, at [size] px: the first figure's ink at the card's picture edge ([pad]),
+ * as a row's first picture is, and the poster over the last figure's right side by [RANK_OVERLAP] of its width, whatever
+ * the figure (a 1's stem is at its right: laid by its advance, the poster hid it). Android puts half the letter spacing
+ * before the first figure and half after each.
+ */
+internal fun figurePlace(rank: Int, size: Float, pad: Float): FigurePlace {
+    val digits = rank.toString().map { it - '0' }
+    val unit = size / FIGURE_EM
+    val spacing = RANK_TRACKING * size
+    val x = pad - spacing / 2 - FIGURE_INK_START[digits.first()] * unit
+    var pen = x + spacing / 2
+    for (d in digits.dropLast(1)) pen += FIGURE_ADVANCE[d] * unit + spacing
+    val last = digits.last()
+    val inkEnd = pen + FIGURE_INK_END[last] * unit
+    val overlap = RANK_OVERLAP * (FIGURE_INK_END[last] - FIGURE_INK_START[last]) * unit
+    return FigurePlace(x, inkEnd - overlap)
+}
+
+/** How much of the last figure's width its poster covers, as Netflix's. */
+internal const val RANK_OVERLAP = .22f
+
+/** Manrope's figures at 800 (res/font/manrope_variable.ttf, its wght axis there), in its units of 2000 to the em: advances and ink. */
+private const val FIGURE_EM = 2000f
+private val FIGURE_ADVANCE = intArrayOf(1348, 908, 1208, 1182, 1230, 1178, 1244, 1088, 1246, 1244)
+private val FIGURE_INK_START = intArrayOf(140, 120, 100, 80, 100, 100, 140, 80, 120, 100)
+private val FIGURE_INK_END = intArrayOf(1208, 668, 1108, 1062, 1130, 1078, 1144, 988, 1126, 1104)
+
+/** The figures' outline, all of it outside their edge. */
+private const val RANK_EDGE = 3
+/** How far the figures' layer reaches past the card on each side: the letter spacing and the outline. */
+private const val RANK_ROOM = 24
+/** The figures' light at rest; with their poster's focus, whole. */
+private const val RANK_REST = .78f
+private val RANK_RIM = Color.White.copy(alpha = .62f)
+private val RANK_FILL = Brush.verticalGradient(listOf(Color.White.copy(alpha = .56f), Color.White.copy(alpha = .26f), Color.White.copy(alpha = .05f)))
+
+/**
+ * A place's figures as glass, the shelves' look (Vesper Home's glass: a sheen fading down inside a bright rim), standing on
+ * their poster's foot: the rim stroked twice as wide and the body cut out of it, so it lies outside the figures' edge only
+ * (a variable font's figures are contours that overlap: stroked whole, lines ran across their insides; the tvOS look's
+ * figures, 9 December 2026), then the fill; in a layer of its own reaching [RANK_ROOM] past the card (cut to the card, a
+ * figure's left side came out straight), drawn once and kept as the row glides; brighter as [lit] (the poster's focus).
+ */
+@Composable
+private fun BoxScope.RankFigure(figure: TextLayoutResult, x: Float, lit: () -> Float) {
+    Spacer(Modifier
+        .matchParentSize()
+        .layout { measurable, constraints ->
+            val room = RANK_ROOM.dp.roundToPx()
+            val grown = measurable.measure(Constraints.fixed(constraints.maxWidth + 2 * room, constraints.maxHeight + 2 * room))
+            layout(constraints.maxWidth, constraints.maxHeight) { grown.place(-room, -room) }
+        }
+        .graphicsLayer {
+            compositingStrategy = CompositingStrategy.Offscreen
+            alpha = RANK_REST + (1f - RANK_REST) * lit()
+        }
+        .drawBehind {
+            val room = RANK_ROOM.dp.toPx()
+            val foot = room + (Cinema.PAD + POSTER.h).dp.toPx()
+            val at = Offset(room + x, foot - figure.firstBaseline)
+            // The layout's paint keeps the last draw's style: Fill named, or every frame after the first drew the body as
+            // a stroke too (the tvOS look's figures, 8 December 2026)
+            drawText(figure, color = RANK_RIM, topLeft = at, drawStyle = Stroke(2 * RANK_EDGE.dp.toPx()))
+            drawText(figure, color = Color.Black, topLeft = at, drawStyle = Fill, blendMode = BlendMode.DstOut)
+            drawText(figure, brush = RANK_FILL, topLeft = at, drawStyle = Fill)
+        })
 }
 
 /** A title card's words with the focus (Vesper Home's caption): its name, an episode's numbers before it. */

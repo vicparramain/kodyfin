@@ -74,6 +74,9 @@ ficha's Más como esta), they are its name at 22 and its line at 21, at its left
 - One row to a line, full width. Two rows are never side by side, so no row has to be crossed to reach another.
 - Up and Down move between rows.
 - A title's page, a person's and Buscar are the whole screen (the household, 13 December 2026: the card in the middle «se come espacio útil»). No card and no sheet: their words at the gutter over the artwork and a page's shade (`pageShade`: Inicio's with its left deeper, so the words read over a bright sky; they end at `DetailsPage.WORDS_END`, 1248), their rows from edge to edge (`DetailsPage`, `DetailsPageFrame`; Buscar over the frost full screen, `FrostUnder`). Once the page has moved down, what went up fades out at the screen's top (`pageTop`). Only Ajustes stays a sheet, and the panels over the player, Panel rápido and Juegos' Partidas stay floating cards.
+- Wherever rows lie over the artwork (Inicio's open shelves, Directo, Mi lista, the grids, Música, Juegos, the guide), the shelves' scrim dims the whole picture, .48 at the top to .82 at the foot (`shelvesScrim`), so a plot, the chips and the rows read over any picture and the artwork stays a quiet ground (the household, 13 December 2026: Vesper Home's, clear over the top half, left them «muy difícil de leer»). A title's page and a person's keep their own shade.
+- On a series' page its seasons and episodes come right under the pills, then Reparto («es lo lógico», 13 December 2026); on a film's, Reparto, then its saga. Más como esta comes last.
+- Top 10 shows its places as Netflix does: large figures of glass before each poster, the poster over their right side (`RankedShelfCard`); the row comes right after Seguir viendo by day and in the evening.
 - A row's first card lines up with the words above it: 128 px from the screen's edge on a page (`GUTTER`), the sheet's padding inside a sheet.
 - A row runs to the edge of what holds it (the screen, or the sheet) and is cut there. It never ends early inside a sheet, and never runs past the sheet's edge.
 - Every page keeps 128 px on both sides.
@@ -103,6 +106,7 @@ ficha's Más como esta), they are its name at 22 and its line at 21, at its left
 - The top bar:
   - The clock and weather capsule and each round button are clear, frosted glass.
   - Each focusable part is its own capsule, 16 px from the next. No ring is ever drawn inside another capsule.
+- A page's rating (`ScoreBox`) wears the top bar's glass: it stands over the bare artwork, often its brightest part, where a clear tint left it faint.
 - The dock is nearly clear.
 - Over playing video, the Streamer cannot blur, so glass is a translucent dark tint, never opaque.
 - Focused glass is Vesper Home's focus glass: a light gradient and a 3 px ring (`cinemaGlass`, `focusGlass`).
@@ -130,6 +134,9 @@ ficha's Más como esta), they are its name at 22 and its line at 21, at its left
 | Zoom: text pills | .04 |
 | Zoom: rows | .025 |
 | A sheet opening | grows from .94 to .95, with a fade |
+| A page opening (`DetailsPageFrame`) | its shade at once (240 ms); its words once it has what it shows (450 ms at most), in one move: a fade of 320 ms as they rise 24 px |
+
+A page never opens over the bare ground: its artwork fades in over the picture that was on the screen (`HeroBackdrop`'s start), and what comes after the page has shown (a row, the director's pill, Próximamente's line, a pill) fades in where it stands, never moving what is already there. Before the page shows, OK picks nothing on it.
 
 Text is drawn for motion everywhere (`TextMotion.Animated`, in `manrope` and the few styles made apart): every piece grows as it takes the focus, and text drawn for standing still snapped each glyph to a whole pixel at each step of the zoom, so the letters jumped about one by one (the household, 13 December 2026).
 

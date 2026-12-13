@@ -2229,14 +2229,15 @@ internal fun <T> FadeSwap(target: T?, content: @Composable (T) -> Unit) {
  * dimmed, baked once ([Baked.wash]); with neither, the last picture fades away over the page's ground. Never the last
  * title's picture: until 9 December 2026 a title without one kept it (No salgas under a Christmas film, the TV).
  * [tone]: Inicio's evening (Evening.tone), over both pictures. [fadeMs]: the next picture's fade (Inicio en reposo's
- * Art-Frame takes 2.5 s).
+ * Art-Frame takes 2.5 s). [start]: the picture on the screen as it starts (a page's: what lay under it), shown whole at
+ * once, the first picture fading in over it rather than over the bare ground.
  */
 @Composable
-fun HeroBackdrop(url: String?, standIn: String? = null, tone: ColorFilter? = null, fadeMs: Int = 300) {
+fun HeroBackdrop(url: String?, standIn: String? = null, tone: ColorFilter? = null, fadeMs: Int = 300, start: ImageBitmap? = null) {
     if (!Tuning.on("modulate")) return CrossfadeBackdrop(url)
     val context = LocalPlatformContext.current
     var under by remember { mutableStateOf<HeroLayer?>(null) }
-    var over by remember { mutableStateOf<HeroLayer?>(null) }
+    var over by remember { mutableStateOf(start?.let { HeroLayer(it, wash = false) }) }
     val fade = remember { Animatable(1f) }
     val frost = LocalFrost.current
     LaunchedEffect(url, standIn) {

@@ -414,13 +414,14 @@ internal fun FilterChipFace(label: String, active: Boolean, p: Float, modifier: 
 
 /**
  * A title's rating (DetailsSheet's score box): its source in caps, the value in the accent, a line under it; [icon] before
- * the value in the accent too (its star: "★ 8.0").
+ * the value in the accent too (its star: "★ 8.0"). Its glass is the top bar's (the clock's capsule): on a page it stands
+ * over the bare artwork, often its brightest part, where a sheet's clear tint left it faint.
  */
 @Composable
 fun ScoreBox(value: String, sub: String?, modifier: Modifier = Modifier, label: String = "TMDB", icon: ImageVector? = null) {
     val accent = LocalLook.current.accent
     Column(modifier
-        .drawBehind { rimmed(Color(0x16FFFFFF), 28.dp.toPx(), Color(0x33FFFFFF), 1.6.dp.toPx()) }
+        .glass(28.dp, dense = true)
         .padding(horizontal = 28.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Caps(label, 20, Cinema.text.copy(alpha = .6f))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
