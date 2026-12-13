@@ -119,6 +119,8 @@ Menos animaciones keeps the ring and drops the zooms and rises. Nothing moves or
 
 A redesign keeps every function a screen had: every row of Inicio, every action, panel, mark and AI feature. Before a screen is called done, list its functions and show each one in a shot.
 
+A title's plot is one of them. Inicio's spotlight tells the plot of the pick and of the focused film, series or episode, as the ficha does: body text under the facts, three lines at rest and two over the open shelves, ending in an ellipsis. The redo of 13 December 2026 had lost it, and the household had to open the ficha to know what a title was about.
+
 ## 11. States
 
 Empty, loading, first-run and error states look intended:

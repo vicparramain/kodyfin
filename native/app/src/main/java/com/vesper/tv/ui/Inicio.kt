@@ -1103,10 +1103,11 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
             shade?.let { ScreenLayer(it) }
             ScreenLayer(remember { shelvesScrim() }) { shelvesShown }
         }
-        // The spotlight's words: the carousel's pick at the top, the focused card's over the open shelves, smaller and higher
+        // The spotlight's words: the carousel's pick at the top, the focused card's over the open shelves, smaller and higher;
+        // a title's with its plot (an episode's its own), as before the redo (the household, 13 December 2026)
         val spot: SpotText? = when {
             subject == null || appsOnly && top -> null
-            top -> pickSpot(subject, tonight != null && subject.id == tonight.id)
+            top -> pickSpot(subject, tonight != null && subject.id == tonight.id, withPlot = true)
             else -> cardSpot(subject, subjectRank, liveNow, liveTime)
         }
         if (Tuning.on("heroinfo")) {

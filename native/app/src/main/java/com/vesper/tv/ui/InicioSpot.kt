@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,6 +58,7 @@ import com.vesper.tv.jellyfin.Fresh
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.LiveMark
 import com.vesper.tv.jellyfin.ShelfMark
+import com.vesper.tv.jellyfin.SpanishPlots
 import com.vesper.tv.jellyfin.TileMark
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.VideoMark
@@ -83,29 +85,42 @@ import java.time.ZoneId
  * What Inicio's spotlight says (Vesper Home's hero: HomeActivity.setHero's label, title, logo, line, progress and
  * remaining): [eyebrow] in the accent's capitals over the title (why it is here, its place in Top 10, what comes, where
  * it is), with its service's logo ([service]) or the live dot ([live]) before it; the title's logo, else its [name]; one
- * line of facts ([line], the rating with its star after it); a quieter [note] (what OK does, where that is not plain);
- * how far along ([progress], [remaining]). [key] tells one title from the next, for the glide between them.
+ * line of facts ([line], the rating with its star after it); its [plot]; a quieter [note] (what OK does, where that is
+ * not plain); how far along ([progress], [remaining]). [key] tells one title from the next, for the glide between them.
  */
 internal data class SpotText(val key: Any, val name: String, val logo: String? = null, val eyebrow: String? = null,
                              val line: String? = null, val rating: String? = null, val note: String? = null,
                              val progress: Float? = null, val remaining: String? = null,
-                             val service: Pair<String?, String>? = null, val live: Boolean = false)
+                             val service: Pair<String?, String>? = null, val live: Boolean = false,
+                             val plot: String? = null)
 
-/** The carousel's pick: Para esta noche or its reason over it, else that it is new on Jellyfin; its facts. */
+/**
+ * The carousel's pick: Para esta noche or its reason over it, else that it is new on Jellyfin; its facts; with [withPlot]
+ * its plot (Inicio's; the screensaver, Inicio en reposo, leaves it out: nothing there is to be read from the sofa).
+ */
 @Composable
-internal fun pickSpot(title: Title, tonight: Boolean): SpotText = SpotText(
+internal fun pickSpot(title: Title, tonight: Boolean, withPlot: Boolean = false): SpotText = SpotText(
     key = title.id, name = title.name, logo = title.logo,
     eyebrow = when {
         tonight -> stringResource(R.string.tonight_line) + (title.reason?.let { " · $it" } ?: "")
         else -> title.reason ?: stringResource(R.string.spot_new)
     },
-    line = factsOf(title), rating = title.rating?.let { spokenRating(it) })
+    line = factsOf(title), rating = title.rating?.let { spokenRating(it) }, plot = if (withPlot) plotOf(title) else null)
+
+/**
+ * The plot the ficha shows, here too (the household, 13 December 2026, after the spotlight had lost it in the redo: «he
+ * perdido las sinopsis, ahora necesito un paso más de entrar a la ficha»): TMDb's Spanish where Jellyfin's reads as English,
+ * from the moment it is found ([SpanishPlots.of], a state), else the title's own: an episode's its own, a title of the
+ * household's services TMDb's premise. Null where there is none: the spotlight then says what it said before.
+ */
+internal fun plotOf(title: Title): String? = (SpanishPlots.of(title.id) ?: title.overview)?.takeIf { it.isNotBlank() }
 
 /**
  * The focused card in the spotlight, as Vesper Home's showItem tells it: its title, its line (an episode's numbers and
- * name, else its facts), how far along and when it would end ([now], seconds since 1970), over the eyebrow of what the
- * row does not say: its place in Top 10 ([rank]), what comes of a followed series, the service it is on, why it is
- * suggested. A tile, a channel on now, another part's item, a service's card and a video tell their own.
+ * name, else its facts), its plot (an episode's own), how far along and when it would end ([now], seconds since 1970),
+ * over the eyebrow of what the row does not say: its place in Top 10 ([rank]), what comes of a followed series, the
+ * service it is on, why it is suggested. A tile, a channel on now, another part's item, a service's card and a video tell
+ * their own, with no plot.
  */
 @Composable
 internal fun cardSpot(title: Title, rank: Int?, live: LiveNow?, now: Long): SpotText {
@@ -151,6 +166,7 @@ internal fun cardSpot(title: Title, rank: Int?, live: LiveNow?, now: Long): Spot
     return SpotText(title.id, title.name, logo = title.logo, eyebrow = eyebrow,
         service = mark?.let { it.logo to it.serviceName },
         line = episode ?: factsOf(title), rating = if (episode == null) title.rating?.let { spokenRating(it) } else null,
+        plot = plotOf(title),
         note = mark?.let { stringResource(if (it.noted) R.string.elsewhere_ok_noted else R.string.elsewhere_ok, it.serviceName) },
         progress = title.progress?.takeIf { Marked.played(title.id) == null },
         remaining = title.remainingMinutes?.let { remainingLine(it, now) })
@@ -211,9 +227,10 @@ private val Glide = Easing { 1f - Math.pow((1f - it).toDouble(), 3.2).toFloat() 
 
 /**
  * Inicio's spotlight (HomeActivity.buildHero): from the foot of its room up, Vesper Home's eyebrow, logo or name, line
- * and progress, [compact] over the open shelves (a smaller logo and name). A new title, or the same at its other size,
- * changes with a short fade: the last fades out as it was ([OUT_MS]), the next fades in rising [RISE] px ([IN_MS]) once
- * its logo is there (at most [LOGO_WAIT_MS]), so neither jumps in size as it shows; Menos animaciones keeps the fades.
+ * and progress, and Inicio's plot under the line, [compact] over the open shelves (a smaller logo and name, fewer lines of
+ * plot). A new title, or the same at its other size, changes with a short fade: the last fades out as it was ([OUT_MS]),
+ * the next fades in rising [RISE] px ([IN_MS]) once its logo is there (at most [LOGO_WAIT_MS]), so neither jumps in size
+ * as it shows; Menos animaciones keeps the fades.
  * Until 13 December 2026 the words on show took their smaller size at once as the shelves opened, then faded out over 140
  * ms, and the next came 60 ms later over 420 ms rising 24 px, their name giving way to their logo as it came: «torpe».
  */
@@ -273,10 +290,31 @@ private val WORDS_SHADOW = Shadow(Color(0xB3000000), Offset(0f, 3f), 16f)
 private val NOTE_STYLE = manrope(22, 500, Cinema.text.copy(alpha = .7f)).copy(shadow = WORDS_SHADOW)
 private val TITLE_SHADOW = Shadow(Color(0xBF000000), Offset(0f, 5f), 24f)
 
+/**
+ * The plot: body text (look.md 2), a little quieter than the facts over it, on as many lines as [PLOT_LINES] at rest and
+ * [PLOT_LINES_COMPACT] over the open shelves, ending in an ellipsis (nothing scrolls by itself), at most [PLOT_W] wide so
+ * the lines stay short enough to read from the sofa and the artwork's subject stays clear.
+ */
+private val PLOT_STYLE = manrope(24, 400, Cinema.text.copy(alpha = .86f), line = 34).copy(shadow = WORDS_SHADOW)
+private const val PLOT_W = 1000
+private const val PLOT_TOP = 14
+private const val PLOT_LINES = 3
+private const val PLOT_LINES_COMPACT = 2
+
+/**
+ * How tall the compact words may grow with a plot: from their foot, where Inicio's open shelves start, up to [BAR_CLEAR]
+ * under the top bar, so the logo never reaches it; a title that would need more gives up lines of its plot first.
+ */
+private const val BAR_CLEAR = 24
+private const val COMPACT_ROOM = Home.HERO_COMPACT_TOP + Home.HERO_COMPACT_H - (Home.BAR_TOP + Home.BAR_H + BAR_CLEAR)
+
 @Composable
 private fun SpotWords(text: SpotText, compact: Boolean) {
     val accent = LocalLook.current.accent
-    Column(Modifier.widthIn(max = Home.TEXT_W.dp)) {
+    // The plot is measured last (its weight), with the room the rest leaves: whole lines and an ellipsis, never over the top
+    // bar. Without a plot (the other places' spotlights) the words are as they were
+    val room = if (compact && text.plot != null) Modifier.heightIn(max = COMPACT_ROOM.dp) else Modifier
+    Column(Modifier.widthIn(max = Home.TEXT_W.dp).then(room)) {
         text.eyebrow?.let { eyebrow ->
             Row(Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (text.live) {
@@ -307,6 +345,10 @@ private fun SpotWords(text: SpotText, compact: Boolean) {
                 }))
         } ?: text.rating?.let {
             BasicText(it, Modifier.padding(top = 14.dp), style = manrope(27, 400, Cinema.text.copy(alpha = .85f)).copy(shadow = WORDS_SHADOW))
+        }
+        text.plot?.let { plot ->
+            BasicText(plot, Modifier.padding(top = PLOT_TOP.dp).widthIn(max = PLOT_W.dp).weight(1f, fill = false),
+                style = PLOT_STYLE, maxLines = if (compact) PLOT_LINES_COMPACT else PLOT_LINES, overflow = TextOverflow.Ellipsis)
         }
         text.note?.let {
             BasicText(it, Modifier.padding(top = 8.dp), style = NOTE_STYLE, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -4921,9 +4921,9 @@ shadow, the white focus fills, and every word under 20 px on the household's scr
   plus 30 minutes to sunrise) dims and warms the backdrop. While a sleep timer runs, a moon chip («Hasta las 0:50»)
   offers +15, +30 minutos and Cancelar. The user's word on the dots (12 December): Vesper Home's, no pill.
   The shelves at a size the sofa reads (the household, 13 December: Vesper Home's seven cards a row were «super
-  pequeñas»): the films' and series' rows as posters (240x360, whole, never cropped into a landscape frame), five
-  landscape cards a row (313x176) with their name always under them, three Seguir viendo cards a row; headings at 24,
-  names at 25 to 29.
+  pequeñas»): the films' and series' rows as posters (288x432, the app's one poster, whole, never cropped into a
+  landscape frame), five landscape cards a row (313x176) with their name always under them, three Seguir viendo cards
+  a row; headings at 24, names at 25 to 29.
   Redone after the household's word of 13 December (rows missing, the top bar «un poco raras», the shelves «torpes»;
   built, not yet seen on the TV): every row Inicio had is back, its own rows (Ahora en directo, Seguir escuchando and
   jugando, each library's) filling the nearest ahead of the focus first, a row passed never holding back those after
@@ -4938,6 +4938,21 @@ shadow, the white focus fills, and every word under 20 px on the household's scr
   first place critically damped (about 250 ms), the spotlight's words and backdrop changing once the focus rests
   280 ms; with Menos animaciones the shelves go to their place at once. Text at 20 px at least (the dock's captions,
   Mis servicios' tiles, Todas las apps' headings).
+  The plot back, and the posters of 288x432 (13 December, after the household saw the redo on the TV: «En el inicio
+  con película o serie enfocada he perdido las sinopsis, ahora necesito un paso más de entrar a la ficha para poder ver
+  de qué van las cosas»; built, not yet seen on the TV). The spotlight tells the title's plot again, under its line of
+  facts: the carousel's pick at rest in three lines, the focused card over the open shelves in two, each ending in an
+  ellipsis, never scrolling; Manrope at 24, a little quieter than the facts, at most 1000 px wide. It is the ficha's
+  own: TMDb's Spanish where Jellyfin's reads as English, from the moment it is found (SpanishPlots); an episode's own
+  on Seguir viendo's and the new episodes' cards (Plan de maratón's card asks Jellyfin for it now too: Fields=Overview
+  on /Shows/NextUp and /Shows/{seriesId}/Episodes, both already in check_routes.py); TMDb's premise for a title of the
+  household's services, over where OK goes. A title with none says what it said before. Tiles, channels, Seguir
+  escuchando and jugando, a service's card in Seguir viendo and YouTube's videos keep their own words. Over the shelves
+  the words never reach the top bar: a title that would need more room gives up lines of its plot first. The
+  screensaver (Inicio en reposo) keeps the pick without its plot. The shelves' posters are the app's one poster,
+  288x432 (look.md 3): a poster row, Top 10's included, runs from the shelves' top (480) to 1002, five whole posters
+  and the start of a sixth, its focused card's zoom and ring clear of its heading, and the next row's heading and the
+  top of its cards show under it.
 - **Todas las apps** (ui/TodasLasApps.kt, apps/AppGroups.kt), Vesper Home's All apps, which the dock's Apps opens:
   «Tus apps en Inicio» as chips (OK picks one up, Left and Right move it, OK leaves it), then the apps by group
   (Ver, Jugar, Escuchar, Herramientas, Todo lo demás); OK held offers Poner en or Quitar de Inicio, Mover a…,
@@ -5053,6 +5068,14 @@ What to see on the TV, in order:
 32. Juegos, OK held on a game, Eliminar: Cancelar first and focused, Eliminar in red; Back, never OK.
 33. A reminder (Avísame on a programme of the guide): the glass card at the foot right, its words clear over the rows
     under it; over a film, the same card, the film seen through its tint.
+34. Inicio as it opens: the pick's plot under its facts, three lines at most and an ellipsis; Up to Más info and Right:
+    each pick's own; a title Jellyfin tells in English reads in Spanish, as on its ficha.
+35. Inicio's shelves: Down to Seguir viendo: each episode's own plot over its progress, two lines at most; an episode
+    Jellyfin has no plot for, its line and progress alone; a service's card as before. Down to Top 10: two lines of the
+    film's plot, its logo well under the top bar; Recomendado para ti's title of a service: its premise over where OK
+    goes.
+36. Inicio's poster rows: the posters as large as Buscar's and the ficha's, their names readable; the focused one's
+    ring clear of its row's name; the next row's name under it.
 
 ## Limits worth knowing
 
