@@ -1,34 +1,24 @@
 package com.vesper.tv.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -39,36 +29,32 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.vesper.tv.R
-import com.vesper.tv.jellyfin.Server
+import com.vesper.tv.VesperApp
+import com.vesper.tv.jellyfin.Kind
+import com.vesper.tv.jellyfin.LiveMark
+import com.vesper.tv.jellyfin.RowShape
+import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.spokenMinutes
 import com.vesper.tv.live.Channel
 import com.vesper.tv.live.Favourites
@@ -78,65 +64,67 @@ import com.vesper.tv.live.LiveChannels
 import com.vesper.tv.live.LiveFavourites
 import com.vesper.tv.live.LiveKeeper
 import com.vesper.tv.live.Origin
-import com.vesper.tv.VesperApp
-import com.vesper.tv.youtube.YouTube
-import kotlinx.coroutines.CancellationException
-import com.vesper.tv.live.Programme
 import com.vesper.tv.live.Schedule
-import com.vesper.tv.ui.look.Baked
-import com.vesper.tv.ui.look.CardShape
+import com.vesper.tv.ui.look.ActionPill
+import com.vesper.tv.ui.look.ArtUnder
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.FilterChip
+import com.vesper.tv.ui.look.Home
 import com.vesper.tv.ui.look.Icons
-import com.vesper.tv.ui.look.LiftCard
+import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
-import com.vesper.tv.ui.look.Look
-import com.vesper.tv.ui.look.MetaLine
-import com.vesper.tv.ui.look.PillButton
-import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.ScreenLayer
+import com.vesper.tv.ui.look.homeShade
+import com.vesper.tv.ui.look.nudge
+import com.vesper.tv.ui.look.rememberKeepRoom
+import com.vesper.tv.ui.look.shelvesScrim
+import com.vesper.tv.youtube.YouTube
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
+import java.util.UUID
+import kotlin.math.abs
+import com.vesper.tv.jellyfin.Row as MediaRowData
 
-// En directo's places, in board pixels (docs/redesign: Directo)
-/** The first row's title, under the groups' pills; the focused row's title settles here. */
-private const val LIVE_TOP = 490
-/**
- * From a row's title to its cards: the board's 50 let a focused card at full lift reach the title's line, so Inicio's
- * landscape rows' (CardShape.LAND), and from a row's title to the next one's the 8 px more (the board's 490 to 812).
- */
-private val LIVE_TITLE_TO_CARDS = CardShape.LAND.titleToCards
-private val LIVE_ROW = 322 + LIVE_TITLE_TO_CARDS - 50
-/** The gap between a row's cards. */
-private val LIVE_GAP = CardShape.LAND.gap
-/** The backdrop's height: the rows start over its lower part. */
-private const val LIVE_BACKDROP = 720
-/** From a card to its caption (540 + 198 to 752). */
-private const val CAPTION_GAP = 14
-/** Room left of the pills for the focused one's 5 %. */
-private const val PILL_ROOM = 16
+// En directo's places, in board pixels: Inicio's page over its open shelves (Vesper Home's), the spotlight's actions and
+// the groups' chips between its words and the rows
+/** Where the spotlight's words end: their foot, as Inicio's compact spotlight lies on its shelves. */
+private const val SPOT_BOTTOM = 360
+/** Ver ahora, Guía and Canal favorito, under the spotlight's words. */
+private const val ACTIONS_Y = SPOT_BOTTOM + 24
+/** The groups' chips, under the actions. */
+private const val CHIPS_Y = ACTIONS_Y + 68 + 24
+/** The first row's heading, under the chips; the focused row's heading lands here. */
+private const val ROWS_TOP = CHIPS_Y + 44 + 26
+/** A row going up goes under this line, fading away, as Inicio's shelves under the spotlight. */
+private const val ROWS_CLIP = CHIPS_Y + 44 + 8
+/** A row from its heading to the next one's: Inicio's shelf of landscape cards. */
+private const val ROW_H = Home.HEADING_H + Home.ROW_TOP + Cinema.TILE_H + 2 * Cinema.PAD + Home.ROW_BOTTOM + Home.SHELF_TAIL
 /** The rows composed round the focused one: the one above (fading out as the focus leaves it) and two below. */
 private const val ROWS_ABOVE = 1
 private const val ROWS_BELOW = 2
+/** The empty page's sentence, where the rows come, and the loading mark under it. */
+private const val SENTENCE_Y = Home.SHELVES_TOP
 
-/** Where Directo's focus is: the hero's buttons, the groups' pills, or a row of channels. */
-private enum class Zone { BUTTONS, PILLS, ROWS }
+/** Where Directo's focus is: the top bar's round buttons, the spotlight's actions, the groups' chips or a row of channels. */
+private enum class Zone { TOP, ACTIONS, CHIPS, ROWS }
 
 /**
- * En directo (docs/redesign: Directo): the channels by group, the household's favourites first (Los que marcaste,
- * primero), under a hero that tells what is on the focused channel once the focus rests on it. OK plays a channel in
- * Vesper ([onWatch]), or opens its broadcaster's app; Guía opens the guide on it ([onGuide]). It shows what LiveKeeper
- * keeps: the first lineup is made as Directo first opens, the guide in the background.
+ * En directo as Vesper Home's page (its Live TV, in Inicio's look): the channels by group, the household's favourites
+ * first (Los que marcaste, primero), under the spotlight that tells what is on the focused channel once the focus rests on
+ * it. OK plays a channel in Vesper ([onWatch]), or opens its broadcaster's app; Guía opens the guide on it ([onGuide]). It
+ * shows what LiveKeeper keeps: the first lineup is made as Directo first opens, the guide in the background.
  */
 @Composable
 fun DirectoScreen(onWatch: (Channel) -> Unit, onGuide: (Channel?) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
+    val menus = LocalCardMenus.current
     var apps by remember { mutableStateOf(LiveApps.last) }
     var settled by remember { mutableStateOf(LiveApps.last != null && LiveKeeper.lineup != null) }
-    var notice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         val app = context.applicationContext
         val read = withContext(Dispatchers.IO) {
@@ -152,11 +140,11 @@ fun DirectoScreen(onWatch: (Channel) -> Unit, onGuide: (Channel?) -> Unit, onPla
     val lineup = LiveKeeper.lineup
     val channels = remember(lineup, shown) { LiveChannels.offered(lineup, shown.labels) }
     DirectoContent(channels, LiveKeeper.guide, LiveFavourites.current, rememberLiveNow(), settled, LiveKeeper.preparing, shown,
-        notice, onNoticeGone = { notice = null },
         onWatch = { channel ->
             if (channel.origin != Origin.APP) onWatch(channel)
+            // A broadcaster's app that did not open: the pill at the foot says so (look.md 8)
             else if (!openApp(context, channel)) {
-                notice = context.getString(R.string.live_app_missing, channel.app?.let { shown.labels[it] } ?: channel.name)
+                menus.say(context.getString(R.string.live_app_missing, channel.app?.let { shown.labels[it] } ?: channel.name))
             }
         },
         onGuide = onGuide,
@@ -170,41 +158,57 @@ fun DirectoScreen(onWatch: (Channel) -> Unit, onGuide: (Channel?) -> Unit, onPla
 }
 
 /**
- * Directo as drawn from what it is given (the shots draw it so): the hero, its buttons and the groups' pills over the
- * rows. Up and Down go between them by hand, as Compose's search would skip the rows faded away above the focus; Left at
- * the start of each opens the rail.
+ * Directo as drawn from what it is given (the shots draw it so): Inicio's page with its shelves open. The focused
+ * channel's programme full screen under Vesper Home's fade, the clock's capsule and the round buttons at the top; the
+ * spotlight with Ver ahora, Guía and Canal favorito under it; the groups as chips, OK on one taking the focus to its row;
+ * then the rows, Inicio's own shelves of channels (Ahora en directo's cards: what is on with the channel's mark, its
+ * progress). Up and Down go between them by hand, as Compose's search would skip the rows faded away above the focus; each
+ * row's heading lands on one line in one glide ([Landing]); Left and Right stop at a row's ends with Vesper Home's nudge.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: Favourites, now: Long, settled: Boolean,
-                            preparing: Boolean, apps: LiveApps, notice: String?, onNoticeGone: () -> Unit,
-                            onWatch: (Channel) -> Unit, onGuide: (Channel?) -> Unit, onFavourite: (Channel) -> Unit,
-                            onPlace: (Place) -> Boolean, onBack: () -> Unit, onRest: suspend (Channel) -> Unit = {}) {
+                            preparing: Boolean, apps: LiveApps, onWatch: (Channel) -> Unit, onGuide: (Channel?) -> Unit,
+                            onFavourite: (Channel) -> Unit, onPlace: (Place) -> Boolean, onBack: () -> Unit,
+                            onRest: suspend (Channel) -> Unit = {}) {
     val look = LocalLook.current
-    val density = LocalDensity.current
     val covered = LocalCovered.current
     val scope = rememberCoroutineScope()
     val rows = remember(channels, favourites) { LiveChannels.rows(channels, favourites) }
+    // Ahora en directo's own reading of the channels: the cards and the spotlight find what is on through it
+    val live = remember(channels, guide, apps) { LiveNow(channels, guide, apps) }
     val rowFocus = remember { HashMap<Group, RowFocus>() }
-    val rowStates = remember { HashMap<Group, LazyListState>() }
-    val pills = remember { HashMap<Group, FocusRequester>() }
-    val buttons = remember { List(3) { FocusRequester() } }
+    val chips = remember { HashMap<Group, FocusRequester>() }
+    val chipSight = remember { HashMap<Group, BringIntoViewRequester>() }
+    val actions = remember { List(3) { FocusRequester() } }
+    val tops = remember { List(3) { FocusRequester() } }
     val root = remember { FocusRequester() }
+    // A row composed again finds its cards where it left them (its LazyRow's state is saved while it is away)
+    val saved = rememberSaveableStateHolder()
     var zone by remember { mutableStateOf(Zone.ROWS) }
-    var button by remember { mutableIntStateOf(0) }
+    var action by remember { mutableIntStateOf(0) }
+    var topButton by remember { mutableIntStateOf(0) }
     var focusedGroup by remember { mutableStateOf<Group?>(null) }
-    var pillGroup by remember { mutableStateOf<Group?>(null) }
+    var chipGroup by remember { mutableStateOf<Group?>(null) }
     var focusedChannel by remember { mutableStateOf<Channel?>(null) }
     var restedChannel by remember { mutableStateOf<Channel?>(null) }
-    var atEdge by remember { mutableStateOf(true) }
-    var atEnd by remember { mutableStateOf(false) }
-    var railOpen by remember { mutableStateOf(false) }
     var holding by remember { mutableStateOf(false) }
     var onRoot by remember { mutableStateOf(false) }
     val focusedRow = rows.indexOfFirst { it.first == focusedGroup }.coerceAtLeast(0)
+    // The rows move only here: the focused one's heading to the first row's place, in one decelerating glide; with Menos
+    // animaciones at once, the rows coming up in a short fade
+    val landing = rememberLanding()
+
+    /** The column glides from the focused row to the one at [index]: a step glides, a chip's jump is there at once. */
+    fun land(index: Int) {
+        val from = focusedRow
+        if (index == from) return
+        landing.land(if (abs(index - from) == 1) (index - from) * ROW_H + landing.shift else 0f)
+    }
 
     fun focusRow(index: Int) {
         val group = rows.getOrNull(index)?.first ?: return
+        land(index)
         focusedGroup = group
         // A row far from the focus is composed only from the next frame on
         if (rowFocus[group]?.restore() != true) scope.launch {
@@ -213,38 +217,49 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
         }
     }
 
-    fun focusPill(group: Group?) {
+    fun focusChip(group: Group?) {
         val target = group?.takeIf { wanted -> rows.any { it.first == wanted } } ?: rows.firstOrNull()?.first ?: return
-        runCatching { pills[target]?.requestFocus() }
+        runCatching { chips[target]?.requestFocus() }
     }
 
-    fun focusButton(which: Int) {
-        runCatching { buttons[which].requestFocus() }
+    fun focusAction(which: Int) {
+        runCatching { actions[which].requestFocus() }
+    }
+
+    fun focusTop(which: Int) {
+        runCatching { tops[which].requestFocus() }
     }
 
     /** The focus back where it was: a page or the player over Directo closed, or the rows came. */
     fun focusBack() {
         when {
             rows.isEmpty() -> runCatching { root.requestFocus() }
-            zone == Zone.BUTTONS -> focusButton(button)
-            zone == Zone.PILLS -> focusPill(pillGroup)
+            zone == Zone.TOP -> focusTop(topButton)
+            zone == Zone.ACTIONS -> focusAction(action)
+            zone == Zone.CHIPS -> focusChip(chipGroup)
             else -> focusRow(focusedRow)
         }
     }
 
     fun goUp() {
         when (zone) {
-            Zone.ROWS -> if (focusedRow > 0) focusRow(focusedRow - 1) else focusPill(rows.getOrNull(focusedRow)?.first)
-            Zone.PILLS -> focusButton(button)
-            // The top: the clock's capsule's mark while a song is queued
-            Zone.BUTTONS -> CapsuleKeys.reach()
+            Zone.ROWS -> if (focusedRow > 0) focusRow(focusedRow - 1) else {
+                // The actions act on the channel the focus left at once, rested or not
+                restedChannel = focusedChannel ?: restedChannel
+                focusChip(rows.getOrNull(focusedRow)?.first)
+            }
+            Zone.CHIPS -> focusAction(action)
+            // The top: the clock's capsule's mark while a song is queued, else the round buttons
+            Zone.ACTIONS -> if (!CapsuleKeys.reach()) focusTop(0)
+            Zone.TOP -> Unit
         }
     }
 
     fun goDown() {
         when (zone) {
-            Zone.BUTTONS -> focusPill(rows.getOrNull(focusedRow)?.first)
-            Zone.PILLS -> focusRow(rows.indexOfFirst { it.first == pillGroup }.coerceAtLeast(0))
+            Zone.TOP -> focusAction(action)
+            Zone.ACTIONS -> focusChip(rows.getOrNull(focusedRow)?.first)
+            Zone.CHIPS -> focusRow(rows.indexOfFirst { it.first == chipGroup }.coerceAtLeast(0))
             Zone.ROWS -> if (focusedRow < rows.lastIndex) focusRow(focusedRow + 1)
         }
     }
@@ -261,7 +276,7 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
     LaunchedEffect(rows) {
         if (zone != Zone.ROWS || rows.none { it.first == focusedGroup }) focusedGroup = rows.firstOrNull()?.first
     }
-    // The hero tells the first channel at once, then a channel only once the focus rests on it (Inicio's rule)
+    // The spotlight tells the first channel at once, then a channel only once the focus rests on it (Inicio's rule)
     LaunchedEffect(focusedChannel) {
         if (restedChannel != null) delay(HERO_REST_MS)
         restedChannel = focusedChannel
@@ -269,15 +284,6 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
     LaunchedEffect(restedChannel?.key) { restedChannel?.let { onRest(it) } }
     val rested = restedChannel ?: focusedChannel
     val subject = rested?.let { wanted -> channels.firstOrNull { it.key == wanted.key } } ?: rows.firstOrNull()?.second?.firstOrNull()
-    val scrims by produceState<ImageBitmap?>(null, look, density.density) {
-        value = withContext(Dispatchers.Default) { Baked.liveScrims(look, density.density) }
-    }
-    // The rows move only here: the focused one's title to the first row's place
-    val scroll = remember { Animatable(0f) }
-    LaunchedEffect(focusedRow) {
-        scroll.animateTo(focusedRow * LIVE_ROW.toFloat(), tween(280, easing = FastOutSlowInEasing))
-    }
-    val pivotSpec = remember(density) { PivotSpec(with(density) { GUTTER.dp.toPx() }) }
     val subjectOn = subject?.let { Schedule.now(guide[it.key], now) }
 
     Box(Modifier
@@ -285,18 +291,12 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || railOpen) return@onPreviewKeyEvent false
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (event.key) {
                 Key.Back -> {
                     onBack()
                     true
                 }
-                Key.DirectionLeft -> if (atEdge || rows.isEmpty()) {
-                    railOpen = true
-                    true
-                } else false
-                // Nothing past the last button, pill or card: Compose's search would find a card of another row
-                Key.DirectionRight -> atEnd || rows.isEmpty()
                 Key.DirectionUp -> {
                     if (rows.isNotEmpty()) goUp()
                     true
@@ -315,277 +315,175 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
         .focusRequester(root)
         .focusable()
     ) {
-        Box(Modifier.fillMaxWidth().height(LIVE_BACKDROP.dp)) {
-            if (subject != null) LiveBackdrop(subjectOn?.art, subject.tone, LIVE_BACKDROP)
+        // The canvas: what is on the channel the focus rests on, full screen, else its tone; with no channel yet, what lay
+        // under the page, dimmed as under Mi lista, fading away as the first channel comes
+        val bare by animateFloatAsState(if (subject == null) 1f else 0f, tween(300), label = "under")
+        if (bare > 0f) {
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                alpha = bare
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }) { ArtUnder(SHEET_DIM) }
         }
-        scrims?.let {
-            Image(it, contentDescription = null, contentScale = ContentScale.FillBounds,
-                modifier = Modifier.fillMaxWidth().height((LIVE_BACKDROP + 4).dp))
+        if (subject != null) LiveBackdrop(subjectOn?.art, subject.tone, 1080)
+        // Vesper Home's fade in the theme's ground, baked once a theme, and the open shelves' darker scrim
+        val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
+        shade?.let { ScreenLayer(it) }
+        ScreenLayer(remember { shelvesScrim() })
+
+        Box(Modifier.fillMaxWidth().height(SPOT_BOTTOM.dp)) {
+            Spotlight(subject?.let { liveSpot(it, guide, now, apps) }, compact = true, modifier = Modifier.align(Alignment.BottomStart))
         }
-        LiveHero(subject, guide, now, apps)
 
         if (subject != null) {
-            // Ver ahora, Guía and the heart (docs/redesign: Directo's .btn glass, the heart round)
-            Row(Modifier.offset(GUTTER.dp, 316.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                PillButton(stringResource(R.string.live_watch), Icons.play, onClick = { onWatch(subject) },
-                    modifier = Modifier.focusRequester(buttons[0]).onFocusChanged {
-                        if (it.isFocused) {
-                            zone = Zone.BUTTONS
-                            button = 0
-                            atEdge = true
-                            atEnd = false
-                        }
-                    })
-                PillButton(stringResource(R.string.live_guide), Icons.guide, onClick = { onGuide(subject) },
-                    modifier = Modifier.focusRequester(buttons[1]).onFocusChanged {
-                        if (it.isFocused) {
-                            zone = Zone.BUTTONS
-                            button = 1
-                            atEdge = false
-                            atEnd = false
-                        }
-                    })
-                PillButton(stringResource(R.string.live_favourite), if (subject.key in favourites) Icons.heartFull else Icons.heart,
-                    onClick = { onFavourite(subject) }, round = true,
-                    modifier = Modifier.focusRequester(buttons[2]).onFocusChanged {
-                        if (it.isFocused) {
-                            zone = Zone.BUTTONS
-                            button = 2
-                            atEdge = false
-                            atEnd = true
-                        }
-                    })
+            // The spotlight's actions, Vesper Home's pills in the ficha's order: Ver ahora, Guía, then the heart
+            Row(Modifier.offset(GUTTER.dp, ACTIONS_Y.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                ActionPill(stringResource(R.string.live_watch), Icons.play, onClick = { onWatch(subject) }, primary = true,
+                    modifier = Modifier.focusRequester(actions[0]).nudge(first = true, last = false),
+                    onFocused = { if (it) { zone = Zone.ACTIONS; action = 0 } })
+                ActionPill(stringResource(R.string.live_guide), Icons.guide, onClick = { onGuide(subject) },
+                    modifier = Modifier.focusRequester(actions[1]),
+                    onFocused = { if (it) { zone = Zone.ACTIONS; action = 1 } })
+                ActionPill(stringResource(R.string.live_favourite), if (subject.key in favourites) Icons.heartFull else Icons.heart,
+                    onClick = { onFavourite(subject) }, modifier = Modifier.focusRequester(actions[2]).nudge(first = false, last = true),
+                    onFocused = { if (it) { zone = Zone.ACTIONS; action = 2 } })
             }
         }
 
         if (rows.isNotEmpty()) {
-            // The groups (docs/redesign: Directo's .pill glass): the one whose row is on show marked; OK goes to its row
+            // The groups (Vesper Home's filter chips): the one whose row is on show marked, and kept in sight a gutter from
+            // the screen's edges as the rows change under it, as the focused one is; OK takes the focus to its row
             val shownGroup = rows.getOrNull(focusedRow)?.first
-            Row(Modifier
-                .padding(start = (GUTTER - PILL_ROOM).dp)
-                .offset(y = 412.dp)
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(start = PILL_ROOM.dp, end = GUTTER.dp, top = 4.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                rows.forEachIndexed { index, (group, _) ->
-                    LivePill(stringResource(group.label), on = group == shownGroup,
-                        modifier = Modifier.focusRequester(pills.getOrPut(group) { FocusRequester() }),
-                        onFocused = {
-                            zone = Zone.PILLS
-                            pillGroup = group
-                            atEdge = index == 0
-                            atEnd = index == rows.lastIndex
-                        },
-                        onClick = { focusRow(index) })
-                }
-            }
-        }
-
-        when {
-            !settled -> Unit
-            rows.isEmpty() && preparing -> Message(stringResource(R.string.live_preparing))
-            rows.isEmpty() -> Message(stringResource(R.string.live_none))
-        }
-
-        // Only the rows round the focus are composed (a dozen groups' pictures would all load at once), each in its place
-        rows.forEachIndexed { index, (group, list) ->
-            if (index >= focusedRow - ROWS_ABOVE && index <= focusedRow + ROWS_BELOW) key(group) {
-                Box(Modifier
+            LaunchedEffect(shownGroup) { shownGroup?.let { chipSight[it] }?.bringIntoView() }
+            CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(GUTTER.dp)) {
+                Row(Modifier
+                    .offset(y = CHIPS_Y.dp)
                     .fillMaxWidth()
-                    .offset(y = (LIVE_TOP + index * LIVE_ROW).dp)
-                    .graphicsLayer { translationY = -scroll.value.dp.toPx() }) {
-                    Faded(shown = index >= focusedRow) {
-                        LiveRow(group, list, guide, now, apps, pivotSpec, rowFocus.getOrPut(group) { RowFocus() },
-                            rowStates.getOrPut(group) { LazyListState() },
-                            onFocused = { card, channel ->
-                                zone = Zone.ROWS
-                                focusedGroup = group
-                                focusedChannel = channel
-                                atEdge = card == 0
-                                atEnd = card == list.lastIndex
-                            },
-                            onClick = onWatch)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = GUTTER.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    rows.forEachIndexed { index, (group, _) ->
+                        FilterChip(stringResource(group.label), active = group == shownGroup, onClick = { focusRow(index) },
+                            modifier = Modifier
+                                .focusRequester(chips.getOrPut(group) { FocusRequester() })
+                                .bringIntoViewRequester(chipSight.getOrPut(group) { BringIntoViewRequester() })
+                                .nudge(first = index == 0, last = index == rows.lastIndex),
+                            onFocused = { if (it) { zone = Zone.CHIPS; chipGroup = group } })
                     }
                 }
             }
         }
 
-        Clock(Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = GUTTER.dp))
-        Notice(notice, onGone = onNoticeGone)
-        Rail(Place.LIVE, railOpen,
-            onPick = { picked ->
-                railOpen = false
-                if (picked != Place.LIVE && onPlace(picked)) return@Rail
-                focusBack()
-            },
-            onLeave = {
-                railOpen = false
-                focusBack()
-            })
-    }
-}
-
-/** The eyebrow's line beside the live chip (docs/redesign: Directo, 600 22px/30px in the page's text colour). */
-private fun eyebrowStyle(look: Look) = manrope(22, 600, look.text, line = 30)
-
-/**
- * What the hero says of the channel: the live chip with the channel and where it comes from, what is on and its episode,
- * when and what kind, how much is left and what comes after; for a channel with no guide, its name and where it opens.
- * Each change fades over the last.
- */
-@Composable
-private fun LiveHero(subject: Channel?, guide: Guide, now: Long, apps: LiveApps) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    val eyebrow = remember(look) { eyebrowStyle(look) }
-    FadeSwap(subject) { channel ->
-        val programmes = guide[channel.key]
-        val on = Schedule.now(programmes, now)
-        val next = Schedule.after(programmes, now)
-        val source = sourceOf(channel, apps)
-        val inApp = if (channel.origin == Origin.APP) inAppLine(channel, apps) else null
-        Box(Modifier.fillMaxWidth().height(LIVE_TOP.dp)) {
-            Row(Modifier.offset(GUTTER.dp, 96.dp), verticalAlignment = Alignment.CenterVertically) {
-                LiveChip(stringResource(R.string.place_live))
-                Spacer(Modifier.width(12.dp))
-                BasicText(if (on != null) "${channel.name} · $source" else source, style = eyebrow, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.width(1200.dp))
-            }
-            BasicText(on?.title ?: channel.name, style = styles.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.offset(GUTTER.dp, 144.dp).width(900.dp))
-            val parts = buildList<@Composable () -> Unit> {
-                on?.subtitle?.let { episode ->
-                    add { BasicText(episode, style = styles.metaBody, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 560.dp)) }
-                }
-                on?.let { add { BasicText(timesOf(it), style = styles.meta, maxLines = 1) } }
-                on?.genre?.let { add { BasicText(stringResource(it.label), style = styles.meta, maxLines = 1) } }
-                inApp?.let { add { BasicText(it, style = styles.meta, maxLines = 1) } }
-            }
-            if (parts.isNotEmpty()) MetaLine(parts, Modifier.offset(GUTTER.dp, 222.dp))
-            if (on != null) {
-                val left = stringResource(R.string.left, spokenMinutes(Schedule.minutesLeft(on, now)))
-                val after = next?.let { stringResource(R.string.live_after, it.title) }
-                Row(Modifier.offset(GUTTER.dp, 266.dp).height(28.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LiveProgress(Schedule.progress(on, now), 300, 6, look.line, look.accent)
-                    Spacer(Modifier.width(16.dp))
-                    BasicText(listOfNotNull(left, after).joinToString(" · "), style = styles.meta, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.width(1100.dp))
-                }
-            }
-        }
-    }
-}
-
-/** A row of Directo: its group's name, Favoritos with its note, then its channels' cards with what is on under each. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun LiveRow(group: Group, channels: List<Channel>, guide: Guide, now: Long, apps: LiveApps, pivot: BringIntoViewSpec,
-                    focus: RowFocus, state: LazyListState, onFocused: (Int, Channel) -> Unit, onClick: (Channel) -> Unit) {
-    Box(Modifier.fillMaxWidth().height(LIVE_ROW.dp)) {
-        RowTitle(stringResource(group.label), note = when (group) {
-            Group.FAVOURITES -> stringResource(R.string.live_favourites_note)
-            Group.LIBRARY -> stringResource(R.string.live_library_note)
-            else -> null
-        })
-        CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-            LazyRow(state = state,
-                modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
-                    .offset(y = (LIVE_TITLE_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row()),
-                contentPadding = PaddingValues(start = GUTTER.dp, end = GUTTER.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
-                horizontalArrangement = Arrangement.spacedBy(LIVE_GAP.dp),
-            ) {
-                itemsIndexed(channels, key = { _, channel -> channel.key }) { index, channel ->
-                    val on = Schedule.now(guide[channel.key], now)
-                    Column(Modifier.liftedItem().leavingFade(state, index, LIVE_GAP.dp)) {
-                        ChannelCard(channel, on, now, apps, focus.card(index, channels.size),
-                            { onFocused(index, channel) }, { onClick(channel) })
-                        Spacer(Modifier.height(CAPTION_GAP.dp))
-                        ChannelCaption(channel, on, now, apps, Modifier.zIndex(2f))
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * A channel's card (docs/redesign: Directo's .card.land): what is on, else the channel's tone with its letters; the
- * live chip, the app's or the channel's mark in the corner, the channel over its shade and how much of what is on has
- * gone by.
- */
-@Composable
-internal fun ChannelCard(channel: Channel, on: Programme?, now: Long, apps: LiveApps, modifier: Modifier,
-                         onFocused: () -> Unit, onClick: () -> Unit) {
-    val look = LocalLook.current
-    val scale = LocalDensity.current.density
-    val shade = remember(scale) { Baked.shade(CardShape.LAND, scale) }
-    val progress = on?.let { Schedule.progress(it, now) }
-    val live = stringResource(R.string.place_live)
-    val source = sourceOf(channel, apps).uppercase()
-    LiftCard(CardShape.LAND, onClick = onClick, modifier = modifier, onFocused = onFocused,
-        art = { ChannelArt(channel, on, Server.LANDSCAPE_W, Server.LANDSCAPE_H, it) },
-        overlay = {
-            Spacer(Modifier.matchParentSize().drawBehind {
-                drawImage(shade, dstOffset = IntOffset(0, size.height.roundToInt() - shade.height),
-                    dstSize = IntSize(size.width.roundToInt(), shade.height))
-                if (progress != null) {
-                    val bar = 6.dp.toPx()
-                    drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))
-                    drawRect(look.accentOnArt, topLeft = Offset(0f, size.height - bar), size = Size(size.width * progress, bar))
-                }
-            })
-            LiveChip(live, Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 12.dp))
-            CornerMark(channel, apps, Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 12.dp))
-            Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 18.dp, bottom = 22.dp)) {
-                BasicText(source, style = CARD_NOTE, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(8.dp))
-                BasicText(channel.name, style = CARD_NAME, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        })
-}
-
-/**
- * The card's corner mark (docs/redesign: .slogo, 34 px): the broadcaster's app for a channel that opens in it, the
- * channel's own logo for Pluto TV's, Samsung TV Plus's and Rakuten TV's, Vesper's V on its tone for a channel of the
- * library's; none for a broadcaster's, whose name says it.
- */
-@Composable
-private fun CornerMark(channel: Channel, apps: LiveApps, modifier: Modifier) {
-    val shown = when (channel.origin) {
-        Origin.BROADCASTER, Origin.YOUTUBE -> false
-        Origin.APP -> channel.app?.let { apps.icons[it] } != null
-        Origin.PLUTO, Origin.SAMSUNG, Origin.RAKUTEN -> channel.logo != null
-        Origin.LIBRARY -> true
-    }
-    if (!shown) return
-    ChannelMark(channel, apps, side = 34, radius = 9, letters = 12, modifier = modifier.drawWithContent {
-        drawContent()
-        val line = 1.dp.toPx()
-        drawRoundRect(Look.Live.markRing, topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
-            cornerRadius = CornerRadius(9.dp.toPx() - line / 2), style = Stroke(line))
-    })
-}
-
-/**
- * Under a card: what is on and how long is left ("Telediario 2 · quedan 9 min"), the time always whole; for a channel
- * of an app with no guide, where it opens. Inicio's Ahora en directo says it as "Ahora: …" ([prefix]: the format it goes in).
- */
-@Composable
-internal fun ChannelCaption(channel: Channel, on: Programme?, now: Long, apps: LiveApps, modifier: Modifier = Modifier,
-                            prefix: String? = null) {
-    val styles = LocalStyles.current
-    Row(modifier.width(CardShape.LAND.w.dp)) {
         when {
-            on != null -> {
-                BasicText(prefix?.format(on.title) ?: on.title, style = styles.captionStrong, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false))
-                BasicText(" · " + stringResource(R.string.left, spokenMinutes(Schedule.minutesLeft(on, now))),
-                    style = styles.caption, maxLines = 1)
+            rows.isNotEmpty() -> Unit
+            // The first lineup on its way: the sentence says so over the loading mark, where the rows come
+            settled && !preparing -> LiveSentence(stringResource(R.string.live_none), modifier = Modifier.offset(GUTTER.dp, SENTENCE_Y.dp))
+            else -> {
+                if (preparing) LiveSentence(stringResource(R.string.live_preparing), modifier = Modifier.offset(GUTTER.dp, SENTENCE_Y.dp))
+                LoadingMark(true, Modifier.offset(GUTTER.dp, (SENTENCE_Y + 140).dp).size(ROW_SPAN.dp, (1080 - SENTENCE_Y - 140).dp))
             }
-            channel.origin == Origin.APP -> BasicText(inAppLine(channel, apps),
-                style = styles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+
+        // The rows, under the chips: one going up goes under them, fading away. Only the rows round the focus are composed
+        // (a dozen groups' pictures would all load at once), each in its place, drawn from the focused row's
+        Box(Modifier
+            .fillMaxWidth()
+            .offset(y = ROWS_CLIP.dp)
+            .height((1080 - ROWS_CLIP).dp)
+            .clipToBounds()) {
+            Box(Modifier
+                .fillMaxWidth()
+                .offset(y = (ROWS_TOP - ROWS_CLIP).dp)
+                .graphicsLayer {
+                    translationY = -(focusedRow * ROW_H - landing.shift).dp.toPx()
+                    alpha = landing.fade.value
+                }) {
+                rows.forEachIndexed { index, (group, list) ->
+                    if (index >= focusedRow - ROWS_ABOVE && index <= focusedRow + ROWS_BELOW) key(group) {
+                        val focus = rowFocus.getOrPut(group) { RowFocus() }
+                        Box(Modifier.offset(y = (index * ROW_H).dp)) {
+                            Faded(shown = index >= focusedRow) {
+                                saved.SaveableStateProvider(group.name) {
+                                    LiveShelf(group, list, focus, live, now,
+                                        at = { focus.current.takeIf { zone == Zone.ROWS && focusedGroup == group } },
+                                        onFocused = { channel ->
+                                            if (group != focusedGroup) land(index)
+                                            zone = Zone.ROWS
+                                            focusedGroup = group
+                                            focusedChannel = channel
+                                        },
+                                        onClick = onWatch)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Vesper Home's top bar: the clock's capsule at the left, the round buttons (Buscar, Mi lista, Ajustes) at the right
+        Clock(Modifier.padding(start = Cinema.EDGE.dp, top = Home.BAR_TOP.dp))
+        TopButtons(Modifier.align(Alignment.TopEnd).padding(top = Home.BAR_TOP.dp, end = Cinema.EDGE.dp), tops, canFocus = true,
+            onPlace = { onPlace(it) },
+            onFocused = {
+                zone = Zone.TOP
+                topButton = it
+            },
+            onLeft = { CapsuleKeys.reach() },
+            onDown = {
+                focusAction(action)
+                true
+            })
     }
+}
+
+/**
+ * A group's row: Inicio's shelf of channels (Ahora en directo's), its heading the group's name in capitals with its note
+ * (Favoritos': los que marcaste, primero; Tu biblioteca's: hechos con lo que ya has visto) and, while it has the focus,
+ * where it stands («2 de 9»); each card what is on, else the channel's tone, with the channel's mark and how far along.
+ */
+@Composable
+private fun LiveShelf(group: Group, channels: List<Channel>, focus: RowFocus, live: LiveNow, now: Long, at: () -> Int?,
+                      onFocused: (Channel) -> Unit, onClick: (Channel) -> Unit) {
+    val label = stringResource(group.label)
+    val note = when (group) {
+        Group.FAVOURITES -> stringResource(R.string.live_favourites_note)
+        Group.LIBRARY -> stringResource(R.string.live_library_note)
+        else -> null
+    }
+    val shelf = remember(group, channels, label, note) {
+        MediaRowData("live:${group.name}", label, RowShape.LANDSCAPE, channels.map(::channelCard), note = note)
+    }
+    fun channelOf(title: Title): Channel? = (title.special as? LiveMark)?.let { live.channel(it.channel) }
+    HomeShelf(shelf, focus, at, open = { true }, live = live, now = now, home = 0,
+        onFocused = { _, title -> channelOf(title)?.let(onFocused) },
+        onClick = { title -> channelOf(title)?.let(onClick) },
+        onLongClick = null)
+}
+
+/** A channel as one of Inicio's cards of Ahora en directo: what is on is read as it is drawn. */
+private fun channelCard(channel: Channel): Title = Title(id = UUID.nameUUIDFromBytes("live:${channel.key}".toByteArray()),
+    kind = Kind.OTHER, name = channel.name, special = LiveMark(channel.key, channel.name))
+
+/**
+ * What the spotlight says of a channel, as Inicio's of a card of Ahora en directo, with what comes after: the live dot,
+ * the channel and where it comes from (its group, its service, or its app); what is on and its episode, when and what kind,
+ * how far along, how long is left and what comes next. A channel with no guide: its name, and where it opens.
+ */
+@Composable
+private fun liveSpot(channel: Channel, guide: Guide, now: Long, apps: LiveApps): SpotText {
+    val programmes = guide[channel.key]
+    val on = Schedule.now(programmes, now)
+    val next = Schedule.after(programmes, now)
+    val source = sourceOf(channel, apps)
+    val line = when {
+        on != null -> listOfNotNull(timesOf(on), on.genre?.let { stringResource(it.label) }).joinToString("  ·  ")
+        channel.origin == Origin.APP -> inAppLine(channel, apps)
+        else -> null
+    }
+    val left = on?.let { stringResource(R.string.left, spokenMinutes(Schedule.minutesLeft(it, now))) }
+    val after = next?.takeIf { on != null }?.let { stringResource(R.string.live_after, it.title) }
+    return SpotText(key = channel.key to on?.start, name = on?.let { fullTitle(it) } ?: channel.name,
+        eyebrow = if (on != null && source != channel.name) "${channel.name} · $source" else source,
+        line = line, progress = on?.let { Schedule.progress(it, now) },
+        remaining = listOfNotNull(left, after).joinToString("  ·  ").ifEmpty { null }, live = true)
 }
