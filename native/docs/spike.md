@@ -1974,9 +1974,10 @@ notices at the top) and keep every function of En directo, above.
   title stays empty (Vesper Home's CHANGELOG 1.3.1). The focused block takes Vesper Home's focus glass and ring,
   grown 4 px round it, its words unchanged. Vesper Home's line of now: a translucent red behind the blocks and their
   words, its dot on the ruler's line. The hint at the sheet's foot says what OK does, and makes way while the pill at
-  the foot says «Te avisamos a las 4:25» or «Aviso quitado». Left and Right walk the programmes, the ruler gliding
-  (250 ms; with Menos animaciones at once); Up and Down the channels, those coming and going fading; Up from the first
-  channel reaches the pills, then the round buttons.
+  the foot says «Te avisamos a las 4:25» or «Aviso quitado»: that pill takes the hint's place, centred, clear of the
+  fifth row (its usual place, 56 px up, lay 10 px over it; CardMenus.noteBottom). Left and Right walk the programmes,
+  the ruler gliding (250 ms; with Menos animaciones at once); Up and Down the channels, those coming and going fading;
+  Up from the first channel reaches the pills, then the round buttons.
 - Every word at 20 or more: the cells' names at 22 and their sources at 20, the blocks' titles at 24 and their times
   at 20, the ruler's times at 22.
 

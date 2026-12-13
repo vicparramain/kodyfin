@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -130,6 +131,11 @@ private const val ROWS_CLIP_Y = ROWS_Y - 6
 private const val ROWS_CLIP_H = (ROWS_SHOWN - 1) * ROW_STEP + ROW_H + 12
 /** What OK does, at the sheet's foot. */
 private const val HINT_Y = ROWS_Y + (ROWS_SHOWN - 1) * ROW_STEP + ROW_H + 16
+/**
+ * The foot pill that says something (a reminder set or taken back) in the hint's place, centred on it (half the hint's
+ * 40 px, half the pill's 56): its usual place would lie over the fifth row's foot.
+ */
+private const val NOTE_BOTTOM = 1080 - (HINT_Y + 20 + 28)
 /** The channels' column, and the grid: five half hours (GuideGrid.SPAN) between it and the right gutter. */
 private const val CHANNEL_W = 320
 private const val GRID_X = GUTTER + CHANNEL_W + 16
@@ -225,6 +231,10 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
     val look = LocalLook.current
     val covered = LocalCovered.current
     val menus = LocalCardMenus.current
+    DisposableEffect(menus) {
+        menus.noteBottom = NOTE_BOTTOM
+        onDispose { menus.noteBottom = null }
+    }
     val offset = remember(now / 3600) { ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(now)).totalSeconds.toLong() }
     // The ruler starts no earlier than the half hour now is in; its times are counted from there
     val earliest = GuideGrid.halfHour(now, offset)

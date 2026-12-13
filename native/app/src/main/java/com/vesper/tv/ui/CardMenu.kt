@@ -81,6 +81,8 @@ import java.util.UUID
 
 /** How long the line that says a mark was not saved stays. */
 private const val NOTE_HOLD_MS = 3200L
+/** That line's pill: its distance from the screen's foot, unless the screen under it asks for another (CardMenus.noteBottom). */
+private const val NOTE_BOTTOM = 56
 
 /** A line of a card's menu (Kodyfin's item menu; spec: Item menu), in the order a menu lists them. */
 internal enum class Choice {
@@ -205,6 +207,11 @@ internal class CardMenus {
     /** One more for each line said, so the same words again stay their whole time. */
     var notes by mutableIntStateOf(0)
         private set
+    /**
+     * The line's pill's distance from the screen's foot (dp), for a screen whose rows reach lower than the pill's usual
+     * place (the guide's: it takes its own hint's place), set while that screen shows; null for the usual one.
+     */
+    var noteBottom by mutableStateOf<Int?>(null)
     /** What opens a title's trailer (MainActivity's): a menu offers Ver tráiler only where there is one. */
     var trailer: ((Title) -> Unit)? = null
 
@@ -756,7 +763,7 @@ private fun MenuNote(menus: CardMenus) {
     val line = shown ?: return
     Box(Modifier.fillMaxSize()) {
         // Vesper Home's say pill (HomeActivity.say): near-opaque dark glass inside a light hairline
-        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 56.dp).graphicsLayer {
+        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (menus.noteBottom ?: NOTE_BOTTOM).dp).graphicsLayer {
             this.alpha = alpha
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }.height(56.dp).drawBehind { rimmed(Color(0xF0141925), size.height / 2, Color(0x40FFFFFF), 2.dp.toPx()) }
