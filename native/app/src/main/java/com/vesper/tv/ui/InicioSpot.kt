@@ -1,8 +1,6 @@
 package com.vesper.tv.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,10 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
@@ -68,6 +63,7 @@ import com.vesper.tv.live.Origin
 import com.vesper.tv.live.Reminders
 import com.vesper.tv.live.Schedule
 import com.vesper.tv.live.episodeId
+import com.vesper.tv.ui.look.BegunBar
 import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Home
@@ -75,7 +71,7 @@ import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Motion
-import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.Type
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
@@ -222,14 +218,11 @@ private fun videoFacts(mark: VideoMark): String {
     return listOfNotNull(mark.author ?: "YouTube", minutes.takeIf { it > 0 }?.let(::spokenMinutes)).joinToString("  ·  ")
 }
 
-/** Vesper Home's glide (DecelerateInterpolator(1.6)). */
-private val Glide = Easing { 1f - Math.pow((1f - it).toDouble(), 3.2).toFloat() }
-
 /**
  * Inicio's spotlight (HomeActivity.buildHero): from the foot of its room up, Vesper Home's eyebrow, logo or name, line
- * and progress, and Inicio's plot under the line, [compact] over the open shelves (a smaller logo and name, fewer lines of
+ * and progress, and Inicio's plot under the line, [compact] over the open shelves (a smaller logo, fewer lines of
  * plot). A new title, or the same at its other size, changes with a short fade: the last fades out as it was ([OUT_MS]),
- * the next fades in rising [RISE] px ([IN_MS]) once its logo is there (at most [LOGO_WAIT_MS]), so neither jumps in size
+ * the next fades in rising [RISE] px ([IN_MS]: Motion's fade and glide) once its logo is there (at most [LOGO_WAIT_MS]), so neither jumps in size
  * as it shows; Menos animaciones keeps the fades.
  * Until 13 December 2026 the words on show took their smaller size at once as the shelves opened, then faded out over 140
  * ms, and the next came 60 ms later over 420 ms rising 24 px, their name giving way to their logo as it came: «torpe».
@@ -254,20 +247,20 @@ internal fun Spotlight(text: SpotText?, compact: Boolean, modifier: Modifier = M
             if (nextKey == shownKey) {
                 // Back to the words on show before they had gone: they come back where they are
                 if (fade.value < 1f) {
-                    launch { rise.animateTo(0f, tween(IN_MS, easing = Glide)) }
-                    fade.animateTo(1f, tween(IN_MS, easing = Glide))
+                    launch { rise.animateTo(0f, Motion.glide(IN_MS)) }
+                    fade.animateTo(1f, Motion.fade(IN_MS))
                 }
                 return@LaunchedEffect
             }
-            if (shownKey != null && fade.value > 0f) fade.animateTo(0f, tween((fade.value * OUT_MS).toInt()))
+            if (shownKey != null && fade.value > 0f) fade.animateTo(0f, Motion.fade((fade.value * OUT_MS).toInt()))
             fade.snapTo(0f)
             rise.snapTo(1f)
             // The next title's logo first (the preload's, or a moment's wait): its name stood in and then gave way to it
             val logo = text?.logo?.takeIf { Tuning.on("pictures") }
             if (logo != null) withTimeoutOrNull(LOGO_WAIT_MS) { SingletonImageLoader.get(context).execute(spotLogoRequest(context, logo)) }
             shownKey = nextKey
-            launch { rise.animateTo(0f, tween(IN_MS, easing = Glide)) }
-            fade.animateTo(1f, tween(IN_MS, easing = Glide))
+            launch { rise.animateTo(0f, Motion.glide(IN_MS)) }
+            fade.animateTo(1f, Motion.fade(IN_MS))
         }
         Box(Modifier.graphicsLayer {
             alpha = fade.value
@@ -279,23 +272,28 @@ internal fun Spotlight(text: SpotText?, compact: Boolean, modifier: Modifier = M
     }
 }
 
-/** The spotlight's words: the last fade out, the next fade in rising so far, and how long the next waits for its logo. */
-private const val OUT_MS = 110
-private const val IN_MS = 240
+/**
+ * The spotlight's words: the last fade out over half a fade (a quick change, the next one's logo awaited after it), the next
+ * fade in over Motion's fade rising so far, and how long the next waits for its logo.
+ */
+private const val OUT_MS = Motion.FADE_MS / 2
+private const val IN_MS = Motion.FADE_MS
 private const val RISE = 12
 private const val LOGO_WAIT_MS = 300L
 
 /** Text over artwork keeps Vesper Home's soft shadow (8 dp, 1.5 dp down, 70 % black). */
 private val WORDS_SHADOW = Shadow(Color(0xB3000000), Offset(0f, 3f), 16f)
-private val NOTE_STYLE = manrope(22, 500, Cinema.text.copy(alpha = .7f)).copy(shadow = WORDS_SHADOW)
-private val TITLE_SHADOW = Shadow(Color(0xBF000000), Offset(0f, 5f), 24f)
+/** The words' roles, as on every screen (Type), with that shadow: a title's facts and plot read the same as on its page. */
+private val FACTS_STYLE = Type.facts.copy(shadow = WORDS_SHADOW)
+private val NOTE_STYLE = Type.note.copy(shadow = WORDS_SHADOW)
+private val TITLE_STYLE = Type.placeTitle.copy(shadow = Shadow(Color(0xBF000000), Offset(0f, 5f), 24f))
 
 /**
- * The plot: body text (look.md 2), a little quieter than the facts over it, on as many lines as [PLOT_LINES] at rest and
- * [PLOT_LINES_COMPACT] over the open shelves, ending in an ellipsis (nothing scrolls by itself), at most [PLOT_W] wide so
- * the lines stay short enough to read from the sofa and the artwork's subject stays clear.
+ * The plot: a plot's role (Type.plot, look.md 2), lighter than the facts over it, on as many lines as [PLOT_LINES] at rest
+ * and [PLOT_LINES_COMPACT] over the open shelves, ending in an ellipsis (nothing scrolls by itself), at most [PLOT_W] wide
+ * so the lines stay short enough to read from the sofa and the artwork's subject stays clear.
  */
-private val PLOT_STYLE = manrope(24, 400, Cinema.text.copy(alpha = .86f), line = 34).copy(shadow = WORDS_SHADOW)
+private val PLOT_STYLE = Type.plot.copy(shadow = WORDS_SHADOW)
 private const val PLOT_W = 1000
 private const val PLOT_TOP = 14
 private const val PLOT_LINES = 3
@@ -338,13 +336,12 @@ private fun SpotWords(text: SpotText, compact: Boolean) {
                     append(" $it")
                 }
             }
-            BasicText(words, Modifier.padding(top = 14.dp), style = manrope(27, 400, Cinema.text.copy(alpha = .85f))
-                .copy(shadow = WORDS_SHADOW), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            BasicText(words, Modifier.padding(top = 14.dp), style = FACTS_STYLE, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 inlineContent = mapOf(STAR to InlineTextContent(Placeholder(24.sp, 24.sp, PlaceholderVerticalAlign.Center)) {
                     Icon(Icons.star, accent, 22.dp)
                 }))
         } ?: text.rating?.let {
-            BasicText(it, Modifier.padding(top = 14.dp), style = manrope(27, 400, Cinema.text.copy(alpha = .85f)).copy(shadow = WORDS_SHADOW))
+            BasicText(it, Modifier.padding(top = 14.dp), style = FACTS_STYLE)
         }
         text.plot?.let { plot ->
             BasicText(plot, Modifier.padding(top = PLOT_TOP.dp).widthIn(max = PLOT_W.dp).weight(1f, fill = false),
@@ -355,18 +352,13 @@ private fun SpotWords(text: SpotText, compact: Boolean) {
         }
         val progress = text.progress
         if (progress != null || text.remaining != null) {
+            // A begun title's bar, the ficha's (BegunBar), and what is left beside it
             Row(Modifier.padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (progress != null) {
-                    Spacer(Modifier.size(240.dp, 5.dp).drawBehind {
-                        val corner = CornerRadius(size.height / 2)
-                        drawRoundRect(Color(0x40FFFFFF), cornerRadius = corner)
-                        drawRoundRect(accent, size = Size(size.width * progress.coerceIn(0f, 1f), size.height), cornerRadius = corner)
-                    })
+                    BegunBar(progress)
                     Spacer(Modifier.width(18.dp))
                 }
-                text.remaining?.let {
-                    BasicText(it, style = manrope(22, 400, Cinema.text.copy(alpha = .8f)).copy(shadow = WORDS_SHADOW), maxLines = 1)
-                }
+                text.remaining?.let { BasicText(it, style = NOTE_STYLE, maxLines = 1) }
             }
         }
     }
@@ -376,8 +368,8 @@ private const val STAR = "star"
 
 /**
  * The title's logo as Vesper Home shows it, as large as its room lets it be (440 x 86 dp, 50 high compact) and at its
- * own shape, on the line's left; until it comes, or where there is none, its name in large type (42 sp; smaller for a
- * long one, 28 or 22 compact).
+ * own shape, on the line's left; until it comes, or where there is none, its name as a title's on its page (Type's
+ * placeTitle, on two lines at most, one compact).
  */
 @Composable
 private fun SpotTitle(text: SpotText, compact: Boolean) {
@@ -397,14 +389,7 @@ private fun SpotTitle(text: SpotText, compact: Boolean) {
             return
         }
     }
-    val size = when {
-        compact -> if (text.name.length > 24) 44 else 56
-        text.name.length > 30 -> 64
-        text.name.length > 22 -> 72
-        else -> 84
-    }
-    BasicText(text.name, style = manrope(size, 800, Cinema.text, line = (size * .98f).toInt(), tracking = -.03f).copy(shadow = TITLE_SHADOW),
-        maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+    BasicText(text.name, style = TITLE_STYLE, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
 }
 
 /**

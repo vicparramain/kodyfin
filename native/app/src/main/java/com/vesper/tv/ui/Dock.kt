@@ -3,7 +3,6 @@ package com.vesper.tv.ui
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +66,7 @@ import com.vesper.tv.ui.look.DockRule
 import com.vesper.tv.ui.look.DockTile
 import com.vesper.tv.ui.look.Home
 import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.PlaceTileArt
 import com.vesper.tv.ui.look.TopButton
 import com.vesper.tv.ui.look.homeGlass
@@ -189,7 +189,7 @@ internal fun Dock(places: List<Place>, apps: List<AppTile>, below: List<String>,
 /**
  * An app's tile: its launcher icon filling the square, as Vesper Home's dock shows them (an adaptive icon's layers whole,
  * so the tile's corners shape it), on light glass; an app with no icon of its own shows its TV banner whole on its own
- * colour, else its name. An icon still being made leaves the tile's glass alone, then fades in ([Cinema.FADE_MS]): until
+ * colour, else its name. An icon still being made leaves the tile's glass alone, then fades in (Motion's fade): until
  * 13 December 2026 a tile showed its banner first and its icon popped over it as Inicio came up.
  */
 @Composable
@@ -201,7 +201,7 @@ private fun BoxScope.AppIcon(app: AppTile) {
         if (value == null) value = Made(withContext(Dispatchers.IO) { DockIcons.of(context, app.packageName, side) })
     }
     val shown = remember(app.packageName) { Animatable(if (made != null) 1f else 0f) }
-    LaunchedEffect(made != null) { if (made != null && shown.value < 1f) shown.animateTo(1f, tween(Cinema.FADE_MS)) }
+    LaunchedEffect(made != null) { if (made != null && shown.value < 1f) shown.animateTo(1f, Motion.fade()) }
     val icon = (made ?: return).icon
     val banner = app.banner
     val fade = Modifier.graphicsLayer { alpha = shown.value }
