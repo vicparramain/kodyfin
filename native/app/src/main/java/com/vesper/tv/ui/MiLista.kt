@@ -68,7 +68,6 @@ import com.vesper.tv.R
 import com.vesper.tv.VesperApp
 import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.daily.DailyKeeper
-import com.vesper.tv.dream.DreamStore
 import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.ElsewhereMark
 import com.vesper.tv.live.Reminders
@@ -191,8 +190,6 @@ fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> 
                 val list = server.myList(MyListDates.read(context))
                 // A listing that saw every favourite: the record learns which ones there are (Kodyfin's synced)
                 val dates = if (list.whole) MyListDates.synced(context, list.ids) else MyListDates.read(context)
-                // Jellyfin's titles are kept for the screensaver too, which so asks for none of its own
-                DreamStore.keepMyList(context, list)
                 withElsewhere(context, server, list, dates)
             }
         }

@@ -227,8 +227,8 @@ class MainActivity : ComponentActivity(), BenchHost {
                 launch { GamesKeeper.run(applicationContext) }
                 // Cast's credentials while Vesper is the home without Google TV: the boot's run, then a look every few minutes
                 launch { com.vesper.tv.apps.CastKeeper.watch(applicationContext) }
-                // The screensaver's clips, paintings and photos, by the same rules
-                launch { com.vesper.tv.dream.DreamKeeper.run(applicationContext) }
+                // What the old screensaver's scenes left in Vesper's own files, gone once (Inicio en reposo needs none)
+                launch(kotlinx.coroutines.Dispatchers.IO) { com.vesper.tv.dream.DreamStore.forgetOldScenes(applicationContext) }
                 // Trakt's lists, and with the household's switch what is watched both ways, by the same rules
                 launch { com.vesper.tv.trakt.TraktKeeper.run(applicationContext) }
                 // The Sonos soundbar: found and read 20 s on, looked for again while none answers (sonos/Soundbar.kt)

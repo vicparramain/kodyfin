@@ -15,7 +15,7 @@ The project:
   - jellyfin/ (Server, Guard, Marks), player/, ui/ (ui/look: the look's parts), daily/ (the daily pass and Inicio's rows);
   - ai/ (Gemini), trakt/, services/ (the household's services, TMDb's where to watch), apps/ (the apps row, Cast's keeper, Vesper's own adb);
   - keys/ (the remote's buttons), setup/ (the first-run wizard), phone/ (Vesper en el móvil);
-  - live/, music/, games/, dream/ (the screensaver), sonos/, weather/, youtube/, subs/, dev/ (the computer's way in).
+  - live/, music/, games/, dream/ (the screensaver: Inicio en reposo), sonos/, weather/, youtube/, subs/, dev/ (the computer's way in).
 - native/app/src/main/res: English strings in values/, Spanish in values-es/.
 - native/app/src/test: JVM tests, and the PC shots (shots/).
 - native/docs:
@@ -75,7 +75,6 @@ What Vesper still takes from Kodyfin:
   - Never a row of the services' titles alone.
   - The rows are made once a day by the daily pass, never as Inicio loads.
 - Free and legal sources only: never DRM, tokens or a stream taken from an app. A channel or title that cannot play inside Vesper opens in its official app.
-  - The one exception, the user's choice of 12 December 2026 («Las de Apple»): Salvapantallas' Vistas aéreas streams Apple TV's own aerial videos from Apple's server (dream/AppleAerials.kt). The TV reads Apple's list itself; nothing of it is kept in the repo.
 
 ### What the household reads
 - The name is Vesper, with a capital V, wherever a person reads it. Ids, packages and log tags stay lowercase.
@@ -142,7 +141,6 @@ Vesper Home is the model, chosen by the user on 12 December 2026 in place of App
 - The weather beside the clock (weather/):
   - The place is the network's (GeoJS, once a day at most) or the city typed in Ajustes, never one from anywhere else.
   - Its city and coordinates never reach a log, an error, a capture, a report or the repo.
-- Tus fotos' places are worked out on the TV (dream_places.py's asset): a photo's coordinates never leave it.
 - Filler and recap episodes come from MyAnimeList's flags through Jikan:
   - a page every 1.5 s at most, only for the anime the household follows, never in bulk;
   - a mark needs an exact match.
@@ -194,7 +192,6 @@ Traps:
   - check_opensubtitles.py;
   - brand.py --check: the brand pictures against their board;
   - arcade_dat.py --check: Juegos' arcade names;
-  - dream_clips.py and dream_places.py: the screensaver's clips and places.
 - When a feature is built, write or update its section in native/docs/spike.md: what it does, and what to see on the TV, in order. Write "built, not yet seen on the TV" until the TV has shown it.
 - Small commits, subject "Vesper: ...". Before each:
   - scan the diff for private data;

@@ -274,7 +274,7 @@ private fun placeName(shelf: com.vesper.tv.jellyfin.Shelf): Int = when (shelf) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomePanel(first: FocusRequester, onMoving: (Boolean) -> Unit, onResumen: (String) -> Unit = {},
-              onCity: (FocusRequester) -> Unit = {}) {
+              onCity: (FocusRequester) -> Unit = {}, onReposo: (FocusRequester) -> Unit = {}) {
     val context = LocalContext.current
     val look = LocalLook.current
     val bar = LocalSettingsBar.current
@@ -288,6 +288,7 @@ fun HomePanel(first: FocusRequester, onMoving: (Boolean) -> Unit, onResumen: (St
     /** El tiempo's row comes first without summaries; the rows' list follows it. */
     val firstRow = summaries.isEmpty()
     val cityRow = remember { FocusRequester() }
+    val reposoRow = remember { FocusRequester() }
     // Gone while a row moves (the screen left): the screen takes its keys back
     DisposableEffect(Unit) { onDispose { if (moving != null) onMoving(false) } }
     val labels = mapOf(
@@ -491,10 +492,16 @@ fun HomePanel(first: FocusRequester, onMoving: (Boolean) -> Unit, onResumen: (St
             }
         }
         PaneSection(stringResource(R.string.home_carousel))
-        SwitchSetting(stringResource(R.string.home_carousel_advance), advances, null) {
+        SwitchSetting(stringResource(R.string.home_carousel_advance), advances, stringResource(R.string.home_carousel_advance_note)) {
             if (moving != null) return@SwitchSetting
             advances = !advances
             InicioPrefs.setAdvances(context, advances)
+        }
+        // Salvapantallas: Inicio en reposo, Vesper's only screensaver (dream/Reposo.kt); Ver ahora shows it as the TV will
+        PaneSection(stringResource(R.string.home_screensaver))
+        ValueSetting(stringResource(R.string.home_screensaver_row), stringResource(R.string.home_screensaver_now),
+            stringResource(R.string.home_screensaver_note), Modifier.focusRequester(reposoRow)) {
+            if (moving == null) onReposo(reposoRow)
         }
         // Menos animaciones (Kodyfin's): the moves that only decorate turn into fades, everywhere at once
         PaneSection(stringResource(R.string.home_motion))

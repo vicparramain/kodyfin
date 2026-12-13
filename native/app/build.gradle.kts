@@ -125,8 +125,6 @@ dependencies {
     // The self-signed certificate around Vesper's adb key that the TLS connection presents (BouncyCastle's PKIX, MIT),
     // the version libadb-android's own BouncyCastle has
     implementation("org.bouncycastle:bcpkix-jdk15to18:1.81")
-    // The screensaver's Sonando ahora reads Vesper's own music session as any controller would (dream/NowPlaying.kt)
-    implementation("androidx.media3:media3-session:$media3")
 
     // YouTube inside Vesper (youtube/, trailer/, music/; the household's choice of 8 December 2026): NewPipe Extractor
     // turns a video's id into its streams (GPL-3.0, NewPipe's own library, the most maintained of its kind: v0.27.1 of

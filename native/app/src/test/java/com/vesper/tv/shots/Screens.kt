@@ -19,7 +19,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import com.vesper.tv.dream.DreamScreen
+import com.vesper.tv.dream.DreamStore
+import com.vesper.tv.dream.Reposo
 import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.Episode
 import com.vesper.tv.jellyfin.Ficha
@@ -54,7 +55,6 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.rememberPageMarks
-import com.vesper.tv.weather.SkyKind
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -171,9 +171,6 @@ internal object Screens {
         Screen("ajustes-subtitulos", Place.SETTINGS, "Ajustes › Reproducción › Aspecto de los subtítulos: its sample and choices") {
             Ajustes()
         },
-        Screen("ajustes-salvapantallas", Place.SETTINGS, "Ajustes › Salvapantallas: the scenes' switches, the pace, the night, the room") {
-            Ajustes()
-        },
         Screen("ajustes-movil", Place.SETTINGS, "Ajustes › Vesper en el móvil: its QR code, an invented address and code, two phones") {
             Ajustes(phone = com.vesper.tv.phone.PhoneState("http://192.168.1.20:8093", "482913", paired = 2))
         },
@@ -288,36 +285,23 @@ internal object Screens {
         Screen("sonando-podcast", Place.MUSIC, "an episode in Sonando ahora: its podcast's name, 15 s back, Pausa, 30 s on, the heart, its notes") {
             PodcastShot(com.vesper.tv.ui.MusicView.Playing)
         },
-        // The screensaver's scenes (dream/), dark in every mode: Cielo Vesper at four moments of a December day in Madrid
-        Screen("cielo-atardecer", Place.HOME, "Cielo Vesper at dusk: the brand's gradient, the evening star") {
-            DreamShots.Sky(DreamShots.dusk, SkyKind.PARTLY_CLOUDY)
-        },
-        Screen("cielo-noche", Place.HOME, "Cielo Vesper at night: stars, the Moon in its phase") { DreamShots.Sky(DreamShots.night, SkyKind.CLEAR) },
-        Screen("cielo-mediodia", Place.HOME, "Cielo Vesper at midday, clouds drifting") { DreamShots.Sky(DreamShots.midday, SkyKind.PARTLY_CLOUDY) },
-        Screen("cielo-amanecer", Place.HOME, "Cielo Vesper at dawn: the morning's tints") { DreamShots.Sky(DreamShots.dawn, SkyKind.CLEAR) },
-        Screen("salvapantallas-biblioteca", Place.HOME, "Tu biblioteca: phase 1's titles over their backdrops") { DreamShots.Library() },
-        Screen("salvapantallas-chimenea", Place.HOME, "Chimenea over a painted frame: the discreet clock") {
-            DreamShots.Video(seed = 3, caption = null, eyebrow = null)
-        },
-        Screen("salvapantallas-aereas", Place.HOME, "Vistas aéreas over a painted frame: the place's caption") {
-            DreamShots.Video(seed = 6, caption = "La Tierra desde la Estación Espacial Internacional", eyebrow = "Vistas aéreas")
-        },
-        Screen("salvapantallas-naturaleza", Place.HOME, "Naturaleza tranquila over a painted frame") {
-            DreamShots.Video(seed = 2, caption = "Lluvia en la ventana", eyebrow = "Naturaleza tranquila")
-        },
-        Screen("salvapantallas-fotos", Place.HOME, "Tus fotos: Hace un año, the place and the month, the mark") { DreamShots.Photos() },
-        Screen("salvapantallas-mosaico", Place.HOME, "Mosaico: the library's posters as a wall") { DreamShots.Mosaic() },
-        Screen("salvapantallas-cuadros", Place.HOME, "Cuadros de museos: a painted painting with its words") { DreamShots.Paintings() },
-        Screen("salvapantallas-agenda", Place.HOME, "Reloj y agenda: the big clock and today's lines") { DreamShots.Agenda() },
-        Screen("salvapantallas-sonando", Place.HOME, "Sonando ahora: a song, its cover and the lyrics' line") { DreamShots.NowPlaying() },
         Screen("resumen", Place.SETTINGS, "Tu resumen de noviembre as a story, card by card (Ajustes > Inicio opens it)") {
             val (summary, titles) = remember { Fakes.resumen() }
             TuResumenContent(summary, titles, onBack = {})
         },
-        Screen("salvapantallas", Place.HOME, "the screensaver with no title kept: the clock, the date and Vesper's name") {
-            // It makes its own board from the device's density, as Android's dream hosts it, not from Stage's board
-            val device = LocalContext.current.resources.displayMetrics.density
-            CompositionLocalProvider(LocalDensity provides Density(device, 1f)) { DreamScreen() }
+        // Inicio en reposo, the screensaver (dream/Reposo.kt): it makes its own board from the device's density, as Android's
+        // dream hosts it, not from Stage's board; at a fixed midday, so its pace and tone are the day's
+        Screen("reposo", Place.HOME, "Inicio en reposo, the screensaver: Inicio's pick, its spotlight and dots, the clock; no dock or rows") {
+            val context = LocalContext.current
+            val device = context.resources.displayMetrics.density
+            val kept = remember { DreamStore.keepInicio(context, Fakes.inicio(context)); true }
+            if (kept) CompositionLocalProvider(LocalDensity provides Density(device, 1f)) { Reposo(at = REPOSO_AT) }
+        },
+        Screen("reposo-vacio", Place.HOME, "Inicio en reposo before Inicio first listed (a fresh install): Inicio's sky and the clock") {
+            val context = LocalContext.current
+            val device = context.resources.displayMetrics.density
+            val cleared = remember { java.io.File(context.filesDir, "dream_inicio.json").delete(); true }
+            if (cleared) CompositionLocalProvider(LocalDensity provides Density(device, 1f)) { Reposo(at = REPOSO_AT) }
         },
         // The loading mark (LoadingShots)
         Screen("marca", Place.HOME, "the loading mark alone, its three sizes on the page and over a picture; OK starts and ends a wait") {
@@ -451,6 +435,9 @@ internal fun Stage(look: Look, place: Place, content: @Composable () -> Unit) {
 /** A Tuesday morning and a Tuesday evening of December 2026, for Inicio según la hora. */
 private val MORNING = LocalDateTime.of(2026, 12, 8, 11, 0)
 private val EVENING = LocalDateTime.of(2026, 12, 8, 21, 0)
+
+/** Inicio en reposo's shots at midday: the carousel's daytime pace and no evening tone. */
+private val REPOSO_AT = LocalDateTime.of(2026, 12, 8, 13, 0)
 
 /**
  * Todas las apps with an invented TV's apps over Inicio's frost: Inicio's six on the dock (their banners), more in each

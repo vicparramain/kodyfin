@@ -153,13 +153,15 @@ class Suite : ShotTest() {
     /**
      * Ajustes › Inicio: its rows in Inicio's order (the new ones with their switches; Recomendado en YouTube off, as Android
      * has not let Vesper read the TV's listings here), Inicio según la hora's switch, Tus servicios en Seguir viendo's,
-     * Bibliotecas de Jellyfin (Estrenos cine switched off) and each place's libraries (Películas Infantil out of Películas).
-     * OK is pressed on nothing: the switches are the device's alone.
+     * Bibliotecas de Jellyfin (Estrenos cine switched off) and each place's libraries (Películas Infantil out of Películas);
+     * at its foot Salvapantallas, whose Ver ahora shows Inicio en reposo over Ajustes until a key. OK is pressed on nothing
+     * else: the switches are the device's alone.
      */
     @Test
     fun ajustesInicio() = play(Screens.named("ajustes-inicio"), "down shot:inicio right shot:filas down*9 shot:filas-medio " +
         "down*10 shot:hora down shot:servicios down shot:bibliotecas down*5 shot:bibliotecas-abajo down shot:lugares down*4 shot:lugares-series " +
-        "down*6 shot:lugares-anime down*6 shot:lugares-abajo down*4 shot:animaciones")
+        "down*6 shot:lugares-anime down*4 shot:lugares-abajo down*2 shot:salvapantallas down shot:animaciones up ok wait:2s " +
+        "shot:ver-ahora back shot:vuelta")
 
     /**
      * A followed series' page whose next episode comes in three days: the line in the plot's first place, with its
@@ -319,7 +321,7 @@ class Suite : ShotTest() {
     /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device), and Acerca de. */
     @Test
     fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios down shot:trakt " +
-        "down shot:aplicaciones down shot:aspecto down shot:salvapantallas down shot:sonido down shot:juegos down shot:movil " +
+        "down shot:aplicaciones down shot:aspecto down shot:sonido down shot:juegos down shot:movil " +
         "down shot:android down shot:configuracion down shot:acerca-de")
 
     /**
@@ -340,20 +342,20 @@ class Suite : ShotTest() {
      * of it (the stand-in answers nothing, the switch moves), Por la noche's switches, and Horario de noche's choices.
      */
     @Test
-    fun ajustesSonido() = play(Screens.named("ajustes-sonido"), "down*7 shot:seccion right shot:barra down shot:modo-noche " +
+    fun ajustesSonido() = play(Screens.named("ajustes-sonido"), "down*6 shot:seccion right shot:barra down shot:modo-noche " +
         "ok shot:modo-noche-apagado down*2 shot:automatico down*2 ok shot:horario")
 
     /** Ajustes › Sonido with none on the network: the first row says so, the switches wait for a soundbar. */
     @Test
-    fun ajustesSonidoNinguna() = play(Screens.named("ajustes-sonido-ninguna"), "down*7 right shot:ninguna down shot:por-la-noche")
+    fun ajustesSonidoNinguna() = play(Screens.named("ajustes-sonido-ninguna"), "down*6 right shot:ninguna down shot:por-la-noche")
 
     /** Ajustes › Sonido while a search runs. */
     @Test
-    fun ajustesSonidoBuscando() = play(Screens.named("ajustes-sonido-buscando"), "down*7 right shot:buscando")
+    fun ajustesSonidoBuscando() = play(Screens.named("ajustes-sonido-buscando"), "down*6 right shot:buscando")
 
     /** Ajustes › Sonido as the soundbar stopped answering a flip of Modo noche: its row says so. */
     @Test
-    fun ajustesSonidoRechazo() = play(Screens.named("ajustes-sonido-rechazo"), "down*7 right shot:no-responde down shot:rechazo")
+    fun ajustesSonidoRechazo() = play(Screens.named("ajustes-sonido-rechazo"), "down*6 right shot:no-responde down shot:rechazo")
 
     /** Audio y subtítulos with an invented soundbar: Barra de sonido under the audio, its rows lit as the focus reaches them. */
     @Test
@@ -365,17 +367,9 @@ class Suite : ShotTest() {
      * focused), off with OK (the QR code gives way to the note) and on again, then down to its last rows.
      */
     @Test
-    fun ajustesMovil() = play(Screens.named("ajustes-movil"), "down*9 shot:seccion right shot:entra ok shot:apagado ok " +
+    fun ajustesMovil() = play(Screens.named("ajustes-movil"), "down*8 shot:seccion right shot:entra ok shot:apagado ok " +
         "shot:encendido down shot:vinculados down shot:olvidar")
 
-    /**
-     * Ajustes › Salvapantallas: its section, entered (Cielo Vesper focused and chosen, the scenes three to a line), OK on
-     * Vistas aéreas (the accent goes with it), down to Todas, una tras otra across the grid's foot and OK (Cambiar de escena
-     * comes under Cómo), Ver ahora, Cómo and its last rows.
-     */
-    @Test
-    fun ajustesSalvapantallas() = play(Screens.named("ajustes-salvapantallas"), "down*6 shot:seccion right shot:elige right ok " +
-        "shot:aereas down*3 ok shot:por-turnos down shot:ver-ahora down shot:como down*4 shot:abajo")
 
     /**
      * Ajustes with the longest values, all invented: Ciudad del tiempo's city (whole in the bar), two libraries with long
@@ -384,48 +378,15 @@ class Suite : ShotTest() {
      */
     @Test
     fun ajustesLargo() = play(Screens.named("ajustes-largo"), "down right shot:ciudad down*28 shot:bibliotecas back down*2 right " +
-        "shot:trakt back down*4 right shot:sonido back down*4 right shot:configuracion")
+        "shot:trakt back down*3 right shot:sonido back down*4 right shot:configuracion")
 
-    /** Cielo Vesper at dusk, at night, at midday and at dawn, each a few seconds on (clouds drift, stars twinkle). */
+    /** Inicio en reposo, the screensaver: the pick, its spotlight and dots, the clock; 13 s on, the next pick. */
     @Test
-    fun cieloAtardecer() = play(Screens.named("cielo-atardecer"), "wait:3s shot:cielo")
+    fun reposo() = play(Screens.named("reposo"), "wait:2s shot:reposo wait:13s shot:siguiente")
 
+    /** Inicio en reposo on a fresh install, before Inicio first listed: Inicio's sky and the clock, nothing blank. */
     @Test
-    fun cieloNoche() = play(Screens.named("cielo-noche"), "wait:3s shot:cielo")
-
-    @Test
-    fun cieloMediodia() = play(Screens.named("cielo-mediodia"), "wait:3s shot:cielo")
-
-    @Test
-    fun cieloAmanecer() = play(Screens.named("cielo-amanecer"), "wait:3s shot:cielo")
-
-    /** The other scenes, each once its pictures are made (the photos' and the paintings' after their first fade). */
-    @Test
-    fun salvapantallasBiblioteca() = play(Screens.named("salvapantallas-biblioteca"), "wait:3s shot:escena")
-
-    @Test
-    fun salvapantallasChimenea() = play(Screens.named("salvapantallas-chimenea"), "wait:2s shot:escena")
-
-    @Test
-    fun salvapantallasAereas() = play(Screens.named("salvapantallas-aereas"), "wait:2s shot:escena")
-
-    @Test
-    fun salvapantallasNaturaleza() = play(Screens.named("salvapantallas-naturaleza"), "wait:2s shot:escena")
-
-    @Test
-    fun salvapantallasFotos() = play(Screens.named("salvapantallas-fotos"), "wait:4s shot:escena wait:13s shot:siguiente")
-
-    @Test
-    fun salvapantallasMosaico() = play(Screens.named("salvapantallas-mosaico"), "wait:3s shot:escena wait:9s shot:cambios")
-
-    @Test
-    fun salvapantallasCuadros() = play(Screens.named("salvapantallas-cuadros"), "wait:3s shot:escena")
-
-    @Test
-    fun salvapantallasAgenda() = play(Screens.named("salvapantallas-agenda"), "wait:2s shot:escena")
-
-    @Test
-    fun salvapantallasSonando() = play(Screens.named("salvapantallas-sonando"), "wait:2s shot:escena")
+    fun reposoVacio() = play(Screens.named("reposo-vacio"), "wait:2s shot:reposo")
 
     /**
      * Ajustes' sections walked down frame by frame: at each Down the right side comes whole in the key's first frame, its
@@ -781,12 +742,6 @@ class Suite : ShotTest() {
         "shot:top right@0,60,120,180,240,300 shot:favoritos right shot:generos right shot:dias right shot:anime right " +
         "shot:cierre wait:10s shot:final")
 
-    /**
-     * The screensaver with no title kept (the shots' device has none): fading in, once its first read is done (a shot
-     * waits for it), and whole, Vesper's name bottom right.
-     */
-    @Test
-    fun salvapantallas() = play(Screens.named("salvapantallas"), "shot:abriendo wait:2s shot:reloj")
 
     /**
      * The loading mark alone: a wait shows nothing for 400 ms, then the mark comes in over 200 ms (the frames at 390, 450,
@@ -874,7 +829,7 @@ class Suite : ShotTest() {
 
     /** Ajustes › Configuración: the section, its rows, Volver a configurar's question (OK on its row). */
     @Test
-    fun ajustesConfiguracion() = play(Screens.named("ajustes-configuracion"), "down*11 shot:seccion right shot:filas " +
+    fun ajustesConfiguracion() = play(Screens.named("ajustes-configuracion"), "down*10 shot:seccion right shot:filas " +
         "down*4 shot:volver ok shot:pregunta")
 }
 

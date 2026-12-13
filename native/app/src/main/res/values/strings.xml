@@ -73,7 +73,6 @@
     <string name="settings_sub_trakt">Your account and what it syncs</string>
     <string name="settings_sub_apps">Home\'s apps and their order</string>
     <string name="settings_sub_look">The theme: its ground and its colour, all over Vesper</string>
-    <string name="settings_sub_screensaver">What shows while the TV rests</string>
     <string name="settings_sub_sound">Your Sonos soundbar, now and at night</string>
     <string name="settings_sub_games">Your games and their emulators</string>
     <string name="settings_sub_phone">Your phone as remote, keyboard and more</string>
@@ -777,93 +776,15 @@
         <item quantity="one">No character is named in the last minute.</item>
         <item quantity="other">No character is named in the last %d minutes.</item>
     </plurals>
-    <!-- The screensaver (Salvapantallas) -->
+    <!-- The date, as Panel rápido says it -->
     <string name="dream_date">EEEE d MMMM</string>
-    <string name="dream_episode">S%1$d E%2$d</string>
-    <string name="dream_episode_only">E%1$d</string>
-    <string name="dream_in_list">In your list</string>
-    <string name="dream_new_film">New this week</string>
-    <string name="dream_new_episodes">New episodes this week</string>
-    <!-- The screensaver's scenes (dream/; Ajustes › Salvapantallas) -->
-    <string name="dream_scene_library">Your library</string>
-    <string name="dream_scene_sky">Vesper sky</string>
-    <string name="dream_scene_fire">Fireplace</string>
-    <string name="dream_scene_aerial">Aerial views</string>
-    <string name="dream_scene_nature">Calm nature</string>
-    <string name="dream_scene_photos">Your photos</string>
-    <string name="dream_scene_mosaic">Mosaic</string>
-    <string name="dream_scene_art">Museum paintings</string>
-    <string name="dream_scene_agenda">Clock and agenda</string>
-    <string name="dream_scene_playing">Now playing</string>
-    <string name="dream_year_ago">A year ago</string>
-    <plurals name="dream_years_ago">
-        <item quantity="one">A year ago</item>
-        <item quantity="other">%d years ago</item>
-    </plurals>
-    <string name="dream_month_year">MMMM yyyy</string>
-    <string name="dream_agenda_today">Today</string>
-    <string name="dream_agenda_soon">Coming soon</string>
-    <string name="dream_agenda_reminders">Your reminders</string>
-    <string name="dream_agenda_channels">Tonight on your channels</string>
-    <string name="dream_agenda_none">Nothing due today</string>
-    <string name="dream_agenda_episode">%1$s · S%2$d E%3$d</string>
-    <string name="dream_agenda_season">%1$s · season %2$d</string>
-    <string name="dream_agenda_live">%1$s · %2$s</string>
-    <string name="dream_art_source">%1$s · public domain</string>
-    <string name="dream_playing_on">On Vesper</string>
-    <string name="section_screensaver">Screensaver</string>
-    <string name="section_screensaver_note">What Vesper shows while the TV rests: choose one. The TV sleeps when its energy settings say.</string>
-    <string name="dream_scenes">Scenes</string>
-    <string name="dream_how">How</string>
-    <string name="dream_every">Change scene</string>
-    <string name="dream_every_sub">How often it moves on to the next scene</string>
-    <string name="dream_every_value">Every %1$d minutes</string>
-    <string name="dream_sound">Fireplace and nature sound</string>
-    <string name="dream_night">Darker at night</string>
-    <string name="dream_night_sub">From what hour it dims, until 7 in the morning. Nothing sounds at night.</string>
-    <string name="dream_night_value">From %1$s</string>
-    <string name="dream_night_never">Never</string>
-    <string name="dream_room">Room for videos</string>
-    <string name="dream_room_sub">Calm nature and Fireplace play at once from the internet, and are kept here over Wi-Fi while nobody uses the TV. Aerial views always come from Apple.</string>
-    <string name="dream_room_note">Choosing less deletes the last ones that came</string>
-    <string name="dream_room_value">%1$d GB</string>
-    <string name="dream_sleep">Turning the TV off</string>
-    <string name="dream_sleep_value">By its energy settings</string>
-    <string name="dream_try">See it now</string>
-    <string name="dream_note_sky">Follows the real day</string>
-    <string name="dream_note_library">Continue watching, My list and what is new</string>
-    <string name="dream_note_clips">%1$d of %2$d videos</string>
-    <plurals name="dream_note_clips_ready">
-        <item quantity="one">%d video</item>
-        <item quantity="other">%d videos</item>
-    </plurals>
-    <string name="dream_note_photos_access">Needs file access</string>
-    <string name="dream_note_photos_none">No photos in Fotos yet</string>
-    <plurals name="dream_note_photos">
-        <item quantity="one">%d photo</item>
-        <item quantity="other">%d photos</item>
-    </plurals>
-    <string name="dream_note_mosaic">Posters and your photos</string>
-    <string name="dream_note_art_none">Getting the paintings</string>
-    <plurals name="dream_note_art">
-        <item quantity="one">%d painting</item>
-        <item quantity="other">%d paintings</item>
-    </plurals>
-    <string name="dream_note_agenda">For today</string>
-    <string name="dream_note_playing">When music plays</string>
-    <string name="dream_choose">Your screensaver</string>
-    <string name="dream_turns">All, one after another</string>
-    <string name="dream_note_turns">Changing every %1$d minutes</string>
-    <string name="dream_note_aerial">Apple TV\'s, in 4K</string>
-    <string name="dream_note_nature">Rain, waves, snow, a waterfall and more</string>
-    <string name="dream_note_fire">A fire in 4K</string>
-    <string name="dream_playing_first">Now playing while music plays</string>
     <!-- Ajustes › Inicio -->
     <string name="section_home">Home</string>
     <string name="section_home_note">"Inicio's rows, in this order. OK shows or hides one; Move changes its place."</string>
     <string name="home_rows">Rows</string>
     <string name="home_carousel">Carousel</string>
-    <string name="home_carousel_advance">Moves on by itself every 15 s</string>
+    <string name="home_carousel_advance">Moves on by itself</string>
+    <string name="home_carousel_advance_note">Every 12 seconds, and every 20 in the evening.</string>
     <string name="home_motion">Motion</string>
     <string name="home_less_motion">Less motion</string>
     <string name="home_less_motion_note">No decorative zooms or slides: the focus with its outline, and fades. Rows and pages still move.</string>
@@ -1287,4 +1208,9 @@
     <string name="quick_bt_row_battery">Connected · %d%%</string>
     <string name="quick_bt_row_paired">Not connected</string>
     <string name="quick_picture_matches">Follows the video</string>
+    <!-- Ajustes › Inicio: the screensaver, Inicio en reposo -->
+    <string name="home_screensaver">Screensaver</string>
+    <string name="home_screensaver_row">Inicio at rest</string>
+    <string name="home_screensaver_now">Show now</string>
+    <string name="home_screensaver_note">While the TV rests, Inicio\'s carousel without the dock or the rows. Any key closes it.</string>
 </resources>

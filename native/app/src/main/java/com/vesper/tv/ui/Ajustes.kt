@@ -110,7 +110,6 @@ private enum class Section(val icon: ImageVector, val label: Int, val sub: Int, 
     TRAKT(Icons.sync, R.string.section_trakt, R.string.settings_sub_trakt),
     APPS(Icons.grid, R.string.section_apps, R.string.settings_sub_apps),
     LOOK(Icons.palette, R.string.section_look, R.string.settings_sub_look),
-    SCREENSAVER(Icons.moon, R.string.section_screensaver, R.string.settings_sub_screensaver),
     SOUND(Icons.soundbar, R.string.section_sound, R.string.settings_sub_sound),
     GAMES(Icons.game, R.string.section_games, R.string.settings_sub_games),
     PHONE(Icons.phone, R.string.section_phone, R.string.settings_sub_phone),
@@ -198,6 +197,8 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     var setupAsk by remember { mutableStateOf<FocusRequester?>(null) }
     /** Inicio's Ciudad del tiempo dialog (ui/AjustesTiempo.kt) and the row it goes back to, while it is open: it takes the keys. */
     var cityAsk by remember { mutableStateOf<FocusRequester?>(null) }
+    /** Inicio's Salvapantallas › Ver ahora: the screensaver over everything and the row it goes back to. */
+    var reposoFrom by remember { mutableStateOf<FocusRequester?>(null) }
     val panelFirst = remember { FocusRequester() }
     /** Aspecto de los subtítulos, opened from Reproducción's row over the whole sheet. */
     var subtitleLook by remember { mutableStateOf(false) }
@@ -206,8 +207,6 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     val lookRow = remember { FocusRequester() }
     /** A row of Inicio or an app of Aplicaciones being moved: the panel takes every key until OK or Back. */
     var panelMoving by remember { mutableStateOf(false) }
-    /** Salvapantallas' Ver ahora: the screensaver over everything until a key. */
-    var dreaming by remember { mutableStateOf(false) }
     val rows = remember { Section.entries.associateWith { FocusRequester() } }
     val bar = remember { SettingsBar() }
     fun focusBack() {
@@ -223,12 +222,11 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         focusBack()
     }
     // What some sections show is read from the device as Ajustes opens (Mis servicios' apps and logos, Aplicaciones'
-    // banners, Juegos' cores, Salvapantallas' scenes), so each comes whole as the focus reaches it; the banners go as
+    // banners, Juegos' cores), so each comes whole as the focus reaches it; the banners go as
     // Ajustes closes
     LaunchedEffect(Unit) { prefetchServices(context) }
     LaunchedEffect(Unit) { prefetchApps(context) }
     LaunchedEffect(Unit) { prefetchGames(context) }
-    LaunchedEffect(Unit) { prefetchDream(context) }
     DisposableEffect(Unit) { onDispose { forgetApps() } }
     LaunchedEffect(subtitleLook) {
         if (subtitleLook || lookVersion == 0) return@LaunchedEffect
@@ -255,7 +253,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             // After the focused piece: a choice's row takes Left and Right itself, a grid moves along its line
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown || subtitleLook || asking != null || traktAsk != null ||
-                    setupAsk != null || cityAsk != null || panelMoving || dreaming) {
+                    setupAsk != null || cityAsk != null || reposoFrom != null || panelMoving) {
                     return@onKeyEvent false
                 }
                 when (event.key) {
@@ -310,12 +308,11 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                                 Section.PLAYBACK -> PlaybackPanel(panelFirst, lookRow = lookRow, lookVersion = lookVersion,
                                     onLook = { subtitleLook = true })
                                 Section.HOME -> HomePanel(panelFirst, onMoving = { panelMoving = it }, onResumen = onResumen,
-                                    onCity = { from -> cityAsk = from })
+                                    onCity = { from -> cityAsk = from }, onReposo = { from -> reposoFrom = from })
                                 Section.SERVICES -> ServicesPanel(panelFirst)
                                 Section.TRAKT -> TraktPanel(panelFirst, onAsk = { ask, from -> traktAsk = ask to from })
                                 Section.APPS -> AppsPanel(panelFirst, onMoving = { panelMoving = it }, onAsk = { asking = it })
                                 Section.LOOK -> AspectPanel(onLook, panelFirst)
-                                Section.SCREENSAVER -> DreamPanel(panelFirst, onPreview = { dreaming = true })
                                 Section.SOUND -> SoundPanel(panelFirst)
                                 Section.GAMES -> GamesPanel(panelFirst)
                                 Section.PHONE -> PhonePanel(panelFirst)
@@ -359,23 +356,21 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     runCatching { from.requestFocus() }
                 })
             }
-            if (dreaming) DreamPreview(onClose = {
-                dreaming = false
-                focusBack()
-            })
+            reposoFrom?.let { from ->
+                com.vesper.tv.dream.ReposoPreview(onClose = {
+                    reposoFrom = null
+                    runCatching { from.requestFocus() }
+                })
+            }
         }
     }
 }
 
-/**
- * Whether what a section shows has been read: Mis servicios' apps and logos, Aplicaciones' banners, Juegos' cores,
- * Salvapantallas' scenes.
- */
+/** Whether what a section shows has been read: Mis servicios' apps and logos, Aplicaciones' banners, Juegos' cores. */
 private fun Section.ready(): Boolean = when (this) {
     Section.SERVICES -> servicesReady()
     Section.APPS -> appsReady()
     Section.GAMES -> gamesReady()
-    Section.SCREENSAVER -> dreamReady()
     else -> true
 }
 
@@ -452,7 +447,6 @@ private fun sectionHelp(section: Section, look: Look): String = when (section) {
     Section.TRAKT -> stringResource(R.string.section_trakt_note)
     Section.APPS -> stringResource(R.string.section_apps_note)
     Section.LOOK -> stringResource(R.string.section_look_note, look.theme.title)
-    Section.SCREENSAVER -> stringResource(R.string.section_screensaver_note)
     Section.SOUND -> stringResource(R.string.section_sound_note)
     Section.GAMES -> stringResource(R.string.section_games_note)
     Section.PHONE -> stringResource(R.string.section_phone_note)

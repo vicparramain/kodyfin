@@ -6,22 +6,18 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.vesper.tv.Out
-import kotlinx.coroutines.launch
 
 /**
- * Vesper's screensaver as Android's (a dream): [DreamScreen] in a window of its own. Android starts it after
- * the TV's idle time, never while a video plays (the player keeps the screen on), and only once the TV's
- * settings pick it (Settings.Secure screensaver_components): that waits for the household's OK. Not
- * interactive, so the first key ends it and goes nowhere else; the TV's energy settings put it to sleep
- * later, as they do with Google TV's own.
+ * Vesper's screensaver as Android's (a dream): Inicio en reposo ([Reposo]) in a window of its own. Android starts it
+ * after the TV's idle time, never while a video plays (the player keeps the screen on), and only once the TV's settings
+ * pick it (Settings.Secure screensaver_components, set on the TV with the household's OK). Not interactive, so the first
+ * key ends it and goes nowhere else; the TV's energy settings put it to sleep later, as they do with Google TV's own.
  */
 class VesperDream : DreamService(), LifecycleOwner, SavedStateRegistryOwner {
     private val registry = LifecycleRegistry(this)
@@ -35,10 +31,6 @@ class VesperDream : DreamService(), LifecycleOwner, SavedStateRegistryOwner {
         super.onCreate()
         saved.performRestore(null)
         registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-        // The household away: the scenes' clips, paintings and photos come meanwhile, by the daily work's rules
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) { DreamKeeper.run(applicationContext, startAfterMs = 30_000L) }
-        }
     }
 
     override fun onAttachedToWindow() {
@@ -53,7 +45,7 @@ class VesperDream : DreamService(), LifecycleOwner, SavedStateRegistryOwner {
         setContentView(ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@VesperDream)
             setViewTreeSavedStateRegistryOwner(this@VesperDream)
-            setContent { DreamScreen() }
+            setContent { Reposo() }
         })
     }
 

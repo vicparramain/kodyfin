@@ -25,7 +25,7 @@ import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.size.Scale
 import coil3.toBitmap
-import com.vesper.tv.dream.LogoTone
+import com.vesper.tv.ui.look.LogoTone
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.ui.look.PlayerStyles
 import kotlinx.coroutines.Dispatchers
