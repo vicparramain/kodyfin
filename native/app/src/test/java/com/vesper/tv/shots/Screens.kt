@@ -174,6 +174,13 @@ internal object Screens {
             Buscar("", withTop = false)
         },
         Screen("buscar-faro", Place.SEARCH, "Buscar with results for \"faro\"") { Buscar("faro") },
+        Screen("buscar-escuchando", Place.SEARCH, "Buscar listening, Vesper's own: the voice's bars, Te escucho, then the words as they come") {
+            DisposableEffect(Unit) {
+                com.vesper.tv.ui.VoiceInput.standIn = com.vesper.tv.ui.VoiceInput.Heard("una de piratas con tormenta", .62f)
+                onDispose { com.vesper.tv.ui.VoiceInput.standIn = null }
+            }
+            Buscar("")
+        },
         Screen("buscar-todo", Place.SEARCH, "Buscar with every kind of result: Para lo que pides, films, series and people") {
             BuscarAll()
         },

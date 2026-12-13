@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -21,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.PI
+import kotlin.math.min
 import kotlin.math.sin
 
 /**
@@ -96,3 +99,52 @@ private val WEIGHTS = floatArrayOf(.55f, .3f, .15f)
 
 /** The top bar's glyph shadow (BarGlyph's): black at 45 %. */
 private val SHADOW = Color.Black.copy(alpha = .45f)
+
+/**
+ * Vesper's own listening's mark (ui/VoiceInput.kt; the household, 13 December 2026, in place of Google's window): three
+ * bars standing from their middle as the voice's [level] (0 to 1), each with its own share of it, easing up quickly and
+ * down slower, frame by frame; before a word, a slow breath, so the listening shows. Only its drawing is done again, and
+ * only while it shows. [still]: the shots' frame, no motion. With Menos animaciones the bars follow the voice alone.
+ */
+@Composable
+fun VoiceBars(size: Dp, color: Color, level: () -> Float, modifier: Modifier = Modifier, still: Boolean = false) {
+    val shown = remember { mutableFloatStateOf(0f) }
+    val time = remember { mutableLongStateOf(0L) }
+    if (!still) LaunchedEffect(Unit) {
+        var last = 0L
+        while (true) withFrameNanos { now ->
+            val passed = if (last == 0L) 0f else (now - last) / 1e9f
+            last = now
+            val target = level()
+            val rate = if (target > shown.floatValue) VOICE_RISE else VOICE_FALL
+            shown.floatValue += (target - shown.floatValue) * min(1f, passed * rate)
+            time.longValue = now
+        }
+    }
+    Spacer(modifier.size(size).drawBehind {
+        val unit = this.size.width / BOX
+        val voice = if (still) level() else shown.floatValue
+        // In doubles, as the playing bars: the frame clock counts from the TV's start
+        val seconds = time.longValue / 1e9
+        val breathes = !still && !Motion.less
+        for (i in 0 until 3) {
+            val breath = if (breathes) .5 + .5 * sin(2.0 * PI * BREATH_HZ * seconds + i * 1.9) else .5
+            val flutter = if (breathes) .8 + .2 * sin(2.0 * PI * FLUTTER_HZ * seconds + i * 2.3) else 1.0
+            val lift = (VOICE_BREATH * breath + voice * VOICE_SHARE[i] * flutter).toFloat().coerceIn(0f, 1f)
+            val height = (VOICE_LOW + (VOICE_HIGH - VOICE_LOW) * lift) * unit
+            bar(LEFT[i] * unit, (BOX * unit - height) / 2f, unit, height, color)
+        }
+    })
+}
+
+/** The listening bars: their least and most height, the breath's share of it, and each bar's share of the voice. */
+private const val VOICE_LOW = 4f
+private const val VOICE_HIGH = 22f
+private const val VOICE_BREATH = .16f
+private val VOICE_SHARE = floatArrayOf(.78f, 1f, .62f)
+/** How quickly the bars follow the voice: up within about 60 ms, down within about 170. */
+private const val VOICE_RISE = 16f
+private const val VOICE_FALL = 6f
+/** The breath before a word, and the flutter over the voice. */
+private const val BREATH_HZ = .8
+private const val FLUTTER_HZ = 3.3

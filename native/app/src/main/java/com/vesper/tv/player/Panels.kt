@@ -1031,27 +1031,26 @@ internal fun AnimatedVisibilityScope.ScenesPanel(controls: Controls, playback: P
         search?.cancel()
         search = scope.launch { app.recaps.findScene(now, request, at) { state = it } }
     }
-    val listen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+    /** Back from Google's window (where Vesper cannot listen itself), the paused frame drawn again. */
+    fun redraw() {
         if (stopped[0]) {
             stopped[0] = false
             playback.player?.let { it.seekTo(it.currentPosition) }
         }
-        val heard = if (result.resultCode == Activity.RESULT_OK) {
-            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
-        } else null
-        if (!heard.isNullOrEmpty()) find(heard)
-        else if (state is SceneState.Listening) state = SceneState.Empty(null, NoText.NOT_HEARD)
     }
+    // Vesper's own listening (ui/VoiceInput.kt): the words in the panel as they come
+    val ear = com.vesper.tv.ui.rememberEar(onHeard = { heard ->
+        redraw()
+        find(heard)
+    }, onNothing = {
+        redraw()
+        if (state is SceneState.Listening) state = SceneState.Empty(null, NoText.NOT_HEARD)
+    })
     val prompt = stringResource(R.string.scenes_prompt)
     fun speak() {
         state = SceneState.Listening
-        runCatching {
-            listen.launch(com.vesper.tv.ui.VoiceInput.aimed(app, Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
-                .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)))
-        }.onFailure {
-            Out.i("escena: no voice recogniser (${it.javaClass.simpleName})")
+        if (!ear.listen(prompt)) {
+            Out.i("escena: no voice recogniser")
             state = SceneState.Empty(null, NoText.NO_VOICE)
         }
     }
@@ -1071,9 +1070,21 @@ internal fun AnimatedVisibilityScope.ScenesPanel(controls: Controls, playback: P
                 is SceneState.Empty -> shown.request
                 SceneState.Listening -> null
             }
-            BasicText(if (request == null) stringResource(R.string.scenes_listen) else stringResource(R.string.scenes_request, request),
-                style = PlayerStyles.xraySub, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = VideoSheet.INSET.dp, end = VideoSheet.INSET.dp, bottom = 22.dp))
+            // Listening, Vesper's own: the voice's bars before the line, and the words in it as they come
+            val said = ear.words.takeIf { ear.on && it.isNotEmpty() }
+            Row(Modifier.padding(start = VideoSheet.INSET.dp, end = VideoSheet.INSET.dp, bottom = 22.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                if (ear.on) {
+                    com.vesper.tv.ui.look.VoiceBars(30.dp, LocalLook.current.accent, { ear.level },
+                        still = com.vesper.tv.ui.VoiceInput.standIn != null)
+                    Spacer(Modifier.width(14.dp))
+                }
+                BasicText(when {
+                    said != null -> stringResource(R.string.scenes_request, said)
+                    request == null -> stringResource(R.string.scenes_listen)
+                    else -> stringResource(R.string.scenes_request, request)
+                }, style = PlayerStyles.xraySub, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
             when (val shown = state) {
                 is SceneState.Ready -> shown.moments.forEachIndexed { index, moment ->
                     MomentRow(moment, onClick = { onJump(moment) }, modifier = Modifier.focusRequester(rows[index])
@@ -1098,8 +1109,12 @@ internal fun AnimatedVisibilityScope.ScenesPanel(controls: Controls, playback: P
             // Buscar otra: the recogniser again (none on the TV: nothing to offer)
             val noVoice = (state as? SceneState.Empty)?.why == NoText.NO_VOICE
             if (state !is SceneState.Working && !noVoice) {
-                GlassButton(stringResource(if (state is SceneState.Listening) R.string.scenes_speak else R.string.scenes_again),
-                    Icons.mic, onClick = { speak() },
+                // Listening, Parar takes what was said so far
+                GlassButton(stringResource(when {
+                    ear.on -> R.string.voice_stop
+                    state is SceneState.Listening -> R.string.scenes_speak
+                    else -> R.string.scenes_again
+                }), Icons.mic, onClick = { if (ear.on) ear.stop() else speak() },
                     modifier = Modifier.padding(top = 24.dp).focusRequester(again)
                         .focusProperties {
                             if (moments.isEmpty()) up = FocusRequester.Cancel

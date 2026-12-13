@@ -549,7 +549,7 @@ def test_install_grants_the_panels_permissions_each_undo_written_first(root, tmp
     code, said = run(["install", "--yes", "--apk", str(fake_apk(tmp_path))], tv)
     assert code == 0, said
     assert tv.panel == set(tvspike.GRANTED)
-    assert "Permisos de Vesper (Panel rápido, tus servicios y YouTube en Inicio): 4 de 4 concedidos." in said
+    assert "Permisos de Vesper (Panel rápido, tus servicios, YouTube en Inicio y la voz): 5 de 5 concedidos." in said
     folder = session_folder(root)
     entries = [entry for entry in tvsession.Journal(folder / "journal.jsonl").entries() if entry["step"] == "spike"]
     assert [entry["undo"] for entry in entries] == [[{"shell": "pm revoke com.vesper.tv " + permission}]

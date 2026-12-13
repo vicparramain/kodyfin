@@ -350,6 +350,10 @@ class Suite : ShotTest() {
     @Test
     fun buscarTeclas() = play(Screens.named("buscar"), "down*4 shot:voz right shot:espacio right shot:borrar")
 
+    /** Buscar listening, Vesper's own (no Google window): Voz turned Parar, the bars and Te escucho, then the words. */
+    @Test
+    fun buscarEscuchando() = play(Screens.named("buscar-escuchando"), "down*4 ok shot:escuchando wait:1s shot:palabras")
+
     /** Buscar on a fresh install, before any Top 10: its sentence on glass where the results come. */
     @Test
     fun buscarVacio() = play(Screens.named("buscar-vacio"), "shot:inicio")

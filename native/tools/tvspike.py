@@ -91,7 +91,10 @@ PANEL_PERMISSIONS = ("android.permission.BLUETOOTH_CONNECT", "android.permission
 # Seguir viendo's cards of the household's services and Recomendado en YouTube (apps/TvListings.kt): what the TV's apps
 # publish for Google TV's home, read on the TV alone; Ajustes › Inicio asks Android's own question where it is missing
 LISTINGS_PERMISSION = "android.permission.READ_TV_LISTINGS"
-GRANTED = PANEL_PERMISSIONS + (LISTINGS_PERMISSION,)
+# Vesper listening itself (ui/VoiceInput.kt): Google's speech service without its window needs the microphone, which
+# the household allowed on 13 December 2026; without it Voz opens Google's window as before
+VOICE_PERMISSION = "android.permission.RECORD_AUDIO"
+GRANTED = PANEL_PERMISSIONS + (LISTINGS_PERMISSION, VOICE_PERMISSION)
 DEV_URI = "content://com.vesper.tv.dev"
 APK_ON_TV = "/data/local/tmp/vesper.apk"
 LAUNCHERX = tvsession.LAUNCHERX
@@ -1437,7 +1440,7 @@ def panel_grants(spike):
         ctx.session.journal.mark(ident, "done", result.ok and granted, (result.out + result.err).strip())
         if not granted:
             spike.say("Android no concedió {}: {}".format(permission, (result.out + result.err).strip()[:200]))
-    spike.say("Permisos de Vesper (Panel rápido, tus servicios y YouTube en Inicio): {} de {} concedidos.".format(
+    spike.say("Permisos de Vesper (Panel rápido, tus servicios, YouTube en Inicio y la voz): {} de {} concedidos.".format(
         sum(1 for permission in GRANTED if holds(spike, permission)), len(GRANTED)))
 
 

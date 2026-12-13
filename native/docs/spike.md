@@ -4948,6 +4948,35 @@ What to see on the TV, in order:
 5. Panel rápido over an app: its words read clearly.
 6. A song playing: Sonando's bars move; paused, they settle.
 
+## Vesper listening itself (13 December 2026: built, not yet seen on the TV)
+
+The household, on Google's window over Música's Buscar: «luce muy fuera de lugar con un mensaje siempre abajo». The
+window and its notice are Google's and cannot take Vesper's look, so Vesper now listens without them
+(ui/VoiceInput.kt, `rememberEar`):
+- Google's speech service without its window: the TV's own for apps (Secure voice_recognition_service is
+  com.google.android.tts's GoogleTTSRecognitionService; the Google app's Katniss has one too). Vesper names Google's
+  where the TV has it, as the window's intent did.
+- The field listens: the voice's bars (`VoiceBars`) where the magnifier was, Te escucho… (or ¿Qué te apetece ver? from
+  ¿Qué vemos?) until the words come, then the words as they are said (partial results). Voz says Parar while it
+  listens: OK takes what was said so far. Back ends the listening (¿Qué vemos?'s leaves Buscar, as cancelling the
+  window did); a key typed ends it quietly, the typing wins.
+- Buscar, ¿Qué vemos?, Música's Buscar and Buscar una escena (the player's panel: the bars and the words in its line,
+  Parar in its button).
+- It needs the microphone (RECORD_AUDIO), which the household allowed on 13 December. Android asks for it once;
+  tvspike.py's install grants it (journaled: restore revokes it). Without it, or with no service, or on any error but
+  silence, Google's window opens as before, so the voice never stops working.
+- Vesper out of sight (another app, the TV asleep) closes the microphone. The log says when it listens, its errors and
+  how many letters it heard, never the words.
+- Whether Google's notice («Los servicios de voz de Google transcriben el audio…») still shows without the window is
+  only known on the TV.
+
+What to see on the TV, in order:
+1. Buscar, Voz: no window; the bars move with the voice, the words come as they are said, then the results.
+2. ¿Qué vemos? from Inicio: Buscar listening at once, ¿Qué te apetece ver? in the field; Back leaves Buscar.
+3. Música's Buscar, Voz, while a song plays.
+4. Buscar una escena in the player: the bars and the words in the panel.
+5. Whether Google's notice shows at the foot.
+
 ## The look: Vesper Home's (chosen 12 December 2026; every screen redone on 13 December and installed that morning: Inicio, Ajustes, the screensaver, Mi lista, Películas, Directo, Música and Juegos seen on the TV, the rest not yet)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose

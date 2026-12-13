@@ -38,6 +38,8 @@
          anywhere. Android's own question asks for it as Ajustes › Inicio turns either on; tvspike.py grants it at install
          (pm grant), with its undo -->
     <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
+    <!-- Vesper listening itself, Google's speech service without its window (ui/VoiceInput.kt): only while Voz listens -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
@@ -47,6 +49,7 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Android 11+ package visibility: the apps row, the remote's app buttons, the launcher check -->
     <queries>
@@ -66,6 +69,10 @@
         <package android:name="com.android.tv.settings" />
         <!-- Google's speech recognition, which Buscar's mic names (ui/VoiceInput.kt) -->
         <package android:name="com.google.android.tts" />
+        <!-- The TV's speech services, which Vesper listens through without their window -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 
     <!-- The banner (Google TV's apps) and the icon: docs/redesign's Marca, drawn by native/tools/brand.py -->

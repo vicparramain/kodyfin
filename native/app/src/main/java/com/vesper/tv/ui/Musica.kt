@@ -113,6 +113,7 @@ import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Home
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.VoiceBars
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
@@ -583,7 +584,9 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
             val inRows = focus.focusedRow >= 0 && tab != MusicTab.SEARCH
             when {
                 // Back from the page (the rows, Buscar's keys and results, Iniciar sesión) to the tab on show, the rows
-                // gliding back to their first; Back from the tabs leaves Música. Up from the first row to the tabs too
+                // gliding back to their first; Back from the tabs leaves Música. Up from the first row to the tabs too. Back
+                // while Vesper listens (Buscar's Voz) ends the listening alone
+                event.key == Key.Back && VoiceInput.cancelNow() -> true
                 event.key == Key.Back && !onTabs && focus.tabs() -> true
                 event.key == Key.DirectionUp && inRows && focus.focusedRow == 0 -> {
                     focus.tabs()
@@ -917,16 +920,14 @@ private fun MusicSearchView(focus: MusicFocus, firstKey: FocusRequester, onOpen:
             asking = false
         }
     }
-    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { query = it }
-    }
+    // Vesper's own listening, as Buscar's (VoiceInput.kt): the words in the field as they come
+    val ear = rememberEar(onHeard = { query = it }, language = "es-ES")
     fun hear() {
-        runCatching {
-            // Google's speech recognition where the TV has it, as Buscar's mic: Android asked which every time
-            voice.launch(VoiceInput.aimed(context, Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES")))
-        }.onFailure { Out.i("music: no voice (${it.javaClass.simpleName})") }
+        if (!ear.listen()) Out.i("music: no voice")
+    }
+    /** A key typed while Vesper listens: the typing wins, and the listening ends without a word. */
+    fun quiet() {
+        if (ear.on) ear.cancel(tell = false)
     }
     /** Up from the keys' first row: the field's × where there are words, else the tabs. */
     fun keysUp() {
@@ -939,7 +940,7 @@ private fun MusicSearchView(focus: MusicFocus, firstKey: FocusRequester, onOpen:
         } else false
     }
 
-    SearchField(query, clear, onUp = onUp) {
+    SearchField(query, ear, clear, onUp = onUp) {
         query = ""
         runCatching { firstKey.requestFocus() }
     }
@@ -952,7 +953,10 @@ private fun MusicSearchView(focus: MusicFocus, firstKey: FocusRequester, onOpen:
                     // A key keeps its place across the two pages, so the focus stays where it is
                     key(rowIndex, column) {
                         SearchKey(char.toString(), KEY_W, (if (rowIndex == 0 && column == 0) Modifier.focusRequester(firstKey) else Modifier)
-                            .then(if (rowIndex == 0) upFromKeys else Modifier)) { query += char }
+                            .then(if (rowIndex == 0) upFromKeys else Modifier)) {
+                            quiet()
+                            query += char
+                        }
                     }
                 }
                 if (rowIndex == rows.lastIndex) {
@@ -961,9 +965,15 @@ private fun MusicSearchView(focus: MusicFocus, firstKey: FocusRequester, onOpen:
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
-            SearchKey(stringResource(R.string.search_voice), 2 * KEY_W + KEY_GAP, icon = Icons.mic, small = true) { hear() }
-            SearchKey(stringResource(R.string.search_space), 3 * KEY_W + 2 * KEY_GAP, small = true) { query += " " }
+            // Listening, Voz says Parar: OK takes what was said so far
+            SearchKey(stringResource(if (ear.on) R.string.voice_stop else R.string.search_voice), 2 * KEY_W + KEY_GAP, icon = Icons.mic,
+                small = true) { if (ear.on) ear.stop() else hear() }
+            SearchKey(stringResource(R.string.search_space), 3 * KEY_W + 2 * KEY_GAP, small = true) {
+                quiet()
+                query += " "
+            }
             SearchKey(stringResource(R.string.search_erase), 2 * KEY_W + KEY_GAP, icon = Icons.erase, small = true) {
+                quiet()
                 query = query.dropLast(1)
             }
         }
@@ -1093,7 +1103,7 @@ private fun SearchSentence(text: String, modifier: Modifier) {
  * ([clear], Borrar todo). Up from the × goes to the tabs ([onUp]).
  */
 @Composable
-private fun SearchField(query: String, clear: FocusRequester, onUp: () -> Unit, onClear: () -> Unit) {
+private fun SearchField(query: String, ear: Ear, clear: FocusRequester, onUp: () -> Unit, onClear: () -> Unit) {
     val look = LocalLook.current
     val words = remember { manrope(30, 600, Cinema.text, line = 38) }
     Row(Modifier
@@ -1101,10 +1111,17 @@ private fun SearchField(query: String, clear: FocusRequester, onUp: () -> Unit, 
         .size(KEYS_W.dp, FIELD_H.dp)
         .drawBehind { rimmed(Color(0x18FFFFFF), size.height / 2, Color(0x3DFFFFFF), 1.8.dp.toPx()) }
         .padding(start = 26.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.search, Cinema.text.copy(alpha = .72f), 28.dp)
+        // Vesper listening: the voice's bars where the magnifier was, what it asks until the words come, then the words
+        if (ear.on) VoiceBars(28.dp, look.accent, { ear.level }, still = VoiceInput.standIn != null)
+        else Icon(Icons.search, Cinema.text.copy(alpha = .72f), 28.dp)
         Spacer(Modifier.width(16.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            if (query.isEmpty()) {
+            if (ear.on) {
+                val said = ear.words
+                if (said.isEmpty()) BasicText(ear.prompt ?: stringResource(R.string.voice_listening),
+                    style = manrope(24, 600, Cinema.text.copy(alpha = .72f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                else BasicText(said, style = words, maxLines = 1, overflow = TextOverflow.StartEllipsis)
+            } else if (query.isEmpty()) {
                 Spacer(Modifier.size(3.dp, 34.dp).background(look.accent))
                 Spacer(Modifier.width(6.dp))
                 BasicText(stringResource(R.string.music_search_hint), style = manrope(24, 600, Cinema.text.copy(alpha = .5f)), maxLines = 1,

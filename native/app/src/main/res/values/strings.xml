@@ -402,6 +402,9 @@
     <string name="search_clear">Clear</string>
     <string name="search_erase">Delete</string>
     <string name="search_voice">Voice</string>
+    <!-- Vesper listening itself (ui/VoiceInput.kt): what the field says until the words come, and Voz while it listens -->
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_stop">Stop</string>
     <string name="search_suggestions">Suggestions</string>
     <string name="search_people">People</string>
     <string name="search_none">Nothing for “%1$s” in Vesper</string>

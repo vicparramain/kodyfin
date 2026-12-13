@@ -133,6 +133,7 @@ Text is drawn for motion everywhere (`TextMotion.Animated`, in `manrope` and the
 Menos animaciones keeps the ring and drops the zooms and rises. Nothing moves or scrolls by itself, except:
 - Inicio's carousel. Its active dot fills as its time runs, and each pick has its own dot.
 - The mark of what plays (`PlayingBars`): its three bars move as a sound's levels while it plays, about 15 steps a second, every mark on the same beats; paused, or with Menos animaciones, they settle to the still mark (the household's wish, 13 December 2026: «como si fuera un gráfico de sonido real»).
+- Vesper listening (`VoiceBars`, ui/VoiceInput.kt): in place of Google's window, the field itself listens. Three bars stand from their middle as the voice's level where the magnifier was, breathing slowly before a word; the field says what it asks (Te escucho…, ¿Qué te apetece ver?) until the words come, then the words as they are said; Voz says Parar. With Menos animaciones the bars follow the voice alone.
 - Inicio en reposo, the dim (Vesper Home's Ambient). Its picture changes every minute with a 2.5 s fade. Its clock moves a few px every minute (six places, 1.8 s), so nothing stays lit in one place on the panel.
 
 Inicio's atmosphere (Ajustes › Pantalla y aspecto › Ambiente, `AtmosphereLayer`) is the one other thing that moves by itself:

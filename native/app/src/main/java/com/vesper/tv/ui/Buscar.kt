@@ -114,6 +114,7 @@ import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.VoiceBars
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
@@ -439,21 +440,25 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
     }
     // ¿Qué vemos?'s listening: nothing said (cancelled, or silence) takes Buscar away again, the focus back on Inicio's pill
     var asking by remember { mutableStateOf(false) }
-    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val heard = if (result.resultCode != Activity.RESULT_OK) null
-        else result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.takeIf { it.isNotBlank() }
+    // Vesper's own listening (VoiceInput.kt): the words in the field as they come; Google's window only where it cannot
+    val ear = rememberEar(onHeard = { heard ->
+        asking = false
+        onSpoken(heard)
+    }, onNothing = {
         val fromAsk = asking
         asking = false
-        if (heard != null) onSpoken(heard) else if (fromAsk) onBack()
-    }
+        if (fromAsk) onBack()
+    })
 
-    /** Voz: the TV's recogniser ([VoiceInput.aimed]), saying [prompt] where one is asked; false when there is none. */
-    fun hear(prompt: String? = null): Boolean = runCatching {
-        voice.launch(VoiceInput.aimed(context, Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
-            .apply { if (prompt != null) putExtra(RecognizerIntent.EXTRA_PROMPT, prompt) }))
-    }.onFailure { Out.i("buscar: no voice recogniser (${it.javaClass.simpleName})") }.isSuccess
+    /** Voz: Vesper listening, asking [prompt] where one is asked; false when the TV has no recogniser. */
+    fun hear(prompt: String? = null): Boolean = ear.listen(prompt)
+
+    /** A key typed while Vesper listens: the typing wins, and the listening ends without a word. */
+    fun quiet() {
+        if (!ear.on) return
+        asking = false
+        ear.cancel(tell = false)
+    }
 
     // Opened from ¿Qué vemos?: listening once Buscar is drawn; with no recogniser the keys stay, for the request typed
     LaunchedEffect(Unit) {
@@ -483,8 +488,14 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         awaitFrame()
         if (!holding) focusBack()
     }
-    fun type(text: String) = onQuery((query + text).take(60))
-    fun erase() = onQuery(query.dropLast(1))
+    fun type(text: String) {
+        quiet()
+        onQuery((query + text).take(60))
+    }
+    fun erase() {
+        quiet()
+        onQuery(query.dropLast(1))
+    }
     val opening = remember { Animatable(0f) }
     LaunchedEffect(Unit) { opening.animateTo(1f, tween(OPEN_MS, easing = OpenEase)) }
 
@@ -498,8 +509,9 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             val native = event.nativeKeyEvent
             when {
+                // Back while Vesper listens ends the listening (¿Qué vemos?'s, Buscar with it), else leaves Buscar
                 event.key == Key.Back -> {
-                    onBack()
+                    if (ear.on) ear.cancel() else onBack()
                     true
                 }
                 // A keyboard's or the remote's keys type too
@@ -537,7 +549,7 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         SheetGlass()
 
         // The words, on one line: a long request shows its end (the keys never move under the focus as it grows)
-        SearchField(query, spoken, place("fn:clear")) { onQuery("") }
+        SearchField(query, spoken, ear, place("fn:clear")) { onQuery("") }
 
         // The keys: Vesper Home's glass chips, a letter or a sign each; then Voz, Espacio and Borrar
         Column(Modifier.offset(GUTTER.dp, KEYS_TOP.dp), verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
@@ -560,7 +572,9 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp)) {
-                Key(stringResource(R.string.search_voice), 2 * KEY_W + KEY_GAP, place("fn:voice"), icon = Icons.mic, small = true) { hear() }
+                // Listening, Voz says Parar: OK takes what was said so far
+                Key(stringResource(if (ear.on) R.string.voice_stop else R.string.search_voice), 2 * KEY_W + KEY_GAP, place("fn:voice"),
+                    icon = Icons.mic, small = true) { if (ear.on) ear.stop() else hear() }
                 Key(stringResource(R.string.search_space), 3 * KEY_W + 2 * KEY_GAP, place("fn:space"), small = true) {
                     if (query.isNotEmpty() && !query.endsWith(" ")) type(" ")
                 }
@@ -727,7 +741,7 @@ private fun Block(key: String, above: Boolean, pivot: BringIntoViewSpec, onFocus
  * them; with words, the × that clears them ([clear]: Borrar todo), lit with the focus as Vesper Home's.
  */
 @Composable
-private fun SearchField(query: String, spoken: Boolean, clear: Modifier, onClear: () -> Unit) {
+private fun SearchField(query: String, spoken: Boolean, ear: Ear, clear: Modifier, onClear: () -> Unit) {
     val look = LocalLook.current
     val words = remember { manrope(30, 600, Cinema.text, line = 38) }
     Row(Modifier
@@ -735,10 +749,17 @@ private fun SearchField(query: String, spoken: Boolean, clear: Modifier, onClear
         .size(KEYS_W.dp, FIELD_H.dp)
         .drawBehind { rimmed(Color(0x18FFFFFF), size.height / 2, Color(0x3DFFFFFF), 1.8.dp.toPx()) }
         .padding(start = 26.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (spoken) Icons.mic else Icons.search, Cinema.text.copy(alpha = .72f), 28.dp)
+        // Vesper listening: the voice's bars where the magnifier was, what it asks until the words come, then the words
+        if (ear.on) VoiceBars(28.dp, look.accent, { ear.level }, still = VoiceInput.standIn != null)
+        else Icon(if (spoken) Icons.mic else Icons.search, Cinema.text.copy(alpha = .72f), 28.dp)
         Spacer(Modifier.width(16.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            if (query.isEmpty()) {
+            if (ear.on) {
+                val said = ear.words
+                if (said.isEmpty()) BasicText(ear.prompt ?: stringResource(R.string.voice_listening),
+                    style = words.copy(color = Cinema.text.copy(alpha = .72f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                else BasicText(said, style = words, maxLines = 1, overflow = TextOverflow.StartEllipsis)
+            } else if (query.isEmpty()) {
                 Caret(look.accent)
                 Spacer(Modifier.width(4.dp))
                 BasicText(stringResource(R.string.search_hint), style = words.copy(color = Cinema.text.copy(alpha = .47f)), maxLines = 1,
