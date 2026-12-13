@@ -53,6 +53,7 @@ import com.vesper.tv.player.PlayerArgs
 import com.vesper.tv.player.Playback
 import com.vesper.tv.ui.DirectoContent
 import com.vesper.tv.ui.GuiaContent
+import com.vesper.tv.ui.LocalCardMenus
 import com.vesper.tv.ui.LiveApps
 import com.vesper.tv.ui.ReminderCard
 import com.vesper.tv.ui.clockOf
@@ -300,16 +301,19 @@ internal object LibraryShots {
     }
 }
 
-/** Directo as DirectoScreen draws it once the keeper's lineup and the apps are read; the heart marks here, unsaved. */
+/**
+ * Directo as DirectoScreen draws it once the keeper's lineup and the apps are read; the heart marks here, unsaved. [empty]:
+ * no channel yet, the first lineup on its way ([preparing]) or none to offer.
+ */
 @Composable
-internal fun DirectoShot() {
+internal fun DirectoShot(empty: Boolean = false, preparing: Boolean = false) {
     val context = LocalContext.current
     val apps = remember { LiveFakes.apps(context) }
-    val channels = remember(apps) { LiveFakes.channels(context, apps) }
-    val guide = remember(apps) { LiveFakes.guide(context, apps) }
+    val channels = remember(apps) { if (empty) emptyList() else LiveFakes.channels(context, apps) }
+    val guide = remember(apps) { if (empty) Guide(LiveFakes.now, emptyMap()) else LiveFakes.guide(context, apps) }
     var favourites by remember { mutableStateOf(LiveFakes.favourites) }
-    DirectoContent(channels, guide, favourites, LiveFakes.now, settled = true, preparing = false, apps = apps, notice = null,
-        onNoticeGone = {}, onWatch = {}, onGuide = {}, onFavourite = { favourites = favourites.toggled(it.key) },
+    DirectoContent(channels, guide, favourites, LiveFakes.now, settled = !preparing, preparing = preparing, apps = apps,
+        onWatch = {}, onGuide = {}, onFavourite = { favourites = favourites.toggled(it.key) },
         onPlace = { false }, onBack = {})
 }
 
@@ -324,21 +328,22 @@ internal fun GuiaShot(now: Long = LiveFakes.now) {
     val channels = remember(apps) { LiveChannels.favouritesFirst(LiveFakes.channels(context, apps), LiveFakes.favourites) }
     val guide = remember(apps) { LiveFakes.guide(context, apps) }
     var favourites by remember { mutableStateOf(LiveFakes.favourites) }
-    var notice by remember { mutableStateOf<String?>(null) }
+    val menus = LocalCardMenus.current
     var reminders by remember {
         val first = channels.first()
         val fourth = guide[first.key].filter { it.stop > now }.getOrNull(3)
         mutableStateOf(setOfNotNull(fourth?.let { programmeId(first.key, it.start) }))
     }
-    GuiaContent(channels, guide, favourites, now, start = null, apps = apps, notice = notice,
-        onNoticeGone = { notice = null }, onWatch = {}, onFavourite = { favourites = favourites.toggled(it.key) },
+    GuiaContent(channels, guide, favourites, now, start = null, apps = apps,
+        onWatch = {}, onFavourite = { favourites = favourites.toggled(it.key) },
         onPlace = { false }, onBack = {}, reminders = reminders,
         onRemind = { channel, programme ->
             val id = programmeId(channel.key, programme.start)
             val on = id !in reminders
             reminders = if (on) reminders + id else reminders - id
-            notice = if (on) context.getString(R.string.live_reminder_set, clockOf(programme.start))
-                else context.getString(R.string.live_reminder_off)
+            // As GuiaScreen says it: the pill at the foot (the stage's menus draw it)
+            menus.say(if (on) context.getString(R.string.live_reminder_set, clockOf(programme.start))
+                else context.getString(R.string.live_reminder_off))
         })
 }
 

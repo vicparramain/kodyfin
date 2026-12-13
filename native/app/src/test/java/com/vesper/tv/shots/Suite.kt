@@ -577,25 +577,35 @@ class Suite : ShotTest() {
     fun menuFicha() = play(Screens.named("menu-ficha"), "down*2 hold shot:saga back down hold shot:similar back")
 
     /**
-     * Directo on Favoritos' first channel (the hero tells it), along the row, down to Tu biblioteca (Vesper's own channels)
-     * and along it, down the groups' rows, up to the pills and the buttons, the heart marking the hero's channel (in the
-     * shot only), and the rail.
+     * Directo on Favoritos' first channel (the spotlight tells it), along the row, down to Tu biblioteca (Vesper's own
+     * channels) and along it, down the groups' rows, up to the groups' chips and the pills, the heart marking the
+     * spotlight's channel (in the shot only), up to the round buttons, and down to the chips again, OK on one taking the
+     * focus to its row.
      */
     @Test
     fun directo() = play(Screens.named("directo"), "shot:favoritos right*2 shot:favoritos-derecha down shot:biblioteca " +
         "right*2 shot:biblioteca-derecha down shot:generalistas down*4 shot:abajo up*7 shot:grupos up shot:botones right*2 ok " +
-        "shot:corazon left*2 left shot:rail")
+        "shot:corazon up shot:barra down down right*4 ok shot:grupo")
+
+    /** Directo on a fresh install, its first channels on their way: the sentence over the loading mark. */
+    @Test
+    fun directoPreparando() = play(Screens.named("directo-preparando"), "shot:preparando")
+
+    /** Directo with no channel to offer: its sentence over what lay under the page. */
+    @Test
+    fun directoVacio() = play(Screens.named("directo-vacio"), "shot:vacio")
 
     /**
      * Guía on the first favourite's programme on now, along its row to one to come (Avísame) and OK on it (the reminder
-     * set, its bell), on to the one with a reminder already (Quitar aviso), down the channels to Vesper's own and a page
-     * further, the buttons: Avísame among them on a programme to come.
+     * set, its bell, the pill at the foot), on to the one with a reminder already (Quitar aviso), down the channels to
+     * Vesper's own and a page further, the pills (Avísame last on a programme to come) and the round buttons.
      */
     @Test
     fun guia() = play(Screens.named("guia"), "shot:ahora right shot:despues ok shot:aviso right*2 shot:mas-tarde down*2 " +
-        "shot:abajo down*3 shot:biblioteca down*3 shot:pagina up*8 up shot:botones right shot:avisame right shot:favorito")
+        "shot:abajo down*3 shot:biblioteca down*3 shot:pagina up*8 up shot:botones right shot:favorito right shot:avisame " +
+        "up shot:barra")
 
-    /** Guía just past a half hour: the ruler's first time gives way to the pill of now, never half covered by it. */
+    /** Guía just past a half hour: the ruler's first time gives way to the line of now's dot, never half covered by it. */
     @Test
     fun guiaMedia() = play(Screens.named("guia-media"), "shot:ahora")
 
