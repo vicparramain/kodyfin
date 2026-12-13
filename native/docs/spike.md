@@ -4532,6 +4532,57 @@ What to see on the TV, in order:
 7. Panel rápido: the card at the right in every theme; Left and Right on Sonido; Bluetooth's list and Back to its tile.
 8. Ajustes › Inicio › Menos animaciones on: a panel and Panel rápido only fade in, nothing grows with the focus.
 
+## The places in one look: Rejilla, Juegos, Tu resumen and the waiting states (13 December 2026: built, not yet seen on the TV)
+
+Part of the look's redo (The look: Vesper Home's, below; native/docs/look.md), Fase 4's places after the household's
+word of 13 December («algo bastante churro, mezclando filosofías antiguas y nuevas y algo inacabado»):
+- **Rejilla** (ui/Rejilla.kt; the grids' «In one look», above): Inicio's page. The title the focus last rested on
+  fills the screen under Inicio's shade; the clock's capsule top left, the round buttons top right; the place's name,
+  its count and what the filters leave, then the pills the big streaming apps offer (Todo, Películas and Series where
+  the place mixes them, Ordenar, Sin ver, 4K, Género, Solo en Vesper, Quitar filtros), Ordenar's and Género's choices
+  in the glass dialog. Six whole posters (2:3) a row between the 128 margins at 240x360, the watched tick top left;
+  the focused row lands on the grid's first line in one 250 ms glide, the rows above fading; the letters on glass
+  down the right with Título. Empty, Jellyfin silent or loading: a sentence on glass or the loading mark, over the
+  last artwork dimmed.
+- **Juegos** (ui/Juegos.kt; Juegos' section, above): a console's library in Inicio's look. The game in focus told in
+  Inicio's compact spotlight over its picture, softened to the glass's own frost (a game's pixels grown to the
+  screen made its score as tall as the top bar); its buttons a title's page's (Continuar or Jugar and Partidas as
+  pills, Desde el principio and Eliminar round); Seguir jugando and a row per console under Inicio's headings; the
+  cards the games' screens, 4:3 at 352x264, the picture whole on a screen's dark, Vesper Home's ring and 6 % zoom;
+  Partidas a sheet over the dimmed page; the pad on the clock's capsule; no rail (Left and Right at a row's ends
+  nudge). Up from the rows, and the focus after the buttons' Eliminar, land on the game's first button. The
+  permission, an empty Juegos and the first reading: a sentence on glass, or the loading mark.
+- **Tu resumen** (ui/TuResumen.kt): every word at 20 or more (the header, the pause's sign, the keys' hint, the
+  foot's and the favourites' labels, the top's notes); Tu top 5's places in discs of dark glass with a bright rim,
+  never a white fill with dark ink; the header's wordmark whole (held to its 34 px line it lost its p's foot). The
+  story itself is unchanged: full screen, its own bars along the top.
+- **The waiting states** (look.md, rule 11): the loading mark where content will come, a sentence on glass where
+  nothing is, never a blank; a place with nothing to tell yet says its own name (Juegos in the spotlight's place,
+  Rejilla over its pills, and now Mi lista over its loading mark and its sentence, where it showed the mark alone). A
+  silent Jellyfin is said in the household's words, «Tu Jellyfin no ha respondido» with what comes next under it,
+  in a grid and in Mi lista; it said «Jellyfin no ha respondido: SocketTimeoutException», and the log keeps the
+  reason. The splash is the brand's V and evening star (Marca). Drawn on the PC as `marca`, `espera`,
+  `espera-carga`, `ficha-carga`, `serie-carga`, `persona-carga`, `milista-carga`, `rejilla-carga`, `juegos-carga`,
+  `juegos-vacio`, `juegos-permiso`, `rejilla-vacia`, `rejilla-sin-jellyfin`, `milista-sin-jellyfin`; `juegos-pausa`
+  now over a frozen game's frame, its moments with their pictures.
+- **Gone from these screens:** the rail's call, Juegos' tvOS hero and its board's scrims (`Baked.gamesScrims`), the
+  white fills with dark ink, the rising cards.
+
+What to see on the TV, in order:
+1. Películas from the dock: six whole posters a row between the margins, the capsule top left, the round buttons
+   top right; Down held: each row lands on the first line, the rows above fading; Right to a row's end: the nudge.
+2. Ordenar: the glass dialog, the order in use ticked; Título: the letters down the right; Down along them, then
+   Left into the grid at a letter.
+3. Sin ver, 4K, Género (each genre with how many titles it leaves), Quitar filtros: the count beside the title follows.
+4. Anime: Todo, Películas and Series; a followed series' «Nuevo episodio».
+5. Up from the pills to Buscar; with a song playing, Right from the music's pause on to Buscar.
+6. Juegos from the dock: Seguir jugando's first game in the spotlight over its soft picture, its buttons; Right
+   along them (Desde el principio and Eliminar name themselves under them); Up to Buscar, Down back.
+7. Down into the rows: each heading lands on the same line, the rows above fading under the buttons; along a
+   console's row the focused card comes to the margin; a game with no picture shows its console's plate.
+8. Partidas: the sheet over the dimmed page, each moment whole; Back closes it.
+9. Tu resumen (Ajustes › Inicio): every word readable from the sofa; Tu top 5's discs on dark glass.
+
 ## The look: Vesper Home's (chosen 12 December 2026: the kit built, the screens being redone)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose
@@ -4760,6 +4811,8 @@ The user's decisions that evening:
     shadow. Over the pages its tint hides what lies under it as a frosted sheet does (.975), so no word under it shows
     through its own; over the video it is a translucent tint (.9). The bell and the eyebrow in the accent, Ver ahora
     and Ahora no as the sheets' pills.
+- **The places, Fase 4: Rejilla, Juegos and Tu resumen, and the waiting states** (13 December): in their own
+  section above, «The places in one look».
 
 What to see on the TV, in order:
 1. Ajustes › Pantalla y aspecto: the eight themes; choose Ember, then Mono again: every screen follows at once.
