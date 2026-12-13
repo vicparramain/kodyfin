@@ -51,4 +51,11 @@ object RecentGames {
         val game = GamesKeeper.library.value?.games?.firstOrNull { it.key == id } ?: throw PlayFailure(PlayProblem.NO_FILE)
         return Play.prepare(context, GameStart(game, StartFrom.Left))
     }
+
+    /** Desde el principio on a game of [recent] (its card's menu on Inicio): as [continueGame], from its beginning. */
+    suspend fun restartGame(context: Context, id: String): Launch {
+        GamesKeeper.load(context.applicationContext)
+        val game = GamesKeeper.library.value?.games?.firstOrNull { it.key == id } ?: throw PlayFailure(PlayProblem.NO_FILE)
+        return Play.prepare(context, GameStart(game, StartFrom.Beginning))
+    }
 }

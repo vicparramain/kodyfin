@@ -231,47 +231,6 @@ fun SectionHeading(title: String, value: String? = null, modifier: Modifier = Mo
     }
 }
 
-/** The spotlight's one button, More info's (HomeActivity.styleSpotBtn): quiet glass, Vesper Home's focus. */
-@Composable
-fun SpotButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier,
-               onFocused: (Boolean) -> Unit = {}) {
-    var focused by remember { mutableStateOf(false) }
-    val p = cinemaFocus(focused)
-    SpotButtonFace(label, icon, { p.value }, modifier.press(onClick, null) { focused = it; onFocused(it) })
-}
-
-/** [SpotButtonFace] at a still focus [p] (the kit's shots). */
-@Composable
-internal fun SpotButtonFace(label: String, icon: ImageVector?, p: Float, modifier: Modifier = Modifier) =
-    SpotButtonFace(label, icon, { p }, modifier)
-
-/**
- * Más info's face, its focus [p] read only where it is drawn: a focus coming or going composes nothing again. Its words and
- * glyph at 70 % at rest, whole with the focus, as one layer's alpha.
- */
-@Composable
-internal fun SpotButtonFace(label: String, icon: ImageVector?, p: () -> Float, modifier: Modifier = Modifier) {
-    Row(modifier
-        .graphicsLayer { val s = zoom(Cinema.ZOOM, p()); scaleX = s; scaleY = s }
-        .height(52.dp)
-        .drawBehind {
-            val r = size.height / 2
-            val focus = p()
-            rimmed(Color(0x280A0E16), r, Cinema.line, 1.7.dp.toPx(), 1f - focus)
-            cinemaGlass(r, focus)
-        }
-        .padding(start = 22.dp, end = 26.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.graphicsLayer {
-            alpha = .70f + .30f * p()
-            compositingStrategy = CompositingStrategy.ModulateAlpha
-        }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (icon != null) Icon(icon, Cinema.text, 22.dp)
-            BasicText(label, style = manrope(21, 600, Cinema.text), maxLines = 1)
-        }
-    }
-}
-
 /**
  * The spotlight's page dots (HomeActivity.updateSpotDots): a dot for each pick, the current one long, its accent filling
  * from the left as the carousel's wait runs ([run], 0 to 1, read only where it is drawn; 1 where it does not move). Vesper

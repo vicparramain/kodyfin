@@ -44,7 +44,6 @@ import com.vesper.tv.ui.look.SelectChipFace
 import com.vesper.tv.ui.look.ScoreBox
 import com.vesper.tv.ui.look.SectionHeading
 import com.vesper.tv.ui.look.SettingRowFace
-import com.vesper.tv.ui.look.SpotButtonFace
 import com.vesper.tv.ui.look.SpotDots
 import com.vesper.tv.ui.look.Theme
 import com.vesper.tv.ui.look.ThemeSwatchFace
@@ -65,8 +64,8 @@ internal fun KitBoard() {
         Column(Modifier.width(1040.dp), verticalArrangement = Arrangement.spacedBy(34.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Caps("Nuevo en tu Jellyfin", 20, accent, shadow = true)
-                SpotButtonFace("Más info", Icons.info, 0f)
-                SpotButtonFace("Más info", Icons.info, 1f)
+                ActionPillFace("Ver ficha", Icons.info, primary = false, p = 0f)
+                ActionPillFace("Ver ficha", Icons.info, primary = false, p = 1f)
                 SpotDots(5, 1)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {

@@ -283,6 +283,18 @@ class MainActivity : ComponentActivity(), BenchHost {
                 }
             }
 
+            // Desde el principio, in a game's menu on Inicio (OK held), beside OK's Continuar
+            override val restarts: Boolean get() = true
+
+            override fun restart(context: android.content.Context, item: ShelfItem) {
+                lifecycleScope.launch {
+                    val launch = runCatching { com.vesper.tv.games.RecentGames.restartGame(this@MainActivity, item.key) }
+                        .onFailure { Out.w("games: Desde el principio could not start (${it.javaClass.simpleName})") }
+                        .getOrNull() ?: return@launch
+                    gaming = launch
+                }
+            }
+
             // A game left (its place saved as it was left): the row lists again, that game first, as Inicio shows again
             override val version: Int get() = gamesRefresh
         }

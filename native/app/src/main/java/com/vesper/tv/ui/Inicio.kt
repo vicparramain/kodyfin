@@ -1869,57 +1869,11 @@ internal fun latestLine(names: List<String>, width: Int, style: TextStyle): Stri
     }
 }
 
-@Composable
-internal fun HeroLogo(title: Title, width: Int, height: Int) {
-    val logo = title.logo
-    Box(Modifier.width(width.dp).height(height.dp), contentAlignment = Alignment.CenterStart) {
-        if (logo != null && Tuning.on("pictures")) {
-            val context = LocalPlatformContext.current
-            val request = remember(logo) { ImageRequest.Builder(context).data(logo).size(width, height).build() }
-            AsyncImage(model = request, contentDescription = title.name, contentScale = ContentScale.Fit,
-                alignment = Alignment.CenterStart, colorFilter = logoFilter(LocalLook.current),
-                modifier = Modifier.width(width.dp).height(height.dp))
-        } else {
-            Text(title.name, style = LocalStyles.current.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
 /**
  * A title's logo on a page's ground: as it is in the dark modes; in Claro, where most logos are white,
  * its shape in the text's near black at .9 (docs/redesign: .claro .hlogo, brightness 0 and opacity .9).
  */
 internal fun logoFilter(look: Look): ColorFilter? = if (look.light) ColorFilter.tint(look.text.copy(alpha = .9f)) else null
-
-@Composable
-internal fun HeroFacts(title: Title) {
-    val styles = LocalStyles.current
-    val parts = buildList<@Composable () -> Unit> {
-        when (title.kind) {
-            Kind.EPISODE -> {
-                add { Text(stringResource(R.string.kind_series), style = styles.metaStrong) }
-                if (title.season != null && title.episode != null) {
-                    add { Text(stringResource(R.string.season_episode, title.season, title.episode), style = styles.meta) }
-                }
-            }
-            else -> {
-                title.rating?.let { add { Rating(spokenRating(it)) } }
-                title.year?.let { add { Text(it.toString(), style = styles.meta) } }
-                if (title.kind == Kind.SERIES) {
-                    title.seasons?.let { add { Text(pluralSeasons(it), style = styles.meta) } }
-                } else {
-                    title.minutes?.let { add { Text(spokenMinutes(it), style = styles.meta) } }
-                }
-            }
-        }
-        if (title.genres.isNotEmpty()) add { Text(title.genres.joinToString(" · "), style = styles.meta, maxLines = 1) }
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        MetaLine(parts)
-        title.badges.forEach { Badge(it) }
-        title.ageRating?.let { Badge(it) }
-    }
-}
 
 @Composable
 internal fun pluralSeasons(count: Int): String =
