@@ -387,9 +387,9 @@ internal fun Subtitles(playback: Playback, aside: Float = 0f, hidden: Boolean = 
     })
 }
 
-/** A side panel's width (SidePanel's): the lines keep left of it. */
-internal const val PANEL_ASIDE = 780f
-/** The next episode's card, 1024 board pixels in (ReproductorSiguiente), and 40 more between it and the lines. */
-internal const val CARD_ASIDE = 1920f - 1024f + 40f
+/** What a side panel's sheet takes of the screen's right (SidePanel's): the lines keep left of it. */
+internal val PANEL_ASIDE = VideoSheet.SPAN.toFloat()
+/** The next episode's card, [NEXT_X] board pixels in, and 40 more between it and the lines. */
+internal val CARD_ASIDE = 1920f - NEXT_X + 40f
 /** The lines go and come back with what covers the picture (180 ms; Movimiento: 160 to 300). */
 private const val SUBTITLE_FADE_MS = 180

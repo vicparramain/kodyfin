@@ -44,9 +44,9 @@ internal fun SubtitleSearchPage(playback: Playback) {
     LaunchedEffect(Unit) { search.search() }
     PanelColumn {
         BasicText(stringResource(R.string.opensubs_title), style = PlayerStyles.panelTitle,
-            modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+            modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 8.dp))
         BasicText(subsNote(search, locale), style = PlayerStyles.panelNote,
-            modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp))
+            modifier = Modifier.padding(start = VideoSheet.INSET.dp, end = VideoSheet.INSET.dp, bottom = 14.dp))
         val alone = Modifier.focusRequester(first).focusProperties {
             up = FocusRequester.Cancel
             down = FocusRequester.Cancel

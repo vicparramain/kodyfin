@@ -132,8 +132,9 @@ class Styles(look: Look) {
 }
 
 /**
- * The player's text, the same in every mode as it lies on the video (docs/redesign: Reproductor,
- * ReproductorPausa, ReproductorAudio).
+ * The player's text, the same in every mode as it lies on the video (docs/redesign: Reproductor, ReproductorPausa,
+ * ReproductorAudio), at the sofa's sizes (native/docs/look.md §2: nothing under 20 px; a card's rows at Vesper Home's
+ * settings rows' 24, their lines at 20 and their values at 21, a card's title at 32).
  */
 object PlayerStyles {
     /** The top line: how it plays, and when it ends beside the clock (.ptime at 520). */
@@ -148,62 +149,54 @@ object PlayerStyles {
     val timeLeft = manrope(22, 600, Look.Dark.body, line = 28, tabular = true)
     val pill = manrope(21, 600, Look.Dark.text)
     // The pause screen
-    val eyebrow = manrope(17, 650, Look.Dark.body, line = 22, tracking = 0.12f)
     val meta = manrope(21, 520, Look.Dark.meta, line = 28, tabular = true)
     val metaStrong = manrope(21, 600, Look.Dark.text, line = 28, tabular = true)
     val plot = manrope(25, 420, Look.Dark.body, line = 37)
     val progress = manrope(21, 560, Look.Dark.text, tabular = true)
     val ends = manrope(21, 520, Look.Dark.meta, line = 28, tabular = true)
-    val hint = manrope(19, 520, Look.Dark.quiet, line = 24)
-    // A side panel (.side h2, .phead, .rowx and its small line and value)
-    val panelTitle = manrope(38, 700, Look.Dark.text, line = 46, tracking = -0.015f)
-    val head = manrope(16, 650, Look.Dark.meta, line = 20, tracking = 0.12f)
-    val row = manrope(22, 560, Look.Dark.text)
+    val hint = manrope(20, 520, Look.Dark.quiet, line = 26)
+    // A card over the video (Vesper Home's settings pane: its title, a row's name, its line and its value)
+    val panelTitle = manrope(32, 700, Look.Dark.text, line = 40, tracking = -0.015f)
+    val row = manrope(24, 500, Look.Dark.text)
     /** The choice in use: its tick says it, and its name a little bolder. */
-    val rowOn = manrope(22, 660, Look.Dark.text)
-    val rowNote = manrope(17, 500, Look.Dark.meta)
+    val rowOn = manrope(24, 650, Look.Dark.text)
+    val rowNote = manrope(20, 500, Look.Dark.meta)
     /** Over a panel, top left: what plays, and that it waits. */
     val playing = manrope(24, 600, Look.Dark.text, line = 30)
     val playingNote = manrope(20, 520, Look.Dark.body, line = 26)
-    /** Saltar intro's note, the large buttons (.pbtn, the card's at 22 px) and the bar's part names. */
+    /** Saltar intro's note and the bar's part names. */
     val skipNote = manrope(21, 520, Look.Dark.body, tabular = true)
-    val button24 = manrope(24, 640, Look.Dark.text)
-    val button22 = manrope(22, 640, Look.Dark.text)
-    val segmentLabel = manrope(15, 650, Look.Dark.body, tracking = 0.1f)
-    /** The next episode's card (ReproductorSiguiente), and the credits' line over the video (.eye). */
-    val cardEyebrow = manrope(16, 650, Look.Dark.body, line = 20, tracking = 0.12f, tabular = true)
+    val segmentLabel = manrope(20, 650, Look.Dark.body, tracking = 0.1f)
+    /** The next episode's card (ReproductorSiguiente). */
     val cardTitle = manrope(26, 640, Look.Dark.text, line = 32)
     val cardMeta = manrope(20, 520, Look.Dark.meta, line = 26)
-    val creditsEyebrow = manrope(17, 650, Look.Dark.quiet, line = 22, tracking = 0.12f)
     /** Episodios' rows (.erow b and span). */
-    val episodeRow = manrope(22, 620, Look.Dark.text, line = 28)
-    val episodeNote = manrope(18, 500, Look.Dark.meta, line = 24, tabular = true)
+    val episodeRow = manrope(24, 620, Look.Dark.text, line = 30)
+    val episodeNote = manrope(20, 500, Look.Dark.meta, line = 26, tabular = true)
     /** Info: the plot, a row's value (.rowx .v), who directed it and the age rating. */
     val infoPlot = manrope(23, 420, Look.Dark.body, line = 33)
-    val rowValue = manrope(19, 500, Look.Dark.meta, tabular = true)
+    val rowValue = manrope(21, 500, Look.Dark.meta, tabular = true)
     val director = manrope(22, 560, Look.Dark.text, line = 30)
-    val badge = manrope(16, 650, Look.Dark.body, tracking = 0.02f)
+    val badge = manrope(20, 650, Look.Dark.body, tracking = 0.02f)
     /** A line at a panel's foot (Reparto's: what OK on someone does to the video). */
-    val panelNote = manrope(19, 500, Look.Dark.meta, line = 26)
-    /** Ponme al día (PonmeAlDia): its eyebrow, the line under the logo, its paragraphs and the note at its foot. */
+    val panelNote = manrope(21, 500, Look.Dark.meta, line = 28)
     /** ¿Quién es este? (QuienEsEste): the line under its title, and a character's name. */
     val xraySub = manrope(20, 500, Look.Dark.meta, line = 26)
     val xrayName = manrope(25, 620, Look.Dark.text, line = 30)
-    val recapEyebrow = manrope(17, 650, Look.Dark.body, line = 22, tracking = 0.12f)
+    /** Ponme al día (PonmeAlDia): its eyebrow, the line under the logo, its paragraphs and the note at its foot. */
+    val recapEyebrow = manrope(21, 650, Look.Dark.body, line = 28, tracking = 0.12f)
     val recapLine = manrope(22, 560, Look.Dark.meta, line = 28)
     val recapText = manrope(26, 420, Look.Dark.recap, line = 38)
-    val recapNote = manrope(18, 500, Look.Dark.quiet, line = 26)
+    val recapNote = manrope(20, 500, Look.Dark.quiet, line = 26)
     /**
-     * The end panel (ReproductorFinal): its eyebrow, its question, a rating's name (the focused one's as .pbtn.f's),
-     * the line under them and the hint, Más como esta and the cards' lines.
+     * The end panel (ReproductorFinal): its question, a rating's name (the focused one's bolder), the line under them and
+     * the cards' lines.
      */
-    val endEyebrow = manrope(17, 650, Look.Dark.meta, line = 22, tracking = 0.12f)
     val endQuestion = manrope(26, 620, Look.Dark.text, line = 32)
-    val endLabel = manrope(19, 560, Look.Dark.body, line = 19)
-    val endLabelOn = manrope(19, 640, Look.Dark.text, line = 19)
-    val endNote = manrope(18, 500, Look.Dark.quiet, line = 24)
-    val endRow = manrope(28, 640, Look.Dark.text, line = 34)
-    val endCaption = manrope(19, 520, Look.Dark.meta, line = 24, tabular = true)
+    val endLabel = manrope(20, 560, Look.Dark.body, line = 24)
+    val endLabelOn = manrope(20, 640, Look.Dark.text, line = 24)
+    val endNote = manrope(20, 500, Look.Dark.quiet, line = 26)
+    val endCaption = manrope(20, 520, Look.Dark.meta, line = 26, tabular = true)
 }
 
 val LocalStyles = staticCompositionLocalOf { Styles(Look(Theme.MONO)) }
