@@ -154,6 +154,10 @@ class Suite : ShotTest() {
     @Test
     fun inicioSolo() = play(Screens.named("inicio-solo"), "wait:2s shot:solo up shot:arriba")
 
+    /** Inicio before Vesper has a Jellyfin: the top bar, the sentence on glass where the rows start, the focus on Ajustes. */
+    @Test
+    fun inicioSinJellyfin() = play(Screens.named("inicio-sin-jellyfin"), "shot:sin-jellyfin")
+
     /**
      * Todas las apps (the dock's Apps): the focus on Ver's first card, along it, Up to Tus apps en Inicio's chips, one carried
      * a place to the right and left there; down the sections to an app's menu (OK held) and Back; the hidden one, last.

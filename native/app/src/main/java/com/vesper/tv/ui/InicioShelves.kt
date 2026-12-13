@@ -27,6 +27,15 @@ interface InicioShelf {
     /** OK on [item] (on the main thread). */
     fun open(context: Context, item: ShelfItem)
 
+    /**
+     * Whether [restart] starts an item from its beginning (a game: Desde el principio, in its card's menu, OK held, beside
+     * OK's Continuar); none by default.
+     */
+    val restarts: Boolean get() = false
+
+    /** Desde el principio on [item] (on the main thread), where [restarts]. */
+    fun restart(context: Context, item: ShelfItem) {}
+
     /** Something of it plays now (music): Inicio según la hora raises its row. */
     fun active(): Boolean = false
 
