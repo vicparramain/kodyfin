@@ -404,8 +404,29 @@ internal object Screens {
         Screen("asistente-otra-vez", Place.SETTINGS, "the wizard opened again from Ajustes: the Jellyfin Vesper has") {
             SetupShots.Wizard(SetupShots.Case.CURRENT)
         },
+        Screen("asistente-conectando", Place.HOME, "the wizard checking the address given: what it does, and the loading mark") {
+            SetupShots.Wizard(SetupShots.Case.CHECKING)
+        },
+        Screen("asistente-pidiendo", Place.HOME, "Quick Connect asking Jellyfin for its code: the loading mark in the tiles") {
+            SetupShots.Wizard(SetupShots.Case.ASKING)
+        },
+        Screen("asistente-caducado", Place.HOME, "Quick Connect's code run out: Otro código") {
+            SetupShots.Wizard(SetupShots.Case.EXPIRED)
+        },
+        Screen("asistente-bloqueado", Place.HOME, "two wrong passwords: no more tries here, Quick Connect instead") {
+            SetupShots.Wizard(SetupShots.Case.LOCKED)
+        },
+        Screen("asistente-claves-sin-red", Place.HOME, "the keys' step with the TV on no home network: why, where the QR code would be") {
+            SetupShots.Wizard(SetupShots.Case.KEYS_AWAY)
+        },
+        Screen("asistente-trakt-sin-app", Place.HOME, "the Trakt step without Trakt's Client ID: where it goes, and Seguir") {
+            SetupShots.Wizard(SetupShots.Case.NO_APP)
+        },
         Screen("ajustes-configuracion", Place.SETTINGS, "Ajustes › Configuración: tu Jellyfin, the keys, Volver a configurar") {
             SetupShots.Ajustes()
+        },
+        Screen("ajustes-ciudad", Place.SETTINGS, "Ciudad del tiempo's dialog over Ajustes: the field, Automático and the city in use") {
+            AjustesLong()
         },
         // Panel rápido (QuickShots) over a painted frame, its states invented
         Screen("panel", Place.HOME, "Panel rápido: an invented Wi-Fi, two devices paired and one connected, the volume, Ajustes") {
