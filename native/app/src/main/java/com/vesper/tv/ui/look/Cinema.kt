@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
 
 /**
@@ -453,38 +455,75 @@ private fun Bar(progress: Float, fill: Color, track: Color, radius: Dp, modifier
     })
 }
 
+/** A poster card's name and line: 20 under the poster (clear of the focused one's ring), each in one line. */
+private const val POSTER_WORDS_GAP = 20
+private const val POSTER_NAME_H = 28
+private const val POSTER_LINE_H = 26
+
+/** The standard poster card from its poster's top to its line's foot, its line's room kept where it has none. */
+val POSTER_CARD_H = CardShape.POSTER.h + POSTER_WORDS_GAP + POSTER_NAME_H + POSTER_LINE_H
+
 /**
- * A poster with its title and a line under it (DetailsSheet's poster tiles: a person's films, Más como esta): the ring
- * round its frame, 7 % larger in 150 ms. [art] fills the poster.
+ * The standard poster card where a poster has its words under it (look.md: Persona's rows, the ficha's Más como esta):
+ * Inicio's poster ([LiftCard], CardShape.POSTER: 6 % larger with the focus, the ring 6 px round it) and under it, at its
+ * left, its [name] and its [line] (a year, a rating, a date), one line each, readable at rest and full with the focus.
+ * [card] goes on the poster, which takes the focus (a row's RowFocus.card); [art] fills it.
  */
 @Composable
-fun PosterTile(title: String, sub: String?, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null,
-               onFocused: (Boolean) -> Unit = {}, art: @Composable BoxScope.() -> Unit) {
+fun PosterCard(name: String, line: String?, onClick: () -> Unit, modifier: Modifier = Modifier, card: Modifier = Modifier,
+               onLongClick: (() -> Unit)? = null, onFocused: (Boolean) -> Unit = {}, art: @Composable BoxScope.() -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val p by cinemaFocus(focused, 150)
-    PosterTileFace(title, sub, p, modifier, Modifier.press(onClick, onLongClick) { focused = it; onFocused(it) }, art)
+    val lit by cinemaFocus(focused)
+    Column(modifier
+        // Over its neighbours while it has the focus, its zoom and ring with it
+        .zIndex(if (focused) 1f else 0f)
+        .onFocusChanged {
+            if (it.hasFocus != focused) {
+                focused = it.hasFocus
+                onFocused(it.hasFocus)
+            }
+        }
+        .size(CardShape.POSTER.w.dp, POSTER_CARD_H.dp)) {
+        LiftCard(CardShape.POSTER, onClick = onClick, modifier = card, onLongClick = onLongClick, art = {}, overlay = art)
+        PosterWords(name, line, lit)
+    }
 }
 
+/** [PosterCard] drawn as the focus [p] would have it (the kit's board). */
 @Composable
-internal fun PosterTileFace(title: String, sub: String?, p: Float, modifier: Modifier = Modifier, frame: Modifier = Modifier,
-                            art: @Composable BoxScope.() -> Unit) {
-    Column(modifier.width(156.dp)) {
-        Box(frame
-            .size(156.dp, 220.dp)
+internal fun PosterCardFace(name: String, line: String?, p: Float, art: @Composable BoxScope.() -> Unit) {
+    val shape = CardShape.POSTER
+    val surface = LocalLook.current.surface
+    Column(Modifier.zIndex(p).size(shape.w.dp, POSTER_CARD_H.dp)) {
+        Box(Modifier
+            .zIndex(1f)
+            .size(shape.w.dp, shape.h.dp)
             .graphicsLayer { val s = zoom(Cinema.ZOOM, p); scaleX = s; scaleY = s }
-            .drawWithContent { drawContent(); cinemaRing(24.dp.toPx(), p) }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(144.dp, 208.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x1EFFFFFF)), content = art)
+            .drawWithContent {
+                drawContent()
+                // LiftCard's ring: 3 px, 6 px round the poster, its corners the poster's and that much more
+                val pad = Cinema.PAD.dp.toPx()
+                val ring = 3.dp.toPx()
+                if (p > .01f) drawRoundRect(Cinema.focus.copy(alpha = Cinema.focus.alpha * p),
+                    topLeft = Offset(-pad + ring / 2, -pad + ring / 2), size = Size(size.width + 2 * pad - ring, size.height + 2 * pad - ring),
+                    cornerRadius = CornerRadius(shape.radius.dp.toPx() + pad - ring / 2), style = Stroke(ring))
+            }) {
+            Box(Modifier.matchParentSize().clip(RoundedCornerShape(shape.radius.dp)).background(surface), content = art)
         }
-        // Centred under the poster, as Vesper Home's (Gravity.CENTER), at the sofa's sizes (look.md): the name in two lines
-        // rather than cut
-        BasicText(title, Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, end = 4.dp),
-            style = manrope(22, 600, Cinema.text, line = 27).copy(textAlign = TextAlign.Center), maxLines = 2,
-            overflow = TextOverflow.Ellipsis)
-        if (sub != null) {
-            BasicText(sub, Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, end = 4.dp),
-                style = manrope(20, 400, Cinema.text.copy(alpha = .6f)).copy(textAlign = TextAlign.Center), maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-        }
+        PosterWords(name, line, p)
+    }
+}
+
+/** A poster card's [name] and [line] under its poster, light as the card takes the focus ([lit]). */
+@Composable
+private fun PosterWords(name: String, line: String?, lit: Float) {
+    val look = LocalLook.current
+    Spacer(Modifier.height(POSTER_WORDS_GAP.dp))
+    BasicText(name, Modifier.fillMaxWidth().zIndex(2f), style = manrope(22, 600, lerp(look.body, Cinema.text, lit), line = POSTER_NAME_H),
+        maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (line != null) {
+        BasicText(line, Modifier.fillMaxWidth().zIndex(2f), style = manrope(21, 500, lerp(look.meta, Cinema.text, lit), line = POSTER_LINE_H),
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

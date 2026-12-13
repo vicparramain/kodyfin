@@ -64,6 +64,7 @@ import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.trailer.TrailerAsk
 import com.vesper.tv.ui.look.ActionPill
 import com.vesper.tv.ui.look.Caps
+import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
@@ -86,8 +87,11 @@ private const val SHEET_Y = 190
 private const val SHEET_W = 1120
 private const val SHEET_H = 620
 private const val SHEET_RADIUS = 44
-private const val SHEET_POSTER_W = 300
-private const val SHEET_POSTER_H = 450
+/** Its poster: the one poster size (look.md: CardShape.POSTER, the same inside a sheet), 40 inside its corner. */
+private const val SHEET_POSTER_AT = 40
+/** Its words, 44 right of the poster, 46 inside the sheet's right edge. */
+private val SHEET_TEXT_X = SHEET_POSTER_AT + CardShape.POSTER.w + 44
+private val SHEET_TEXT_W = SHEET_W - SHEET_TEXT_X - 46
 
 /**
  * A title of someone's career that neither the library nor the household's services have (docs/redesign:
@@ -181,8 +185,8 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
             .focusProperties { onExit = { if (!toTrailer) cancelFocusChange() } }
             .focusGroup()
         ) {
-            SheetPoster(credit.poster, Modifier.offset(40.dp, 40.dp))
-            Column(Modifier.offset(384.dp, 44.dp).width(690.dp)) {
+            SheetPoster(credit.poster, Modifier.offset(SHEET_POSTER_AT.dp, SHEET_POSTER_AT.dp))
+            Column(Modifier.offset(SHEET_TEXT_X.dp, 44.dp).width(SHEET_TEXT_W.dp)) {
                 Caps(stringResource(R.string.also_career), 20, look.accent)
                 Spacer(Modifier.height(10.dp))
                 BasicText(credit.name, style = manrope(44, 800, Cinema.text, line = 52, tracking = -.02f), maxLines = 2,
@@ -227,21 +231,22 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
                     style = manrope(20, 500, Cinema.text.copy(alpha = .6f), line = 28))
             }
             BasicText(stringResource(R.string.tmdb_source), style = manrope(20, 500, Cinema.text.copy(alpha = .5f)), maxLines = 1,
-                modifier = Modifier.offset(40.dp, 520.dp).width(SHEET_POSTER_W.dp))
+                modifier = Modifier.offset(SHEET_POSTER_AT.dp, (SHEET_POSTER_AT + CardShape.POSTER.h + 30).dp).width(CardShape.POSTER.w.dp))
         }
     }
 }
 
-/** The sheet's poster, 300x450, rounded as Vesper Home's posters on their glass, inside a thin rim. */
+/** The sheet's poster, the one poster size (288x432), rounded as the posters everywhere, inside a thin rim. */
 @Composable
 private fun SheetPoster(poster: String?, modifier: Modifier) {
+    val shape = CardShape.POSTER
     Box(modifier
-        .size(SHEET_POSTER_W.dp, SHEET_POSTER_H.dp)
-        .clip(RoundedCornerShape(24.dp))
+        .size(shape.w.dp, shape.h.dp)
+        .clip(RoundedCornerShape(shape.radius.dp))
         .background(Color(0x1EFFFFFF))
         .drawWithContent {
             drawContent()
-            innerRing(Color(0x33FFFFFF), 24.dp.toPx(), 1.6.dp.toPx())
+            innerRing(Color(0x33FFFFFF), shape.radius.dp.toPx(), 1.6.dp.toPx())
         }) {
         Picture(poster?.let { Tmdb.picture(it, 342) }, Server.POSTER_W, Server.POSTER_H, Modifier.fillMaxSize())
     }

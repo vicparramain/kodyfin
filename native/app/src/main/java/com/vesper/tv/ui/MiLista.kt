@@ -612,7 +612,7 @@ private fun ListRowTitle(label: String, count: Int, at: Int?) {
     }
 }
 
-/** A row of Mi lista: its name and how many, then its posters (docs/redesign: MiLista's .rt; the posters Inicio's 240x360). */
+/** A row of Mi lista: its name and how many, then its posters (docs/redesign: MiLista's .rt; the posters Inicio's 288x432). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ListRowView(row: TitleRow, pivot: BringIntoViewSpec, focus: RowFocus, focused: Boolean, onFocused: (Int, Title) -> Unit,

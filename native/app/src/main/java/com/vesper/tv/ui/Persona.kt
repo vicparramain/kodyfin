@@ -23,16 +23,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -78,7 +81,6 @@ import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.elsewhereId
 import com.vesper.tv.jellyfin.sameTitle
-import com.vesper.tv.jellyfin.spokenRating
 import com.vesper.tv.services.CareerKeeper
 import com.vesper.tv.services.OnService
 import com.vesper.tv.services.ProviderLogos
@@ -88,6 +90,9 @@ import com.vesper.tv.tmdb.CareerCredit
 import com.vesper.tv.tmdb.Tmdb
 import com.vesper.tv.tmdb.TmdbRef
 import com.vesper.tv.ui.look.ArtUnder
+import com.vesper.tv.ui.look.CAPTION_ROOM
+import com.vesper.tv.ui.look.CardPage
+import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.DetailsCard
@@ -99,12 +104,17 @@ import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.PersonPhoto
-import com.vesper.tv.ui.look.PosterTile
+import com.vesper.tv.ui.look.PEEK_LEAST
+import com.vesper.tv.ui.look.POSTER_CARD_H
+import com.vesper.tv.ui.look.PosterCard
 import com.vesper.tv.ui.look.SheetHeading
 import com.vesper.tv.ui.look.SmallPill
 import com.vesper.tv.ui.look.TileChip
 import com.vesper.tv.ui.look.innerRing
 import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.peekUnder
+import com.vesper.tv.ui.look.rememberLoadingShown
+import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -124,21 +134,30 @@ import kotlin.math.roundToInt
  */
 /** The round photo (DetailsSheet: 86 dp). */
 private const val PHOTO = 172
-/** The page's top, over the photo and the name (its 24 dp). */
-private const val PAGE_TOP = 48
+// Its rows' posters are the standard poster card (look.md: 288x432, their names and lines under them), and the card's
+// first view holds the head and Para ver whole: the eyebrow's line as high as its words, Volver over it; the bio in two
+// lines (Leer más for the rest); Para ver right under the head (the household, 13 December 2026: «mucho espacio muerto»)
+/** The page's top, over the photo and the name: the card's own. */
+private const val PAGE_TOP = DetailsCard.PAD_TOP
 /** From the photo to the eyebrow, the name and the bio (its 18 dp). */
 private const val INFO_GAP = 36
 /** The bio's lines' width: the card's inside less the photo and its gap. */
 private const val BIO_W = DetailsCard.INNER_W - PHOTO - INFO_GAP
-/** How far under the head's divider its rows begin: the divider's own margin over it (12 dp). */
-private const val DIVIDER_TOP = 24
-/** A row of posters: a poster's frame and its two lines, with room over and under it for the focus's zoom. */
-private const val ROW_H = 298
-private const val ROW_PAD = 12
-/** The posters' gap (its 8 dp). */
-private const val POSTER_GAP = 16
+/** The eyebrow's line; Volver (56 high) stands over it, centred on it, taking no more room. */
+private const val EYEBROW_H = 36
+/** The bio's lines in the card's first view: one under a name in two. */
+private const val BIO_LINES = 2
+/** The head's divider: its margin over it and under it. */
+private const val DIVIDER_TOP = 18
+private const val DIVIDER_BOTTOM = 14
+/** The rows' heading line: their name, the filters or the count, the focused title's part. */
+private const val HEADING_H = 44
 /** The page's move as the focus goes into what lies under the card's first view, and back. */
 private const val MOVE_MS = 280
+/** How far under Para ver (its foot's margin included) the rest of the career begins (CardPage), as far as a title's parts. */
+private const val UNDER_TOP = 20
+/** The rest of the career's heading, its posters under it as a row's under its name (CardShape.POSTER.titleToCards). */
+private const val UNDER_HEADING_H = 48
 
 private enum class Filter { ALL, MOVIES, SERIES }
 
@@ -165,7 +184,7 @@ private class ToWatch(val key: String, val kind: Kind, val name: String, val yea
 
 /**
  * Someone's page, over the title's page it was opened from: Vesper Home's person sheet. Their photo, what they do, when
- * and where they were born, their name and three lines of their bio (Leer más), "‹ Volver a" the title; then Para ver:
+ * and where they were born, their name and two lines of their bio (Leer más), "‹ Volver a" the title; then Para ver:
  * their films and series in the library, the newest first, then those on the household's services with the service's
  * logo (OK opens its app); and under the card's first view También en su carrera, what else they did, the newest first.
  * Todo, Películas and Series apart when they have both. TMDb's part comes a moment after the library's, kept six hours.
@@ -357,21 +376,39 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
         focusBack()
     }
 
-    // The card's column moves only here: its first view while the focus is in it; with the focus under it, up until the
-    // rest of the career shows whole, Para ver's divider then at the card's top if it can be
+    // The card's column moves only here: its first view while the focus is in it (Para ver whole in it, by the card's top
+    // margin where a name in two lines needs it); with the focus under it, up until the rest of the career shows whole,
+    // Para ver's divider then at the card's top if they fit, else its own heading there, as a row lands on Inicio
     var headHeight by remember { mutableIntStateOf(0) }
     var rowsHeight by remember { mutableIntStateOf(0) }
     var underHeight by remember { mutableIntStateOf(0) }
     // A title's sheet opened from the rest of the career keeps the page where it was under it
     val inUnder = under && (inCareer || sheet != null)
-    LaunchedEffect(inUnder, headHeight, rowsHeight, underHeight) {
-        val target = if (!inUnder || underHeight == 0) 0 else with(density) {
-            val top = DetailsCard.PAD_TOP.dp.toPx()
-            val bottom = DetailsCard.PAD_BOTTOM.dp.toPx()
-            val least = headHeight + underHeight + bottom - DetailsCard.H.dp.toPx()
-            val divider = if (rowsHeight > 0) headHeight - bottom - rowsHeight + DIVIDER_TOP.dp.toPx() else headHeight.toFloat()
-            maxOf(least, divider - top).roundToInt().coerceAtLeast(0)
-        }
+    val inRows = inPosters || inFilters || inCareer && !under
+    // Where the column goes for the focus, worked out as the page composes: what shows at the card's foot follows it
+    val underAt = with(density) { headHeight + UNDER_TOP.dp.roundToPx() }
+    val target = with(density) {
+        val top = DetailsCard.PAD_TOP.dp.toPx()
+        val bottom = DetailsCard.PAD_BOTTOM.dp.toPx()
+        val card = DetailsCard.H.dp.toPx()
+        val divider = if (rowsHeight > 0) headHeight - bottom - rowsHeight + DIVIDER_TOP.dp.toPx() else headHeight.toFloat()
+        when {
+            inUnder && underHeight > 0 -> {
+                val need = underAt + underHeight + bottom - card
+                if (need <= divider) maxOf(need, divider - top) else underAt - top
+            }
+            inRows -> headHeight - card
+            else -> 0f
+        }.roundToInt().coerceAtLeast(0)
+    }
+    // The rest of the career follows Para ver at the section's gap (CardPage); where only a sliver of it would show at the
+    // card's foot, the page where the focus puts it, it hides there while the focus is above it, and comes as the page
+    // moves down to it
+    val peeks = headHeight > 0 && with(density) {
+        peekUnder(headHeight - target, UNDER_TOP.dp.roundToPx(), DetailsCard.H.dp.roundToPx()) >= PEEK_LEAST.dp.roundToPx()
+    }
+    val underShown by animateFloatAsState(if (peeks || inUnder) 1f else 0f, tween(200), label = "under")
+    LaunchedEffect(target) {
         if (scroll.value != target) scroll.animateScrollTo(target, tween(MOVE_MS, easing = FastOutSlowInEasing))
     }
 
@@ -401,46 +438,48 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
         DetailsCardFrame {
             // The column scrolls only where the page moves it, never to bring a piece into view itself
             CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
-                Column(Modifier.fillMaxSize().verticalScroll(scroll, enabled = false)) {
+                CardPage(scroll, UNDER_TOP.dp, underAlpha = { underShown }, head = {
                     Column(Modifier
                         .fillMaxWidth()
-                        .heightIn(min = DetailsCard.H.dp)
                         .onSizeChanged { headHeight = it.height }
                         .padding(top = PAGE_TOP.dp, bottom = DetailsCard.PAD_BOTTOM.dp)) {
                         Row(Modifier.padding(horizontal = DetailsCard.PAD_X.dp)) {
                             Photo(person.photoLarge ?: page?.photo, name)
                             Column(Modifier.weight(1f).padding(start = INFO_GAP.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.height(EYEBROW_H.dp), verticalAlignment = Alignment.CenterVertically) {
                                     val eyebrow = eyebrowOf(page)
                                     Box(Modifier.weight(1f)) {
                                         if (eyebrow != null) Caps(eyebrow, 20, look.accent, shadow = true)
                                     }
                                     val label = from?.let { stringResource(R.string.back_to, backTo(it.name, it.year, name)) }
                                         ?: stringResource(R.string.sheet_close)
-                                    SmallPill(label, onClick = onBack, modifier = Modifier.padding(start = 20.dp).focusRequester(back))
+                                    // Its own height, over the eyebrow's line and centred on it
+                                    SmallPill(label, onClick = onBack, modifier = Modifier.wrapContentHeight(unbounded = true)
+                                        .padding(start = 20.dp).focusRequester(back))
                                 }
                                 // A size less past 28 letters, two lines at most (a title's name on its page)
                                 val nameSize = if (name.length > 28) 44 else 52
-                                BasicText(name, Modifier.padding(top = 6.dp),
+                                var nameLines by remember(name) { mutableIntStateOf(1) }
+                                BasicText(name, Modifier.padding(top = 4.dp),
                                     style = manrope(nameSize, 800, Cinema.text, line = nameSize + 10, tracking = -.02f)
                                         .copy(shadow = Cinema.shadow),
-                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis, onTextLayout = { nameLines = it.lineCount })
                                 // Cut, it ends in "… Leer más" and takes the focus (PlotPanel); its lines run on as one paragraph
                                 overview?.let { text ->
                                     PagePlot(text.lines().filter { it.isNotBlank() }.joinToString(" ") { it.trim() },
-                                        manrope(23, 400, Cinema.text.copy(alpha = .78f), line = 35), maxLines = 3, width = BIO_W.dp,
+                                        manrope(23, 400, Cinema.text.copy(alpha = .78f), line = 35),
+                                        maxLines = if (nameLines > 1) 1 else BIO_LINES, width = BIO_W.dp,
                                         onRead = { reading = true }, requester = bio,
-                                        modifier = Modifier.padding(top = 14.dp).onFocusChanged { inBio = it.isFocused })
+                                        modifier = Modifier.padding(top = 12.dp).onFocusChanged { inBio = it.isFocused })
                                 }
                             }
                         }
-                        Spacer(Modifier.weight(1f))
-                        // Para ver at the card's foot (as a title's rows), the loading mark in its place until it comes
+                        // Para ver right under the head (as a title's rows), the loading mark in its place until it comes
                         if (loading || careerLoading || shown.isNotEmpty() || shownCareer.isNotEmpty()) {
                             Column(Modifier.fillMaxWidth().onSizeChanged { rowsHeight = it.height }) {
                                 Hairline(Modifier.padding(start = DetailsCard.PAD_X.dp, end = DetailsCard.PAD_X.dp, top = DIVIDER_TOP.dp,
-                                    bottom = 20.dp))
-                                Row(Modifier.fillMaxWidth().padding(horizontal = DetailsCard.PAD_X.dp).height(44.dp),
+                                    bottom = DIVIDER_BOTTOM.dp))
+                                Row(Modifier.fillMaxWidth().padding(horizontal = DetailsCard.PAD_X.dp).height(HEADING_H.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
                                     Caps(stringResource(if (careerFirst) R.string.also_career else R.string.to_watch), 20,
                                         Cinema.text.copy(alpha = .62f))
@@ -469,9 +508,13 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
                                         FocusedLine(focused, shown = inPosters)
                                     }
                                 }
-                                Box(Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = ROW_H.dp)) {
-                                    LoadingMark(loading || (careerLoading && shown.isEmpty() && shownCareer.isEmpty()),
-                                        Modifier.fillMaxWidth().height(ROW_H.dp))
+                                // The posters as a row's under its name (Buscar's, Inicio's), room over them for the focus's zoom;
+                                // until they come, glass in their places with the loading mark over them
+                                Box(Modifier.fillMaxWidth().padding(top = (CardShape.POSTER.titleToCards - HEADING_H).dp)
+                                    .heightIn(min = POSTER_CARD_H.dp)) {
+                                    val waiting = loading || (careerLoading && shown.isEmpty() && shownCareer.isEmpty())
+                                    PosterPlaces(waiting)
+                                    LoadingMark(waiting, Modifier.fillMaxWidth().height(CardShape.POSTER.h.dp))
                                     key(filter) {
                                         if (shown.isNotEmpty()) {
                                             ToWatchRow(shown, logos, seenAside, postersFocus,
@@ -496,26 +539,31 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
                             LaunchedEffect(Unit) { rowsHeight = 0 }
                         }
                     }
+                }, under = {
                     // Under the card's first view: the rest of their career, from the newest
                     if (under) {
-                        Column(Modifier.fillMaxWidth().onSizeChanged { underHeight = it.height }.padding(top = 36.dp)) {
+                        Column(Modifier.fillMaxWidth().onSizeChanged { underHeight = it.height }) {
                             SheetHeading(stringResource(R.string.also_career), stringResource(R.string.also_career_note),
-                                Modifier.padding(horizontal = DetailsCard.PAD_X.dp).height(48.dp))
+                                Modifier.padding(horizontal = DetailsCard.PAD_X.dp).height(UNDER_HEADING_H.dp))
                             key(filter) {
                                 CareerRow(shownCareer, career?.today.orEmpty(), careerFocus,
-                                    Modifier.padding(top = 4.dp).onFocusChanged { inCareer = it.hasFocus }, onOpen = { sheet = it })
+                                    Modifier.padding(top = (CardShape.POSTER.titleToCards - UNDER_HEADING_H).dp)
+                                        .onFocusChanged { inCareer = it.hasFocus }, onOpen = { sheet = it })
                             }
                         }
                     } else {
                         LaunchedEffect(Unit) { underHeight = 0 }
                     }
-                    // Room to move the column up by, whatever its parts' heights
-                    Spacer(Modifier.height(DetailsCard.H.dp))
-                }
+                })
             }
-            // What lies under the card's first view, said at its foot while the focus is above it (Vesper Home's dock caption)
+            // What lies under the card's first view, said at its foot while the focus is above it (Vesper Home's dock caption),
+            // where none of it shows there and the card's first view has room for it under Para ver
             if (under) {
-                val below by animateFloatAsState(if (inUnder || reading) 0f else 1f, tween(200), label = "below")
+                val room = with(density) {
+                    headHeight > 0 && !peeks && headHeight - target - DetailsCard.PAD_BOTTOM.dp.roundToPx() +
+                        CAPTION_ROOM.dp.roundToPx() <= DetailsCard.H.dp.roundToPx()
+                }
+                val below by animateFloatAsState(if (inUnder || reading || !room) 0f else 1f, tween(200), label = "below")
                 DockCaption(stringResource(R.string.more_below, stringResource(R.string.also_career)), strong = false, Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 8.dp)
@@ -621,21 +669,46 @@ private fun FocusedLine(item: ToWatch?, shown: Boolean) {
         overflow = TextOverflow.Ellipsis)
 }
 
-/** A row of posters across the card, its focused poster kept where the card's text begins (DetailsSheet's credits row). */
+/** The posters' places in the card's width: those whole after the card's words begin, and the one its edge cuts. */
+private val PLACES = (DetailsCard.W - DetailsCard.PAD_X + CardShape.POSTER.gap) / (CardShape.POSTER.w + CardShape.POSTER.gap) + 1
+
+/**
+ * Glass in the posters' places while they come (Buscar's Para lo que pides), the last cut at the card's edge as a row's
+ * last poster; it comes and goes with the loading mark over it ([rememberLoadingShown]), so a quick answer shows neither.
+ */
+@Composable
+private fun PosterPlaces(waiting: Boolean) {
+    val shown = rememberLoadingShown(waiting)
+    val visible by remember { derivedStateOf { shown.value > 0f } }
+    if (!visible) return
+    Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).padding(start = DetailsCard.PAD_X.dp)
+        .graphicsLayer { alpha = shown.value }, horizontalArrangement = Arrangement.spacedBy(CardShape.POSTER.gap.dp)) {
+        repeat(PLACES) {
+            Spacer(Modifier.size(CardShape.POSTER.w.dp, CardShape.POSTER.h.dp).drawBehind {
+                rimmed(Color(0x0EFFFFFF), CardShape.POSTER.radius.dp.toPx(), Color(0x1CFFFFFF), 1.6.dp.toPx())
+            })
+        }
+    }
+}
+
+/**
+ * A row of the standard poster cards across the card, to its right edge, which cuts it; its focused poster kept where
+ * the card's text begins (DetailsSheet's credits row).
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun <T> PosterRow(items: List<T>, keyOf: (T) -> String, focus: RowFocus, modifier: Modifier,
                           item: @Composable (index: Int, T, Modifier) -> Unit) {
     val density = LocalDensity.current
-    // The focused poster's frame where the card's words begin; the row starts a gap before it, so the poster passed
-    // never peeks at the card's edge, and that gap is room for the focus's zoom
-    val start = DetailsCard.PAD_X - Cinema.PAD
-    val pivot = remember(density) { PivotSpec(with(density) { POSTER_GAP.dp.toPx() }) }
+    // The focused poster where the card's words begin; the row starts a gap before it, so the poster passed never peeks
+    // at the card's edge, and that gap is room for the focus's zoom and ring
+    val gap = CardShape.POSTER.gap
+    val pivot = remember(density) { PivotSpec(with(density) { gap.dp.toPx() }) }
     val state = rememberLazyListState()
     CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-        LazyRow(state = state, modifier = focus.row(modifier.padding(start = (start - POSTER_GAP).dp).fillMaxWidth()),
-            contentPadding = PaddingValues(start = POSTER_GAP.dp, end = start.dp, top = ROW_PAD.dp, bottom = ROW_PAD.dp),
-            horizontalArrangement = Arrangement.spacedBy(POSTER_GAP.dp)) {
+        LazyRow(state = state, modifier = focus.row(modifier.padding(start = (DetailsCard.PAD_X - gap).dp).fillMaxWidth()),
+            contentPadding = PaddingValues(start = gap.dp, end = DetailsCard.PAD_X.dp),
+            horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
             itemsIndexed(items, key = { _, each -> keyOf(each) }) { index, each -> item(index, each, focus.card(index, items.size)) }
         }
     }
@@ -652,9 +725,8 @@ private fun ToWatchRow(shown: List<ToWatch>, logos: Map<Int, String>, seen: Set<
     PosterRow(shown, { it.key }, focus, modifier) { index, item, card ->
         val credit = item.credit
         val outside = item.outside
-        val rating = credit?.title?.rating?.let { "★ " + spokenRating(it) }
-        val sub = listOfNotNull(item.year?.toString(), rating).joinToString(" · ").ifEmpty { null }
-        PosterTile(item.name, sub, onClick = { onOpen(item) }, modifier = card, onLongClick = { onMenu(item) },
+        PosterCard(item.name, posterLine(item.year, credit?.title?.rating), onClick = { onOpen(item) }, card = card,
+            onLongClick = { onMenu(item) },
             onFocused = {
                 if (it) {
                     focus.moved(index)
@@ -703,7 +775,7 @@ private fun CareerRow(titles: List<CareerCredit>, today: String, focus: RowFocus
         val sub = if (upcoming) runCatching { LocalDate.parse(credit.date).format(format).replace(".", "") }.getOrNull()
             else credit.date.take(4).ifEmpty { null }
         val dim by animateFloatAsState(if (lit == index) 1f else .62f, tween(Cinema.FOCUS_MS), label = "career")
-        PosterTile(credit.name, sub, onClick = { onOpen(credit) }, modifier = card,
+        PosterCard(credit.name, sub, onClick = { onOpen(credit) }, card = card,
             onFocused = {
                 if (it) {
                     lit = index

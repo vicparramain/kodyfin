@@ -2,6 +2,7 @@ package com.vesper.tv.shots
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,14 +14,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.ui.look.ActionPillFace
 import com.vesper.tv.ui.look.AppsTileArt
 import com.vesper.tv.ui.look.ArtUnder
 import com.vesper.tv.ui.look.Caps
+import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.ChoiceValue
 import com.vesper.tv.ui.look.ContinueCardFace
 import com.vesper.tv.ui.look.CreditPillFace
@@ -33,7 +38,8 @@ import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.KeyHint
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.OptionChipFace
-import com.vesper.tv.ui.look.PosterTileFace
+import com.vesper.tv.ui.look.POSTER_CARD_H
+import com.vesper.tv.ui.look.PosterCardFace
 import com.vesper.tv.ui.look.RowHeading
 import com.vesper.tv.ui.look.ScoreBox
 import com.vesper.tv.ui.look.SectionHeading
@@ -85,8 +91,9 @@ internal fun KitBoard() {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TitleCardFace("Altamar · 2024", 0f, 0f) { Art(Art.CARD, 8) }
                 TitleCardFace("Altamar · 2024", .35f, 1f) { Art(Art.CARD, 9) }
-                PosterTileFace("Bruma", "2023 · 7.4", 0f) { Art(Art.POSTER, 2) }
-                PosterTileFace("Altamar", "2024 · 8.1", 1f) { Art(Art.POSTER, 4) }
+                // The poster at half its size: with its words it is 506 high, and the dock comes under this row
+                Half(CardShape.POSTER.w, POSTER_CARD_H) { PosterCardFace("Bruma", "2023 · ★ 7,4", 0f) { Art(Art.POSTER, 2) } }
+                Half(CardShape.POSTER.w, POSTER_CARD_H) { PosterCardFace("Altamar", "2024 · ★ 8,1", 1f) { Art(Art.POSTER, 4) } }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.glass(40.dp).padding(horizontal = 22.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
@@ -128,6 +135,21 @@ internal fun KitBoard() {
             KeyHint("‹ › Cambiar · Atrás Categorías")
         }
     }
+}
+
+/** A piece drawn at half its size (its focus's ring too), taking half its room. */
+@Composable
+private fun Half(w: Int, h: Int, content: @Composable () -> Unit) {
+    Box(Modifier.layout { measurable, _ ->
+        val piece = measurable.measure(Constraints.fixed(w.dp.roundToPx(), h.dp.roundToPx()))
+        layout(piece.width / 2, piece.height / 2) {
+            piece.placeWithLayer(0, 0) {
+                scaleX = .5f
+                scaleY = .5f
+                transformOrigin = TransformOrigin(0f, 0f)
+            }
+        }
+    }) { content() }
 }
 
 /** An invented picture filling its card, as Coil would draw it. */

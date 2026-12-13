@@ -9,6 +9,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -24,11 +25,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +54,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -58,9 +62,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -87,6 +93,44 @@ object DetailsCard {
     const val PAD_BOTTOM = 40
     const val INNER_W = W - 2 * PAD_X
     val shape = RoundedCornerShape(RADIUS.dp)
+}
+
+/**
+ * What lies under a details card's first view shows at the card's foot when this much of it would (its heading and the
+ * top of its pictures); less would be a sliver, a heading over pictures cut through, hidden there while the focus is above.
+ */
+const val PEEK_LEAST = 120
+
+/**
+ * What a card's foot needs free under what its first view shows, for the caption that says what lies under it ("↓ …",
+ * Vesper Home's dock caption, 8 over the card's edge): with less, the caption would read as one more line of the row.
+ */
+const val CAPTION_ROOM = 64
+
+/** How much of what lies [gap] under a card page's head [head] high shows at the card's foot ([card]) in its first view. */
+fun peekUnder(head: Int, gap: Int, card: Int): Int = card - head - gap
+
+/**
+ * A details card's page in its column, which only the page moves ([scroll]): its [head], the card's first view (the words,
+ * and the rows that follow them at the section's gap, never pushed down to the card's foot), then [under] what lies under
+ * it, [gap] after the head, drawn at [underAlpha] (a sliver of it at the card's foot hides: [PEEK_LEAST]), then the card's
+ * height more, room to move the column up by.
+ */
+@Composable
+fun CardPage(scroll: ScrollState, gap: Dp, underAlpha: () -> Float, head: @Composable () -> Unit, under: @Composable () -> Unit) {
+    Layout({
+        Box { head() }
+        Box { under() }
+    }, Modifier.fillMaxSize().verticalScroll(scroll, enabled = false)) { measurables, constraints ->
+        val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        val top = measurables[0].measure(loose)
+        val below = measurables[1].measure(loose)
+        val at = top.height + if (below.height > 0) gap.roundToPx() else 0
+        layout(constraints.maxWidth, at + below.height + DetailsCard.H.dp.roundToPx()) {
+            top.place(0, 0)
+            below.placeWithLayer(0, at) { alpha = underAlpha() }
+        }
+    }
 }
 
 /** Android's DecelerateInterpolator([factor]): Vesper Home's card grows in by 1.6, its focus by 1. */
@@ -294,69 +338,59 @@ fun SmallPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     }
 }
 
+/** Under a face in a row: the gap over its name, the name's line, the part's line, and how much wider than the face. */
+private const val CAST_WORDS_GAP = 12
+private const val CAST_NAME_H = 28
+private const val CAST_PART_H = 26
+private const val CAST_WORDS_OVER = 24
+
+/** Someone in a row from their face's top to their part's foot: the face, two lines of name and one of part. */
+val CAST_FACE_H = CardShape.PERSON.h + CAST_WORDS_GAP + 2 * CAST_NAME_H + CAST_PART_H
+
 /**
- * Someone of Top Cast (DetailsSheet.castAvatar): their face in a circle of 96, the ring round it with the focus, their
- * name (in the accent while focused, in two lines rather than cut) and part under it; 6 % larger focused. Their [photo],
- * asked for at [photoSize] and framed on the face ([PersonPhoto]), fills the circle; without one, their [initials] on the
- * glass. Larger than Vesper Home's 80, and its words at 20: its 18 and 16 were hard to read from the sofa (the household,
- * 13 December).
+ * Someone of Top Cast (DetailsSheet.castAvatar) at the size of someone in a row ([CardShape.PERSON], Buscar's people
+ * too): their face in its circle, 6 % larger with the ring round it as it takes the focus ([LiftCard]); their name under
+ * it (in the accent while focused, in two lines rather than cut) and their part. Their [photo], asked for at [photoSize]
+ * and framed on the face ([PersonPhoto]), fills the circle; without one, their [initials] on the glass. The household,
+ * 13 December 2026, found Vesper Home's 80 small, then this sheet's 96 too. [card] goes on the face, which takes the
+ * focus (a row's RowFocus.card).
  */
 @Composable
 fun CastFace(name: String, part: String?, initials: String, photo: String?, photoSize: Int, onClick: () -> Unit,
-             modifier: Modifier = Modifier, onFocused: (Boolean) -> Unit = {}) {
+             modifier: Modifier = Modifier, card: Modifier = Modifier, onFocused: (Boolean) -> Unit = {}) {
     var focused by remember { mutableStateOf(false) }
     val p by cinemaFocus(focused)
     val accent = LocalLook.current.accent
+    val shape = CardShape.PERSON
     Column(modifier
-        .press(onClick, null) { focused = it; onFocused(it) }
-        .graphicsLayer { val s = zoom(Cinema.ZOOM, p); scaleX = s; scaleY = s }
-        .padding(horizontal = 4.dp, vertical = 6.dp)
-        .width(140.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(110.dp).drawWithContent {
-            drawContent()
-            if (p > .01f) drawCircle(Cinema.focus.copy(alpha = Cinema.focus.alpha * p), radius = size.minDimension / 2 - 1.5.dp.toPx(),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
-        }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(96.dp).clip(CircleShape).background(Color(0x1EFFFFFF)), contentAlignment = Alignment.Center) {
-                if (photo != null) {
-                    PersonPhoto(photo, photoSize, photoSize, Color(0x1EFFFFFF), Cinema.text.copy(alpha = .5f), Modifier.matchParentSize(),
-                        description = name)
-                } else BasicText(initials, style = manrope(26, 700, Cinema.text), maxLines = 1)
+        // Over its neighbours while it has the focus, its zoom and ring with it
+        .zIndex(if (focused) 1f else 0f)
+        .onFocusChanged {
+            if (it.hasFocus != focused) {
+                focused = it.hasFocus
+                onFocused(it.hasFocus)
             }
         }
-        BasicText(name, Modifier.padding(top = 4.dp).fillMaxWidth(),
-            style = manrope(20, 600, lerp(Cinema.text.copy(alpha = .9f), accent, p), tracking = 0f, line = 25)
+        .width(shape.w.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        LiftCard(shape, onClick = onClick, modifier = card, art = { art ->
+            if (photo != null) {
+                PersonPhoto(photo, photoSize, photoSize, Color(0x1EFFFFFF), Cinema.text.copy(alpha = .5f), art, description = name)
+            } else {
+                Box(art.background(Color(0x1EFFFFFF)), contentAlignment = Alignment.Center) {
+                    BasicText(initials, style = manrope(56, 700, Cinema.text), maxLines = 1)
+                }
+            }
+        })
+        Spacer(Modifier.height(CAST_WORDS_GAP.dp))
+        BasicText(name, Modifier.requiredWidth((shape.w + CAST_WORDS_OVER).dp).zIndex(2f),
+            style = manrope(22, 600, lerp(Cinema.text.copy(alpha = .9f), accent, p), tracking = 0f, line = CAST_NAME_H)
                 .copy(textAlign = TextAlign.Center),
             maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (part != null) {
-            BasicText(part, Modifier.padding(top = 2.dp).fillMaxWidth(),
-                style = manrope(20, 400, Cinema.text.copy(alpha = .6f)).copy(textAlign = TextAlign.Center), maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
+            BasicText(part, Modifier.requiredWidth((shape.w + CAST_WORDS_OVER).dp).zIndex(2f),
+                style = manrope(21, 500, Cinema.text.copy(alpha = .62f), line = CAST_PART_H).copy(textAlign = TextAlign.Center),
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-}
-
-/**
- * A poster of More Like This (DetailsSheet.similarPoster): 132 by 198, a poster's 2:3 whole (Vesper Home's 112 by 148 cut
- * its sides), the ring round its frame and 6 % larger with the focus, its [caption] under it only then, in two lines
- * rather than cut. [art] fills the poster; [modifier] goes on the poster, which takes the focus.
- */
-@Composable
-fun SmallPoster(caption: String, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null,
-                onFocused: (Boolean) -> Unit = {}, art: @Composable BoxScope.() -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val p = cinemaFocus(focused, 150)
-    Column(Modifier.width(144.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(modifier
-            .press(onClick, onLongClick) { focused = it; onFocused(it) }
-            .size(144.dp, 210.dp)
-            .graphicsLayer { val s = zoom(Cinema.ZOOM, p.value); scaleX = s; scaleY = s }
-            .drawWithContent { drawContent(); cinemaRing(24.dp.toPx(), p.value) }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(132.dp, 198.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x1EFFFFFF)), content = art)
-        }
-        BasicText(caption, Modifier.padding(top = 8.dp).fillMaxWidth().graphicsLayer { alpha = p.value },
-            style = manrope(20, 600, Cinema.text.copy(alpha = .9f), line = 25).copy(textAlign = TextAlign.Center), maxLines = 2,
-            overflow = TextOverflow.Ellipsis)
     }
 }
 

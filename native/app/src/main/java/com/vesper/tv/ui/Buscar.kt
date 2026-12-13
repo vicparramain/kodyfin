@@ -15,6 +15,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -59,7 +60,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -174,8 +177,8 @@ private const val OUTSIDE_PAUSE = 600L
 private const val LIBRARY_WAIT = 3_000L
 
 // The results' rows, read from the sofa (the user on the TV, 9 December 2026: «Los resultados de la búsqueda son muy
-// pequeños y cuesta verlos»): Inicio's posters and round photos (CardShape: 240x360 and 180), four whole posters beside
-// the keys, under Inicio's headings
+// pequeños y cuesta verlos»): Inicio's posters and round photos (CardShape: 288x432, the one poster size, and 240, the
+// ficha's Reparto's), three whole posters beside the keys and the fourth cut at the sheet's edge, under Inicio's headings
 /** A row's heading: Inicio's (tracked capitals at 24, its note after them). */
 private const val HEADING_H = 38
 /** From a row's top to its cards, room for the focused one's zoom and ring under the heading. */
@@ -190,9 +193,12 @@ private val TITLES_ROW = CARDS_TOP + CardShape.POSTER.h + LINE_GAP + LINE_H + RO
 /** Para lo que pides' reasons under its cards, in three lines at most; the note of what goes to Gemini under them. */
 private const val AI_REASON_LINES = 3
 private val AI_ROW = CARDS_TOP + CardShape.POSTER.h + LINE_GAP + AI_REASON_LINES * LINE_H + ROW_GAP
-/** The picks' places while Gemini answers, the fifth cut at the sheet's edge as a row's; the mark over the four whole. */
-private const val AI_PLACES = 5
-private const val AI_PLACES_WHOLE = 4
+/**
+ * The picks' places while Gemini answers: those whole between the row's start (24 into the results) and the sheet's edge,
+ * the mark over them, and one more cut at the edge as a row's last card.
+ */
+private val AI_PLACES_WHOLE = (Sheet.LEFT + Sheet.WIDTH - RESULTS_X - 24 + CARD_GAP) / (CardShape.POSTER.w + CARD_GAP)
+private val AI_PLACES = AI_PLACES_WHOLE + 1
 /** Someone's photo under the heading as Ficha's Reparto's (CardShape.PERSON), their name under it in two lines at most. */
 private val PEOPLE_TOP = CardShape.PERSON.titleToCards
 private val PEOPLE_GAP = CardShape.PERSON.gap
@@ -639,12 +645,16 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         // Before Jellyfin's first results: the loading mark where they come (Para lo que pides has its own)
         LoadingMark(searching && results == null && ai == null,
             Modifier.offset(RESULTS_X.dp, RESULTS_TOP.dp).size((1920 - RESULTS_X - ROW_END).dp, RESULTS_H.dp))
+        // Up and Down go from row to row of the results, never to the chips at their left: with posters of 288 x 432,
+        // Sugerencias lay nearer to a card's foot than the next row's heading. Down at the last row stays
         Box(Modifier.fillMaxSize().clip(Sheet.shape)) {
             ResultsColumn(places, landing, Modifier
                 .offset(x = (RESULTS_X - 24).dp, y = RESULTS_TOP.dp)
                 .width((1920 - RESULTS_X + 24).dp)
                 .height(RESULTS_H.dp)
-                .graphicsLayer { alpha = landing.fade.value }) {
+                .graphicsLayer { alpha = landing.fade.value }
+                .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } }
+                .focusGroup()) {
                 val pivot = remember(density) { PivotSpec(with(density) { 24.dp.toPx() }) }
                 blocks.forEachIndexed { index, block ->
                     key(block.key) { Block(block.key, above = index < anchorAt, pivot, ::land, block.body) }
@@ -1008,7 +1018,7 @@ private fun AiBlock(ai: AiRow, moreAsking: Boolean, note: Boolean, place: (Strin
         }, spark = true)
         if (row == null) {
             Box(Modifier.fillMaxWidth().height((AI_ROW - HEADING_H - ROW_GAP).dp)) {
-                // Laid out whole, the fifth cut at the sheet's edge as a row's last card
+                // Laid out whole, the last cut at the sheet's edge as a row's last card
                 Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true)
                     .padding(start = 24.dp, top = (CARDS_TOP - HEADING_H).dp), horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp)) {
                     repeat(AI_PLACES) {

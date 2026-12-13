@@ -137,7 +137,8 @@ import java.util.Locale
 import java.util.UUID
 
 // The grid's page, in board pixels (docs/look.md): Inicio's top bar, the place's name and how many it holds, its pills,
-// then its posters at Inicio's 240x360, six to a row between the 128 margins, under the focused title's artwork
+// then its posters at Inicio's 288x432 (CardShape.POSTER), five to a row between the 128 margins, under the focused title's
+// artwork
 /** The place's name and its count, under the top bar. */
 private const val TITLE_TOP = 140
 /** The pills' line, and their height. */
@@ -148,16 +149,19 @@ private const val GRID_TOP = 284
 /** Where every focused row lands in the window, room above it for a focused poster's zoom and ring. */
 private const val LAND = 22
 private const val ROW_GAP = 40
-private const val COLUMNS = 6
+/** Five across (look.md: one poster size; the household found six of 240x360 small). */
+private const val COLUMNS = 5
+private const val LETTERS_W = 52
+private const val LETTERS_X = 1920 - GUTTER - LETTERS_W
+/** Between the grid and the letters down its right (Título's order). */
+private const val LETTERS_ROOM = 52
 /**
- * Between posters beside the letters (Título's order) and without them: without, the six fill the width between the
+ * Between posters beside the letters (Título's order) and without them: without, the five fill the width between the
  * margins (Vesper Home's 128 on both sides, the user's "simétrico", 12 December 2026); beside them, the letters end at
  * the right margin.
  */
-private const val GAP_LETTERS = 24
-private const val GAP_PLAIN = 44
-private const val LETTERS_W = 52
-private const val LETTERS_X = 1920 - GUTTER - LETTERS_W
+private val GAP_LETTERS = (LETTERS_X - LETTERS_ROOM - GUTTER - COLUMNS * CardShape.POSTER.w) / (COLUMNS - 1)
+private val GAP_PLAIN = (1920 - 2 * GUTTER - COLUMNS * CardShape.POSTER.w) / (COLUMNS - 1)
 private const val LETTER_STEP = 28
 /** The free block's heading inside the grid: room above its line, then the line (Inicio's heading). */
 private const val FREE_HEAD_H = 18 + Home.HEADING_H
@@ -197,7 +201,7 @@ fun Place.shelf(): Shelf? = when (this) {
 /**
  * One of the places' grids (Películas, Series, Anime, Documentales, a library's, a genre's): the place's name and count,
  * its pills (Anime's and Documentales' kinds, the order, Sin ver, 4K, Género, Solo en Vesper, Quitar filtros), its titles
- * six to a row, and with Título's order the letters down the right. Jellyfin sends the shelf once; every order and
+ * five to a row, and with Título's order the letters down the right. Jellyfin sends the shelf once; every order and
  * filter is the device's ([Shelves]). The order is kept per shelf; the filters last while it is open. After Jellyfin's
  * titles, those free on the household's services (Gratis en tus servicios: FreeKeeper's catalogue, made in the
  * background, never asked for as the grid opens), sorted and filtered the same way; OK on one opens its service's app.
@@ -851,7 +855,7 @@ private fun FreeHead(count: Int, modifier: Modifier) {
 }
 
 /**
- * A poster of Jellyfin's in the grid, Inicio's (240x360, the ring and 6 % larger with the focus): the watched tick at its
+ * A poster of Jellyfin's in the grid, Inicio's (288x432, the ring and 6 % larger with the focus): the watched tick at its
  * top left, 4K at its top right, what is new in a series at its foot, and the bar of a film begun.
  */
 @Composable

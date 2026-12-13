@@ -16,13 +16,15 @@ import kotlin.math.roundToInt
  * | [TILE] | 320 x 180 | Inicio's apps, Bibliotecas and Explorar por género |
  * | [SQUARE] | 240 x 240 | covers: Juegos' games (Música's covers once it takes this shape) |
  * | [COVER] | 360 x 360 | Inicio's Seguir escuchando: an album's, a list's or a mix's cover whole at the posters' height |
- * | [PERSON] | 180 round | someone's photo in a row: a title's Reparto, Buscar's people |
+ * | [PERSON] | 240 round | someone's photo in a row: a title's Reparto, Buscar's people |
  * | [APP_SMALL] | 176 x 99 | Ajustes › Aplicaciones' grid of every app, at 55 % of Inicio's tile |
  *
  * The boards' smaller posters (Persona's 200 x 300 and 128 x 192, Mi lista's 200 x 300, Buscar's 168 x 252) and Reparto's 150
  * are gone: on the TV they read as too small. On 13 December 2026, after the look's redo, the household still found
  * Buscar's 240 x 360 and the ficha's Más como esta (132 x 198) «bastante pequeños» and chose one poster of 288 x 432 for
- * the whole app, sheets included: a grid shows five across (Rejilla).
+ * the whole app, sheets included: a grid shows five across (Rejilla). The ficha's Reparto (Vesper Home's faces of 96)
+ * still looked small to them that day: someone in a row is 240 round wherever they show (it was 180, Buscar's), its gap
+ * and its title's room scaled with it.
  */
 enum class CardShape(val w: Int, val h: Int, val radius: Int, val gap: Int, val titleToCards: Int) {
     POSTER(288, 432, 18, 28, 66),
@@ -30,7 +32,7 @@ enum class CardShape(val w: Int, val h: Int, val radius: Int, val gap: Int, val 
     TILE(320, 180, 22, 28, 58),
     SQUARE(240, 240, 16, 24, 60),
     COVER(360, 360, 18, 24, 62),
-    PERSON(180, 180, 90, 40, 58),
+    PERSON(240, 240, 120, 53, 77),
     APP_SMALL(176, 99, 14, 20, 58),
 
     /**
