@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -98,7 +99,6 @@ import com.vesper.tv.player.VideoEyebrow
 import com.vesper.tv.player.VideoSheet
 import com.vesper.tv.player.rowFocus
 import com.vesper.tv.ui.look.Board
-import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Frost
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
@@ -555,14 +555,19 @@ private fun PauseScreen(title: String, systemName: String, frozen: ImageBitmap?,
         }) {
         frozen?.let { Image(it, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize()) }
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = appear.value }.background(PANEL_DIM))
-        Column(Modifier.offset(EDGE.dp, 72.dp).graphicsLayer { alpha = appear.value }) {
-            BasicText(listOf(title, systemName).joinToString(" · "), style = PlayerStyles.playing.copy(shadow = Cinema.shadow), maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.width(PLAYING_W.dp))
-            BasicText(stringResource(R.string.game_paused_note), style = PlayerStyles.playingNote.copy(shadow = Cinema.shadow),
-                modifier = Modifier.padding(top = 4.dp))
-        }
         val from = if (Motion.less) 1f else SHEET_FROM
         CompositionLocalProvider(LocalFrost provides frost) {
+            // The game and that it waits, top left on the card's frosted glass: a game's own bright pixels lie under that
+            // corner (a Game Boy's screen starts at x 360, a Mega Drive's fills the width), and bare words ran into them
+            Column(Modifier.offset(EDGE.dp, 56.dp).graphicsLayer { alpha = appear.value }
+                .widthIn(max = PLAYING_W.dp)
+                .glass(28.dp)
+                .padding(horizontal = 28.dp, vertical = 16.dp)) {
+                BasicText(listOf(title, systemName).joinToString(" · "), style = PlayerStyles.playing, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
+                BasicText(stringResource(R.string.game_paused_note), style = PlayerStyles.playingNote, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            }
             Box(Modifier.align(Alignment.CenterEnd)
                 .padding(end = VideoSheet.MARGIN.dp)
                 .graphicsLayer {
@@ -662,7 +667,8 @@ private fun SlotRow(slot: Saves.Slot, name: String, whenSaved: String, modifier:
         horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         Box(Modifier.size(136.dp, 80.dp).clip(RoundedCornerShape(12.dp)).background(Look.Dark.chip), contentAlignment = Alignment.Center) {
             val shown = picture
-            if (shown != null) Image(shown, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            // The moment whole, as Partidas shows it (look.md §3: pictures stay whole): a Game Boy's 10:9 sits in the dark
+            if (shown != null) Image(shown, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             else Icon(Icons.save, Look.Dark.meta.copy(alpha = .7f), size = 30.dp)
         }
         Column {
