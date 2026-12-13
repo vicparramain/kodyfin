@@ -503,7 +503,7 @@ still to be checked against the boards.
     while it asks again.
   - **Gratis en tus servicios** (9 December 2026): after Jellyfin's titles, those free on the household's services
     (below, "The household's free services").
-  - **In one look** (13 December 2026, docs/look.md; built, not yet seen on the TV): the grid is Inicio's page. The
+  - **In one look** (13 December 2026, docs/look.md; built, seen on the TV that morning): the grid is Inicio's page. The
     title the focus last rested on fills the screen under Inicio's shade; top left the clock's capsule, top right
     the round buttons (Buscar, Mi lista, Ajustes; reached by Up from the pills, and by Right from the music's pause).
     The place's name, how many titles it holds and what the filters leave («1 de 21 · solo en Vesper, acción»), then
@@ -1447,7 +1447,7 @@ mark rests on an exact match.
   redistributes them (the tests use invented answers).
 - Tested in `FillerTest` (Kodyfin's cases, invented series and dates).
 
-## Salvapantallas: Inicio en reposo (13 December 2026: built, not yet seen on the TV)
+## Salvapantallas: Inicio en reposo (13 December 2026: built; its preview from Ajustes seen on the TV that morning)
 
 With Inicio redone as Vesper Home's (the title's artwork full screen, the dock, the clock, the carousel), the household
 chose it as the screensaver on 13 December 2026: «el screensaver puede ser la propia pantalla de inicio». Of the scenes
@@ -1945,7 +1945,7 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   a channel number to type; a library channel running a series in order (whole seasons from its first episode);
   pictures for the broadcasters' programmes (TDTChannels' guide has none Vesper draws).
 
-## En directo and its guide as Vesper Home's (13 December 2026: built, not yet seen on the TV)
+## En directo and its guide as Vesper Home's (13 December 2026: built; Directo seen on the TV that morning, the guide not yet)
 
 Part of the look's redo (The look: Vesper Home's, below; native/docs/look.md). Directo (`ui/Directo.kt`) and the
 guide (`ui/Guia.kt`, `ui/LiveParts.kt`) lose the tvOS pieces (the pills and cards that turned white, the rail, the
@@ -4536,7 +4536,7 @@ native/tools/shots.py ficha-larga serie-larga`).
 4. A title whose plot fits: no Leer más; Up from the buttons goes nowhere new.
 5. Ponme al día from a begun series: its text and buttons beside the rail, none under it.
 
-## Música and Sonando ahora as Vesper Home's (13 December 2026: built, not yet seen on the TV)
+## Música and Sonando ahora as Vesper Home's (13 December 2026: built; Música's Para ti seen on the TV that morning, Sonando ahora not yet)
 
 Part of the look's redo (The look: Vesper Home's, below; native/docs/look.md), Fase 4's Música and Sonando ahora. Every
 behaviour the household liked on 10 December stays; the look changes. In ui/Musica.kt, ui/MusicaParts.kt,
@@ -4644,7 +4644,7 @@ What to see on the TV, in order:
 7. Panel rápido: the card at the right in every theme; Left and Right on Sonido; Bluetooth's list and Back to its tile.
 8. Ajustes › Inicio › Menos animaciones on: a panel and Panel rápido only fade in, nothing grows with the focus.
 
-## The places in one look: Rejilla, Juegos, Tu resumen and the waiting states (13 December 2026: built, not yet seen on the TV)
+## The places in one look: Rejilla, Juegos, Tu resumen and the waiting states (13 December 2026: built; Películas' grid and Juegos seen on the TV that morning, Tu resumen and the waiting states not yet)
 
 Part of the look's redo (The look: Vesper Home's, below; native/docs/look.md), Fase 4's places after the household's
 word of 13 December («algo bastante churro, mezclando filosofías antiguas y nuevas y algo inacabado»):
@@ -4753,7 +4753,7 @@ What to see on the TV, in order:
 4. Each step as the wizard's section above says, watching the rail: the tick on each step done, the light moving to
    the next; Quick Connect's tiles and the bar in the accent; the QR codes on their cards.
 
-## The look: Vesper Home's (chosen 12 December 2026; every screen redone on 13 December, not yet seen on the TV)
+## The look: Vesper Home's (chosen 12 December 2026; every screen redone on 13 December and installed that morning: Inicio, Ajustes, the screensaver, Mi lista, Películas, Directo, Música and Juegos seen on the TV, the rest not yet)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose
 Vesper Home's look (github.com/KC900/vesper-home, MIT) for a hybrid: its whole look and visual language,
