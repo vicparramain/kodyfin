@@ -4653,7 +4653,8 @@ word of 13 December («algo bastante churro, mezclando filosofías antiguas y nu
   fills the screen under Inicio's shade; the clock's capsule top left, the round buttons top right; the place's name,
   its count and what the filters leave, then the pills the big streaming apps offer (Todo, Películas and Series where
   the place mixes them, Ordenar, Sin ver, 4K, Género, Solo en Vesper, Quitar filtros), Ordenar's and Género's choices
-  in the glass dialog. Six whole posters (2:3) a row between the 128 margins at 240x360, the watched tick top left;
+  in the glass dialog. Five whole posters (2:3) a row between the 128 margins at 288x432 (six of 240x360 until One
+  poster size, below), the watched tick top left;
   the focused row lands on the grid's first line in one 250 ms glide, the rows above fading; the letters on glass
   down the right with Título. Empty, Jellyfin silent or loading: a sentence on glass or the loading mark, over the
   last artwork dimmed.
@@ -4682,7 +4683,7 @@ word of 13 December («algo bastante churro, mezclando filosofías antiguas y nu
   white fills with dark ink, the rising cards.
 
 What to see on the TV, in order:
-1. Películas from the dock: six whole posters a row between the margins, the capsule top left, the round buttons
+1. Películas from the dock: five whole posters a row between the margins, the capsule top left, the round buttons
    top right; Down held: each row lands on the first line, the rows above fading; Right to a row's end: the nudge.
 2. Ordenar: the glass dialog, the order in use ticked; Título: the letters down the right; Down along them, then
    Left into the grid at a letter.
@@ -4949,13 +4950,14 @@ shadow, the white focus fills, and every word under 20 px on the household's scr
   hay espacio de sobra»): Desde el principio, Marcar como vista (a series' opens its menu: the series or the
   season), Valorar, Elegir versión, Plan de maratón, Avísame, each named under it while focused, and Ver tráiler
   last. One row to a line (the household: two columns were «muy incómodo», Más como esta only after the whole of
-  Reparto): Reparto alone at the card's foot, across the whole card; Down, a series' seasons and episodes or a
-  film's saga, then Más como esta (at the foot itself when there is no Reparto); Down to Más como esta shows the
-  part before it whole from the card's top. Faces of 96 and posters of 132x198, every word at 20 or more, names in
-  two lines rather than cut. Persona: the photo, the name, the bio with Leer más, «‹ Volver a …», filter chips with
-  counts and the posters, Jellyfin's first. A title the household watched stays on someone's page with its tick
-  (Ya la he visto included); only No me interesa takes it away (the household, 13 December). Long labels never
-  overflow (the shots ficha-desborde, serie-desborde, persona-desborde).
+  Reparto): Reparto alone, across the whole card, right under the pills since One poster size (below; it sat at the
+  card's foot); Down, a series' seasons and episodes or a film's saga, then Más como esta (in Reparto's place when
+  there is no Reparto); Down to Más como esta shows the part before it whole from the card's top where they fit.
+  Faces of 96 and posters of 288x432 (One poster size: they were 132x198), every word at 20 or more, the faces'
+  names in two lines rather than cut. Persona: the photo, the name, the bio with Leer más, «‹ Volver a …», filter
+  chips with counts and the posters, Jellyfin's first. A title the household watched stays on someone's page with
+  its tick (Ya la he visto included); only No me interesa takes it away (the household, 13 December). Long labels
+  never overflow (the shots ficha-desborde, serie-desborde, persona-desborde).
 - **Buscar, Mi lista, the cards' menus and the reminders, one look** (ui/Buscar.kt, MiLista.kt, Landing.kt,
   GlassDialog.kt, CardMenu.kt, Reminder.kt). The household, 13 December: «algo bastante churro, mezclando filosofías
   antiguas y nuevas y algo inacabado». Each follows docs/look.md now:
@@ -4965,8 +4967,8 @@ shadow, the white focus fills, and every word under 20 px on the household's scr
     allows, so it never covers its neighbour (the user: «Los botones se ven apretados y se solapan»: Espacio, white and
     10 % larger, covered the mic and Borrar todo). Voz, Espacio and Borrar come under the letters; Sugerencias are
     chips.
-  - Buscar's results: Inicio's headings (capitals at 24, their note after them), whole posters at Inicio's 240x360
-    (the household's «muy pequeños» of 9 December; look.md's 132x198 for a sheet would undo it), lines at 21, names at
+  - Buscar's results: Inicio's headings (capitals at 24, their note after them), whole posters at Inicio's size
+    (the household's «muy pequeños» of 9 December; 288x432 since One poster size, below), lines at 21, names at
     22, the seen tick and a service's mark at the top left as Inicio's. A row runs to the sheet's edge and is cut
     there; at its end its last card stops 48 inside it (the user: «El final de las filas sale cortado»). Nothing typed
     and no Top 10 yet (a fresh install), or nothing found: a sentence on glass. Para lo que pides, while Gemini
@@ -5003,7 +5005,7 @@ What to see on the TV, in order:
 6. Every place: no rail on the left, Left at the edge does nothing, Back goes to Inicio.
 7. A ficha from Inicio: the sheet over the title's artwork; Down to the rows, which rise under the sheet's top
    edge; Back: the dock's glass shows Inicio's artwork again, never the ficha's.
-8. Música, Juegos, Directo, Mi lista and a grid (Películas › Todas): the same margin left and right; the grid's six
+8. Música, Juegos, Directo, Mi lista and a grid (Películas › Todas): the same margin left and right; the grid's five
    posters fill the width between them; the clock at the top right lines up with the rows' right edge.
 9. A card: OK held opens its menu in the middle of the screen, Vesper Home's; Up and Down move along its rows, Back
    closes it. Any focused card grows with a ring round it, without rising.
@@ -5053,6 +5055,64 @@ What to see on the TV, in order:
 32. Juegos, OK held on a game, Eliminar: Cancelar first and focused, Eliminar in red; Back, never OK.
 33. A reminder (Avísame on a programme of the guide): the glass card at the foot right, its words clear over the rows
     under it; over a film, the same card, the film seen through its tint.
+
+## One poster size, and the ficha's rows under its pills (13 December 2026: built, not yet seen on the TV)
+
+The household, 13 December 2026, after the look's redo: Buscar's posters and the ficha's «bastante pequeños», and «En
+las fichas veo algo extraño, como mucho espacio muerto hasta que sale el reparto». Inicio's shelves took the same
+poster in their own commit; this is every other screen (native/docs/look.md §3 and §4):
+- **One poster, 288x432** (CardShape.POSTER, 2:3) wherever a poster shows:
+  - Buscar's results: three whole a row and the fourth cut at the sheet's edge (four of 240x360 fitted); Para lo que
+    pides waits with four places, three whole.
+  - Mi lista's rows.
+  - The grids (Rejilla): five a row between the 128 margins, 56 apart; beside the letters, 30 apart.
+  - Persona's Para ver and También en su carrera, the fifth cut at the card's edge.
+  - The ficha's Más como esta, which were 132x198.
+  - The sheet of a service's title opened from Persona (PersonaFicha).
+  - A made cover (a title without a picture) writes its name at 36 at most.
+- **The words under a poster** (ui/look/Cinema.kt, `PosterCard`): under Persona's and the ficha's posters as under
+  Buscar's and Inicio's, the name at 22, then its line at 21 (the year and the rating, «2023 · ★ 8,1»; in También en
+  su carrera the year, or the day of one still to come), one line each at the poster's left, 20 under it, brighter
+  with the focus. The small posters with their name centred under them (PosterTile, SmallPoster) are gone.
+- **The ficha** (ui/Ficha.kt, `CardPage` in ui/look/SheetParts.kt): Reparto follows the pills at once, whatever the
+  plot's length (52 under them, clear of a round pill's name), where it was pushed down to the card's foot; with no
+  Reparto, Más como esta takes its place. Under the card's first view a series' seasons and episodes or a film's
+  saga, then Más como esta, each at the section's gap after the one before. What lies under the first view shows its
+  top at the card's foot when 120 px of it fit there (its heading and the top of its pictures); a thinner sliver stays
+  hidden until the focus goes down to it, and «↓ Episodios», «↓ La saga «…»» or «↓ Más como esta» says it at the foot
+  where there is room. Down moves the page only as far as the part needs to show whole: by the card's top margin where
+  that is enough; else with the part before it whole above it where both fit; else with its own top at the card's
+  top (Más como esta, now 288x432, no longer fits under the saga, so it comes alone, as a row lands on Inicio). Leer
+  más, Back, the pills' names and each row's focus as before.
+- **Persona** (ui/Persona.kt), the same: a shorter head (the eyebrow's line as high as its words, «‹ Volver a …» over
+  it, the name, the bio in two lines or one under a name in two, Leer más for the rest), then Para ver right under
+  its divider; the rest of their career after it at the gap, hidden while only a sliver of it would show. Until
+  Jellyfin answers: glass in the posters' places with the loading mark over them, right under Para ver (Buscar's Para
+  lo que pides), where the mark sat alone under an empty band.
+- **Left as they were:** Juegos, Música and Directo's cards, Tu resumen's story. The kit's shot draws the poster card
+  at half its size, so the dock still fits under it.
+- Drawn on the PC as `ficha`, `ficha-larga`, `ficha-desborde`, `serie`, `persona`, `persona-desborde`,
+  `persona-carga`, `buscar`, `buscar-faro`, `milista`, `rejilla` and `kit`.
+
+What to see on the TV, in order:
+1. A film's ficha with a short plot: Reparto right under the pills, no empty band; under it the saga's heading and
+   the top of its pictures at the card's foot, or «↓ La saga «…»» there.
+2. A film with a long plot: three lines and Leer más, Reparto still right under the pills; Leer más, then Back:
+   back on the plot.
+3. Down from the pills: Reparto, the page still; Down: the saga whole with Reparto above it; Down: Más como esta at
+   the card's top, the posters as Buscar's with their names and «year · ★ rating» under them; Right along it; Up and
+   Up: the saga, then Reparto, the page as before; Back closes the ficha.
+4. A series: Reparto under the pills, «↓ Episodios» at the foot; Down: the seasons and the episodes under Reparto;
+   Down: Más como esta.
+5. Someone from Reparto: the photo, the name and two lines of bio, Para ver right under them, the posters with their
+   names and lines, the fifth cut at the card's edge; Down: También en su carrera at the card's top, quieter; Up,
+   then Back.
+6. Someone not opened before: glass in the posters' places with the loading mark, then the posters.
+7. Buscar, a word typed: three whole posters a row, the fourth cut at the sheet's edge; Right to a row's end: its
+   last poster whole inside the sheet.
+8. Mi lista: its posters as Buscar's.
+9. Películas › Todas: five posters a row between the margins; Ordenar › Título: five beside the letters.
+10. A title without a picture in a grid or in Buscar: its made cover's name whole on it.
 
 ## Limits worth knowing
 

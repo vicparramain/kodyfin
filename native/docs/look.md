@@ -61,7 +61,9 @@ A focused card:
 - takes a 3 px light ring 6 px outside its edge;
 - never rises and never darkens its neighbours.
 
-A card's name is readable whether it is focused or not.
+A card's name is readable whether it is focused or not. Where a poster has its words under it (Persona's rows, the
+ficha's Más como esta), they are its name at 22 and its line at 21, at its left, one line each, 20 under it
+(`PosterCard`).
 
 ## 4. Rows
 
@@ -70,6 +72,13 @@ A card's name is readable whether it is focused or not.
 - A row's first card lines up with the words above it: 128 px from the screen's edge on a page (`GUTTER`), the sheet's padding inside a sheet.
 - A row runs to the edge of what holds it (the screen, or the sheet) and is cut there. It never ends early inside a sheet, and never runs past the sheet's edge.
 - Every page keeps 128 px on both sides.
+- Inside a details card (the ficha, Persona) the rows follow the words at the section's gap, never pushed down to the
+  card's foot (the household, 13 December: «mucho espacio muerto hasta que sale el reparto»). What lies under the
+  card's first view follows them at the same gap (`CardPage`): its top shows at the card's foot when 120 px of it at
+  least would show there (`PEEK_LEAST`); a thinner sliver hides while the focus is above it, and «↓ …» names it at the
+  foot where there is room for it (`CAPTION_ROOM`).
+- Inside a details card the page moves only as the focus goes to a part the card cuts, and stops with that part whole:
+  the part before it whole above it where both fit, else the part's own top at the card's top.
 
 ## 5. Actions
 
