@@ -5026,6 +5026,21 @@ What to see on the TV, in order:
 6. Buscar: no frame; the keys at the left and the rows to the screen's edge over the frosted picture; ¿Qué vemos? too.
 7. All of it in Bloom and in another theme or two.
 
+## The glass across a change of artwork, without a step (13 December 2026: built, not yet seen on the TV)
+
+The household, that evening: the buttons and the glass «siguen actualizándose al fondo de manera rara y escalonada y
+crea un efecto errático respecto al fondo». The frost already rode the canvas's fade (`Frost.follow`), but the glass
+drew the frost before a change whole under the new one: at the fade's end a share of the old picture was still there
+(alpha × (1 − alpha) of it: 17 % on the top bar's round buttons and the clock's capsule, whose frost shows at 78 %, 11 %
+on the dock, 7 % on a sheet) and went at once as the fade settled, a step after the canvas had stopped. Now the frost
+before is drawn at the alpha that makes the two its mix at the glass's strength (`Frost.underAlpha`, FrostMixTest), so
+it is gone with the fade's last frame: the top bar, the dock, the sheets' glass and Buscar's frost (`FrostUnder`).
+
+What to see on the TV, in order:
+1. Inicio at rest while the carousel changes title: the round buttons, the clock's capsule and the dock change with the
+   picture behind them, in one move, nothing after it has settled.
+2. The same from a live channel in Ahora en directo, and in Música (Sonando's light).
+
 ## The look: Vesper Home's (chosen 12 December 2026; every screen redone on 13 December and installed that morning: Inicio, Ajustes, the screensaver, Mi lista, Películas, Directo, Música and Juegos seen on the TV, the rest not yet)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose

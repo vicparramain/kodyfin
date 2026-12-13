@@ -209,7 +209,7 @@ private fun DrawScope.frostIn(frost: Frost, spot: PanelSpot, outline: Path, alph
     val whole = IntSize((spot.window.width / spot.scale).roundToInt(), (spot.window.height / spot.scale).roundToInt())
     clipPath(outline) {
         before?.let {
-            drawImage(it, dstOffset = offset, dstSize = whole, alpha = alpha * (if (now == null) 1f - mix else 1f),
+            drawImage(it, dstOffset = offset, dstSize = whole, alpha = Frost.underAlpha(alpha, mix, alone = now == null),
                 colorFilter = FROST_TONE, filterQuality = FilterQuality.Low)
         }
         now?.let {

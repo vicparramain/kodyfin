@@ -131,6 +131,19 @@ class Frost {
         const val WIDTH = 192
         const val HEIGHT = 108
         private const val FADE_MS = 300
+        /**
+         * The alpha to draw the frost before a change at, under the new one drawn at [alpha] × [mix] (a glass shows its
+         * frost at [alpha]): so the two read as their mix shown at [alpha], a·m·new + a·(1 − m)·before, and the one before
+         * is gone as [mix] reaches 1 ([alone]: no new frost, the one before fades out by itself). Drawn whole under the new
+         * one, a share of it (alpha × (1 − alpha): 17 % on the top bar's glass) stayed to the fade's end and went at once,
+         * a step after the canvas had settled (the household, 13 December 2026: «de manera rara y escalonada»).
+         */
+        internal fun underAlpha(alpha: Float, mix: Float, alone: Boolean): Float {
+            if (alone) return alpha * (1f - mix)
+            val rest = 1f - alpha * mix
+            return if (rest <= 1e-4f) 0f else (alpha * (1f - mix) / rest).coerceIn(0f, 1f)
+        }
+
         /** Three passes of a box this wide come near a Gaussian of about 7 px here: some 70 px on the TV's screen. */
         private const val RADIUS = 4
         private const val PASSES = 3
@@ -273,7 +286,7 @@ private fun DrawScope.frosted(frost: Frost, spot: Spot, radius: Float, blur: Flo
     val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, this@frosted.size.width, this@frosted.size.height, CornerRadius(radius))) }
     clipPath(shape) {
         before?.let {
-            drawImage(it, dstOffset = offset, dstSize = size, alpha = blur * if (now == null) 1f - mix else 1f,
+            drawImage(it, dstOffset = offset, dstSize = size, alpha = Frost.underAlpha(blur, mix, alone = now == null),
                 colorFilter = TONE, filterQuality = FilterQuality.Low)
         }
         now?.let { drawImage(it, dstOffset = offset, dstSize = size, alpha = blur * mix, colorFilter = TONE, filterQuality = FilterQuality.Low) }
@@ -296,7 +309,8 @@ fun FrostUnder() {
         val before = frost?.before
         val mix = frost?.mix ?: 1f
         before?.let {
-            drawImage(it, dstSize = whole, alpha = if (now == null) 1f - mix else 1f, colorFilter = TONE, filterQuality = FilterQuality.Low)
+            drawImage(it, dstSize = whole, alpha = Frost.underAlpha(1f, mix, alone = now == null), colorFilter = TONE,
+                filterQuality = FilterQuality.Low)
         }
         now?.let { drawImage(it, dstSize = whole, alpha = mix, colorFilter = TONE, filterQuality = FilterQuality.Low) }
         drawRect(if (now != null || before != null) look.glassTint else unblurred(look.glassTint))
