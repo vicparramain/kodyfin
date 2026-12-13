@@ -4705,7 +4705,8 @@ The user's decisions that evening:
   hero tells the focused card at the top as before.
 - **No rail anywhere:** `Rail` draws nothing and closes at once when a screen opens it, so Left at a screen's
   edge goes nowhere; Back goes to Inicio, whose dock reaches every place.
-- **Ficha, Persona, Buscar and Mi lista as sheets (Fase 3):** each page lies on one sheet of glass, Ajustes' own
+- **Ficha, Persona, Buscar and Mi lista as sheets (Fase 3;** Mi lista is Inicio's page since 13 December, below):
+  each page lies on one sheet of glass, Ajustes' own
   (ui/look/Sheet.kt), over its artwork dimmed: the title's for the ficha, the focused title's for Mi lista, the
   title it came from for Persona, what lay under it for Buscar (and for Persona opened from Buscar). Inside, the
   pages are as they were; what moves (a row along, the rows rising) goes under the sheet's edges. No clock on
@@ -4776,6 +4777,40 @@ The user's decisions that evening:
   Ver tráiler last; Reparto and Más como esta side by side at its foot; Down, a series' seasons and episodes or a
   film's saga. Persona: the photo, the name, the bio with Leer más, «‹ Volver a …», filter chips with counts and the
   posters, Jellyfin's first. Long labels never overflow (the shots ficha-desborde, serie-desborde, persona-desborde).
+- **Buscar, Mi lista, the cards' menus and the reminders, one look** (ui/Buscar.kt, MiLista.kt, Landing.kt,
+  GlassDialog.kt, CardMenu.kt, Reminder.kt). The household, 13 December: «algo bastante churro, mezclando filosofías
+  antiguas y nuevas y algo inacabado». Each follows docs/look.md now:
+  - **Buscar**, Vesper Home's search sheet made for the sofa. The field is its input capsule: the magnifier, the words
+    on one line (a long request shows its end, so the keys never move), the caret in the accent, and the × that clears
+    them (Borrar todo). The keys are its glass chips, 68x64, 12 apart. A focused key grows only as far as its gap
+    allows, so it never covers its neighbour (the user: «Los botones se ven apretados y se solapan»: Espacio, white and
+    10 % larger, covered the mic and Borrar todo). Voz, Espacio and Borrar come under the letters; Sugerencias are
+    chips.
+  - Buscar's results: Inicio's headings (capitals at 24, their note after them), whole posters at Inicio's 240x360
+    (the household's «muy pequeños» of 9 December; look.md's 132x198 for a sheet would undo it), lines at 21, names at
+    22, the seen tick and a service's mark at the top left as Inicio's. A row runs to the sheet's edge and is cut
+    there; at its end its last card stops 48 inside it (the user: «El final de las filas sale cortado»). Nothing typed
+    and no Top 10 yet (a fresh install), or nothing found: a sentence on glass. Para lo que pides, while Gemini
+    answers: glass where its cards will come. The sheet opens as Vesper Home's: a fade, growing from .95 in 240 ms,
+    what lay under it dimming.
+  - **Mi lista**, Inicio's page, no longer a sheet: the focused title's artwork under Inicio's shade, its compact
+    spotlight (the eyebrow, the logo or the name, the facts; a followed series' next episode in the eyebrow), the rows
+    where Inicio's open shelves start, under Inicio's headings with their count («3 de 7» while one has the focus),
+    the seen tick at the top left as Inicio's, the music's names at 22 and lines at 20. Empty, not set up or failed: a
+    sentence on glass over the last artwork, dimmed; loading: the loading mark where the rows will come.
+  - **The motion of both** (the household: «Y repasa los efectos y el movimiento»): the focused row's heading lands on
+    one line every time, in one 250 ms decelerating glide (Landing.kt). The column is laid out from where the focused
+    row lies, so a row that comes or goes above it (Para lo que pides' places, a services' row, results arriving
+    while typing) never moves it. A key held down retargets the glide. Along a row the focused card comes to the first
+    place, until the row's end. The rows above fade as they go up (Buscar), or go under the spotlight's foot (Mi
+    lista). Menos animaciones: no glide and no zoom, the rows come up in a 140 ms fade.
+  - **Menus**: GlassMenu's red for what deletes or signs out (Eliminar and Eliminar también las partidas in Juegos,
+    Cerrar sesión in Música, Desconectar in Trakt), with the choice that keeps things first and focused (Cancelar,
+    Seguir con la sesión); eyebrows at 20, notes at 21; a card menu's confirmation is a pill at the foot.
+  - **Reminders**: one glass card at the foot right, 128 from the edge, on the pages and over the player alike, with no
+    shadow. Over the pages its tint hides what lies under it as a frosted sheet does (.975), so no word under it shows
+    through its own; over the video it is a translucent tint (.9). The bell and the eyebrow in the accent, Ver ahora
+    and Ahora no as the sheets' pills.
 
 What to see on the TV, in order:
 1. Ajustes › Pantalla y aspecto: the eight themes; choose Ember, then Mono again: every screen follows at once.
@@ -4797,9 +4832,8 @@ What to see on the TV, in order:
 13. A ficha: the card over the artwork, nothing cut; Más opens its menu; the director's pill opens Persona.
 14. Someone from the ficha's Reparto: the sheet over the film's artwork; a title from there, then Back twice: each
     page's glass matches its own artwork.
-15. Buscar and Mi lista from the round buttons: their sheets; each row's last card ends inside the sheet; along
-    Buscar's keys the focused one grows with Vesper Home's ring and glass, never white, and never covers its
-    neighbours.
+15. Buscar from the round button: its sheet; each row's last card ends inside the sheet; along its keys the focused
+    one grows with Vesper Home's ring and glass, never white, and never covers its neighbours (Mi lista: 23).
 16. A cold start: the splash's new V; the TV's settings › Apps: Vesper's new icon.
 17. Ajustes › Acerca de: the evening star before «Vesper», in Manrope; the credits name Manrope, and Inter for the
     subtitles.
@@ -4807,6 +4841,21 @@ What to see on the TV, in order:
     Cielo Vesper's clock in Manrope, the mark bottom right.
 19. Inicio's shelves from the sofa: the films' rows as whole posters, every name readable; the dock's TV like its
     neighbours, a white glyph.
+20. Buscar from the round button: the sheet comes in with a fade, growing; Down along the keys to Voz, Espacio and
+    Borrar: each grows with the ring on its glass, never white, never over its neighbour.
+21. Buscar, type «a»: the results' rows; Right into them, then Down and Up: each row's name lands on the same line in
+    one glide, the rows above fading as they go up; Right to a row's end: its last card whole inside the sheet; Up to
+    the field and its ×: the words cleared.
+22. Buscar before the daily pass has run (or on a fresh install): a sentence where the Top 10 will come; a word with
+    nothing found: «Nada con…» on glass.
+23. Mi lista from the round button: Inicio's look (the artwork, the spotlight, the rows where Inicio's open shelves
+    start); Down and Up: each row's name lands on the same line, the rows above going under the spotlight; «3 de 7»
+    beside the focused row's name; the music's names readable from the sofa.
+24. Ajustes › Inicio › Menos animaciones on, then Buscar's results and Mi lista: no glide and no zoom, the rows come
+    up in a short fade. Off again.
+25. Juegos, OK held on a game, Eliminar: Cancelar first and focused, Eliminar in red; Back, never OK.
+26. A reminder (Avísame on a programme of the guide): the glass card at the foot right, its words clear over the rows
+    under it; over a film, the same card, the film seen through its tint.
 
 ## Limits worth knowing
 
