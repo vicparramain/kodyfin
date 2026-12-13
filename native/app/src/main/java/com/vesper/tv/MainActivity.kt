@@ -26,6 +26,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.withFrameNanos
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.bench.Autopilot
 import com.vesper.tv.bench.FrameRecorder
 import com.vesper.tv.bench.Plan
@@ -157,7 +163,13 @@ class MainActivity : ComponentActivity(), BenchHost {
     private val focusStart = FocusRequester()
     private val playerStart = FocusRequester()
     /** The pages open over Inicio, the last on top: titles' and people's. */
-    private var pages by mutableStateOf<List<Layer>>(emptyList())
+    private var pages by mutableStateOf<List<Entry>>(emptyList())
+    /** Pages that have just closed, fading out over what shows again under them ([PageHost]). */
+    private var leaving by mutableStateOf<List<Entry>>(emptyList())
+    /** One more for each page opened: each [Entry]'s own key, as the same title may open twice. */
+    private var entries = 0L
+    /** Inicio's way in for the focus, when a page closing over it has kept it ([PageHost]). */
+    private val inicioFocus = FocusRequester()
     /** What plays over Inicio and the pages, if anything. */
     private var playing by mutableStateOf<PlayerArgs?>(null)
     /** Someone's page over the player, opened from its Reparto: the video waits under it, paused. */
@@ -304,95 +316,101 @@ class MainActivity : ComponentActivity(), BenchHost {
                         Box(Modifier.fillMaxSize().capsuleKeys()) {
                             Board {
                                 Box(Modifier.fillMaxSize()) {
-                                    val inicioCovered = pages.isNotEmpty() || playing != null || gaming != null || overAll ||
-                                        setupAgain != null
-                                    Box(Modifier.fillMaxSize().coverable(inicioCovered)) {
-                                        CompositionLocalProvider(LocalCovered provides inicioCovered) {
+                                    val over = playing != null || gaming != null || overAll || setupAgain != null
+                                    // The focus only with no page over it; drawn until a page over it has come in whole (PageHost)
+                                    val inicioCovered = pages.isNotEmpty() || over
+                                    val inicioHidden = over || pages.any { it.opaque }
+                                    Box(Modifier.fillMaxSize().focusRequester(inicioFocus).coverable(inicioCovered)) {
+                                        CompositionLocalProvider(LocalCovered provides inicioHidden) {
                                             InicioScreen(focusStart, refresh, home = homePresses, onPlay = ::play, onOpen = ::open,
                                                 onPlace = ::goTo, onReady = { Out.ready("inicio") },
                                                 // A tile's grid (a library's, a genre's) over Inicio; a channel of Ahora en directo
-                                                onGrid = { shelf -> pages = pages + Layer.Grid(shelf) },
+                                                onGrid = { shelf -> push(Layer.Grid(shelf)) },
                                                 onWatch = ::watchLive,
                                                 // ¿Qué vemos?: Buscar, listening as it opens
-                                                onAsk = { pages = listOf(Layer.Ask) },
+                                                onAsk = { replacePages(Layer.Ask) },
                                                 // The dock's Apps: Todas las apps
-                                                onAllApps = { pages = listOf(Layer.AllApps) })
+                                                onAllApps = { replacePages(Layer.AllApps) })
                                         }
                                     }
                                     // Each page's glass has a frost of its own, from the screen's under it until its own
                                     // artwork comes (Frost.over)
                                     var under = frost
-                                    pages.forEachIndexed { index, page ->
-                                        key(index, page) {
-                                            val covered = index != pages.lastIndex || playing != null || gaming != null || overAll ||
-                                                setupAgain != null
+                                    // The pages closing are drawn over the stack as they fade out (PageHost)
+                                    val stack = pages + leaving
+                                    stack.forEachIndexed { index, entry ->
+                                        key(entry.id) {
+                                            val going = entry in leaving
+                                            // The focus only on the page on top; drawn until a page over it has come in whole
+                                            val covered = going || index != pages.lastIndex || over
+                                            val hidden = over || pages.drop(index + 1).any { it.opaque }
                                             val pageFrost = remember { under.over() }
                                             under = pageFrost
-                                            Box(Modifier.fillMaxSize().coverable(covered)) {
-                                                CompositionLocalProvider(LocalCovered provides covered, LocalPlace provides placeOf(pages.first()),
+                                            PageHost(entry, going, Modifier.fillMaxSize().coverable(covered)) {
+                                                CompositionLocalProvider(LocalCovered provides hidden, LocalPlace provides placeOf(pages),
                                                     LocalFrost provides pageFrost) {
-                                                    when (page) {
+                                                    when (val page = entry.layer) {
                                                         is Layer.Page -> FichaScreen(page.title, refresh, onPlay = ::play,
                                                             onOpen = ::open,
-                                                            onPerson = { person, from -> pages = pages + Layer.People(person, from) },
+                                                            onPerson = { person, from -> push(Layer.People(person, from)) },
                                                             onPlace = ::goTo,
-                                                            onHome = { pages = emptyList() },
-                                                            onBack = { pages = pages.dropLast(1) })
+                                                            onHome = { closePages() },
+                                                            onBack = { pop() })
                                                         is Layer.People -> PersonaScreen(page.person, page.from, refresh,
                                                             onOpen = ::open,
                                                             onPlay = ::play,
                                                             onPlace = ::goTo,
-                                                            onHome = { pages = emptyList() },
-                                                            onBack = { pages = pages.dropLast(1) })
+                                                            onHome = { closePages() },
+                                                            onBack = { pop() })
                                                         is Layer.Grid -> RejillaScreen(page.shelf, refresh, onOpen = ::open,
                                                             onPlay = ::play,
                                                             onPlace = ::goTo,
-                                                            onBack = { pages = pages.dropLast(1) })
+                                                            onBack = { pop() })
                                                         Layer.Settings -> AjustesScreen(
                                                             onLook = { chosen ->
                                                                 look = chosen
                                                                 Looks.save(this@MainActivity, chosen)
                                                             },
                                                             onPlace = ::goTo,
-                                                            onResumen = { key -> pages = pages + Layer.Resumen(key) },
+                                                            onResumen = { key -> push(Layer.Resumen(key)) },
                                                             onSetup = { setupAgain = true },
-                                                            onBack = { pages = pages.dropLast(1) })
+                                                            onBack = { pop() })
                                                         is Layer.Resumen -> TuResumenScreen(page.key,
-                                                            onBack = { pages = pages.dropLast(1) })
+                                                            onBack = { pop() })
                                                         Layer.MyList -> MiListaScreen(refresh, onOpen = ::open,
                                                             onPlay = ::play,
                                                             onPlace = ::goTo,
-                                                            onBack = { pages = pages.dropLast(1) },
+                                                            onBack = { pop() },
                                                             // A card of its music: its page of Música over it, Back to the card
                                                             onMusic = { item ->
-                                                                musicView(item)?.let { pages = pages + Layer.Music(alone = true, opening = it) }
+                                                                musicView(item)?.let { push(Layer.Music(alone = true, opening = it)) }
                                                             })
                                                         Layer.Search, Layer.Ask -> BuscarScreen(onOpen = ::open,
-                                                            onPerson = { person -> pages = pages + Layer.People(person, null) },
+                                                            onPerson = { person -> push(Layer.People(person, null)) },
                                                             onPlace = ::goTo,
-                                                            onBack = { pages = pages.dropLast(1) }, listen = page == Layer.Ask)
+                                                            onBack = { pop() }, listen = page == Layer.Ask)
                                                         is Layer.Typed -> BuscarScreen(onOpen = ::open,
-                                                            onPerson = { person -> pages = pages + Layer.People(person, null) },
+                                                            onPerson = { person -> push(Layer.People(person, null)) },
                                                             onPlace = ::goTo,
-                                                            onBack = { pages = pages.dropLast(1) }, initial = page.words)
+                                                            onBack = { pop() }, initial = page.words)
                                                         Layer.Live -> DirectoScreen(onWatch = ::watchLive,
-                                                            onGuide = { channel -> pages = pages + Layer.Guide(channel?.key) },
+                                                            onGuide = { channel -> push(Layer.Guide(channel?.key)) },
                                                             onPlace = ::goTo,
-                                                            onBack = { pages = pages.dropLast(1) })
+                                                            onBack = { pop() })
                                                         is Layer.Guide -> GuiaScreen(page.start, onWatch = ::watchLive,
                                                             onPlace = ::goTo,
-                                                            onBack = { pages = pages.dropLast(1) })
+                                                            onBack = { pop() })
                                                         is Layer.Music -> MusicaScreen(page.nowPlaying, onPlace = ::goTo,
-                                                            onBack = { pages = pages.dropLast(1) }, opening = page.opening,
+                                                            onBack = { pop() }, opening = page.opening,
                                                             alone = page.alone)
-                                                        Layer.AllApps -> TodasLasAppsScreen(onBack = { pages = pages.dropLast(1) })
+                                                        Layer.AllApps -> TodasLasAppsScreen(onBack = { pop() })
                                                         Layer.Games -> JuegosScreen(gamesRefresh, onPlay = {
                                                                 // Music gives way to a game as to a video
                                                                 MusicHub.pause()
                                                                 gaming = it
                                                             },
                                                             onPlace = ::goTo,
-                                                            onBack = { pages = pages.dropLast(1) })
+                                                            onBack = { pop() })
                                                     }
                                                 }
                                             }
@@ -429,23 +447,23 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     val pageFrost = remember { Frost() }
                                     Board { Box(Modifier.fillMaxSize().coverable(overAll)) {
                                         CompositionLocalProvider(LocalCovered provides (overAll),
-                                            LocalPlace provides (pages.firstOrNull()?.let { placeOf(it) } ?: Place.HOME),
+                                            LocalPlace provides placeOf(pages),
                                             LocalFrost provides pageFrost) {
                                             PersonaScreen(layer.person, layer.from, refresh,
                                                 onOpen = { title ->
                                                     leavePlayer()
-                                                    pages = pages + layer + Layer.Page(title)
+                                                    push(layer, Layer.Page(title))
                                                 },
                                                 // A card's menu there plays its title in place of the video
                                                 onPlay = { id, start ->
                                                     leavePlayer()
-                                                    pages = pages + layer
+                                                    push(layer)
                                                     play(id, start)
                                                 },
                                                 onPlace = { place -> goTo(place).also { if (it) leavePlayer() } },
                                                 onHome = {
                                                     leavePlayer()
-                                                    pages = emptyList()
+                                                    closePages()
                                                 },
                                                 onBack = { playerPerson = null })
                                         }
@@ -481,7 +499,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                             },
                                             onDone = {
                                                 setupAgain = null
-                                                pages = emptyList()
+                                                closePages()
                                                 refresh++
                                             },
                                             onCancel = { setupAgain = null },
@@ -489,7 +507,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                             onLater = {
                                                 com.vesper.tv.setup.AppsOnly.choose(this@MainActivity)
                                                 setupAgain = null
-                                                pages = emptyList()
+                                                closePages()
                                                 refresh++
                                             })
                                     }
@@ -547,7 +565,7 @@ class MainActivity : ComponentActivity(), BenchHost {
         if (openedAsHome || intent?.hasExtra("screen") == true) {
             // Home leaves a run of the wizard from Ajustes; a first start's stays, Inicio having nothing without it
             if (setupAgain == true) setupAgain = null
-            pages = emptyList()
+            closePages()
             playing = null
             playerPerson = null
             trailer = null
@@ -603,7 +621,7 @@ class MainActivity : ComponentActivity(), BenchHost {
      * opens it inside itself instead (MusicaScreen gives its own).
      */
     private fun openNowPlaying() {
-        pages = pages + Layer.Music(nowPlaying = true, alone = true)
+        push(Layer.Music(nowPlaying = true, alone = true))
     }
 
     /**
@@ -617,7 +635,7 @@ class MainActivity : ComponentActivity(), BenchHost {
             is PhoneAsk.Search -> {
                 trailer = null
                 episodeVideo = null
-                pages = listOf(Layer.Typed(ask.words, ++phoneSearches))
+                replacePages(Layer.Typed(ask.words, ++phoneSearches))
             }
             is PhoneAsk.Watch -> openTrailer(TrailerAsk(ask.title.ifEmpty { "YouTube" }, shared = true,
                 known = listOf(TrailerRef.YouTube(ask.videoId, null, ask.title.ifEmpty { null }, com.vesper.tv.trailer.From.TMDB))))
@@ -678,7 +696,7 @@ class MainActivity : ComponentActivity(), BenchHost {
     }
 
     private fun open(title: Title) {
-        pages = pages + Layer.Page(title)
+        push(Layer.Page(title))
     }
 
     /**
@@ -687,7 +705,7 @@ class MainActivity : ComponentActivity(), BenchHost {
      */
     private fun goTo(place: Place): Boolean {
         if (place == Place.HOME) {
-            pages = emptyList()
+            closePages()
             return true
         }
         val layer = when (place) {
@@ -699,8 +717,82 @@ class MainActivity : ComponentActivity(), BenchHost {
             Place.GAMES -> Layer.Games
             else -> place.shelf()?.let { Layer.Grid(it) } ?: return false
         }
-        pages = listOf(layer)
+        // Over the page it was asked from, so Back retraces the last step; a place already open comes forward instead,
+        // what was over it closing
+        val at = pages.indexOfFirst { it.layer == layer }
+        if (at >= 0) changePages(pages.take(at + 1)) else push(layer)
         return true
+    }
+
+    /** A page as the stack holds it: its own [id] (the same title may open twice), how much of it shows, its focus. */
+    private class Entry(val id: Long, val layer: Layer) {
+        /** 0 before it has come in, 1 whole, back to 0 as it closes ([PageHost]). */
+        val shown = Animatable(0f)
+        /** Whole on the screen: what lies under it no longer draws. */
+        var opaque by mutableStateOf(false)
+        /** The focus is somewhere in it. */
+        var focused by mutableStateOf(false)
+        val focus = FocusRequester()
+    }
+
+    private fun entry(layer: Layer) = Entry(++entries, layer)
+
+    /**
+     * The stack becomes [next]: the pages that left it fade out over what shows again ([PageHost]). At most [MOST_PAGES]
+     * stay, the oldest going first, so a long evening of pages over pages never piles up on the TV's memory.
+     */
+    private fun changePages(next: List<Entry>) {
+        val gone = pages.filter { it !in next }
+        if (gone.isNotEmpty()) leaving = leaving + gone
+        pages = next.takeLast(MOST_PAGES)
+    }
+
+    /** [layers] open over the stack, the last on top. */
+    private fun push(vararg layers: Layer) = changePages(pages + layers.map(::entry))
+
+    /** The page on top closes (Back): the one under it shows again, where it was. */
+    private fun pop() = changePages(pages.dropLast(1))
+
+    /** Every page closes: Inicio. */
+    private fun closePages() = changePages(emptyList())
+
+    /** [layer] alone over Inicio, in place of whatever was open. */
+    private fun replacePages(layer: Layer) = changePages(listOf(entry(layer)))
+
+    /** The place over the pages: the topmost place in the stack (a title's page has its place's), else Inicio. */
+    private fun placeOf(stack: List<Entry>): Place =
+        stack.lastOrNull { placeOf(it.layer) != Place.HOME }?.let { placeOf(it.layer) } ?: Place.HOME
+
+    /**
+     * A page as it comes and goes (look.md, rule 9), never a cut: it fades in over [Motion.PAGE_IN_MS] over what showed,
+     * which goes on drawing until it is whole ([Entry.opaque]); closed ([going]), it fades out over [Motion.PAGE_OUT_MS]
+     * over the page under it, which draws again and takes the focus back at once, and then leaves the composition.
+     */
+    @Composable
+    private fun PageHost(entry: Entry, going: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+        LaunchedEffect(going) {
+            if (going) {
+                entry.opaque = false
+                entry.shown.animateTo(0f, Motion.fade(Motion.PAGE_OUT_MS))
+                leaving = leaving - entry
+            } else {
+                entry.shown.animateTo(1f, Motion.fade(Motion.PAGE_IN_MS))
+                entry.opaque = true
+            }
+        }
+        // A closing page hands the focus to the one under it: the screens ask for it themselves as they show again
+        // (LocalCovered); where none has after two frames, the page under it, or Inicio, takes it in
+        LaunchedEffect(going) {
+            if (!going) return@LaunchedEffect
+            withFrameNanos {}
+            withFrameNanos {}
+            if (entry.focused) runCatching { (pages.lastOrNull()?.focus ?: inicioFocus).requestFocus() }
+        }
+        Box(Modifier
+            .focusRequester(entry.focus)
+            .onFocusChanged { entry.focused = it.hasFocus }
+            .then(modifier)
+            .graphicsLayer { alpha = entry.shown.value }) { content() }
     }
 
     /** What opens over Inicio: Buscar, Mi lista, Ajustes, one of the rail's grids, a title's page, or someone's. */
@@ -750,7 +842,7 @@ class MainActivity : ComponentActivity(), BenchHost {
         if (away < FRESH_AFTER_MS || playing != null || gaming != null || videoOver || setupAgain == false) return
         Out.i("inicio: fresh after ${away / 3_600_000} h away")
         if (setupAgain == true) setupAgain = null
-        pages = emptyList()
+        closePages()
         PhoneBridge.drop()
         homePresses++
         refresh++
@@ -788,6 +880,9 @@ class MainActivity : ComponentActivity(), BenchHost {
 
         /** Away this long, Inicio starts again from its top (Fresh after hours asleep): four hours, as Kodyfin. */
         private const val FRESH_AFTER_MS = 4 * 60 * 60 * 1000L
+
+        /** The pages kept open over one another at most: each stays composed, with its pictures, while it is covered. */
+        private const val MOST_PAGES = 8
     }
 
     override fun onDestroy() {

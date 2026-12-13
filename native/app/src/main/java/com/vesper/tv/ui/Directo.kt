@@ -68,7 +68,7 @@ import com.vesper.tv.live.Schedule
 import com.vesper.tv.ui.look.ActionPill
 import com.vesper.tv.ui.look.ArtUnder
 import com.vesper.tv.ui.look.Cinema
-import com.vesper.tv.ui.look.FilterChip
+import com.vesper.tv.ui.look.SelectChip
 import com.vesper.tv.ui.look.Home
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
@@ -363,7 +363,7 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
                     .padding(horizontal = GUTTER.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     rows.forEachIndexed { index, (group, _) ->
-                        FilterChip(stringResource(group.label), active = group == shownGroup, onClick = { focusRow(index) },
+                        SelectChip(stringResource(group.label), on = group == shownGroup, onClick = { focusRow(index) },
                             modifier = Modifier
                                 .focusRequester(chips.getOrPut(group) { FocusRequester() })
                                 .bringIntoViewRequester(chipSight.getOrPut(group) { BringIntoViewRequester() })

@@ -98,7 +98,7 @@ import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.DetailsPage
 import com.vesper.tv.ui.look.DetailsPageFrame
 import com.vesper.tv.ui.look.DockCaption
-import com.vesper.tv.ui.look.FilterChip
+import com.vesper.tv.ui.look.SelectChip
 import com.vesper.tv.ui.look.Hairline
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
@@ -495,7 +495,7 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
                                                     Filter.MOVIES -> stringResource(R.string.filter_movies, movies)
                                                     Filter.SERIES -> stringResource(R.string.filter_series, series)
                                                 }
-                                                FilterChip(label, active = each == filter, onClick = { filter = each },
+                                                SelectChip(label, on = each == filter, onClick = { filter = each },
                                                     modifier = filterFocus.card(index, filters.size), onFocused = { if (it) filter = each })
                                             }
                                         }
@@ -708,7 +708,7 @@ private fun <T> PosterRow(items: List<T>, keyOf: (T) -> String, focus: RowFocus,
     val pivot = remember(density) { PivotSpec(with(density) { gap.dp.toPx() }) }
     val state = rememberLazyListState()
     CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-        LazyRow(state = state, modifier = focus.row(modifier.padding(start = (DetailsPage.PAD_X - gap).dp).fillMaxWidth()),
+        LazyRow(state = state, modifier = focus.row(modifier.padding(start = (DetailsPage.PAD_X - gap).dp).fillMaxWidth(), state),
             contentPadding = PaddingValues(start = gap.dp, end = DetailsPage.PAD_X.dp),
             horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
             itemsIndexed(items, key = { _, each -> keyOf(each) }) { index, each -> item(index, each, focus.card(index, items.size)) }

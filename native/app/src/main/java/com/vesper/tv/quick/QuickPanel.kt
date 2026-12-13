@@ -74,7 +74,7 @@ import com.vesper.tv.player.PanelGroup
 import com.vesper.tv.player.PanelRow
 import com.vesper.tv.player.SHEET_FROM
 import com.vesper.tv.player.SOFT
-import com.vesper.tv.player.SheetHint
+import com.vesper.tv.ui.look.KeyHint
 import com.vesper.tv.player.VideoSheet
 import com.vesper.tv.player.videoGlass
 import com.vesper.tv.sonos.Eq
@@ -278,12 +278,12 @@ private fun Tiles(state: QuickState, sleep: SleepState?, soundbar: Soundbar?, ac
                 }
             }
             // The keys, Vesper Home's pane hint at the sofa's 20 px
-            SheetHint(stringResource(when (behind) {
+            KeyHint(stringResource(when (behind) {
                 Behind.NOTHING -> R.string.quick_foot
                 Behind.FILM -> R.string.quick_foot_film
                 Behind.EPISODE -> R.string.quick_foot_episode
                 Behind.CHANNEL -> R.string.quick_foot_channel
-            }), Modifier.padding(top = 24.dp))
+            }), Modifier.padding(top = 24.dp), lines = 2)
         }
     }
     LaunchedEffect(Unit) {

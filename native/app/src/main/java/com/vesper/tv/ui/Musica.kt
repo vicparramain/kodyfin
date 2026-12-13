@@ -1066,7 +1066,7 @@ private fun SearchRow(title: String, items: List<MusicItem>, focus: RowFocus, st
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = state,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
-                    .offset(y = (SEARCH_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row()),
+                    .offset(y = (SEARCH_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row(list = state)),
                 contentPadding = PaddingValues(start = SEARCH_GAP.dp, end = GUTTER.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
                 horizontalArrangement = Arrangement.spacedBy(SEARCH_GAP.dp)) {
                 itemsIndexed(items, key = { index, item -> "${item.key}#$index" }) { index, item ->

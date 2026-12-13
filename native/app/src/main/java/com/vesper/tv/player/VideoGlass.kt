@@ -278,28 +278,6 @@ internal fun VideoEyebrow(text: String, modifier: Modifier = Modifier, icon: Ima
 /** An eyebrow's size, and a heading's in a card (look.md §2: tracked capitals, 21 to 24). */
 internal const val EYEBROW = 21
 
-/**
- * The keys a screen takes, at its foot over the video (Vesper Home's paneHint, at the sofa's 20 px): a capsule of the top
- * bar's glass, its words quiet, [icon] before them.
- */
-@Composable
-internal fun KeysPill(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
-    Row(modifier.height(52.dp).videoGlass(dense = true).padding(start = if (icon != null) 20.dp else 24.dp, end = 24.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (icon != null) Icon(icon, Cinema.text.copy(alpha = .78f), size = 22.dp)
-        BasicText(text, style = manrope(20, 500, Cinema.text.copy(alpha = .82f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** The keys a card takes, at its foot (Vesper Home's paneHint, at the sofa's 20 px): its faint pill. */
-@Composable
-internal fun SheetHint(text: String, modifier: Modifier = Modifier) {
-    BasicText(text, modifier
-        .drawBehind { rimmed(Color(0x14FFFFFF), 16.dp.toPx(), Color(0x1EFFFFFF), 2.dp.toPx()) }
-        .padding(horizontal = 18.dp, vertical = 10.dp), style = manrope(20, 500, Cinema.text.copy(alpha = .74f), line = 27),
-        maxLines = 2, overflow = TextOverflow.Ellipsis)
-}
-
 /** The line top left over the video (the V and how it plays, its height), and the clock's capsule on its middle. */
 internal const val TOP_LINE = 30
 internal const val CAPSULE_H = 52

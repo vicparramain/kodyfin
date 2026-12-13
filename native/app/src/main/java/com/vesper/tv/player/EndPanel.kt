@@ -91,6 +91,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.vesper.tv.ui.look.KeyHint
 
 /** The ratings in the panel's order (ReproductorFinal: No me gusta, Me gusta, Me encanta). */
 private val RATINGS = listOf(Ratings.DOWN, Ratings.UP, Ratings.LOVE)
@@ -473,7 +474,7 @@ private fun RatingBlock(end: EndState, now: NowPlaying, marks: PageMarks, kind: 
             BasicText(text, style = PlayerStyles.endNote, maxLines = 2)
         }
         // Without cards the keys stay in this block
-        if (!hasCards) KeysPill(stringResource(R.string.end_hint), Modifier.padding(top = 18.dp))
+        if (!hasCards) KeyHint(stringResource(R.string.end_hint), Modifier.padding(top = 18.dp))
     }
 }
 
@@ -522,7 +523,7 @@ private fun SimilarRow(focus: EndFocus, cards: List<Title>, onOpen: ((Title) -> 
         LazyRow(
             state = focus.list,
             modifier = Modifier.offset((ROW_X - ROW_ROOM).dp, (CARDS_Y - LIFT_ROOM_TOP).dp).width((SCREEN_W - ROW_X + ROW_ROOM).dp)
-                .then(focus.row.row()),
+                .then(focus.row.row(list = focus.list)),
             contentPadding = PaddingValues(start = ROW_ROOM.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
             horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp),
         ) {
@@ -543,7 +544,7 @@ private fun SimilarRow(focus: EndFocus, cards: List<Title>, onOpen: ((Title) -> 
             }
         }
     }
-    KeysPill(stringResource(R.string.end_hint), Modifier.offset(ROW_X.dp, HINT_Y.dp))
+    KeyHint(stringResource(R.string.end_hint), Modifier.offset(ROW_X.dp, HINT_Y.dp))
 }
 
 /** A card's line: its year, its length and whether it was watched (as its tick, ui/Seen.kt). */

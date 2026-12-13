@@ -131,7 +131,7 @@ import com.vesper.tv.ui.look.CreditPill
 import com.vesper.tv.ui.look.DetailsPage
 import com.vesper.tv.ui.look.DetailsPageFrame
 import com.vesper.tv.ui.look.DockCaption
-import com.vesper.tv.ui.look.FilterChip
+import com.vesper.tv.ui.look.SelectChip
 import com.vesper.tv.ui.look.Hairline
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
@@ -146,7 +146,6 @@ import com.vesper.tv.ui.look.PosterCard
 import com.vesper.tv.ui.look.ScoreBox
 import com.vesper.tv.ui.look.SheetHeading
 import com.vesper.tv.ui.look.TileChip
-import com.vesper.tv.ui.look.TileProgress
 import com.vesper.tv.ui.look.WideTile
 import com.vesper.tv.ui.look.innerRing
 import com.vesper.tv.ui.look.manrope
@@ -164,6 +163,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.UUID
 import kotlin.math.roundToInt
+import com.vesper.tv.ui.look.CardBar
 
 // A title's page the whole screen (DetailsPage; Vesper Home's details card until 13 December 2026), in board pixels
 /** The plot's lines: Inicio's spotlight's words' width (Home.TEXT_W), read in one sweep from the sofa, within the shade. */
@@ -963,7 +963,7 @@ internal fun TrailerPill(ask: TrailerAsk, modifier: Modifier, onOpen: () -> Unit
 private fun CastRow(cast: List<Person>, focus: RowFocus, modifier: Modifier, edge: Dp, onClick: (Person) -> Unit) {
     val state = rememberLazyListState()
     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(24.dp, 72.dp, list = state)) {
-        LazyRow(state = state, modifier = focus.row(modifier.fillMaxWidth()), contentPadding = PaddingValues(horizontal = edge),
+        LazyRow(state = state, modifier = focus.row(modifier.fillMaxWidth(), state), contentPadding = PaddingValues(horizontal = edge),
             horizontalArrangement = Arrangement.spacedBy(CardShape.PERSON.gap.dp)) {
             itemsIndexed(cast, key = { _, person -> person.id }) { index, person ->
                 // The character, never a role's raw English ("Self - Activist" says nothing: no line)
@@ -986,7 +986,7 @@ private fun SimilarRow(similar: List<Title>, focus: RowFocus, modifier: Modifier
                        onMenu: (Title) -> Unit) {
     val state = rememberLazyListState()
     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(24.dp, 72.dp, list = state)) {
-        LazyRow(state = state, modifier = focus.row(modifier.fillMaxWidth()), contentPadding = PaddingValues(horizontal = edge),
+        LazyRow(state = state, modifier = focus.row(modifier.fillMaxWidth(), state), contentPadding = PaddingValues(horizontal = edge),
             horizontalArrangement = Arrangement.spacedBy(CardShape.POSTER.gap.dp)) {
             itemsIndexed(similar, key = { _, title -> title.id }) { index, like ->
                 PosterCard(like.name, posterLine(like.year, like.rating), onClick = { onOpen(like) },
@@ -1060,7 +1060,7 @@ private fun SeasonsPart(title: Title, ficha: Ficha?, seasons: List<Season>, show
         val chips = rememberLazyListState(initialFirstVisibleItemIndex = (shown - 1).coerceAtLeast(0))
         CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(24.dp, 160.dp, list = chips)) {
             LazyRow(state = chips, modifier = tabsFocus.row(Modifier.weight(1f, fill = false).padding(start = 18.dp)
-                .fadedEnds(chips).onFocusChanged { if (it.hasFocus) focus.part = Part.SEASONS }),
+                .fadedEnds(chips).onFocusChanged { if (it.hasFocus) focus.part = Part.SEASONS }, chips),
                 // Room over and under the chips for the focus's zoom, inside the row's faded layer
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -1070,7 +1070,7 @@ private fun SeasonsPart(title: Title, ficha: Ficha?, seasons: List<Season>, show
                         0 -> stringResource(R.string.season_specials)
                         else -> stringResource(R.string.season_number, season.number)
                     }
-                    FilterChip(name, active = index == shown, onClick = { onPick(index) },
+                    SelectChip(name, on = index == shown, onClick = { onPick(index) },
                         modifier = tabsFocus.card(index, seasons.size), onFocused = { if (it) onPick(index) })
                 }
             }
@@ -1097,7 +1097,7 @@ private fun SeasonsPart(title: Title, ficha: Ficha?, seasons: List<Season>, show
                 CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
                     LazyRow(state = state,
                         modifier = rowFocus.row(Modifier.padding(start = (ROW_START - WIDE_GAP).dp).fillMaxWidth()
-                            .onFocusChanged { if (it.hasFocus) focus.part = Part.EPISODES }),
+                            .onFocusChanged { if (it.hasFocus) focus.part = Part.EPISODES }, state),
                         contentPadding = PaddingValues(start = WIDE_GAP.dp, end = ROW_START.dp),
                         horizontalArrangement = Arrangement.spacedBy(WIDE_GAP.dp)) {
                         itemsIndexed(list, key = { _, episode -> episode.id }) { index, episode ->
@@ -1159,7 +1159,7 @@ private fun EpisodeTile(episode: Episode, modifier: Modifier, onClick: () -> Uni
     WideTile(name, sub.takeIf { it.isNotEmpty() }, onClick, modifier, onLongClick = onLongClick) {
         Picture(episode.still, Server.LANDSCAPE_W, Server.LANDSCAPE_H, Modifier.matchParentSize())
         if (played && progress == null) SeenCorner(28)
-        if (progress != null) TileProgress(progress)
+        if (progress != null) CardBar(progress)
     }
 }
 
@@ -1182,7 +1182,7 @@ private fun SagaPart(saga: Saga, focus: PageFocus, onHere: () -> Unit, onOpen: (
     CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
         LazyRow(state = state,
             modifier = focus.saga.row(Modifier.padding(start = (ROW_START - WIDE_GAP).dp, top = 20.dp).fillMaxWidth()
-                .onFocusChanged { if (it.hasFocus) focus.part = Part.SAGA }),
+                .onFocusChanged { if (it.hasFocus) focus.part = Part.SAGA }, state),
             contentPadding = PaddingValues(start = WIDE_GAP.dp, end = ROW_START.dp),
             horizontalArrangement = Arrangement.spacedBy(WIDE_GAP.dp)) {
             itemsIndexed(saga.titles, key = { _, title -> title.id }) { index, film ->

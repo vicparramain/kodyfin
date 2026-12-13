@@ -623,7 +623,7 @@ private fun ListRowView(row: TitleRow, pivot: BringIntoViewSpec, focus: RowFocus
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
-                    .offset(y = (LIST_TITLE_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row()),
+                    .offset(y = (LIST_TITLE_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row(list = rowState)),
                 contentPadding = PaddingValues(start = GUTTER.dp, end = GUTTER.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
                 horizontalArrangement = Arrangement.spacedBy(LIST_GAP.dp),
             ) {
@@ -650,7 +650,7 @@ private fun ListMusicRowView(row: MusicListRow, pivot: BringIntoViewSpec, focus:
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
-                    .offset(y = (MUSIC_TITLE_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row()),
+                    .offset(y = (MUSIC_TITLE_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row(list = rowState)),
                 contentPadding = PaddingValues(start = GUTTER.dp, end = GUTTER.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
                 horizontalArrangement = Arrangement.spacedBy(MUSIC_GAP.dp),
             ) {

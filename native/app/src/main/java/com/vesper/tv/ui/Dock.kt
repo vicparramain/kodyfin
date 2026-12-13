@@ -122,7 +122,7 @@ internal fun Dock(places: List<Place>, apps: List<AppTile>, below: List<String>,
             // Scrolling on for Compose's beyond-bounds layout: an app past the pill's edge can take the focus (with it off,
             // Right at the last app on show went nowhere); the dock still scrolls only to bring the focused tile into view
             LazyRow(state = rowState, userScrollEnabled = true,
-                modifier = Modifier.fillMaxSize().then(focus.row()).then(keys),
+                modifier = Modifier.fillMaxSize().then(focus.row(list = rowState)).then(keys),
                 contentPadding = PaddingValues(horizontal = Home.DOCK_PAD_X.dp), horizontalArrangement = Arrangement.spacedBy(Home.TILE_GAP.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 itemsIndexed(places, key = { _, place -> place.name }) { index, place ->

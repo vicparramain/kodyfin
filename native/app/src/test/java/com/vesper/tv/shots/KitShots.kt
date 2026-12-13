@@ -32,7 +32,6 @@ import com.vesper.tv.ui.look.CreditPillFace
 import com.vesper.tv.ui.look.DockCaption
 import com.vesper.tv.ui.look.DockRule
 import com.vesper.tv.ui.look.DockTileFace
-import com.vesper.tv.ui.look.FilterChipFace
 import com.vesper.tv.ui.look.Hairline
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.KeyHint
@@ -41,6 +40,7 @@ import com.vesper.tv.ui.look.OptionChipFace
 import com.vesper.tv.ui.look.POSTER_CARD_H
 import com.vesper.tv.ui.look.PosterCardFace
 import com.vesper.tv.ui.look.RowHeading
+import com.vesper.tv.ui.look.SelectChipFace
 import com.vesper.tv.ui.look.ScoreBox
 import com.vesper.tv.ui.look.SectionHeading
 import com.vesper.tv.ui.look.SettingRowFace
@@ -77,13 +77,13 @@ internal fun KitBoard() {
                 CreditPillFace("Dirige Lucía Prado", 1f)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                FilterChipFace("Todo (24)", active = true, p = 0f)
-                FilterChipFace("Películas (12)", active = false, p = 0f)
-                FilterChipFace("Series (8)", active = false, p = 1f)
+                SelectChipFace("Todo (24)", on = true, p = 0f)
+                SelectChipFace("Películas (12)", on = false, p = 0f)
+                SelectChipFace("Series (8)", on = false, p = 1f)
                 ScoreBox("7.8", "1.204 votos")
                 KeyHint("→ Editar · Atrás Cerrar")
             }
-            RowHeading("Seguir viendo", "2 de 5", Modifier.padding(start = 0.dp))
+            RowHeading("Seguir viendo", note = "2 de 5")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 ContinueCardFace("La casa del faro", "T2:E5 · Cuarto oscuro", .4f, 0f) { Art(Art.CARD, 3) }
                 ContinueCardFace("Bruma", "Quedan 1 h 12 min", .7f, 1f) { Art(Art.CARD, 5) }

@@ -98,7 +98,8 @@ object Cinema {
     val shadow = Shadow(Color(0xB3000000), Offset(0f, 2f), 8f)
 
     const val FOCUS_MS = 160
-    const val FADE_MS = 250
+    /** A fade's time: Motion's, one for every screen (look.md, rule 9). */
+    const val FADE_MS = Motion.FADE_MS
     /** V.FOCUS_ZOOM: every card, tile and button grows by the same 6 % (its CHANGELOG 1.3.1, "One focus zoom"). */
     const val ZOOM = .06f
 
@@ -157,13 +158,10 @@ object Cinema {
     }
 }
 
-/** Android's DecelerateInterpolator, Vesper Home's focus and fades. */
-private val Decelerate = Easing { 1f - (1f - it) * (1f - it) }
-
 /** A piece's focus, 0 to 1, as Vesper Home moves it: [ms] (its 160), decelerating. */
 @Composable
 fun cinemaFocus(focused: Boolean, ms: Int = Cinema.FOCUS_MS): State<Float> =
-    animateFloatAsState(if (focused) 1f else 0f, tween(ms, easing = Decelerate), label = "cinema")
+    animateFloatAsState(if (focused) 1f else 0f, tween(ms, easing = Motion.Decelerate), label = "cinema")
 
 /** A piece's scale with the focus: Vesper Home's [by], none with Menos animaciones. */
 private fun zoom(by: Float, p: Float) = 1f + Motion.zoom(by) * p
@@ -218,18 +216,6 @@ fun Caps(text: String, size: Int, color: Color, modifier: Modifier = Modifier, s
     val style = manrope(size, 700, color, tracking = tracking)
     BasicText(text.uppercase(), modifier, style = if (shadow) style.copy(shadow = Cinema.shadow) else style, maxLines = 1,
         overflow = TextOverflow.Ellipsis)
-}
-
-/** A shelf's heading (HomeActivity.header): its name in caps, and after it a lighter line ("2 de 5", "porque viste…"). */
-@Composable
-fun RowHeading(title: String, extra: String? = null, modifier: Modifier = Modifier) {
-    Row(modifier.padding(horizontal = Cinema.EDGE.dp)) {
-        Caps(title, 21, Cinema.text.copy(alpha = .85f), Modifier.alignByBaseline())
-        if (!extra.isNullOrEmpty()) {
-            BasicText(extra, Modifier.alignByBaseline().padding(start = 18.dp), style = manrope(20, 500, Cinema.text.copy(alpha = .78f)),
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
 }
 
 /**
@@ -300,7 +286,7 @@ fun SpotDots(count: Int, index: Int, modifier: Modifier = Modifier, run: () -> F
     val window = SpotDotsWindow.of(count, index)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         for (pick in window) {
-            val on by animateFloatAsState(if (pick == index) 1f else 0f, tween(Cinema.FADE_MS, easing = Decelerate), label = "dot")
+            val on by animateFloatAsState(if (pick == index) 1f else 0f, tween(Cinema.FADE_MS, easing = Motion.Decelerate), label = "dot")
             val side = if (SpotDotsWindow.edge(window, count, pick)) 7 else 10
             Spacer(Modifier
                 .width((side + 22 * on).dp)
@@ -375,7 +361,7 @@ fun CreditPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 internal fun CreditPillFace(text: String, p: Float, modifier: Modifier = Modifier) {
     val accent = LocalLook.current.accent
     Box(modifier
-        .graphicsLayer { val s = zoom(.05f, p); scaleX = s; scaleY = s }
+        .graphicsLayer { val s = zoom(Motion.ZOOM_PILL, p); scaleX = s; scaleY = s }
         .drawBehind {
             val r = minOf(22.dp.toPx(), size.height / 2)
             rimmed(Color(0x18FFFFFF), r, Color(0x3CFFFFFF), 1.6.dp.toPx(), 1f - p)
@@ -383,32 +369,6 @@ internal fun CreditPillFace(text: String, p: Float, modifier: Modifier = Modifie
         }
         .padding(horizontal = 18.dp, vertical = 6.dp)) {
         Caps(text, 20, lerp(accent, Cinema.text, p))
-    }
-}
-
-/** A filter over a list (DetailsSheet's person filters: Todo, Películas (12)…): [active] the one applied. */
-@Composable
-fun FilterChip(label: String, active: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: (Boolean) -> Unit = {}) {
-    var focused by remember { mutableStateOf(false) }
-    val p by cinemaFocus(focused)
-    FilterChipFace(label, active, p, modifier.press(onClick, null) { focused = it; onFocused(it) })
-}
-
-@Composable
-internal fun FilterChipFace(label: String, active: Boolean, p: Float, modifier: Modifier = Modifier) {
-    val accent = LocalLook.current.accent
-    val ink = if (active) Cinema.text else lerp(Cinema.text.copy(alpha = .72f), Cinema.text, p)
-    Box(modifier
-        .graphicsLayer { val s = zoom(.05f, p); scaleX = s; scaleY = s }
-        .height(44.dp)
-        .drawBehind {
-            val r = size.height / 2
-            if (active) rimmed(Color(0x28FFFFFF), r, accent.copy(alpha = .72f), 2.2.dp.toPx(), 1f - p)
-            else rimmed(Color(0x14FFFFFF), r, Color(0x2EFFFFFF), 1.6.dp.toPx(), 1f - p)
-            cinemaGlass(r, p)
-        }
-        .padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-        BasicText(label, style = manrope(20, 600, ink), maxLines = 1)
     }
 }
 
@@ -436,24 +396,6 @@ fun ScoreBox(value: String, sub: String?, modifier: Modifier = Modifier, label: 
 @Composable
 fun Hairline(modifier: Modifier = Modifier) {
     Spacer(modifier.fillMaxWidth().height(2.dp).background(Color(0x22FFFFFF)))
-}
-
-/** The keys a pane takes, at its foot (SettingsActivity's paneHint): "→ Editar · Atrás Cerrar". */
-@Composable
-fun KeyHint(text: String, modifier: Modifier = Modifier) {
-    BasicText(text, modifier
-        .drawBehind { rimmed(Color(0x14FFFFFF), 12.dp.toPx(), Color(0x1EFFFFFF), 2.dp.toPx()) }
-        .padding(horizontal = 16.dp, vertical = 6.dp), style = manrope(20, 500, Cinema.text.copy(alpha = .66f)), maxLines = 1)
-}
-
-/** A progress line along a picture's foot: [fill] over [track], [radius] its ends. */
-@Composable
-private fun Bar(progress: Float, fill: Color, track: Color, radius: Dp, modifier: Modifier) {
-    Spacer(modifier.fillMaxWidth().height(5.dp).drawBehind {
-        val corner = CornerRadius(radius.toPx())
-        drawRoundRect(track, cornerRadius = corner)
-        drawRoundRect(fill, size = Size(size.width * progress.coerceIn(0f, 1f), size.height), cornerRadius = corner)
-    })
 }
 
 /** A poster card's name and line: 20 under the poster (clear of the focused one's ring), each in one line. */
@@ -518,14 +460,8 @@ internal fun PosterCardFace(name: String, line: String?, p: Float, art: @Composa
 /** A poster card's [name] and [line] under its poster, light as the card takes the focus ([lit]). */
 @Composable
 private fun PosterWords(name: String, line: String?, lit: Float) {
-    val look = LocalLook.current
     Spacer(Modifier.height(POSTER_WORDS_GAP.dp))
-    BasicText(name, Modifier.fillMaxWidth().zIndex(2f), style = manrope(22, 600, lerp(look.body, Cinema.text, lit), line = POSTER_NAME_H),
-        maxLines = 1, overflow = TextOverflow.Ellipsis)
-    if (line != null) {
-        BasicText(line, Modifier.fillMaxWidth().zIndex(2f), style = manrope(21, 500, lerp(look.meta, Cinema.text, lit), line = POSTER_LINE_H),
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+    CardWords(name, line, lit, Modifier.zIndex(2f))
 }
 
 /**
@@ -549,24 +485,22 @@ internal fun TitleCardFace(caption: String, progress: Float, p: Float, modifier:
 @Composable
 internal fun TitleCardFace(caption: String, progress: Float, p: () -> Float, modifier: Modifier = Modifier,
                            art: @Composable BoxScope.() -> Unit) {
-    val accent = LocalLook.current.accent
+    val surface = LocalLook.current.surface
     Box(modifier
         .size((Cinema.TILE_W + 2 * Cinema.PAD).dp, (Cinema.TILE_H + 2 * Cinema.PAD).dp)
         .graphicsLayer { val s = zoom(Cinema.ZOOM, p()); scaleX = s; scaleY = s }
         .drawWithContent { drawContent(); cinemaRing(28.dp.toPx(), p()) }, contentAlignment = Alignment.Center) {
-        Box(Modifier.size(Cinema.TILE_W.dp, Cinema.TILE_H.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF151822))) {
+        Box(Modifier.size(Cinema.TILE_W.dp, Cinema.TILE_H.dp).clip(RoundedCornerShape(22.dp)).background(surface)) {
             art()
             // Its name always, at a size the sofa reads: Vesper Home shows it only with the focus, at 19 px, and the household
             // could not tell the cards apart (13 December 2026)
             if (caption.isNotEmpty()) {
                 Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(92.dp).background(CAPTION_SCRIM))
                 BasicText(caption, Modifier.align(Alignment.BottomStart)
-                    .padding(start = 18.dp, end = 18.dp, bottom = if (progress > 0f) 20.dp else 14.dp),
+                    .padding(start = 18.dp, end = 18.dp, bottom = if (progress > 0f) 24.dp else 14.dp),
                     style = manrope(25, 700, Cinema.text).copy(shadow = Cinema.shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (progress > 0f) {
-                Bar(progress, accent, Color(0x59FFFFFF), 3.dp, Modifier.align(Alignment.BottomCenter).padding(start = 18.dp, end = 18.dp, bottom = 8.dp))
-            }
+            if (progress > 0f) CardBar(progress)
         }
     }
 }
@@ -608,7 +542,7 @@ internal fun ContinueCardFace(title: String, line: String?, progress: Float, p: 
             art()
             if (progress > 0f) {
                 Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp).background(BAR_SCRIM))
-                Bar(progress, accent, Color(0x40FFFFFF), 0.dp, Modifier.align(Alignment.BottomCenter))
+                CardBar(progress)
             }
         }
         Column(Modifier.padding(start = 22.dp)) {
@@ -623,7 +557,7 @@ internal fun ContinueCardFace(title: String, line: String?, progress: Float, p: 
 
 /**
  * A tile of the dock (HomeActivity.dockIconWrap): a rounded square under a glass cap and its light rim, dimmed a little
- * at rest; with the focus the cap clears, the tile rises 2 dp and grows 6 %, and the ring comes round its frame. In a
+ * at rest; with the focus the cap clears, the tile grows 6 % (it never rises) and the ring comes round its frame. In a
  * Row spaced 8 apart, as the dock's, the pictures stand 20 apart, Vesper Home's 10 dp. [art] fills the square.
  */
 @Composable
@@ -646,7 +580,6 @@ internal fun DockTileFace(p: () -> Float, modifier: Modifier = Modifier, art: @C
         .graphicsLayer {
             val focus = p()
             val s = zoom(Cinema.ZOOM, focus); scaleX = s; scaleY = s
-            translationY = -4.dp.toPx() * focus * Motion.moves
         }
         .drawWithContent { drawContent(); cinemaRing(26.dp.toPx(), p()) }, contentAlignment = Alignment.Center) {
         Box(Modifier.size(76.dp).graphicsLayer { alpha = .82f + .18f * p() }.clip(RoundedCornerShape(20.dp)), content = art)
@@ -819,8 +752,8 @@ fun Modifier.nudge(first: Boolean, last: Boolean): Modifier = composed {
         val right = event.key == Key.DirectionRight
         if (!(right && last || event.key == Key.DirectionLeft && first)) return@onPreviewKeyEvent false
         if (Motion.moves > 0f) scope.launch {
-            shift.animateTo(if (right) 6f else -6f, tween(70, easing = Decelerate))
-            shift.animateTo(0f, tween(140, easing = Decelerate))
+            shift.animateTo(if (right) 6f else -6f, tween(70, easing = Motion.Decelerate))
+            shift.animateTo(0f, tween(140, easing = Motion.Decelerate))
         }
         true
     }.graphicsLayer { translationX = shift.value.dp.toPx() }

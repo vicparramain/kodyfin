@@ -1,0 +1,207 @@
+package com.vesper.tv.ui.look
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.vesper.tv.R
+
+/**
+ * The text's roles, one size, weight and tone each on every screen (look.md, rule 2), so the same kind of words never
+ * change size or grey from one screen to the next (a title's facts and plot read the same on Inicio and on its page).
+ * The tones are Look's four, the same in every theme: text, body, meta and quiet; never an alpha of its own.
+ */
+object Type {
+    /** A place's name over its page: Películas, Mi lista, Juegos, Todas las apps, la Guía. */
+    val placeTitle = manrope(48, 700, Look.Dark.text, line = 56, tracking = -0.015f)
+    /** A sheet's or a dialog's title. */
+    val sheetTitle = manrope(34, 700, Look.Dark.text, line = 42)
+    /** A title's facts: 2023 · Drama · 1 h 36 min (the spotlight, a page). */
+    val facts = manrope(26, 500, Look.Dark.body, line = 34)
+    /** A plot, a description. */
+    val plot = manrope(24, 400, Look.Dark.body, line = 34)
+    /** What is there to be read at length (Leer más). */
+    val reading = manrope(26, 400, Look.Dark.body, line = 38)
+    /** A row's note after its name: Películas y series · 3 de 10. */
+    val rowNote = manrope(24, 500, Look.Dark.body)
+    /** A card's name, and its line under it (a year, a rating, a date). */
+    val cardName = manrope(22, 600, Look.Dark.text, line = 28)
+    val cardLine = manrope(21, 500, Look.Dark.meta, line = 26)
+    /** A secondary line: a note under a setting, a part's small print. */
+    val note = manrope(20, 500, Look.Dark.meta, line = 28)
+    /** A choice's words ([SelectChip]), and a button's. */
+    val chip = manrope(22, 600, Look.Dark.body)
+    /** The keys a screen takes ([KeyHint]). */
+    val hint = manrope(20, 500, Look.Dark.body, line = 26)
+    /** The sentence where there is nothing ([EmptyState]): its title, and its line. */
+    val emptyTitle = manrope(30, 700, Look.Dark.text, line = 38)
+    val emptyLine = manrope(24, 500, Look.Dark.body, line = 34)
+}
+
+/** A row's heading's height on every screen (Inicio's shelves'). */
+const val ROW_HEADING_H = 52
+
+/**
+ * A row's heading, the same on every screen (Inicio's shelves, a title's page, someone's, Mi lista, Buscar, Música,
+ * Juegos): the AI's spark before an AI row's name ([spark]), its name in tracked capitals at 24, then its [note] and,
+ * while the row holds the focus, where the focus stands in it ([at], [of]: "3 de 12"). It starts where it is placed.
+ */
+@Composable
+fun RowHeading(title: String, modifier: Modifier = Modifier, note: String? = null, at: Int? = null, of: Int = 0,
+               spark: Boolean = false) {
+    val accent = LocalLook.current.accent
+    val where = at?.takeIf { of > 1 }?.let { stringResource(R.string.shelf_position, it + 1, of) }
+    val extra = listOfNotNull(note?.takeIf { it.isNotEmpty() }, where).joinToString("  ·  ")
+    Row(modifier.height(ROW_HEADING_H.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (spark) {
+            Icon(Icons.spark, accent, 26.dp)
+            Spacer(Modifier.width(12.dp))
+        }
+        Caps(title, 24, Look.Dark.text, Modifier.alignByBaseline(), tracking = .1f)
+        if (extra.isNotEmpty()) {
+            BasicText(extra, Modifier.alignByBaseline().padding(start = 20.dp), style = Type.rowNote, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * Where a screen has nothing to show (empty, Jellyfin silent, a part that failed): a sentence on glass, never a blank nor
+ * bare words (look.md, rule 11). [title] says what is so, [line] what to do or what comes; [icon] before them.
+ */
+@Composable
+fun EmptyState(title: String, modifier: Modifier = Modifier, line: String? = null, icon: ImageVector? = null) {
+    Row(modifier
+        .widthIn(max = 1100.dp)
+        .glass(32.dp)
+        .padding(horizontal = 40.dp, vertical = if (line != null) 34.dp else 28.dp), verticalAlignment = Alignment.Top) {
+        if (icon != null) {
+            Icon(icon, Look.Dark.body, 32.dp, Modifier.padding(top = 3.dp))
+            Spacer(Modifier.width(24.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BasicText(title, style = Type.emptyTitle)
+            if (line != null) BasicText(line, style = Type.emptyLine)
+        }
+    }
+}
+
+/**
+ * A card's words under it ([PosterCard]'s, Persona's and Música's cards): its [name] and its [line], one line each,
+ * readable at rest and lit with the focus ([lit], 0 to 1).
+ */
+@Composable
+fun CardWords(name: String, line: String?, lit: Float, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        BasicText(name, Modifier.fillMaxWidth(), style = Type.cardName.copy(color = lerp(Look.Dark.body, Look.Dark.text, lit)),
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (line != null) {
+            BasicText(line, Modifier.fillMaxWidth(), style = Type.cardLine.copy(color = lerp(Look.Dark.meta, Look.Dark.text, lit)),
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
+ * A choice among a few (a season, a filter, a group of channels, Música's tabs, a grid's order): one height and one
+ * manner everywhere (look.md, rule 7). The one chosen ([on]) is lighter, never ringed in the accent, which read as a
+ * second focus in Mono; the focus is the shared glass and ring, 4 % larger.
+ */
+@Composable
+fun SelectChip(label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
+               onFocused: (Boolean) -> Unit = {}) {
+    var focused by remember { mutableStateOf(false) }
+    val p = cinemaFocus(focused)
+    SelectChipFace(label, on, { p.value }, modifier.pressed(onClick, null) { focused = it; onFocused(it) })
+}
+
+/** [SelectChip] at a still focus [p] (the kit's board). */
+@Composable
+internal fun SelectChipFace(label: String, on: Boolean, p: Float, modifier: Modifier = Modifier) =
+    SelectChipFace(label, on, { p }, modifier)
+
+@Composable
+private fun SelectChipFace(label: String, on: Boolean, p: () -> Float, modifier: Modifier) {
+    Box(modifier
+        .graphicsLayer { val s = 1f + Motion.zoom(Motion.ZOOM_PILL) * p(); scaleX = s; scaleY = s }
+        .height(SELECT_H.dp)
+        .drawBehind {
+            val r = size.height / 2
+            val focus = p()
+            if (on) {
+                drawRoundRect(CHIP_ON, cornerRadius = CornerRadius(r))
+                innerRing(CHIP_ON_RIM.copy(alpha = CHIP_ON_RIM.alpha * (1f - focus)), r, 2.dp.toPx())
+            } else {
+                rimmed(CHIP_OFF, r, CHIP_OFF_RIM, 1.6.dp.toPx(), 1f - focus)
+            }
+            cinemaGlass(r, focus)
+        }
+        .padding(horizontal = 26.dp), contentAlignment = Alignment.Center) {
+        BasicText(label, style = Type.chip, maxLines = 1,
+            color = { if (on) Look.Dark.text else lerp(Look.Dark.body, Look.Dark.text, p()) })
+    }
+}
+
+/** A [SelectChip]'s height, and its fills: the chosen one lighter, inside a brighter rim. */
+const val SELECT_H = 52
+private val CHIP_ON = Color(0x2EFFFFFF)
+private val CHIP_ON_RIM = Color(0x3DFFFFFF)
+private val CHIP_OFF = Color(0x12FFFFFF)
+private val CHIP_OFF_RIM = Color(0x24FFFFFF)
+
+/**
+ * The keys a screen takes ("OK Abrir · ← Volver"): one pill everywhere, the top bar's glass (a tint over the video),
+ * [icon] before the words. [lines] lets a panel's longer hint wrap, the pill then a rounded box.
+ */
+@Composable
+fun KeyHint(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, lines: Int = 1) {
+    Row(modifier
+        .heightIn(min = HINT_H.dp)
+        .glass((HINT_H / 2).dp, dense = true)
+        .padding(start = if (icon != null) 20.dp else 24.dp, end = 24.dp, top = 11.dp, bottom = 11.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (icon != null) Icon(icon, Look.Dark.body, 22.dp)
+        BasicText(text, style = Type.hint, maxLines = lines, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A [KeyHint]'s height, the clock's capsule's. */
+const val HINT_H = 52
+
+/** How far a begun title is, under its facts: the same bar on the spotlight and on its page. */
+@Composable
+fun BegunBar(progress: Float, modifier: Modifier = Modifier) {
+    val look = LocalLook.current
+    Box(modifier.width(BEGUN_W.dp).height(6.dp).drawBehind {
+        val corner = CornerRadius(size.height / 2)
+        drawRoundRect(Look.Dark.track, cornerRadius = corner)
+        drawRoundRect(look.accentOnArt, size = Size(size.width * progress.coerceIn(0f, 1f), size.height), cornerRadius = corner)
+    })
+}
+
+private const val BEGUN_W = 260

@@ -883,7 +883,7 @@ private fun GamesRow(row: GameRow, data: JuegosData, focus: RowFocus, state: Laz
         Spacer(Modifier.height(Home.ROW_TOP.dp))
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = state,
-                modifier = Modifier.fillMaxWidth().then(focus.row()),
+                modifier = Modifier.fillMaxWidth().then(focus.row(list = state)),
                 contentPadding = PaddingValues(start = CARDS_LEAD.dp, end = CARDS_LEAD.dp),
                 horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp),
             ) {

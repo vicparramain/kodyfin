@@ -127,6 +127,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.KeyHint
 
 /** The controls go 5 s after the last key (Kodyfin's OSD); paused, the pause screen comes as they go. */
 private const val IDLE_MS = 5_000L
@@ -1490,7 +1491,7 @@ private fun PauseScreen(controls: Controls, playback: Playback) {
                     style = PlayerStyles.ends, modifier = Modifier.padding(top = 16.dp))
             }
         }
-        KeysPill(stringResource(when (title.kind) {
+        KeyHint(stringResource(when (title.kind) {
             Kind.EPISODE -> R.string.player_paused_episode
             Kind.MOVIE -> R.string.player_paused_film
             else -> R.string.player_paused_video

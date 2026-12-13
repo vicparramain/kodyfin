@@ -482,31 +482,17 @@ fun WideTile(title: String, sub: AnnotatedString?, onClick: () -> Unit, modifier
             .size((WIDE_W + 2 * Cinema.PAD).dp, (WIDE_H + 2 * Cinema.PAD).dp)
             .graphicsLayer { val s = zoom(Cinema.ZOOM, p.value); scaleX = s; scaleY = s }
             .drawWithContent { drawContent(); cinemaRing(28.dp.toPx(), p.value) }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(WIDE_W.dp, WIDE_H.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF151822)), content = art)
+            Box(Modifier.size(WIDE_W.dp, WIDE_H.dp).clip(RoundedCornerShape(22.dp)).background(LocalLook.current.surface),
+                content = art)
         }
         BasicText(title, Modifier.padding(start = 8.dp, top = 10.dp, end = 8.dp),
-            style = manrope(22, 600, Cinema.text, line = 28), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            style = Type.cardName.copy(color = lerp(Look.Dark.body, Look.Dark.text, p.value)), maxLines = 2,
+            overflow = TextOverflow.Ellipsis)
         if (sub != null) {
-            BasicText(sub, Modifier.padding(start = 8.dp, top = 2.dp, end = 8.dp),
-                style = manrope(20, 400, Cinema.text.copy(alpha = .6f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(sub, Modifier.padding(start = 8.dp, top = 2.dp, end = 8.dp), style = Type.cardLine, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
         }
     }
-}
-
-/** How much of a tile's title is watched, along its picture's foot (TitleCard's bar). */
-@Composable
-fun BoxScope.TileProgress(progress: Float) {
-    val accent = LocalLook.current.accent
-    Spacer(Modifier
-        .align(Alignment.BottomCenter)
-        .padding(start = 14.dp, end = 14.dp, bottom = 8.dp)
-        .fillMaxWidth()
-        .height(5.dp)
-        .drawBehind {
-            val corner = CornerRadius(3.dp.toPx())
-            drawRoundRect(Color(0x59FFFFFF), cornerRadius = corner)
-            drawRoundRect(accent, size = Size(size.width * progress.coerceIn(0f, 1f), size.height), cornerRadius = corner)
-        })
 }
 
 /**
@@ -523,13 +509,6 @@ fun BoxScope.TileChip(text: String, small: Boolean = false) {
         style = manrope(if (small) 14 else 16, 700, Cinema.text), maxLines = 1)
 }
 
-/** A section's heading inside a sheet (Top Cast, More Like This): its name in caps, and after it a quieter [note]. */
+/** A row's heading on a page: the kit's [RowHeading], Inicio's. */
 @Composable
-fun SheetHeading(title: String, note: String? = null, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        Caps(title, 21, Cinema.text.copy(alpha = .62f))
-        if (!note.isNullOrEmpty()) {
-            BasicText(note, style = manrope(20, 500, Cinema.text.copy(alpha = .55f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
+fun SheetHeading(title: String, note: String? = null, modifier: Modifier = Modifier) = RowHeading(title, modifier, note)

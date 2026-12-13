@@ -396,14 +396,19 @@ fun VMark(modifier: Modifier = Modifier, side: Int = 34, letter: Int = 23) {
     Box(modifier.size(side.dp).drawBehind { drawLibraryMark(mark, 0f, 0f) })
 }
 
-/** A thin bar along a card's bottom: how much is watched (docs/redesign: .bar). */
+/**
+ * How much of a card's title is watched, along its picture's foot: the same bar on every card (a poster, a landscape
+ * card, Seguir viendo's, an episode), kept off the corners and rounded, the track over the art and the accent.
+ */
 @Composable
 fun BoxScope.CardBar(progress: Float) {
     val look = LocalLook.current
-    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(6.dp).drawBehind {
-        drawRect(Look.Dark.track)
-        drawRect(look.accentOnArt, size = Size(size.width * progress.coerceIn(0f, 1f), size.height))
-    })
+    Box(Modifier.align(Alignment.BottomCenter).padding(start = 14.dp, end = 14.dp, bottom = 10.dp).fillMaxWidth().height(6.dp)
+        .drawBehind {
+            val corner = CornerRadius(size.height / 2)
+            drawRoundRect(Look.Dark.track, cornerRadius = corner)
+            drawRoundRect(look.accentOnArt, size = Size(size.width * progress.coerceIn(0f, 1f), size.height), cornerRadius = corner)
+        })
 }
 
 /** A text cut with an ellipsis at its lines. */

@@ -74,7 +74,7 @@ import com.vesper.tv.R
 import com.vesper.tv.VesperApp
 import com.vesper.tv.player.ClockCapsule
 import com.vesper.tv.player.EDGE
-import com.vesper.tv.player.KeysPill
+import com.vesper.tv.ui.look.KeyHint
 import com.vesper.tv.player.PlayerLogo
 import com.vesper.tv.player.PlayerTime
 import com.vesper.tv.player.VideoEyebrow
@@ -368,7 +368,7 @@ internal fun TrailerControls(ask: TrailerAsk, ref: TrailerRef?, paused: Boolean,
         BasicText(PlayerTime.left(position, duration), style = PlayerStyles.timeLeft,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 896.dp, end = EDGE.dp))
         // The keys, Vesper Home's hint in a capsule of the top bar's glass
-        KeysPill(stringResource(R.string.trailer_hint), Modifier.offset(EDGE.dp, 952.dp))
+        KeyHint(stringResource(R.string.trailer_hint), Modifier.offset(EDGE.dp, 952.dp))
     }
 }
 

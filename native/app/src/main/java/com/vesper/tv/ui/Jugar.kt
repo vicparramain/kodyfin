@@ -94,7 +94,7 @@ import com.vesper.tv.player.PanelHead
 import com.vesper.tv.player.PanelRow
 import com.vesper.tv.player.SHEET_FROM
 import com.vesper.tv.player.SOFT
-import com.vesper.tv.player.SheetHint
+import com.vesper.tv.ui.look.KeyHint
 import com.vesper.tv.player.VideoEyebrow
 import com.vesper.tv.player.VideoSheet
 import com.vesper.tv.player.rowFocus
@@ -617,7 +617,7 @@ private fun PauseMenu(slots: List<Saves.Slot>, note: String?, focus: FocusReques
             icon = Icons.exit)
         // The keys, Vesper Home's pane hint at the sofa's 20 px
         Spacer(Modifier.height(24.dp))
-        SheetHint(stringResource(R.string.game_pause_hint))
+        KeyHint(stringResource(R.string.game_pause_hint), lines = 2)
     }
 }
 

@@ -196,7 +196,7 @@ internal fun HomeShelf(row: MediaRowData, focus: RowFocus, at: () -> Int?, open:
         val pivot = remember(lead, density) { ShelfPivot(with(density) { lead.dp.toPx() }) }
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = rowState,
-                modifier = Modifier.fillMaxWidth().height(cardsHeight(kind).dp).then(focus.row()),
+                modifier = Modifier.fillMaxWidth().height(cardsHeight(kind).dp).then(focus.row(list = rowState)),
                 contentPadding = PaddingValues(start = lead.dp, end = lead.dp),
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -366,8 +366,8 @@ private fun PosterShelfCard(row: MediaRowData, title: Title, modifier: Modifier,
  * edge; a place of two figures (10) takes the room it needs.
  */
 @Composable
-private fun RankedShelfCard(rank: Int, title: Title, modifier: Modifier, onLongClick: (() -> Unit)?, onFocused: (Boolean) -> Unit,
-                            onClick: () -> Unit) {
+internal fun RankedShelfCard(rank: Int, title: Title, modifier: Modifier, onLongClick: (() -> Unit)?, onFocused: (Boolean) -> Unit,
+                             onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val p by cinemaFocus(focused)
     val progress = title.progress?.takeIf { Marked.played(title.id) == null } ?: 0f
