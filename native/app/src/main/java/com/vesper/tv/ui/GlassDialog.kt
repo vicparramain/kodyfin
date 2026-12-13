@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -63,7 +65,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.focusLift
+import com.vesper.tv.ui.look.cinemaFocus
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 
@@ -71,6 +73,9 @@ import kotlinx.coroutines.launch
 private const val CHOICE_H = 70
 private const val CHOICE_GAP = 14
 private const val CHOICES_SHOWN = 7
+
+/** The widest a choice's quiet word at its right runs (a city's region and country): its name keeps the rest. */
+private const val HINT_MAX = 280
 
 /**
  * A choice of [GlassDialog]: its words, checked while it is the one in use, and a quiet word at its right; [danger], what
@@ -110,7 +115,7 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
         }
     }
     LaunchedEffect(Unit) {
-        launch { appear.animateTo(1f, tween(190, easing = Decelerate16)) }
+        launch { appear.animateTo(1f, tween(190, easing = MenuEasing)) }
         awaitFrame()
         runCatching { first.requestFocus() }
     }
@@ -118,7 +123,7 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
     Box(Modifier
         .fillMaxSize()
         .graphicsLayer { alpha = (appear.value * 190f / 160f).coerceAtMost(1f) }
-        .background(Color(0xD605070C))
+        .background(MenuDim)
         .onPreviewKeyEvent { event ->
             if (!armed && isOk(event)) {
                 if (fresh(event)) armed = true else return@onPreviewKeyEvent true
@@ -144,12 +149,7 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
                 scaleX = grow
                 scaleY = grow
             }
-            .drawBehind {
-                val radius = 40.dp.toPx()
-                drawRoundRect(Brush.linearGradient(listOf(Color(0xF8161B28), Color(0xF80C0F18)), start = Offset.Zero,
-                    end = Offset(size.width, size.height)), cornerRadius = CornerRadius(radius))
-                innerRing(Color(0x45FFFFFF), radius, 2.dp.toPx())
-            }
+            .menuCard()
             .padding(horizontal = 44.dp, vertical = 36.dp)) {
             eyebrow?.let {
                 Caps(it, 20, Cinema.text.copy(alpha = .62f), Modifier.padding(bottom = 10.dp))
@@ -207,7 +207,7 @@ private fun fresh(event: KeyEvent) = event.type == KeyEventType.KeyDown && event
 internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> Unit) {
     val look = LocalLook.current
     var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
+    val lift = cinemaFocus(focused)
     Row(modifier
         .fillMaxWidth()
         .height(CHOICE_H.dp)
@@ -231,7 +231,8 @@ internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> 
             modifier = Modifier.weight(1f))
         choice.hint?.let {
             Spacer(Modifier.width(18.dp))
-            BasicText(it, style = manrope(21, 500, Cinema.text.copy(alpha = .62f)), maxLines = 1)
+            BasicText(it, Modifier.widthIn(max = HINT_MAX.dp), style = manrope(21, 500, Cinema.text.copy(alpha = .62f)), maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
         }
         if (choice.checked) {
             Spacer(Modifier.width(18.dp))
@@ -246,5 +247,23 @@ private val DANGER = Color(0xFFFF7A72)
 private val DANGER_FILL = Color(0x1AFF5A5A)
 private val DANGER_RIM = Color(0x59FF6B6B)
 
-/** Android's DecelerateInterpolator(1.6): the card's growth as it opens. */
-private val Decelerate16 = androidx.compose.animation.core.Easing { 1f - Math.pow((1f - it).toDouble(), 3.2).toFloat() }
+/** Android's DecelerateInterpolator(1.6): the card's growth as it opens (the dialogs', Ajustes' city's). */
+internal val MenuEasing = androidx.compose.animation.core.Easing { 1f - Math.pow((1f - it).toDouble(), 3.2).toFloat() }
+
+/** The page under a menu, darkened (GlassMenu's scrim). */
+internal val MenuDim = Color(0xD605070C)
+
+/**
+ * GlassMenu's card: dark glass a shade lighter at its top left, inside a light hairline, 40 round (the dialogs', Ajustes'
+ * city's); its gradient made once for its size.
+ */
+internal fun Modifier.menuCard(): Modifier = drawWithCache {
+    val radius = 40.dp.toPx()
+    val ground = Brush.linearGradient(MENU_CARD, start = Offset.Zero, end = Offset(size.width, size.height))
+    onDrawBehind {
+        drawRoundRect(ground, cornerRadius = CornerRadius(radius))
+        innerRing(Color(0x45FFFFFF), radius, 2.dp.toPx())
+    }
+}
+
+private val MENU_CARD = listOf(Color(0xF8161B28), Color(0xF80C0F18))

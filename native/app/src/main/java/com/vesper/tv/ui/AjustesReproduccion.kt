@@ -1,33 +1,15 @@
 package com.vesper.tv.ui
 
-import com.vesper.tv.ui.look.focusGlass
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
 import com.vesper.tv.player.AudioPref
@@ -36,12 +18,8 @@ import com.vesper.tv.player.NextCountdown
 import com.vesper.tv.player.PlaySettings
 import com.vesper.tv.player.RecapMode
 import com.vesper.tv.player.SubtitleMode
-import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
-import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.PaneList
 import com.vesper.tv.ui.look.PaneSection
-import com.vesper.tv.ui.look.focusLift
 
 /**
  * A menu over the page (Aplicaciones' Mover and Quitar, Añadir app): its title, what it decides, the choices with the one
@@ -146,49 +124,6 @@ fun PlaybackPanel(first: FocusRequester, lookRow: FocusRequester, lookVersion: I
             stillThere = !stillThere
             settings.stillThere = stillThere
         }
-    }
-}
-
-/**
- * The first-run wizard's row (setup/SetupScreen.kt: the Jellyfins found), in the look it has until its own screen is
- * redone: its name, and a value at its right that OK does not change.
- */
-@Composable
-internal fun ValueRow(label: String, value: String, modifier: Modifier, onClick: () -> Unit = {}) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    GlassRow(label, modifier, onClick = onClick) { lift ->
-        BasicText(value, style = styles.settingsValue.copy(color = lerp(look.meta, look.body, lift)),
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** The wizard's row of glass (docs/redesign: .srow glass): filled and 3 % larger with the focus. */
-@Composable
-private fun GlassRow(label: String, modifier: Modifier, onClick: () -> Unit, trailing: @Composable RowScope.(Float) -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    Row(modifier
-        .fillMaxWidth()
-        .height(64.dp)
-        .onFocusChanged { focused = it.isFocused }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + Motion.zoom(.03f) * p
-            scaleY = 1f + Motion.zoom(.03f) * p
-        }
-        .drawBehind {
-            val radius = 20.dp.toPx()
-            focusGlass(look, radius, lift.value)
-        }
-        .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(label, style = styles.settingsRow.copy(color = look.text), maxLines = 1,
-            modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(18.dp))
-        trailing(lift.value)
     }
 }
 

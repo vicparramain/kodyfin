@@ -20,7 +20,7 @@ import kotlinx.coroutines.delay
 
 /**
  * Ajustes › Configuración as Vesper Home's pane: the Jellyfin Vesper signs in to (its host alone) and whether each key is
- * saved, at the rows' right; every row, and Volver a configurar last, asks first ([SetupAgainDialog]) and then opens the
+ * saved (OpenSubtitles' with its account), at the rows' right; every row, and Volver a configurar last, asks first ([SetupAgainDialog]) and then opens the
  * first-run wizard again, which keeps what is saved until something new is. [onAgain] with the row that asked.
  */
 @Composable
@@ -29,7 +29,7 @@ internal fun SetupPanel(first: FocusRequester, onAgain: (FocusRequester) -> Unit
     // Read again as the wizard leaves it (Back after a new sign-in keeps what it saved)
     val covered = LocalCovered.current
     val config = remember(covered) { ConfigStore.load(context) }
-    val rows = remember { List(5) { FocusRequester() } }
+    val rows = remember { List(6) { FocusRequester() } }
     val saved = stringResource(R.string.setup_key_set)
     val missing = stringResource(R.string.setup_key_missing)
     val again = stringResource(R.string.setup_again_question)
@@ -44,8 +44,14 @@ internal fun SetupPanel(first: FocusRequester, onAgain: (FocusRequester) -> Unit
             Modifier.focusRequester(rows[2])) { onAgain(rows[2]) }
         ValueSetting(stringResource(R.string.setup_panel_trakt), if (KeyKind.TRAKT.of(config) != null) saved else missing, again,
             Modifier.focusRequester(rows[3])) { onAgain(rows[3]) }
-        ValueSetting(stringResource(R.string.setup_again), null, again, Modifier.focusRequester(rows[4]), chevron = true) {
-            onAgain(rows[4])
+        // OpenSubtitles' key, with its account beside it when the wizard has that too
+        ValueSetting(stringResource(R.string.setup_panel_opensubtitles), when {
+            KeyKind.OPENSUBTITLES.of(config) == null -> missing
+            config?.openSubtitlesUser != null -> stringResource(R.string.setup_key_account)
+            else -> saved
+        }, again, Modifier.focusRequester(rows[4])) { onAgain(rows[4]) }
+        ValueSetting(stringResource(R.string.setup_again), null, again, Modifier.focusRequester(rows[5]), chevron = true) {
+            onAgain(rows[5])
         }
     }
 }

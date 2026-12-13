@@ -4,6 +4,12 @@
     <string name="setup_title">Setup</string>
     <string name="setup_later">You can change all of this later in Settings › Setup.</string>
     <string name="setup_eyebrow">Step %1$d of %2$d · %3$s</string>
+    <string name="setup_rail_eyebrow">Get started</string>
+    <!-- The keys in the bar's pill: OK's word on a button, a field, a theme; Back's where it goes a page back -->
+    <string name="setup_hint_choose">OK Select</string>
+    <string name="setup_hint_type">OK Type</string>
+    <string name="setup_hint_apply">OK Apply</string>
+    <string name="setup_hint_back">Back Return</string>
 
     <string name="setup_step_welcome">Welcome</string>
     <string name="setup_step_welcome_sub">How Vesper looks</string>
@@ -170,6 +176,7 @@
     <string name="setup_panel_tmdb">TMDb key</string>
     <string name="setup_panel_gemini">Gemini key</string>
     <string name="setup_panel_trakt">Trakt Client ID</string>
+    <string name="setup_panel_opensubtitles">OpenSubtitles key</string>
     <string name="setup_again">Set up again</string>
     <string name="setup_again_question">The first day\'s wizard opens. Your Jellyfin and your keys stay as they are until you change something.</string>
     <string name="setup_cancel">Cancel</string>

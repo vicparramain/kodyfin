@@ -4,6 +4,12 @@
     <string name="setup_title">Configuración</string>
     <string name="setup_later">Todo se puede cambiar luego en Ajustes › Configuración.</string>
     <string name="setup_eyebrow">Paso %1$d de %2$d · %3$s</string>
+    <string name="setup_rail_eyebrow">Para empezar</string>
+    <!-- The keys in the bar's pill: OK's word on a button, a field, a theme; Back's where it goes a page back -->
+    <string name="setup_hint_choose">OK Elegir</string>
+    <string name="setup_hint_type">OK Escribir</string>
+    <string name="setup_hint_apply">OK Aplicar</string>
+    <string name="setup_hint_back">Atrás Volver</string>
 
     <string name="setup_step_welcome">Bienvenida</string>
     <string name="setup_step_welcome_sub">Cómo quieres ver Vesper</string>
@@ -170,6 +176,7 @@
     <string name="setup_panel_tmdb">Clave de TMDb</string>
     <string name="setup_panel_gemini">Clave de Gemini</string>
     <string name="setup_panel_trakt">Client ID de Trakt</string>
+    <string name="setup_panel_opensubtitles">Clave de OpenSubtitles</string>
     <string name="setup_again">Volver a configurar</string>
     <string name="setup_again_question">Se abre el asistente del primer día. Tu Jellyfin y tus claves siguen como están hasta que cambies algo.</string>
     <string name="setup_cancel">Cancelar</string>

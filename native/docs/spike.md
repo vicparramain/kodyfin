@@ -4695,6 +4695,64 @@ What to see on the TV, in order:
 8. Partidas: the sheet over the dimmed page, each moment whole; Back closes it.
 9. Tu resumen (Ajustes › Inicio): every word readable from the sofa; Tu top 5's discs on dark glass.
 
+## The first-run wizard and Ajustes' last pieces as Vesper Home's (13 December 2026: built, not yet seen on the TV)
+
+Part of the look's redo (The look: Vesper Home's, below; native/docs/look.md §1, §2, §5, §6, §8, §9, §11): the wizard
+is a fresh install's first impression. Vesper Home's own first run is its Ajustes opened on its setup checklist
+(SettingsActivity's "Get started"), so the wizard (setup/SetupScreen.kt, setup/SetupParts.kt) is now that sheet, every
+state and button of it kept (the wizard's section above):
+- one glass sheet of Ajustes' measurements (136 from the screen's left, 42 from its top, 1648 by 996, 33 round), coming
+  in as Vesper Home's cards do: from 95 % and nothing, 260 ms, decelerating (only the fade with Menos animaciones). On a
+  first start it lies on Vesper's evening, the brand's sky, of which the sheet shows the frost (a real blur over a still
+  picture); opened again from Ajustes, on the artwork Ajustes lay on;
+- its rail: CONFIGURACIÓN and Vesper's version at its head, PARA EMPEZAR in the accent, then the six steps, each with its
+  icon and a line of how it went (Aspecto: Mono, Conectado, 2 de 4 claves, En Ajustes, cuando quieras…): the steps
+  done with the accent's tick, the one on show in the rail's quiet fill and rim (passing to the next over the focus's
+  160 ms), the ones to come quieter. At its foot, where Vesper stands: Sin Jellyfin todavía, or the Jellyfin signed in
+  to by its name, its dot in the accent. The rail takes no focus;
+- the page: PASO 2 DE 6 · JELLYFIN in the accent's capitals over the state's title at 38, the header's line under them,
+  what to do at 24, then the state's content and its buttons: Vesper Home's action pills, 68 high, the step's own the
+  lighter one. Each state comes in from 12 px lower and nothing in 220 ms (no rise with Menos animaciones);
+- the bar of help at its foot, Ajustes' own: what the focused piece is for (Ahora no's Inicio with the apps alone, a
+  theme's colour), else that all of it can change later in Ajustes › Configuración; at its right the keys (OK Elegir,
+  OK Escribir on a field, OK Aplicar on a theme, then Atrás Volver, or Atrás Cerrar on Bienvenida from Ajustes; none
+  where Back does nothing). A theme chosen says «Mono, en todo Vesper» a moment in its place;
+- Bienvenida's themes are Ajustes' grid of eight under TEMA and the theme's name; the Jellyfins found are Ajustes' rows
+  (the name, the address, a chevron), the loading mark where they will come; the address, the user and the password
+  are the kit's new field (ui/look/Field.kt, `GlassField`: a faint fill in a hairline at rest, the focus glass and its
+  ring, 2.5 % larger; the caret after the words, so the keyboard's delete works on an address brought back to be
+  fixed), its name over it in capitals; the phone's QR codes lie on Ajustes' cards with their address and code, as
+  Vesper en el móvil's; the keys, and what the phone does, are lines on a card beside the QR code's, the two one
+  height, each key's state at its right with its tick (Recibida in the accent); with no page to open, a card says why
+  in the QR code's place; Quick Connect's six tiles are quiet glass, fading in over the loading mark as the code comes,
+  its life a bar in the accent; the other waits are the loading mark;
+- nothing under 20 px, no white fill and no old glass or pills: the wizard's own colours (SetupColors) and the row it
+  borrowed from Ajustes (ValueRow) are gone.
+
+Ajustes' last pieces:
+- Ciudad del tiempo's dialog is GlassMenu, as every dialog: GlassDialog's scrim, card, rows (70 high, 14 apart) and
+  timing, which it shares now (`menuCard`, `MenuDim`, `MenuEasing` in ui/GlassDialog.kt); its field the kit's at a row's
+  height; its card high on the screen so the TV's keyboard leaves the field and the first places in sight; Automático
+  and four places in view, the rest scrolling;
+- Ajustes › Configuración lists OpenSubtitles' key too (Guardada, Con cuenta with its account, or Sin clave);
+- Mis servicios' JustWatch credit is 20 px;
+- the styles only the wizard and the city's dialog used (`sheetNote`, `settingsValue`) are gone from ui/look/Styles.kt.
+
+Checked on the PC: the shots `asistente*` (six more: `asistente-conectando`, `-pidiendo`, `-caducado`, `-bloqueado`,
+`-claves-sin-red`, `-trakt-sin-app`), `ajustes-configuracion` and `ajustes-ciudad`, in Mono, Ember and Glacier.
+
+What to see on the TV, in order:
+1. Ajustes › Configuración: six rows, OpenSubtitles' among them; Volver a configurar, its question with Cancelar
+   focused; Volver a configurar: the wizard's sheet grows in over the artwork, Ya estás conectado; Back to Bienvenida,
+   Back again closes it.
+2. Ajustes › Inicio › Ciudad del tiempo: the dialog high on the screen, the field focused; OK brings the keyboard up; a
+   city's places; Down from the field to Automático and the places (the PC's shots cannot press it: their keys come
+   from no remote); Back.
+3. A first start (the wizard's section above, step 3): the evening under the sheet's glass, PARA EMPEZAR and its six
+   steps; Up from Empezar to the themes, the bar telling a theme's colour, OK changing the whole sheet at once.
+4. Each step as the wizard's section above says, watching the rail: the tick on each step done, the light moving to
+   the next; Quick Connect's tiles and the bar in the accent; the QR codes on their cards.
+
 ## The look: Vesper Home's (chosen 12 December 2026: the kit built, the screens being redone)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose
@@ -4770,7 +4828,7 @@ The user's decisions that evening:
 - **Ajustes › Pantalla y aspecto:** the eight as Vesper Home's chips, four to a row: a dot of the theme's colour
   on its ground and its name on glass, ringed in its colour when chosen. OK chooses, and the whole of Vesper
   turns at once; under them, what the focused theme's colour marks. The wizard's Bienvenida offers the same
-  eight as pills.
+  eight, as this grid since 13 December.
 - **Manrope** (res/font/manrope_variable.ttf, SIL Open Font License, credited in Acerca de) in place of Inter
   everywhere but the subtitles: `manrope(size, weight, ...)` and `Fonts.family(weight)` in ui/look/Styles.kt,
   weights clamped to its 200 to 800. Instrument Serif stays for Vesper's name alone. The subtitles keep Inter
@@ -4809,8 +4867,8 @@ The user's decisions that evening:
 - **The brand, «same mark, new style»** (the user's choice): the V and its evening star in Manrope 800 on
   Vesper's dark glass over the evening's gradient, the glass's sheen and bright rim; the name in Manrope 700, the
   star before it. tools/brand.py draws the banner, the icon's two layers, the monochrome icon and the splash from
-  the board, docs/redesign/Marca.dc.html (`brand.py --check` passes). `Wordmark` (Acerca de, the wizard, Inicio
-  without Jellyfin, Tu resumen, the screensaver) sets the star and the name as the banner does; the cards' V (La
+  the board, docs/redesign/Marca.dc.html (`brand.py --check` passes). `Wordmark` (Acerca de, Inicio without
+  Jellyfin, Tu resumen, the screensaver) sets the star and the name as the banner does; the cards' V (La
   V en lo tuyo) and Vesper's own channels' words are Manrope too. Instrument Serif leaves the app: only the PC's
   shots keep it (src/debug), for the invented titles' logos. Acerca de credits Manrope alone.
 - **The screensaver to the new look:** since 13 December it is Inicio en reposo, Inicio's own look with nothing to

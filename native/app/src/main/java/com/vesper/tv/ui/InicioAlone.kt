@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
@@ -24,7 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
-import com.vesper.tv.setup.SetupColors
 import com.vesper.tv.setup.SetupSky
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.StarGlow
@@ -67,23 +67,25 @@ internal enum class Alone(val title: Int, val note: Int) {
 @Composable
 internal fun AloneWelcome(shown: Boolean, why: Alone = Alone.AHORA_NO, modifier: Modifier = Modifier) {
     val look = LocalLook.current
-    val colors = remember(look) { SetupColors(look) }
     val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(FADE_MS, easing = FastOutSlowInEasing), label = "words")
     // Where the spotlight's words would be, over the dock (Vesper Home's left edge)
     Column(modifier.padding(start = com.vesper.tv.ui.look.Cinema.EDGE.dp).width(1100.dp).graphicsLayer {
         this.alpha = alpha
         compositingStrategy = CompositingStrategy.ModulateAlpha
     }) {
-        Wordmark(72, 12, colors.title, glow = StarGlow(10f, 2f, .75f), light = look.light)
+        Wordmark(72, 12, Color.White, glow = StarGlow(10f, 2f, .75f), light = look.light)
         Spacer(Modifier.height(30.dp))
         Crossfade(why, animationSpec = tween(FADE_MS, easing = FastOutSlowInEasing), label = "why") { told ->
             Column {
-                BasicText(stringResource(told.title), style = manrope(34, 640, colors.title, line = 42), maxLines = 1,
+                BasicText(stringResource(told.title), style = manrope(34, 640, Color.White, line = 42), maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(12.dp))
-                BasicText(stringResource(told.note), style = manrope(23, 480, colors.body, line = 33), maxLines = 2,
+                BasicText(stringResource(told.note), style = manrope(23, 480, BODY, line = 33), maxLines = 2,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.width(980.dp))
             }
         }
     }
 }
+
+/** The words' light grey under the title, over the sky or a scrim. */
+private val BODY = Color(0xFFDADDE3)

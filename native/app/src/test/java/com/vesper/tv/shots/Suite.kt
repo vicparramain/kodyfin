@@ -931,10 +931,35 @@ class Suite : ShotTest() {
     @Test
     fun asistenteOtraVez() = play(Screens.named("asistente-otra-vez"), "shot:otra-vez")
 
-    /** Ajustes › Configuración: the section, its rows, Volver a configurar's question (OK on its row). */
+    @Test
+    fun asistenteConectando() = play(Screens.named("asistente-conectando"), "shot:conectando")
+
+    @Test
+    fun asistentePidiendo() = play(Screens.named("asistente-pidiendo"), "shot:pidiendo")
+
+    @Test
+    fun asistenteCaducado() = play(Screens.named("asistente-caducado"), "shot:caducado")
+
+    @Test
+    fun asistenteBloqueado() = play(Screens.named("asistente-bloqueado"), "shot:bloqueado")
+
+    @Test
+    fun asistenteClavesSinRed() = play(Screens.named("asistente-claves-sin-red"), "shot:sin-red")
+
+    @Test
+    fun asistenteTraktSinApp() = play(Screens.named("asistente-trakt-sin-app"), "shot:sin-app")
+
+    /** Ajustes › Configuración: the section, its rows (OpenSubtitles' with its key), Volver a configurar's question. */
     @Test
     fun ajustesConfiguracion() = play(Screens.named("ajustes-configuracion"), "down*10 shot:seccion right shot:filas " +
-        "down*4 shot:volver ok shot:pregunta")
+        "down*5 shot:volver ok shot:pregunta")
+
+    /**
+     * Ciudad del tiempo's dialog: OK on its row, the field focused over Automático and the city in use; Back to the row.
+     * (The shots' keys come from no remote, so a text field keeps Down: on the TV the remote's Down leaves it.)
+     */
+    @Test
+    fun ajustesCiudad() = play(Screens.named("ajustes-ciudad"), "down right ok shot:dialogo back shot:vuelta")
 }
 
 /**

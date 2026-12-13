@@ -49,7 +49,7 @@ import java.io.File
 internal object SetupShots {
     enum class Case {
         WELCOME, SEARCHING, FOUND, NONE, TYPING, PROBLEM, CODE, PASSWORD, PHONE, SIGNED_IN, KEYS, TRAKT, TRAKT_SYNC, PAIR, DONE,
-        CURRENT,
+        CURRENT, CHECKING, ASKING, EXPIRED, LOCKED, KEYS_AWAY, NO_APP,
     }
 
     private const val SERVER_ID = "0f3c1a2b4d5e6f708192a3b4c5d6e7f8"
@@ -80,7 +80,8 @@ internal object SetupShots {
             val saved = when (case) {
                 Case.KEYS -> config(KeyKind.TMDB, KeyKind.OPENSUBTITLES)
                 Case.TRAKT, Case.TRAKT_SYNC, Case.PAIR -> config(KeyKind.TMDB, KeyKind.GEMINI, KeyKind.TRAKT)
-                Case.DONE -> config(KeyKind.TMDB, KeyKind.GEMINI)
+                Case.DONE, Case.NO_APP -> config(KeyKind.TMDB, KeyKind.GEMINI)
+                Case.KEYS_AWAY -> config()
                 Case.CURRENT -> config(KeyKind.TMDB, KeyKind.GEMINI, KeyKind.TRAKT)
                 else -> null
             }
@@ -92,6 +93,8 @@ internal object SetupShots {
         }
         val context = LocalContext.current
         remember { standIns(context, case) }
+        // Opened again from Ajustes: over the artwork Ajustes lay on, as Inicio's hero left it
+        if (case == Case.CURRENT) UnderArt()
         DisposableEffect(Unit) { onDispose { if (case == Case.PAIR) PhoneService.standIn(null) } }
         SetupContent(model, onLook = {}, onDone = {}, onCancel = {})
     }
@@ -133,6 +136,7 @@ internal object SetupShots {
                 trakt.standIn("client-id-inventado")
             }
             Case.PAIR -> PhoneService.standIn(PhoneState("http://192.168.1.31:8093", "482915", paired = 0))
+            Case.NO_APP -> trakt.standIn(null)
             else -> Unit
         }
     }
@@ -156,6 +160,13 @@ internal object SetupShots {
             Case.PAIR -> model.preset(Step.PHONE, signedIn = signed)
             Case.DONE -> model.preset(Step.DONE, signedIn = signed)
             Case.CURRENT -> model.preset(Step.JELLYFIN, JellyfinState.Current("jellyfin.example.org"))
+            Case.CHECKING -> model.preset(Step.JELLYFIN, JellyfinState.Checking("https://jellyfin.example.org"))
+            Case.ASKING -> model.preset(Step.JELLYFIN, JellyfinState.Code(reached, null, 0L))
+            Case.EXPIRED -> model.preset(Step.JELLYFIN, JellyfinState.Code(reached, "482915", NOW - 1, expired = true))
+            Case.LOCKED -> model.preset(Step.JELLYFIN,
+                JellyfinState.Password(reached, quickOff = false, failures = SetupModel.PASSWORD_TRIES, refused = true, user = "alba"))
+            Case.KEYS_AWAY -> model.preset(Step.KEYS, signedIn = signed)
+            Case.NO_APP -> model.preset(Step.TRAKT, signedIn = signed)
         }
     }
 
