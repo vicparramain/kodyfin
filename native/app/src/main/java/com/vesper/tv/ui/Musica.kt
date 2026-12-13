@@ -1171,7 +1171,7 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
         }
         PagePanel({ RowHeading(stringResource(R.string.music_songs), note = songs.size.takeIf { it > 0 && more == null }?.toString()) }) {
             if (page is MusicLoad.Failed) {
-                PanelSentence(stringResource(R.string.music_failed_title), line = stringResource(R.string.music_try_again),
+                EmptyState(stringResource(R.string.music_failed_title), onGlass = false, line = stringResource(R.string.music_try_again),
                     icon = MusicIcons.note)
             }
             LoadingMark(page is MusicLoad.Loading, Modifier.fillMaxSize())

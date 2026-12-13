@@ -638,25 +638,6 @@ internal fun musicSpotText(item: MusicItem): SpotText {
     return SpotText(item.key, item.title, eyebrow = musicKind(item), line = item.shownLine(), note = ok)
 }
 
-/**
- * Where a panel of Música has nothing to show (a page's songs or episodes that did not come, a song without lyrics, an
- * episode without notes): [EmptyState]'s words, its [title] and its [line] after its [icon], on the panel's own glass (a
- * second glass inside it read as a box in a box). Where a page has no panel, [EmptyState] itself.
- */
-@Composable
-internal fun PanelSentence(title: String, modifier: Modifier = Modifier, line: String? = null, icon: ImageVector? = null) {
-    Row(modifier.padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.Top) {
-        if (icon != null) {
-            Icon(icon, Look.Dark.body, 32.dp, Modifier.padding(top = 3.dp))
-            Spacer(Modifier.width(24.dp))
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BasicText(title, style = Type.emptyTitle)
-            if (line != null) BasicText(line, style = Type.emptyLine)
-        }
-    }
-}
-
 // A page of Música (an album's, a podcast's, Sonando ahora): its column at the left under the top bar, its list on a panel
 // of glass at the right, down to the screen's foot less the bar's own margin (Vesper Home's Ajustes: two panels)
 internal const val MUSIC_PAGE_TOP = 160

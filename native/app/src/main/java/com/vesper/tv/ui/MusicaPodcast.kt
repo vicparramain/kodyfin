@@ -104,6 +104,7 @@ import kotlinx.coroutines.launch
 import java.time.ZoneId
 import kotlin.math.roundToInt
 import com.vesper.tv.ui.look.PlayingBars
+import com.vesper.tv.ui.look.EmptyState
 
 /** An episode's line on a podcast's page: its name at 24, its day, length and place at 20, the start of its notes. */
 private const val EPISODE_H = 116
@@ -248,9 +249,9 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onBack: () -> 
                 note = episodes.size.takeIf { it > 0 && shown?.more == null }?.toString())
         }) {
             when {
-                failed -> PanelSentence(stringResource(R.string.podcast_failed_title), line = stringResource(R.string.music_try_again),
+                failed -> EmptyState(stringResource(R.string.podcast_failed_title), onGlass = false, line = stringResource(R.string.music_try_again),
                     icon = Icons.mic)
-                feed != null && episodes.isEmpty() -> PanelSentence(stringResource(R.string.podcast_empty_title),
+                feed != null && episodes.isEmpty() -> EmptyState(stringResource(R.string.podcast_empty_title), onGlass = false,
                     line = stringResource(R.string.podcast_empty), icon = Icons.mic)
             }
             LoadingMark(feed == null && !failed, Modifier.fillMaxSize())
@@ -476,7 +477,7 @@ internal fun PodcastSonando(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {}
         // At the right: the episode's notes, as its feed gives them (nothing scrolls by itself: a long one ends in an ellipsis);
         // none, a sentence
         PagePanel({ RowHeading(stringResource(R.string.podcast_notes)) }, x = GUTTER + side + SONANDO_PANEL_GAP, hug = true) {
-            if (episode.summary.isEmpty()) PanelSentence(stringResource(R.string.podcast_no_notes), icon = Icons.mic)
+            if (episode.summary.isEmpty()) EmptyState(stringResource(R.string.podcast_no_notes), icon = Icons.mic, onGlass = false)
             else BasicText(episode.summary, style = Type.plot, maxLines = NOTES_LINES, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 18.dp))
         }

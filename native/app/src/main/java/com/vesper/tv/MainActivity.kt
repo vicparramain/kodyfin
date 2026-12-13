@@ -406,11 +406,11 @@ class MainActivity : ComponentActivity(), BenchHost {
                                                         Layer.Search, Layer.Ask -> BuscarScreen(onOpen = ::open,
                                                             onPerson = { person -> push(Layer.People(person, null)) },
                                                             onPlace = ::goTo,
-                                                            onBack = { pop() }, listen = page == Layer.Ask)
+                                                            onBack = { pop() }, listen = page == Layer.Ask, onPlay = ::play)
                                                         is Layer.Typed -> BuscarScreen(onOpen = ::open,
                                                             onPerson = { person -> push(Layer.People(person, null)) },
                                                             onPlace = ::goTo,
-                                                            onBack = { pop() }, initial = page.words)
+                                                            onBack = { pop() }, initial = page.words, onPlay = ::play)
                                                         Layer.Live -> DirectoScreen(onWatch = ::watchLive,
                                                             onGuide = { channel -> push(Layer.Guide(channel?.key)) },
                                                             onPlace = ::goTo,

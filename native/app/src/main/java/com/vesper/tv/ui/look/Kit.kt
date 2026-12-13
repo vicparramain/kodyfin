@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
+import androidx.compose.ui.text.TextStyle
 
 /**
  * The text's roles, one size, weight and tone each on every screen (look.md, rule 2), so the same kind of words never
@@ -37,6 +38,20 @@ import com.vesper.tv.R
  * The tones are Look's four, the same in every theme: text, body, meta and quiet; never an alpha of its own.
  */
 object Type {
+    /**
+     * A title's name where its logo would be (the spotlight, a title's page), as large as a logo stands: 84 for a short
+     * name down to 64 for a long one, 56 or 44 over the open shelves ([compact]); one line compact, two at rest.
+     */
+    fun hero(name: String, compact: Boolean = false): TextStyle {
+        val size = when {
+            compact -> if (name.length > 24) 44 else 56
+            name.length > 30 -> 64
+            name.length > 22 -> 72
+            else -> 84
+        }
+        return manrope(size, 800, Look.Dark.text, line = (size * .98f).toInt(), tracking = -.03f)
+    }
+
     /** A place's name over its page: Películas, Mi lista, Juegos, Todas las apps, la Guía. */
     val placeTitle = manrope(48, 700, Look.Dark.text, line = 56, tracking = -0.015f)
     /** A sheet's or a dialog's title. */
@@ -92,14 +107,17 @@ fun RowHeading(title: String, modifier: Modifier = Modifier, note: String? = nul
 
 /**
  * Where a screen has nothing to show (empty, Jellyfin silent, a part that failed): a sentence on glass, never a blank nor
- * bare words (look.md, rule 11). [title] says what is so, [line] what to do or what comes; [icon] before them.
+ * bare words (look.md, rule 11). [title] says what is so, [line] what to do or what comes; [icon] before them. Inside a
+ * panel that is glass already ([onGlass] false: a page's list, Sonando's lyrics), the same words on the panel's own glass:
+ * a second glass inside it read as a box in a box.
  */
 @Composable
-fun EmptyState(title: String, modifier: Modifier = Modifier, line: String? = null, icon: ImageVector? = null) {
+fun EmptyState(title: String, modifier: Modifier = Modifier, line: String? = null, icon: ImageVector? = null,
+               onGlass: Boolean = true) {
     Row(modifier
         .widthIn(max = 1100.dp)
-        .glass(32.dp)
-        .padding(horizontal = 40.dp, vertical = if (line != null) 34.dp else 28.dp), verticalAlignment = Alignment.Top) {
+        .then(if (onGlass) Modifier.glass(32.dp).padding(horizontal = 40.dp, vertical = if (line != null) 34.dp else 28.dp)
+              else Modifier.padding(horizontal = 18.dp, vertical = 8.dp)), verticalAlignment = Alignment.Top) {
         if (icon != null) {
             Icon(icon, Look.Dark.body, 32.dp, Modifier.padding(top = 3.dp))
             Spacer(Modifier.width(24.dp))

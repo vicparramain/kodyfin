@@ -339,7 +339,7 @@ private fun BoxScope.LikeNote() {
 private fun BoxScope.LyricsPane(lyrics: Lyrics?, heard: Boolean, position: Long) {
     val list = rememberLazyListState()
     if (lyrics == null) {
-        if (heard) PanelSentence(stringResource(R.string.music_no_lyrics_title), line = stringResource(R.string.music_no_lyrics),
+        if (heard) EmptyState(stringResource(R.string.music_no_lyrics_title), onGlass = false, line = stringResource(R.string.music_no_lyrics),
             icon = MusicIcons.lyrics)
         else LoadingMark(true, Modifier.matchParentSize())
         return

@@ -286,7 +286,7 @@ private val WORDS_SHADOW = Shadow(Color(0xB3000000), Offset(0f, 3f), 16f)
 /** The words' roles, as on every screen (Type), with that shadow: a title's facts and plot read the same as on its page. */
 private val FACTS_STYLE = Type.facts.copy(shadow = WORDS_SHADOW)
 private val NOTE_STYLE = Type.note.copy(shadow = WORDS_SHADOW)
-private val TITLE_STYLE = Type.placeTitle.copy(shadow = Shadow(Color(0xBF000000), Offset(0f, 5f), 24f))
+private val TITLE_SHADOW = Shadow(Color(0xBF000000), Offset(0f, 5f), 24f)
 
 /**
  * The plot: a plot's role (Type.plot, look.md 2), lighter than the facts over it, on as many lines as [PLOT_LINES] at rest
@@ -368,8 +368,8 @@ private const val STAR = "star"
 
 /**
  * The title's logo as Vesper Home shows it, as large as its room lets it be (440 x 86 dp, 50 high compact) and at its
- * own shape, on the line's left; until it comes, or where there is none, its name as a title's on its page (Type's
- * placeTitle, on two lines at most, one compact).
+ * own shape, on the line's left; until it comes, or where there is none, its name as large as a logo stands (Type.hero,
+ * as on its page), on two lines at most, one compact.
  */
 @Composable
 private fun SpotTitle(text: SpotText, compact: Boolean) {
@@ -389,7 +389,8 @@ private fun SpotTitle(text: SpotText, compact: Boolean) {
             return
         }
     }
-    BasicText(text.name, style = TITLE_STYLE, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+    BasicText(text.name, style = Type.hero(text.name, compact).copy(shadow = TITLE_SHADOW), maxLines = if (compact) 1 else 2,
+        overflow = TextOverflow.Ellipsis)
 }
 
 /**
