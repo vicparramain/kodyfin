@@ -651,8 +651,10 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
             })
         if (askSignOut) {
             GlassDialog(stringResource(R.string.music_sign_out_title),
-                listOf(DialogChoice(stringResource(R.string.music_sign_out_yes)), DialogChoice(stringResource(R.string.music_sign_out_no))),
-                focusAt = 1, onPick = { index -> if (index == 0) onSignOut() },
+                // Cancelar first and focused, the sign-out in red (look.md 8)
+                listOf(DialogChoice(stringResource(R.string.music_sign_out_no)),
+                    DialogChoice(stringResource(R.string.music_sign_out_yes), danger = true)),
+                focusAt = 0, onPick = { index -> if (index == 1) onSignOut() },
                 onClose = {
                     askSignOut = false
                     scope.launch {
