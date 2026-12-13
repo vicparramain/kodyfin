@@ -1203,12 +1203,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
         // Vesper Home's top bar: the clock's capsule (¿Qué vemos?, the music that plays, the time and the weather that open
         // Panel rápido) and the moon chip at the left, the round buttons at the right
         Row(Modifier.padding(start = Cinema.EDGE.dp, top = Home.BAR_TOP.dp), verticalAlignment = Alignment.CenterVertically) {
-            Clock(Modifier, cinema = true, ask = onAsk?.let { open ->
-                AskPart(askFocus, open = {
-                    askBack = true
-                    open()
-                }, onFocused = { focusedItem = 0 }, returning = { askBack && comingBack == 0 })
-            }, quick = QuickPart(open = { com.vesper.tv.quick.QuickLaunch.open(context, "inicio") }, onFocused = { focusedItem = 0 }))
+            Clock(Modifier, ask = askPart, quick = quickPart)
             sleepText?.let { said ->
                 Spacer(Modifier.width(Home.BAR_GAP.dp))
                 SleepChip(said, onClick = { sleepMenu(said) }, modifier = Modifier
@@ -2246,15 +2241,16 @@ private const val PICTURE_RETRY_MS = 2000L
 // ----- the clock and notices --------------------------------------------------------------------------
 
 /**
- * The time at the top right, 24-hour, moving once a minute, and before it the sky and the temperature
- * while a recent forecast is kept (docs/redesign: .clock and .wx; WeatherKeeper asks for it), on the glass capsule that
- * holds what sits beside them ([TopCapsule]: the music that plays where [music], Sonando ahora's own leaving it out;
- * [lead], Juegos' pad). [cinema]: Inicio's, Vesper Home's (HomeActivity.buildTopBar): the time first, a thin rule, then
- * the sky and the temperature, on the top bar's glass.
+ * The time, 24-hour, moving once a minute, then the sky and the temperature while a recent forecast is kept (WeatherKeeper
+ * asks for it), as Vesper Home's top bar has them (HomeActivity.buildTopBar: the time, a thin rule, the weather), on the
+ * bar's own capsule, the same on every screen ([TopCapsule]: before it the music that plays where [music], Sonando ahora's
+ * own leaving it out; [lead] in its capsule before the time, Juegos' pad; on Inicio ¿Qué vemos? [ask], and [quick], the
+ * time's capsule as Panel rápido's way in). Until 13 December 2026 the other screens kept tvOS's capsule, the weather
+ * before the time in the theme's colours.
  */
 @Composable
 internal fun Clock(modifier: Modifier, music: Boolean = true, lead: (@Composable RowScope.() -> Unit)? = null,
-                   ask: AskPart? = null, quick: QuickPart? = null, cinema: Boolean = false) {
+                   ask: AskPart? = null, quick: QuickPart? = null) {
     var now by remember { mutableStateOf(LocalTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -2262,37 +2258,23 @@ internal fun Clock(modifier: Modifier, music: Boolean = true, lead: (@Composable
             now = LocalTime.now()
         }
     }
-    val look = LocalLook.current
-    val styles = LocalStyles.current
     // Read as the minute changes: a forecast too old goes, and the moon comes at sunset
     val epoch = System.currentTimeMillis() / 1000
     val sky = Weather.shown(WeatherKeeper.sky, WeatherKeeper.spot, epoch)
-    if (cinema) {
-        TopCapsule(modifier, music, lead, ask, quick, cinema = true) {
-            BasicText("%02d:%02d".format(now.hour, now.minute), style = CINEMA_TIME, maxLines = 1)
-            if (sky != null) {
-                CapsuleDivider(cinema = true)
-                com.vesper.tv.ui.look.Icon(skyIcon(sky, epoch), com.vesper.tv.ui.look.Cinema.text, size = 32.dp)
-                Spacer(Modifier.width(10.dp))
-                BasicText(Weather.degrees(sky.temperature), style = CINEMA_WEATHER, maxLines = 1)
-            }
-        }
-        return
-    }
     TopCapsule(modifier, music, lead, ask, quick) {
+        BasicText("%02d:%02d".format(now.hour, now.minute), style = BAR_TIME, maxLines = 1)
         if (sky != null) {
-            com.vesper.tv.ui.look.Icon(skyIcon(sky, epoch), look.body, size = 28.dp)
+            CapsuleDivider()
+            com.vesper.tv.ui.look.BarGlyph(skyIcon(sky, epoch), 32.dp)
             Spacer(Modifier.width(10.dp))
-            Text(Weather.degrees(sky.temperature), style = styles.clock.copy(fontWeight = FontWeight(520), color = look.body))
-            Spacer(Modifier.width(22.dp))
+            BasicText(Weather.degrees(sky.temperature), style = BAR_WEATHER, maxLines = 1)
         }
-        Text("%02d:%02d".format(now.hour, now.minute), style = styles.clock)
     }
 }
 
-/** Vesper Home's clock (13.5 sp, 600) and weather (13 sp, 600) on Inicio's top bar. */
-private val CINEMA_TIME = com.vesper.tv.ui.look.manrope(27, 600, com.vesper.tv.ui.look.Cinema.text, tracking = .01f, tabular = true)
-private val CINEMA_WEATHER = com.vesper.tv.ui.look.manrope(26, 600, com.vesper.tv.ui.look.Cinema.text)
+/** Vesper Home's clock (13.5 sp, 600) and weather (13 sp, 600) on the top bar, with its words' shadow. */
+private val BAR_TIME = com.vesper.tv.ui.look.barWords(27, tracking = .01f, tabular = true)
+private val BAR_WEATHER = com.vesper.tv.ui.look.barWords(26)
 
 private fun skyIcon(sky: Sky, now: Long): ImageVector = when (Weather.kindOf(sky.code)) {
     SkyKind.CLEAR -> if (sky.day(now)) Icons.sun else Icons.moon
@@ -2397,7 +2379,7 @@ private fun BoxScope.HomeNotice(text: String?, onGone: () -> Unit, holdMs: Long)
         .topGlass((Home.BAR_H / 2).dp)
         .padding(horizontal = 28.dp),
         contentAlignment = Alignment.Center) {
-        BasicText(line, style = manrope(22, 600, Cinema.text), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        BasicText(line, style = com.vesper.tv.ui.look.barWords(24), maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(max = 1100.dp))
     }
 }

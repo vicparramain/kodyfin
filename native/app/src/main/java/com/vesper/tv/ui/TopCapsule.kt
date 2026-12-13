@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,21 +32,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusProperties
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -63,20 +59,16 @@ import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.Song
-import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Home
-import com.vesper.tv.ui.look.cinemaFocus
-import com.vesper.tv.ui.look.cinemaGlass
-import com.vesper.tv.ui.look.manrope
-import com.vesper.tv.ui.look.topGlass
-import com.vesper.tv.ui.look.Icon
+import com.vesper.tv.ui.look.BarGlyph
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
-import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.glass
-import com.vesper.tv.ui.look.liftFill
+import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.barWords
+import com.vesper.tv.ui.look.cinemaFocus
+import com.vesper.tv.ui.look.cinemaGlass
+import com.vesper.tv.ui.look.topGlass
 
 /**
  * What the capsule's Sonando mark opens: Sonando ahora over the place on show (MainActivity gives it), or inside Música
@@ -85,7 +77,7 @@ import com.vesper.tv.ui.look.liftFill
 val LocalNowPlaying = compositionLocalOf<() -> Unit> { {} }
 
 /**
- * The capsule's keys while it holds the focus, before any page's: the screens' own handlers (the rail on Left at their
+ * The capsules' keys while one holds the focus, before any page's: the screens' own handlers (the rail on Left at their
  * edge, Back leaving them) would otherwise take them from it. MainActivity's root, and the shots', hand every key here
  * first ([capsuleKeys]); with no capsule focused nothing is taken. [reach] puts the focus on the mark of the screen on
  * top, for the screens that move their focus by hand and take Up themselves (Juegos, En directo, the Guía): at their top,
@@ -104,21 +96,21 @@ internal object CapsuleKeys {
     /** The focus on the mark, if a song is queued: false where there is none. */
     fun reach(): Boolean = mark?.invoke() ?: false
 
-    /** Inicio's time and weather as Panel rápido's way in ([QuickPart]), last on the capsule: Right from the part before. */
+    /** Inicio's time and weather as Panel rápido's way in ([QuickPart]), last of the capsules: Right from the one before. */
     @Volatile
     var quick: (() -> Boolean)? = null
 
     /** The focus on Inicio's time and weather: false where they are no part ([QuickPart]). */
     fun toQuick(): Boolean = quick?.invoke() ?: false
 
-    /** What follows the capsule on Inicio's top bar (the moon chip, else Buscar): Right from its last part reaches it. */
+    /** What follows the capsules on Inicio's top bar (the moon chip, else Buscar): Right from the last reaches it. */
     @Volatile
     var right: (() -> Boolean)? = null
 
-    /** The focus past the capsule's right end: false where nothing follows it. */
+    /** The focus past the capsules' right end: false where nothing follows them. */
     fun toRight(): Boolean = right?.invoke() ?: false
 
-    /** Down from the capsule where the screen says where it goes (Inicio: Más info), else the nearest below. */
+    /** Down from a capsule where the screen says where it goes (Inicio: Más info), else the nearest below. */
     @Volatile
     var down: (() -> Boolean)? = null
 
@@ -126,116 +118,111 @@ internal object CapsuleKeys {
 }
 
 /**
- * Inicio's way into Panel rápido (quick/QuickPanel.kt) on the capsule, where Google TV kept its settings at its home's top
- * right: the time and the weather become a part as ¿Qué vemos? is (9 December 2026). [open] opens the panel; [onFocused]
- * as they take the focus.
+ * Inicio's way into Panel rápido (quick/QuickPanel.kt) on the top bar, where Google TV kept its settings at its home's top
+ * right: the time and the weather's capsule becomes a part as ¿Qué vemos? is (9 December 2026). [open] opens the panel;
+ * [onFocused] as it takes the focus.
  */
 internal class QuickPart(val open: () -> Unit, val onFocused: () -> Unit = {})
 
 /**
- * Inicio's ¿Qué vemos? on the capsule (docs/redesign: Main's sparkle pill beside the weather and the time): [open] opens
- * Buscar listening; [focus] is its own, for the focus to come back to it; [onFocused] as it takes the focus; [returning]
- * while Inicio shows again after it, when the focus may come in whatever way Android brings it.
+ * Inicio's ¿Qué vemos? on the top bar: [open] opens Buscar listening; [focus] is its own, for the focus to come back to it;
+ * [onFocused] as it takes the focus; [returning] while Inicio shows again after it, when the focus may come in whatever
+ * way Android brings it.
  */
 internal class AskPart(val focus: FocusRequester, val open: () -> Unit, val onFocused: () -> Unit = {},
                        val returning: () -> Boolean = { false })
 
-/** On the screen's root, outside every page: the capsule's keys first while it holds the focus. */
+/** On the screen's root, outside every page: the capsules' keys first while one holds the focus. */
 fun Modifier.capsuleKeys(): Modifier = onPreviewKeyEvent { CapsuleKeys.key(it) }
 
-// The capsule's measures, in board pixels: its height, the round focusable parts inside it (concentric, 8 in), its sides
-private const val CAPSULE_H = 64
-private const val PART_H = 48
-private const val INSET = 8
-private const val SIDE = 24
-// Inicio's, Vesper Home's top bar's (HomeActivity.buildTopBar): 28 dp high, its parts 6 px in, its sides 13 and 14 dp
-private const val CINEMA_PART_H = 44
-private const val CINEMA_INSET = 6
-private const val CINEMA_START = 26
-private const val CINEMA_END = 28
-/** A part's name ends at this width ("Sonando · <canción>", a pad's name): the capsule never runs across the page. */
+/** A capsule's words end at this width ("Sonando · <canción>", a pad's name): the bar never runs across the page. */
 private const val WORDS_MAX = 360
-/** Down and Back from the mark search from the page's left, where its own top begins (Inicio's Ver ficha, Música's Para ti). */
+/** Down and Back from a capsule search from the page's left, where its own top begins (Inicio's Más info, Música's Para ti). */
 private const val FROM_LEFT_W = 48
 /**
  * Where the focus's search takes ¿Qué vemos? to be: the screen's top left corner, as the music's mark, a few pixels lower,
- * so Up from the page's top comes to it first and Right goes on to the mark (the capsule's order).
+ * so Up from the page's top comes to it first and Right goes on to the mark (the bar's order).
  */
 private const val ASK_SEARCH_Y = 8f
 
 /**
- * The top right's glass (the household, 9 December 2026: "el reloj y el tiempo a veces no se ven dependiendo del fondo;
- * ¿qué te parece meterlo en un cristal?"): the time and the weather, and what sits beside them on a screen (Juegos' pad,
- * the music that plays), on one capsule of the look's glass with its denser tint ([com.vesper.tv.ui.look.Look.glassDense],
- * the board's Cristal: 56 to 80 % by what lies under it), so it reads over the brightest artwork in every mode. Nothing is
- * blurred behind it: over video Android cannot, and over still artwork a blur would cost the Streamer every frame it moves.
+ * The top bar's capsules (Vesper Home's HomeActivity.buildTopBar), the same on every screen that shows the time: each part
+ * the focus can take is a capsule of its own, of the bar's clear frosted glass ([topGlass]), [Home.BAR_GAP] from the next;
+ * focused, its glass gives way to the focus glass and its ring, and it grows 6 %, as the round buttons do (docs/look.md §6;
+ * the household, 13 December 2026: the parts in one capsule, a ring drawn inside it, «se ven un poco raras»). In order:
+ * ¿Qué vemos? ([ask]: Inicio's, while Gemini can answer); while music is queued ([music] where the screen allows it;
+ * Sonando ahora itself does not), "Sonando · <canción>" and its round pause; then the time and the weather on a capsule
+ * of their own ([clock]), with [lead] before them (Juegos' pad), a part on Inicio alone ([quick]: Panel rápido's way in).
  *
- * While music is queued ([music] where the screen allows it; Sonando ahora itself does not) it carries "Sonando ·
- * <canción>" and the round pause beside it: Up from a page's top reaches the mark (and only from the top: for the page's
- * own search the capsule stands at the screen's top left corner, so anything of the page above the key comes first, and
- * Left, Right and Down never enter it), OK on it opens Sonando ahora ([LocalNowPlaying]), Right reaches the pause, which
- * pauses and plays again without leaving; Down or Back go back to the page's top. On Inicio, [ask] first: ¿Qué vemos?
- * ([AskPill]); and with [quick] the time and the weather last, a part of their own that opens Panel rápido ([QuickClock]).
- *
- * [cinema]: Inicio's, as Vesper Home's top bar has it (12 December 2026): a little lower, on the bar's darker glass with
- * its frost, and its parts focused as Vesper Home's buttons are (the focus glass and its ring, the words staying light).
+ * The keys: Up from a page's top reaches ¿Qué vemos?, else the music's mark, and only from the top (for the page's own
+ * search they stand at the screen's top left corner, so anything of the page above the key comes first, and Left, Right
+ * and Down never enter them); OK on the mark opens Sonando ahora ([LocalNowPlaying]); Right goes on to the pause, which
+ * pauses and plays again without leaving, and on Inicio to the time; Left back; Down or Back go back to the page's top.
  */
 @Composable
 internal fun TopCapsule(modifier: Modifier, music: Boolean, lead: (@Composable RowScope.() -> Unit)?, ask: AskPart? = null,
-                        quick: QuickPart? = null, cinema: Boolean = false, clock: @Composable RowScope.() -> Unit) {
+                        quick: QuickPart? = null, clock: @Composable RowScope.() -> Unit) {
     val song = if (music) MusicHub.current else null
-    // The music's part fades in and out with the queue; the last song stays on it while it fades
+    // The music's capsules fade in and out with the queue; the last song stays on them while they fade
     val shown by animateFloatAsState(if (song != null) 1f else 0f, tween(240, easing = FastOutSlowInEasing), label = "capsule music")
     val last = remember { arrayOfNulls<Song>(1) }
     if (song != null) last[0] = song
     val onShow = song ?: last[0]?.takeIf { shown > .01f && music }
-    val inset = if (cinema) CINEMA_INSET else INSET
-    Row(modifier
-        .height((if (cinema) Home.BAR_H else CAPSULE_H).dp)
-        .then(if (cinema) Modifier.topGlass((Home.BAR_H / 2).dp) else Modifier.glass(dense = true))
-        .padding(start = if (onShow != null || ask != null || quick != null) inset.dp else (if (cinema) CINEMA_START else SIDE).dp,
-            end = if (quick != null) inset.dp else (if (cinema) CINEMA_END else SIDE).dp),
-        verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.height(Home.BAR_H.dp), verticalAlignment = Alignment.CenterVertically) {
         ask?.let {
-            AskPill(it, cinema)
-            CapsuleDivider(cinema)
+            AskPill(it)
+            Spacer(Modifier.width(Home.BAR_GAP.dp))
         }
         onShow?.let {
-            MusicPart(it, queued = song != null, shown = { shown }, before = ask?.focus, cinema = cinema)
-            CapsuleDivider(cinema)
+            MusicPart(it, queued = song != null, shown = { shown }, before = ask?.focus)
+            Spacer(Modifier.width(Home.BAR_GAP.dp))
         }
-        lead?.let {
-            it()
-            CapsuleDivider(cinema)
+        if (quick != null) QuickClock(quick, alone = ask == null && onShow == null, before = ask?.focus, lead = lead, clock = clock)
+        else Row(Modifier.height(Home.BAR_H.dp).topGlass((Home.BAR_H / 2).dp).padding(start = TIME_START.dp, end = TIME_END.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            lead?.let {
+                it()
+                CapsuleDivider()
+            }
+            clock()
         }
-        if (quick != null) QuickClock(quick, alone = ask == null && onShow == null, before = ask?.focus, cinema = cinema, clock = clock)
-        else clock()
     }
 }
 
-/** A hairline between the capsule's parts; on Inicio's, Vesper Home's thin rule between the time and the weather. */
+/** The time and the weather's capsule's sides (Vesper Home's 13 and 14 dp). */
+private const val TIME_START = 26
+private const val TIME_END = 28
+/** A capsule's sides with its icon first, and its words' last. */
+private const val PILL_START = 22
+private const val PILL_END = 26
+
+/** Vesper Home's thin rule between the time and the weather (and before the time, after Juegos' pad). */
 @Composable
-internal fun CapsuleDivider(cinema: Boolean = false) {
-    if (cinema) Box(Modifier.padding(start = 20.dp, end = 18.dp).size(2.dp, 24.dp).background(CINEMA_RULE))
-    else Box(Modifier.padding(horizontal = 18.dp).size(1.dp, 28.dp).background(LocalLook.current.hair))
+internal fun CapsuleDivider() {
+    Box(Modifier.padding(start = 20.dp, end = 18.dp).size(2.dp, 24.dp).background(RULE))
 }
 
-private val CINEMA_RULE = Color(0x47FFFFFF)
+private val RULE = Color(0x47FFFFFF)
 
-/** A part's words on Inicio's capsule: Manrope 600, light on the glass, with the focus too. */
-private val CINEMA_WORDS = manrope(26, 600, Cinema.text)
+/**
+ * A capsule of the bar: its clear frosted glass giving way to the focus glass and its ring as the focus comes ([lift]),
+ * 6 % larger then (Menos animaciones keeps its size).
+ */
+private fun Modifier.barCapsule(lift: State<Float>): Modifier = this
+    .graphicsLayer {
+        val s = 1f + Motion.zoom(Cinema.ZOOM) * lift.value
+        scaleX = s
+        scaleY = s
+    }
+    .topGlass((Home.BAR_H / 2).dp) { 1f - lift.value }
+    .drawBehind { cinemaGlass(size.height / 2, lift.value) }
 
-/** A part's focus on Inicio's capsule (Vesper Home's focus glass and ring) or on the others' (the page's fill). */
-private fun DrawScope.partFocus(cinema: Boolean, fill: Color, p: Float) {
-    if (cinema) cinemaGlass(size.height / 2, p) else if (p > .01f) liftFill(fill, p)
-}
-
-/** Where a part of the capsule is on the screen, for the focus's search (read as it searches, never drawn). */
+/** Where a capsule is on the screen, for the focus's search (read as it searches, never drawn). */
 @OptIn(ExperimentalComposeUiApi::class)
 private class CapsulePlace {
     var coordinates: LayoutCoordinates? = null
 
-    /** [root] (the screen's own pixels) in this part's own, as FocusProperties' focusRect wants it. */
+    /** [root] (the screen's own pixels) in this capsule's own, as FocusProperties' focusRect wants it. */
     fun local(root: Rect): Rect {
         val at = coordinates?.takeIf { it.isAttached }?.positionInRoot() ?: return FocusProperties.UnsetFocusRect
         return root.translate(-at.x, -at.y)
@@ -243,16 +230,15 @@ private class CapsulePlace {
 }
 
 /**
- * ¿Qué vemos?: the spark in the accent and its words, a part of the capsule as the music's mark is (focused, the page's
- * fill with its ink, 6 % larger). Up from the page's top reaches it, and nothing else of the page does ([ASK_SEARCH_Y]);
- * Right goes on to the music's mark while a song is queued, OK opens Buscar listening, Down and Back go back to the
- * page's top. Inicio shows it only while Gemini can answer (BuscarAsk.available).
+ * ¿Qué vemos?: the spark in the accent and its words, a capsule of its own. Up from the page's top reaches it, and nothing
+ * else of the page does ([ASK_SEARCH_Y]); Right goes on to the music's mark while a song is queued (else to the time on
+ * Inicio), OK opens Buscar listening, Down and Back go back to the page's top. Inicio shows it only while Gemini can answer
+ * (BuscarAsk.available).
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun AskPill(ask: AskPart, cinema: Boolean) {
+private fun AskPill(ask: AskPart) {
     val look = LocalLook.current
-    val styles = LocalStyles.current
     val focusManager = LocalFocusManager.current
     val density = LocalDensity.current
     var focused by remember { mutableStateOf(false) }
@@ -305,9 +291,9 @@ private fun AskPill(ask: AskPart, cinema: Boolean) {
             if (it.hasFocus) CapsuleKeys.holder = keys else if (CapsuleKeys.holder === keys) CapsuleKeys.holder = null
         },
         verticalAlignment = Alignment.CenterVertically) {
-        val lift = if (cinema) cinemaFocus(focused) else focusLift(focused)
+        val lift = cinemaFocus(focused)
         Row(Modifier
-            .height((if (cinema) CINEMA_PART_H else PART_H).dp)
+            .height(Home.BAR_H.dp)
             .onGloballyPositioned { partAt.coordinates = it }
             .focusRequester(ask.focus)
             .focusProperties { if (fromLeft) focusRect = partAt.local(left) }
@@ -316,33 +302,25 @@ private fun AskPill(ask: AskPart, cinema: Boolean) {
                 if (it.isFocused) ask.onFocused()
             }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = ask.open)
-            .drawBehind { partFocus(cinema, look.fill, lift.value) }
-            .graphicsLayer {
-                val p = lift.value
-                scaleX = 1f + Motion.zoom(.06f) * p
-                scaleY = 1f + Motion.zoom(.06f) * p
-            }
-            .padding(horizontal = (if (cinema) 20 else 18).dp),
+            .barCapsule(lift)
+            .padding(start = PILL_START.dp, end = PILL_END.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            // The spark keeps the accent, at rest and focused (docs/redesign: .spark)
-            Icon(Icons.spark, look.accent, size = 22.dp)
-            BasicText(stringResource(R.string.ask_pill), style = if (cinema) CINEMA_WORDS
-                else styles.pill.copy(color = lerp(look.text, look.ink, lift.value)), maxLines = 1)
+            // The spark keeps the accent, at rest and focused
+            BarGlyph(Icons.spark, 24.dp, look.accent)
+            BasicText(stringResource(R.string.ask_pill), style = barWords(26), maxLines = 1)
         }
     }
 }
 
 /**
- * "Sonando · <canción>" and its pause: the bars in the accent while it plays (quiet while it waits paused), the words
- * never moving as it pauses (only the button's icon changes). The mark is found by Up alone (see [TopCapsule]); Left from
- * it goes to ¿Qué vemos? ([before]) where Inicio shows it.
+ * "Sonando · <canción>" and its pause, two capsules: the bars in the accent while it plays (quiet while it waits paused),
+ * the words never moving as it pauses (only the pause's icon changes). The mark is found by Up alone (see [TopCapsule]);
+ * Left from it goes to ¿Qué vemos? ([before]) where Inicio shows it.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, before: FocusRequester? = null,
-                               cinema: Boolean = false) {
+private fun MusicPart(song: Song, queued: Boolean, shown: () -> Float, before: FocusRequester? = null) {
     val look = LocalLook.current
-    val styles = LocalStyles.current
     val open = LocalNowPlaying.current
     val focusManager = LocalFocusManager.current
     val density = LocalDensity.current
@@ -422,32 +400,25 @@ private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, 
             compositingStrategy = CompositingStrategy.ModulateAlpha
         },
         verticalAlignment = Alignment.CenterVertically) {
-        val markLift = if (cinema) cinemaFocus(markFocused) else focusLift(markFocused)
+        val markLift = cinemaFocus(markFocused)
         Row(Modifier
-            .height((if (cinema) CINEMA_PART_H else PART_H).dp)
+            .height(Home.BAR_H.dp)
             .onGloballyPositioned { markAt.coordinates = it }
             .focusRequester(mark)
             .focusProperties { if (fromLeft) focusRect = markAt.local(left) }
             .onFocusChanged { markFocused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = open)
-            .drawBehind { partFocus(cinema, look.fill, markLift.value) }
-            .graphicsLayer {
-                val p = markLift.value
-                scaleX = 1f + Motion.zoom(.06f) * p
-                scaleY = 1f + Motion.zoom(.06f) * p
-            }
-            .padding(horizontal = 18.dp),
+            .barCapsule(markLift)
+            .padding(start = PILL_START.dp, end = PILL_END.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val p = if (cinema) 0f else markLift.value
-            Icon(com.vesper.tv.ui.MusicIcons.playing, lerp(if (MusicHub.playing) look.accent else look.meta, look.ink, p), size = 20.dp)
-            BasicText(stringResource(R.string.music_now_mark, song.title), style = if (cinema) CINEMA_WORDS
-                else styles.pill.copy(color = lerp(look.text, look.ink, p)),
+            BarGlyph(MusicIcons.playing, 24.dp, if (MusicHub.playing) look.accent else look.meta)
+            BasicText(stringResource(R.string.music_now_mark, song.title), style = barWords(26),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = WORDS_MAX.dp))
         }
-        Spacer(Modifier.width(4.dp))
-        val pauseLift = if (cinema) cinemaFocus(pauseFocused) else focusLift(pauseFocused)
+        Spacer(Modifier.width(Home.BAR_GAP.dp))
+        val pauseLift = cinemaFocus(pauseFocused)
         Box(Modifier
-            .size((if (cinema) CINEMA_PART_H else PART_H).dp)
+            .size(Home.BAR_H.dp)
             .onGloballyPositioned { pauseAt.coordinates = it }
             .focusRequester(pause)
             .focusProperties {
@@ -457,30 +428,23 @@ private fun RowScope.MusicPart(song: Song, queued: Boolean, shown: () -> Float, 
             }
             .onFocusChanged { pauseFocused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { MusicHub.toggle() }
-            .drawBehind { partFocus(cinema, look.fill, pauseLift.value) }
-            .graphicsLayer {
-                val p = pauseLift.value
-                scaleX = 1f + Motion.zoom(.06f) * p
-                scaleY = 1f + Motion.zoom(.06f) * p
-            }, contentAlignment = Alignment.Center) {
-            Icon(if (MusicHub.playing) Icons.pause else Icons.play, if (cinema) Cinema.text else lerp(look.text, look.ink, pauseLift.value),
-                size = 22.dp)
+            .barCapsule(pauseLift), contentAlignment = Alignment.Center) {
+            BarGlyph(if (MusicHub.playing) Icons.pause else Icons.play, 24.dp)
         }
     }
 }
 
 /**
- * Inicio's time and weather as a part of the capsule ([QuickPart]): focused, the page's fill with its ink (the screens'
- * own colours of the time and the sky covered by it) and 6 % larger, as ¿Qué vemos? is; OK opens Panel rápido. Right from
- * the part before reaches it, Left goes back there ([before], or the music's mark); Up from the page's top only where it is
- * alone on the capsule ([alone]): for the page's search it lies just above the screen's top left corner, behind the pill
- * and the mark. Down and Back go back to the page's top.
+ * Inicio's time and weather as a part of the bar ([QuickPart]): their capsule focused as the others are (the focus glass
+ * and its ring, 6 % larger, the words staying light); OK opens Panel rápido. Right from the capsule before reaches it, Left
+ * goes back there ([before], or the music's mark); Up from the page's top only where it is alone on the bar ([alone]): for
+ * the page's search it lies just above the screen's top left corner, behind the pill and the mark. Down and Back go back
+ * to the page's top.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?, cinema: Boolean = false,
+private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?, lead: (@Composable RowScope.() -> Unit)?,
                        clock: @Composable RowScope.() -> Unit) {
-    val look = LocalLook.current
     val focusManager = LocalFocusManager.current
     val density = LocalDensity.current
     val part = remember { FocusRequester() }
@@ -524,7 +488,7 @@ private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?
         }
     }
     DisposableEffect(Unit) { onDispose { if (CapsuleKeys.holder === keys) CapsuleKeys.holder = null } }
-    // Lent to the parts before it while Inicio is on top (CapsuleKeys.toQuick)
+    // Lent to the capsules before it while Inicio is on top (CapsuleKeys.toQuick)
     val covered = com.vesper.tv.ui.look.LocalCovered.current
     DisposableEffect(covered) {
         val reach = { runCatching { part.requestFocus(FocusDirection.Enter) }.getOrDefault(false) }
@@ -535,7 +499,7 @@ private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?
     Row(Modifier
         .onGloballyPositioned { group.coordinates = it }
         .focusProperties {
-            // A request enters it (Right from the part before); Up only where nothing else is on the capsule
+            // A request enters it (Right from the capsule before); Up only where nothing else is on the bar
             onEnter = {
                 val way = requestedFocusDirection
                 if (way != FocusDirection.Enter && !(way == FocusDirection.Up && onItsOwn)) cancelFocusChange()
@@ -547,9 +511,9 @@ private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?
             if (it.hasFocus) CapsuleKeys.holder = keys else if (CapsuleKeys.holder === keys) CapsuleKeys.holder = null
         },
         verticalAlignment = Alignment.CenterVertically) {
-        val lift = if (cinema) cinemaFocus(focused) else focusLift(focused)
+        val lift = cinemaFocus(focused)
         Row(Modifier
-            .height((if (cinema) CINEMA_PART_H else PART_H).dp)
+            .height(Home.BAR_H.dp)
             .onGloballyPositioned { partAt.coordinates = it }
             .focusRequester(part)
             .focusProperties { if (fromLeft) focusRect = partAt.local(left) }
@@ -558,22 +522,13 @@ private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?
                 if (it.isFocused) quick.onFocused()
             }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = quick.open)
-            .drawBehind { partFocus(cinema, look.fill, lift.value) }
-            .graphicsLayer {
-                val p = lift.value
-                scaleX = 1f + Motion.zoom(.06f) * p
-                scaleY = 1f + Motion.zoom(.06f) * p
-                // Drawn apart while it lifts, so the ink covers the time and the sky alone (the fill lies under the layer);
-                // on Inicio's glass they stay light
-                compositingStrategy = if (p > .01f && !cinema) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-            }
-            .drawWithContent {
-                drawContent()
-                val p = lift.value
-                if (p > .01f && !cinema) drawRect(look.ink.copy(alpha = p), blendMode = BlendMode.SrcAtop)
-            }
-            .padding(horizontal = (if (cinema) 20 else 16).dp),
+            .barCapsule(lift)
+            .padding(start = TIME_START.dp, end = TIME_END.dp),
             verticalAlignment = Alignment.CenterVertically) {
+            lead?.let {
+                it()
+                CapsuleDivider()
+            }
             clock()
         }
     }

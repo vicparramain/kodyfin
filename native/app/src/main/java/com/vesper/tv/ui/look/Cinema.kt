@@ -85,9 +85,6 @@ object Cinema {
     /** "● LIVE" (HomeActivity's red) and the Live TV tile's own. */
     val live = Color(0xFFFF6B6B)
     val liveTile = Color(0xFFFF7A7A)
-    /** The top bar's capsule and round buttons: darker glass and its edge (HomeActivity: TOP_GLASS, TOP_BAR_EDGE). */
-    val topGlass = Color(0x9E0E131D)
-    val topEdge = Color(0x2E000000)
     /** What dims Home under a modal sheet (DetailsSheet's overlay). */
     val overlay = Color(0xC205070C)
     /** Continue watching's dark grey-blue glass, at rest and focused (HomeActivity: CW_GLASS, CW_GLASS_FOCUS). */
