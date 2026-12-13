@@ -372,7 +372,8 @@ internal object Screens {
             PersonaContent(Fakes.lucia, Fakes.bruma, page = null, career = null, onOpen = {}, onPlace = { false }, onHome = {},
                 onBack = {}, loading = true)
         },
-        Screen("milista-carga", Place.MY_LIST, "Mi lista before its first answer: the mark in the page's middle") {
+        Screen("milista-carga", Place.MY_LIST, "Mi lista before its first answer: its name and the mark, over what lay under it") {
+            UnderArt()
             MyListShot(ListLoad.Loading)
         },
         Screen("rejilla-carga", Place.MOVIES, "Películas' grid before its first titles: the mark where they come") {

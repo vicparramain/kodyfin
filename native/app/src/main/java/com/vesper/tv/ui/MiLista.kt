@@ -432,6 +432,9 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         val spot = when {
             title != null -> listSpot(title, coming, now)
             music != null -> musicSpot(music)
+            // Nothing in it to tell (Jellyfin's first answer, an empty list): the page's own name over the loading mark or
+            // its sentence, as a place's (look.md 11: never a blank)
+            rows.isEmpty() -> SpotText("mylist", stringResource(Place.MY_LIST.label))
             else -> null
         }
         Box(Modifier.fillMaxWidth().height(SPOT_BOTTOM.dp)) {
