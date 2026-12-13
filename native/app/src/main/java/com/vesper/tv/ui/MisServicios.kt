@@ -1,35 +1,21 @@
 package com.vesper.tv.ui
 
-import com.vesper.tv.ui.look.focusGlass
 import android.content.Context
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.State
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,18 +25,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,15 +50,16 @@ import com.vesper.tv.services.ProviderLogos
 import com.vesper.tv.services.Service
 import com.vesper.tv.services.Services
 import com.vesper.tv.tmdb.Tmdb
-import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.BOARD_WIDTH
-import com.vesper.tv.ui.look.Icon
-import com.vesper.tv.ui.look.Icons
-import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
-import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.glass
-import com.vesper.tv.ui.look.rememberKeepRoom
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.PaneList
+import com.vesper.tv.ui.look.PaneSection
+import com.vesper.tv.ui.look.RowValue
+import com.vesper.tv.ui.look.Toggle
+import com.vesper.tv.ui.look.cinemaFocus
+import com.vesper.tv.ui.look.cinemaSurface
+import com.vesper.tv.ui.look.helps
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -84,19 +67,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-/** Mis servicios' rows (docs/redesign: Ajustes, .svc): 560 wide in two columns 40 apart, 84 tall, 12 apart. */
-private const val SERVICE_W = 560
-private const val SERVICE_H = 84
-private const val SERVICE_GAP = 12
-private const val COLUMN_GAP = 40
-/** Six rows show at once (the board's twelve); more move up under the focus. */
-private const val ROWS_SHOWN = 6
-/** Room for a focused row's growth (1.03) at the top and bottom of the list. */
-private const val GROWTH = 8
 /** An app installed this recently is "nueva". */
 private const val NEW_FOR_MS = 7 * 86_400_000L
-/** A service's logo, square (docs/redesign: .svc img). */
-private const val LOGO = 48
+/** A service's logo, square, in its row (Vesper Home's row height, 66). */
+private const val LOGO = 40
 
 /**
  * What Mis servicios shows, read off the main thread: the TV's apps, the services in their order, the logos kept and their
@@ -114,7 +88,18 @@ private class ServicesData(val installed: Map<String, InstalledApp>, val order: 
  */
 private object ServicesKept {
     var data by mutableStateOf<ServicesData?>(null)
+    /** How many are on, for the rail's count: counted as Ajustes opens and as a switch flips. */
+    var on by mutableStateOf<Int?>(null)
 }
+
+/** How many services are on: their app on the TV and not switched off, or switched on. */
+private fun countOn(data: ServicesData, choices: Map<String, Boolean>): Int {
+    val labels = data.installed.mapValues { it.value.label }
+    return data.order.count { service -> choices[service.key] ?: (Services.packageOnTv(service, labels) != null) }
+}
+
+/** The services on, for Ajustes' rail, once read. */
+internal fun servicesOn(): Int? = ServicesKept.on
 
 /** Reads the TV's apps, the logos kept and their pictures: the services with their app on the TV first. */
 private suspend fun readServices(context: Context): ServicesData = withContext(Dispatchers.IO) {
@@ -149,7 +134,7 @@ private suspend fun logoPictures(context: Context, logos: Map<Int, String>): Map
  * those kept are a month old, their pictures read before they show.
  */
 internal suspend fun prefetchServices(context: Context) {
-    ServicesKept.data = readServices(context)
+    ServicesKept.data = readServices(context).also { ServicesKept.on = countOn(it, MyServices(context).choices()) }
     val app = VesperApp.of(context)
     val tmdb = app.server()?.config?.tmdbKey?.let { Tmdb(app.http, it) }
     val logos = ProviderLogos.fresh(context, tmdb)
@@ -162,17 +147,14 @@ internal suspend fun prefetchServices(context: Context) {
 internal fun servicesReady(): Boolean = ServicesKept.data != null
 
 /**
- * Mis servicios (docs/redesign: Ajustes): every service Vesper knows with TMDb's logo, whether its app is on
- * the TV and its switch, on by itself while its app is there; Mostrar alquiler y compra; JustWatch credited.
- * OK flips a switch, and the device keeps it ([MyServices]). The services with their app on the TV come
- * first, the order fixed for the visit so nothing moves under the focus. [first] takes the focus as the
- * section is entered; Left from the first column, and Back, go to [section].
+ * Mis servicios as Vesper Home's pane: every service Vesper knows, each a row with TMDb's logo, its name, whether its app is
+ * on the TV and its switch, on by itself while its app is there; Mostrar alquiler y compra; JustWatch credited at the
+ * list's foot. OK flips a switch, and the device keeps it ([MyServices]). The services with their app on the TV come first,
+ * the order fixed for the visit so nothing moves under the focus. [first] takes the focus as the section is entered.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ServicesPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit) {
+fun ServicesPanel(first: FocusRequester) {
     val context = LocalContext.current
-    val styles = LocalStyles.current
     val my = remember { MyServices(context) }
     // Read as Ajustes opened ([prefetchServices]): Ajustes shows the section once it is there
     val shown = ServicesKept.data ?: return
@@ -181,172 +163,82 @@ fun ServicesPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Bo
     var rentals by remember { mutableStateOf(my.rentals) }
     val labels = remember(shown.installed) { shown.installed.mapValues { it.value.label } }
     val now = remember { System.currentTimeMillis() }
-
-    Box(Modifier
-        .onFocusChanged { onFocusIn(it.hasFocus) }
-        .focusGroup()) {
-        val listHeight = ROWS_SHOWN * SERVICE_H + (ROWS_SHOWN - 1) * SERVICE_GAP
-        // The focused row keeps its growth's room from the list's edges as it scrolls
-        CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(GROWTH.dp)) {
-            Column(Modifier
-                .offset(640.dp, (244 - GROWTH).dp)
-                .width((2 * SERVICE_W + COLUMN_GAP).dp)
-                .height((listHeight + 2 * GROWTH).dp)
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = GROWTH.dp),
-                verticalArrangement = Arrangement.spacedBy(SERVICE_GAP.dp)) {
-                shown.order.chunked(2).forEachIndexed { line, pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP.dp)) {
-                        pair.forEachIndexed { column, service ->
-                            val pkg = Services.packageOnTv(service, labels)
-                            val app = pkg?.let { shown.installed[it] }
-                            val on = choices[service.key] ?: (pkg != null)
-                            val modifier = Modifier
-                                .then(if (line == 0 && column == 0) Modifier.focusRequester(first) else Modifier)
-                                .focusProperties {
-                                    if (column == 0) left = section
-                                    // Up from the first line would find the sections
-                                    if (line == 0) up = FocusRequester.Cancel
-                                }
-                            ServiceRow(service, Services.logoOf(service, shown.logos)?.let { shown.pictures[it] },
-                                shown.icons[service.key], on, app,
-                                fresh = app != null && now - app.installedAt in 0 until NEW_FOR_MS, modifier) {
-                                my.choose(service.key, !on)
-                                choices = choices + (service.key to !on)
-                            }
-                        }
-                    }
-                }
+    val on = countOn(shown, choices)
+    LaunchedEffect(on) { ServicesKept.on = on }
+    val source = stringResource(R.string.services_source)
+    PaneList {
+        PaneSection(stringResource(R.string.settings_services_heading), pluralStringResource(R.plurals.settings_services_on, on, on),
+            first = true)
+        shown.order.forEachIndexed { index, service ->
+            val pkg = Services.packageOnTv(service, labels)
+            val app = pkg?.let { shown.installed[it] }
+            val chosen = choices[service.key] ?: (pkg != null)
+            ServiceRow(service, Services.logoOf(service, shown.logos)?.let { shown.pictures[it] }, shown.icons[service.key], chosen, app,
+                fresh = app != null && now - app.installedAt in 0 until NEW_FOR_MS,
+                modifier = if (index == 0) Modifier.focusRequester(first) else Modifier) {
+                my.choose(service.key, !chosen)
+                choices = choices + (service.key to !chosen)
             }
         }
-        RentalsRow(rentals, Modifier.offset(640.dp, 828.dp).focusProperties {
-            left = section
-            down = FocusRequester.Cancel
-        }) {
+        PaneSection(stringResource(R.string.settings_rentals_heading))
+        SwitchSetting(stringResource(R.string.services_rentals), rentals, helpOf(stringResource(R.string.services_rentals_note), source)) {
             rentals = !rentals
             my.rentals = rentals
         }
-        BasicText(stringResource(R.string.services_source), style = styles.caption, modifier = Modifier.offset(640.dp, 938.dp))
+        // Where each title is, credited where the list ends (CLAUDE.md: JustWatch credited)
+        BasicText(source, Modifier.padding(start = 15.dp, top = 18.dp), style = manrope(16, 400, Cinema.text.copy(alpha = .50f)),
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
 /**
- * A service: its logo, its name, whether its app is on the TV, its switch; lifted and filled with the focus. One TMDb lists
- * no provider of ([icon] its app's own mark) says that only its live channels come to Vesper.
+ * A service (Vesper Home's row): its logo and its name, whether its app is on the TV at its right, then its switch. One TMDb
+ * lists no provider of ([icon] its app's own mark) says that only its live channels come to Vesper.
  */
 @Composable
 private fun ServiceRow(service: Service, logo: ImageBitmap?, icon: ImageBitmap?, on: Boolean, app: InstalledApp?,
                        fresh: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
     var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
+    val p by cinemaFocus(focused)
     val where = when {
         app == null -> stringResource(R.string.service_no_app)
         fresh -> stringResource(R.string.service_app_new)
         else -> stringResource(R.string.service_app)
     }.let { if (service.providers.isEmpty()) stringResource(R.string.service_channels_only, it) else it }
-    // One with no titles to find has no use for its switch's hint: its line stays whole
-    val note = if (focused && !on && service.providers.isNotEmpty()) stringResource(R.string.service_turn_on, where) else where
-    LiftedRow(lift, modifier.width(SERVICE_W.dp), onFocused = { focused = it }, onClick = onClick) {
-        ServiceLogo(service, logo, icon)
-        Spacer(Modifier.width(18.dp))
-        Column(Modifier.weight(1f)) {
-            BasicText(service.name, style = styles.serviceName.copy(color = look.text), maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(3.dp))
-            BasicText(note, style = styles.serviceNote.copy(color = lerp(look.meta, look.body, lift.value)),
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Spacer(Modifier.width(18.dp))
-        Switch(on, lift.value)
-    }
-}
-
-/** Mostrar alquiler y compra, the whole width of the two columns. */
-@Composable
-private fun RentalsRow(on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    LiftedRow(lift, modifier.width((2 * SERVICE_W + COLUMN_GAP).dp), onFocused = { focused = it }, onClick = onClick) {
-        Icon(Icons.eye, look.text)
-        Spacer(Modifier.width(18.dp))
-        Column(Modifier.weight(1f)) {
-            BasicText(stringResource(R.string.services_rentals),
-                style = styles.serviceName.copy(color = look.text), maxLines = 1)
-            Spacer(Modifier.height(3.dp))
-            BasicText(stringResource(R.string.services_rentals_note),
-                style = styles.serviceNote.copy(color = lerp(look.meta, look.body, lift.value)), maxLines = 1)
-        }
-        Spacer(Modifier.width(18.dp))
-        Switch(on, lift.value)
-    }
-}
-
-/** A row of glass (docs/redesign: .svc), filled and 3 % larger with the focus. */
-@Composable
-private fun LiftedRow(lift: State<Float>, modifier: Modifier, onFocused: (Boolean) -> Unit, onClick: () -> Unit,
-                      content: @Composable RowScope.() -> Unit) {
-    val look = LocalLook.current
+    // Off, with titles to find: what OK does, in the bar
+    val help = if (!on && service.providers.isNotEmpty()) stringResource(R.string.service_turn_on, where) else null
     Row(modifier
-        .height(SERVICE_H.dp)
-        .onFocusChanged { onFocused(it.isFocused) }
+        .helps(help, stringResource(R.string.settings_hint_switch))
+        .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + Motion.zoom(.03f) * p
-            scaleY = 1f + Motion.zoom(.03f) * p
-        }
-        .drawBehind {
-            val radius = 22.dp.toPx()
-            focusGlass(look, radius, lift.value)
-        }
-        .padding(start = 18.dp, end = 22.dp),
-        verticalAlignment = Alignment.CenterVertically, content = content)
+        .fillMaxWidth()
+        .height(66.dp)
+        .drawBehind { cinemaSurface(20.dp.toPx(), p) }
+        .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        ServiceLogo(service, logo, icon)
+        BasicText(service.name, Modifier.weight(1f).padding(start = 18.dp), style = manrope(23, 500, Cinema.text), maxLines = 1,
+            overflow = TextOverflow.Ellipsis)
+        RowValue(where, p)
+        Toggle(on)
+    }
 }
 
 /**
- * The service's mark from TMDb (48, rounded, a hairline round it), its picture read with the section's data so it shows in
+ * The service's mark from TMDb (40, rounded, a hairline round it), its picture read with the section's data so it shows in
  * the row's first frame; its app's own icon where TMDb has no logo of it (Mediaset Infinity); its initial where neither
  * could be had.
  */
 @Composable
 private fun ServiceLogo(service: Service, logo: ImageBitmap?, icon: ImageBitmap? = null) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    val shape = RoundedCornerShape(12.dp)
-    Box(Modifier.size(LOGO.dp).clip(shape).drawBehind { drawRect(look.surface) }.border(1.dp, look.hair, shape),
+    val shape = RoundedCornerShape(10.dp)
+    Box(Modifier.size(LOGO.dp).clip(shape).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x22FFFFFF), shape),
         contentAlignment = Alignment.Center) {
         if (logo != null) {
             Image(logo, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(LOGO.dp))
         } else if (icon != null) {
             Image(icon, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(LOGO.dp))
         } else {
-            BasicText(service.name.take(1).uppercase(), style = styles.serviceName.copy(textAlign = TextAlign.Center))
+            BasicText(service.name.take(1).uppercase(), style = manrope(20, 700, Cinema.text).copy(textAlign = TextAlign.Center))
         }
     }
 }
-
-/**
- * A switch (docs/redesign: .sw): the theme's colour when on, a faint track when off, the same in a focused row
- * ([lift] kept for its callers). The knob slides in 200 ms.
- */
-@Composable
-internal fun Switch(on: Boolean, lift: Float) {
-    val look = LocalLook.current
-    val claro = look.light
-    val slide by animateFloatAsState(if (on) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "switch")
-    val offTrack = if (claro) Color(0x2E111318) else Color(0x38FFFFFF)
-    // A focused row keeps its glass (focusGlass): the switch its own colours, as Vesper Home's
-    val track = lerp(offTrack, look.accent, slide)
-    Spacer(Modifier.size(52.dp, 30.dp).drawBehind {
-        drawRoundRect(track, cornerRadius = CornerRadius(15.dp.toPx()))
-        val knob = 11.dp.toPx()
-        val center = Offset(4.dp.toPx() + knob + 22.dp.toPx() * slide, size.height / 2)
-        drawCircle(Color(0x2E000000), radius = knob + 1.dp.toPx(), center = center + Offset(0f, 2.dp.toPx()))
-        drawCircle(Color.White, radius = knob, center = center)
-    })
-}
-

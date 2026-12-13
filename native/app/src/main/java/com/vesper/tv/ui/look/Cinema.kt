@@ -649,8 +649,9 @@ fun OptionChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
 internal fun OptionChipFace(label: String, selected: Boolean, p: Float, modifier: Modifier = Modifier) {
     val accent = LocalLook.current.accent
     val ink = if (selected) Cinema.ink else lerp(Cinema.text.copy(alpha = .80f), Color.White, p)
+    // V.dp(32): the atmosphere pills are lower than the theme tiles (V.dp(34))
     Box(modifier
-        .height(68.dp)
+        .height(64.dp)
         .drawBehind {
             val r = 20.dp.toPx()
             if (selected) {

@@ -275,6 +275,12 @@ internal object Fakes {
         Library(id("library:infantil"), "Películas Infantil", series = false),
     )
 
+    /** Libraries with long names, for Ajustes' long values (ajustes-largo): invented as the rest. */
+    val longLibraries = listOf(
+        Library(id("library:documentales"), "05.- Documentales de naturaleza, viajes y ciencia en 4K HDR", series = false),
+        Library(id("library:clasicos"), "06.- Clásicos restaurados del cine europeo de los años cincuenta", series = false),
+    )
+
     /** A library's tile as its request tells it: its newest backdrop, its count, its newest names. */
     private fun libraryTile(library: Library, seed: Int, count: Int, latest: List<Title>) = Title(id = library.id, kind = Kind.OTHER,
         name = library.shown, art = Pictures.url(Art.CARD, seed), backdrop = Pictures.url(Art.BACKDROP, seed),

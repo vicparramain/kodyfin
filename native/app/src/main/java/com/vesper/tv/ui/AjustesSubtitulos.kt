@@ -1,6 +1,5 @@
 package com.vesper.tv.ui
 
-import com.vesper.tv.ui.look.focusGlass
 import android.graphics.Bitmap
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -10,16 +9,14 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -37,20 +34,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -60,6 +52,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.text.Cue
@@ -71,22 +64,26 @@ import com.vesper.tv.player.SubtitleLayer
 import com.vesper.tv.player.SubtitleLook
 import com.vesper.tv.player.SubtitlePlace
 import com.vesper.tv.player.SubtitleSize
-import com.vesper.tv.ui.look.Motion
-import com.vesper.tv.ui.look.Icons
-import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.HelpBar
 import com.vesper.tv.ui.look.Look
-import com.vesper.tv.ui.look.focusLift
+import com.vesper.tv.ui.look.OptionChip
+import com.vesper.tv.ui.look.PaneHeader
+import com.vesper.tv.ui.look.SettingsSheet
+import com.vesper.tv.ui.look.SheetLine
 import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.helps
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.android.awaitFrame
 
 /** The sample's frame on the page, in the board's pixels: the foot of a 1080p picture, at its true size. */
 private const val SAMPLE_W = 1584
 private const val SAMPLE_H = 340
-/** A row: its name's column, its pills' height, and the step from one row to the next. */
-private const val NAME_W = 240
-private const val PILL_H = 60
-private const val ROW_STEP = 84
+/** The sheet's inside: the sample's margin, and the rows' names' column. */
+private const val INSET = 32
+private const val NAME_W = 220
+/** The rows of choices, as many columns as the longest (Tamaño's and Estilo's four). */
+private const val COLUMNS = 4
 
 /** Each row's choices with their words, in the order the page lists them. */
 private val SIZES = listOf(SubtitleSize.SMALL to R.string.size_small, SubtitleSize.NORMAL to R.string.size_normal,
@@ -109,15 +106,14 @@ internal fun subtitleLookValue(look: SubtitleLook): String = listOfNotNull(
 private class LookRow<T>(val name: Int, val options: List<Pair<T, Int>>, val chosen: T, val changed: (T) -> SubtitleLook)
 
 /**
- * Aspecto de los subtítulos (Ajustes › Reproducción): two lines of dialogue over a still frame, drawn by the player's own
- * subtitles' layer at their true size, and four rows of choices, Tamaño, Color, Estilo and Posición. The focus along a
- * row shows its choice in the sample at once; OK keeps it, ticked (the device keeps them, [PlaySettings], and the player
- * reads them as each title starts). Up and Down go to the next row's choice kept. Back closes the page.
+ * Aspecto de los subtítulos (Ajustes › Reproducción) as a sheet of Vesper Home's over the artwork, in Ajustes' place: two
+ * lines of dialogue over a still frame, drawn by the player's own subtitles' layer at their true size, and four rows of
+ * choices as its pills, Tamaño, Color, Estilo and Posición. The focus along a row shows its choice in the sample at once;
+ * OK keeps it, in the accent (the device keeps them, [PlaySettings], and the player reads them as each title starts). Up
+ * and Down go to the next row's choice kept. Back closes the page. The look kept, in words, under its name.
  */
 @Composable
 internal fun SubtitleLookPage(onClose: () -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
     val context = LocalContext.current
     val settings = remember { PlaySettings(context) }
     var kept by remember { mutableStateOf(settings.subtitleLook) }
@@ -137,13 +133,14 @@ internal fun SubtitleLookPage(onClose: () -> Unit) {
         awaitFrame()
         runCatching { entries.first().requestFocus() }
     }
+    val note = stringResource(R.string.subtitle_look_note)
+    val keys = stringResource(R.string.settings_hint_page)
     Box(Modifier
         .fillMaxSize()
         .graphicsLayer {
             this.alpha = alpha
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }
-        .background(look.ground)
         .onPreviewKeyEvent { event ->
             if (event.key == Key.Back && event.type == KeyEventType.KeyDown) {
                 onClose()
@@ -152,82 +149,63 @@ internal fun SubtitleLookPage(onClose: () -> Unit) {
         }
         .focusGroup()
     ) {
-        BasicText(stringResource(R.string.play_subtitle_look), style = styles.title, modifier = Modifier.offset(GUTTER.dp, 76.dp))
-        SubtitleSample(tried ?: kept, Modifier.offset(GUTTER.dp, 170.dp))
-        rows.forEachIndexed { index, row ->
-            @Suppress("UNCHECKED_CAST")
-            LookChoices(row as LookRow<Any>, entries[index], up = entries.getOrNull(index - 1), down = entries.getOrNull(index + 1),
-                modifier = Modifier.offset(GUTTER.dp, (546 + index * ROW_STEP).dp),
-                onTry = { value -> tried = value?.let { row.changed(it) } },
-                onPick = { value ->
-                    kept = row.changed(value)
-                    settings.subtitleLook = kept
-                    tried = null
-                })
+        Column(Modifier
+            .offset(SettingsSheet.LEFT.dp, SettingsSheet.TOP.dp)
+            .size(SettingsSheet.WIDTH.dp, SettingsSheet.HEIGHT.dp)
+            .glass(SettingsSheet.RADIUS.dp)) {
+            PaneHeader(stringResource(R.string.play_subtitle_look), subtitleLookValue(kept))
+            SheetLine(SettingsSheet.headerLine)
+            Column(Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(start = INSET.dp, top = 24.dp, end = INSET.dp),
+                verticalArrangement = Arrangement.spacedBy(SettingsSheet.GRID_GAP.dp)) {
+                SubtitleSample(tried ?: kept, Modifier.padding(bottom = 14.dp))
+                rows.forEachIndexed { index, row ->
+                    @Suppress("UNCHECKED_CAST")
+                    LookChoices(row as LookRow<Any>, entries[index], up = entries.getOrNull(index - 1),
+                        down = entries.getOrNull(index + 1), help = note, keys = keys,
+                        onTry = { value -> tried = value?.let { row.changed(it) } },
+                        onPick = { value ->
+                            kept = row.changed(value)
+                            settings.subtitleLook = kept
+                            tried = null
+                        })
+                }
+            }
+            HelpBar(whole = true)
         }
-        BasicText(stringResource(R.string.subtitle_look_note), style = styles.sheetNote,
-            modifier = Modifier.offset(GUTTER.dp, (546 + rows.size * ROW_STEP + 10).dp).width(1300.dp))
     }
 }
 
 /**
- * A row of choices: its name, then its options as pills, the one kept ticked in the accent; focused, a pill is filled
+ * A row of choices: its name, then its options as Vesper Home's pills, the one kept in the accent; focused, a pill is lit
  * and its choice tried in the sample ([onTry], null as the focus leaves the row). Up and Down go to the next row's kept
- * choice ([up], [down]); Left and Right stop at the row's ends.
+ * choice ([up], [down]); Left and Right stop at the row's ends. Its pills keep the page's columns, so the rows line up.
  */
 @Composable
-private fun LookChoices(row: LookRow<Any>, entry: FocusRequester, up: FocusRequester?, down: FocusRequester?, modifier: Modifier,
-                        onTry: (Any?) -> Unit, onPick: (Any) -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    Row(modifier.height(PILL_H.dp).onFocusChanged { if (!it.hasFocus) onTry(null) }, verticalAlignment = Alignment.CenterVertically) {
-        BasicText(stringResource(row.name), style = styles.settingsRow.copy(color = look.meta), maxLines = 1,
-            modifier = Modifier.width(NAME_W.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun LookChoices(row: LookRow<Any>, entry: FocusRequester, up: FocusRequester?, down: FocusRequester?, help: String,
+                       keys: String, onTry: (Any?) -> Unit, onPick: (Any) -> Unit) {
+    Row(Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) onTry(null) }, verticalAlignment = Alignment.CenterVertically) {
+        BasicText(stringResource(row.name), Modifier.width(NAME_W.dp).padding(start = 16.dp),
+            style = manrope(23, 500, Cinema.text.copy(alpha = .80f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(SettingsSheet.GRID_GAP.dp)) {
             row.options.forEachIndexed { index, (value, words) ->
                 val kept = value == row.chosen
-                LookPill(stringResource(words), kept,
-                    modifier = (if (kept) Modifier.focusRequester(entry) else Modifier).focusProperties {
-                        this.up = up ?: FocusRequester.Cancel
-                        this.down = down ?: FocusRequester.Cancel
-                        if (index == 0) left = FocusRequester.Cancel
-                        if (index == row.options.lastIndex) right = FocusRequester.Cancel
-                    },
-                    onFocused = { onTry(value) }, onClick = { onPick(value) })
+                OptionChip(stringResource(words), kept, onClick = { onPick(value) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(if (kept) Modifier.focusRequester(entry) else Modifier)
+                        .focusProperties {
+                            this.up = up ?: FocusRequester.Cancel
+                            this.down = down ?: FocusRequester.Cancel
+                            if (index == 0) left = FocusRequester.Cancel
+                            if (index == row.options.lastIndex) right = FocusRequester.Cancel
+                        }
+                        .helps(help, keys),
+                    onFocused = { if (it) onTry(value) })
             }
-        }
-    }
-}
-
-/** A choice's pill: glass at rest, filled and 4 % larger with the focus, the kept one ticked in the accent. */
-@Composable
-private fun LookPill(label: String, kept: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    Row(modifier
-        .height(PILL_H.dp)
-        .onFocusChanged {
-            focused = it.isFocused
-            if (it.isFocused) onFocused()
-        }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + Motion.zoom(.04f) * p
-            scaleY = 1f + Motion.zoom(.04f) * p
-        }
-        .drawBehind {
-            val radius = size.height / 2
-            focusGlass(look, radius, lift.value)
-        }
-        .padding(horizontal = 26.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(label, style = styles.settingsRow.copy(color = look.text), maxLines = 1)
-        if (kept) {
-            Spacer(Modifier.width(12.dp))
-            Image(rememberVectorPainter(Icons.check), contentDescription = null,
-                colorFilter = ColorFilter.tint(look.accent), modifier = Modifier.size(24.dp))
+            repeat(COLUMNS - row.options.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }

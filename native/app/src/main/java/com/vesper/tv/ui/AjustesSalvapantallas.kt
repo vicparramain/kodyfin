@@ -1,27 +1,13 @@
 package com.vesper.tv.ui
 
-import com.vesper.tv.ui.look.focusGlass
 import android.content.Context
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,25 +16,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
 import com.vesper.tv.dream.ArtStore
@@ -60,12 +36,13 @@ import com.vesper.tv.dream.DreamStage
 import com.vesper.tv.dream.NightHours
 import com.vesper.tv.dream.PhotoStore
 import com.vesper.tv.dream.Scene
-import com.vesper.tv.ui.look.Motion
-import com.vesper.tv.ui.look.Icons
-import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
-import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.LocalSettingsBar
+import com.vesper.tv.ui.look.OptionChip
+import com.vesper.tv.ui.look.PaneGrid
+import com.vesper.tv.ui.look.PaneList
+import com.vesper.tv.ui.look.PaneSection
+import com.vesper.tv.ui.look.SettingsSheet
+import com.vesper.tv.ui.look.helps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -117,26 +94,20 @@ internal suspend fun prefetchDream(context: Context) {
 internal fun dreamReady(): Boolean = DreamKept.state != null
 
 /**
- * Ajustes › Salvapantallas: the one scene the screensaver shows (the household's wish of 10 December 2026: "un menú
- * donde elegir el que queremos, no que todos salgan en loop"; Cielo Vesper until chosen), or all of them by turns, as
- * before; Tus fotos once Fotos has photos. Ver ahora under them, the screensaver over Ajustes until a key. Then how:
- * Sonando ahora while music plays, how often the scenes change by turns, the scenes' sound (off until chosen), the
- * darker night version, the room the videos take, and the rule that lets the TV sleep. As Reproducción's: [first]
- * takes the focus as the section is entered; Left from a row, and Back, go to [section].
+ * Ajustes › Salvapantallas as Vesper Home's pane: the one scene the screensaver shows (the household's wish of 10 December
+ * 2026: "un menú donde elegir el que queremos, no que todos salgan en loop"; Cielo Vesper until chosen), or all of them
+ * by turns, as before, in a grid of choices as Vesper Home's atmosphere pills; what each shows, or what the device has
+ * of it, in the bar as it has the focus. Tus fotos once Fotos has photos. Ver ahora under them, the screensaver over
+ * Ajustes until a key. Then how: Sonando ahora while music plays, how often the scenes change by turns, the scenes' sound
+ * (off until chosen), the darker night version, the room the videos take, and the rule that lets the TV sleep. [first]
+ * takes the focus as the pane is entered: the scene in use.
  */
 @Composable
-fun DreamPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boolean) -> Unit, onAsk: (Asking) -> Unit,
-               onPreview: () -> Unit) {
+fun DreamPanel(first: FocusRequester, onPreview: () -> Unit) {
     val context = LocalContext.current
-    val styles = LocalStyles.current
+    val bar = LocalSettingsBar.current
     // Read as Ajustes opened ([prefetchDream]), and again as the section shows
     val state by produceState(DreamKept.state) { value = withContext(Dispatchers.IO) { readState(context) }.also { DreamKept.state = it } }
-
-    fun edge(top: Boolean = false, bottom: Boolean = false) = Modifier.focusProperties {
-        left = section
-        if (top) up = FocusRequester.Cancel
-        if (bottom) down = FocusRequester.Cancel
-    }
 
     val everyOptions = DreamPace.CHOICES.map { it to stringResource(R.string.dream_every_value, it) }
     val nightOptions = (NightHours.CHOICES.map<Int, Int?> { it } + listOf(null)).map { hour ->
@@ -147,69 +118,70 @@ fun DreamPanel(first: FocusRequester, section: FocusRequester, onFocusIn: (Boole
 
     var chosen by remember { mutableStateOf(DreamSettings.chosen(context)) }
     var every by remember { mutableIntStateOf(DreamSettings.everyMinutes(context)) }
+    val pick = stringResource(R.string.settings_hint_row)
 
-    // Under the section's note (two lines), to the screen's foot less 40 px; scrolling under the focus beyond it
-    Column(Modifier
-        .offset(640.dp, 226.dp)
-        .width(1136.dp)
-        .height(814.dp)
-        .onFocusChanged { onFocusIn(it.hasFocus) }
-        .focusGroup()
-        .verticalScroll(rememberScrollState())
-        .padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        BasicText(stringResource(R.string.dream_choose).uppercase(), style = styles.eyebrow,
-            modifier = Modifier.padding(start = 20.dp, top = 6.dp, bottom = 2.dp))
-        DreamSettings.CHOICES.forEachIndexed { index, scene ->
-            val known = state
-            // Tus fotos only once Fotos has photos: chosen without, the screensaver would show Cielo Vesper
-            val photosMissing = scene == Scene.PHOTOS && (known == null || known.photos == 0)
-            SceneRow(stringResource(scene.label()), note(scene, known), chosen == scene,
-                (if (index == 0) Modifier.focusRequester(first) else Modifier).then(edge(top = index == 0))) {
-                if (photosMissing) return@SceneRow
-                chosen = scene
-                DreamSettings.setChosen(context, scene)
+    /** A scene's pill, or all of them by turns' ([scene] null). */
+    @Composable
+    fun ScenePill(scene: Scene?, modifier: Modifier) {
+        val known = state
+        val label = scene?.let { stringResource(it.label()) } ?: stringResource(R.string.dream_turns)
+        val help = scene?.let { note(it, known) } ?: stringResource(R.string.dream_note_turns, every)
+        // Tus fotos only once Fotos has photos: chosen without, the screensaver would show Cielo Vesper
+        val photosMissing = scene == Scene.PHOTOS && (known == null || known.photos == 0)
+        OptionChip(label, chosen == scene, onClick = {
+            if (photosMissing) {
+                bar.say(help.ifEmpty { context.getString(R.string.dream_note_photos_none) })
+                return@OptionChip
             }
-        }
-        SceneRow(stringResource(R.string.dream_turns), stringResource(R.string.dream_note_turns, every), chosen == null, edge()) {
-            chosen = null
-            DreamSettings.setChosen(context, null)
-        }
-        LinkRow(stringResource(R.string.dream_try), edge(), onClick = onPreview)
-        BasicText(stringResource(R.string.dream_how).uppercase(), style = styles.eyebrow,
-            modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 2.dp))
+            chosen = scene
+            DreamSettings.setChosen(context, scene)
+        }, modifier = modifier
+            .then(if (chosen == scene) Modifier.focusRequester(first) else Modifier)
+            .helps(help, pick))
+    }
+
+    PaneList {
+        PaneSection(stringResource(R.string.dream_choose),
+            chosen?.let { stringResource(it.label()) } ?: stringResource(R.string.dream_turns), first = true, grid = true)
+        PaneGrid(DreamSettings.CHOICES, SCENE_COLUMNS) { _, scene -> ScenePill(scene, Modifier.weight(1f)) }
+        // All of them by turns across the grid's foot, so Down reaches it from any of its columns
+        ScenePill(null, Modifier.fillMaxWidth().padding(top = SettingsSheet.GRID_GAP.dp - 3.dp))
+        Spacer(Modifier.height(SettingsSheet.GRID_GAP.dp))
+        ValueSetting(stringResource(R.string.dream_try), null, null, chevron = true, onClick = onPreview)
+        PaneSection(stringResource(R.string.dream_how))
         var playing by remember { mutableStateOf(DreamSettings.playingFirst(context)) }
-        SwitchRow(stringResource(R.string.dream_playing_first), playing, edge()) {
+        SwitchSetting(stringResource(R.string.dream_playing_first), playing, null) {
             playing = !playing
             DreamSettings.setPlayingFirst(context, playing)
         }
         if (chosen == null) {
-            ChoiceRow(stringResource(R.string.dream_every), stringResource(R.string.dream_every_sub), null, everyOptions, every,
-                edge(), onAsk) {
+            ChoiceSetting(stringResource(R.string.dream_every), everyOptions, every, stringResource(R.string.dream_every_sub)) {
                 every = it
                 DreamSettings.setEveryMinutes(context, it)
             }
         }
         var sound by remember { mutableStateOf(DreamSettings.sound(context)) }
-        SwitchRow(stringResource(R.string.dream_sound), sound, edge()) {
+        SwitchSetting(stringResource(R.string.dream_sound), sound, null) {
             sound = !sound
             DreamSettings.setSound(context, sound)
         }
         var night by remember { mutableStateOf(DreamSettings.nightFrom(context)) }
-        ChoiceRow(stringResource(R.string.dream_night), stringResource(R.string.dream_night_sub), null, nightOptions, night, edge(),
-            onAsk) {
+        ChoiceSetting(stringResource(R.string.dream_night), nightOptions, night, stringResource(R.string.dream_night_sub)) {
             night = it
             DreamSettings.setNightFrom(context, it)
         }
         var room by remember { mutableIntStateOf(DreamSettings.capMb(context)) }
-        ChoiceRow(stringResource(R.string.dream_room), stringResource(R.string.dream_room_sub), stringResource(R.string.dream_room_note),
-            roomOptions, room, edge(), onAsk) {
+        ChoiceSetting(stringResource(R.string.dream_room), roomOptions, room,
+            helpOf(stringResource(R.string.dream_room_sub), stringResource(R.string.dream_room_note))) {
             room = it
             DreamSettings.setCapMb(context, it)
         }
-        ValueRow(stringResource(R.string.dream_sleep), stringResource(R.string.dream_sleep_value), edge(bottom = true))
+        ValueSetting(stringResource(R.string.dream_sleep), stringResource(R.string.dream_sleep_value), null)
     }
 }
+
+/** The scenes' grid: three to a line, so the longest name keeps whole in its pill. */
+private const val SCENE_COLUMNS = 3
 
 /** What a scene's row says beside its mark: what it shows, or what the device has of it. */
 @Composable
@@ -231,42 +203,6 @@ private fun note(scene: Scene, state: SceneState?): String = when (scene) {
         else pluralStringResource(R.plurals.dream_note_art, state.paintings, state.paintings)
     Scene.AGENDA -> stringResource(R.string.dream_note_agenda)
     Scene.NOW_PLAYING -> stringResource(R.string.dream_note_playing)
-}
-
-/** A scene's row (docs/redesign: .srow glass): its name, what it shows, and the check of the one chosen. */
-@Composable
-private fun SceneRow(label: String, note: String, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    Row(modifier
-        .fillMaxWidth()
-        .height(64.dp)
-        .onFocusChanged { focused = it.isFocused }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + Motion.zoom(.03f) * p
-            scaleY = 1f + Motion.zoom(.03f) * p
-        }
-        .drawBehind {
-            val radius = 20.dp.toPx()
-            focusGlass(look, radius, lift.value)
-        }
-        .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(label, style = styles.settingsRow.copy(color = look.text), maxLines = 1,
-            modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(18.dp))
-        BasicText(note, style = styles.settingsValue.copy(color = lerp(look.meta, look.body, lift.value)),
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.width(18.dp))
-        // The chosen one's check, its place kept on the others so the notes line up
-        Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
-            if (chosen) Image(rememberVectorPainter(Icons.check), contentDescription = null,
-                colorFilter = ColorFilter.tint(look.accent), modifier = Modifier.size(24.dp))
-        }
-    }
 }
 
 /**

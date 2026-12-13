@@ -167,10 +167,17 @@ internal object SetupShots {
     fun Ajustes() {
         val context = LocalContext.current
         remember {
+            // At its first section, not where the last screen left it
+            com.vesper.tv.ui.AjustesOpening.forget(context)
             Device.standIn(context)
             ConfigStore.save(context, config(KeyKind.TMDB, KeyKind.GEMINI))
         }
-        DisposableEffect(Unit) { onDispose { ConfigStore.file(context).delete() } }
+        // Saved again once the last theme's screen has gone: its going deletes the file after this one's first frame
+        DisposableEffect(Unit) {
+            ConfigStore.save(context, config(KeyKind.TMDB, KeyKind.GEMINI))
+            onDispose { ConfigStore.file(context).delete() }
+        }
+        UnderArt()
         AjustesScreen(onLook = {}, onPlace = { false }, onBack = {}, onSetup = {})
     }
 
