@@ -1,5 +1,10 @@
 package com.vesper.tv.shots
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -111,15 +116,42 @@ internal fun JuegosEmptyShot(access: Access, library: Library?) {
         onPlace = { false }, onBack = {})
 }
 
-/** A game's pause over a painted frame: what JugarScreen shows once the PS button or Back froze the game. */
+/**
+ * A game's pause over its frozen frame, what JugarScreen shows once the PS button or Back froze the game: the game's
+ * screen whole in the TV's height, black at its sides, as the emulator leaves it; Cargar partida's moments each with
+ * its picture, a PNG beside its state as Saves keeps it.
+ */
 @Composable
 internal fun JuegosPauseShot() {
     val context = LocalContext.current
-    val now = System.currentTimeMillis()
-    val slots = listOf(
-        Saves.Slot(File("/nowhere/auto.state"), null, now - 3_600_000L, auto = true),
-        Saves.Slot(File("/nowhere/manual-1.state"), null, now - 26 * 3_600_000L, auto = false),
-        Saves.Slot(File("/nowhere/auto-1.state"), null, now - 50 * 3_600_000L, auto = true),
-    )
-    PauseShot(GameFakes.games.first(), Pictures.paint(context, Pictures.url(Art.BACKDROP, 77), 1920, 1080), slots)
+    val game = GameFakes.games.first()
+    val frame = remember { frozenFrame(context, game) }
+    val slots = remember {
+        val now = System.currentTimeMillis()
+        listOf(Triple("auto", now - 3_600_000L, 95), Triple("manual-1", now - 26 * 3_600_000L, 96),
+            Triple("auto-1", now - 50 * 3_600_000L, 97)).map { (name, at, seed) ->
+            Saves.Slot(File("/nowhere/$name.state"), momentFile(context, game, name, seed), at, auto = name.startsWith("auto"))
+        }
+    }
+    PauseShot(game, frame, slots)
+}
+
+/** A moment of [game]'s play as its emulator draws it: whole in the TV's height, its pixels sharp, black at its sides. */
+private fun frozenFrame(context: Context, game: Game): Bitmap {
+    val snap = Pictures.paint(context, Pictures.url(Art.GAME, 77, "${game.system}|${game.title}|snap"), 1920, 1080)
+    val frame = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(frame)
+    canvas.drawColor(android.graphics.Color.BLACK)
+    val width = 1080f * snap.width / snap.height
+    val left = (1920f - width) / 2f
+    canvas.drawBitmap(snap, null, RectF(left, 0f, left + width, 1080f), Paint().apply { isFilterBitmap = false })
+    return frame
+}
+
+/** A saved moment's picture as Saves keeps it, a PNG beside its state, which the pause reads from its file. */
+private fun momentFile(context: Context, game: Game, name: String, seed: Int): File {
+    val file = File(context.cacheDir, "shots-moment-${game.key.replace(':', '-')}-$name.png")
+    val picture = Pictures.paint(context, Pictures.url(Art.GAME, seed, "${game.system}|${game.title}|snap"), 480, 432)
+    file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    return file
 }
