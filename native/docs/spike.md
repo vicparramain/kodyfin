@@ -4920,7 +4920,7 @@ sections: Inicio's plot, one poster size and the ficha's rows, Ambiente, the dim
 - **A list came back up without its heading** (the photo of the audio panel: «AUDIO» half under the panel's top): a
   list kept a little room over the focused row and no more. `KeepRoom` now rests a list at its start, or its end, when
   the focused row shows whole there (KeepRoomTest), for the player's panels, Panel rápido, a live channel's list,
-  Ajustes' rail and panes and Directo's groups.
+  Ajustes' rail and panes, Directo's groups and the ficha's rows (Reparto, its seasons, Más como esta).
 - **The glass took the new colour late** («tardan un poco en coger el color de atrás… parece un redibujado»): the
   canvas and the glass's frost faded apart. A live channel's frost was even made after its picture began to fade,
   and a fade cut short by the next press left the glass half-way, then jumped. Now the frost is made first and rides
@@ -4935,7 +4935,8 @@ sections: Inicio's plot, one poster size and the ficha's rows, Ambiente, the dim
     `InicioAtmosphere`, `InicioWords`). Before, each press and each rest composed the whole page, every row again.
 - **The mark of what plays moves** («podría moverse como si fuera un gráfico de sonido real»): `PlayingBars`, three
   bars swaying as a sound's levels about 15 steps a second while it plays, on Sonando's capsule, the cards, the lists
-  and Inicio en reposo; still when paused or with Menos animaciones.
+  and Inicio en reposo; still when paused or with Menos animaciones. Its waves are worked out in doubles: the TV stays
+  on for weeks, and a float of its uptime in seconds would have stepped a quarter of a second at a time.
 
 What to see on the TV, in order:
 1. Inicio, shelves open, a walk of Downs and Ups: the rows glide without a stop; `tvspike.py`'s measure (or the lead's

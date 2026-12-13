@@ -44,7 +44,8 @@ fun PlayingBars(size: Dp, color: Color, moving: Boolean, modifier: Modifier = Mo
     }
     Spacer(modifier.size(size).drawBehind {
         val unit = this.size.width / BOX
-        val seconds = beat.longValue / 1000f
+        // In doubles: the TV runs for weeks, and a float of its uptime in seconds would step a quarter of a second at a time
+        val seconds = beat.longValue / 1000.0
         val drop = 2.dp.toPx()
         for (i in 0 until 3) {
             val still = REST[i]
@@ -66,12 +67,12 @@ private fun DrawScope.bar(left: Float, top: Float, unit: Float, height: Float, c
  * How high [bar] stands at [seconds], 0 to 1: three waves of its own, a strong slow one and two quicker ones over it, so the
  * three bars never move together and none repeats soon, as a song's levels do.
  */
-private fun level(bar: Int, seconds: Float): Float {
+private fun level(bar: Int, seconds: Double): Float {
     val hz = WAVES[bar]
     val phase = PHASES[bar]
-    var sum = 0f
-    for (wave in 0 until 3) sum += WEIGHTS[wave] * sin(2f * PI.toFloat() * hz[wave] * seconds + phase[wave])
-    return (.5f + .5f * sum).coerceIn(0f, 1f)
+    var sum = 0.0
+    for (wave in 0 until 3) sum += WEIGHTS[wave] * sin(2.0 * PI * hz[wave] * seconds + phase[wave])
+    return (.5 + .5 * sum).toFloat().coerceIn(0f, 1f)
 }
 
 /** How often the levels change: about 15 times a second, lively from the sofa, a light load for the TV's GPU. */
