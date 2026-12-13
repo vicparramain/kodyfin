@@ -90,10 +90,44 @@ class SkipPlansTest {
         assertNotNull(kept(RECAP, 0, 60))
         assertNull(kept(RECAP, 0, 300))
         assertNull(kept(OUTRO, 1430, 1438))
-        // A second past the end is cut there; five, dropped
+        // Credits run to their release's end: half a minute past the file's (another release, a little longer) is cut
+        // there; two minutes past, they are not this file's
         assertEquals(episode, kept(OUTRO, 1350, 1441)?.endMs)
-        assertNull(kept(OUTRO, 1350, 1445))
+        assertEquals(episode, kept(OUTRO, 1350, 1472)?.endMs)
+        assertNull(kept(OUTRO, 1350, 1560))
         assertNull(kept(PREVIEW, 1440, 1450))
+    }
+
+    @Test
+    fun anotherReleasesCreditsStillBringTheCard() {
+        // TheIntroDB's credits from a release 26 s longer end past the file's: cut there, and the card comes at their
+        // start, with no countdown (probable)
+        val theIntroDb = Segment(OUTRO, s(1320), s(1472), false, THEINTRODB)
+        // IntroDB's, six minutes before the end, from another cut: not this file's credits, never a scene
+        val introDb = Segment(OUTRO, s(1000), s(1080), false, INTRODB)
+        val plan = SkipPlans.plan(listOf(introDb, theIntroDb), episode)
+        assertEquals(listOf(Segment(OUTRO, s(1320), episode, false, THEINTRODB)), plan.segments)
+        assertNull(plan.scene)
+        assertEquals(s(1320), SkipPlans.cardAt(plan, episode))
+        assertFalse(SkipPlans.counts(plan, episode))
+        // IntroDB's alone: dropped, and the card comes 30 s before the end, as without credits
+        val alone = SkipPlans.plan(listOf(introDb), episode)
+        assertTrue(alone.segments.isEmpty())
+        assertNull(alone.scene)
+        assertEquals(episode - s(30), SkipPlans.cardAt(alone, episode))
+        // Probable credits a minute short of the end: that release's slack, not a scene
+        val short = SkipPlans.plan(listOf(Segment(OUTRO, s(1300), s(1380), false, THEINTRODB)), episode)
+        assertNull(short.scene)
+        assertEquals(s(1300), SkipPlans.cardAt(short, episode))
+        // The same marks sure: the minute after them is a scene, and no card
+        val sure = SkipPlans.plan(listOf(Segment(OUTRO, s(1300), s(1380), true, THEINTRODB)), episode)
+        assertEquals(Span(s(1380), episode), sure.scene)
+        assertNull(SkipPlans.cardAt(sure, episode))
+        // Probable credits in two pieces name their scene: kept, and the card waits for the second
+        val pieces = SkipPlans.plan(listOf(Segment(OUTRO, s(1000), s(1080), false, THEINTRODB),
+            Segment(OUTRO, s(1400), s(1440), false, THEINTRODB)), episode)
+        assertEquals(Span(s(1080), s(1400)), pieces.scene)
+        assertEquals(s(1400), SkipPlans.cardAt(pieces, episode))
     }
 
     @Test

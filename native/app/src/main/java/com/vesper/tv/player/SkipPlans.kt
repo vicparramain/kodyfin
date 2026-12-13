@@ -28,9 +28,13 @@ data class SkipPlan(val segments: List<Segment> = emptyList(), val scene: Span? 
  *   start, keeping the longest end). Anything else is probable, and only sure marks act by themselves: a part skipped
  *   alone, the card's countdown, the credits that count a title watched.
  * - Plausibility: a mark that cannot be right is dropped (an intro under 10 s or over 3 minutes, a recap over 4, either
- *   in the last 40 %, credits under 10 s, anything past the file's end).
- * - A preview right after the credits joins them; more than 20 s of picture after the credits is a scene, and credits
+ *   in the last 40 %, credits under 10 s, anything past the file's end). Credits and previews run to their release's end:
+ *   another release a little longer than the file puts their end past it, and they are cut there instead.
+ * - A preview right after the credits joins them; more than 20 s of picture after sure credits is a scene, and credits
  *   after it (a source's second piece of them) are the tail, where the next episode's card waits.
+ * - A probable mark's end may be another release's (13 December 2026: TheIntroDB's credits from a release 26 s longer,
+ *   IntroDB's ten minutes before the end): up to 90 s of picture after it is that release's slack, never a scene; more,
+ *   with nothing naming a scene there, and it is not this file's credits.
  */
 object SkipPlans {
     /** A source's release this close to the file's length is the file's. */
@@ -39,6 +43,10 @@ object SkipPlans {
     const val AGREE_MS = 2_000L
     /** A mark ending this little past the file's end is cut there; more, dropped. */
     const val PAST_END_MS = 2_000L
+    /** Credits or a preview this far past the file's end, as another release a little longer puts them, are cut there. */
+    const val RUNS_PAST_END_MS = 90_000L
+    /** Picture after probable credits up to this long is another release's slack; more, and they are not this file's. */
+    const val PROBABLE_SLACK_MS = 90_000L
     /** The series' other episodes agree on their credits' distance from the end this closely. */
     const val SERIES_AGREE_MS = 5_000L
     /** More picture than this after the credits is a scene, never covered. */
@@ -168,10 +176,12 @@ object SkipPlans {
     /**
      * The mark, cut at the file's end when it ends a little past it, or null when it cannot be right: an intro under 10 s
      * or over 3 minutes, a recap under 5 s or over 4, an intro or recap in the last 40 %, credits under 10 s, a preview
-     * under 5 s, anything past the file's end.
+     * under 5 s, anything past the file's end. Credits and previews, which run to their release's end, may end up to 90 s
+     * past it (another release, a little longer) and are cut there.
      */
     fun plausible(segment: Segment, lengthMs: Long): Segment? {
-        if (lengthMs <= 0 || segment.startMs < 0 || segment.startMs >= lengthMs || segment.endMs > lengthMs + PAST_END_MS) return null
+        val past = if (segment.kind == SegmentKind.OUTRO || segment.kind == SegmentKind.PREVIEW) RUNS_PAST_END_MS else PAST_END_MS
+        if (lengthMs <= 0 || segment.startMs < 0 || segment.startMs >= lengthMs || segment.endMs > lengthMs + past) return null
         val mark = segment.copy(endMs = minOf(segment.endMs, lengthMs))
         val size = mark.endMs - mark.startMs
         val early = mark.startMs * 10 <= lengthMs * 6
@@ -190,8 +200,9 @@ object SkipPlans {
      * The plan for a file of [lengthMs] from every source's marks: per kind the surest (sure first, then the sources'
      * order, then the earliest), made sure when another source agrees with it. A preview right after the credits joins
      * them; a source's credits in two pieces (TheIntroDB's, a file's two credits chapters) are the credits and, after a
-     * scene, the tail; more than 20 s of picture after the credits is a scene, or [scene] (a film's post-credits scene
-     * from IntroDB).
+     * scene, the tail; more than 20 s of picture after sure credits is a scene, or [scene] (a film's post-credits scene
+     * from IntroDB). Probable credits leaving more than 90 s after them, with nothing naming a scene, are dropped: the next
+     * source's are taken, or none (the card 30 s before the end).
      */
     fun plan(candidates: List<Segment>, lengthMs: Long, scene: Span? = null): SkipPlan {
         if (lengthMs <= 0) return SkipPlan()
@@ -216,7 +227,13 @@ object SkipPlans {
                     else -> mark.copy(sure = true)
                 }
             }
-            marks[kind] = agreed.minWith(ORDER)
+            // Probable credits with minutes of picture after them and nothing naming a scene there (their source's tail,
+            // IntroDB's scene) are another cut's or a wrong submission's, never a scene that keeps the card away
+            val taken = if (kind != SegmentKind.OUTRO || scene != null) agreed else agreed.filter { mark ->
+                mark.sure || tails.any { it.source == mark.source } || lengthMs - mark.endMs <= PROBABLE_SLACK_MS
+            }
+            if (taken.isEmpty()) continue
+            marks[kind] = taken.minWith(ORDER)
         }
         var credits = marks[SegmentKind.OUTRO]
         val preview = marks[SegmentKind.PREVIEW]
@@ -232,7 +249,8 @@ object SkipPlans {
             ?.takeIf { it.untilMs > it.fromMs }
             ?: when {
                 tail != null -> Span(credits.endMs, tail.startMs)
-                lengthMs - credits.endMs > SCENE_MS -> Span(credits.endMs, lengthMs)
+                // Where sure credits end is the file's; a probable mark's end may be another release's slack
+                credits.sure && lengthMs - credits.endMs > SCENE_MS -> Span(credits.endMs, lengthMs)
                 else -> null
             }
         return SkipPlan(marks.values.sortedBy { it.startMs }, after, tail?.let { Span(it.startMs, it.endMs) })

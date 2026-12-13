@@ -3955,12 +3955,16 @@ never waits: the skip, the bar's marks, the card and the end panel follow the pl
   length is within 3 s of the file's; or when two sources agree (start and end within 2 s; credits by their start,
   keeping the longest end). Anything else is **probable**.
 - A mark that cannot be right is dropped: an intro under 10 s or over 3 minutes, a recap under 5 s or over 4, either past
-  60 % of the file, credits under 10 s, a preview under 5 s, anything past the end (2 s past it is cut there). AniSkip's
+  60 % of the file, credits under 10 s, a preview under 5 s, anything past the end (2 s past it is cut there; credits and
+  previews, which run to their release's end, up to 90 s past it). AniSkip's
   openings and endings sung over the story (mixed-op, mixed-ed) are never skipped.
 - Per kind the surest wins: sure first, then the server, the chapters, TheIntroDB, IntroDB, AniSkip, then the earliest.
   So the file's chapters keep their word where they have one, and the databases fill in what they do not mark.
-- A preview right after the credits joins them. More than 20 s of picture after the credits is a scene, never covered
+- A preview right after the credits joins them. More than 20 s of picture after sure credits is a scene, never covered
   (a film's from IntroDB's post-credits scene too); a source's second piece of credits after it is where the card waits.
+- A probable mark's end may be another release's: up to 90 s of picture after it is that release's slack, never a
+  scene. Probable credits leaving more, with nothing naming a scene there, are not this file's: the next source's are
+  taken, or none.
 - An episode with no credits mark at all: where two or more of the series' episodes kept on the device agree within 5 s
   on how far from the end their credits start, that distance, as a probable mark.
 
@@ -3981,6 +3985,15 @@ never waits: the skip, the bar's marks, the card and the end panel follow the pl
   line (from a second before it to 2 minutes after), or anywhere in the last 12 % when the dialogue cannot be read.
 - One change from before: chapters in a file with fewer than three chapters are probable now (Kodyfin's rule), so its
   opening asks instead of skipping by itself, and its credits neither count down nor count the title watched.
+
+**13 December 2026: the card that never came** (built, not yet seen on the TV). The household, at an episode's end:
+«el salto de créditos no sale al final».
+- What happened:
+  - The file was 26 s shorter than TheIntroDB's release. TheIntroDB's credits end at that release's end, so they ran about 30 s past the file's end, and were dropped.
+  - IntroDB's credits, ten minutes before the end, were taken instead. The ten minutes after them counted as a scene, so no card came.
+- What changed:
+  - Credits and previews may now run up to 90 s past the end, and are cut there.
+  - A probable mark's end never makes a scene. Up to 90 s of picture after it is slack. With more, and nothing naming a scene, the mark is dropped.
 
 **The Guard** lets each database's one read through and nothing else to their hosts: GET, HTTPS, the one route, with
 the query names Vesper sends. `python -I native/tools/check_routes.py --segments` checks each route, its parameters and
@@ -4017,6 +4030,8 @@ answered 200); the full run checks them with the rest. Ajustes › Acerca de nam
     Saltar intro offered, never skipped by itself.
 11. With the household's OK (the TV writes for real): an episode they are watching anyway, stopped in its sure credits,
     shows as watched in Jellyfin.
+12. An episode whose database knows another release (the log's `credits theintrodb?`): at the credits, the card says
+    Siguiente episodio, with no count.
 
 ## Pódcasts (10 December 2026: built, not yet seen on the TV)
 
