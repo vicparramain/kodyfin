@@ -180,11 +180,11 @@ fun RailBrand(title: String, version: String, modifier: Modifier = Modifier) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             Spacer(Modifier.size(11.dp).drawBehind { drawCircle(Look.Brand.star) })
         }
-        Caps(title, 17, Cinema.text.copy(alpha = .60f), Modifier.weight(1f).padding(start = 9.dp), tracking = .16f)
+        Caps(title, 20, Cinema.text.copy(alpha = .62f), Modifier.weight(1f).padding(start = 9.dp), tracking = .14f)
         BasicText(version, Modifier
             .padding(start = 12.dp)
             .drawBehind { rimmed(Color(0x16FFFFFF), 12.dp.toPx(), Color(0x1EFFFFFF), 2.dp.toPx()) }
-            .padding(horizontal = 12.dp, vertical = 4.dp), style = manrope(16, 600, Color(0xB8F4F5F7)), maxLines = 1)
+            .padding(horizontal = 12.dp, vertical = 4.dp), style = manrope(20, 600, Color(0xB8F4F5F7)), maxLines = 1)
     }
 }
 
@@ -192,7 +192,7 @@ fun RailBrand(title: String, version: String, modifier: Modifier = Modifier) {
 @Composable
 fun RailEyebrow(text: String, own: Boolean, first: Boolean, modifier: Modifier = Modifier) {
     val color = if (own) LocalLook.current.accent else Cinema.text.copy(alpha = .48f)
-    Caps(text, 16, color, modifier.padding(start = 15.dp, top = if (first) 3.dp else 15.dp, bottom = 8.dp), tracking = .15f)
+    Caps(text, 20, color, modifier.padding(start = 15.dp, top = if (first) 3.dp else 15.dp, bottom = 8.dp), tracking = .14f)
 }
 
 /**
@@ -224,8 +224,8 @@ internal fun RailRowFace(label: String, icon: ImageVector, badge: String?, selec
         BasicText(label, Modifier.weight(1f).padding(start = 14.dp), style = manrope(22, 500, lerp(Cinema.text.copy(alpha = .80f),
             Cinema.text, lit)), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (!badge.isNullOrEmpty()) {
-            BasicText(badge, Modifier.padding(start = 12.dp).widthIn(max = 170.dp), style = manrope(17, 600,
-                Cinema.text.copy(alpha = .58f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(badge, Modifier.padding(start = 12.dp).widthIn(max = 170.dp), style = manrope(20, 600,
+                Cinema.text.copy(alpha = .60f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -236,7 +236,7 @@ fun RailStatus(text: String, on: Boolean, modifier: Modifier = Modifier) {
     val accent = LocalLook.current.accent
     Row(modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.size(8.dp).drawBehind { drawCircle(if (on) accent else Cinema.text.copy(alpha = .30f)) })
-        BasicText(text, Modifier.padding(start = 12.dp), style = manrope(16, 400, Cinema.text.copy(alpha = .56f)), maxLines = 1,
+        BasicText(text, Modifier.padding(start = 12.dp), style = manrope(20, 400, Cinema.text.copy(alpha = .60f)), maxLines = 1,
             overflow = TextOverflow.Ellipsis)
     }
 }
@@ -251,7 +251,7 @@ fun PaneHeader(title: String, sub: String?, modifier: Modifier = Modifier) {
         Column(Modifier.fillMaxWidth().padding(end = 72.dp)) {
             BasicText(title, style = manrope(31, 700, Cinema.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!sub.isNullOrEmpty()) {
-                BasicText(sub, Modifier.padding(top = 3.dp), style = manrope(18, 400, Cinema.text.copy(alpha = .60f)), maxLines = 1,
+                BasicText(sub, Modifier.padding(top = 3.dp), style = manrope(20, 400, Cinema.text.copy(alpha = .62f)), maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
             }
         }
@@ -337,7 +337,7 @@ fun CardText(title: String, lines: String?, modifier: Modifier = Modifier) {
     Column(modifier) {
         BasicText(title, style = manrope(23, 600, Cinema.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (!lines.isNullOrEmpty()) {
-            BasicText(lines, Modifier.padding(top = 6.dp), style = manrope(18, 400, Cinema.text.copy(alpha = .68f), line = 26))
+            BasicText(lines, Modifier.padding(top = 6.dp), style = manrope(20, 400, Cinema.text.copy(alpha = .70f), line = 28))
         }
     }
 }
@@ -387,7 +387,7 @@ fun HelpBar(modifier: Modifier = Modifier, whole: Boolean = false) {
         .padding(start = 48.dp, top = 12.dp, end = 36.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             BasicText((bar.help ?: bar.sectionHelp).orEmpty(), Modifier.graphicsLayer { alpha = 1f - saying },
-                style = manrope(18, 400, Cinema.text.copy(alpha = .74f), line = 25), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                style = manrope(20, 400, Cinema.text.copy(alpha = .76f), line = 27), maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (saying > .01f) {
                 BasicText(bar.lastSaid, Modifier
                     .graphicsLayer { alpha = saying }

@@ -72,8 +72,12 @@ import coil3.size.Scale
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
+import com.vesper.tv.player.ClockCapsule
+import com.vesper.tv.player.EDGE
+import com.vesper.tv.player.KeysPill
 import com.vesper.tv.player.PlayerLogo
 import com.vesper.tv.player.PlayerTime
+import com.vesper.tv.player.VideoEyebrow
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
@@ -292,8 +296,8 @@ internal fun TrailerCover(ask: TrailerAsk, failure: NoTrailer?, modifier: Modifi
         Box(Modifier.fillMaxSize().background(Look.Player.recapDim.last()))
         // The player's wait: the loading mark, large and light, in the picture's middle (player/PlayerWait.kt)
         LoadingMark(failure == null, Modifier.fillMaxSize(), MarkSize.LARGE, Look.Dark.text, halo = Look.Player.knobShadow)
-        TrailerLine(null, ask.shared, Modifier.offset(120.dp, 640.dp))
-        PlayerLogo(ask.logo, ask.name, 480, 110, Modifier.offset(120.dp, 684.dp))
+        TrailerLine(null, ask.shared, Modifier.offset(EDGE.dp, 640.dp))
+        PlayerLogo(ask.logo, ask.name, 480, 110, Modifier.offset(EDGE.dp, 684.dp))
         val words = when {
             failure == null -> stringResource(if (ask.shared) R.string.trailer_shared_loading else R.string.trailer_loading)
             ask.shared -> stringResource(R.string.trailer_shared_failed)
@@ -301,21 +305,18 @@ internal fun TrailerCover(ask: TrailerAsk, failure: NoTrailer?, modifier: Modifi
             else -> stringResource(R.string.trailer_failed)
         }
         BasicText(words, style = PlayerStyles.playingNote, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.offset(120.dp, 818.dp).width(1100.dp))
+            modifier = Modifier.offset(EDGE.dp, 818.dp).width(1100.dp))
     }
 }
 
 /**
  * "TRÁILER · EN ESPAÑOL" with its clapperboard: what plays, in which language where it is known; a video a phone shared,
- * "DESDE EL MÓVIL" with the phone.
+ * "DESDE EL MÓVIL" with the phone. Vesper Home's eyebrow over the video ([VideoEyebrow]).
  */
 @Composable
 private fun TrailerLine(ref: TrailerRef?, shared: Boolean, modifier: Modifier) {
     if (shared) {
-        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Icon(Icons.phone, Look.Dark.body, size = 26.dp)
-            BasicText(stringResource(R.string.trailer_shared_eyebrow).uppercase(), style = PlayerStyles.recapEyebrow, maxLines = 1)
-        }
+        VideoEyebrow(stringResource(R.string.trailer_shared_eyebrow), modifier, icon = Icons.phone)
         return
     }
     val language = ref?.let { Trailers.spanish(it) }
@@ -325,11 +326,8 @@ private fun TrailerLine(ref: TrailerRef?, shared: Boolean, modifier: Modifier) {
             language == true -> stringResource(R.string.trailer_spanish)
             language == false -> stringResource(R.string.trailer_english)
             else -> null
-        }).joinToString(" · ").uppercase()
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Icon(Icons.clap, Look.Dark.body, size = 26.dp)
-        BasicText(words, style = PlayerStyles.recapEyebrow, maxLines = 1)
-    }
+        }).joinToString(" · ")
+    VideoEyebrow(words, modifier, icon = Icons.clap)
 }
 
 /** The controls over the trailer (the player's, Reproductor's places): what it is, the clock, the logo, the bar, the times. */
@@ -341,21 +339,23 @@ internal fun TrailerControls(ask: TrailerAsk, ref: TrailerRef?, paused: Boolean,
         Box(Modifier.fillMaxWidth().height(240.dp).background(Brush.verticalGradient(listOf(Look.Player.topShade, Color.Transparent))))
         Box(Modifier.offset(y = 520.dp).fillMaxWidth().height(560.dp)
             .background(Brush.verticalGradient(0f to Color.Transparent, .55f to Look.Player.bottomMid, 1f to Look.Player.bottomShade)))
-        TrailerLine(ref, ask.shared, Modifier.offset(120.dp, 64.dp))
-        BasicText(PlayerTime.clock(now), style = PlayerStyles.clock,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 64.dp, end = 120.dp))
-        PlayerLogo(ask.logo, ask.name, 320, 80, Modifier.offset(120.dp, 716.dp))
+        TrailerLine(ref, ask.shared, Modifier.offset(EDGE.dp, 66.dp))
+        // Vesper Home's clock, in its capsule
+        ClockCapsule(Modifier.align(Alignment.TopEnd)) {
+            BasicText(PlayerTime.clock(now), style = PlayerStyles.clock, maxLines = 1)
+        }
+        PlayerLogo(ask.logo, ask.name, 320, 80, Modifier.offset(EDGE.dp, 716.dp))
         if (paused) {
-            Row(Modifier.offset(120.dp, 806.dp), verticalAlignment = Alignment.CenterVertically,
+            Row(Modifier.offset(EDGE.dp, 806.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.pause, Look.Dark.text, size = 22.dp)
                 BasicText(stringResource(R.string.trailer_paused), style = PlayerStyles.playingNote, maxLines = 1)
             }
         }
-        Box(Modifier.offset(108.dp, 858.dp).width(1704.dp).height(32.dp).drawBehind {
+        Box(Modifier.offset((EDGE - KNOB).dp, 858.dp).width((TRACK + 2 * KNOB).dp).height(32.dp).drawBehind {
             val unit = 1.dp.toPx()
-            val left = 12 * unit
-            val width = 1680 * unit
+            val left = KNOB * unit
+            val width = TRACK * unit
             val top = 12 * unit
             val height = 8 * unit
             val corner = CornerRadius(4 * unit)
@@ -364,10 +364,14 @@ internal fun TrailerControls(ask: TrailerAsk, ref: TrailerRef?, paused: Boolean,
             if (fraction > 0f) drawRoundRect(look.accentOnArt, Offset(left, top), Size(width * fraction, height), corner)
             drawCircle(Look.Dark.text, radius = 12 * unit, center = Offset(left + width * fraction, top + height / 2))
         })
-        BasicText(PlayerTime.of(position), style = PlayerStyles.time, modifier = Modifier.offset(120.dp, 896.dp))
+        BasicText(PlayerTime.of(position), style = PlayerStyles.time, modifier = Modifier.offset(EDGE.dp, 896.dp))
         BasicText(PlayerTime.left(position, duration), style = PlayerStyles.timeLeft,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 896.dp, end = 120.dp))
-        BasicText(stringResource(R.string.trailer_hint), style = PlayerStyles.hint, maxLines = 1,
-            modifier = Modifier.offset(120.dp, 960.dp))
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 896.dp, end = EDGE.dp))
+        // The keys, Vesper Home's hint in a capsule of the top bar's glass
+        KeysPill(stringResource(R.string.trailer_hint), Modifier.offset(EDGE.dp, 952.dp))
     }
 }
+
+/** The bar's track between the screen's margins, and the room its knob takes past each end. */
+private const val TRACK = 1920 - 2 * EDGE
+private const val KNOB = 12

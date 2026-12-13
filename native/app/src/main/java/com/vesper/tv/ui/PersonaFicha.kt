@@ -183,7 +183,7 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
         ) {
             SheetPoster(credit.poster, Modifier.offset(40.dp, 40.dp))
             Column(Modifier.offset(384.dp, 44.dp).width(690.dp)) {
-                Caps(stringResource(R.string.also_career), 18, look.accent)
+                Caps(stringResource(R.string.also_career), 20, look.accent)
                 Spacer(Modifier.height(10.dp))
                 BasicText(credit.name, style = manrope(44, 800, Cinema.text, line = 52, tracking = -.02f), maxLines = 2,
                     overflow = TextOverflow.Ellipsis)

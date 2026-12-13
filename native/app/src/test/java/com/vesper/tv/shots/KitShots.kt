@@ -31,7 +31,6 @@ import com.vesper.tv.ui.look.FilterChipFace
 import com.vesper.tv.ui.look.Hairline
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.KeyHint
-import com.vesper.tv.ui.look.LiveTileArt
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.OptionChipFace
 import com.vesper.tv.ui.look.PosterTileFace
@@ -96,7 +95,6 @@ internal fun KitBoard() {
                     DockTileFace(1f) { Art(Art.SERVICE, 2) }
                     DockTileFace(0f) { Art(Art.SERVICE, 3) }
                     DockRule()
-                    DockTileFace(0f) { LiveTileArt("Vivo", "TV") }
                     DockTileFace(0f) { AppsTileArt() }
                 }
                 DockCaption("Netflix  ·  ↓ Seguir viendo", strong = true, modifier = Modifier.padding(top = 16.dp))

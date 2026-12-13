@@ -72,7 +72,7 @@ internal fun PhonePanel(first: FocusRequester) {
                 }
             }
             Column(Modifier.weight(1f).padding(start = 40.dp)) {
-                val note = manrope(18, 400, Cinema.text.copy(alpha = .72f), line = 27)
+                val note = manrope(20, 400, Cinema.text.copy(alpha = .74f), line = 29)
                 when {
                     !on -> BasicText(stringResource(R.string.phone_off), style = note)
                     state.address == null -> BasicText(stringResource(R.string.phone_no_network), style = note)

@@ -479,13 +479,14 @@ class Suite : ShotTest() {
      * The player at rest over its frame with two lines of dialogue, its controls (Down: the seek bar; the lines rise over it),
      * the pills (Down lands on the first, play and pause), Audio y subtítulos (the lines left of it) down to the
      * translation's row, its Sincronización and Temporizador, Información (past Capítulos) with Versión's copies, and
-     * Reparto. OK here only opens panels and pages: the stand-in plays nothing and reaches no server.
+     * Reparto, its round button naming itself under it with the focus. OK here only opens panels and pages: the stand-in
+     * plays nothing and reaches no server.
      */
     @Test
     fun osd() = play(Screens.named("osd"), "shot:reposo down@0,90,180 shot:controles down shot:pildoras " +
         "right ok shot:audio-subtitulos down*8 shot:audio-subtitulos-abajo down ok shot:sincronizacion back " +
         "down ok shot:temporizador back back right right ok shot:informacion down*3 ok shot:version back back " +
-        "right ok shot:reparto")
+        "right shot:reparto-pildora ok shot:reparto")
 
     /**
      * A focus move inside each side panel, frame by frame: Audio y subtítulos from the audio playing down a row and to the

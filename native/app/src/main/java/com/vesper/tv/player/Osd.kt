@@ -69,8 +69,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -84,7 +82,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -93,8 +90,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import coil3.compose.AsyncImage
@@ -113,16 +108,15 @@ import com.vesper.tv.jellyfin.NowPlaying
 import com.vesper.tv.jellyfin.Server
 import com.vesper.tv.jellyfin.spokenMinutes
 import com.vesper.tv.jellyfin.spokenRating
-import com.vesper.tv.ui.look.Baked
+import com.vesper.tv.ui.look.Caps
+import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.PlayerStyles
-import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.VMark
 import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.glassFinish
 import java.text.DecimalFormatSymbols
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -141,18 +135,15 @@ private const val STEP_MS = 10_000L
 /** The knob runs ahead while the keys come; playback goes there this long after the last one. */
 private const val SETTLE_MS = 650L
 /**
- * Movimiento: the controls fade in 180 ms; Saltar intro, the next episode and the end panel rise 16 px in 220 ms; side
- * panels 260 ms.
+ * Movimiento: the controls fade in 180 ms; Saltar intro, the next episode and the end panel rise 16 px in 220 ms; a
+ * panel's card grows in from 94 % as it fades in, 240 ms (look.md §9).
  */
 private const val OSD_MS = 180
 internal const val RISE_MS = 220
-internal const val PANEL_MS = 260
+internal const val PANEL_MS = 240
 internal const val FADE_MS = 220
 /** Vesper's ease-out (Movimiento: salida suave, cubic-bezier(.2, .8, .2, 1)): it arrives quickly and settles. */
 internal val SOFT = CubicBezierEasing(.2f, .8f, .2f, 1f)
-private val PILL_LIFT = listOf(Shadow(14f, 28f, -10f, Look.Player.focusShadow))
-private val BUTTON_LIFT = listOf(Shadow(18f, 34f, -12f, Look.Player.buttonShadow))
-private val CARD_LIFT = listOf(Shadow(24f, 60f, -18f, Look.Player.focusShadow))
 
 /**
  * Whether [part] is one of these parts: the same kind over the same stretch, as a look-up that answers meanwhile may
@@ -839,7 +830,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             Box(Modifier.fillMaxSize()) {
                 (controls.skip ?: lastSkip[0])?.let { segment ->
                     SkipButton(segment, controls.position, skipAloneButton, Modifier.align(Alignment.TopEnd)
-                        .padding(top = 764.dp, end = 120.dp)
+                        .padding(top = 764.dp, end = EDGE.dp)
                         .animateEnterExit(enter = slideInVertically(tween(RISE_MS, easing = SOFT)) { rise }, exit = ExitTransition.None),
                         onSkip = { controls.skipPast(segment) })
                 }
@@ -850,7 +841,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             Box(Modifier.fillMaxSize()) {
                 (controls.undo ?: lastUndo[0])?.let { part ->
                     TakeBackButton(part, undoButton, Modifier.align(Alignment.TopEnd)
-                        .padding(top = 764.dp, end = 120.dp)
+                        .padding(top = 764.dp, end = EDGE.dp)
                         .animateEnterExit(enter = slideInVertically(tween(RISE_MS, easing = SOFT)) { rise }, exit = ExitTransition.None),
                         onTakeBack = { controls.takeBack() })
                 }
@@ -861,7 +852,7 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
             Box(Modifier.fillMaxSize()) {
                 playback.catchUpOffer?.let { view ->
                     CatchUpOffer(view, offerButton, Modifier.align(Alignment.TopStart)
-                        .padding(top = 764.dp, start = 120.dp)
+                        .padding(top = 764.dp, start = EDGE.dp)
                         .animateEnterExit(enter = slideInVertically(tween(RISE_MS, easing = SOFT)) { rise }, exit = ExitTransition.None),
                         onOpen = {
                             Out.i("player: ponme al día from its offer")
@@ -998,8 +989,8 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
         Box(Modifier.fillMaxWidth().height(TOP_SHADE.dp).background(Brush.verticalGradient(listOf(Look.Player.topShade, Color.Transparent))))
         Box(Modifier.offset(y = 520.dp).fillMaxWidth().height(560.dp)
             .background(Brush.verticalGradient(0f to Color.Transparent, .55f to Look.Player.bottomMid, 1f to Look.Player.bottomShade)))
-        Column(Modifier.offset(120.dp, 64.dp)) {
-            Row(Modifier.height(30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.offset(EDGE.dp, 64.dp)) {
+            Row(Modifier.height(TOP_LINE.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 VMark(side = 30, letter = 20)
                 BasicText(listOfNotNull(stringResource(R.string.player_direct), now?.video).joinToString(" · "),
                     style = PlayerStyles.status, maxLines = 1)
@@ -1015,7 +1006,7 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
                 Row(Modifier.onFocusChanged { xrayFocused = it.hasFocus }.focusProperties {
                     up = FocusRequester.Cancel
                     down = bar
-                }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                }, horizontalArrangement = Arrangement.spacedBy(PILL_GAP.dp)) {
                     pills.xray?.let { xray ->
                         // Iconos' ¿Quién es este? (someone, and a lens on someone else), not IA's spark: nothing of it goes to Gemini
                         OsdPill(stringResource(R.string.xray_title), Icons.who, onClick = { onPanel(PanelKind.XRAY) },
@@ -1034,29 +1025,32 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
                 }
             }
         }
-        if (duration > 0) {
-            // The Temporizador at the end of this one: "y se apaga" (Kodyfin's)
-            val ends = stringResource(if (playback.sleepsAfter(now?.title?.id)) R.string.player_ends_at_sleep else R.string.player_ends_at,
-                PlayerTime.endsAt(controls.clock, position, duration))
-            BasicText(stringResource(R.string.player_status, ends, PlayerTime.clock(controls.clock)), style = PlayerStyles.clock,
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 64.dp, end = 120.dp))
-        }
-        // Kodyfin's moon under the end time while the Temporizador is set: its minutes left, or "al terminar"
-        playback.sleep?.let { sleep ->
-            Row(Modifier.align(Alignment.TopEnd).padding(top = 100.dp, end = 120.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.moon, Look.Dark.body, size = 18.dp)
-                BasicText(sleepLeft(sleep, controls.clock), style = PlayerStyles.clock, maxLines = 1)
+        // Top right, Vesper Home's clock's capsule: when this one ends ("y se apaga" with the Temporizador at its end,
+        // Kodyfin's) and the clock; while the Temporizador is set, its moon and minutes left after a rule
+        val sleep = playback.sleep
+        if (duration > 0 || sleep != null) {
+            ClockCapsule(Modifier.align(Alignment.TopEnd)) {
+                if (duration > 0) {
+                    val ends = stringResource(if (playback.sleepsAfter(now?.title?.id)) R.string.player_ends_at_sleep
+                        else R.string.player_ends_at, PlayerTime.endsAt(controls.clock, position, duration))
+                    BasicText(stringResource(R.string.player_status, ends, PlayerTime.clock(controls.clock)), style = PlayerStyles.clock,
+                        maxLines = 1)
+                }
+                if (sleep != null) {
+                    if (duration > 0) CapsuleRule()
+                    Icon(Icons.moon, Look.Dark.body, size = 20.dp)
+                    BasicText(sleepLeft(sleep, controls.clock), style = PlayerStyles.clock, maxLines = 1)
+                }
             }
         }
-        // The foot, laid out from the bottom up in the board's places (the pills at 952, the times at 896, the bar at 858
-        // under its parts' names at 842, the skip 14 over them): its top is where the subtitles keep above
+        // The foot, laid out from the bottom up (the pills at 940, the times at 888, the bar at 850 under its parts' names
+        // at 828, the skip 14 over them): its top is where the subtitles keep above
         val segments = playback.plan.segments
         val named = duration > 0 && segments.any { it.kind == SegmentKind.INTRO || it.kind == SegmentKind.OUTRO }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = FOOT_BOTTOM.dp)
             .onGloballyPositioned { onFoot(it.positionInRoot().y) }) {
             // An opening that begins while the controls show brings its skip in as it would alone
-            AnimatedVisibility(skip != null, Modifier.align(Alignment.End).padding(end = 120.dp, bottom = 14.dp),
+            AnimatedVisibility(skip != null, Modifier.align(Alignment.End).padding(end = EDGE.dp, bottom = 14.dp),
                 enter = fadeIn(tween(RISE_MS, easing = SOFT)), exit = fadeOut(tween(160))) {
                 (skip ?: lastSkip[0])?.let { segment ->
                     SkipButton(segment, controls.position, skipButton,
@@ -1068,14 +1062,14 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
             val chapterRows = remember(now?.chapters, duration) { Chapters.rows(now?.chapters.orEmpty(), duration) }
             var barFocused by remember { mutableStateOf(false) }
             Box {
-                if (named) SegmentLabels(segments, duration, Modifier.padding(start = 120.dp))
+                if (named) SegmentLabels(segments, duration, Modifier.padding(start = EDGE.dp))
                 SeekBar(position, duration, now?.chapters.orEmpty(), segments, bar, if (skip != null) skipButton else pausedFirst,
                     pills.play, { focused ->
                         barFocused = focused
                         onBar(focused)
-                    }, Modifier.padding(start = 108.dp, top = if (named) 16.dp else 0.dp))
+                    }, Modifier.padding(start = (EDGE - KNOB_ROOM).dp, top = if (named) 22.dp else 0.dp))
             }
-            Box(Modifier.fillMaxWidth().padding(start = 120.dp, end = 120.dp, top = 6.dp)) {
+            Box(Modifier.fillMaxWidth().padding(start = EDGE.dp, end = EDGE.dp, top = 6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(PlayerTime.of(position), style = PlayerStyles.time)
                     ChapterName(Chapters.nameAt(chapterRows, position), barFocused)
@@ -1088,8 +1082,8 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
             // A film's or an episode's two chapters or more (never a channel's, a song's, a trailer's or a game's)
             val chaptersShown = chapterRows.isNotEmpty() && (now?.title?.kind == Kind.MOVIE || now?.title?.kind == Kind.EPISODE)
             val last = Modifier.focusProperties { right = FocusRequester.Cancel }
-            Row(Modifier.padding(start = 120.dp, top = 28.dp).focusProperties { down = FocusRequester.Cancel },
-                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.padding(start = EDGE.dp, top = 24.dp).focusProperties { down = FocusRequester.Cancel },
+                horizontalArrangement = Arrangement.spacedBy(PILL_GAP.dp)) {
                 OsdPill(null, if (playback.paused) Icons.play else Icons.pause, onClick = { controls.toggle() },
                     Modifier.focusRequester(pills.play).focusProperties { left = FocusRequester.Cancel })
                 OsdPill(stringResource(R.string.player_audio_subtitles), Icons.subs, onClick = { onPanel(PanelKind.TRACKS) },
@@ -1107,12 +1101,14 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
                 val missed = pills.missed
                 OsdPill(stringResource(R.string.player_buttons_info), Icons.info, onClick = { onPanel(PanelKind.INFO) },
                     Modifier.focusRequester(pills.info).then(if (hasNext || castShown || missed != null) Modifier else last))
+                // Reparto and ¿Qué me he perdido? round, each name under its pill while focused (look.md §5): the row
+                // keeps between the margins whatever it holds
                 if (castShown && pills.cast != null) {
-                    OsdPill(stringResource(R.string.row_cast), Icons.users, onClick = { onPanel(PanelKind.CAST) },
+                    RoundButton(stringResource(R.string.row_cast), Icons.users, onClick = { onPanel(PanelKind.CAST) },
                         Modifier.focusRequester(pills.cast).then(if (hasNext || missed != null) Modifier else last))
                 }
                 if (missed != null) {
-                    OsdPill(stringResource(R.string.player_missed), Icons.spark, onClick = { onPanel(PanelKind.MISSED) },
+                    RoundButton(stringResource(R.string.player_missed), Icons.spark, onClick = { onPanel(PanelKind.MISSED) },
                         Modifier.focusRequester(missed).then(if (hasNext) Modifier else last), iconColor = LocalLook.current.accentOnArt)
                 }
                 if (hasNext) {
@@ -1125,8 +1121,13 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
 
 /** The shade under the top's lines (Reproductor's .osdt, 240 high), reaching down past what plays now it is there too. */
 private const val TOP_SHADE = 380
-/** The foot's last line, the pills, ends this far over the screen's foot (Reproductor: 952 + 52). */
-private const val FOOT_BOTTOM = 76
+/** The foot's last line, the pills, ends this far over the screen's foot. */
+private const val FOOT_BOTTOM = 72
+/** Between the pills (look.md §5: DetailsSheet's pills' gap, 8 dp). */
+private const val PILL_GAP = 16
+/** The bar's track between the margins, and the room the knob takes past each of its ends. */
+private const val TRACK_W = 1920 - 2 * EDGE
+private const val KNOB_ROOM = 12
 
 /**
  * Beside the time while the bar has the focus, the name of the chapter under the knob (Capítulos'), following it as the
@@ -1149,20 +1150,20 @@ private const val CHAPTER_NAME_W = 1100
 /** Over the bar, the names of the parts it marks (docs/redesign: Reproductor's Intro and Créditos). */
 @Composable
 private fun SegmentLabels(segments: List<Segment>, duration: Long, modifier: Modifier) {
-    Box(modifier.width(1680.dp).height(22.dp)) {
+    Box(modifier.width(TRACK_W.dp).height(28.dp)) {
         for (segment in segments) {
             val label = when (segment.kind) {
                 SegmentKind.INTRO -> R.string.player_segment_intro
                 SegmentKind.OUTRO -> R.string.player_segment_credits
                 else -> null
             } ?: continue
-            val start = (1680f * segment.startMs / duration).roundToInt()
-            val end = (1680f * segment.endMs.coerceAtMost(duration) / duration).roundToInt()
+            val start = (TRACK_W.toFloat() * segment.startMs / duration).roundToInt()
+            val end = (TRACK_W.toFloat() * segment.endMs.coerceAtMost(duration) / duration).roundToInt()
             val text = stringResource(label).uppercase()
             // The opening's name starts where it starts, the credits' ends where they end (over the part each names)
             if (segment.kind == SegmentKind.OUTRO) {
                 BasicText(text, style = PlayerStyles.segmentLabel, maxLines = 1,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(end = (1680 - end).coerceAtLeast(0).dp))
+                    modifier = Modifier.align(Alignment.TopEnd).padding(end = (TRACK_W - end).coerceAtLeast(0).dp))
             } else {
                 BasicText(text, style = PlayerStyles.segmentLabel, maxLines = 1, modifier = Modifier.offset(x = start.dp))
             }
@@ -1190,7 +1191,7 @@ internal fun PlayingLogo(now: NowPlaying, width: Int, height: Int, modifier: Mod
  * The seek bar (docs/redesign: .seek): the track, the parts the chapters name (.seg) under what has played
  * in the accent, the other chapters' ticks and the knob, which grows while the bar has the focus. 12 px of
  * room each side for the knob at the ends. Up goes to the skip when it shows; Down to the first pill, play and
- * pause: left to Compose's search, the 1704 px bar's centre found the last pill nearest (on the TV a stray OK
+ * pause: left to Compose's search, the long bar's centre found the last pill nearest (on the TV a stray OK
  * then opened ¿Qué me he perdido? and spent a Gemini request).
  */
 @Composable
@@ -1204,7 +1205,7 @@ private fun SeekBar(position: Long, duration: Long, chapters: List<Chapter>, seg
     }
     // A part's own edges need no tick
     val edges = remember(segments) { segments.flatMap { listOf(it.startMs, it.endMs) }.toSet() }
-    Box(modifier.width(1704.dp).height(32.dp)
+    Box(modifier.width((TRACK_W + 2 * KNOB_ROOM).dp).height(32.dp)
         .focusRequester(bar)
         .onFocusChanged {
             focused = it.isFocused
@@ -1217,8 +1218,8 @@ private fun SeekBar(position: Long, duration: Long, chapters: List<Chapter>, seg
         .focusable()
         .drawBehind {
             val unit = 1.dp.toPx()
-            val left = 12 * unit
-            val width = 1680 * unit
+            val left = KNOB_ROOM * unit
+            val width = TRACK_W * unit
             val top = 12 * unit
             val height = 8 * unit
             val corner = CornerRadius(4 * unit)
@@ -1264,7 +1265,7 @@ private fun SkipButton(segment: Segment, position: Long, focus: FocusRequester, 
     val remaining = PlayerTime.of((segment.endMs - position).coerceAtLeast(0L))
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         BasicText(stringResource(if (intro) R.string.player_intro_ends else R.string.player_recap_ends, remaining),
-            style = PlayerStyles.skipNote, maxLines = 1)
+            style = PlayerStyles.skipNote.copy(shadow = Cinema.shadow), maxLines = 1)
         // Alone it keeps the focus; over the controls Down goes to the bar
         PlayerButton(stringResource(if (intro) R.string.player_skip_intro else R.string.player_skip_recap), Icons.skip,
             iconAfter = true, onClick = onSkip, modifier = Modifier.focusRequester(focus).focusProperties {
@@ -1285,7 +1286,7 @@ private fun TakeBackButton(part: Segment, focus: FocusRequester, modifier: Modif
     val intro = part.kind == SegmentKind.INTRO
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         BasicText(stringResource(if (intro) R.string.player_intro_skipped else R.string.player_recap_skipped),
-            style = PlayerStyles.skipNote, maxLines = 1)
+            style = PlayerStyles.skipNote.copy(shadow = Cinema.shadow), maxLines = 1)
         PlayerButton(stringResource(if (intro) R.string.player_watch_intro else R.string.player_watch_recap), Icons.restart,
             onClick = onTakeBack, modifier = Modifier.focusRequester(focus).focusProperties {
                 left = FocusRequester.Cancel
@@ -1311,13 +1312,24 @@ private fun CatchUpOffer(view: CatchUpView, focus: FocusRequester, modifier: Mod
                 down = FocusRequester.Cancel
             })
         leftAgo(view.lastPlayed)?.let { ago ->
-            BasicText(ago.replaceFirstChar { it.uppercaseChar() }, style = PlayerStyles.skipNote, maxLines = 1)
+            BasicText(ago.replaceFirstChar { it.uppercaseChar() }, style = PlayerStyles.skipNote.copy(shadow = Cinema.shadow), maxLines = 1)
         }
     }
 }
 
 /** The next episode's card grows by this line past a run of filler (Kodyfin's 240 px card). */
 private const val SKIPPED_LINE = 32
+/**
+ * The card: 800 by 224, its right edge at the right margin and its foot 96 over the screen's, its corners Vesper Home's
+ * cards' (14 dp); its words start [NEXT_TEXT] in, right of the still, and keep [NEXT_TEXT_W].
+ */
+private const val NEXT_W = 800
+internal const val NEXT_H = 224
+internal const val NEXT_X = 1920 - EDGE - NEXT_W
+internal const val NEXT_Y = 1080 - 96 - NEXT_H
+private const val NEXT_RADIUS = 28
+private const val NEXT_TEXT = 356
+private const val NEXT_TEXT_W = NEXT_W - NEXT_TEXT - 28
 
 /**
  * The next episode's card (docs/redesign: ReproductorSiguiente) as the credits begin: its still, a count
@@ -1330,13 +1342,11 @@ private const val SKIPPED_LINE = 32
 private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playback, asking: Boolean, first: FocusRequester,
                                              rise: Int, onNow: () -> Unit, onCredits: () -> Unit, onLeave: () -> Unit) {
     val look = LocalLook.current
-    val scale = LocalDensity.current.density
     val episode = playback.next ?: return
     val now = playback.nowPlaying
     // Past a run of filler (Saltar episodios de relleno) the card grows by a quiet line, its foot where it was
     val skipped = playback.nextSkips
     val grow = if (skipped != null) SKIPPED_LINE else 0
-    val shadow = remember(scale, grow) { Baked.shadow(800, 208 + grow, 26, CARD_LIFT, scale) }
     val context = LocalPlatformContext.current
     Box(Modifier.fillMaxSize()) {
         now?.let { playing ->
@@ -1345,26 +1355,22 @@ private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playb
             }
             val credits = numbers ?: playing.title.episodeName
             if (credits != null) {
-                BasicText(stringResource(R.string.player_credits_of, credits).uppercase(), style = PlayerStyles.creditsEyebrow,
-                    maxLines = 1, modifier = Modifier.offset(120.dp, 72.dp))
+                VideoEyebrow(stringResource(R.string.player_credits_of, credits), Modifier.offset(EDGE.dp, 72.dp),
+                    color = Look.Dark.body)
             }
         }
         // It rises 16 px as it fades in (Movimiento: Saltar intro, siguiente episodio)
-        Box(Modifier.offset(1024.dp, (776 - grow).dp)
+        Box(Modifier.offset(NEXT_X.dp, (NEXT_Y - grow).dp)
             .animateEnterExit(enter = slideInVertically(tween(RISE_MS, easing = SOFT)) { rise }, exit = ExitTransition.None)) {
-            Box(Modifier.size(800.dp, (208 + grow).dp)
-                .drawBehind {
-                    val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-                    drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height))
-                }
-                .clip(RoundedCornerShape(26.dp))
-                .drawBehind { card(26.dp.toPx()) }) {
+            Box(Modifier.size(NEXT_W.dp, (NEXT_H + grow).dp)
+                .videoGlass(NEXT_RADIUS.dp)
+                .clip(RoundedCornerShape(NEXT_RADIUS.dp))) {
                 val request = remember(episode.still) {
                     episode.still?.let {
                         ImageRequest.Builder(context).data(it).size(Server.LANDSCAPE_W, Server.LANDSCAPE_H).build()
                     }
                 }
-                Box(Modifier.offset(18.dp, 18.dp).size(304.dp, 171.dp).clip(RoundedCornerShape(14.dp)).background(Look.Dark.chip)) {
+                Box(Modifier.offset(24.dp, 26.dp).size(304.dp, 171.dp).clip(RoundedCornerShape(14.dp)).background(Look.Dark.chip)) {
                     if (request != null) {
                         AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize())
@@ -1376,17 +1382,17 @@ private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playb
                     !controls.counting -> stringResource(R.string.player_next_episode)
                     else -> stringResource(R.string.player_next_in, controls.countdown)
                 }
-                BasicText(eyebrow.uppercase(), style = PlayerStyles.cardEyebrow, maxLines = 1,
-                    modifier = Modifier.offset(346.dp, 24.dp).width(426.dp))
+                Caps(eyebrow, EYEBROW, look.accentOnArt, Modifier.offset(NEXT_TEXT.dp, 24.dp).width(NEXT_TEXT_W.dp))
                 val name = listOfNotNull(episode.number?.toString(), episode.name).joinToString(" · ")
                 BasicText(name, style = PlayerStyles.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.offset(346.dp, 52.dp).width(426.dp))
+                    modifier = Modifier.offset(NEXT_TEXT.dp, 54.dp).width(NEXT_TEXT_W.dp))
                 val numbers = if (episode.season != null && episode.number != null) {
                     stringResource(R.string.season_episode, episode.season, episode.number)
                 } else null
                 val meta = listOfNotNull(numbers, episode.minutes?.let { spokenMinutes(it) }).joinToString(" · ")
                 if (meta.isNotEmpty()) {
-                    BasicText(meta, style = PlayerStyles.cardMeta, maxLines = 1, modifier = Modifier.offset(346.dp, 88.dp))
+                    BasicText(meta, style = PlayerStyles.cardMeta, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.offset(NEXT_TEXT.dp, 90.dp).width(NEXT_TEXT_W.dp))
                 }
                 if (skipped != null) {
                     val words = LocalContext.current
@@ -1394,17 +1400,17 @@ private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playb
                         { season, number -> words.getString(R.string.filler_episode_ref, season, number) })
                     BasicText(stringResource(if (skipped.recap) R.string.recap_skipped else R.string.filler_skipped, span),
                         style = PlayerStyles.cardMeta, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.offset(346.dp, 120.dp).width(426.dp))
+                        modifier = Modifier.offset(NEXT_TEXT.dp, 120.dp).width(NEXT_TEXT_W.dp))
                 }
-                Row(Modifier.offset(346.dp, (128 + grow).dp).focusProperties {
+                Row(Modifier.offset(NEXT_TEXT.dp, (130 + grow).dp).focusProperties {
                     up = FocusRequester.Cancel
                     down = FocusRequester.Cancel
                 }, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    PlayerButton(stringResource(if (asking) R.string.player_keep_watching else R.string.player_watch_now), Icons.play,
-                        small = true, onClick = onNow,
+                    GlassButton(stringResource(if (asking) R.string.player_keep_watching else R.string.player_watch_now), Icons.play,
+                        onClick = onNow, onGlass = true,
                         modifier = Modifier.focusRequester(first).focusProperties { left = FocusRequester.Cancel })
-                    PlayerButton(stringResource(if (asking) R.string.player_leave else R.string.player_watch_credits), null,
-                        small = true, onClick = if (asking) onLeave else onCredits,
+                    GlassButton(stringResource(if (asking) R.string.player_leave else R.string.player_watch_credits), null,
+                        onClick = if (asking) onLeave else onCredits, onGlass = true,
                         modifier = Modifier.focusProperties { right = FocusRequester.Cancel })
                 }
                 if (!asking && controls.counting) {
@@ -1425,118 +1431,23 @@ private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playb
 }
 
 /**
- * The player's large button (docs/redesign: .pbtn): a dark tint at rest (.tint-s); focused, light with a
- * dark label, 6 % larger, with its shadow. [small] is the card's (56 tall, 22 px).
+ * The player's button with words: Vesper Home's glass pill ([GlassButton], 68 high), the top bar's glass at rest over the
+ * video, or [onGlass] its faint fill inside a card or a sheet.
  */
 @Composable
 internal fun PlayerButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier,
-                         small: Boolean = false, iconAfter: Boolean = false) {
-    val scale = LocalDensity.current.density
-    var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    var measured by remember { mutableStateOf(IntSize.Zero) }
-    val shadow = remember(measured, scale) {
-        if (measured == IntSize.Zero) null
-        else Baked.shadow((measured.width / scale).roundToInt(), (measured.height / scale).roundToInt(),
-            (measured.height / scale / 2).roundToInt(), BUTTON_LIFT, scale)
-    }
-    val content = lerp(Look.Dark.text, Look.Dark.ink, lift.value)
-    val style = if (small) PlayerStyles.button22 else PlayerStyles.button24
-    Row(modifier
-        .height(if (small) 56.dp else 64.dp)
-        .onSizeChanged { measured = it }
-        .onFocusChanged { focused = it.isFocused }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val grown = 1f + .06f * lift.value
-            scaleX = grown
-            scaleY = grown
-        }
-        .drawBehind {
-            val p = lift.value
-            val radius = size.height / 2
-            if (p > .01f && shadow != null) {
-                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = p)
-            }
-            if (p < .99f) tint(radius)
-            if (p > .01f) drawRoundRect(Look.Dark.text.copy(alpha = p), cornerRadius = CornerRadius(radius))
-        }
-        .padding(start = 26.dp, end = 30.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        if (icon != null && !iconAfter) Icon(icon, content, size = 28.dp)
-        BasicText(label, style = style.copy(color = content), maxLines = 1)
-        if (icon != null && iconAfter) Icon(icon, content, size = 28.dp)
-    }
+                         iconAfter: Boolean = false, onGlass: Boolean = false) {
+    GlassButton(label, icon, onClick, modifier, onGlass = onGlass, iconAfter = iconAfter)
 }
 
 /**
- * The player's pill (docs/redesign: .ppill on .tint-s): a dark tint at rest; focused, light, 5 % larger. [active]
- * marks the pill whose panel is open (QuienEsEste: a light veil inside a ring).
+ * The controls' pill: Vesper Home's glass ([GlassButton], 68 high), round with no [label] (play and pause, the top bar's
+ * round glass button). [active] marks the pill whose panel is open (QuienEsEste): the accent's ring.
  */
 @Composable
 internal fun OsdPill(label: String?, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, iconAfter: Boolean = false,
                      iconColor: Color? = null, active: Boolean = false) {
-    val scale = LocalDensity.current.density
-    var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    var measured by remember { mutableStateOf(IntSize.Zero) }
-    val shadow = remember(measured, scale) {
-        if (measured == IntSize.Zero) null
-        else Baked.shadow((measured.width / scale).roundToInt(), (measured.height / scale).roundToInt(),
-            (measured.height / scale / 2).roundToInt(), PILL_LIFT, scale)
-    }
-    val content = lerp(Look.Dark.text, Look.Dark.ink, lift.value)
-    Row(modifier
-        .height(52.dp)
-        .onSizeChanged { measured = it }
-        .onFocusChanged { focused = it.isFocused }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val grown = 1f + .05f * lift.value
-            scaleX = grown
-            scaleY = grown
-        }
-        .drawBehind {
-            val p = lift.value
-            val radius = size.height / 2
-            if (p > .01f && shadow != null) {
-                val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-                drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = p)
-            }
-            if (p < .99f) {
-                if (active) {
-                    val ring = 1.5.dp.toPx()
-                    drawRoundRect(Look.Player.pillActive, cornerRadius = CornerRadius(radius))
-                    drawRoundRect(Look.Player.pillActiveRing, topLeft = Offset(ring / 2, ring / 2),
-                        size = Size(size.width - ring, size.height - ring), cornerRadius = CornerRadius(radius - ring / 2), style = Stroke(ring))
-                } else tint(radius)
-            }
-            if (p > .01f) drawRoundRect(Look.Dark.text.copy(alpha = p), cornerRadius = CornerRadius(radius))
-        }
-        .then(if (label == null) Modifier.width(52.dp) else Modifier.padding(horizontal = 22.dp)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (label == null) Arrangement.Center else Arrangement.spacedBy(10.dp),
-    ) {
-        // The spark keeps the accent, at rest and focused (docs/redesign: .spark)
-        if (!iconAfter) Icon(icon, iconColor ?: content, size = if (label == null) 28.dp else 22.dp)
-        if (label != null) BasicText(label, style = PlayerStyles.pill.copy(color = content), maxLines = 1)
-        if (iconAfter) Icon(icon, iconColor ?: content, size = 22.dp)
-    }
-}
-
-/** The player's tint over the video: a dark gradient with Vesper Home's glass's finish (no blur can reach the video). */
-internal fun DrawScope.tint(radius: Float) {
-    drawRoundRect(Brush.verticalGradient(listOf(Look.Player.tintTop, Look.Player.tintBottom)), cornerRadius = CornerRadius(radius))
-    glassFinish(radius)
-}
-
-/** The dense tint of a card over the video: its gradient with Vesper Home's glass's finish. */
-internal fun DrawScope.card(radius: Float) {
-    drawRoundRect(Brush.verticalGradient(listOf(Look.Player.cardTop, Look.Player.cardBottom)), cornerRadius = CornerRadius(radius))
-    glassFinish(radius)
+    GlassButton(label, icon, onClick, modifier, iconAfter = iconAfter, iconColor = iconColor, active = active)
 }
 
 /**
@@ -1551,8 +1462,8 @@ private fun PauseScreen(controls: Controls, playback: Playback) {
     val duration = controls.duration
     val dim = Look.Player.pause
     Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to dim[0], .38f to dim[1], .70f to dim[2], 1f to dim[3]))) {
-        Column(Modifier.offset(120.dp, 250.dp).width(860.dp)) {
-            BasicText(stringResource(R.string.player_watching).uppercase(), style = PlayerStyles.eyebrow)
+        Column(Modifier.offset(EDGE.dp, 250.dp).width(860.dp)) {
+            VideoEyebrow(stringResource(R.string.player_watching))
             PlayingLogo(now, 560, 96, Modifier.padding(top = 22.dp))
             episodeLine(now)?.let { line ->
                 BasicText(line, style = PlayerStyles.episode, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -1579,15 +1490,11 @@ private fun PauseScreen(controls: Controls, playback: Playback) {
                     style = PlayerStyles.ends, modifier = Modifier.padding(top = 16.dp))
             }
         }
-        Row(Modifier.align(Alignment.BottomStart).padding(start = 120.dp, bottom = 72.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.pause, Look.Dark.quiet, size = 22.dp)
-            BasicText(stringResource(when (title.kind) {
-                Kind.EPISODE -> R.string.player_paused_episode
-                Kind.MOVIE -> R.string.player_paused_film
-                else -> R.string.player_paused_video
-            }), style = PlayerStyles.hint)
-        }
+        KeysPill(stringResource(when (title.kind) {
+            Kind.EPISODE -> R.string.player_paused_episode
+            Kind.MOVIE -> R.string.player_paused_film
+            else -> R.string.player_paused_video
+        }), Modifier.align(Alignment.BottomStart).padding(start = EDGE.dp, bottom = 64.dp), icon = Icons.pause)
     }
 }
 
@@ -1688,7 +1595,7 @@ private fun AnimatedVisibilityScope.TracksPanel(controls: Controls, playback: Pl
         // Three groups, each under its heading (PanelGroup): the sounds, the subtitles with the translation, and Más
         PanelColumn {
             BasicText(stringResource(R.string.player_audio_subtitles), style = PlayerStyles.panelTitle,
-                modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+                modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 8.dp))
             TrackGroups(playback, first, onSearch = { searching = true }, searchRow = searchRow)
             // Más (ReproductorAudio): Sincronización and the Temporizador, with what each is set to
             PanelGroup(stringResource(R.string.player_more)) {
@@ -1787,9 +1694,9 @@ private fun SleepChoices(playback: Playback, onPicked: () -> Unit) {
     val first = remember { FocusRequester() }
     PanelColumn {
         BasicText(stringResource(R.string.sleep_title), style = PlayerStyles.panelTitle,
-            modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+            modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 8.dp))
         BasicText(stringResource(R.string.sleep_note), style = PlayerStyles.panelNote,
-            modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp))
+            modifier = Modifier.padding(start = VideoSheet.INSET.dp, end = VideoSheet.INSET.dp, bottom = 14.dp))
         PanelGroup(null) {
             PanelRow(stringResource(R.string.sleep_off), null, sleep == null, onClick = {
                 playback.setSleepTimer(null)
@@ -1828,11 +1735,11 @@ private fun SyncChoices(playback: Playback) {
     val locale = LocalConfiguration.current.locales[0]
     val decimal = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparator }
     val first = remember { FocusRequester() }
-    Column(Modifier.fillMaxSize().padding(top = PANEL_TOP.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = PANEL_TOP.dp, bottom = PANEL_BOTTOM.dp)) {
         BasicText(stringResource(R.string.player_sync), style = PlayerStyles.panelTitle,
-            modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+            modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 8.dp))
         BasicText(stringResource(R.string.sync_note), style = PlayerStyles.panelNote,
-            modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp))
+            modifier = Modifier.padding(start = VideoSheet.INSET.dp, end = VideoSheet.INSET.dp, bottom = 14.dp))
         PanelGroup(null) {
             DelayRow(stringResource(R.string.sync_audio), playback.audioDelayMs, Delays.AUDIO_STEP_MS, decimal, null,
                 Modifier.focusRequester(first).focusProperties { up = FocusRequester.Cancel }) { playback.setAudioDelay(it) }
@@ -1915,24 +1822,27 @@ private fun sleepLeft(sleep: Sleep, @Suppress("UNUSED_PARAMETER") tick: Long): S
     is Sleep.At -> stringResource(R.string.sleep_osd_left, sleepMinutesLeft(sleep))
 }
 
-/** The Temporizador's last minute (Kodyfin's toast), in the player's tint: any key keeps watching. */
+/** The Temporizador's last minute (Kodyfin's toast), a capsule of the top bar's glass: any key keeps watching. */
 @Composable
 private fun SleepWarning() {
-    Row(Modifier.height(52.dp).drawBehind { tint(size.height / 2) }.padding(horizontal = 22.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.height(CAPSULE_H.dp).videoGlass(dense = true).padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(Icons.moon, Look.Dark.text, size = 22.dp)
         BasicText(stringResource(R.string.sleep_warning), style = PlayerStyles.pill, maxLines = 1)
     }
 }
 
-/** A panel's heading (.phead): AUDIO, SUBTÍTULOS; 16 px above it unless the board says otherwise. */
+/**
+ * A panel's heading: AUDIO, SUBTÍTULOS, as Vesper Home's settings sections (SettingsActivity.section): the accent's bold
+ * capitals, tracked, at the sofa's 21 (look.md §2, §7); [top] over it.
+ */
 @Composable
 internal fun PanelHead(text: String, top: Int = 16) {
-    BasicText(text.uppercase(), style = PlayerStyles.head, modifier = Modifier.padding(start = 22.dp, top = top.dp, bottom = 10.dp))
+    Caps(text, EYEBROW, LocalLook.current.accentOnArt, Modifier.padding(start = VideoSheet.INSET.dp, top = top.dp, bottom = 12.dp))
 }
 
 /**
- * A group of a panel's rows (ReproductorAudio's .phead over its .rowx): its quiet heading, then its rows over nothing, so
+ * A group of a panel's rows (ReproductorAudio's .phead over its .rowx): its heading in the accent, then its rows, so
  * a long list reads as its groups (the user, 8 December 2026: «no hay secciones bien definidas, con muchas opciones es
  * difícil leer a qué pertenece cada cosa»). Groups are told apart by their headings and the room over them ([GROUP_GAP]);
  * the [first] sits close under the panel's title. For an evening each group lay on a faint card of its own, the choice in
@@ -1947,32 +1857,21 @@ internal fun PanelGroup(title: String?, first: Boolean = false, content: @Compos
 }
 
 /** The room above a group's heading, and the first group's under the panel's title. */
-private const val GROUP_GAP = 30
-private const val GROUP_FIRST = 14
+private const val GROUP_GAP = 28
+private const val GROUP_FIRST = 16
 
 /**
- * A side panel's row as it takes the focus, as Ajustes' rows do (SettingsRow): the light fill comes in with the focus's
- * lift (220 ms) and the row grows 3 %; at rest nothing is behind it. [radius]: its corners.
+ * A side panel's row as it takes the focus, as Ajustes' rows do: Vesper Home's light fill inside the bright ring and the
+ * row 2.5 % larger ([rowFocus]); at rest nothing is behind it, and its words stay light. [radius]: its corners.
  */
-internal fun Modifier.panelFocus(lift: State<Float>, radius: Dp): Modifier = this
-    .graphicsLayer {
-        val grown = 1f + ROW_GROWTH * lift.value
-        scaleX = grown
-        scaleY = grown
-    }
-    .drawBehind {
-        val shown = lift.value
-        if (shown > .01f) drawRoundRect(Look.Dark.text.copy(alpha = shown), cornerRadius = CornerRadius(radius.toPx()))
-    }
-
-/** What a focused row grows by, as Ajustes' rows (SettingsRow). */
-private const val ROW_GROWTH = .03f
+internal fun Modifier.panelFocus(lift: State<Float>, radius: Dp = ROW_RADIUS.dp): Modifier = rowFocus(lift, radius)
 
 /**
- * A panel's row (.rowx): its name, a smaller line under it when it has one, and the accent's tick on the one in use, its
- * name a little bolder: nothing else marks it. Focused, the light fill and 3 % larger ([panelFocus]). [icon] leads the row,
- * or with [iconAfter] follows its name, so the row's name keeps its group's column (the translation's spark). [tickRoom]
- * keeps the tick's room on a row without it, so the values of a list line up (Capítulos' starts).
+ * A panel's row, Vesper Home's settings row: its name, a line under it when it has one, and the accent's tick on the one in
+ * use, its name a little bolder: nothing else marks it. Focused, the light fill inside the ring ([panelFocus]), the words
+ * staying light. [icon] leads the row, or with [iconAfter] follows its name, so the row's name keeps its group's column
+ * (the translation's spark). [tickRoom] keeps the tick's room on a row without it, so the values of a list line up
+ * (Capítulos' starts).
  */
 @Composable
 internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
@@ -1984,30 +1883,34 @@ internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: ()
     val p = lift.value
     Row(modifier
         .fillMaxWidth()
-        .height(if (note != null) 68.dp else 56.dp)
+        .height(if (note != null) ROW_TALL.dp else ROW_H.dp)
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .panelFocus(lift, 16.dp)
-        .padding(horizontal = 22.dp),
+        .panelFocus(lift)
+        .padding(horizontal = VideoSheet.INSET.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        if (icon != null && !iconAfter) Icon(icon, lerp(iconTint ?: Look.Dark.text, Look.Dark.ink, p), size = 22.dp)
+        if (icon != null && !iconAfter) Icon(icon, iconTint ?: Look.Dark.text, size = 24.dp)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BasicText(name, style = (if (checked) PlayerStyles.rowOn else PlayerStyles.row).copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)),
+                BasicText(name, style = if (checked) PlayerStyles.rowOn else PlayerStyles.row,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (icon != null && iconAfter) Icon(icon, lerp(iconTint ?: Look.Dark.text, Look.Dark.ink, p), size = 20.dp)
+                if (icon != null && iconAfter) Icon(icon, iconTint ?: Look.Dark.text, size = 24.dp)
             }
             if (note != null) {
-                BasicText(note, style = PlayerStyles.rowNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                BasicText(note, style = PlayerStyles.rowNote.copy(color = lerp(Look.Dark.meta, Look.Dark.body, p)), maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
         }
         if (value != null) {
-            BasicText(value, style = PlayerStyles.rowValue.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1)
+            BasicText(value, style = PlayerStyles.rowValue.copy(color = lerp(Look.Dark.meta, Look.Dark.text, p)), maxLines = 1)
         }
-        if (checked) Icon(Icons.check, lerp(look.accentOnArt, Look.Dark.ink, p), size = 28.dp)
+        if (checked) Icon(Icons.check, look.accentOnArt, size = 28.dp)
         else if (tickRoom) Spacer(Modifier.size(28.dp))
     }
 }
+
+/** A row's height: Vesper Home's settings row's (33 dp, look.md §7), and with a line under its name. */
+internal const val ROW_H = 66
+internal const val ROW_TALL = 88

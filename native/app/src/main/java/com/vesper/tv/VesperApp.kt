@@ -10,6 +10,7 @@ import coil3.SingletonImageLoader
 import coil3.memory.MemoryCache
 import coil3.network.NetworkFetcher
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.crossfade
 import com.vesper.tv.dev.Config
 import com.vesper.tv.dev.ConfigStore
 import com.vesper.tv.jellyfin.Guard
@@ -185,6 +186,8 @@ class VesperApp : Application(), SingletonImageLoader.Factory {
         ImageLoader.Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(callFactory = { http })) }
             .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.25).build() }
+            // A picture fades in over 200 ms where its card already stands (look.md: nothing pops); one from memory shows at once
+            .crossfade(200)
             .build()
 
     companion object {

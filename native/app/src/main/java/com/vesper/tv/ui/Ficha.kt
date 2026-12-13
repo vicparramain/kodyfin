@@ -699,7 +699,7 @@ internal const val SHEET_DIM = .45f
 @Composable
 private fun Eyebrow(kind: String, onCredit: (() -> Unit)?, name: String?, credit: FocusRequester) {
     Row(Modifier.padding(end = 200.dp).height(36.dp), verticalAlignment = Alignment.CenterVertically) {
-        Caps(kind, 19, LocalLook.current.accent, shadow = true)
+        Caps(kind, 20, LocalLook.current.accent, shadow = true)
         if (onCredit != null && name != null) {
             CreditPill("$name  ›", onClick = onCredit, modifier = Modifier.padding(start = 16.dp).focusRequester(credit))
         }

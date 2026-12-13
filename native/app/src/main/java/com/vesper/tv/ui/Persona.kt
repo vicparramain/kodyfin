@@ -413,7 +413,7 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     val eyebrow = eyebrowOf(page)
                                     Box(Modifier.weight(1f)) {
-                                        if (eyebrow != null) Caps(eyebrow, 18, look.accent, shadow = true)
+                                        if (eyebrow != null) Caps(eyebrow, 20, look.accent, shadow = true)
                                     }
                                     val label = from?.let { stringResource(R.string.back_to, backTo(it.name, it.year, name)) }
                                         ?: stringResource(R.string.sheet_close)
@@ -442,7 +442,7 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
                                     bottom = 20.dp))
                                 Row(Modifier.fillMaxWidth().padding(horizontal = DetailsCard.PAD_X.dp).height(44.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
-                                    Caps(stringResource(if (careerFirst) R.string.also_career else R.string.to_watch), 17,
+                                    Caps(stringResource(if (careerFirst) R.string.also_career else R.string.to_watch), 20,
                                         Cinema.text.copy(alpha = .62f))
                                     if (filters.isNotEmpty()) {
                                         // The focus on a filter applies it

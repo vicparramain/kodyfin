@@ -284,7 +284,7 @@ fun AppsPanel(first: FocusRequester, onMoving: (Boolean) -> Unit, onAsk: (Asking
                             Image(banner, contentDescription = app.label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         } else {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                BasicText(app.label, style = manrope(18, 600, Cinema.text).copy(textAlign = TextAlign.Center), maxLines = 2,
+                                BasicText(app.label, style = manrope(20, 600, Cinema.text).copy(textAlign = TextAlign.Center), maxLines = 2,
                                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 10.dp))
                             }
                         }
@@ -299,7 +299,7 @@ fun AppsPanel(first: FocusRequester, onMoving: (Boolean) -> Unit, onAsk: (Asking
                         .helps(stringResource(R.string.apps_add_caption), rowHint)) {
                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.plus, look.text, 26.dp)
-                        BasicText(stringResource(R.string.apps_add), Modifier.padding(top = 4.dp), style = manrope(17, 600, Cinema.text),
+                        BasicText(stringResource(R.string.apps_add), Modifier.padding(top = 4.dp), style = manrope(20, 600, Cinema.text),
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }

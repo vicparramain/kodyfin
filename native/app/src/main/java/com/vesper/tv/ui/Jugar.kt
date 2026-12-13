@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import android.view.PixelCopy
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -24,10 +25,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,10 +53,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -86,14 +84,31 @@ import com.vesper.tv.games.PadInput
 import com.vesper.tv.games.Pads
 import com.vesper.tv.games.Saves
 import com.vesper.tv.games.StartFrom
+import com.vesper.tv.player.EDGE
+import com.vesper.tv.player.PANEL_DIM
+import com.vesper.tv.player.PANEL_MS
+import com.vesper.tv.player.PLAYING_W
+import com.vesper.tv.player.PanelColumn
 import com.vesper.tv.player.PanelHead
 import com.vesper.tv.player.PanelRow
+import com.vesper.tv.player.SHEET_FROM
+import com.vesper.tv.player.SOFT
+import com.vesper.tv.player.SheetHint
+import com.vesper.tv.player.VideoEyebrow
+import com.vesper.tv.player.VideoSheet
+import com.vesper.tv.player.rowFocus
 import com.vesper.tv.ui.look.Board
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.Frost
+import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.focusLift
+import com.vesper.tv.ui.look.glass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -252,7 +267,7 @@ private enum class PauseView { MENU, LOAD }
 
 /**
  * A game playing (Kodyfin's retro study: the household's games played inside Vesper): the game full screen, its picture
- * LibretroDroid's; the PS button or Back opens Vesper's pause over the frozen picture (a tint, no live blur), in the
+ * LibretroDroid's; the PS button or Back opens Vesper's pause over the frozen picture (its glass frosted once), in the
  * player's look, dark in every mode: Continuar, Guardar partida, Cargar partida, Reiniciar, Salir. Leaving writes
  * where it was left and the cartridge's memory; the TV going to sleep or another app coming in front does too.
  */
@@ -471,7 +486,7 @@ object GameFrames {
 private fun Opening(launch: Launch) {
     Box(Modifier.fillMaxSize().background(Look.Player.night)) {
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText(launch.system.name.uppercase(), style = PlayerStyles.eyebrow, maxLines = 1)
+            VideoEyebrow(launch.system.name)
             Spacer(Modifier.height(12.dp))
             BasicText(launch.game.title, style = PlayerStyles.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(14.dp))
@@ -518,16 +533,19 @@ private fun GameFailed(launch: Launch, code: Int, onLeave: () -> Unit) {
 }
 
 /**
- * The pause (docs/redesign: the player's side panels, dark in every mode): the frozen frame, the panels' dim, the
- * game and that it waits top left, and at the right the panel coming in from its edge as the dim fades in (260 ms).
+ * The pause, as the player's panels (Vesper Home's settings drawer made a floating card, look.md §7): the frozen frame, the
+ * panels' even dim, the game and that it waits top left, and at the right, in the screen's middle, the card of glass as
+ * tall as its menu, growing in from 94 % as the dim fades in (look.md §9; only a fade with Menos animaciones). The frame is
+ * a still picture, so the card shows its frost (Vesper Home's blur, made once from it: [Frost]) under its tint.
  */
 @Composable
 private fun PauseScreen(title: String, systemName: String, frozen: ImageBitmap?, view: PauseView, slots: List<Saves.Slot>,
                         note: String?, focus: FocusRequester, onContinue: () -> Unit, onSave: () -> Unit, onLoadList: () -> Unit,
                         onLoad: (Saves.Slot) -> Unit, onRestart: () -> Unit, onQuit: () -> Unit, onBack: () -> Unit) {
     val appear = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, tween(260)) }
-    val dim = Look.Player.panelDim
+    LaunchedEffect(Unit) { appear.animateTo(1f, tween(PANEL_MS, easing = SOFT)) }
+    val frost = remember { Frost() }
+    LaunchedEffect(frozen) { frost.preset(frozen?.let { Frost.of(it) }, frozen) }
     Box(Modifier.fillMaxSize()
         .onPreviewKeyEvent { event ->
             val pauseKey = event.key == Key.Back || event.key == Key.Escape || event.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_BUTTON_MODE
@@ -536,35 +554,39 @@ private fun PauseScreen(title: String, systemName: String, frozen: ImageBitmap?,
             true
         }) {
         frozen?.let { Image(it, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize()) }
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = appear.value }.drawBehind {
-            drawRect(Brush.horizontalGradient(0f to dim[0], .6f to dim[1], 1f to dim[2]))
-        })
-        Column(Modifier.offset(120.dp, 72.dp).graphicsLayer { alpha = appear.value }) {
-            BasicText(listOf(title, systemName).joinToString(" · "), style = PlayerStyles.playing, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.width(900.dp))
-            BasicText(stringResource(R.string.game_paused_note), style = PlayerStyles.playingNote, modifier = Modifier.padding(top = 4.dp))
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = appear.value }.background(PANEL_DIM))
+        Column(Modifier.offset(EDGE.dp, 72.dp).graphicsLayer { alpha = appear.value }) {
+            BasicText(listOf(title, systemName).joinToString(" · "), style = PlayerStyles.playing.copy(shadow = Cinema.shadow), maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.width(PLAYING_W.dp))
+            BasicText(stringResource(R.string.game_paused_note), style = PlayerStyles.playingNote.copy(shadow = Cinema.shadow),
+                modifier = Modifier.padding(top = 4.dp))
         }
-        Box(Modifier.align(Alignment.TopEnd)
-            .graphicsLayer {
-                alpha = appear.value
-                translationX = (1f - appear.value) * 64.dp.toPx()
-            }
-            .width(780.dp).fillMaxHeight()
-            .drawBehind {
-                val edge = 64.dp.toPx()
-                val side = Look.Player.side
-                drawRect(Brush.horizontalGradient(0f to side[0], edge / size.width to side[1], 1f to side[2]))
-                drawRect(Brush.verticalGradient(0f to Color.Transparent, .3f to Look.Player.sideLine, .7f to Look.Player.sideLine,
-                    1f to Color.Transparent), topLeft = Offset(edge, 0f), size = Size(1.dp.toPx(), size.height))
-            }
-            .padding(start = 96.dp, end = 64.dp, top = 56.dp, bottom = 48.dp)
-            .focusProperties {
-                left = FocusRequester.Cancel
-                right = FocusRequester.Cancel
-            }) {
-            when (view) {
-                PauseView.MENU -> PauseMenu(slots, note, focus, onContinue, onSave, onLoadList, onRestart, onQuit)
-                PauseView.LOAD -> LoadList(slots, focus, onLoad)
+        val from = if (Motion.less) 1f else SHEET_FROM
+        CompositionLocalProvider(LocalFrost provides frost) {
+            Box(Modifier.align(Alignment.CenterEnd)
+                .padding(end = VideoSheet.MARGIN.dp)
+                .graphicsLayer {
+                    alpha = appear.value
+                    val grown = from + (1f - from) * appear.value
+                    scaleX = grown
+                    scaleY = grown
+                }
+                .width(VideoSheet.WIDTH.dp)
+                .heightIn(max = VideoSheet.MAX_H.dp)
+                .animateContentSize(tween(PANEL_MS, easing = SOFT))
+                .glass(VideoSheet.RADIUS.dp)
+                .clip(RoundedCornerShape(VideoSheet.RADIUS.dp))
+                .padding(horizontal = VideoSheet.PAD.dp)
+                .focusProperties {
+                    left = FocusRequester.Cancel
+                    right = FocusRequester.Cancel
+                }) {
+                PanelColumn {
+                    when (view) {
+                        PauseView.MENU -> PauseMenu(slots, note, focus, onContinue, onSave, onLoadList, onRestart, onQuit)
+                        PauseView.LOAD -> LoadList(slots, focus, onLoad)
+                    }
+                }
             }
         }
     }
@@ -575,7 +597,7 @@ private fun PauseMenu(slots: List<Saves.Slot>, note: String?, focus: FocusReques
                       onLoadList: () -> Unit, onRestart: () -> Unit, onQuit: () -> Unit) {
     Column(Modifier.focusGroup()) {
         BasicText(stringResource(R.string.game_pause_title), style = PlayerStyles.panelTitle, maxLines = 1,
-            modifier = Modifier.padding(start = 22.dp, bottom = 24.dp))
+            modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 24.dp))
         PanelRow(stringResource(R.string.game_continue), null, checked = false, onClick = onContinue,
             modifier = Modifier.focusRequester(focus), icon = Icons.play)
         PanelRow(stringResource(R.string.game_save), note ?: stringResource(R.string.game_save_note), checked = false, onClick = onSave,
@@ -588,9 +610,9 @@ private fun PauseMenu(slots: List<Saves.Slot>, note: String?, focus: FocusReques
             icon = Icons.restart)
         PanelRow(stringResource(R.string.game_quit), stringResource(R.string.game_quit_note), checked = false, onClick = onQuit,
             icon = Icons.exit)
-        Spacer(Modifier.height(28.dp))
-        BasicText(stringResource(R.string.game_pause_hint), style = PlayerStyles.hint, maxLines = 1,
-            modifier = Modifier.padding(start = 22.dp))
+        // The keys, Vesper Home's pane hint at the sofa's 20 px
+        Spacer(Modifier.height(24.dp))
+        SheetHint(stringResource(R.string.game_pause_hint))
     }
 }
 
@@ -600,7 +622,7 @@ private fun LoadList(slots: List<Saves.Slot>, focus: FocusRequester, onLoad: (Sa
     val context = LocalContext.current
     Column(Modifier.focusGroup()) {
         BasicText(stringResource(R.string.game_load), style = PlayerStyles.panelTitle, maxLines = 1,
-            modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+            modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 8.dp))
         PanelHead(stringResource(R.string.game_load_head), top = 8)
         slots.take(8).forEachIndexed { index, slot ->
             SlotRow(slot, slotName(context, slot), spokenWhen(context, slot.at),
@@ -616,7 +638,10 @@ internal fun slotName(context: Context, slot: Saves.Slot): String = when {
     else -> context.getString(R.string.game_slot_auto_before)
 }
 
-/** A row of Cargar partida: the moment's picture, its name and when; focused, light as the panel's rows. */
+/**
+ * A row of Cargar partida: the moment's picture (a moment without one, its plate with the save's mark), its name and when;
+ * focused, Vesper Home's light fill in its ring as the panel's rows, its words staying light.
+ */
 @Composable
 private fun SlotRow(slot: Saves.Slot, name: String, whenSaved: String, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
@@ -631,25 +656,19 @@ private fun SlotRow(slot: Saves.Slot, name: String, whenSaved: String, modifier:
         .height(104.dp)
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .graphicsLayer {
-            val grown = 1f + .02f * lift.value
-            scaleX = grown
-            scaleY = grown
-        }
-        .drawBehind {
-            if (lift.value > .01f) drawRoundRect(Look.Dark.text.copy(alpha = lift.value),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()))
-        }
-        .padding(horizontal = 14.dp),
+        .rowFocus(lift)
+        .padding(horizontal = VideoSheet.INSET.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        Box(Modifier.size(136.dp, 80.dp).clip(RoundedCornerShape(10.dp)).background(Look.Dark.chip)) {
-            picture?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+        Box(Modifier.size(136.dp, 80.dp).clip(RoundedCornerShape(12.dp)).background(Look.Dark.chip), contentAlignment = Alignment.Center) {
+            val shown = picture
+            if (shown != null) Image(shown, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            else Icon(Icons.save, Look.Dark.meta.copy(alpha = .7f), size = 30.dp)
         }
         Column {
-            BasicText(name, style = PlayerStyles.row.copy(color = lerp(Look.Dark.text, Look.Dark.ink, lift.value)), maxLines = 1)
-            BasicText(whenSaved, style = PlayerStyles.rowNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, lift.value)),
-                maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+            BasicText(name, style = PlayerStyles.row, maxLines = 1)
+            BasicText(whenSaved, style = PlayerStyles.rowNote.copy(color = lerp(Look.Dark.meta, Look.Dark.body, lift.value)),
+                maxLines = 1, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
