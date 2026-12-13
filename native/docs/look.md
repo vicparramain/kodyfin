@@ -113,7 +113,9 @@ A card's name is readable whether it is focused or not.
 | Zoom: rows | .025 |
 | A sheet opening | grows from .94 to .95, with a fade |
 
-Menos animaciones keeps the ring and drops the zooms and rises. Nothing moves or scrolls by itself, except Inicio's carousel. Its active dot fills as its time runs, and each pick has its own dot.
+Menos animaciones keeps the ring and drops the zooms and rises. Nothing moves or scrolls by itself, except:
+- Inicio's carousel. Its active dot fills as its time runs, and each pick has its own dot.
+- Inicio en reposo, the dim (Vesper Home's Ambient). Its picture changes every minute with a 2.5 s fade. Its clock moves a few px every minute (six places, 1.8 s), so nothing stays lit in one place on the panel.
 
 ## 10. Functions are never lost
 
