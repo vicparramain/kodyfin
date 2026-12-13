@@ -32,7 +32,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -121,6 +120,9 @@ import com.vesper.tv.trailer.TrailerKeeper
 import com.vesper.tv.trailer.TrailerRef
 import com.vesper.tv.trailer.pageTrailers
 import com.vesper.tv.ui.look.ActionPill
+import com.vesper.tv.ui.look.CAPTION_ROOM
+import com.vesper.tv.ui.look.CardPage
+import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.CastFace
 import com.vesper.tv.ui.look.Cinema
@@ -137,14 +139,16 @@ import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.NotedActionPill
+import com.vesper.tv.ui.look.PEEK_LEAST
+import com.vesper.tv.ui.look.PosterCard
 import com.vesper.tv.ui.look.ScoreBox
 import com.vesper.tv.ui.look.SheetHeading
-import com.vesper.tv.ui.look.SmallPoster
 import com.vesper.tv.ui.look.TileChip
 import com.vesper.tv.ui.look.TileProgress
 import com.vesper.tv.ui.look.WideTile
 import com.vesper.tv.ui.look.innerRing
 import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.peekUnder
 import com.vesper.tv.ui.look.rememberKeepRoom
 import com.vesper.tv.ui.look.RoundAction
 import kotlinx.coroutines.CancellationException
@@ -162,18 +166,30 @@ import kotlin.math.roundToInt
 // A title's page as Vesper Home's details card (DetailsSheet), in board pixels: its measures are DetailsCard's
 /** The info column's width beside the score (DetailsSheet's info, its weight 1 beside the score box): the plot's lines. */
 private const val INFO_W = DetailsCard.INNER_W - 186
-/** How far under the head's divider its rows begin: the divider's own margin over it (14 dp). */
-private const val DIVIDER_TOP = 28
+/**
+ * The divider's margin over it, under the pills: clear of a round pill's name, which shows 12 under it with the focus
+ * (RoundAction), so Reparto follows the pills at once whatever the plot's length (the household, 13 December 2026: «mucho
+ * espacio muerto hasta que sale el reparto», when the rows sat at the card's foot).
+ */
+private const val DIVIDER_TOP = 52
 /** The page's move as the focus goes into what lies under the card's first view, and back. */
 private const val MOVE_MS = 280
+/** How far into the card's top margin the page may move with nothing of the head going: a part cut that little at the foot. */
+private const val MARGIN_MOVE = DetailsCard.PAD_TOP - 16
 /** A row's cards run between the gutters, the same on both sides: the loading mark centres in that width. */
 internal const val ROW_SPAN = 1920 - 2 * GUTTER
 /** A row under the card's head: its focused tile's frame where the card's words begin, its gap before it room for its zoom. */
 private const val ROW_START = DetailsCard.PAD_X - Cinema.PAD
 private const val WIDE_GAP = 24 - 2 * Cinema.PAD
-/** How far under the card's first view its first part begins, and the gap before Más como esta after it. */
-private const val UNDER_TOP = 36
-private const val PART_GAP = 40
+/**
+ * How far under the head (its foot's margin included) its first part begins (CardPage), about as far from Reparto's
+ * last line as Más como esta from the part before it; and the gap before Más como esta after it, past the card's top
+ * margin, so the part before it is gone whole above the card's edge when Más como esta lands at the card's top.
+ */
+private const val UNDER_TOP = 12
+private const val PART_GAP = DetailsCard.PAD_TOP + 4
+/** Más como esta's heading, and its posters under it as a row's under its name (CardShape.POSTER.titleToCards). */
+private const val SIMILAR_HEADING_H = 48
 
 /**
  * A title's page, over Inicio: Vesper Home's details card over the title's artwork, dimmed. It draws at once what the
@@ -413,29 +429,45 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         focusBack()
     }
 
-    // The card's column moves only here: its first view (the head, as tall as the card) while the focus is in it; with the
-    // focus under it, up until the part it is in shows whole: the first part with the foot's divider at the card's top if
-    // it can be; Más como esta after it with the part before it whole from the card's top (never Reparto's names cut
-    // there without their faces), further up only as its foot needs
+    // The card's column moves only here: its first view (the head, Reparto under its pills) while the focus is in it or in
+    // a part it shows whole; with the focus on a part the card cuts, up until that part shows whole: by the card's top
+    // margin alone where that is enough; else with the part before it whole above it if they fit, its line at most at the
+    // card's very top (Reparto's divider: never Reparto's names cut there without their faces); else the part's own top at
+    // the card's top, as a row lands on Inicio
     var headHeight by remember { mutableIntStateOf(0) }
     var rowsHeight by remember { mutableIntStateOf(0) }
     var partHeight by remember { mutableIntStateOf(0) }
     var similarHeight by remember { mutableIntStateOf(0) }
     val inUnder = focus.part in FIRST_UNDER || focus.part == Part.SIMILAR && similarUnder
+    // What lies under the head follows Reparto at the section's gap (CardPage); where only a sliver of it would show at the
+    // card's foot, it hides there while the focus is above it, and comes as the page moves down to it
+    val peek = with(density) { peekUnder(headHeight, UNDER_TOP.dp.roundToPx(), DetailsCard.H.dp.roundToPx()) }
+    val peeks = headHeight > 0 && peek >= with(density) { PEEK_LEAST.dp.roundToPx() }
+    val underShown by animateFloatAsState(if (peeks || inUnder) 1f else 0f, tween(200), label = "under")
     LaunchedEffect(focus.part, similarUnder, headHeight, rowsHeight, partHeight, similarHeight) {
         val target = with(density) {
             val top = DetailsCard.PAD_TOP.dp.toPx()
             val bottom = DetailsCard.PAD_BOTTOM.dp.toPx()
             val card = DetailsCard.H.dp.toPx()
-            val underTop = headHeight + UNDER_TOP.dp.toPx()
+            val under = headHeight + UNDER_TOP.dp.toPx()
             val divider = if (rowsHeight > 0) headHeight - bottom - rowsHeight + DIVIDER_TOP.dp.toPx() else headHeight.toFloat()
-            /** The first part under the card, [height] high, shown whole. */
-            fun first(height: Int) = if (height == 0) 0f else maxOf(underTop + height + bottom - card, divider - top)
+            /** A part from [from] to [to] shown whole, [anchor] (the part before it) whole above it if it can be. */
+            fun whole(from: Float, to: Float, anchor: Float): Float {
+                val need = to + bottom - card
+                return when {
+                    need <= 0f -> 0f
+                    need <= MARGIN_MOVE.dp.toPx() -> need
+                    need <= anchor -> maxOf(need, anchor - top)
+                    else -> from - top
+                }
+            }
             when {
-                focus.part in FIRST_UNDER -> first(partHeight)
-                focus.part != Part.SIMILAR || !similarUnder || similarHeight == 0 -> 0f
-                partHeight == 0 -> first(similarHeight)
-                else -> maxOf(underTop + partHeight + PART_GAP.dp.toPx() + similarHeight + bottom - card, underTop - top)
+                focus.part == Part.CAST || focus.part == Part.SIMILAR && !similarUnder ->
+                    if (rowsHeight == 0) 0f else whole(divider, headHeight - bottom, divider)
+                focus.part in FIRST_UNDER -> if (partHeight == 0) 0f else whole(under, under + partHeight, divider)
+                focus.part != Part.SIMILAR || similarHeight == 0 -> 0f
+                partHeight == 0 -> whole(under, under + similarHeight, divider)
+                else -> (under + partHeight + PART_GAP.dp.toPx()).let { at -> whole(at, at + similarHeight, under) }
             }.roundToInt().coerceAtLeast(0)
         }
         if (scroll.value != target) scroll.animateScrollTo(target, tween(MOVE_MS, easing = FastOutSlowInEasing))
@@ -475,10 +507,9 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         }) {
             // The column scrolls only where the page moves it, never to bring a piece into view itself
             CompositionLocalProvider(LocalBringIntoViewSpec provides NoScroll) {
-                Column(Modifier.fillMaxSize().verticalScroll(scroll, enabled = false)) {
+                CardPage(scroll, UNDER_TOP.dp, underAlpha = { underShown }, head = {
                     Column(Modifier
                         .fillMaxWidth()
-                        .heightIn(min = DetailsCard.H.dp)
                         .onSizeChanged { headHeight = it.height }
                         .padding(start = DetailsCard.PAD_X.dp, end = DetailsCard.PAD_X.dp, top = DetailsCard.PAD_TOP.dp,
                             bottom = DetailsCard.PAD_BOTTOM.dp)) {
@@ -580,9 +611,8 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                     icon = Icons.star)
                             }
                         }
-                        Spacer(Modifier.weight(1f))
-                        // Reparto at the card's foot, the whole width (Más como esta when there is no Reparto); the loading mark
-                        // there until they come. Its row runs to the card's edges, its first card where the words begin
+                        // Reparto right under the pills, the whole width (Más como esta when there is no Reparto); the loading
+                        // mark there until they come. Its row runs to the card's edges, its first card where the words begin
                         if (cast.isNotEmpty() || similarAtFoot) {
                             Column(Modifier.onSizeChanged { rowsHeight = it.height }) {
                                 Hairline(Modifier.padding(top = DIVIDER_TOP.dp, bottom = 24.dp))
@@ -594,8 +624,9 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                     }
                                 } else {
                                     Column(Modifier.onFocusChanged { if (it.hasFocus) focus.part = Part.SIMILAR }) {
-                                        SheetHeading(stringResource(R.string.row_similar))
-                                        SimilarRow(similar, focus.similar, Modifier.padding(top = 14.dp).bleed(DetailsCard.PAD_X.dp),
+                                        SheetHeading(stringResource(R.string.row_similar), modifier = Modifier.height(SIMILAR_HEADING_H.dp))
+                                        SimilarRow(similar, focus.similar,
+                                            Modifier.padding(top = (CardShape.POSTER.titleToCards - SIMILAR_HEADING_H).dp).bleed(DetailsCard.PAD_X.dp),
                                             edge = DetailsCard.PAD_X.dp, onOpen = onOpen,
                                             onMenu = { like -> menus.title(context, like, MenuAt.ROW, actions, focusBack = { focusBack() }) })
                                     }
@@ -603,12 +634,16 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                             }
                         } else {
                             LaunchedEffect(Unit) { rowsHeight = 0 }
-                            LoadingMark(loading && !catchingUp && !reading, Modifier.fillMaxWidth().height(232.dp))
+                            // Room for the mark only while Jellyfin has not answered: a title with no rows ends at its pills
+                            if (loading) {
+                                LoadingMark(!catchingUp && !reading, Modifier.padding(top = DIVIDER_TOP.dp).fillMaxWidth().height(232.dp))
+                            }
                         }
                     }
+                }, under = {
                     // Under the card's first view: a series' seasons and episodes or a film's saga, then Más como esta
                     if (under) {
-                        Column(Modifier.fillMaxWidth().padding(top = UNDER_TOP.dp)) {
+                        Column(Modifier.fillMaxWidth()) {
                             if (firstUnder) {
                                 Column(Modifier.fillMaxWidth().onSizeChanged { partHeight = it.height }) {
                                     if (series) {
@@ -633,9 +668,9 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                     .onSizeChanged { similarHeight = it.height }
                                     .onFocusChanged { if (it.hasFocus) focus.part = Part.SIMILAR }) {
                                     SheetHeading(stringResource(R.string.row_similar),
-                                        modifier = Modifier.padding(horizontal = DetailsCard.PAD_X.dp).height(48.dp))
-                                    SimilarRow(similar, focus.similar, Modifier.padding(top = 14.dp), edge = DetailsCard.PAD_X.dp,
-                                        onOpen = onOpen,
+                                        modifier = Modifier.padding(horizontal = DetailsCard.PAD_X.dp).height(SIMILAR_HEADING_H.dp))
+                                    SimilarRow(similar, focus.similar, Modifier.padding(top = (CardShape.POSTER.titleToCards - SIMILAR_HEADING_H).dp),
+                                        edge = DetailsCard.PAD_X.dp, onOpen = onOpen,
                                         onMenu = { like -> menus.title(context, like, MenuAt.ROW, actions, focusBack = { focusBack() }) })
                                 }
                             } else {
@@ -648,13 +683,16 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                             similarHeight = 0
                         }
                     }
-                    // Room to move the column up by, whatever its parts' heights
-                    Spacer(Modifier.height(DetailsCard.H.dp))
-                }
+                })
             }
-            // What lies under the card's first view, said at its foot while the focus is above it (Vesper Home's dock caption)
+            // What lies under the card's first view, said at its foot while the focus is above it (Vesper Home's dock caption),
+            // where none of it shows there (its top in view, it says itself) and the foot has room for the caption
             if (under) {
-                val shown by animateFloatAsState(if (inUnder || reading) 0f else 1f, tween(200), label = "below")
+                val room = with(density) {
+                    headHeight > 0 && !peeks &&
+                        headHeight - DetailsCard.PAD_BOTTOM.dp.roundToPx() + CAPTION_ROOM.dp.roundToPx() <= DetailsCard.H.dp.roundToPx()
+                }
+                val shown by animateFloatAsState(if (inUnder || reading || !room) 0f else 1f, tween(200), label = "below")
                 val what = when {
                     firstUnder && series -> stringResource(R.string.row_episodes)
                     firstUnder -> saga?.let { stringResource(R.string.row_saga, it.name) }
@@ -888,20 +926,21 @@ private fun CastRow(cast: List<Person>, focus: RowFocus, modifier: Modifier, edg
 }
 
 /**
- * Más como esta (DetailsSheet's More Like This): small posters, the focused one's name under it, a tick on those
- * watched ([Seen]); OK opens its page, OK held its menu.
+ * Más como esta (DetailsSheet's More Like This) in the standard poster card (look.md: Inicio's posters, each one's name
+ * and its year and rating under it), a tick on those watched ([Seen]); OK opens its page, OK held its menu. The row moves
+ * as little as it must, its focused poster's zoom and ring clear of the card's edge.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SimilarRow(similar: List<Title>, focus: RowFocus, modifier: Modifier, edge: Dp, onOpen: (Title) -> Unit,
                        onMenu: (Title) -> Unit) {
     val state = rememberLazyListState()
-    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(16.dp, 72.dp)) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(24.dp, 72.dp)) {
         LazyRow(state = state, modifier = focus.row(modifier.fillMaxWidth()), contentPadding = PaddingValues(horizontal = edge),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            horizontalArrangement = Arrangement.spacedBy(CardShape.POSTER.gap.dp)) {
             itemsIndexed(similar, key = { _, title -> title.id }) { index, like ->
-                SmallPoster(like.name, onClick = { onOpen(like) }, modifier = focus.card(index, similar.size),
-                    onLongClick = { onMenu(like) }) {
+                PosterCard(like.name, posterLine(like.year, like.rating), onClick = { onOpen(like) },
+                    card = focus.card(index, similar.size), onLongClick = { onMenu(like) }) {
                     Picture(like.art, Server.POSTER_W, Server.POSTER_H, Modifier.matchParentSize(), coverOf(like))
                     if (Seen.of(like)) SeenCorner(26)
                 }
@@ -909,6 +948,10 @@ private fun SimilarRow(similar: List<Title>, focus: RowFocus, modifier: Modifier
         }
     }
 }
+
+/** A poster's line under it on a title's page and someone's: "2022 · ★ 7,8", what of it is known. */
+internal fun posterLine(year: Int?, rating: Float?): String? =
+    listOfNotNull(year?.toString(), rating?.let { "★ " + spokenRating(it) }).joinToString(" · ").ifEmpty { null }
 
 /** A row run past its column's padding by [x] on both sides, out to the card's edges, which cut it. */
 private fun Modifier.bleed(x: Dp): Modifier = layout { measurable, constraints ->

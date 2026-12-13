@@ -9,6 +9,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +53,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -87,6 +91,44 @@ object DetailsCard {
     const val PAD_BOTTOM = 40
     const val INNER_W = W - 2 * PAD_X
     val shape = RoundedCornerShape(RADIUS.dp)
+}
+
+/**
+ * What lies under a details card's first view shows at the card's foot when this much of it would (its heading and the
+ * top of its pictures); less would be a sliver, a heading over pictures cut through, hidden there while the focus is above.
+ */
+const val PEEK_LEAST = 120
+
+/**
+ * What a card's foot needs free under what its first view shows, for the caption that says what lies under it ("↓ …",
+ * Vesper Home's dock caption, 8 over the card's edge): with less, the caption would read as one more line of the row.
+ */
+const val CAPTION_ROOM = 64
+
+/** How much of what lies [gap] under a card page's head [head] high shows at the card's foot ([card]) in its first view. */
+fun peekUnder(head: Int, gap: Int, card: Int): Int = card - head - gap
+
+/**
+ * A details card's page in its column, which only the page moves ([scroll]): its [head], the card's first view (the words,
+ * and the rows that follow them at the section's gap, never pushed down to the card's foot), then [under] what lies under
+ * it, [gap] after the head, drawn at [underAlpha] (a sliver of it at the card's foot hides: [PEEK_LEAST]), then the card's
+ * height more, room to move the column up by.
+ */
+@Composable
+fun CardPage(scroll: ScrollState, gap: Dp, underAlpha: () -> Float, head: @Composable () -> Unit, under: @Composable () -> Unit) {
+    Layout({
+        Box { head() }
+        Box { under() }
+    }, Modifier.fillMaxSize().verticalScroll(scroll, enabled = false)) { measurables, constraints ->
+        val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        val top = measurables[0].measure(loose)
+        val below = measurables[1].measure(loose)
+        val at = top.height + if (below.height > 0) gap.roundToPx() else 0
+        layout(constraints.maxWidth, at + below.height + DetailsCard.H.dp.roundToPx()) {
+            top.place(0, 0)
+            below.placeWithLayer(0, at) { alpha = underAlpha() }
+        }
+    }
 }
 
 /** Android's DecelerateInterpolator([factor]): Vesper Home's card grows in by 1.6, its focus by 1. */
@@ -333,30 +375,6 @@ fun CastFace(name: String, part: String?, initials: String, photo: String?, phot
                 style = manrope(20, 400, Cinema.text.copy(alpha = .6f)).copy(textAlign = TextAlign.Center), maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
-    }
-}
-
-/**
- * A poster of More Like This (DetailsSheet.similarPoster): 132 by 198, a poster's 2:3 whole (Vesper Home's 112 by 148 cut
- * its sides), the ring round its frame and 6 % larger with the focus, its [caption] under it only then, in two lines
- * rather than cut. [art] fills the poster; [modifier] goes on the poster, which takes the focus.
- */
-@Composable
-fun SmallPoster(caption: String, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null,
-                onFocused: (Boolean) -> Unit = {}, art: @Composable BoxScope.() -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val p = cinemaFocus(focused, 150)
-    Column(Modifier.width(144.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(modifier
-            .press(onClick, onLongClick) { focused = it; onFocused(it) }
-            .size(144.dp, 210.dp)
-            .graphicsLayer { val s = zoom(Cinema.ZOOM, p.value); scaleX = s; scaleY = s }
-            .drawWithContent { drawContent(); cinemaRing(24.dp.toPx(), p.value) }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(132.dp, 198.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x1EFFFFFF)), content = art)
-        }
-        BasicText(caption, Modifier.padding(top = 8.dp).fillMaxWidth().graphicsLayer { alpha = p.value },
-            style = manrope(20, 600, Cinema.text.copy(alpha = .9f), line = 25).copy(textAlign = TextAlign.Center), maxLines = 2,
-            overflow = TextOverflow.Ellipsis)
     }
 }
 
