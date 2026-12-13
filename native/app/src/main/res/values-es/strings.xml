@@ -75,6 +75,7 @@
     <string name="settings_sub_trakt">Tu cuenta y lo que se sincroniza</string>
     <string name="settings_sub_apps">Las apps de Inicio y su orden</string>
     <string name="settings_sub_look">El tema: su fondo y su color, en todo Vesper</string>
+    <string name="settings_sub_rest">Cuándo se atenúa la pantalla y cuándo se apaga la tele</string>
     <string name="settings_sub_sound">Tu barra Sonos, ahora y por la noche</string>
     <string name="settings_sub_games">Tus juegos y sus emuladores</string>
     <string name="settings_sub_phone">Tu móvil como mando, teclado y más</string>
@@ -451,6 +452,8 @@
     <string name="services_source">Dónde está cada título lo dice JustWatch, a través de TMDb</string>
     <string name="section_look">Pantalla y aspecto</string>
     <string name="section_look_note">El tema de Vesper: su fondo y su color. Ahora: %1$s.</string>
+    <string name="section_rest">Reposo</string>
+    <string name="section_rest_note">Inicio en reposo, y cuánto espera la tele sin que toques el mando para atenuarse y para apagarse.</string>
     <string name="section_android">Ajustes de Android</string>
     <string name="section_android_note">La red, los mandos, la pantalla y el sonido del sistema. OK los abre.</string>
     <string name="android_network">Red e Internet</string>
@@ -1235,9 +1238,41 @@
     <string name="quick_bt_row_battery">Conectado · %d %%</string>
     <string name="quick_bt_row_paired">Sin conectar</string>
     <string name="quick_picture_matches">Se ajusta al vídeo</string>
-    <!-- Ajustes › Inicio: el salvapantallas, Inicio en reposo -->
+    <!-- Ajustes › Reposo: el salvapantallas, Inicio en reposo, y cuándo se atenúa y se apaga la tele (dream/Rest.kt) -->
     <string name="home_screensaver">Salvapantallas</string>
     <string name="home_screensaver_row">Inicio en reposo</string>
     <string name="home_screensaver_now">Ver ahora</string>
-    <string name="home_screensaver_note">Cuando la tele está en reposo, el carrusel de Inicio sin el dock ni las filas. Cualquier botón lo cierra.</string>
+    <string name="home_screensaver_note">Tras un rato sin tocar el mando, la pantalla se atenúa: tu Inicio en calma, con la hora y el tiempo. Cualquier botón lo cierra.</string>
+    <string name="rest_dim">Atenuar tras</string>
+    <string name="rest_off">Apagar la tele tras</string>
+    <string name="rest_dim_note">Cuánto tiempo sin tocar el mando pasa antes de que la pantalla se atenúe con Inicio en reposo. Nunca: no se atenúa.</string>
+    <string name="rest_off_note">Cuánto tiempo sin tocar el mando pasa antes de que la tele se apague, atenuada o no. Mientras suena música, no se apaga.</string>
+    <string name="rest_minutes">%1$d min</string>
+    <string name="rest_hours">%1$d h</string>
+    <string name="rest_hours_minutes">%1$d h %2$d min</string>
+    <string name="rest_seconds">%1$d s</string>
+    <string name="rest_never">Nunca</string>
+    <string name="rest_said_dim">La pantalla se atenuará tras %1$s sin tocar el mando</string>
+    <string name="rest_said_dim_never">La pantalla no se atenuará</string>
+    <string name="rest_said_off">La tele se apagará tras %1$s sin tocar el mando</string>
+    <string name="rest_said_off_never">La tele no se apagará sola</string>
+    <string name="rest_said_off_never_asks">La tele no se apagará sola; pasadas %1$s, Android preguntará si sigues ahí</string>
+    <string name="rest_refused">Vesper no tiene permiso para cambiar los ajustes de la tele</string>
+    <string name="rest_failed">La tele no aceptó el cambio</string>
+    <string name="rest_card_title">Sin tocar el mando</string>
+    <string name="rest_card_cannot">Vesper no tiene permiso para cambiar estos ajustes en esta tele.</string>
+    <string name="rest_card_first">Con estos tiempos, la tele se apaga antes de atenuarse.</string>
+    <string name="rest_card_music">Mientras suena música, la tele no se apaga; cuando para, vuelve a tu tiempo.</string>
+    <string name="rest_card_asks">Pasadas %1$s sin tocar el mando, Android pregunta si sigues ahí y apaga la tele si nadie responde, aunque haya un vídeo.</string>
+    <!-- Inicio en reposo: cómo está el cielo, y la fecha bajo la hora -->
+    <string name="sky_clear">Despejado</string>
+    <string name="sky_partly_cloudy">Algo nublado</string>
+    <string name="sky_cloudy">Nublado</string>
+    <string name="sky_fog">Niebla</string>
+    <string name="sky_drizzle">Llovizna</string>
+    <string name="sky_rain">Lluvia</string>
+    <string name="sky_heavy_rain">Lluvia fuerte</string>
+    <string name="sky_snow">Nieve</string>
+    <string name="sky_storm">Tormenta</string>
+    <string name="reposo_date">EEEE, d \'de\' MMMM</string>
 </resources>

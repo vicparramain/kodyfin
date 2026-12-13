@@ -23,6 +23,10 @@ import com.vesper.tv.apps.SecureSettings
  * TV; without it (the PC's emulator) Vesper only says so in the log. A value kept by a run that ended mid-song (Vesper
  * stopped, the process gone) is put back as Vesper starts ([recover]), when no music can be playing yet. The logs say
  * the states alone, never a value.
+ *
+ * Ajustes › Reposo's Apagar la tele tras ([choose], 13 December 2026) is the household's own value: chosen while the hold
+ * is on, it becomes the value kept, the setting staying at Vesper's -1, and the hold puts it back once the music is quiet;
+ * chosen while music plays with no hold yet, the hold starts with it.
  */
 object MusicAwake {
     /** Settings.Secure's sleep after the last key, in ms (hidden from the SDK, readable by any app; -1 never). */
@@ -32,11 +36,58 @@ object MusicAwake {
     private const val PREFS = "music-awake"
     private const val KEPT = "kept"
 
+    /** Whether Música's player plays now (its [Keeper]'s word): a sleep chosen in Ajustes meanwhile is held off too. */
+    @Volatile
+    private var plays = false
+
     /** Vesper's start: a value a run that ended mid-song kept goes back (no music plays yet). */
     fun recover(context: Context) {
         val app = context.applicationContext
         val kept = kept(app) ?: return
         apply(app, AwakeSteps.whenQuiet(read(app), kept), started = true)
+    }
+
+    /**
+     * The TV's sleep as the household set it, in ms: the value Vesper keeps while music holds it off, else the setting;
+     * null where it was never written (Android's own default, never).
+     */
+    fun sleep(context: Context): Long? {
+        val app = context.applicationContext
+        return AwakeSteps.theirs(read(app), kept(app))
+    }
+
+    /**
+     * The household's choice in Ajustes › Reposo (Apagar la tele tras): [value] in ms, [AwakeSteps.NEVER] for never. With
+     * the hold on it is the value kept, put back once the music is quiet; with music playing and no hold yet, the hold
+     * starts with it; else it is written. False when Vesper may not write the TV's settings, or Android refused.
+     */
+    fun choose(context: Context, value: Long): Boolean {
+        val app = context.applicationContext
+        if (!SecureSettings.mayWrite(app)) return false
+        return when (val step = AwakeSteps.whenChosen(read(app), kept(app), value, plays)) {
+            is AwakeSteps.Chosen.Keep -> {
+                prefs(app).edit().putLong(KEPT, step.value).commit()
+                Out.i("awake: the TV's sleep chosen while music holds it off, kept for after")
+                true
+            }
+            is AwakeSteps.Chosen.Hold -> {
+                prefs(app).edit().putLong(KEPT, step.value).commit()
+                val held = runCatching {
+                    Settings.Secure.putString(app.contentResolver, SLEEP_TIMEOUT, AwakeSteps.NEVER.toString())
+                }.getOrDefault(false)
+                if (held) Out.i("awake: the TV's sleep chosen while music plays, held off until it is quiet")
+                else prefs(app).edit().remove(KEPT).commit()
+                held
+            }
+            is AwakeSteps.Chosen.Write -> {
+                val written = runCatching {
+                    Settings.Secure.putString(app.contentResolver, SLEEP_TIMEOUT, step.value.toString())
+                }.getOrDefault(false)
+                // A value kept from a hold the household broke meanwhile goes: theirs is the one written
+                if (written) prefs(app).edit().remove(KEPT).commit()
+                written
+            }
+        }
     }
 
     /** Music's own player in the service ([MusicService]): it holds the TV awake while it plays, and lets it sleep after. */
@@ -52,6 +103,7 @@ object MusicAwake {
                 (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)
             if (now == playing) return
             playing = now
+            plays = now
             if (now) {
                 handler.removeCallbacks(settle)
                 apply(app, AwakeSteps.whilePlaying(read(app)))
@@ -65,6 +117,7 @@ object MusicAwake {
         fun end() {
             handler.removeCallbacks(settle)
             playing = false
+            plays = false
             quiet()
         }
 
@@ -169,5 +222,32 @@ object AwakeSteps {
         kept == null -> Step.None
         current == NEVER -> Step.PutBack(kept)
         else -> Step.Forget
+    }
+
+    /**
+     * The household's sleep, by the setting [current] and the value [kept]: the value kept while the hold is on (Vesper's
+     * never over it), else the setting; a value kept from a hold they broke meanwhile is not theirs any more.
+     */
+    fun theirs(current: Long?, kept: Long?): Long? = if (kept != null && current == NEVER) kept else current
+
+    /** What a choice in Ajustes › Reposo (Apagar la tele tras) does to the TV's sleep. */
+    sealed interface Chosen {
+        /** The hold is on: [value] becomes the value kept, put back once the music is quiet; the setting stays never. */
+        data class Keep(val value: Long) : Chosen
+        /** Music plays with no hold yet: [value] kept, and the setting held off at never, as the music's own hold does. */
+        data class Hold(val value: Long) : Chosen
+        /** No music: [value] written to the setting, and a value kept from a hold the household broke forgotten. */
+        data class Write(val value: Long) : Chosen
+    }
+
+    /**
+     * The household chose [value] (ms, or [NEVER]) in Ajustes, by the setting [current] (null where never written), the
+     * value [kept] and whether music plays ([playing]): with the hold on (Vesper's never over a value kept), the choice is
+     * the value kept; music playing with no hold, a sleep is held off at once; else the setting takes it.
+     */
+    fun whenChosen(current: Long?, kept: Long?, value: Long, playing: Boolean): Chosen = when {
+        kept != null && current == NEVER -> Chosen.Keep(value)
+        playing && value > 0 -> Chosen.Hold(value)
+        else -> Chosen.Write(value)
     }
 }

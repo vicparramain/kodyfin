@@ -1447,7 +1447,7 @@ mark rests on an exact match.
   redistributes them (the tests use invented answers).
 - Tested in `FillerTest` (Kodyfin's cases, invented series and dates).
 
-## Salvapantallas: Inicio en reposo (13 December 2026: built; its preview from Ajustes seen on the TV that morning)
+## Salvapantallas: Inicio en reposo (13 December 2026: built; its preview from Ajustes seen on the TV that morning; the dim, Vesper Home's Ambient, built that afternoon, not yet seen on the TV)
 
 With Inicio redone as Vesper Home's (the title's artwork full screen, the dock, the clock, the carousel), the household
 chose it as the screensaver on 13 December 2026: «el screensaver puede ser la propia pantalla de inicio». Of the scenes
@@ -1458,39 +1458,123 @@ dream_places.py) and the exception to the free and legal sources rule that Apple
 them is ee1167b1.
 
 - **Android's own screensaver.** `VesperDream` is a `DreamService` drawing `Reposo` (`dream/Reposo.kt`, Compose in the
-  dream's window, with a lifecycle of its own). Android starts it after the TV's idle time (10 minutes on the TV), never
-  while a video plays (the player keeps the screen on, paused too), and ends it on the first key, which goes nowhere
-  else. Nothing in it keeps the screen on: the TV sleeps by its energy settings (30 minutes). It shows while the TV's
-  settings pick it (`screensaver_components com.vesper.tv/.dream.VesperDream`, set since 10 December).
-- **Inicio with nothing to act on.** The carousel's pick full screen (its backdrop, else its artwork) in Inicio's evening
-  tone, Inicio's shade over it, its spotlight (the eyebrow, the logo or the name, the facts) and the carousel's dots; top
-  left the clock and the weather's capsule, with the music that plays. No dock, rows or round buttons. It moves on as
-  Inicio's carousel does: a pick every 12 s, 20 s in the evening.
+  dream's window, with a lifecycle of its own). Android starts it after the TV's idle time (Ajustes › Reposo's Atenuar
+  tras: 10 minutes on the TV), never while a video plays (the player keeps the screen on, paused too), and ends it on the
+  first key, which goes nowhere else. Nothing in it keeps the screen on: the TV turns off by Apagar la tele tras (30
+  minutes). It shows while the TV's settings pick it (`screensaver_components com.vesper.tv/.dream.VesperDream`, set
+  since 10 December).
+- **The dim, as Vesper Home's Ambient** (the household, 13 December 2026: «sí me gustaría un dim cuando la pantalla lleva
+  tiempo sin tocarse»; its HomeActivity's enterAmbient, buildAmbientOverlay, ambientShiftTick and ambientArtTick written
+  again for Compose, with its MIT notice in the file). Inicio's pick full screen (its backdrop, else its artwork) in
+  Inicio's evening tone, with nothing to act on. As it opens, over 900 ms:
+  - Inicio's shade lifts to a third (Vesper Home's .32);
+  - the theme's ground comes over the whole picture at 32 %;
+  - the quiet words come in.
+
+  The words:
+  - at the foot's left, the pick's name and year in capitals (21 px, at 72 %);
+  - at the foot's right, at 80 %: the time (76 px, light), the weather (the sky's glyph, the degrees, what the sky is
+    like) while a recent forecast is kept, the date (`domingo, 13 de diciembre`), and the song that plays, where one is
+    queued.
+
+  No spotlight, logo, dots, dock, rows or round buttons. Every minute, as the time changes, the clock moves to the next of
+  six places (28 px left, none or right; level or 24 px up), the move taking 1.8 s, so nothing stays lit in one place on
+  the panel.
+- **The Art-Frame**: every minute the next of Inicio's picks fades in over 2.5 s (Vesper Home's pace; until 13 December
+  it was the carousel's 12 s, 20 s in the evening).
+- **The atmosphere**: `Reposo.kt` leaves its place over the dim and under the words, should Inicio's (Vesper Home's
+  AtmosphereView) come there too. Vesper Home pauses its own in Ambient.
 - **Inicio's picks, kept** (`DreamStore`, tested in `DreamStoreTest`). Each time Inicio lists, it keeps its carousel's
   picks (Para esta noche first, the library's titles alone, 30 at most), Para esta noche's id and the Top 10 (Buscar's
   rows with nothing typed) in `dream_inicio.json`. The screensaver reads that file and asks for nothing but pictures, so
   it works over any app. It opens on the pick Inicio showed last (`DreamStore.lastPick`), so from Inicio the change looks
   like the dock and the rows fading away.
 - **A fresh install**: before Inicio first listed, Inicio's sky and the clock, never a blank screen.
-- **Ajustes › Inicio › Salvapantallas**: Inicio en reposo, with Ver ahora showing it over Ajustes as the TV will (any
-  key closes it and goes nowhere else; the focus goes back to the row).
+- **Ajustes › Reposo › Salvapantallas** (in Ajustes › Inicio until 13 December): Inicio en reposo, with Ver ahora showing
+  it over Ajustes as the TV will (any key closes it and goes nowhere else; the focus goes back to the row).
 - **The old scenes' files** (`DreamStore.forgetOldScenes`, once, as Vesper starts): their clips, paintings, Apple's list
   and settings leave Vesper's own files ("dream: the old scenes' files gone (N files, M MB)"). The household's photos in
   Almacenamiento interno › Fotos stay where they are.
-- **Shots**: `python native/tools/shots.py reposo reposo-vacio ajustes-inicio` (a pick, then the next 13 s on; a fresh
-  install; Ajustes › Inicio's Ver ahora at its foot).
+- **Shots**: `python native/tools/shots.py reposo reposo-musica reposo-vacio` (a pick dimmed, then the next a minute on
+  with the clock moved; with a song; a fresh install).
 
 ### TV checks, in order (each with the household's OK: the TV is shared)
 
-1. Install the release APK. Its first start logs "dream: the old scenes' files gone"; Ajustes has no Salvapantallas
-   section (Pantalla y aspecto is followed by Sonido), and Ajustes › Inicio ends with Salvapantallas: Ver ahora shows
-   it, a key closes it.
-2. Leave Inicio idle for 10 minutes: the screensaver opens on the pick Inicio showed, the dock and the rows gone; the
-   carousel moves on every 12 s (20 s in the evening), the clock and the weather top left. A key closes it and goes
-   nowhere else.
-3. Idle over another place (Ajustes, Música): the same picks, from what Inicio kept.
-4. With music playing: the capsule shows the song.
-5. The TV still sleeps by its energy settings.
+1. Install the release APK. Ajustes › Reposo (after Pantalla y aspecto) starts with Salvapantallas: Ver ahora shows the
+   dim over Ajustes, a key closes it. Ajustes › Inicio has no Salvapantallas any more.
+2. Leave Inicio idle for 10 minutes: the screensaver opens on the pick Inicio showed, and within a second the picture
+   dims, the dock and the rows gone; the name and year at the foot's left; the time, the weather and the date at the
+   foot's right, readable from the sofa. A key closes it and goes nowhere else.
+3. A minute later: the next pick fades in slowly (2.5 s), and the clock has moved a little. Look at it in the evening
+   too: the evening's tone, still dim.
+4. Idle over another place (Ajustes, Música): the same picks, from what Inicio kept.
+5. With music playing: the song under the date.
+6. The TV still turns off by Apagar la tele tras (Ajustes › Reposo, below).
+
+## Ajustes › Reposo: when the TV dims and turns off (13 December 2026: built, not yet seen on the TV)
+
+The household, 13 December 2026: «me gustaría poder gestionar cuándo se apaga la tele después de inactividad». A section
+of Ajustes, Reposo (the moon), after Pantalla y aspecto (`ui/AjustesReposo.kt`, `dream/Rest.kt`; tested in
+`RestTimesTest` and `MusicAwakeTest`):
+- Salvapantallas (Inicio en reposo's Ver ahora, above);
+- Atenuar tras, and Apagar la tele tras, each a line of chips under its heading;
+- a card, Sin tocar el mando, saying what else decides it.
+
+Android's PowerManagerService (14) reads three settings:
+- **Atenuar tras**: 5, 10, 15 or 30 min, or Nunca. It is Settings.System's `screen_off_timeout` (10 minutes on the TV,
+  600000). As it ends Android starts the screensaver, Inicio en reposo.
+  - Nunca writes 2147483647, the longest int: Android floors the value at a few seconds, so -1 would dim at once.
+  - With Nunca the screensaver never starts, and the TV turns off at Apagar la tele tras's time without dimming first.
+- **Apagar la tele tras**: 15 or 30 min, 1, 2 or 4 h, or Nunca. It is Settings.Secure's `sleep_timeout` (30 minutes,
+  1800000; Nunca -1), counted from the last key: the screensaver ends and the TV sleeps.
+  - Not longer than Atenuar tras, the TV turns off without dimming; the card says so.
+- **attentive_timeout** (4 hours on the TV, 14400000) is read, never written. Past it without a key Android asks «¿Sigues
+  ahí?» and turns the TV off without an answer, even with a video playing; neither time outlasts it.
+  - The card says when it comes, and Apagar la tele tras's Nunca says Android still asks.
+
+How the section behaves:
+- **The TV's values show.** Each heading shows the TV's value, and its chip is lit. A value no chip has (set in Google
+  TV's settings) shows in the heading, with no chip lit. They are read as the pane opens and again after each choice.
+- **OK on a chip writes it**, and the bar at the pane's foot says what the TV will do («La tele se apagará tras 1 h sin
+  tocar el mando»). OK on the value it has only says it again.
+- **The screensaver must be on, and Vesper's.** Android dims only with `screensaver_enabled` and
+  `screensaver_activate_on_sleep` on; off, the TV sleeps at the screen's time instead, and Atenuar tras shows Nunca.
+  - A choice there turns them on, with Vesper's in `screensaver_components`.
+  - Atenuar tras with a time also makes Inicio en reposo the screensaver where another was chosen. Nunca leaves another
+    alone.
+  - The TV has had Vesper's since 10 December: nothing changes there.
+- **The music's hold** (`music/MusicAwake.kt`, below). While music plays, `sleep_timeout` is -1 and the household's value
+  is kept in `music-awake`.
+  - A choice then becomes the value kept: the setting stays -1, and once the music is quiet the hold puts the new choice
+    back.
+  - Chosen while music plays with no hold yet (the TV had Nunca), a time starts the hold.
+  - The heading shows the household's value, never the hold's -1.
+- **Writing** takes WRITE_SECURE_SETTINGS, which the computer granted the TV with the home pairing (tvspike.py), and
+  nothing more. Android's SettingsProvider lets its holders write System's public settings, `screen_off_timeout` among
+  them, without WRITE_SETTINGS' app-op (AOSP 14's `SettingsProvider.mutateSystemSetting`). Without it (the PC's
+  emulator) the card says Vesper may not change them, and OK on a chip says why.
+- **Logs**, the choices alone: `rest: Atenuar tras 15 min` (or `never`); `rest: Apagar la tele tras 60 min`; `rest:
+  Inicio en reposo made the TV's screensaver`; `rest: the TV's settings refused the change`; `awake: the TV's sleep chosen
+  while music holds it off, kept for after`; `awake: the TV's sleep chosen while music plays, held off until it is
+  quiet`.
+- **Shots**: `python native/tools/shots.py ajustes-reposo ajustes-reposo-sin-permiso ajustes` (the section over the
+  TV's invented times; 15 minutes chosen; Nunca chosen; 15 minutes, as long as the dim; the PC's emulator).
+
+### TV checks, in order (each with the household's OK: the TV is shared)
+
+1. Before, the household's values, to put back at the end: `adb shell settings get system screen_off_timeout` (600000),
+   `settings get secure sleep_timeout` (1800000), `settings get secure attentive_timeout` (14400000) and `settings get
+   secure screensaver_components` (`com.vesper.tv/.dream.VesperDream`).
+2. Ajustes › Reposo: Atenuar tras on 10 min, Apagar la tele tras on 30 min, and the card says Android asks at 4 h.
+3. Atenuar tras 5 min: the bar says so, and `screen_off_timeout` says 300000. Five minutes without a key on Inicio: the
+   dim comes.
+4. Apagar la tele tras 15 min: `sleep_timeout` says 900000. The TV turns off 15 minutes after the last key, dimmed after 5.
+5. A song playing (`sleep_timeout` -1): Apagar la tele tras 1 h. The log says `kept for after` and `sleep_timeout` stays
+   -1; Pausa, and a minute later it says 3600000.
+6. Atenuar tras Nunca: `screen_off_timeout` says 2147483647; no dim, and the TV turns off at its time.
+7. Apagar la tele tras Nunca: `sleep_timeout` says -1, and the bar says Android still asks. (Its question at 4 hours needs
+   a long afternoon: optional.)
+8. Back to the household's 10 and 30 minutes; the four values as in step 1.
 
 ## Ponme al día (phase 1, 8 December 2026: built, not yet seen on the TV)
 
@@ -4003,7 +4087,7 @@ sonando-podcast`).
    heart again: gone from the front at the next opening.
 6. Detener halfway through an episode; Reproducir on its page later (after Vesper is closed too): it goes on 2 s before
    where it stopped. One heard to its last minute: Escuchado, and Reproducir picks the next not heard.
-7. Ten minutes with no key while an episode plays: the screensaver, its capsule naming the episode. Google TV's own
+7. Ten minutes with no key while an episode plays: the screensaver, the episode named under its clock. Google TV's own
    media card (the Home button's panel) with the podcast's artwork.
 8. Música › Buscar: a podcast's name (one in Spanish, say «historia»): the Pódcasts row after the lists, OK opens it.
 9. A film from a title's page while an episode plays: the episode pauses before the film's first frame, its place kept.
@@ -4124,9 +4208,15 @@ own sleep (its energy setting for turning the screen off: Settings.Secure's `sle
 - **The household's own change wins**: the value goes back only where the setting still holds Vesper's -1; one they set
   meanwhile stays, and Vesper forgets the one it kept; music later keeps their new one. A TV that never sleeps by it (-1
   already, or no value written) is left alone.
-- **Left as they are**: the screensaver's time (`screen_off_timeout`, 10 minutes: Vesper's own screensaver, the song in
-  its capsule, still comes) and Android's check after hours without a key (`attentive_timeout`, 4 hours on the TV: past it the
-  TV asks whether anyone is there, and sleeps without an answer).
+- **Left as they are**: the screensaver's time (`screen_off_timeout`, 10 minutes: Vesper's own screensaver, the song
+  under its clock, still comes) and Android's check after hours without a key (`attentive_timeout`, 4 hours on the TV:
+  past it the TV asks whether anyone is there, and sleeps without an answer).
+- **Ajustes › Reposo's Apagar la tele tras** (13 December 2026) is the household's value too (`MusicAwake.choose`,
+  `AwakeSteps.whenChosen`):
+  - chosen while the hold is on (music playing, or paused within its minute), it becomes the value kept, the setting
+    staying -1, and the hold puts the new choice back once the music is quiet;
+  - chosen while music plays with no hold (the TV had never), a time starts the hold;
+  - else it is written.
 - Writing takes WRITE_SECURE_SETTINGS (`apps/SecureSettings.kt`), which the computer granted the TV; without it (the
   PC's emulator) Vesper only says so in the log, once.
 - **Logs**, states only, never a value: `awake: music plays, the TV's sleep held off`; `awake: the music is quiet, the
@@ -4138,7 +4228,8 @@ own sleep (its energy setting for turning the screen off: Settings.Secure's `sle
 
 1. Before: `adb shell settings get secure sleep_timeout` says 1800000.
 2. A song plays (Música, Selección rápida): the log says `held off`, and `sleep_timeout` says -1.
-3. No key: at 10 minutes the screensaver (the song in its capsule); past 30 minutes the music still plays and the TV is on.
+3. No key: at 10 minutes the screensaver (the song under its clock); past 30 minutes the music still plays and the TV is
+   on.
 4. A key, then Pausa: a minute later the log says `the TV's own sleep back`, and `sleep_timeout` says 1800000 again.
    Left without a key, the TV sleeps 30 minutes after the last key, as before.
 5. Music again, then Detener: a minute later the same.
@@ -5034,8 +5125,9 @@ What to see on the TV, in order:
 16. A cold start: the splash's new V; the TV's settings › Apps: Vesper's new icon.
 17. Ajustes › Acerca de: the evening star before «Vesper», in Manrope; the credits name Manrope, and Inter for the
     subtitles.
-18. The screensaver after 10 minutes on Inicio: Inicio's pick and spotlight in the theme, its dots, the capsule; no
-    dock or rows (Salvapantallas: Inicio en reposo).
+18. The screensaver after 10 minutes on Inicio: Inicio's pick, dimmed, in the theme; its name and year at the foot's
+    left, the clock, the weather and the date at its right; no dock or rows (Salvapantallas: Inicio en reposo, the dim
+    since the afternoon of 13 December).
 19. Inicio's shelves from the sofa: the films' rows as whole posters, every name readable; the dock's TV like its
     neighbours, a white glyph.
 20. A film's ficha: Down from the pills to Reparto, which runs the card's whole width; Down again to the saga, then

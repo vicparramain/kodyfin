@@ -274,7 +274,7 @@ private fun placeName(shelf: com.vesper.tv.jellyfin.Shelf): Int = when (shelf) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomePanel(first: FocusRequester, onMoving: (Boolean) -> Unit, onResumen: (String) -> Unit = {},
-              onCity: (FocusRequester) -> Unit = {}, onReposo: (FocusRequester) -> Unit = {}) {
+              onCity: (FocusRequester) -> Unit = {}) {
     val context = LocalContext.current
     val look = LocalLook.current
     val bar = LocalSettingsBar.current
@@ -288,7 +288,6 @@ fun HomePanel(first: FocusRequester, onMoving: (Boolean) -> Unit, onResumen: (St
     /** El tiempo's row comes first without summaries; the rows' list follows it. */
     val firstRow = summaries.isEmpty()
     val cityRow = remember { FocusRequester() }
-    val reposoRow = remember { FocusRequester() }
     // Gone while a row moves (the screen left): the screen takes its keys back
     DisposableEffect(Unit) { onDispose { if (moving != null) onMoving(false) } }
     val labels = mapOf(
@@ -497,12 +496,7 @@ fun HomePanel(first: FocusRequester, onMoving: (Boolean) -> Unit, onResumen: (St
             advances = !advances
             InicioPrefs.setAdvances(context, advances)
         }
-        // Salvapantallas: Inicio en reposo, Vesper's only screensaver (dream/Reposo.kt); Ver ahora shows it as the TV will
-        PaneSection(stringResource(R.string.home_screensaver))
-        ValueSetting(stringResource(R.string.home_screensaver_row), stringResource(R.string.home_screensaver_now),
-            stringResource(R.string.home_screensaver_note), Modifier.focusRequester(reposoRow)) {
-            if (moving == null) onReposo(reposoRow)
-        }
+        // Salvapantallas left for Ajustes › Reposo on 13 December 2026, with when the TV dims and turns off
         // Menos animaciones (Kodyfin's): the moves that only decorate turn into fades, everywhere at once
         PaneSection(stringResource(R.string.home_motion))
         SwitchSetting(stringResource(R.string.home_less_motion), Motion.less, stringResource(R.string.home_less_motion_note)) {

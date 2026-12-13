@@ -110,6 +110,8 @@ private enum class Section(val icon: ImageVector, val label: Int, val sub: Int, 
     TRAKT(Icons.sync, R.string.section_trakt, R.string.settings_sub_trakt),
     APPS(Icons.grid, R.string.section_apps, R.string.settings_sub_apps),
     LOOK(Icons.palette, R.string.section_look, R.string.settings_sub_look),
+    // Reposo: the screensaver, and when the TV dims and turns off (AjustesReposo.kt)
+    REST(Icons.moon, R.string.section_rest, R.string.settings_sub_rest),
     SOUND(Icons.soundbar, R.string.section_sound, R.string.settings_sub_sound),
     GAMES(Icons.game, R.string.section_games, R.string.settings_sub_games),
     PHONE(Icons.phone, R.string.section_phone, R.string.settings_sub_phone),
@@ -197,7 +199,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     var setupAsk by remember { mutableStateOf<FocusRequester?>(null) }
     /** Inicio's Ciudad del tiempo dialog (ui/AjustesTiempo.kt) and the row it goes back to, while it is open: it takes the keys. */
     var cityAsk by remember { mutableStateOf<FocusRequester?>(null) }
-    /** Inicio's Salvapantallas › Ver ahora: the screensaver over everything and the row it goes back to. */
+    /** Reposo's Salvapantallas › Ver ahora: the screensaver over everything and the row it goes back to. */
     var reposoFrom by remember { mutableStateOf<FocusRequester?>(null) }
     val panelFirst = remember { FocusRequester() }
     /** Aspecto de los subtítulos, opened from Reproducción's row over the whole sheet. */
@@ -308,11 +310,12 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                                 Section.PLAYBACK -> PlaybackPanel(panelFirst, lookRow = lookRow, lookVersion = lookVersion,
                                     onLook = { subtitleLook = true })
                                 Section.HOME -> HomePanel(panelFirst, onMoving = { panelMoving = it }, onResumen = onResumen,
-                                    onCity = { from -> cityAsk = from }, onReposo = { from -> reposoFrom = from })
+                                    onCity = { from -> cityAsk = from })
                                 Section.SERVICES -> ServicesPanel(panelFirst)
                                 Section.TRAKT -> TraktPanel(panelFirst, onAsk = { ask, from -> traktAsk = ask to from })
                                 Section.APPS -> AppsPanel(panelFirst, onMoving = { panelMoving = it }, onAsk = { asking = it })
                                 Section.LOOK -> AspectPanel(onLook, panelFirst)
+                                Section.REST -> RestPanel(panelFirst, onReposo = { from -> reposoFrom = from })
                                 Section.SOUND -> SoundPanel(panelFirst)
                                 Section.GAMES -> GamesPanel(panelFirst)
                                 Section.PHONE -> PhonePanel(panelFirst)
@@ -447,6 +450,7 @@ private fun sectionHelp(section: Section, look: Look): String = when (section) {
     Section.TRAKT -> stringResource(R.string.section_trakt_note)
     Section.APPS -> stringResource(R.string.section_apps_note)
     Section.LOOK -> stringResource(R.string.section_look_note, look.theme.title)
+    Section.REST -> stringResource(R.string.section_rest_note)
     Section.SOUND -> stringResource(R.string.section_sound_note)
     Section.GAMES -> stringResource(R.string.section_games_note)
     Section.PHONE -> stringResource(R.string.section_phone_note)

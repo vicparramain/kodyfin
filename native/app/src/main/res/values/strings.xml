@@ -73,6 +73,7 @@
     <string name="settings_sub_trakt">Your account and what it syncs</string>
     <string name="settings_sub_apps">Home\'s apps and their order</string>
     <string name="settings_sub_look">The theme: its ground and its colour, all over Vesper</string>
+    <string name="settings_sub_rest">When the screen dims and when the TV turns off</string>
     <string name="settings_sub_sound">Your Sonos soundbar, now and at night</string>
     <string name="settings_sub_games">Your games and their emulators</string>
     <string name="settings_sub_phone">Your phone as remote, keyboard and more</string>
@@ -446,6 +447,8 @@
     <string name="services_source">Where each title is comes from JustWatch, through TMDb</string>
     <string name="section_look">Display and look</string>
     <string name="section_look_note">"Vesper's theme: its ground and its colour. Now: %1$s."</string>
+    <string name="section_rest">Rest</string>
+    <string name="section_rest_note">Inicio at rest, and how long the TV waits without a key before it dims and before it turns off.</string>
     <string name="section_android">Android settings</string>
     <string name="section_android_note">"The system's network, remotes, display and sound. OK opens them."</string>
     <string name="android_network">Network &amp; Internet</string>
@@ -1215,9 +1218,41 @@
     <string name="quick_bt_row_battery">Connected · %d%%</string>
     <string name="quick_bt_row_paired">Not connected</string>
     <string name="quick_picture_matches">Follows the video</string>
-    <!-- Ajustes › Inicio: the screensaver, Inicio en reposo -->
+    <!-- Ajustes › Reposo: the screensaver, Inicio en reposo, and when the TV dims and turns off (dream/Rest.kt) -->
     <string name="home_screensaver">Screensaver</string>
     <string name="home_screensaver_row">Inicio at rest</string>
     <string name="home_screensaver_now">Show now</string>
-    <string name="home_screensaver_note">While the TV rests, Inicio\'s carousel without the dock or the rows. Any key closes it.</string>
+    <string name="home_screensaver_note">After a while without a key the screen dims: your Inicio at rest, with the time and the weather. Any key closes it.</string>
+    <string name="rest_dim">Dim after</string>
+    <string name="rest_off">Turn the TV off after</string>
+    <string name="rest_dim_note">How long without a key before the screen dims into Inicio at rest. Never: it does not dim.</string>
+    <string name="rest_off_note">How long without a key before the TV turns off, dimmed or not. While music plays it stays on.</string>
+    <string name="rest_minutes">%1$d min</string>
+    <string name="rest_hours">%1$d h</string>
+    <string name="rest_hours_minutes">%1$d h %2$d min</string>
+    <string name="rest_seconds">%1$d s</string>
+    <string name="rest_never">Never</string>
+    <string name="rest_said_dim">The screen will dim after %1$s without a key</string>
+    <string name="rest_said_dim_never">The screen will not dim</string>
+    <string name="rest_said_off">The TV will turn off after %1$s without a key</string>
+    <string name="rest_said_off_never">The TV will not turn off by itself</string>
+    <string name="rest_said_off_never_asks">The TV will not turn off by itself; after %1$s Android will ask whether you are still there</string>
+    <string name="rest_refused">Vesper is not allowed to change the TV\'s settings</string>
+    <string name="rest_failed">The TV did not take the change</string>
+    <string name="rest_card_title">Without a key</string>
+    <string name="rest_card_cannot">Vesper is not allowed to change these settings on this TV.</string>
+    <string name="rest_card_first">With these times the TV turns off before it dims.</string>
+    <string name="rest_card_music">While music plays the TV stays on; once it stops, your time is back.</string>
+    <string name="rest_card_asks">After %1$s without a key, Android asks whether you are still there and turns the TV off if nobody answers, even during a video.</string>
+    <!-- Inicio en reposo: what the sky is like, and the date under the time -->
+    <string name="sky_clear">Clear</string>
+    <string name="sky_partly_cloudy">Partly cloudy</string>
+    <string name="sky_cloudy">Cloudy</string>
+    <string name="sky_fog">Fog</string>
+    <string name="sky_drizzle">Drizzle</string>
+    <string name="sky_rain">Rain</string>
+    <string name="sky_heavy_rain">Heavy rain</string>
+    <string name="sky_snow">Snow</string>
+    <string name="sky_storm">Thunderstorm</string>
+    <string name="reposo_date">EEEE, d MMMM</string>
 </resources>
