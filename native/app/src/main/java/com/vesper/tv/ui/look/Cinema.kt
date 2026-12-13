@@ -222,7 +222,7 @@ fun Caps(text: String, size: Int, color: Color, modifier: Modifier = Modifier, s
 @Composable
 fun RowHeading(title: String, extra: String? = null, modifier: Modifier = Modifier) {
     Row(modifier.padding(horizontal = Cinema.EDGE.dp)) {
-        Caps(title, 19, Cinema.text.copy(alpha = .85f), Modifier.alignByBaseline())
+        Caps(title, 21, Cinema.text.copy(alpha = .85f), Modifier.alignByBaseline())
         if (!extra.isNullOrEmpty()) {
             BasicText(extra, Modifier.alignByBaseline().padding(start = 18.dp), style = manrope(20, 500, Cinema.text.copy(alpha = .78f)),
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -235,8 +235,8 @@ fun RowHeading(title: String, extra: String? = null, modifier: Modifier = Modifi
 fun SectionHeading(title: String, value: String? = null, modifier: Modifier = Modifier) {
     val accent = LocalLook.current.accent
     Row(modifier.fillMaxWidth()) {
-        Caps(title, 17, accent, Modifier.weight(1f).alignByBaseline())
-        if (value != null) BasicText(value, Modifier.alignByBaseline(), style = manrope(19, 600, accent), maxLines = 1)
+        Caps(title, 20, accent, Modifier.weight(1f).alignByBaseline())
+        if (value != null) BasicText(value, Modifier.alignByBaseline(), style = manrope(20, 600, accent), maxLines = 1)
     }
 }
 
@@ -377,7 +377,7 @@ internal fun CreditPillFace(text: String, p: Float, modifier: Modifier = Modifie
             cinemaGlass(r, p)
         }
         .padding(horizontal = 18.dp, vertical = 6.dp)) {
-        Caps(text, 17, lerp(accent, Cinema.text, p))
+        Caps(text, 20, lerp(accent, Cinema.text, p))
     }
 }
 
@@ -403,7 +403,7 @@ internal fun FilterChipFace(label: String, active: Boolean, p: Float, modifier: 
             cinemaGlass(r, p)
         }
         .padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-        BasicText(label, style = manrope(19, 600, ink), maxLines = 1)
+        BasicText(label, style = manrope(20, 600, ink), maxLines = 1)
     }
 }
 
@@ -417,12 +417,12 @@ fun ScoreBox(value: String, sub: String?, modifier: Modifier = Modifier, label: 
     Column(modifier
         .drawBehind { rimmed(Color(0x16FFFFFF), 28.dp.toPx(), Color(0x33FFFFFF), 1.6.dp.toPx()) }
         .padding(horizontal = 28.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Caps(label, 16, Cinema.text.copy(alpha = .6f))
+        Caps(label, 20, Cinema.text.copy(alpha = .6f))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (icon != null) Icon(icon, accent, 30.dp)
             BasicText(value, style = manrope(36, 800, accent), maxLines = 1)
         }
-        if (sub != null) BasicText(sub, style = manrope(17, 500, Cinema.text.copy(alpha = .55f)), maxLines = 1)
+        if (sub != null) BasicText(sub, style = manrope(20, 500, Cinema.text.copy(alpha = .58f)), maxLines = 1)
     }
 }
 
@@ -437,7 +437,7 @@ fun Hairline(modifier: Modifier = Modifier) {
 fun KeyHint(text: String, modifier: Modifier = Modifier) {
     BasicText(text, modifier
         .drawBehind { rimmed(Color(0x14FFFFFF), 12.dp.toPx(), Color(0x1EFFFFFF), 2.dp.toPx()) }
-        .padding(horizontal = 16.dp, vertical = 6.dp), style = manrope(16, 500, Cinema.text.copy(alpha = .62f)), maxLines = 1)
+        .padding(horizontal = 16.dp, vertical = 6.dp), style = manrope(20, 500, Cinema.text.copy(alpha = .66f)), maxLines = 1)
 }
 
 /** A progress line along a picture's foot: [fill] over [track], [radius] its ends. */
@@ -624,16 +624,6 @@ private val DOCK_CAP = Brush.verticalGradient(listOf(Color(0x26FFFFFF), Color(0x
 @Composable
 fun DockRule(modifier: Modifier = Modifier) {
     Spacer(modifier.padding(horizontal = 6.dp).size(2.dp, 44.dp).background(Color(0x33FFFFFF), RoundedCornerShape(1.dp)))
-}
-
-/** The dock's Live TV tile when it has no icon of its own (HomeActivity.addLiveDockTile): "● [top]" over [word]. */
-@Composable
-fun BoxScope.LiveTileArt(top: String, word: String) {
-    Column(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(0xA67A1420), Color(0x661A0A0E)))),
-        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Caps("● $top", 15, Cinema.liveTile, tracking = .06f)
-        BasicText(word, Modifier.padding(top = 3.dp), style = manrope(26, 800, Cinema.text, tracking = -.02f), maxLines = 1)
-    }
 }
 
 /** The dock's All apps tile (HomeActivity.fillDock): a three-by-three grid of rounded squares on glass. */

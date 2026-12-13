@@ -524,10 +524,10 @@ private fun AccentCard(theme: Theme) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(SAMPLE_W.dp)) {
                         Box(Modifier
-                            .height(30.dp)
-                            .drawBehind { drawRoundRect(shown.accent, cornerRadius = CornerRadius(8.dp.toPx())) }
+                            .height(36.dp)
+                            .drawBehind { drawRoundRect(shown.accent, cornerRadius = CornerRadius(10.dp.toPx())) }
                             .padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                            Caps(stringResource(R.string.chip_new_episode), 14, shown.ink, tracking = .08f)
+                            Caps(stringResource(R.string.chip_new_episode), 20, shown.ink, tracking = .04f)
                         }
                     }
                     BasicText(stringResource(R.string.accent_new), style = label, maxLines = 1)
@@ -560,7 +560,7 @@ private fun AboutPane() {
             Column(Modifier.weight(1f)) {
                 Wordmark(52, 8, Cinema.text, glow = StarGlow(10f, 2f, .75f), light = look.light)
                 BasicText(stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME), Modifier.padding(top = 22.dp),
-                    style = manrope(18, 400, Cinema.text.copy(alpha = .74f), line = 27))
+                    style = manrope(20, 400, Cinema.text.copy(alpha = .76f), line = 29))
             }
         }
     }
