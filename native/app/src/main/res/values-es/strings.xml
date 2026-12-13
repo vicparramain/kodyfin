@@ -3,12 +3,12 @@
     <string name="keys_label">Vesper: los botones de apps del mando</string>
     <string name="keys_description">Abre YouTube, Netflix o Vesper con los botones del mando mientras el inicio de Google TV está apagado, y el Panel rápido de Vesper al mantener Inicio. No lee nada de la pantalla.</string>
 
-    <string name="row_apps">Aplicaciones</string>
+    <string name="row_apps">Apps</string>
     <string name="row_continue">Seguir viendo</string>
     <string name="row_next_up">Siguientes episodios</string>
 
     <string name="row_new_movies">Películas nuevas</string>
-    <string name="row_new_episodes">Series con capítulos nuevos</string>
+    <string name="row_new_episodes">Series con episodios nuevos</string>
     <string name="row_because">Porque viste «%1$s»</string>
     <string name="row_top10">Top 10 de la semana</string>
     <string name="row_top10_note">Películas y series</string>
@@ -28,8 +28,8 @@
     <string name="row_games">Seguir jugando</string>
     <string name="row_youtube">Recomendado en YouTube</string>
     <string name="app_card_eyebrow">Seguir viendo en %1$s</string>
-    <string name="app_card_ok">OK la abre en %1$s, donde la dejaste.</string>
-    <string name="video_card_ok">OK lo abre en YouTube.</string>
+    <string name="app_card_ok">OK Abrir en %1$s, donde la dejaste</string>
+    <string name="video_card_ok">OK Abrir en YouTube</string>
     <string name="tv_row_app_missing">Esa app ya no está en la tele</string>
     <plurals name="tile_films">
         <item quantity="one">%1$s película</item>
@@ -43,7 +43,7 @@
     </plurals>
     <string name="tile_both">%1$s · %2$s</string>
     <string name="tile_latest">Lo último: %1$s.</string>
-    <string name="tile_hint">OK para verlas todas, con orden y filtros</string>
+    <string name="tile_hint">OK Verlas todas, con orden y filtros</string>
     <string name="live_now_caption">Ahora: %1$s</string>
     <string name="top10_rank">N.º %1$d de la semana</string>
 
@@ -87,7 +87,7 @@
     <string name="settings_hint_close">Atrás Cerrar</string>
     <string name="settings_hint_row">OK Elegir · ← Secciones</string>
     <string name="settings_hint_switch">OK Cambiar · ← Secciones</string>
-    <string name="settings_hint_choice">‹ › Cambiar · Atrás Secciones</string>
+    <string name="settings_hint_choice">← → Cambiar · Atrás Secciones</string>
     <string name="settings_hint_theme">OK Aplicar · ← Secciones</string>
     <string name="settings_hint_info">← Secciones</string>
     <string name="settings_hint_move">↑ ↓ Mover · OK Dejar · Atrás Deshacer</string>
@@ -133,7 +133,7 @@
 
     <string name="view_page">Ver ficha</string>
     <!-- Inicio como el de Vesper Home (12 de diciembre de 2026) -->
-    <string name="spot_more_info">Más info</string>
+    <string name="spot_more_info">Ver ficha</string>
     <string name="spot_new">Nuevo en tu Jellyfin</string>
     <plurals name="left_ends">
         <item quantity="one">Quedan %1$s · termina a la %2$s</item>
@@ -149,17 +149,17 @@
     <string name="sleep_add">+%1$d minutos</string>
     <string name="sleep_cancel">Cancelar el temporizador</string>
     <string name="all_apps_title">Todas las apps</string>
-    <string name="all_apps_hint">OK para abrir · Mantén pulsado OK para más opciones</string>
+    <string name="all_apps_hint">OK Abrir · Mantén OK Más opciones</string>
     <string name="all_apps_dock">Tus apps en Inicio</string>
-    <string name="all_apps_dock_hint">OK en una app para moverla a izquierda o derecha</string>
-    <string name="all_apps_dock_moving">◀ ▶ la mueve · OK la deja aquí</string>
+    <string name="all_apps_dock_hint">OK Mover la app por la fila</string>
+    <string name="all_apps_dock_moving">← → Mover · OK Dejar</string>
     <string name="all_apps_watch">Ver</string>
     <string name="all_apps_play">Jugar</string>
     <string name="all_apps_listen">Escuchar</string>
     <string name="all_apps_tools">Herramientas</string>
     <string name="all_apps_other">Todo lo demás</string>
     <string name="all_apps_hidden">Ocultas</string>
-    <string name="all_apps_menu_sub">Aplicación · %1$s</string>
+    <string name="all_apps_menu_sub">App · %1$s</string>
     <string name="all_apps_pin">Poner en Inicio</string>
     <string name="all_apps_move_to">Mover a %1$s</string>
     <string name="all_apps_hide">Ocultar</string>
@@ -282,7 +282,7 @@
     <string name="sync_note">Izquierda y derecha lo mueven mientras el vídeo sigue.</string>
     <string name="sync_audio">Retraso del audio</string>
     <string name="sync_subtitles">Retraso de los subtítulos</string>
-    <string name="sync_reset">OK vuelve a 0</string>
+    <string name="sync_reset">OK Volver a 0</string>
     <string name="sync_none">Sin retraso</string>
     <string name="player_playing">Reproduciendo</string>
     <string name="player_watched">Visto</string>
@@ -318,7 +318,7 @@
     <string name="player_version_other">hay otra en %1$s</string>
     <string name="player_version_others">hay %1$d más</string>
     <string name="player_version_note">Sigue desde donde vas, en la que elijas.</string>
-    <string name="player_open_page">OK abre su página</string>
+    <string name="player_open_page">OK Ver su página</string>
     <string name="player_cast_note_film">Al abrir una persona la película se pausa, y sigue sola al volver.</string>
     <string name="player_cast_note_episode">Al abrir una persona el episodio se pausa, y sigue solo al volver.</string>
     <string name="title_year">%1$s (%2$d)</string>
@@ -329,7 +329,7 @@
     <string name="part_music">Música</string>
     <string name="known_for">Destaca en</string>
     <string name="person_born">Nació en %1$d</string>
-    <string name="back_to">‹ Volver a %1$s</string>
+    <string name="back_to">← Volver a %1$s</string>
     <string name="sheet_close">Cerrar</string>
     <string name="filter_all">Todo (%1$d)</string>
     <string name="filter_movies">Películas (%1$d)</string>
@@ -363,8 +363,8 @@
         <item quantity="other">«%1$s» y %2$d más de tu lista ya se pueden ver</item>
     </plurals>
     <string name="on_service">En %1$s</string>
-    <string name="elsewhere_ok">OK la abre en %1$s · Dónde verla, según JustWatch</string>
-    <string name="elsewhere_ok_noted">OK la abre en %1$s · Su estreno, según TMDb</string>
+    <string name="elsewhere_ok">OK Abrir en %1$s · Dónde verla, según JustWatch</string>
+    <string name="elsewhere_ok_noted">OK Abrir en %1$s · Su estreno, según TMDb</string>
     <string name="sort_label">Ordenar: %1$s</string>
     <string name="sort_added">Recién añadidas</string>
     <string name="sort_title">Título</string>
@@ -392,7 +392,7 @@
     <string name="only_vesper">Solo en Vesper</string>
     <string name="only_vesper_note">solo en Vesper</string>
     <string name="free_block">Gratis en tus servicios</string>
-    <string name="free_block_note">%1$s títulos · según JustWatch · OK la abre en su app</string>
+    <string name="free_block_note">%1$s títulos · Según JustWatch · OK Abrir en su app</string>
     <string name="kind_movies_note">películas</string>
     <string name="kind_series_note">series</string>
     <string name="shelf_empty">Nada con estos filtros</string>
@@ -403,8 +403,8 @@
     <string name="shelf_failed_note">Vesper volverá a preguntarle la próxima vez que abras esta sección.</string>
     <string name="page_failed_note">Vesper volverá a preguntarle la próxima vez que abras esta ficha.</string>
     <string name="person_failed_note">Vesper volverá a preguntarle la próxima vez que abras su página.</string>
-    <string name="panel_hint">OK elige y cierra</string>
-    <string name="panel_hint_filtered">Solo los que quedan con %1$s · OK elige y cierra</string>
+    <string name="panel_hint">OK Elegir y cerrar</string>
+    <string name="panel_hint_filtered">Solo los que quedan con %1$s · OK Elegir y cerrar</string>
     <string name="and_list">%1$s y %2$s</string>
     <string name="search_hint">Títulos, personas</string>
     <string name="search_space">Espacio</string>
@@ -418,8 +418,8 @@
     <string name="search_people">Personas</string>
     <string name="search_none">Nada con «%1$s» en Vesper</string>
     <string name="search_letters">abc</string>
-    <string name="search_start">Escribe o di una película, una serie o el nombre de alguien</string>
-    <string name="search_start_ai">Escribe o di un título, un nombre o lo que te apetece: «una comedia corta para esta noche»</string>
+    <string name="search_start">Escribe o di una película, una serie o el nombre de alguien.</string>
+    <string name="search_start_ai">Escribe o di un título, un nombre o lo que te apetece: «una comedia corta para esta noche».</string>
     <string name="search_start_title">¿Qué buscas?</string>
     <string name="search_none_line">Prueba con otras palabras.</string>
     <string name="search_ai_title">Para lo que pides</string>
@@ -433,13 +433,13 @@
     <string name="ask_prompt">¿Qué te apetece ver?</string>
     <string name="section_services">Mis servicios</string>
     <string name="section_services_note">Las filas te proponen, después de lo tuyo, lo que tienen tus servicios. Se activan solos si su app está en la tele; aquí puedes cambiarlo.</string>
-    <string name="section_apps">Aplicaciones</string>
+    <string name="section_apps">Apps</string>
     <string name="section_apps_note">Las de la fila de Inicio, en este orden. OK sobre una para moverla o quitarla.</string>
     <string name="apps_on_home">En Inicio · %1$d</string>
     <string name="apps_caption">%1$s · %2$d de %3$d</string>
     <string name="apps_caption_always">%1$s · %2$d de %3$d · siempre</string>
-    <string name="apps_moving">%1$d de %2$d · ◀ ▶ la mueve · OK la deja aquí · Atrás, como estaba</string>
-    <string name="apps_menu_sub">Aplicación · %1$d de %2$d en Inicio</string>
+    <string name="apps_moving">%1$d de %2$d · ← → Mover · OK Dejar · Atrás Deshacer</string>
+    <string name="apps_menu_sub">App · %1$d de %2$d en Inicio</string>
     <string name="apps_move">Mover</string>
     <string name="apps_remove">Quitar de Inicio</string>
     <string name="apps_add">Añadir app</string>
@@ -453,7 +453,7 @@
     <string name="service_app">App en la tele</string>
     <string name="service_app_new">App en la tele · nueva</string>
     <string name="service_no_app">Sin app en la tele</string>
-    <string name="service_turn_on">%1$s · OK lo activa</string>
+    <string name="service_turn_on">%1$s · OK Activar</string>
     <string name="service_channels_only">%1$s · solo sus canales</string>
     <string name="services_rentals">Mostrar alquiler y compra</string>
     <string name="services_rentals_note">También lo que puedes alquilar o comprar en tus servicios</string>
@@ -468,7 +468,7 @@
     <string name="android_display_sound">Pantalla y sonido</string>
     <string name="android_remotes">Emparejar un mando o accesorio</string>
     <string name="android_energy">Energía</string>
-    <string name="android_apps">Aplicaciones de Android</string>
+    <string name="android_apps">Apps de Android</string>
     <string name="android_date">Fecha y hora</string>
     <string name="android_about">Información del dispositivo</string>
     <string name="android_all">Todos los ajustes de Android</string>
@@ -496,8 +496,8 @@
     <string name="cast_note_no_answer">El aviso de la tele quedó sin respuesta: Arreglar ahora lo vuelve a mostrar.</string>
     <string name="cast_note_refused">Arreglar ahora vuelve a preguntar: esta vez, marca «Permitir siempre» y pulsa «Permitir».</string>
     <string name="cast_note_debugging_off">Activa la depuración por USB en los ajustes de Android › Sistema › Opciones para desarrolladores.</string>
-    <string name="cast_note_failed">Prueba otra vez con Arreglar ahora. Si sigue, en el ordenador: tvspike.py home cast --yes</string>
-    <string name="cast_note_kept_google_tv">Google TV queda como inicio, por seguridad. En el ordenador: tvspike.py home check</string>
+    <string name="cast_note_failed">Prueba otra vez con Arreglar ahora. Si sigue, apaga y enciende la tele y vuelve a probar.</string>
+    <string name="cast_note_kept_google_tv">Google TV queda como inicio, por seguridad.</string>
     <string name="cast_reason_not_paired">Vesper no está emparejada con la tele</string>
     <string name="cast_reason_wireless_off">la depuración inalámbrica está apagada</string>
     <string name="cast_reason_no_permission">falta el permiso del ordenador</string>
@@ -519,19 +519,19 @@
     <string name="adb_note_not_paired">Pulsa Emparejar: se abren las opciones para desarrolladores. Allí, Depuración inalámbrica › Vincular dispositivo con código de vinculación, y Vesper lee el código sola.</string>
     <string name="adb_note_waiting">En las opciones para desarrolladores: Depuración inalámbrica › Vincular dispositivo con código de vinculación. Quédate en esa pantalla: Vesper lee el código y vuelve sola.</string>
     <string name="adb_note_pairing">Emparejando con el código de la pantalla…</string>
-    <string name="adb_note_no_permission">Una vez, en el ordenador: tvspike.py home pairing --yes</string>
+    <string name="adb_note_no_permission">Falta un permiso que se da una sola vez desde el ordenador.</string>
     <string name="adb_note_wireless_off">Activa la depuración inalámbrica en las opciones para desarrolladores y, si Android pregunta, marca «Permitir siempre en esta red».</string>
     <string name="adb_note_no_network">Vesper lo intenta otra vez cuando la tele tenga red.</string>
     <string name="adb_note_not_found">Apaga y vuelve a encender la depuración inalámbrica en las opciones para desarrolladores, y luego Arreglar ahora.</string>
     <string name="adb_note_wrong_code">La tele rechazó el código. Pulsa Emparejar y vuelve a abrir la pantalla de vinculación.</string>
     <string name="adb_note_no_code">Vesper no vio ningún código en tres minutos. Pulsa Emparejar y abre «Vincular dispositivo con código de vinculación».</string>
-    <string name="adb_note_failed">No se pudo emparejar. Prueba otra vez con Emparejar; si sigue, en el ordenador: tvspike.py home pairing --yes</string>
+    <string name="adb_note_failed">No se pudo emparejar. Prueba otra vez con Emparejar.</string>
     <string name="pairing_reader_label">Vesper: lee el código de vinculación de la tele</string>
     <string name="pairing_reader_description">Solo mientras emparejas Vesper en Ajustes, tres minutos como mucho: lee el código de la pantalla de vinculación de la depuración inalámbrica y nada más.</string>
-    <string name="home_launcher_back">Google TV ha vuelto a activarse. En el ordenador: tvspike.py home check</string>
-    <string name="home_setup_back">Ojo: parte de Google TV ha vuelto. En el ordenador: tvspike.py home restore --yes</string>
+    <string name="home_launcher_back">Google TV ha vuelto a activarse como inicio. Se arregla desde el ordenador.</string>
+    <string name="home_setup_back">Ojo: parte de Google TV ha vuelto. Se arregla desde el ordenador.</string>
     <string name="section_about">Acerca de</string>
-    <string name="section_about_note">Versión %1$s, hecha para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. Saltos: TheIntroDB, IntroDB y AniSkip. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Vesper usa Trakt, pero Trakt no la respalda ni la certifica. Aspecto según el de Vesper Home (licencia MIT). Iconos de Lucide (licencia ISC). Letras: Manrope, e Inter en los subtítulos (licencia SIL Open Font). Salvapantallas: las vistas aéreas de Apple TV, desde los servidores de Apple; vídeos de Pexels, sonidos de Freesound y Wikimedia Commons, cuadros del Art Institute of Chicago y del Metropolitan Museum of Art, y lugares de GeoNames (CC BY 4.0).</string>
+    <string name="section_about_note">Versión %1$s, hecha para ver Jellyfin en la tele. El tiempo, de Open-Meteo.com (CC BY 4.0), y las ciudades, de GeoNames (CC BY 4.0). Relleno y resúmenes: MyAnimeList, a través de Jikan. Saltos: TheIntroDB, IntroDB y AniSkip. El Top 10 y las sagas, con datos de TMDB: este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Vesper usa Trakt, pero Trakt no la respalda ni la certifica. Aspecto según el de Vesper Home (licencia MIT). Iconos de Lucide (licencia ISC). Letras: Manrope, e Inter en los subtítulos (licencia SIL Open Font).</string>
     <string name="section_playback">Reproducción</string>
     <string name="play_languages">Idiomas</string>
     <string name="play_skips">Saltos</string>
@@ -568,7 +568,7 @@
     <string name="play_next_note">Sin cuenta atrás no empieza nada solo: el siguiente espera a que lo elijas.</string>
     <string name="play_film_end">Al acabar una película</string>
     <string name="play_film_end_sub">Cuando empiezan los créditos de una película</string>
-    <string name="play_film_end_note">Tu valoración y Más como esta, sobre los créditos. Al acabar el último capítulo de una serie, solo la valoración.</string>
+    <string name="play_film_end_note">Tu valoración y Más como esta, sobre los créditos. Al acabar el último episodio de una serie, solo la valoración.</string>
     <string name="play_subtitle_look">Aspecto de los subtítulos</string>
     <string name="subtitle_size">Tamaño</string>
     <string name="size_small">Pequeño</string>
@@ -596,9 +596,9 @@
     <string name="end_question_series">Has terminado la serie. ¿Qué te ha parecido?</string>
     <string name="end_question_current">Estás al día. ¿Qué te está pareciendo?</string>
     <string name="end_note">Se guarda en Jellyfin; Me encanta la añade a tus favoritas</string>
-    <string name="end_yours">Es tu valoración · OK la quita</string>
-    <string name="end_hint">Atrás oculta el panel y deja correr los créditos</string>
-    <string name="end_last_episode">Último capítulo</string>
+    <string name="end_yours">Es tu valoración · OK Quitarla</string>
+    <string name="end_hint">Atrás Ver los créditos</string>
+    <string name="end_last_episode">Último episodio</string>
     <string name="end_last_available">Último disponible</string>
     <string name="theme_label">Tema</string>
     <string name="accent_preview">Así se ve %1$s · su color solo marca el progreso, lo nuevo y lo que está activo</string>
@@ -633,8 +633,8 @@
     <string name="atmosphere_now_new_year">destellos de Año Nuevo</string>
     <string name="atmosphere_now_sakura">flores de cerezo</string>
     <string name="atmosphere_said">Ambiente: %1$s</string>
-    <string name="atmosphere_off_less_motion">Apagado con Menos animaciones</string>
-    <string name="atmosphere_off_system">Apagado: Android sin animaciones</string>
+    <string name="atmosphere_off_less_motion">Desactivado con Menos animaciones</string>
+    <string name="atmosphere_off_system">Desactivado: Android sin animaciones</string>
     <string name="atmosphere_less_motion_note">No se ve mientras Menos animaciones esté activado (Ajustes › Inicio).</string>
     <string name="atmosphere_system_note">No se ve mientras las animaciones de Android estén desactivadas (Accesibilidad).</string>
     <string name="chip_new_episode">Nuevo episodio</string>
@@ -676,7 +676,7 @@
     <string name="marathon_finished">Has terminado «%1$s» a tiempo</string>
     <string name="marathon_other_date">Otra fecha</string>
     <string name="marathon_when">¿Para cuándo?</string>
-    <string name="marathon_step_note">◀ ▶ cambian el día · OK empieza el plan</string>
+    <string name="marathon_step_note">← → Cambiar el día · OK Empezar el plan</string>
     <string name="marathon_change_date">Cambiar la fecha</string>
     <string name="marathon_cancel">Cancelar el plan</string>
     <string name="marathon_replaces">Sustituye el plan de «%1$s»</string>
@@ -727,9 +727,9 @@
     <string name="recap_close">Cerrar</string>
     <!-- Leer más: a title page's plot cut to its lines, and its whole text over the page -->
     <string name="plot_more">Leer más</string>
-    <string name="full_text_back">‹ Volver</string>
+    <string name="full_text_back">← Volver</string>
     <string name="plot_eyebrow">Sinopsis</string>
-    <string name="plot_scroll_note">Arriba y abajo para leerla entera</string>
+    <string name="plot_scroll_note">↑ ↓ Leerla entera</string>
     <!-- ¿Quién es este? (QuienEsEste) -->
     <string name="xray_title">¿Quién es este?</string>
     <plurals name="xray_window">
@@ -744,7 +744,7 @@
     <!-- Próximamente -->
     <string name="row_upcoming">Próximamente</string>
     <string name="row_upcoming_note">De lo que sigues</string>
-    <string name="upcoming_caption">Te avisamos en Inicio el día que llegue · Mantén pulsado OK: Avísame</string>
+    <string name="upcoming_caption">Te avisamos en Inicio el día que llegue · Mantén OK Avísame</string>
     <string name="upcoming_season">Nueva temporada</string>
     <string name="upcoming_episode">Nuevo episodio</string>
     <string name="upcoming_premiere">Estreno</string>
@@ -819,7 +819,7 @@
     <string name="sleep_left">Quedan %d min</string>
     <string name="sleep_osd_end">al terminar</string>
     <string name="sleep_osd_left">%d min</string>
-    <string name="sleep_warning">Se apagará en 1 minuto · OK para seguir viendo</string>
+    <string name="sleep_warning">Se apagará en 1 minuto · OK Seguir viendo</string>
     <!-- Buscar una escena -->
     <string name="scenes_title">Buscar una escena</string>
     <string name="scenes_prompt">¿Qué escena buscas?</string>
@@ -830,7 +830,7 @@
     <string name="scenes_asking">Preguntando a Gemini dónde está…</string>
     <string name="scenes_not_found">No lo encuentro en los subtítulos.</string>
     <string name="scenes_not_heard">No se ha oído nada. Prueba otra vez.</string>
-    <string name="scenes_no_voice">Este televisor no tiene reconocimiento de voz.</string>
+    <string name="scenes_no_voice">Esta tele no tiene reconocimiento de voz.</string>
     <string name="scenes_ahead">más adelante</string>
     <string name="scenes_again">Buscar otra</string>
     <string name="scenes_speak">Hablar</string>
@@ -862,8 +862,8 @@
     <string name="home_place_libraries_note">Cada lugar del menú junta las bibliotecas que dejes encendidas aquí para él. Una que quites se sigue abriendo desde Bibliotecas, en Inicio.</string>
     <string name="home_row_always">Siempre</string>
     <string name="home_move">Mover</string>
-    <string name="home_move_caption">%1$s · %2$d de %3$d · OK para moverla</string>
-    <string name="home_moving">%1$d de %2$d · ▲ ▼ la mueve · OK la deja aquí · Atrás, como estaba</string>
+    <string name="home_move_caption">%1$s · %2$d de %3$d · OK Moverla</string>
+    <string name="home_moving">%1$d de %2$d · ↑ ↓ Mover · OK Dejar · Atrás Deshacer</string>
     <!-- The page's marks (ui/PageMarks.kt): Mi lista, Valorar, Marcar como vista -->
     <string name="mark_my_list">Mi lista</string>
     <string name="mark_rate">Valorar</string>
@@ -934,18 +934,18 @@
     <string name="live_next">Después</string>
     <string name="live_today">Hoy · %1$s</string>
     <string name="live_tomorrow">Mañana · %1$s</string>
-    <string name="live_guide_hint">Cada programa ocupa lo que dura · Arriba y Abajo cambian de canal · Izquierda y Derecha, de hora</string>
+    <string name="live_guide_hint">↑ ↓ Canal · ← → Hora</string>
     <string name="live_channels">Canales</string>
     <string name="live_all">Todos</string>
     <string name="live_watching">Viendo · %1$s</string>
-    <string name="live_ok_changes">OK cambia</string>
-    <string name="live_list_help">Arriba y Abajo recorren la lista sin cambiar nada. OK pone el canal; Atrás la cierra.</string>
+    <string name="live_ok_changes">OK Cambiar</string>
+    <string name="live_list_help">↑ ↓ Recorrer la lista · OK Poner el canal · Atrás Cerrar</string>
     <string name="live_cannot_play">Este canal no se puede ver ahora</string>
     <string name="live_in_app">Se abre en %1$s</string>
     <string name="live_install_app">Instala %1$s para verlo</string>
     <string name="live_app_missing">%1$s no se ha abierto</string>
     <string name="live_preparing">Preparando los canales…</string>
-    <string name="live_none">Aún no hay canales. Prueba de nuevo en un momento.</string>
+    <string name="live_none">Aún no hay canales</string>
     <string name="live_no_guide">En directo</string>
     <string name="live_group_library">Tu biblioteca</string>
     <string name="live_library_note">Hechos con lo que ya has visto</string>
@@ -964,8 +964,8 @@
     <string name="live_reminder_set">Te avisamos a las %1$s</string>
     <string name="live_reminder_off">Aviso quitado</string>
     <string name="live_reminded">Te avisamos</string>
-    <string name="live_guide_hint_remind">OK te avisa cuando empiece · Arriba y Abajo cambian de canal · Izquierda y Derecha, de hora</string>
-    <string name="live_guide_hint_unremind">OK quita el aviso · Arriba y Abajo cambian de canal · Izquierda y Derecha, de hora</string>
+    <string name="live_guide_hint_remind">OK Avisarme al empezar · ↑ ↓ Canal · ← → Hora</string>
+    <string name="live_guide_hint_unremind">OK Quitar el aviso · ↑ ↓ Canal · ← → Hora</string>
     <string name="reminders_channel">Avisos</string>
     <string name="reminders_channel_about">Cuando empieza un programa que pediste o llega a Vesper un episodio que sigues</string>
     <string name="reminder_starts">«%1$s» empieza ahora</string>
@@ -991,7 +991,7 @@
     <string name="menu_not_interested">No me interesa</string>
     <string name="apps_open">Abrir</string>
     <string name="apps_sort">Ordenar en Todas las apps</string>
-    <string name="apps_move_hint">◀ ▶ en la fila</string>
+    <string name="apps_move_hint">← → en la fila</string>
     <string name="apps_remove_hint">sigue instalada</string>
     <!-- Tu resumen (ui/TuResumen.kt, resumen/) -->
     <string name="resumen_group">Tu resumen</string>
@@ -1034,9 +1034,9 @@
     <string name="resumen_film_month">Tu película del mes</string>
     <string name="resumen_film_year">Tu película del año</string>
     <string name="resumen_paused">En pausa</string>
-    <string name="resumen_keys">OK pausa · ◀ ▶ otra tarjeta · Atrás para salir</string>
-    <string name="resumen_keys_paused">OK sigue · ◀ ▶ otra tarjeta · Atrás para salir</string>
-    <string name="resumen_keys_end">OK, otra vez desde el principio · Atrás para salir</string>
+    <string name="resumen_keys">OK Pausar · ← → Otra tarjeta · Atrás Salir</string>
+    <string name="resumen_keys_paused">OK Seguir · ← → Otra tarjeta · Atrás Salir</string>
+    <string name="resumen_keys_end">OK Ver otra vez · Atrás Salir</string>
     <string name="resumen_top">Tu top 5</string>
     <string name="resumen_top_sub">Lo que más horas se llevó</string>
     <string name="resumen_favourites">Tus favoritos</string>
@@ -1074,10 +1074,10 @@
     <string name="section_games_note">Si Vesper puede leer tus juegos, cuántos hay y qué emuladores tiene.</string>
     <string name="games_settings_access">Permiso para leer tus juegos</string>
     <string name="games_settings_access_granted">Concedido</string>
-    <string name="games_settings_access_missing">Falta · OK lo pide</string>
+    <string name="games_settings_access_missing">Falta · OK Pedirlo</string>
     <string name="games_settings_folder">Almacenamiento interno › Juegos</string>
     <string name="games_row_continue">Seguir jugando</string>
-    <string name="games_continue">Continuar</string>
+    <string name="games_continue">Reanudar</string>
     <string name="games_play">Jugar</string>
     <string name="games_from_start">Desde el principio</string>
     <string name="games_saves">Partidas</string>
@@ -1110,7 +1110,7 @@
     <string name="games_empty_title">Aún no hay juegos</string>
     <string name="games_empty_note">Ponlos en Almacenamiento interno › Juegos, en una carpeta por consola: Game Boy Advance, NES, Super Nintendo…</string>
     <string name="games_saves_eyebrow">Partidas</string>
-    <string name="games_saves_note">OK sigue desde ese momento · Atrás para volver</string>
+    <string name="games_saves_note">OK Seguir desde ese momento · Atrás Volver</string>
     <string name="games_delete">Eliminar</string>
     <string name="games_delete_from_tv">Eliminar de la tele</string>
     <string name="games_delete_with_saves">Eliminar también las partidas</string>
@@ -1126,10 +1126,10 @@
     <string name="game_failed_game">«%1$s» no se ha podido abrir: puede que su archivo esté dañado o sea de otra consola.</string>
     <string name="game_failed_gl">Esta tele no puede dibujar los juegos de %1$s.</string>
     <string name="game_failed_other">«%1$s» se ha detenido.</string>
-    <string name="game_failed_back">OK o Atrás para volver a Juegos</string>
+    <string name="game_failed_back">OK Volver a Juegos</string>
     <string name="game_paused_note">En pausa · tu partida espera</string>
     <string name="game_pause_title">Pausa</string>
-    <string name="game_continue">Continuar</string>
+    <string name="game_continue">Reanudar</string>
     <string name="game_save">Guardar partida</string>
     <string name="game_save_note">Guarda este momento en Partidas</string>
     <string name="game_saved_now">Guardada ahora mismo</string>
@@ -1144,7 +1144,7 @@
     <string name="game_restart_note">Desde el principio; este momento queda en Partidas</string>
     <string name="game_quit">Salir</string>
     <string name="game_quit_note">Se guarda dónde lo dejas</string>
-    <string name="game_pause_hint">Atrás o el botón PS: seguir jugando</string>
+    <string name="game_pause_hint">Atrás o PS Seguir jugando</string>
     <string name="game_load_head">Tus partidas, la última primero</string>
     <string name="game_slot_auto">Automática</string>
     <string name="game_slot_auto_before">Automática anterior</string>
@@ -1158,7 +1158,7 @@
     <string name="trailer_none">No hay tráiler de «%1$s»</string>
     <string name="trailer_failed">No se ha podido abrir el tráiler</string>
     <string name="trailer_paused">En pausa</string>
-    <string name="trailer_hint">OK pausa · ◀ ▶ 10 s · Atrás vuelve</string>
+    <string name="trailer_hint">OK Pausar · ← → 10 s · Atrás Volver</string>
     <!-- Música (music/, ui/Musica.kt) -->
     <string name="place_music">Música</string>
     <string name="music_eyebrow">YouTube Music</string>
@@ -1177,18 +1177,19 @@
     <string name="music_sign_in_no_web">Esta tele no puede mostrar la página de Google: falta Android System WebView o está desactivado.</string>
     <string name="music_library_signed_out">Inicia sesión para ver tus listas, tus álbumes, tus artistas y las canciones que te gustan.</string>
     <string name="music_library_signed_out_title">Tu biblioteca de YouTube Music</string>
-    <string name="music_signed_out">YouTube Music ha cerrado la sesión: vuelve a iniciarla.</string>
+    <string name="music_signed_out">YouTube Music ha cerrado la sesión</string>
+    <string name="music_signed_out_line">Vuelve a iniciarla para ver lo tuyo.</string>
     <string name="music_failed_title">YouTube Music no ha respondido</string>
-    <string name="music_try_again">Prueba otra vez dentro de un momento.</string>
-    <string name="music_empty">Aún no hay nada aquí.</string>
+    <string name="try_again">Prueba otra vez dentro de un momento.</string>
+    <string name="music_empty">Aún no hay nada aquí</string>
     <string name="music_song">Canción</string>
     <string name="music_artist">Artista</string>
     <string name="music_album">Álbum</string>
     <string name="music_single">Single</string>
     <string name="music_mix">Mix</string>
     <string name="music_playlist">Lista</string>
-    <string name="music_hint_song">OK la pone, y su radio después</string>
-    <string name="music_hint_open">OK lo abre</string>
+    <string name="music_hint_song">OK Ponerla, y su radio después</string>
+    <string name="music_hint_open">OK Abrir</string>
     <string name="music_lists">Tus listas</string>
     <string name="music_albums">Álbumes</string>
     <string name="music_artists">Artistas</string>
@@ -1196,7 +1197,7 @@
     <string name="music_songs">Canciones</string>
     <string name="music_search_hint">Canción, artista, álbum, pódcast…</string>
     <string name="music_search_none">No hay nada para «%1$s»</string>
-    <string name="music_search_start">Escribe o di una canción, un artista, un álbum o un pódcast</string>
+    <string name="music_search_start">Escribe o di una canción, un artista, un álbum o un pódcast.</string>
     <string name="music_search_start_title">¿Qué quieres escuchar?</string>
     <string name="music_shuffle">Aleatorio</string>
     <string name="music_radio">Mix</string>
@@ -1204,7 +1205,7 @@
     <string name="music_queue">A continuación</string>
     <string name="music_no_lyrics">Esta canción no tiene letra en YouTube Music ni en LRCLIB.</string>
     <string name="music_no_lyrics_title">Sin letra</string>
-    <string name="music_nothing_playing">No suena nada.</string>
+    <string name="music_nothing_playing">No suena nada</string>
     <string name="music_previous">Anterior</string>
     <string name="music_next">Siguiente</string>
     <string name="music_pause">Pausa</string>
@@ -1241,16 +1242,16 @@
     <string name="quick_network">Red</string>
     <string name="quick_picture">Imagen</string>
     <string name="quick_settings_line">Todos los de Vesper</string>
-    <string name="quick_foot">Mantén Inicio para abrirlo desde cualquier sitio · Atrás lo cierra</string>
-    <string name="quick_foot_film">Mantén Inicio para abrirlo · Atrás lo cierra y la película sigue</string>
-    <string name="quick_foot_episode">Mantén Inicio para abrirlo · Atrás lo cierra y el episodio sigue</string>
-    <string name="quick_foot_channel">Mantén Inicio para abrirlo · Atrás lo cierra y el canal sigue</string>
+    <string name="quick_foot">Mantén Inicio Abrir desde cualquier sitio · Atrás Cerrar</string>
+    <string name="quick_foot_film">Mantén Inicio Abrir este panel · Atrás Seguir con la película</string>
+    <string name="quick_foot_episode">Mantén Inicio Abrir este panel · Atrás Seguir con el episodio</string>
+    <string name="quick_foot_channel">Mantén Inicio Abrir este panel · Atrás Seguir con el canal</string>
     <string name="quick_sound">Sonido</string>
     <string name="quick_sound_named">Sonido · %1$s</string>
     <string name="quick_sound_muted">Silenciado</string>
-    <string name="quick_sound_hint">◀ ▶ cambian el volumen · OK lo silencia</string>
-    <string name="quick_sound_tv">◀ ▶ cambian el volumen de la tele</string>
-    <string name="quick_sound_tv_note">OK lo silencia · el nivel lo enseña la tele</string>
+    <string name="quick_sound_hint">← → Volumen · OK Silenciar</string>
+    <string name="quick_sound_tv">← → Volumen de la tele</string>
+    <string name="quick_sound_tv_note">OK Silenciar · La tele enseña el nivel</string>
     <string name="quick_sound_fixed">El volumen es fijo en este aparato</string>
     <string name="quick_sound_fixed_note">Cámbialo con el mando de la tele</string>
     <string name="quick_no_internet">sin internet</string>
@@ -1264,8 +1265,8 @@
     <string name="quick_net_other_no_internet">Conectada · sin internet</string>
     <string name="quick_net_none">Sin conexión</string>
     <string name="quick_bt_absent">Esta tele no tiene</string>
-    <string name="quick_bt_off">Desactivado · OK lo activa</string>
-    <string name="quick_bt_ask">OK para ver tus dispositivos</string>
+    <string name="quick_bt_off">Desactivado · OK Activar</string>
+    <string name="quick_bt_ask">OK Ver tus dispositivos</string>
     <string name="quick_bt_none">Nada emparejado</string>
     <plurals name="quick_bt_none_connected">
         <item quantity="one">%d emparejado · sin conectar</item>

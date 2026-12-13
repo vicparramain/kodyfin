@@ -405,7 +405,7 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
             // No channels, or the first lineup on its way: the kit's message says so where the rows come, over the
             // loading mark while they are being made
             settled && !preparing -> EmptyState(stringResource(R.string.live_none), Modifier.offset(GUTTER.dp, SENTENCE_Y.dp),
-                icon = Icons.live)
+                line = stringResource(R.string.try_again), icon = Icons.live)
             else -> {
                 if (preparing) EmptyState(stringResource(R.string.live_preparing), Modifier.offset(GUTTER.dp, SENTENCE_Y.dp),
                     icon = Icons.live)

@@ -164,7 +164,7 @@
     <string name="setup_phone_step_send_for">Fotos a toda pantalla, y juegos a Juegos</string>
     <string name="setup_phone_step_waiting">Esperando al móvil…</string>
     <string name="setup_phone_step_paired">Móvil vinculado: ya puedes usarlo.</string>
-    <string name="setup_phone_step_off">Vesper en el móvil está apagado en Ajustes.</string>
+    <string name="setup_phone_step_off">Vesper en el móvil está desactivado en Ajustes.</string>
     <string name="setup_phone_step_no_network">La tele no está en una red de casa: el móvil se vincula luego, en Ajustes › Vesper en el móvil.</string>
     <string name="setup_phone_step_locked">Alguien escribió mal el código demasiadas veces: vuelve a este paso para tener uno nuevo.</string>
 

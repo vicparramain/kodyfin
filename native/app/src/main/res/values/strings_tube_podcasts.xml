@@ -7,7 +7,7 @@
     <string name="podcast_listen">Listen</string>
     <string name="podcast_watch">Watch</string>
     <string name="podcast_watch_video">Watch the video</string>
-    <string name="podcast_hint_episode">OK plays it</string>
+    <string name="podcast_hint_episode">OK Listen</string>
     <string name="podcast_tab_failed_title">YouTube did not answer</string>
     <string name="video_loading">Getting the video ready…</string>
     <string name="video_failed">The video could not be opened</string>

@@ -15,7 +15,7 @@
     <string name="podcast_empty_title">Sin episodios</string>
     <string name="podcast_episode_failed">Este episodio no se puede escuchar ahora. Reproducir lo intenta de nuevo.</string>
     <string name="podcast_notes">Notas del episodio</string>
-    <string name="podcast_no_notes">Este episodio no tiene notas.</string>
+    <string name="podcast_no_notes">Este episodio no tiene notas</string>
     <string name="podcast_back">Atrás 15 segundos</string>
     <string name="podcast_forward">Adelante 30 segundos</string>
 </resources>

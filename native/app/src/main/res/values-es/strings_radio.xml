@@ -9,7 +9,7 @@
     <string name="radio_sports">Deportes</string>
     <string name="radio_kids">Infantil</string>
     <string name="radio_regional">Autonómica</string>
-    <string name="radio_hint">OK la pone, en directo</string>
+    <string name="radio_hint">OK Ponerla en directo</string>
     <string name="radio_live">En directo</string>
     <string name="radio_stations">Emisoras</string>
     <string name="radio_failed">Esta emisora no se puede escuchar ahora. Reproducir lo intenta de nuevo.</string>

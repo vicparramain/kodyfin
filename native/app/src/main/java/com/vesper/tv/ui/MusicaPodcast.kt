@@ -249,7 +249,7 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onBack: () -> 
                 note = episodes.size.takeIf { it > 0 && shown?.more == null }?.toString())
         }) {
             when {
-                failed -> EmptyState(stringResource(R.string.podcast_failed_title), onGlass = false, line = stringResource(R.string.music_try_again),
+                failed -> EmptyState(stringResource(R.string.podcast_failed_title), onGlass = false, line = stringResource(R.string.try_again),
                     icon = Icons.mic)
                 feed != null && episodes.isEmpty() -> EmptyState(stringResource(R.string.podcast_empty_title), onGlass = false,
                     line = stringResource(R.string.podcast_empty), icon = Icons.mic)

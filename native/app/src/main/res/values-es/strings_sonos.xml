@@ -7,9 +7,9 @@
     <string name="sound_speaker">Barra Sonos</string>
     <string name="sound_found">En tu red</string>
     <string name="sound_looking">Buscando en tu red…</string>
-    <string name="sound_none">Ninguna en tu red · OK para buscar otra vez</string>
-    <string name="sound_silent">No responde · OK para buscar otra vez</string>
-    <string name="sound_unknown">OK para buscar en tu red</string>
+    <string name="sound_none">Ninguna en tu red · OK Buscar otra vez</string>
+    <string name="sound_silent">No responde · OK Buscar otra vez</string>
+    <string name="sound_unknown">OK Buscar en tu red</string>
     <string name="sound_night">Modo noche</string>
     <string name="sound_night_note">Golpes más suaves, susurros más claros</string>
     <string name="sound_speech">Mejora de diálogos</string>

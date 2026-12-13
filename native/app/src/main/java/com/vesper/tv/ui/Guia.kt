@@ -412,7 +412,8 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
 
         if (channel == null) {
             // No channels yet: the kit's message, where En directo's says it
-            EmptyState(stringResource(R.string.live_none), Modifier.offset(GUTTER.dp, Home.SHELVES_TOP.dp), icon = Icons.live)
+            EmptyState(stringResource(R.string.live_none), Modifier.offset(GUTTER.dp, Home.SHELVES_TOP.dp),
+                line = stringResource(R.string.try_again), icon = Icons.live)
         } else {
             GuideWords(channel, focused, now, apps, reminded)
         }

@@ -7,9 +7,9 @@
     <string name="sound_speaker">Sonos soundbar</string>
     <string name="sound_found">On your network</string>
     <string name="sound_looking">Looking on your network…</string>
-    <string name="sound_none">None on your network · OK to look again</string>
-    <string name="sound_silent">Not answering · OK to look again</string>
-    <string name="sound_unknown">OK to look on your network</string>
+    <string name="sound_none">None on your network · OK Search again</string>
+    <string name="sound_silent">Not answering · OK Search again</string>
+    <string name="sound_unknown">OK Search your network</string>
     <string name="sound_night">Night mode</string>
     <string name="sound_night_note">Bangs softer, whispers clearer</string>
     <string name="sound_speech">Speech enhancement</string>

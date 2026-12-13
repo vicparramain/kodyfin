@@ -3,7 +3,7 @@
 <resources>
     <string name="section_phone">Vesper en el móvil</string>
     <string name="section_phone_note">Tu móvil como mando, para escribir en la tele y para enviarle fotos y juegos. En la wifi de casa y sin instalar nada.</string>
-    <string name="phone_off">Apagado: ningún móvil puede usar Vesper.</string>
+    <string name="phone_off">Desactivado: ningún móvil puede usar Vesper.</string>
     <string name="phone_no_network">La tele no está en la red de casa ahora mismo.</string>
     <string name="phone_locked">Demasiados códigos equivocados. Sal de esta sección y vuelve a entrar para tener otro.</string>
     <string name="phone_code">Código %1$s</string>

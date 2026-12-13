@@ -682,9 +682,10 @@ private fun MusicTabs(focus: MusicFocus, signedIn: Boolean?, onOpen: (MusicItem)
                         if (load is MusicLoad.Failed) {
                             val at = Modifier.offset(GUTTER.dp, (shelves.size * MUSIC_ROW_H).dp)
                             when {
-                                load.signedOut -> EmptyState(stringResource(R.string.music_signed_out), at, icon = Icons.user)
+                                load.signedOut -> EmptyState(stringResource(R.string.music_signed_out), at,
+                                    line = stringResource(R.string.music_signed_out_line), icon = Icons.user)
                                 else -> EmptyState(stringResource(if (tab == MusicTab.PODCASTS) R.string.podcast_tab_failed_title
-                                    else R.string.music_failed_title), at, line = stringResource(R.string.music_try_again),
+                                    else R.string.music_failed_title), at, line = stringResource(R.string.try_again),
                                     icon = MusicIcons.note)
                             }
                         }
@@ -945,7 +946,7 @@ private fun MusicSearchView(focus: MusicFocus, firstKey: FocusRequester, onTabs:
         found != null && found.empty -> EmptyState(stringResource(R.string.music_search_none, found.query), sentence,
             line = stringResource(R.string.search_none_line), icon = Icons.search)
         found == null && !asking && failedFor == query.trim() -> EmptyState(stringResource(R.string.music_failed_title), sentence,
-            line = stringResource(R.string.music_try_again), icon = MusicIcons.note)
+            line = stringResource(R.string.try_again), icon = MusicIcons.note)
     }
     LoadingMark(asking && found == null && !blank,
         Modifier.offset(RESULTS_X.dp, FIELD_TOP.dp).size((1920 - RESULTS_X - GUTTER).dp, SEARCH_ROW_H.dp))
@@ -1171,7 +1172,7 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
         }
         PagePanel({ RowHeading(stringResource(R.string.music_songs), note = songs.size.takeIf { it > 0 && more == null }?.toString()) }) {
             if (page is MusicLoad.Failed) {
-                EmptyState(stringResource(R.string.music_failed_title), onGlass = false, line = stringResource(R.string.music_try_again),
+                EmptyState(stringResource(R.string.music_failed_title), onGlass = false, line = stringResource(R.string.try_again),
                     icon = MusicIcons.note)
             }
             LoadingMark(page is MusicLoad.Loading, Modifier.fillMaxSize())
@@ -1282,7 +1283,7 @@ private fun ArtistView(artist: Artist, onOpen: (MusicItem) -> Unit, onPlaying: (
         }
         if (page is MusicLoad.Failed) {
             EmptyState(stringResource(R.string.music_failed_title), Modifier.offset(GUTTER.dp, (ROWS_TOP + ARTIST_BUTTONS_H).dp),
-                line = stringResource(R.string.music_try_again), icon = MusicIcons.note)
+                line = stringResource(R.string.try_again), icon = MusicIcons.note)
         }
         LoadingMark(page is MusicLoad.Loading,
             Modifier.offset(GUTTER.dp, (ROWS_TOP + ARTIST_BUTTONS_H).dp).size(ROW_SPAN.dp, MUSIC_ROW_H.dp))
