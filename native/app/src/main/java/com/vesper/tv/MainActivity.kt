@@ -166,6 +166,9 @@ class MainActivity : ComponentActivity(), BenchHost {
     private var pages by mutableStateOf<List<Entry>>(emptyList())
     /** Pages that have just closed, fading out over what shows again under them ([PageHost]). */
     private var leaving by mutableStateOf<List<Entry>>(emptyList())
+
+    /** The page a new one took the place of, whole under it until the new one is ([PageHost]). */
+    private var held by mutableStateOf<Entry?>(null)
     /** One more for each page opened: each [Entry]'s own key, as the same title may open twice. */
     private var entries = 0L
     /** Inicio's way in for the focus, when a page closing over it has kept it ([PageHost]). */
@@ -319,7 +322,10 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     val over = playing != null || gaming != null || overAll || setupAgain != null
                                     // The focus only with no page over it; drawn until a page over it has come in whole (PageHost)
                                     val inicioCovered = pages.isNotEmpty() || over
-                                    val inicioHidden = over || pages.any { it.opaque }
+                                    // What draws, bottom to top: the stack, the page a new one replaces under the new one
+                                    // until it is whole, then the pages closing as they fade out
+                                    val drawn = held?.takeIf { pages.isNotEmpty() }?.let { pages.dropLast(1) + it + pages.last() } ?: pages
+                                    val inicioHidden = over || drawn.any { it.opaque }
                                     Box(Modifier.fillMaxSize().focusRequester(inicioFocus).coverable(inicioCovered)) {
                                         CompositionLocalProvider(LocalCovered provides inicioHidden) {
                                             InicioScreen(focusStart, refresh, home = homePresses, onPlay = ::play, onOpen = ::open,
@@ -337,13 +343,13 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     // artwork comes (Frost.over)
                                     var under = frost
                                     // The pages closing are drawn over the stack as they fade out (PageHost)
-                                    val stack = pages + leaving
+                                    val stack = drawn + leaving
                                     stack.forEachIndexed { index, entry ->
                                         key(entry.id) {
                                             val going = entry in leaving
                                             // The focus only on the page on top; drawn until a page over it has come in whole
-                                            val covered = going || index != pages.lastIndex || over
-                                            val hidden = over || pages.drop(index + 1).any { it.opaque }
+                                            val covered = going || entry !== pages.lastOrNull() || over
+                                            val hidden = over || (!going && drawn.drop(index + 1).any { it.opaque })
                                             val pageFrost = remember { under.over() }
                                             under = pageFrost
                                             PageHost(entry, going, Modifier.fillMaxSize().coverable(covered)) {
@@ -738,13 +744,25 @@ class MainActivity : ComponentActivity(), BenchHost {
     private fun entry(layer: Layer) = Entry(++entries, layer)
 
     /**
-     * The stack becomes [next]: the pages that left it fade out over what shows again ([PageHost]). At most [MOST_PAGES]
-     * stay, the oldest going first, so a long evening of pages over pages never piles up on the TV's memory.
+     * The stack becomes [next] ([PageHost]). Of the pages that leave it, the one that was on top is all that shows: it
+     * fades out over what shows again (Back), or, where a new page takes its place, stays whole under the new one until
+     * that one is ([held]); those under it go at once. At most [MOST_PAGES] stay, the oldest going first, so a long
+     * evening of pages over pages never piles up on the TV's memory.
      */
     private fun changePages(next: List<Entry>) {
-        val gone = pages.filter { it !in next }
-        if (gone.isNotEmpty()) leaving = leaving + gone
-        pages = next.takeLast(MOST_PAGES)
+        val kept = next.takeLast(MOST_PAGES)
+        val coming = kept.lastOrNull()?.takeIf { it !in pages }
+        val top = pages.drop(pages.indexOfLast { it in kept } + 1).lastOrNull()
+        held = null
+        if (top != null) {
+            if (coming != null) held = top else leaving = leaving + top
+        }
+        pages = kept
+    }
+
+    /** A page has come in whole: the one it took the place of goes. */
+    private fun whole(entry: Entry) {
+        if (held != null && pages.lastOrNull() === entry) held = null
     }
 
     /** [layers] open over the stack, the last on top. */
@@ -778,6 +796,7 @@ class MainActivity : ComponentActivity(), BenchHost {
             } else {
                 entry.shown.animateTo(1f, Motion.fade(Motion.PAGE_IN_MS))
                 entry.opaque = true
+                whole(entry)
             }
         }
         // A closing page hands the focus to the one under it: the screens ask for it themselves as they show again

@@ -7,7 +7,10 @@ On 13 December 2026 the household found the literal port uncomfortable and unfin
 antiguas y nuevas». These rules are what they corrected that day. A screen is done when it follows every rule, and
 when nothing of the tvOS look is left in it.
 
-The pieces live in `ui/look/`: Cinema.kt, Parts.kt, Frost.kt, SheetParts.kt, SettingsParts.kt and HomeParts.kt.
+The pieces live in `ui/look/`: Kit.kt (the text's roles and the pieces every screen shares), Motion.kt (the one set of
+motions), Appear.kt, Cinema.kt, Parts.kt, Frost.kt, SheetParts.kt, SettingsParts.kt and HomeParts.kt. On 13 December
+2026, in the evening, the household asked for it all to be one («componentiza y estandariza y haz que la app sea
+perfecta y coherente»): a screen uses these pieces and their tokens, never a copy of its own.
 
 ## 1. One language, nothing old
 
@@ -35,6 +38,25 @@ Vesper Home's own sizes are too small at that distance. Scale them up.
 | A sheet's title | 29 to 40 |
 | A page's title | 40 and up |
 | Icons in buttons | 24 to 28 |
+
+Each kind of words has one role (`Type`, Kit.kt), the same on every screen, so a title's facts or a card's name never
+change size or grey from one screen to the next:
+
+| Role | Size, weight, tone |
+|---|---|
+| A place's title (Películas, Mi lista, la Guía) | 48/700, text |
+| A sheet's or a dialog's title | 34/700, text |
+| A title's facts | 26/500, body |
+| A plot | 24/400, body, lines of 34 |
+| Reading at length (Leer más) | 26/400, body |
+| A row's heading | caps 24, text; its note 24/500, body (`RowHeading`) |
+| A card's name and line | 22/600 text, 21/500 meta, lit with the focus (`CardWords`) |
+| A choice (`SelectChip`) | 22/600 |
+| A note, a secondary line | 20/500, meta |
+| The keys (`KeyHint`) | 20/500, body |
+| Nothing here (`EmptyState`) | 30/700 text, its line 24/500 body |
+
+Text takes Look's four tones only (text F4F5F7, body C9CCD3, meta A3A7B0, quiet 8A8F99), never an alpha of white of its own.
 
 ## 3. Cards
 
@@ -67,12 +89,22 @@ A focused card:
 
 A card's name is readable whether it is focused or not. Where a poster has its words under it (Persona's rows, the
 ficha's Más como esta), they are its name at 22 and its line at 21, at its left, one line each, 20 under it
-(`PosterCard`).
+(`PosterCard`, `CardWords`).
+
+Every card's picture sits on the theme's surface (`look.surface`) while it loads, never a colour of its own, and a
+title begun shows one bar along its picture's foot, kept off the corners and rounded (`CardBar`); on the spotlight and a
+title's page, under its facts, the begun bar (`BegunBar`, 260 x 6).
 
 ## 4. Rows
 
 - One row to a line, full width. Two rows are never side by side, so no row has to be crossed to reach another.
 - Up and Down move between rows.
+- A row starts at its first title, and goes back to it, scrolling back, when a key takes the focus out of it; only
+  what opens over it (a title's page, a card's menu) leaves it on the exact title, so Back lands there (`RowFocus`,
+  the household's rule of 29 November 2026, again on 13 December). A row whose start is another card starts there: a
+  series' next episode, the season shown, the dock's first app.
+- Every row's heading is Inicio's (`RowHeading`): its name in tracked capitals at 24, its note after it, and «3 de 12»
+  while the row has the focus.
 - A title's page, a person's and Buscar are the whole screen (the household, 13 December 2026: the card in the middle «se come espacio útil»). No card and no sheet: their words at the gutter over the artwork and a page's shade (`pageShade`: Inicio's with its left deeper, so the words read over a bright sky; they end at `DetailsPage.WORDS_END`, 1248), their rows from edge to edge (`DetailsPage`, `DetailsPageFrame`; Buscar over the frost full screen, `FrostUnder`). Once the page has moved down, what went up fades out at the screen's top (`pageTop`). Only Ajustes stays a sheet, and the panels over the player, Panel rápido and Juegos' Partidas stay floating cards.
 - Wherever rows lie over the artwork (Inicio's open shelves, Directo, Mi lista, the grids, Música, Juegos, the guide), the shelves' scrim dims the whole picture, .48 at the top to .82 at the foot (`shelvesScrim`), so a plot, the chips and the rows read over any picture and the artwork stays a quiet ground (the household, 13 December 2026: Vesper Home's, clear over the top half, left them «muy difícil de leer»). A title's page and a person's keep their own shade.
 - On a series' page its seasons and episodes come right under the pills, then Reparto («es lo lógico», 13 December 2026); on a film's, Reparto, then its saga. Más como esta comes last.
@@ -99,6 +131,9 @@ ficha's Más como esta), they are its name at 22 and its line at 21, at its left
   - choices that belong together (Valorar's three, a series' watched marks);
   - a card's menu, which OK held opens (`CardMenu`, Vesper Home's GlassMenu).
 - A button never covers its neighbour when it grows. Buttons in one row are the same height.
+- A choice among a few (a season, a filter, a group of channels, a tab, an order) is a chip of 52 (`SelectChip`): the
+  chosen one lighter, never ringed in the accent (a second ring read as a second focus in Mono); the focus is the
+  focus glass and ring.
 
 ## 6. Glass
 
@@ -124,17 +159,29 @@ ficha's Más como esta), they are its name at 22 and its line at 21, at its left
 
 - Dialogs are GlassMenu: centred, with Vesper Home's rows. A destructive choice is red, and Cancel takes the first focus.
 - A confirmation is a pill at the foot (`MenuNote`).
+- The keys a screen takes are one pill (`KeyHint`, 52 high, the top bar's glass; a tint over the video), in one
+  grammar: the key, then what it does, «OK Abrir · Atrás Volver», three clauses at most. The remote's arrows are
+  written ← → ↑ ↓; its Back key is Atrás. Titles, labels and hints end without a stop; full sentences end with one.
+- Back on a page of rows goes from anywhere in its rows to the first title of its first row, the page back at its
+  top; from there it leaves the page (`backOnRows`). A page opened from another page goes over it, so Back retraces
+  the last step.
 
 ## 9. Motion
 
+One set of motions (`Motion`), the same kind of change feeling the same on every screen:
+
 | What | Value |
 |---|---|
-| Focus | 160 ms, decelerating |
+| Focus | 160 ms, decelerating (`cinemaFocus`) |
+| A fade | 240 ms, decelerating (`Motion.fade`) |
+| A move of the screen (row to row, a page to its next part, a row back to its start) | 260 ms, fast then settling (`Motion.glide`); at once with Menos animaciones |
 | Zoom: cards and round pills | .06 |
-| Zoom: text pills | .04 |
+| Zoom: text pills and chips | .04 |
 | Zoom: rows | .025 |
-| A sheet opening | grows from .94 to .95, with a fade |
-| A page opening (`DetailsPageFrame`) | its shade at once (240 ms); its words once it has what it shows (450 ms at most), in one move: a fade of 320 ms as they rise 24 px |
+| A page opening (`PageHost`, MainActivity) | a fade of 320 ms over the page under it, which goes on drawing until the new one is whole |
+| A page closing (Back) | a fade of 240 ms over the page under it, which draws again at once and takes the focus back where it was |
+| A sheet opening (Ajustes) | the page's fade, as it grows from .94 |
+| A part that comes late (`appear`) | a fade of 240 ms where it stands |
 
 A page never opens over the bare ground: its artwork fades in over the picture that was on the screen (`HeroBackdrop`'s start), and what comes after the page has shown (a row, the director's pill, Próximamente's line, a pill) fades in where it stands, never moving what is already there. Before the page shows, OK picks nothing on it.
 
@@ -162,7 +209,10 @@ A title's plot is one of them. Inicio's spotlight tells the plot of the pick and
 
 Empty, loading, first-run and error states look intended:
 - the loading mark where content will come;
-- a sentence on glass where nothing is, never a blank.
+- a sentence on glass where nothing is (`EmptyState`), never a blank: what is so, and a line on what to do or what
+  comes, in the household's words, never a computer's command;
+- where the content would start (at the gutter, under the place's title), never at mid-screen;
+- a part that fails (a season's episodes, a page) says so where it would be, never leaves a hole.
 
 ## 12. Themes
 
