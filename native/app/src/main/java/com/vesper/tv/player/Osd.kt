@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -128,6 +129,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.KeyHint
+import com.vesper.tv.ui.look.LocalFrost
 
 /** The controls go 5 s after the last key (Kodyfin's OSD); paused, the pause screen comes as they go. */
 private const val IDLE_MS = 5_000L
@@ -1491,11 +1493,14 @@ private fun PauseScreen(controls: Controls, playback: Playback) {
                     style = PlayerStyles.ends, modifier = Modifier.padding(top = 16.dp))
             }
         }
-        KeyHint(stringResource(when (title.kind) {
-            Kind.EPISODE -> R.string.player_paused_episode
-            Kind.MOVIE -> R.string.player_paused_film
-            else -> R.string.player_paused_video
-        }), Modifier.align(Alignment.BottomStart).padding(start = EDGE.dp, bottom = 64.dp), icon = Icons.pause)
+        // The kit's pill, its glass a tint over the video: Inicio's frost under the player is not this picture
+        CompositionLocalProvider(LocalFrost provides null) {
+            KeyHint(stringResource(when (title.kind) {
+                Kind.EPISODE -> R.string.player_paused_episode
+                Kind.MOVIE -> R.string.player_paused_film
+                else -> R.string.player_paused_video
+            }), Modifier.align(Alignment.BottomStart).padding(start = EDGE.dp, bottom = 64.dp), icon = Icons.pause)
+        }
     }
 }
 

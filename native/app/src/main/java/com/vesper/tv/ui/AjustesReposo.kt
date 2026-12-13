@@ -16,8 +16,8 @@ import androidx.compose.ui.res.stringResource
 import com.vesper.tv.R
 import com.vesper.tv.dream.RestTimes
 import com.vesper.tv.dream.TvRest
-import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.LocalSettingsBar
+import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.OptionChip
 import com.vesper.tv.ui.look.PaneGrid
 import com.vesper.tv.ui.look.PaneList
@@ -127,7 +127,7 @@ internal fun RestPanel(first: FocusRequester, onReposo: (FocusRequester) -> Unit
         )
         PaneSection(stringResource(R.string.rest_card_title), grid = true)
         SettingCard {
-            BasicText(lines.joinToString("\n"), Modifier.weight(1f), style = manrope(21, 400, Cinema.text.copy(alpha = .80f), line = 31))
+            BasicText(lines.joinToString("\n"), Modifier.weight(1f), style = manrope(21, 400, Look.Dark.body, line = 31))
         }
     }
 }

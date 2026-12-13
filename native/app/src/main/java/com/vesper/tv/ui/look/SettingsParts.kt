@@ -1,7 +1,6 @@
 package com.vesper.tv.ui.look
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -180,24 +179,25 @@ fun RailBrand(title: String, version: String, modifier: Modifier = Modifier) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
             Spacer(Modifier.size(11.dp).drawBehind { drawCircle(Look.Brand.star) })
         }
-        Caps(title, 20, Cinema.text.copy(alpha = .62f), Modifier.weight(1f).padding(start = 9.dp), tracking = .14f)
+        Caps(title, 20, Look.Dark.meta, Modifier.weight(1f).padding(start = 9.dp), tracking = .14f)
         BasicText(version, Modifier
             .padding(start = 12.dp)
             .drawBehind { rimmed(Color(0x16FFFFFF), 12.dp.toPx(), Color(0x1EFFFFFF), 2.dp.toPx()) }
-            .padding(horizontal = 12.dp, vertical = 4.dp), style = manrope(20, 600, Color(0xB8F4F5F7)), maxLines = 1)
+            .padding(horizontal = 12.dp, vertical = 4.dp), style = manrope(20, 600, Look.Dark.meta), maxLines = 1)
     }
 }
 
 /** A group's name over its sections (SettingsActivity's eyebrows): the household's own in the accent, the others quiet. */
 @Composable
 fun RailEyebrow(text: String, own: Boolean, first: Boolean, modifier: Modifier = Modifier) {
-    val color = if (own) LocalLook.current.accent else Cinema.text.copy(alpha = .48f)
+    val color = if (own) LocalLook.current.accent else Look.Dark.quiet
     Caps(text, 21, color, modifier.padding(start = 15.dp, top = if (first) 3.dp else 15.dp, bottom = 8.dp), tracking = .14f)
 }
 
 /**
  * A section in the rail (SettingsActivity's category rows): its icon and name, and a count or value at its right. The
- * section on show (its pane entered) keeps a quiet fill and rim; focused, the light fill inside the ring.
+ * section on show (its pane entered) keeps a quiet fill and rim; focused, the light fill inside the ring, the row 2.5 %
+ * larger ([Motion.ZOOM_ROW]).
  */
 @Composable
 fun RailRow(label: String, icon: ImageVector, badge: String?, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
@@ -212,6 +212,7 @@ internal fun RailRowFace(label: String, icon: ImageVector, badge: String?, selec
     val accent = LocalLook.current.accent
     val lit = if (selected) 1f else p
     Row(modifier
+        .graphicsLayer { val s = 1f + Motion.zoom(Motion.ZOOM_ROW) * p; scaleX = s; scaleY = s }
         .fillMaxWidth()
         .height(64.dp)
         .drawBehind {
@@ -220,12 +221,12 @@ internal fun RailRowFace(label: String, icon: ImageVector, badge: String?, selec
             cinemaSurface(r, p)
         }
         .padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, lerp(Cinema.text.copy(alpha = .62f), accent, lit), 28.dp)
-        BasicText(label, Modifier.weight(1f).padding(start = 14.dp), style = manrope(22, 500, lerp(Cinema.text.copy(alpha = .80f),
-            Cinema.text, lit)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(icon, lerp(Look.Dark.meta, accent, lit), 28.dp)
+        BasicText(label, Modifier.weight(1f).padding(start = 14.dp), style = manrope(22, 500, lerp(Look.Dark.body,
+            Look.Dark.text, lit)), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (!badge.isNullOrEmpty()) {
-            BasicText(badge, Modifier.padding(start = 12.dp).widthIn(max = 170.dp), style = manrope(20, 600,
-                Cinema.text.copy(alpha = .60f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(badge, Modifier.padding(start = 12.dp).widthIn(max = 170.dp), style = manrope(20, 600, Look.Dark.meta),
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -235,9 +236,8 @@ internal fun RailRowFace(label: String, icon: ImageVector, badge: String?, selec
 fun RailStatus(text: String, on: Boolean, modifier: Modifier = Modifier) {
     val accent = LocalLook.current.accent
     Row(modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Spacer(Modifier.size(8.dp).drawBehind { drawCircle(if (on) accent else Cinema.text.copy(alpha = .30f)) })
-        BasicText(text, Modifier.padding(start = 12.dp), style = manrope(20, 400, Cinema.text.copy(alpha = .60f)), maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.size(8.dp).drawBehind { drawCircle(if (on) accent else Look.Dark.track) })
+        BasicText(text, Modifier.padding(start = 12.dp), style = Type.note, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -249,14 +249,13 @@ fun RailStatus(text: String, on: Boolean, modifier: Modifier = Modifier) {
 fun PaneHeader(title: String, sub: String?, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(SettingsSheet.HEADER.dp).padding(start = 48.dp, top = 32.dp, end = 36.dp, bottom = 24.dp)) {
         Column(Modifier.fillMaxWidth().padding(end = 72.dp)) {
-            BasicText(title, style = manrope(31, 700, Cinema.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(title, style = Type.sheetTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!sub.isNullOrEmpty()) {
-                BasicText(sub, Modifier.padding(top = 3.dp), style = manrope(20, 400, Cinema.text.copy(alpha = .62f)), maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
+                BasicText(sub, style = Type.note, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Box(Modifier.align(Alignment.CenterEnd).size(48.dp), contentAlignment = Alignment.Center) {
-            Icon(Icons.close, Cinema.text.copy(alpha = .78f), 24.dp)
+            Icon(Icons.close, Look.Dark.body, 24.dp)
         }
     }
 }
@@ -294,18 +293,18 @@ fun PaneSection(title: String, value: String? = null, first: Boolean = false, gr
 @Composable
 fun RowValue(text: String, p: Float, modifier: Modifier = Modifier) {
     BasicText(text, modifier.padding(start = 28.dp).widthIn(max = SettingsSheet.VALUE_MAX.dp),
-        style = manrope(20, 400, lerp(Color(0xB3FFFFFF), Color.White, p)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        style = manrope(20, 400, lerp(Look.Dark.meta, Look.Dark.text, p)), maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** A row that opens another page or screen: a chevron at its right. */
 @Composable
 fun RowChevron(p: Float, modifier: Modifier = Modifier) {
-    Icon(Icons.chevron, lerp(Color(0x8CFFFFFF), Color.White, p), 24.dp, modifier.padding(start = 20.dp))
+    Icon(Icons.chevron, lerp(Look.Dark.quiet, Look.Dark.text, p), 24.dp, modifier.padding(start = 20.dp))
 }
 
 /**
  * A square button beside a row, a row's own height (Inicio's Mover): quiet glass at rest as the option chips, the light
- * fill and ring with the focus, its icon lit.
+ * fill and ring with the focus, its icon lit, 4 % larger as a chip ([Motion.ZOOM_PILL]).
  */
 @Composable
 fun RowButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: (Boolean) -> Unit = {}) {
@@ -314,13 +313,14 @@ fun RowButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: M
     Box(modifier
         .semantics { contentDescription = label }
         .pressed(onClick) { focused = it; onFocused(it) }
+        .graphicsLayer { val s = 1f + Motion.zoom(Motion.ZOOM_PILL) * p; scaleX = s; scaleY = s }
         .size(66.dp)
         .drawBehind {
             val r = 20.dp.toPx()
             rimmed(Color(0x0EFFFFFF), r, Color(0x1AFFFFFF), 2.dp.toPx(), 1f - p)
             cinemaSurface(r, p)
         }, contentAlignment = Alignment.Center) {
-        Icon(icon, lerp(Cinema.text.copy(alpha = .70f), Color.White, p), 26.dp)
+        Icon(icon, lerp(Look.Dark.meta, Look.Dark.text, p), 26.dp)
     }
 }
 
@@ -337,9 +337,9 @@ fun SettingCard(modifier: Modifier = Modifier, content: @Composable RowScope.() 
 @Composable
 fun CardText(title: String, lines: String?, modifier: Modifier = Modifier) {
     Column(modifier) {
-        BasicText(title, style = manrope(23, 600, Cinema.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(title, style = manrope(23, 600, Look.Dark.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (!lines.isNullOrEmpty()) {
-            BasicText(lines, Modifier.padding(top = 6.dp), style = manrope(20, 400, Cinema.text.copy(alpha = .70f), line = 28))
+            BasicText(lines, Modifier.padding(top = 6.dp), style = Type.note)
         }
     }
 }
@@ -369,7 +369,7 @@ fun <T> PaneGrid(items: List<T>, columns: Int, modifier: Modifier = Modifier, ce
 fun HelpBar(modifier: Modifier = Modifier, whole: Boolean = false) {
     val bar = LocalSettingsBar.current
     val said = bar.said
-    val saying by animateFloatAsState(if (said != null) 1f else 0f, tween(if (said != null) 160 else 180), label = "say")
+    val saying by animateFloatAsState(if (said != null) 1f else 0f, Motion.fade(), label = "say")
     LaunchedEffect(said) {
         if (said == null) return@LaunchedEffect
         delay(if (said.long) 4_000 else 2_500)
@@ -389,12 +389,12 @@ fun HelpBar(modifier: Modifier = Modifier, whole: Boolean = false) {
         .padding(start = 48.dp, top = 12.dp, end = 36.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             BasicText((bar.help ?: bar.sectionHelp).orEmpty(), Modifier.graphicsLayer { alpha = 1f - saying },
-                style = manrope(20, 400, Cinema.text.copy(alpha = .76f), line = 27), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                style = Type.hint, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (saying > .01f) {
                 BasicText(bar.lastSaid, Modifier
                     .graphicsLayer { alpha = saying }
                     .drawBehind { rimmed(SettingsSheet.sayGround, 20.dp.toPx(), SettingsSheet.sayRim, 2.dp.toPx()) }
-                    .padding(horizontal = 24.dp, vertical = 12.dp), style = manrope(20, 600, Cinema.text), maxLines = 1,
+                    .padding(horizontal = 24.dp, vertical = 12.dp), style = manrope(20, 600, Look.Dark.text), maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
             }
         }

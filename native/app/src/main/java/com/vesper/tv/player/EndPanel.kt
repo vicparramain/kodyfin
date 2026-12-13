@@ -92,6 +92,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.vesper.tv.ui.look.KeyHint
+import com.vesper.tv.ui.look.LocalFrost
 
 /** The ratings in the panel's order (ReproductorFinal: No me gusta, Me gusta, Me encanta). */
 private val RATINGS = listOf(Ratings.DOWN, Ratings.UP, Ratings.LOVE)
@@ -473,8 +474,10 @@ private fun RatingBlock(end: EndState, now: NowPlaying, marks: PageMarks, kind: 
         Crossfade(line, animationSpec = tween(160), label = "note") { text ->
             BasicText(text, style = PlayerStyles.endNote, maxLines = 2)
         }
-        // Without cards the keys stay in this block
-        if (!hasCards) KeyHint(stringResource(R.string.end_hint), Modifier.padding(top = 18.dp))
+        // Without cards the keys stay in this block, the pill's glass a tint over the video (Inicio's frost is not it)
+        if (!hasCards) CompositionLocalProvider(LocalFrost provides null) {
+            KeyHint(stringResource(R.string.end_hint), Modifier.padding(top = 18.dp))
+        }
     }
 }
 
@@ -544,7 +547,10 @@ private fun SimilarRow(focus: EndFocus, cards: List<Title>, onOpen: ((Title) -> 
             }
         }
     }
-    KeyHint(stringResource(R.string.end_hint), Modifier.offset(ROW_X.dp, HINT_Y.dp))
+    // The pill's glass a tint over the video: Inicio's frost under the player is not this picture
+    CompositionLocalProvider(LocalFrost provides null) {
+        KeyHint(stringResource(R.string.end_hint), Modifier.offset(ROW_X.dp, HINT_Y.dp))
+    }
 }
 
 /** A card's line: its year, its length and whether it was watched (as its tick, ui/Seen.kt). */

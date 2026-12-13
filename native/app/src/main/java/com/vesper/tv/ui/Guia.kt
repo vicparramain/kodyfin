@@ -1,10 +1,7 @@
 package com.vesper.tv.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,16 +74,22 @@ import com.vesper.tv.live.Reminders
 import com.vesper.tv.live.Schedule
 import com.vesper.tv.live.programmeId
 import com.vesper.tv.ui.look.ActionPill
+import com.vesper.tv.ui.look.BegunBar
 import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.EmptyState
+import com.vesper.tv.ui.look.HINT_H
 import com.vesper.tv.ui.look.Home
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.KeyHint
 import com.vesper.tv.ui.look.LocalCovered
+import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.ScreenLayer
+import com.vesper.tv.ui.look.Type
 import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaGlass
 import com.vesper.tv.ui.look.glass
@@ -115,7 +118,6 @@ private const val ACTIONS_Y = 340
 private const val PANEL_X = GUTTER - 32
 private const val PANEL_Y = 432
 private const val PANEL_W = 1920 - 2 * PANEL_X
-private const val PANEL_H = 616
 private const val PANEL_R = 33
 /** The ruler (the day, the half hours over their ticks) and its line, where the line of now starts with its dot. */
 private const val RULER_Y = PANEL_Y + 16
@@ -129,13 +131,14 @@ private const val ROWS_SHOWN = 5
 /** The rows are cut here, above and below, room kept for a focused programme's glass. */
 private const val ROWS_CLIP_Y = ROWS_Y - 6
 private const val ROWS_CLIP_H = (ROWS_SHOWN - 1) * ROW_STEP + ROW_H + 12
-/** What OK does, at the sheet's foot. */
-private const val HINT_Y = ROWS_Y + (ROWS_SHOWN - 1) * ROW_STEP + ROW_H + 16
+/** What OK does, at the sheet's foot, under the rows' cut; the sheet ends as far under it as the ruler lies inside its top. */
+private const val HINT_Y = ROWS_Y + (ROWS_SHOWN - 1) * ROW_STEP + ROW_H + 12
+private const val PANEL_H = HINT_Y + HINT_H + (RULER_Y - PANEL_Y) - PANEL_Y
 /**
  * The foot pill that says something (a reminder set or taken back) in the hint's place, centred on it (half the hint's
- * 40 px, half the pill's 56): its usual place would lie over the fifth row's foot.
+ * height, half the pill's 56): its usual place would lie over the fifth row's foot.
  */
-private const val NOTE_BOTTOM = 1080 - (HINT_Y + 20 + 28)
+private const val NOTE_BOTTOM = 1080 - (HINT_Y + HINT_H / 2 + 28)
 /** The channels' column, and the grid: five half hours (GuideGrid.SPAN) between it and the right gutter. */
 private const val CHANNEL_W = 320
 private const val GRID_X = GUTTER + CHANNEL_W + 16
@@ -146,19 +149,20 @@ private const val NARROW = 72
 private const val BLOCK_R = 16
 /** How far a focused programme's glass grows round it, each side: half the gap, so it never covers its neighbour. */
 private const val GROW = 4
-/** The rows' and the ruler's glide (look.md, rule 9: one decelerating move, as the rows' landing). */
-private const val MOVE_MS = 250
 
-/** The guide's words, Vesper Home's over the artwork (the spotlight's shadows) and on its glass. */
+/**
+ * The guide's words, the kit's roles: over the artwork with the spotlight's shadows (a place's title, its facts and its
+ * plot), and on its glass (a card's name and line for the channels; the ruler's times and a programme's in Look's tones).
+ */
 private val WORDS_SHADOW = Shadow(Color(0xB3000000), Offset(0f, 3f), 16f)
-private val TITLE = manrope(44, 800, Cinema.text, line = 50, tracking = -.02f).copy(shadow = Shadow(Color(0xBF000000), Offset(0f, 5f), 24f))
-private val LINE = manrope(24, 500, Cinema.text.copy(alpha = .85f)).copy(shadow = WORDS_SHADOW)
-private val PLOT = manrope(23, 400, Cinema.text.copy(alpha = .78f), line = 32).copy(shadow = WORDS_SHADOW)
-private val RULER = manrope(22, 600, Cinema.text.copy(alpha = .86f), tabular = true)
-private val CELL_NAME = manrope(22, 700, Cinema.text, line = 28)
-private val CELL_SOURCE = manrope(20, 500, Cinema.text.copy(alpha = .66f), line = 26)
-private val BLOCK_NAME = manrope(24, 700, Cinema.text, line = 30)
-private val BLOCK_TIMES = manrope(20, 500, Cinema.text.copy(alpha = .7f), line = 26, tabular = true)
+private val TITLE = Type.placeTitle.copy(shadow = Shadow(Color(0xBF000000), Offset(0f, 5f), 24f))
+private val LINE = Type.facts.copy(shadow = WORDS_SHADOW)
+private val PLOT = Type.plot.copy(shadow = WORDS_SHADOW)
+private val RULER = manrope(22, 600, Look.Dark.body, tabular = true)
+private val CELL_NAME = Type.cardName
+private val CELL_SOURCE = Type.cardLine
+private val BLOCK_NAME = manrope(24, 700, Look.Dark.text, line = 30)
+private val BLOCK_TIMES = manrope(20, 500, Look.Dark.meta, line = 26, tabular = true)
 
 /** A programme's glass at rest, the one on now a little lighter, and their rims; the channels' cells, the focused row's lit. */
 private val BLOCK = Color(0x14FFFFFF)
@@ -255,15 +259,12 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
     val bars = remember { List(3) { FocusRequester() } }
     // The ruler never shows the past: as time goes on, it moves on with it
     LaunchedEffect(earliest) { if (window < earliest) window = earliest }
-    // The ruler and the rows glide where they go, one decelerating move a key, taken on from where they are by the next
+    // The ruler and the rows glide where they go, Motion's one decelerating move a key (Inicio's rows' own), taken on from
+    // where they are by the next; with Menos animaciones they are there at once
     val shift = remember { Animatable((window - base).toFloat()) }
-    LaunchedEffect(window) {
-        shift.animateTo((window - base).toFloat(), if (Motion.less) snap() else tween(MOVE_MS, easing = LinearOutSlowInEasing))
-    }
+    LaunchedEffect(window) { shift.animateTo((window - base).toFloat(), Motion.glide()) }
     val scrolled = remember { Animatable(first.toFloat()) }
-    LaunchedEffect(first) {
-        scrolled.animateTo(first.toFloat(), if (Motion.less) snap() else tween(MOVE_MS, easing = LinearOutSlowInEasing))
-    }
+    LaunchedEffect(first) { scrolled.animateTo(first.toFloat(), Motion.glide()) }
 
     val channel = channels.getOrNull(row)
     /** A channel's programmes the focus can take: from the one on now on. */
@@ -304,6 +305,23 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
         runCatching { grid.requestFocus() }
     }
 
+    /**
+     * Where the guide opened (on [start], else its first channel) at the programme on now, the ruler at now: Back goes
+     * there from anywhere, the rows as they opened, and from there out ([backOnRows]).
+     */
+    val homeRow = channels.indexOfFirst { it.key == start }.coerceAtLeast(0)
+    val atStart = !top && !bar && row == homeRow && focusTime <= now && window == earliest
+
+    fun toStart(): Boolean {
+        val home = channels.getOrNull(homeRow) ?: return false
+        focusKey = home.key
+        first = (homeRow - 2).coerceIn(0, maxOf(channels.size - ROWS_SHOWN, 0))
+        focusTime = now
+        window = earliest
+        focusGrid()
+        return true
+    }
+
     // Back over the guide (the player closed): the focus where it was
     LaunchedEffect(covered) {
         if (covered) return@LaunchedEffect
@@ -322,15 +340,21 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
         delay(HERO_REST_MS)
         rested = shown
     }
+    // Vesper Home's fade in the theme's ground, baked once a theme: the page draws once it is there, never a frame without
+    // it (a first frame brighter than the rest); a theme changed keeps the last until the new one is made
+    val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
+    // A page never opens over the bare ground: the first programme's picture fades in over the one on the screen
+    val frost = LocalFrost.current
+    val startArt = remember { if (channel != null) frost?.art else null }
 
     Box(Modifier
         .fillMaxSize()
-        .drawWithContent { if (!covered) drawContent() }
+        .drawWithContent { if (!covered && shade != null) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             if (event.key == Key.Back) {
-                onBack()
+                backOnRows(atStart, ::toStart, onBack)
                 return@onPreviewKeyEvent true
             }
             when {
@@ -382,13 +406,13 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
         }
     ) {
         // The canvas: what the focus rests on full screen, else its channel's tone, under Vesper Home's fade
-        rested.first?.let { LiveBackdrop(rested.second?.art, it.tone, 1080) }
-        val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
+        rested.first?.let { LiveBackdrop(rested.second?.art, it.tone, 1080, start = startArt) }
         shade?.let { ScreenLayer(it) }
         ScreenLayer(remember { shelvesScrim() })
 
         if (channel == null) {
-            LiveSentence(stringResource(R.string.live_none), modifier = Modifier.offset(GUTTER.dp, Home.SHELVES_TOP.dp))
+            // No channels yet: the kit's message, where En directo's says it
+            EmptyState(stringResource(R.string.live_none), Modifier.offset(GUTTER.dp, Home.SHELVES_TOP.dp), icon = Icons.live)
         } else {
             GuideWords(channel, focused, now, apps, reminded)
         }
@@ -397,7 +421,7 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
         // while there is no channel
         if (channel != null) {
             Box(Modifier.offset(PANEL_X.dp, PANEL_Y.dp).size(PANEL_W.dp, PANEL_H.dp).glass(PANEL_R.dp))
-            Caps(dayOf(window, now), 20, Cinema.text.copy(alpha = .8f), Modifier.offset(GUTTER.dp, (RULER_Y + 4).dp))
+            Caps(dayOf(window, now), 20, Look.Dark.body, Modifier.offset(GUTTER.dp, (RULER_Y + 4).dp))
             Ruler(window, { shift.value }, base, Modifier.offset(GRID_X.dp, RULER_Y.dp))
             // Vesper Home's line of now, behind the rows: it never runs through a title
             NowLine({ shift.value }, base, now)
@@ -448,7 +472,7 @@ internal fun GuiaContent(channels: List<Channel>, guide: Guide, favourites: Favo
                 reminded -> R.string.live_guide_hint_unremind
                 else -> R.string.live_guide_hint_remind
             }
-            val hintShown by animateFloatAsState(if (menus.note == null) 1f else 0f, tween(240), label = "guide hint")
+            val hintShown by animateFloatAsState(if (menus.note == null) 1f else 0f, Motion.fade(), label = "guide hint")
             KeyHint(stringResource(hint), Modifier.offset(GUTTER.dp, HINT_Y.dp).graphicsLayer {
                 alpha = hintShown
                 compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -563,7 +587,7 @@ private fun GuideWords(channel: Channel, programme: Programme?, now: Long, apps:
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 // On now: how far along, before when it ends (Vesper Home's guide's bar)
                 if (shown != null && on) {
-                    LiveProgress(Schedule.progress(shown, now), 200, 5, Color(0x40FFFFFF), accent)
+                    BegunBar(Schedule.progress(shown, now))
                     Spacer(Modifier.width(18.dp))
                 }
                 BasicText(parts.joinToString("  ·  "), style = LINE, maxLines = 1, overflow = TextOverflow.Ellipsis,

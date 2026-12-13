@@ -1,10 +1,7 @@
 package com.vesper.tv.ui
 
 import android.graphics.Bitmap
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,6 +25,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -93,14 +91,17 @@ import com.vesper.tv.resumen.Resumen
 import com.vesper.tv.resumen.Resumen.Summary
 import com.vesper.tv.resumen.ResumenKeeper
 import com.vesper.tv.resumen.Story
-import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.KeyHint
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
+import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Wordmark
+import com.vesper.tv.ui.look.appear
 import com.vesper.tv.ui.look.glass
 import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.rimmed
@@ -146,8 +147,8 @@ internal object ResumenCards {
     }
 }
 
-// The story's places on the 1920x1080 board: its bars along the top, the header under them, the cards' band, the keys
-private const val EDGE = 120
+// The story's places on the 1920x1080 board, inside the page's gutters (GUTTER): its bars along the top, the header
+// under them, the cards' band, the keys
 private const val BARS_Y = 56
 private const val HEADER_Y = 110
 private const val BAND_Y = 172
@@ -161,14 +162,13 @@ private const val GROUND_BLUR = 6
 /** The light's share under the page's own ground: the art at 62 % under a veil of 70 % (Claro: 45 % and 74 %). */
 private const val GROUND_DARK = .186f
 private const val GROUND_LIGHT = .117f
-private const val GROUND_MS = 300
 
 /**
- * How the cards change, by position and opacity alone (the lead's 240 to 300 ms, eased out): the one leaving fades over
- * [OUT_MS] as it slides [OUT_SLIDE] back, the next comes from [IN_SLIDE] on the side it was stepped to, fading in from
- * [IN_FROM_MS] to [SWAP_MS]. The first card fades in where it stands.
+ * How the cards change, by position and opacity alone (Motion's glide): the one leaving fades over [OUT_MS] as it slides
+ * [OUT_SLIDE] back, the next comes from [IN_SLIDE] on the side it was stepped to, fading in from [IN_FROM_MS] to
+ * [SWAP_MS]. The first card fades in where it stands; with Menos animaciones they fade where they stand.
  */
-private const val SWAP_MS = 300
+private const val SWAP_MS = Motion.GLIDE_MS
 private const val OUT_MS = 120f
 private const val IN_FROM_MS = 60f
 private const val OUT_SLIDE = 24f
@@ -178,8 +178,6 @@ private const val LONGEST_FRAME_MS = 100L
 /** Tu top 5's place discs: dark glass with its bright rim, the look's chips over a picture. */
 private val RANK_GLASS = Color(0xD60A0B0E)
 private val RANK_RIM = Color(0x40FFFFFF)
-
-private fun easeOut(t: Float): Float = 1f - (1f - t) * (1f - t) * (1f - t)
 
 private fun blurred(source: Bitmap): Bitmap {
     val bitmap = if (source.config == Bitmap.Config.ARGB_8888) source else source.copy(Bitmap.Config.ARGB_8888, false)
@@ -302,12 +300,7 @@ internal fun TuResumenContent(summary: Summary?, titles: Map<UUID, Title>, onBac
         awaitFrame()
         runCatching { focus.requestFocus() }
     }
-    val pausedShown by animateFloatAsState(if (state?.paused == true) 1f else 0f, tween(200), label = "paused")
-    // The story's frame (its bars, the header, the keys) comes in with its first card, never cut in
-    val intro = remember { Animatable(0f) }
-    LaunchedEffect(state != null) {
-        if (state != null) intro.animateTo(1f, tween(SWAP_MS, easing = FastOutSlowInEasing))
-    }
+    val pausedShown by animateFloatAsState(if (state?.paused == true) 1f else 0f, Motion.fade(), label = "paused")
 
     Box(Modifier
         .fillMaxSize()
@@ -344,13 +337,11 @@ internal fun TuResumenContent(summary: Summary?, titles: Map<UUID, Title>, onBac
             state.paused -> R.string.resumen_keys_paused
             else -> R.string.resumen_keys
         })
-        Box(Modifier.fillMaxSize().graphicsLayer {
-            alpha = intro.value
-            compositingStrategy = CompositingStrategy.ModulateAlpha
-        }) {
+        // The story's frame (its bars, the header, the keys) comes in with its first card, after the page has shown
+        Box(Modifier.fillMaxSize().appear()) {
             Segments(state, cards.size)
             // Centred on the header's line, the name free to keep its descender (held to 34 it lost its p's foot)
-            Row(Modifier.offset(EDGE.dp, HEADER_Y.dp).height(34.dp).wrapContentHeight(unbounded = true),
+            Row(Modifier.offset(GUTTER.dp, HEADER_Y.dp).height(34.dp).wrapContentHeight(unbounded = true),
                 verticalAlignment = Alignment.CenterVertically) {
                 Wordmark(34, 6, look.text, light = look.light)
                 Spacer(Modifier.width(22.dp))
@@ -359,7 +350,7 @@ internal fun TuResumenContent(summary: Summary?, titles: Map<UUID, Title>, onBac
             // The pause's quiet sign under the bars' end: any key leaves the story there
             Row(Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = HEADER_Y.dp, end = EDGE.dp)
+                .padding(top = HEADER_Y.dp, end = GUTTER.dp)
                 .height(34.dp)
                 .graphicsLayer {
                     alpha = pausedShown
@@ -369,9 +360,12 @@ internal fun TuResumenContent(summary: Summary?, titles: Map<UUID, Title>, onBac
                 Spacer(Modifier.width(8.dp))
                 BasicText(stringResource(R.string.resumen_paused), style = styles.paused, maxLines = 1)
             }
-            // What the keys do now, at the foot
+            // What the keys do now, at the foot: the kit's pill, its glass a tint (the page's frost is the screen under the
+            // story, not its light)
             Box(Modifier.offset(y = HINT_Y.dp).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                FadeSwap(hint) { BasicText(it, style = styles.hint, maxLines = 1) }
+                CompositionLocalProvider(LocalFrost provides null) {
+                    FadeSwap(hint) { KeyHint(it) }
+                }
             }
         }
         CardSwap(state.card) { index ->
@@ -387,7 +381,7 @@ internal fun TuResumenContent(summary: Summary?, titles: Map<UUID, Title>, onBac
 /**
  * The cards' light: each card's title's backdrop, blurred, under a veil of the page's own ground (the light behind a
  * person's page, Persona's, flat: a gradient over the whole screen costs the Streamer's GPU), so the story reads in the
- * household's mode. The pictures are drawn whole and the next fades in over the last ([GROUND_MS]), as Inicio's hero's
+ * household's mode. The pictures are drawn whole and the next fades in over the last (Motion's fade), as Inicio's hero's
  * do, the veil giving each its share; a card with no picture keeps the last one, and with none at all the page is plain.
  */
 @Composable
@@ -405,7 +399,7 @@ private fun StoryGround(picture: ImageBitmap?) {
         var last = withFrameMillis { it }
         while (fade < 1f) {
             val now = withFrameMillis { it }
-            fade = (fade + (now - last) / GROUND_MS.toFloat()).coerceAtMost(1f)
+            fade = (fade + (now - last) / Motion.FADE_MS.toFloat()).coerceAtMost(1f)
             last = now
         }
         under = null
@@ -420,7 +414,7 @@ private fun StoryGround(picture: ImageBitmap?) {
         Image(it, contentDescription = null, contentScale = ContentScale.Crop, colorFilter = saturate, modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
-                alpha = FastOutSlowInEasing.transform(fade)
+                alpha = Motion.Decelerate.transform(fade)
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             })
     }
@@ -433,8 +427,8 @@ private fun Segments(state: StoryState, count: Int) {
     val look = LocalLook.current
     val track = look.text.copy(alpha = if (look.light) .2f else .28f)
     Spacer(Modifier
-        .offset(EDGE.dp, BARS_Y.dp)
-        .size((1920 - 2 * EDGE).dp, 5.dp)
+        .offset(GUTTER.dp, BARS_Y.dp)
+        .size((1920 - 2 * GUTTER).dp, 5.dp)
         // Its own layer: the fill redraws it every frame, and nothing else
         .graphicsLayer()
         .drawBehind {
@@ -470,9 +464,9 @@ private class Leaving(val card: Int, val alpha: Float, val shift: Float)
 private class Swap(val shown: Int, val side: Int, val leaving: Leaving?)
 
 private fun inAlpha(side: Int, t: Float) = if (side == 0) (t / SWAP_MS).coerceIn(0f, 1f)
-    else easeOut(((t - IN_FROM_MS) / (SWAP_MS - IN_FROM_MS)).coerceIn(0f, 1f))
+    else Motion.Glide.transform(((t - IN_FROM_MS) / (SWAP_MS - IN_FROM_MS)).coerceIn(0f, 1f))
 
-private fun inShift(side: Int, t: Float) = side * IN_SLIDE * (1f - easeOut((t / SWAP_MS).coerceIn(0f, 1f)))
+private fun inShift(side: Int, t: Float) = side * IN_SLIDE * Motion.moves * (1f - Motion.Glide.transform((t / SWAP_MS).coerceIn(0f, 1f)))
 
 /**
  * The card on show, and the one it takes over from while they change ([SWAP_MS]): each keyed by its index, so the card
@@ -516,7 +510,7 @@ private fun CardSwap(card: Int, content: @Composable (Int) -> Unit) {
                     gone != null && gone.card == index -> {
                         val out = (t / OUT_MS).coerceIn(0f, 1f)
                         alpha = gone.alpha * (1f - out)
-                        translationX = (gone.shift - now.side * OUT_SLIDE * easeOut(out)).dp.toPx()
+                        translationX = (gone.shift - now.side * OUT_SLIDE * Motion.moves * Motion.Glide.transform(out)).dp.toPx()
                     }
                     else -> alpha = 0f
                 }
@@ -530,7 +524,6 @@ private fun CardSwap(card: Int, content: @Composable (Int) -> Unit) {
 private class StoryStyles(look: Look) {
     val header = manrope(20, 650, look.body, 24, tracking = .14f)
     val paused = manrope(21, 600, look.body, 26)
-    val hint = manrope(21, 520, look.quiet, 26)
     val eyebrow = manrope(20, 700, look.accent, 26, tracking = .14f)
     val huge = manrope(220, 780, look.text, 220, tracking = -.05f, tabular = true)
     val big = manrope(120, 780, look.text, 132, tracking = -.03f)
@@ -544,7 +537,7 @@ private class StoryStyles(look: Look) {
     val footName = manrope(28, 680, look.text, 34)
     val rankName = manrope(23, 650, look.text, 29).copy(textAlign = TextAlign.Center)
     val rankNote = manrope(20, 520, look.meta, 26, tabular = true)
-    val rank = manrope(22, 800, Cinema.text, 26, tabular = true)
+    val rank = manrope(22, 800, Look.Dark.text, 26, tabular = true)
     val favLabel = manrope(20, 650, look.meta, 24, tracking = .14f)
     val favName = manrope(36, 700, look.text, 44, tracking = -.01f).copy(textAlign = TextAlign.Center)
     val favLine = manrope(24, 560, look.body, 32)

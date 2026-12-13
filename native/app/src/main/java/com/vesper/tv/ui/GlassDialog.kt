@@ -1,7 +1,6 @@
 package com.vesper.tv.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +25,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,13 +59,15 @@ import com.vesper.tv.ui.look.focusGlass
 import com.vesper.tv.ui.look.rimmed
 import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.Caps
-import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.Type
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.cinemaFocus
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 
@@ -87,10 +89,10 @@ internal class DialogChoice(val label: String, val checked: Boolean = false, val
  * The glass dialog, Vesper Home's menu (GlassMenu): the page darkened behind it, a dark glass card in the middle of the
  * screen, 680 wide (820 when it says more: [sub], [body]), its title, what it decides ([sub]), the choices ([focusAt]
  * focused as it opens) and a line of help ([note]); a line in capitals over the title ([eyebrow]) says what a card's menu
- * is about. More than [CHOICES_SHOWN] choices scroll. OK picks ([onPick]) and closes; Back closes. The darkening fades in
- * over 160 ms as the card grows from 94 %, 190 ms, decelerating; it all fades out in 130. Ajustes' choices
- * ([ChoiceDialog]) and a card's menu ([CardMenuHost]) are this one. [body] goes between what it decides and its choices
- * (Conectar Trakt's code), and [closing] closes it as Back does, from outside (Trakt connected).
+ * is about. More than [CHOICES_SHOWN] choices scroll. OK picks ([onPick]) and closes; Back closes. It comes and goes as
+ * every dialog ([DialogShow]): the darkening and the card fade in as the card grows from [Motion.SHEET_FROM], and fade out.
+ * Ajustes' choices ([ChoiceDialog]) and a card's menu ([CardMenuHost]) are this one. [body] goes between what it decides
+ * and its choices (Conectar Trakt's code), and [closing] closes it as Back does, from outside (Trakt connected).
  *
  * OK held on a card opens its menu: the key's repeats and its release come here after it, and a choice took
  * a repeat for a press of its own and clicked as the key was let go. So OK counts only from a press that
@@ -100,37 +102,25 @@ internal class DialogChoice(val label: String, val checked: Boolean = false, val
 internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: Int, onPick: (Int) -> Unit, onClose: () -> Unit,
                          eyebrow: String? = null, sub: String? = null, note: String? = null, closing: Boolean = false,
                          body: (@Composable () -> Unit)? = null) {
-    val look = LocalLook.current
-    val scope = rememberCoroutineScope()
     val first = remember { FocusRequester() }
-    val appear = remember { Animatable(0f) }
-    var leaving by remember { mutableStateOf(false) }
+    val show = rememberDialogShow()
     var armed by remember { mutableStateOf(false) }
-    fun leave() {
-        if (leaving) return
-        leaving = true
-        scope.launch {
-            appear.animateTo(0f, tween(130))
-            onClose()
-        }
-    }
+    fun leave() = show.leave(onClose)
     LaunchedEffect(Unit) {
-        launch { appear.animateTo(1f, tween(190, easing = MenuEasing)) }
         awaitFrame()
         runCatching { first.requestFocus() }
     }
     LaunchedEffect(closing) { if (closing) leave() }
     Box(Modifier
         .fillMaxSize()
-        .graphicsLayer { alpha = (appear.value * 190f / 160f).coerceAtMost(1f) }
-        .background(MenuDim)
+        .dialogScrim(show)
         .onPreviewKeyEvent { event ->
             if (!armed && isOk(event)) {
                 if (fresh(event)) armed = true else return@onPreviewKeyEvent true
             }
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent leaving
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent show.leaving
             when {
-                leaving -> true
+                show.leaving -> true
                 event.key == Key.Back -> {
                     leave()
                     true
@@ -140,27 +130,10 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
             }
         }
         .focusGroup()) {
-        val wide = sub != null || body != null
         Column(Modifier
             .align(Alignment.Center)
-            .width(if (wide) 820.dp else 680.dp)
-            .graphicsLayer {
-                val grow = 1f - Motion.zoom(.06f) * (1f - appear.value)
-                scaleX = grow
-                scaleY = grow
-            }
-            .menuCard()
-            .padding(horizontal = 44.dp, vertical = 36.dp)) {
-            eyebrow?.let {
-                Caps(it, 20, Cinema.text.copy(alpha = .62f), Modifier.padding(bottom = 10.dp))
-            }
-            BasicText(title, style = manrope(29, 700, Cinema.text, line = 38), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (sub != null) {
-                BasicText(sub, style = manrope(23, 400, Cinema.text.copy(alpha = .76f), line = 33),
-                    modifier = Modifier.padding(top = 12.dp, bottom = 28.dp))
-            } else {
-                Spacer(Modifier.height(24.dp))
-            }
+            .dialogCard(show, wide = sub != null || body != null)) {
+            DialogHead(title, eyebrow, sub)
             body?.let {
                 Box(Modifier.padding(bottom = 28.dp)) { it() }
             }
@@ -177,18 +150,78 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
                             if (index == 0) up = FocusRequester.Cancel
                             if (index == choices.lastIndex) down = FocusRequester.Cancel
                         }) {
-                        if (!leaving) {
+                        if (!show.leaving) {
                             onPick(index)
                             leave()
                         }
                     }
                 }
             }
-            note?.let {
-                BasicText(it, style = manrope(21, 500, Cinema.text.copy(alpha = .62f), line = 29), modifier = Modifier.padding(top = 22.dp))
-            }
+            note?.let { DialogNote(it, Modifier.padding(top = 22.dp)) }
         }
     }
+}
+
+/**
+ * How a dialog comes and goes (look.md 9: a sheet opening): [shown] runs from 0 to 1 as it opens, the darkening and the
+ * card fading in as the card grows from [Motion.SHEET_FROM] ([dialogScrim], [dialogCard]; no growth with Menos
+ * animaciones), and back to 0 as it closes ([leave]), in Motion's fade. While it goes it takes no key ([leaving]).
+ */
+@Stable
+internal class DialogShow(private val scope: CoroutineScope) {
+    val shown = Animatable(0f)
+    var leaving by mutableStateOf(false)
+        private set
+
+    /** The dialog fades out, then [onGone]: once, however often it is asked. */
+    fun leave(onGone: () -> Unit) {
+        if (leaving) return
+        leaving = true
+        scope.launch {
+            shown.animateTo(0f, Motion.fade())
+            onGone()
+        }
+    }
+}
+
+/** A dialog's [DialogShow], fading in as it is first composed. */
+@Composable
+internal fun rememberDialogShow(): DialogShow {
+    val scope = rememberCoroutineScope()
+    val show = remember { DialogShow(scope) }
+    LaunchedEffect(show) { show.shown.animateTo(1f, Motion.fade()) }
+    return show
+}
+
+/** The page under a dialog, darkened (GlassMenu's scrim), the dialog's card with it, as [show] has it. */
+internal fun Modifier.dialogScrim(show: DialogShow): Modifier = graphicsLayer { alpha = show.shown.value }.background(MenuDim)
+
+/** A dialog's card (GlassMenu's): [wide] when it says more, growing from [Motion.SHEET_FROM] as [show] comes. */
+internal fun Modifier.dialogCard(show: DialogShow, wide: Boolean): Modifier = width(if (wide) 820.dp else 680.dp)
+    .graphicsLayer {
+        val grow = 1f - Motion.zoom(1f - Motion.SHEET_FROM) * (1f - show.shown.value)
+        scaleX = grow
+        scaleY = grow
+    }
+    .menuCard()
+    .padding(horizontal = 44.dp, vertical = 36.dp)
+
+/**
+ * A dialog's head (GlassMenu's): what it is about in quiet capitals ([eyebrow]), its title, and what it decides ([sub]),
+ * then the room before what follows; in the dialog's column.
+ */
+@Composable
+internal fun DialogHead(title: String, eyebrow: String? = null, sub: String? = null) {
+    eyebrow?.let { Caps(it, 20, Look.Dark.meta, Modifier.padding(bottom = 10.dp)) }
+    BasicText(title, style = Type.sheetTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    if (sub != null) BasicText(sub, Modifier.padding(top = 12.dp, bottom = 28.dp), style = Type.plot)
+    else Spacer(Modifier.height(24.dp))
+}
+
+/** A dialog's quiet line of help, or how a search goes. */
+@Composable
+internal fun DialogNote(text: String, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE) {
+    BasicText(text, modifier, style = Type.note, maxLines = lines, overflow = TextOverflow.Ellipsis)
 }
 
 /** OK, as the remote and a keyboard send it. */
@@ -214,9 +247,9 @@ internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> 
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + Motion.zoom(.025f) * p
-            scaleY = 1f + Motion.zoom(.025f) * p
+            val s = 1f + Motion.zoom(Motion.ZOOM_ROW) * lift.value
+            scaleX = s
+            scaleY = s
         }
         .drawBehind {
             val radius = 24.dp.toPx()
@@ -226,18 +259,17 @@ internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> 
             } else focusGlass(look, radius, lift.value)
         }
         .padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
-        val ink = if (choice.danger) DANGER else lerp(Cinema.text.copy(alpha = .86f), Cinema.text, lift.value)
+        val ink = if (choice.danger) DANGER else lerp(Look.Dark.body, Look.Dark.text, lift.value)
         BasicText(choice.label, style = manrope(25, if (choice.danger) 700 else 600, ink), maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f))
         choice.hint?.let {
             Spacer(Modifier.width(18.dp))
-            BasicText(it, Modifier.widthIn(max = HINT_MAX.dp), style = manrope(21, 500, Cinema.text.copy(alpha = .62f)), maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
+            BasicText(it, Modifier.widthIn(max = HINT_MAX.dp), style = Type.cardLine, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (choice.checked) {
             Spacer(Modifier.width(18.dp))
             Image(rememberVectorPainter(Icons.check), contentDescription = null,
-                colorFilter = ColorFilter.tint(lerp(look.accent, Cinema.text, lift.value)), modifier = Modifier.size(24.dp))
+                colorFilter = ColorFilter.tint(lerp(look.accent, Look.Dark.text, lift.value)), modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -246,9 +278,6 @@ internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> 
 private val DANGER = Color(0xFFFF7A72)
 private val DANGER_FILL = Color(0x1AFF5A5A)
 private val DANGER_RIM = Color(0x59FF6B6B)
-
-/** Android's DecelerateInterpolator(1.6): the card's growth as it opens (the dialogs', Ajustes' city's). */
-internal val MenuEasing = androidx.compose.animation.core.Easing { 1f - Math.pow((1f - it).toDouble(), 3.2).toFloat() }
 
 /** The page under a menu, darkened (GlassMenu's scrim). */
 internal val MenuDim = Color(0xD605070C)

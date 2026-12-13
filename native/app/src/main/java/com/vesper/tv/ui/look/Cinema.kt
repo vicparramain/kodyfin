@@ -627,7 +627,7 @@ fun DockCaption(text: String, strong: Boolean, modifier: Modifier = Modifier) {
 
 /**
  * A row of a settings pane (SettingsActivity.rowBase): its name, and at its right what [trailing] draws with the row's
- * focus (a [Toggle], a [ChoiceValue]). Focused, the light fill inside the ring.
+ * focus (a [Toggle], a [ChoiceValue]). Focused, the light fill inside the ring, the row 2.5 % larger ([Motion.ZOOM_ROW]).
  */
 @Composable
 fun SettingRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null,
@@ -640,30 +640,48 @@ fun SettingRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier
 @Composable
 internal fun SettingRowFace(title: String, p: Float, modifier: Modifier = Modifier, trailing: @Composable RowScope.(Float) -> Unit = {}) {
     Row(modifier
+        .graphicsLayer { val s = zoom(Motion.ZOOM_ROW, p); scaleX = s; scaleY = s }
         .fillMaxWidth()
         .height(66.dp)
         .drawBehind { cinemaSurface(20.dp.toPx(), p) }
         .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(title, Modifier.weight(1f), style = manrope(23, 500, Cinema.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(title, Modifier.weight(1f), style = manrope(23, 500, Look.Dark.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
         trailing(p)
     }
 }
 
-/** A row's value that Left and Right change (SettingsActivity.choice): "‹  Valor  ›" while focused. */
+/**
+ * A row's value that Left and Right change (SettingsActivity.choice): "‹  Valor  ›" with the row's focus [p]. The arrows
+ * fade in with the focus as the value makes room for the right one, sliding over by its width: at rest the value ends
+ * where the other rows' values end, and nothing snaps in at half the focus.
+ */
 @Composable
 fun ChoiceValue(text: String, p: Float, modifier: Modifier = Modifier) {
-    BasicText(if (p > .5f) "‹  $text  ›" else text, modifier.padding(start = 28.dp),
-        style = manrope(20, 600, lerp(Color(0xCCFFFFFF), Color.White, p)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(modifier
+        .padding(start = 28.dp)
+        .graphicsLayer { translationX = (1f - p) * CHOICE_ARROW.dp.toPx() }, verticalAlignment = Alignment.CenterVertically) {
+        BasicText("‹", Modifier.width(CHOICE_ARROW.dp), style = CHOICE_WORDS, maxLines = 1,
+            color = { Look.Dark.text.copy(alpha = p) })
+        BasicText(text, Modifier.weight(1f, fill = false), style = CHOICE_WORDS, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = { lerp(Look.Dark.body, Look.Dark.text, p) })
+        BasicText("›", Modifier.width(CHOICE_ARROW.dp), style = CHOICE_ARROWS, maxLines = 1,
+            color = { Look.Dark.text.copy(alpha = p) })
+    }
 }
+
+/** A [ChoiceValue]'s words, and the room each of its arrows takes: the two spaces Vesper Home sets before it. */
+private val CHOICE_WORDS = manrope(20, 600, Look.Dark.body)
+private val CHOICE_ARROWS = CHOICE_WORDS.copy(textAlign = TextAlign.End)
+private const val CHOICE_ARROW = 24
 
 /**
  * A switch (SettingsActivity.switchRow): on, filled with a clear colour ([Cinema.switchOn]) and a dark knob at the right;
- * off, an empty outline and a dim knob at the left; the knob crossing in 150 ms.
+ * off, an empty outline and a dim knob at the left; the knob crossing as a focus moves ([Cinema.FOCUS_MS], decelerating).
  */
 @Composable
 fun Toggle(on: Boolean, modifier: Modifier = Modifier) {
     val look = LocalLook.current
-    val k by animateFloatAsState(if (on) 1f else 0f, tween(150), label = "toggle")
+    val k by animateFloatAsState(if (on) 1f else 0f, Motion.fade(Cinema.FOCUS_MS), label = "toggle")
     val fill = Cinema.switchOn(look.accent, Color(look.theme.accent))
     Spacer(modifier.padding(start = 24.dp).size(66.dp, 36.dp).drawBehind {
         val r = size.height / 2
@@ -676,8 +694,9 @@ fun Toggle(on: Boolean, modifier: Modifier = Modifier) {
 }
 
 /**
- * One of a setting's choices in a grid of four (SettingsActivity's atmosphere pills): chosen, the accent with dark words,
- * and a white ring round it with the focus; else quiet glass, the light fill and ring with the focus.
+ * One of a setting's choices in a grid (SettingsActivity's atmosphere pills: Ambiente, Reposo's times, the subtitles'
+ * look), in a [SelectChip]'s manner: the one chosen lighter inside a brighter rim, never the accent nor a ring of its own,
+ * which read as a second focus; the others the pane's quiet glass. Focused, the pane's light fill and ring, 4 % larger.
  */
 @Composable
 fun OptionChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: (Boolean) -> Unit = {}) {
@@ -688,29 +707,33 @@ fun OptionChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: 
 
 @Composable
 internal fun OptionChipFace(label: String, selected: Boolean, p: Float, modifier: Modifier = Modifier) {
-    val accent = LocalLook.current.accent
-    val ink = if (selected) Cinema.ink else lerp(Cinema.text.copy(alpha = .80f), Color.White, p)
     // V.dp(32): the atmosphere pills are lower than the theme tiles (V.dp(34))
     Box(modifier
+        .graphicsLayer { val s = zoom(Motion.ZOOM_PILL, p); scaleX = s; scaleY = s }
         .height(64.dp)
         .drawBehind {
             val r = 20.dp.toPx()
             if (selected) {
-                drawRoundRect(accent, cornerRadius = CornerRadius(r))
-                if (p > .01f) innerRing(Color.White.copy(alpha = p), r, 3.6.dp.toPx())
-            } else {
-                rimmed(Color(0x0EFFFFFF), r, Color(0x1AFFFFFF), 2.dp.toPx(), 1f - p)
-                cinemaSurface(r, p)
-            }
+                drawRoundRect(OPTION_ON, cornerRadius = CornerRadius(r))
+                innerRing(OPTION_ON_RIM.copy(alpha = OPTION_ON_RIM.alpha * (1f - p)), r, 2.dp.toPx())
+            } else rimmed(OPTION_OFF, r, OPTION_OFF_RIM, 2.dp.toPx(), 1f - p)
+            cinemaSurface(r, p)
         }
         .padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-        BasicText(label, style = manrope(20, 600, ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(label, style = Type.chip, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = { if (selected) Look.Dark.text else lerp(Look.Dark.body, Look.Dark.text, p) })
     }
 }
 
+/** An [OptionChip]'s fills: the chosen one a [SelectChip]'s lighter one in its brighter rim, the others the pane's quiet glass. */
+private val OPTION_ON = Color(0x2EFFFFFF)
+private val OPTION_ON_RIM = Color(0x3DFFFFFF)
+private val OPTION_OFF = Color(0x0EFFFFFF)
+private val OPTION_OFF_RIM = Color(0x1AFFFFFF)
+
 /**
  * A theme in the grid of eight (SettingsActivity.buildLook): its dot, the accent into its ground, and its name; chosen,
- * a ring in its own accent; focused, the light fill and ring.
+ * a ring in its own accent; focused, the light fill and ring, 4 % larger.
  */
 @Composable
 fun ThemeSwatch(theme: Theme, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: (Boolean) -> Unit = {}) {
@@ -722,8 +745,9 @@ fun ThemeSwatch(theme: Theme, selected: Boolean, onClick: () -> Unit, modifier: 
 @Composable
 internal fun ThemeSwatchFace(theme: Theme, selected: Boolean, p: Float, modifier: Modifier = Modifier) {
     val accent = Color(theme.accent)
-    val ink = if (selected) Color.White else lerp(Cinema.text.copy(alpha = .78f), Color.White, p)
+    val ink = if (selected) Look.Dark.text else lerp(Look.Dark.body, Look.Dark.text, p)
     Row(modifier
+        .graphicsLayer { val s = zoom(Motion.ZOOM_PILL, p); scaleX = s; scaleY = s }
         .height(68.dp)
         .drawBehind {
             val r = 20.dp.toPx()

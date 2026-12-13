@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,6 +77,7 @@ import com.vesper.tv.music.PodcastStore
 import com.vesper.tv.player.ClockCapsule
 import com.vesper.tv.player.EDGE
 import com.vesper.tv.ui.look.KeyHint
+import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.player.PlayerTime
 import com.vesper.tv.player.VideoEyebrow
 import com.vesper.tv.ui.look.Icon
@@ -399,8 +401,10 @@ private fun EpisodeVideoControls(ask: EpisodeVideoAsk, paused: Boolean, position
         BasicText(PlayerTime.of(position), style = PlayerStyles.time, modifier = Modifier.offset(EDGE.dp, 896.dp))
         BasicText(PlayerTime.left(position, duration), style = PlayerStyles.timeLeft,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 896.dp, end = EDGE.dp))
-        // The keys, Vesper Home's hint in a capsule of the top bar's glass
-        KeyHint(stringResource(R.string.trailer_hint), Modifier.offset(EDGE.dp, 952.dp))
+        // The keys, Vesper Home's hint in a capsule of the top bar's glass, a tint over the video (Inicio's frost is not it)
+        CompositionLocalProvider(LocalFrost provides null) {
+            KeyHint(stringResource(R.string.trailer_hint), Modifier.offset(EDGE.dp, 952.dp))
+        }
     }
 }
 
