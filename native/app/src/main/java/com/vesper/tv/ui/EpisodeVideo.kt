@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -72,7 +73,11 @@ import com.vesper.tv.music.Episode
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.Podcast
 import com.vesper.tv.music.PodcastStore
+import com.vesper.tv.player.ClockCapsule
+import com.vesper.tv.player.EDGE
+import com.vesper.tv.player.KeysPill
 import com.vesper.tv.player.PlayerTime
+import com.vesper.tv.player.VideoEyebrow
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
@@ -337,26 +342,25 @@ private fun EpisodeVideoCover(ask: EpisodeVideoAsk, failed: Boolean, modifier: M
         // Flat, as it fades away over the video's first frames
         Box(Modifier.fillMaxSize().background(Look.Player.recapDim.last()))
         LoadingMark(!failed, Modifier.fillMaxSize(), MarkSize.LARGE, Look.Dark.text, halo = Look.Player.knobShadow)
-        EpisodeEyebrow(ask, Modifier.offset(120.dp, 600.dp))
+        EpisodeEyebrow(ask, Modifier.offset(EDGE.dp, 600.dp))
         BasicText(ask.episode.title, style = PlayerStyles.name, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.offset(120.dp, 644.dp).width(1500.dp))
+            modifier = Modifier.offset(EDGE.dp, 644.dp).width(1500.dp))
         BasicText(stringResource(if (failed) R.string.video_failed else R.string.video_loading), style = PlayerStyles.playingNote,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(120.dp, 818.dp).width(1100.dp))
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(EDGE.dp, 818.dp).width(1100.dp))
     }
 }
 
-/** "PÓDCAST · <its show>" with the pódcasts' mic: what plays. */
+/** "PÓDCAST · <its show>" with the pódcasts' mic: what plays, Vesper Home's eyebrow over the video ([VideoEyebrow]). */
 @Composable
 private fun EpisodeEyebrow(ask: EpisodeVideoAsk, modifier: Modifier) {
-    val words = listOf(stringResource(R.string.podcast_kind), ask.podcast.title).filter { it.isNotEmpty() }.joinToString(" · ").uppercase()
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Icon(Icons.mic, Look.Dark.body, size = 26.dp)
-        BasicText(words, style = PlayerStyles.recapEyebrow, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(1400.dp))
-    }
+    val words = listOf(stringResource(R.string.podcast_kind), ask.podcast.title).filter { it.isNotEmpty() }.joinToString(" · ")
+    VideoEyebrow(words, modifier.widthIn(max = 1400.dp), icon = Icons.mic)
 }
 
-/** The controls over the video (a trailer's places): what it is, the clock, the episode's name, the bar and the times. */
+/**
+ * The controls over the video (a trailer's places, as Vesper Home's: the player's margins, the clock in its capsule, the
+ * keys in theirs): what it is, the clock, the episode's name, the bar and the times.
+ */
 @Composable
 private fun EpisodeVideoControls(ask: EpisodeVideoAsk, paused: Boolean, position: Long, duration: Long, now: Long,
                                  modifier: Modifier) {
@@ -365,24 +369,25 @@ private fun EpisodeVideoControls(ask: EpisodeVideoAsk, paused: Boolean, position
         Box(Modifier.fillMaxWidth().height(240.dp).background(Brush.verticalGradient(listOf(Look.Player.topShade, Color.Transparent))))
         Box(Modifier.offset(y = 520.dp).fillMaxWidth().height(560.dp)
             .background(Brush.verticalGradient(0f to Color.Transparent, .55f to Look.Player.bottomMid, 1f to Look.Player.bottomShade)))
-        EpisodeEyebrow(ask, Modifier.offset(120.dp, 64.dp))
-        BasicText(PlayerTime.clock(now), style = PlayerStyles.clock,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 64.dp, end = 120.dp))
+        EpisodeEyebrow(ask, Modifier.offset(EDGE.dp, 66.dp))
+        ClockCapsule(Modifier.align(Alignment.TopEnd)) {
+            BasicText(PlayerTime.clock(now), style = PlayerStyles.clock, maxLines = 1)
+        }
         // Its name over the bar, its last line where a trailer's logo ends
-        Box(Modifier.offset(120.dp, 572.dp).width(1500.dp).height(224.dp), contentAlignment = Alignment.BottomStart) {
+        Box(Modifier.offset(EDGE.dp, 572.dp).width(1500.dp).height(224.dp), contentAlignment = Alignment.BottomStart) {
             BasicText(ask.episode.title, style = PlayerStyles.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (paused) {
-            Row(Modifier.offset(120.dp, 806.dp), verticalAlignment = Alignment.CenterVertically,
+            Row(Modifier.offset(EDGE.dp, 806.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.pause, Look.Dark.text, size = 22.dp)
                 BasicText(stringResource(R.string.trailer_paused), style = PlayerStyles.playingNote, maxLines = 1)
             }
         }
-        Box(Modifier.offset(108.dp, 858.dp).width(1704.dp).height(32.dp).drawBehind {
+        Box(Modifier.offset((EDGE - KNOB).dp, 858.dp).width((TRACK + 2 * KNOB).dp).height(32.dp).drawBehind {
             val unit = 1.dp.toPx()
-            val left = 12 * unit
-            val width = 1680 * unit
+            val left = KNOB * unit
+            val width = TRACK * unit
             val top = 12 * unit
             val height = 8 * unit
             val corner = CornerRadius(4 * unit)
@@ -391,10 +396,14 @@ private fun EpisodeVideoControls(ask: EpisodeVideoAsk, paused: Boolean, position
             if (fraction > 0f) drawRoundRect(look.accentOnArt, Offset(left, top), Size(width * fraction, height), corner)
             drawCircle(Look.Dark.text, radius = 12 * unit, center = Offset(left + width * fraction, top + height / 2))
         })
-        BasicText(PlayerTime.of(position), style = PlayerStyles.time, modifier = Modifier.offset(120.dp, 896.dp))
+        BasicText(PlayerTime.of(position), style = PlayerStyles.time, modifier = Modifier.offset(EDGE.dp, 896.dp))
         BasicText(PlayerTime.left(position, duration), style = PlayerStyles.timeLeft,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 896.dp, end = 120.dp))
-        BasicText(stringResource(R.string.trailer_hint), style = PlayerStyles.hint, maxLines = 1,
-            modifier = Modifier.offset(120.dp, 960.dp))
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 896.dp, end = EDGE.dp))
+        // The keys, Vesper Home's hint in a capsule of the top bar's glass
+        KeysPill(stringResource(R.string.trailer_hint), Modifier.offset(EDGE.dp, 952.dp))
     }
 }
+
+/** The bar's track between the screen's margins, and the room its knob takes past each end (the trailer's). */
+private const val TRACK = 1920 - 2 * EDGE
+private const val KNOB = 12
