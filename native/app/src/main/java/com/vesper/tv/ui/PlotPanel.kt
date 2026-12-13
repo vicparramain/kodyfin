@@ -1,12 +1,8 @@
 package com.vesper.tv.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,9 +18,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,13 +57,14 @@ import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.DetailsPage
 import com.vesper.tv.ui.look.FrostUnder
 import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.SmallPill
+import com.vesper.tv.ui.look.Type
 import com.vesper.tv.ui.look.cinemaFocus
+import com.vesper.tv.ui.look.glideTo
 import com.vesper.tv.ui.look.innerRing
-import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.android.awaitFrame
-import kotlinx.coroutines.launch
 
 /*
  * Leer más (Kodyfin's, and the design's own rule in Movimiento: "una sinopsis que no cabe termina en puntos suspensivos y
@@ -93,7 +90,7 @@ internal fun PagePlot(text: String, style: TextStyle, maxLines: Int, width: Dp, 
     val more = stringResource(R.string.plot_more)
     val widthPx = with(density) { width.roundToPx() }
     val cut = remember(text, style, maxLines, widthPx, more) {
-        PlotCut.of(measurer, text, style, maxLines, widthPx, more, Cinema.text)
+        PlotCut.of(measurer, text, style, maxLines, widthPx, more, Look.Dark.text)
     }
     if (cut == null) {
         BasicText(text, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier.width(width))
@@ -115,7 +112,7 @@ internal fun PagePlot(text: String, style: TextStyle, maxLines: Int, width: Dp, 
                 if (p > .01f) innerRing(Cinema.focus.copy(alpha = Cinema.focus.alpha * p), r, 3.dp.toPx())
             }
         }) {
-        BasicText(cut, style = style.copy(color = lerp(style.color, Cinema.text, p)), maxLines = maxLines,
+        BasicText(cut, style = style.copy(color = lerp(style.color, Look.Dark.text, p)), maxLines = maxLines,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.width(width))
     }
 }
@@ -179,8 +176,8 @@ internal object PlotCut {
     }
 }
 
-/** A line of the whole text, and how many a press of Up or Down moves it. */
-private const val FULL_LINE = 40
+/** A line of the whole text (Type.reading's), and how many a press of Up or Down moves it. */
+private const val FULL_LINE = 38
 private const val FULL_STEP = 4
 /** The whole text's width at most, Volver at its end: lines read in one sweep from the sofa, on a page the whole screen. */
 private const val FULL_W = 1200
@@ -188,7 +185,8 @@ private const val FULL_W = 1200
 /**
  * The whole text over the page (Leer más: Vesper Home's full text, DetailsSheet.openFullText): [heading] and "‹ Volver" at
  * its top, the text in a quiet box that takes the focus ([first]), its ring showing it does; a text taller than its room
- * moves with Up and Down, a few lines a press, and Up at its top reaches "‹ Volver". Back (the page's) or "‹ Volver" closes
+ * moves with Up and Down, a few lines a press, gliding on from where it is as the page's column does ([glideTo]), and Up
+ * at its top reaches "‹ Volver". Back (the page's) or "‹ Volver" closes
  * it ([onClose]). It covers the page, the title's artwork frosted under it, its words at the page's gutter, its box as
  * tall as its text ([modifier]).
  */
@@ -196,7 +194,9 @@ private const val FULL_W = 1200
 internal fun FullText(heading: String, text: String, first: FocusRequester, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     val scroll = rememberScrollState()
-    val scope = rememberCoroutineScope()
+    // Where the text is going: each press moves it on from there, the glide following
+    var goal by remember { mutableIntStateOf(0) }
+    LaunchedEffect(goal) { scroll.glideTo(goal) }
     var focused by remember { mutableStateOf(false) }
     val p by cinemaFocus(focused)
     // The title's artwork frosted under the text, over the theme's ground: nothing of the page shows through it
@@ -208,8 +208,7 @@ internal fun FullText(heading: String, text: String, first: FocusRequester, onCl
                 bottom = DetailsPage.PAD_BOTTOM.dp)) {
             // The page's words as wide as they read in one sweep, Volver at their end
             Row(Modifier.widthIn(max = FULL_W.dp), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(heading, Modifier.weight(1f), style = manrope(36, 800, Cinema.text, tracking = -.02f), maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
+                BasicText(heading, Modifier.weight(1f), style = Type.sheetTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 SmallPill(stringResource(R.string.full_text_back), onClose, Modifier.padding(start = 24.dp))
             }
             Box(Modifier
@@ -222,11 +221,11 @@ internal fun FullText(heading: String, text: String, first: FocusRequester, onCl
                 .onFocusChanged { focused = it.isFocused }
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    val step = with(density) { (FULL_LINE * FULL_STEP).dp.toPx() }
+                    val step = with(density) { (FULL_LINE * FULL_STEP).dp.roundToPx() }
                     when (event.key) {
                         // At its top, Up goes on to "‹ Volver"
-                        Key.DirectionUp -> if (scroll.value > 0) { scope.launch { move(scroll, -step) }; true } else false
-                        Key.DirectionDown -> { scope.launch { move(scroll, step) }; true }
+                        Key.DirectionUp -> if (goal > 0) { goal = (goal - step).coerceAtLeast(0); true } else false
+                        Key.DirectionDown -> { goal = (goal + step).coerceIn(0, scroll.maxValue); true }
                         Key.DirectionLeft, Key.DirectionRight -> true
                         else -> false
                     }
@@ -242,7 +241,7 @@ internal fun FullText(heading: String, text: String, first: FocusRequester, onCl
                 }
                 .padding(horizontal = 28.dp, vertical = 24.dp)) {
                 Box(Modifier.verticalScroll(scroll, enabled = false)) {
-                    BasicText(text, style = manrope(26, 400, Cinema.text.copy(alpha = .88f), line = FULL_LINE))
+                    BasicText(text, style = Type.reading)
                 }
             }
         }
@@ -251,9 +250,4 @@ internal fun FullText(heading: String, text: String, first: FocusRequester, onCl
         awaitFrame()
         runCatching { first.requestFocus() }
     }
-}
-
-private suspend fun move(scroll: ScrollState, by: Float) {
-    if (scroll.maxValue <= 0) return
-    scroll.animateScrollBy(by, tween(240, easing = FastOutSlowInEasing))
 }
