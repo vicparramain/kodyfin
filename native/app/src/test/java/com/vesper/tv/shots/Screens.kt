@@ -285,7 +285,16 @@ internal object Screens {
             JuegosShot()
         },
         Screen("juegos-permiso", Place.GAMES, "Juegos without All files access: what to do") {
+            UnderArt()
             JuegosShot(com.vesper.tv.games.Access.MISSING)
+        },
+        Screen("juegos-vacio", Place.GAMES, "Juegos with its folder read and no game in it yet") {
+            UnderArt()
+            JuegosEmptyShot(com.vesper.tv.games.Access.GRANTED, com.vesper.tv.games.Library(emptyList()))
+        },
+        Screen("juegos-carga", Place.GAMES, "Juegos as its folder is first read: the loading mark where the rows come") {
+            UnderArt()
+            JuegosEmptyShot(com.vesper.tv.games.Access.UNKNOWN, null)
         },
         Screen("juegos-pausa", Place.GAMES, "a game's pause over its frozen frame, and Cargar partida") { JuegosPauseShot() },
         Screen("trailer", Place.HOME, "a trailer: as it loads, then its controls over a painted frame") { TrailerShot() },

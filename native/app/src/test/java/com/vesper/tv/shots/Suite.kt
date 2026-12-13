@@ -643,15 +643,26 @@ class Suite : ShotTest() {
         "down shot:desactivados back@0,110,220 shot:cerrado")
 
     /**
-     * Juegos on Seguir jugando's first game (its buttons: Continuar, Desde el principio, Partidas, which OK opens and Back
-     * closes), down Seguir jugando, along NES' row to its game with no picture, down to Sega's, back up and the rail.
+     * Juegos on Seguir jugando's first game (its buttons: Continuar, Partidas, which OK opens and Back closes, Desde el
+     * principio and Eliminar, each naming itself under it with the focus), Up to the top bar and down again, down Seguir
+     * jugando (the rows gliding up, frame by frame), along NES' row to its game with no picture, down to Game Boy's and
+     * Sega's, and back up to the buttons.
      */
     @Test
-    fun juegos() = play(Screens.named("juegos"), "shot:botones right*2 ok shot:partidas back down shot:seguir right " +
-        "shot:seguir-derecha down shot:nes right*5 shot:nes-sin-portada down shot:sega up*4 shot:vuelta left shot:rail")
+    fun juegos() = play(Screens.named("juegos"), "shot:botones right ok shot:partidas back right shot:desde-principio " +
+        "right shot:eliminar-boton up shot:arriba down down shot:seguir right shot:seguir-derecha down@0,80,160,250 " +
+        "shot:nes right*5 shot:nes-sin-portada down shot:game-boy down*2 shot:sega up*5 shot:vuelta")
+
+    /** Juegos with its folder read and no game in it: the sentence on glass where the buttons come, Up to the top bar. */
+    @Test
+    fun juegosVacio() = play(Screens.named("juegos-vacio"), "shot:vacio up shot:arriba")
+
+    /** Juegos as its folder is first read: its name in the spotlight and the loading mark where the rows come. */
+    @Test
+    fun juegosCarga() = play(Screens.named("juegos-carga"), "shot:carga")
 
     /**
-     * Deleting a game in Juegos (Kodyfin's retro study, Deleting a game): the hero's Eliminar and its confirmation (Cancelar
+     * Deleting a game in Juegos (Kodyfin's retro study, Deleting a game): the buttons' Eliminar and its confirmation (Cancelar
      * first and focused, Eliminar and Eliminar también las partidas in red under it for a game left), Back to Eliminar;
      * then OK held on Salto de Nube, the last of its row: its menu, the confirmation, Eliminar frame by frame (its cards
      * and its row fade away, the rows after it rise, the focus on the row now in its place) and the notice; then the last
@@ -662,13 +673,17 @@ class Suite : ShotTest() {
         "down*3 hold shot:menu down*3 ok shot:confirmar-tarjeta down ok@0,120,240,360,480,640 shot:eliminado " +
         "down*2 hold down ok down ok@0,240,480 shot:ultima-fila")
 
-    /** Juegos while a song plays: Up from its buttons to the capsule's mark (Juegos takes Up itself), Back down again. */
+    /**
+     * Juegos while a song plays: Up from its buttons to the capsule's mark (Juegos takes Up itself), Right to its pause and
+     * on to Buscar, Down to the buttons; Up again and Back down from the mark.
+     */
     @Test
-    fun juegosSonando() = play(Screens.named("juegos-sonando"), "up shot:capsula right shot:pausa back shot:vuelta")
+    fun juegosSonando() = play(Screens.named("juegos-sonando"), "up shot:capsula right shot:pausa right shot:buscar " +
+        "down shot:vuelta up back shot:vuelta-atras")
 
-    /** Juegos without All files access: the line that says so and its button. */
+    /** Juegos without All files access: the line that says so and its button; Up to the top bar. */
     @Test
-    fun juegosPermiso() = play(Screens.named("juegos-permiso"), "shot:permiso")
+    fun juegosPermiso() = play(Screens.named("juegos-permiso"), "shot:permiso up shot:arriba")
 
     /** A game's pause over its frozen frame, Cargar partida's moments (OK opens them, Back goes back to the menu). */
     @Test

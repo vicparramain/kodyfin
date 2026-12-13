@@ -53,19 +53,24 @@ internal object GameFakes {
         val now = System.currentTimeMillis()
         val played = mapOf("gb:saltodenube" to now - DAY - 3_600_000L, "gba:farodepixeles" to now - 3 * DAY,
             "nes:micromagos" to now - 9 * DAY)
+        // Each game's title screen on its card, a moment of play for the page's picture and where it was left, painted
+        // at its console's own size and grown whole, as GamesKeeper keeps them
+        fun art(game: Game, seed: Int, what: String) = Pictures.url(Art.GAME, seed, "${game.system}|${game.title}|$what")
         val pictures = games.mapIndexed { index, game ->
             game.key to if (game.key == "nes:sinportada") GamePictures() else GamePictures(
-                card = Pictures.url(Art.CARD, 40 + index, ""),
-                hero = Pictures.url(Art.BACKDROP, 70 + index),
-                saved = if (game.key in played) Pictures.url(Art.STILL, 90 + index) else null)
+                card = art(game, 40 + index, "title"),
+                hero = art(game, 70 + index, "snap"),
+                saved = if (game.key in played) art(game, 90 + index, "snap") else null)
         }.toMap()
         val hour = 3_600_000L
-        fun moment(name: String, at: Long, seed: Int) =
-            ShownSlot(Saves.Slot(File("/nowhere/$name.state"), null, at, auto = name.startsWith("auto")), Pictures.url(Art.STILL, seed))
+        fun moment(game: Game, name: String, at: Long, seed: Int) =
+            ShownSlot(Saves.Slot(File("/nowhere/$name.state"), null, at, auto = name.startsWith("auto")), art(game, seed, "snap"))
+        val salto = games[0]
+        val faro = games[1]
         val slots = mapOf(
-            "gb:saltodenube" to listOf(moment("auto", now - DAY - hour, 91), moment("manual-2", now - 3 * DAY, 92),
-                moment("auto-1", now - 4 * DAY, 93)),
-            "gba:farodepixeles" to listOf(moment("auto", now - 3 * DAY, 94)),
+            salto.key to listOf(moment(salto, "auto", now - DAY - hour, 91), moment(salto, "manual-2", now - 3 * DAY, 92),
+                moment(salto, "auto-1", now - 4 * DAY, 93)),
+            faro.key to listOf(moment(faro, "auto", now - 3 * DAY, 94)),
         )
         return JuegosData(access, Library(games), played, slots, pictures, listOf(Pad("DualSense", 80)),
             mapOf("nestopia" to CoreState.Downloading(.45f)))
@@ -96,6 +101,14 @@ internal fun JuegosShot(access: Access = Access.GRANTED) {
             })
     }
     JuegosContent(data, starting = null, problem = null, deletion, onStart = {}, onPermission = {}, onPlace = { false }, onBack = {})
+}
+
+/** Juegos with nothing to show yet: its folder not read ([library] null), or read with no game in it. */
+@Composable
+internal fun JuegosEmptyShot(access: Access, library: Library?) {
+    val deletion = remember { GameDeletion(ask = { error("no game to delete") }, delete = { _, _, _ -> error("no game to delete") }) }
+    JuegosContent(JuegosData(access, library), starting = null, problem = null, deletion, onStart = {}, onPermission = {},
+        onPlace = { false }, onBack = {})
 }
 
 /** A game's pause over a painted frame: what JugarScreen shows once the PS button or Back froze the game. */

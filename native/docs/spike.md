@@ -2088,29 +2088,43 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
     pixels so the screen's scaling keeps it crisp. A game with none is looked for again after two weeks.
   - **What leaves the TV:** the consoles' names (their dats' and repositories' addresses) and the names of the
     household's games' pictures. Never a file, a CRC nor a save.
-- **Juegos on the rail** (`ui/Juegos.kt`; MainActivity's `Layer.Games`): the board's hero for the game the focus
-  rests on (350 ms, Inicio's rule): its console (and "juego libre"), its name at 88 px (60 when long), who made it
-  or its versions, **Continuar** (Jugar for a game never played), **Desde el principio** and **Partidas** (only
-  when there is something to go back to), and the line under them, "Partida guardada ayer a las 21:14 · el botón PS
-  abre la pausa" (or "Sin empezar"). Its picture behind, under Mi lista's scrims at Juegos' sizes. Then **Seguir
-  jugando** (the games left last, newest first, twelve at most, each card showing where it was left) and a row per
-  console ("Nintendo · Game Boy Advance", "3 juegos"), cards of 220 with the console and the name over their shade;
-  a game with no picture is a plate in the page's look with the pad's mark. The pad on the clock's capsule ("DualSense ·
-  80 %", Android's battery, read every 5 s while Juegos shows; its name alone where Android does not know the battery).
-  Only real pads show: a gamepad with a joystick (its sticks or its D-pad's hat) and a controller's number, never a
+- **Juegos, a console's library in Inicio's look** (`ui/Juegos.kt`; MainActivity's `Layer.Games`; since 13 December,
+  docs/look.md): the page is Inicio's. The game the focus rests on (350 ms, Inicio's rule) fills the screen (a moment
+  of play, else its title screen) under Inicio's shade, softened to the glass's own frost: its colours without its
+  pixels, since a game's picture grown to the screen made its score as tall as the top bar; a game with no picture
+  keeps the last one's. Inicio's compact spotlight tells it: its console (and "juego libre") in the eyebrow, its name, who made it or its versions, and the quieter line
+  "Partida guardada ayer a las 21:14 · el botón PS abre la pausa" (or "Sin empezar"; while its console's emulator
+  comes, "Preparando el emulador de Game Boy Advance · 45 %"; why it could not start). Under it the game's buttons,
+  a title's page's: the pills **Continuar** (Jugar for a game never played) and **Partidas**, the round **Desde el
+  principio** and **Eliminar** (each naming itself under it with the focus); Partidas and Desde el principio only
+  when there is something to go back to. Then **Seguir jugando** (the games left last, newest first, twelve at
+  most, each card showing where it was left) and a row per console, Inicio's headings ("NINTENDO · GAME BOY
+  ADVANCE  2 juegos", «3 de 7» while the row has the focus). The cards are the games' screens, 4:3 at 352x264, the
+  picture whole on a screen's dark (never cut), in Vesper Home's card frame (the ring, the 6 % zoom), the name
+  under each, whiter with the focus; a game with no picture shows the pad's mark and its console. The rows glide as
+  Inicio's (the focused row's heading to the first row's line in 250 ms, a held key taking it on; along a row the
+  focused card to the margin), the rows above fading as they pass under the buttons. Top left the clock's capsule
+  with the pad before the time ("DualSense · 80 %", Android's battery, read every 5 s while Juegos shows; its name
+  alone where Android does not know the battery); top right the round buttons (Buscar, Mi lista, Ajustes). Only
+  real pads show: a gamepad with a joystick (its sticks or its D-pad's hat) and a controller's number, never a
   virtual one: the phone's remote (Google TV's app, "virtual-remote") has a gamepad's buttons and showed as
-  "virtual-remote · 0 %" (the TV, 9 December 2026). Up and Down go between the buttons and the rows by
-  hand, the rows rising under the hero as Directo's; Left at an edge opens the rail; Back leaves. Partidas lists
-  the game's saved moments with their pictures; OK starts from one.
-- **Without All files access** Juegos says so ("Vesper necesita permiso para ver tus juegos") with **Dar permiso**,
-  which opens Android's page for it where the TV has one, else Vesper's app page. With no games it says where they go.
+  "virtual-remote · 0 %" (the TV, 9 December 2026). Up and Down go by hand between the top bar, the buttons and the
+  rows (Up from the rows, and the focus after the buttons' Eliminar, land on the game's first button, never on
+  Eliminar);
+  Left and Right at a row's ends keep the focus with the look's nudge (no rail); Back leaves. **Partidas** is
+  a sheet over the dimmed page (a title's page's card): the game's saved moments, each its picture whole with its
+  name and when; OK starts from one, Back closes.
+- **Without All files access** Juegos says so on glass ("Vesper necesita permiso para ver tus juegos") with **Dar
+  permiso** under it, which opens Android's page for it where the TV has one, else Vesper's app page. With no games
+  it says where they go, on the same glass; while the folder is first read, Vesper's loading mark where the rows
+  come. Each over what lay under, dimmed.
 - **Playing** (`games/Play.kt`, `games/Cores.kt`, `ui/Jugar.kt`): OK on a game (or Continuar) prepares it and
   opens it over everything, at the device's size:
   - **The core**: libretro's own 32-bit ARM build of the console's core (`<core>_libretro_android.so`: nestopia,
     snes9x, gambatte, mgba, genesis_plus_gx, picodrive, pcsx_rearmed, mednafen_pce_fast, race, mednafen_wswan,
     mednafen_vb, pokemini, fbneo, stella, prosystem, vecx), fetched from libretro's buildbot the first time a console
     is played (all checked there on 8 December 2026, 33 KB to 16 MB zipped; FinalBurn Neo the big one), kept in the
-    app's files (`cores/`), read only once written (Android 14's rule for loaded code). The hero says how far it is
+    app's files (`cores/`), read only once written (Android 14's rule for loaded code). The spotlight says how far it is
     ("Preparando el emulador de Game Boy Advance · 45 %", with Vesper's loading mark past its first 400 ms) and why it
     failed; the game's name shows over a dark ground, the mark under it, until its first frame. No core is in the repository or the
     APK. LibretroDroid itself (`com.github.Swordfish90:LibretroDroid:0.14.0`, JitPack, GPL-3.0 as the cores) is the
@@ -2148,8 +2162,8 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
   when), from what Vesper keeps alone; `RecentGames.continueGame(context, id)` prepares Continuar on one (its core
   fetched first if needed) and returns the `Launch` MainActivity's game layer opens (`gaming = launch`).
 - **Deleting a game** (`games/Delete.kt`, Kodyfin's `gamedelete`; Kodyfin's retro study, Deleting a game): OK held on a
-  game's card opens its menu (Continuar or Jugar, Desde el principio, Partidas, Eliminar de la tele), and the hero
-  has an Eliminar pill. Both ask first in the glass dialog, Cancelar focused: the console over the game's name, what
+  game's card opens its menu (Continuar or Jugar, Desde el principio, Partidas, Eliminar de la tele), and the game's
+  buttons end with Eliminar. Both ask first in the glass dialog, Cancelar focused: the console over the game's name, what
   it frees ("Se borrará de la tele y liberarás 48 MB."), and Eliminar también las partidas where it has saves, which
   otherwise stay (`.vesper/saves`), so a game added again goes on where it was left. Every file of the game goes and
   nothing else: its versions; a cue sheet's tracks and an image of its name; an .m3u's discs; a ScummVM or Doom
@@ -2159,13 +2173,15 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
   Juegos' top level or in Download (same name and size) go too, for Kodyfin's intake. Its pictures and its entry go
   (`games.json`, `covers.json`); the deletion runs in GamesKeeper's own scope, so leaving Juegos meanwhile still
   finishes it. Juegos: the game's cards and any row it empties fade (200 ms), Juegos lists again in place, the
-  cards and rows after them move into their places (280 ms) and the focus goes to the game now in its place (the
+  cards and rows after them move into their places (250 ms) and the focus goes to the game now in its place (the
   row after, else the one before); "«Faro» eliminado · 48 MB liberados" shows at the top. Inicio's Seguir jugando
   drops its card at once (`GamesKeeper.deleted`).
 - **Built here, not yet tried on the TV:** everything above. The PC cannot run a core (no device, no emulator image
   fits: pc-shots.md), so the shots draw Juegos, its empty states and the pause with invented games and painted
-  pictures (`shots/GamesShots.kt`: `juegos`, `juegosEliminar`, `juegos-permiso`, `juegos-pausa`; Ajustes' `juegos`
-  section).
+  pictures (`shots/GamesShots.kt`: `juegos`, `juegosEliminar`, `juegos-sonando`, `juegos-permiso`, `juegos-vacio`,
+  `juegos-carga`, `juegos-pausa`; Ajustes' `juegos` section). The pictures are painted as GamesKeeper keeps them:
+  pixel art at each console's own size (Game Boy 160x144, GBA 240x160, NES 256x240, Mega Drive 320x224) grown by
+  whole pixels, a title screen for the cards and a moment of play for the page and Partidas.
 - **Not built (phase 2):** Enviar juegos (Kodyfin's page on port 8090 with its pairing code: a small HTTP server, its
   pairing, the drop page; too much for this pass, and Juegos reads a game copied in by any means); favourites;
   Ajustes › Juegos › Espacio ocupado (Kodyfin's games biggest first, each deleted the same way); the intake that
@@ -2181,19 +2197,19 @@ second app exists. Kodyfin's rules came over (systems, names, versions, fingerpr
      `/sdcard/Juegos/.vesper/saves/gba/<its file's name, plain: lower case, no accents, words joined by ->/`; `adb shell
      ls /sdcard/Juegos/.vesper/saves/gba/` shows it), then `adb pull` Kodi's `savedata.srm`, `adb push` it over that
      folder's `sram.srm`, and delete the folder's `auto*` files (`adb shell rm` them): a state of that first start
-     carries its own empty memory, and Continuar would load it over the pushed one. The hero then offers Jugar, which
+     carries its own empty memory, and Continuar would load it over the pushed one. Its buttons then offer Jugar, which
      boots the game with the household's save. It is the same libretro memory (mGBA's, in Kodi and here).
   4. Pair the DualSense (with it off, hold Create and then PS until the light bar blinks; Google TV's Ajustes ›
      Mandos y accesorios › Vincular accesorio). Juegos shows it on the clock's capsule with its battery; the phone's
      remote (Google TV's app) never shows there.
-  5. Open Juegos from the rail: the household's GBA game listed (its name by fingerprint and its pictures within a
+  5. Open Juegos from Inicio's dock: the household's GBA game listed (its name by fingerprint and its pictures within a
      minute or two of quiet: the log's `games:` lines count them).
   6. The first core: OK on a free game of each console the household has (Kodyfin's free games are in Juegos
      already: Nova the Squirrel on NES, µCity on Game Boy Color, Libbet on Game Boy, 240p Test Suite on GBA and
-     NES). The hero's progress, then the game: picture, sound, speed.
+     NES). The spotlight's progress, then the game: picture, sound, speed.
   7. The DualSense in a game: Cross and Circle where the game expects them, the D-pad, the left stick; the PS button
      (Vesper's pause, or Android's Home? if Home, Back still pauses: report it); Options as Start, Create as Select.
-  8. The pause: Guardar partida, Cargar partida (its pictures), Reiniciar, Salir; then Continuar from the hero goes
+  8. The pause: Guardar partida, Cargar partida (its pictures), Reiniciar, Salir; then Continuar from its buttons goes
      on where it was left, Desde el principio starts clean with the cartridge's save still there.
   9. Frame pacing and sound: a minute of a GBA and a NES game at the TV's 60 Hz (`tvprobe.py` or `dumpsys
      SurfaceFlinger --latency` on SurfaceView's layer; no stutter, no drift), the sound in step through the Beam
