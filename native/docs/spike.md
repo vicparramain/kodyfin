@@ -4765,6 +4765,20 @@ The user's decisions that evening:
   pequeñas»): the films' and series' rows as posters (240x360, whole, never cropped into a landscape frame), five
   landscape cards a row (313x176) with their name always under them, three Seguir viendo cards a row; headings at 24,
   names at 25 to 29.
+  Redone after the household's word of 13 December (rows missing, the top bar «un poco raras», the shelves «torpes»;
+  built, not yet seen on the TV): every row Inicio had is back, its own rows (Ahora en directo, Seguir escuchando and
+  jugando, each library's) filling the nearest ahead of the focus first, a row passed never holding back those after
+  it (InicioFillTest), and Down walks every shelf even pressed quickly (the column keeps its beyond-bounds layout); the
+  log says «inicio: N rows on show (…), M left empty». The top bar as Vesper Home's: each part its own capsule of
+  clear frosted glass, 16 px apart (¿Qué vemos?, the music, the time with the weather), no ring inside another; the
+  focused one takes the focus glass and grows 6 %; white words and glyphs with Vesper Home's shadow; the same capsule
+  on every screen. The carousel: a dot per pick (past nine, a window sliding with the pick), the active one a bar
+  filling over the pick's time, again from empty as the pick changes, full and still while the carousel waits. The
+  motion: Down opens the shelves in one decelerating move (340 ms; Up or Back closes them in 300), the focused row
+  always to the same line in a 260 ms glide that a held key takes on from where it is, a row's cards sliding to its
+  first place critically damped (about 250 ms), the spotlight's words and backdrop changing once the focus rests
+  280 ms; with Menos animaciones the shelves go to their place at once. Text at 20 px at least (the dock's captions,
+  Mis servicios' tiles, Todas las apps' headings).
 - **Todas las apps** (ui/TodasLasApps.kt, apps/AppGroups.kt), Vesper Home's All apps, which the dock's Apps opens:
   «Tus apps en Inicio» as chips (OK picks one up, Left and Right move it, OK leaves it), then the apps by group
   (Ver, Jugar, Escuchar, Herramientas, Todo lo demás); OK held offers Poner en or Quitar de Inicio, Mover a…,
@@ -4807,6 +4821,16 @@ What to see on the TV, in order:
     Cielo Vesper's clock in Manrope, the mark bottom right.
 19. Inicio's shelves from the sofa: the films' rows as whole posters, every name readable; the dock's TV like its
     neighbours, a white glyph.
+20. Inicio a while after a fresh start: Down held from the dock walks every shelf down to the last library's; the log's
+    «inicio: N rows on show (…)» lists youtube, live, listening, games and each library's; if youtube is missing, the
+    line «tv rows: … videos of YouTube's» says what Android's TV provider gave.
+21. The top bar: ¿Qué vemos?, the music and the time each a capsule of their own, the artwork blurred through them,
+    no ring inside any; Up from Más info: the focused capsule grows with its ring; the round buttons as clear.
+22. The carousel: each pick its own dot; the active one fills in 12 s (20 s in the evening) and starts again on Left
+    or Right; with the shelves open it waits, full.
+23. The shelves: Down opens them in one move; Down held: each row comes to the same line, none skipped; Right held
+    along a row: the cards slide under the focus without lagging; Up from the first shelf: back to the dock in one move.
+24. Ajustes › Inicio › Menos animaciones: the shelves change rows at once, the ring stays.
 
 ## Limits worth knowing
 
