@@ -86,6 +86,7 @@ import com.vesper.tv.services.PutAside
 import com.vesper.tv.services.Services
 import com.vesper.tv.tmdb.CareerCredit
 import com.vesper.tv.tmdb.Tmdb
+import com.vesper.tv.tmdb.TmdbRef
 import com.vesper.tv.ui.look.ArtUnder
 import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.Cinema
@@ -243,13 +244,16 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
     val scroll = rememberScrollState()
     var filter by remember { mutableStateOf(Filter.ALL) }
     val menus = LocalCardMenus.current
-    // What No me interesa put aside leaves Para ver at once (PutAside)
+    // What No me interesa put aside leaves Para ver at once (PutAside); what the household has seen (Ya la he visto, Trakt's
+    // history) stays, with its tick: someone's page is their work, not a suggestion (the household, 13 December 2026:
+    // «marco pelis como vistas, me desaparecen en vez de quedar con la marca de visto»)
     val putAsideVersion = PutAside.version
-    val putAside = remember(putAsideVersion) { PutAside.refs(context) }
+    val notForMe = remember(putAsideVersion) { PutAside.notForMe(context) }
+    val seenAside = remember(putAsideVersion) { PutAside.refs(context) - notForMe }
     // Jellyfin first: the library's titles, then the services' (one entry a title), then what else they did
     val credits = (page?.credits.orEmpty() + career?.library.orEmpty()).distinctBy { it.title.sameTitle() }
-    val toWatch = remember(credits, career, putAside) {
-        credits.map { ToWatch.of(it) } + career?.onServices.orEmpty().filter { it.credit.ref !in putAside }.map { ToWatch.of(it) }
+    val toWatch = remember(credits, career, notForMe) {
+        credits.map { ToWatch.of(it) } + career?.onServices.orEmpty().filter { it.credit.ref !in notForMe }.map { ToWatch.of(it) }
     }
     val elsewhere = career?.elsewhere.orEmpty()
     val movies = toWatch.count { it.kind == Kind.MOVIE } + elsewhere.count { it.ref.kind == Kind.MOVIE }
@@ -457,7 +461,7 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
                                     } else {
                                         val note = if (careerFirst) stringResource(R.string.also_career_note) else countNote(shown)
                                         note?.let {
-                                            BasicText(it, Modifier.padding(start = 18.dp), style = manrope(18, 500, Cinema.text.copy(alpha = .5f)),
+                                            BasicText(it, Modifier.padding(start = 18.dp), style = manrope(20, 500, Cinema.text.copy(alpha = .55f)),
                                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
@@ -470,7 +474,7 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
                                         Modifier.fillMaxWidth().height(ROW_H.dp))
                                     key(filter) {
                                         if (shown.isNotEmpty()) {
-                                            ToWatchRow(shown, logos, postersFocus,
+                                            ToWatchRow(shown, logos, seenAside, postersFocus,
                                                 Modifier.onFocusChanged { inPosters = it.hasFocus },
                                                 onFocused = { focused = it },
                                                 onOpen = { item ->
@@ -613,7 +617,7 @@ private fun FocusedLine(item: ToWatch?, shown: Boolean) {
     val text = listOfNotNull(role, where).joinToString(" · ")
     if (text.isEmpty()) return
     BasicText(text, Modifier.graphicsLayer { this.alpha = alpha },
-        style = manrope(19, 500, Cinema.text.copy(alpha = .72f)).copy(textAlign = TextAlign.End), maxLines = 1,
+        style = manrope(20, 500, Cinema.text.copy(alpha = .72f)).copy(textAlign = TextAlign.End), maxLines = 1,
         overflow = TextOverflow.Ellipsis)
 }
 
@@ -639,10 +643,11 @@ private fun <T> PosterRow(items: List<T>, keyOf: (T) -> String, focus: RowFocus,
 
 /**
  * Para ver: the library's titles, then the services' with the service's logo on them; under each its year and rating
- * ("2022 · ★ 7,8"), a tick on those watched ([Seen]). OK opens its page or its service's app, OK held its menu.
+ * ("2022 · ★ 7,8"), a tick on those watched ([Seen]; a service's title by Ya la he visto or Trakt's history, [seen]). OK
+ * opens its page or its service's app, OK held its menu.
  */
 @Composable
-private fun ToWatchRow(shown: List<ToWatch>, logos: Map<Int, String>, focus: RowFocus, modifier: Modifier,
+private fun ToWatchRow(shown: List<ToWatch>, logos: Map<Int, String>, seen: Set<TmdbRef>, focus: RowFocus, modifier: Modifier,
                        onFocused: (ToWatch) -> Unit, onOpen: (ToWatch) -> Unit, onMenu: (ToWatch) -> Unit) {
     PosterRow(shown, { it.key }, focus, modifier) { index, item, card ->
         val credit = item.credit
@@ -665,6 +670,7 @@ private fun ToWatchRow(shown: List<ToWatch>, logos: Map<Int, String>, focus: Row
                     coverOf(outside.credit.name, outside.credit.ref.kind, outside.credit.date.take(4).toIntOrNull(),
                         "tmdb:${outside.credit.ref.kind}:${outside.credit.ref.id}"))
                 ServiceMark(Services.logoOf(outside.service, logos), outside.service.name, Modifier.padding(start = 8.dp, top = 8.dp))
+                if (outside.credit.ref in seen) SeenCorner(26)
             }
         }
     }

@@ -55,6 +55,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -209,9 +211,46 @@ fun BoxScope.PillNote(text: String, p: () -> Float) {
             layout(0, 0) { note.placeRelative(26.dp.roundToPx(), 80.dp.roundToPx()) }
         }
         .graphicsLayer { alpha = p() },
-        style = manrope(17, 600, Cinema.text.copy(alpha = .9f)).copy(shadow = Cinema.shadow), maxLines = 1,
+        style = manrope(20, 600, Cinema.text.copy(alpha = .9f)).copy(shadow = Cinema.shadow), maxLines = 1,
         overflow = TextOverflow.Ellipsis)
 }
+
+/**
+ * A sheet's round action (the ficha's Desde el principio, watched mark, Valorar, Elegir versión, Plan de maratón,
+ * Avísame): its [icon] on the action pills' glass, as high as they are, lighter while [on] (a mark given); focused, the
+ * focus glass, 6 % larger, and its [label] under it, as a pill's note shows, taking no room.
+ */
+@Composable
+fun RoundAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, on: Boolean = false) {
+    var focused by remember { mutableStateOf(false) }
+    val p = cinemaFocus(focused)
+    Box(modifier
+        .semantics { contentDescription = label }
+        .press(onClick, null) { focused = it }) {
+        Box(Modifier
+            .graphicsLayer { val s = zoom(.06f, p.value); scaleX = s; scaleY = s }
+            .size(ROUND_ACTION.dp)
+            .drawBehind {
+                val r = size.height / 2
+                rimmed(Color(if (on) 0x30FFFFFF else 0x16FFFFFF), r, Color(0x44FFFFFF), 1.8.dp.toPx(), 1f - p.value)
+                cinemaGlass(r, p.value)
+            }, contentAlignment = Alignment.Center) {
+            Icon(icon, lerp(Cinema.text.copy(alpha = if (on) 1f else .82f), Cinema.text, p.value), 28.dp)
+        }
+        BasicText(label, Modifier
+            .align(Alignment.TopCenter)
+            .layout { measurable, _ ->
+                val note = measurable.measure(Constraints(maxWidth = NOTE_W.dp.roundToPx()))
+                layout(0, 0) { note.placeRelative(-note.width / 2, (ROUND_ACTION + 12).dp.roundToPx()) }
+            }
+            .graphicsLayer { alpha = p.value },
+            style = manrope(20, 600, Cinema.text.copy(alpha = .9f)).copy(shadow = Cinema.shadow), maxLines = 1,
+            overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A round action's side: the action pills' height. */
+private const val ROUND_ACTION = 68
 
 /** A pill's note at its longest: half the card's inside, so a note from its middle pill still ends inside it. */
 private const val NOTE_W = DetailsCard.INNER_W / 2
@@ -252,9 +291,11 @@ fun SmallPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 }
 
 /**
- * Someone of Top Cast (DetailsSheet.castAvatar): their face in a circle of 80, the ring round it with the focus, their
- * name (in the accent while focused) and part under it; 9 % larger focused. Their [photo], asked for at [photoSize] and
- * framed on the face ([PersonPhoto]), fills the circle; without one, their [initials] on the glass.
+ * Someone of Top Cast (DetailsSheet.castAvatar): their face in a circle of 96, the ring round it with the focus, their
+ * name (in the accent while focused, in two lines rather than cut) and part under it; 6 % larger focused. Their [photo],
+ * asked for at [photoSize] and framed on the face ([PersonPhoto]), fills the circle; without one, their [initials] on the
+ * glass. Larger than Vesper Home's 80, and its words at 20: its 18 and 16 were hard to read from the sofa (the household,
+ * 13 December).
  */
 @Composable
 fun CastFace(name: String, part: String?, initials: String, photo: String?, photoSize: Int, onClick: () -> Unit,
@@ -264,51 +305,53 @@ fun CastFace(name: String, part: String?, initials: String, photo: String?, phot
     val accent = LocalLook.current.accent
     Column(modifier
         .press(onClick, null) { focused = it; onFocused(it) }
-        .graphicsLayer { val s = zoom(.09f, p); scaleX = s; scaleY = s }
+        .graphicsLayer { val s = zoom(Cinema.ZOOM, p); scaleX = s; scaleY = s }
         .padding(horizontal = 4.dp, vertical = 6.dp)
-        .width(120.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(92.dp).drawWithContent {
+        .width(140.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(110.dp).drawWithContent {
             drawContent()
             if (p > .01f) drawCircle(Cinema.focus.copy(alpha = Cinema.focus.alpha * p), radius = size.minDimension / 2 - 1.5.dp.toPx(),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
         }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(80.dp).clip(CircleShape).background(Color(0x1EFFFFFF)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(96.dp).clip(CircleShape).background(Color(0x1EFFFFFF)), contentAlignment = Alignment.Center) {
                 if (photo != null) {
                     PersonPhoto(photo, photoSize, photoSize, Color(0x1EFFFFFF), Cinema.text.copy(alpha = .5f), Modifier.matchParentSize(),
                         description = name)
-                } else BasicText(initials, style = manrope(22, 700, Cinema.text), maxLines = 1)
+                } else BasicText(initials, style = manrope(26, 700, Cinema.text), maxLines = 1)
             }
         }
         BasicText(name, Modifier.padding(top = 4.dp).fillMaxWidth(),
-            style = manrope(18, 600, lerp(Cinema.text.copy(alpha = .9f), accent, p), tracking = 0f).copy(textAlign = TextAlign.Center),
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+            style = manrope(20, 600, lerp(Cinema.text.copy(alpha = .9f), accent, p), tracking = 0f, line = 25)
+                .copy(textAlign = TextAlign.Center),
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (part != null) {
-            BasicText(part, Modifier.fillMaxWidth(),
-                style = manrope(16, 400, Cinema.text.copy(alpha = .55f)).copy(textAlign = TextAlign.Center), maxLines = 1,
+            BasicText(part, Modifier.padding(top = 2.dp).fillMaxWidth(),
+                style = manrope(20, 400, Cinema.text.copy(alpha = .6f)).copy(textAlign = TextAlign.Center), maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 /**
- * A poster of More Like This (DetailsSheet.similarPoster): 112 by 148, the ring round its frame and 7 % larger with the
- * focus, its [caption] under it only then. [art] fills the poster; [modifier] goes on the poster, which takes the focus.
+ * A poster of More Like This (DetailsSheet.similarPoster): 132 by 198, a poster's 2:3 whole (Vesper Home's 112 by 148 cut
+ * its sides), the ring round its frame and 6 % larger with the focus, its [caption] under it only then, in two lines
+ * rather than cut. [art] fills the poster; [modifier] goes on the poster, which takes the focus.
  */
 @Composable
 fun SmallPoster(caption: String, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null,
                 onFocused: (Boolean) -> Unit = {}, art: @Composable BoxScope.() -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val p = cinemaFocus(focused, 150)
-    Column(Modifier.width(124.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(144.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(modifier
             .press(onClick, onLongClick) { focused = it; onFocused(it) }
-            .size(124.dp, 160.dp)
-            .graphicsLayer { val s = zoom(.07f, p.value); scaleX = s; scaleY = s }
+            .size(144.dp, 210.dp)
+            .graphicsLayer { val s = zoom(Cinema.ZOOM, p.value); scaleX = s; scaleY = s }
             .drawWithContent { drawContent(); cinemaRing(24.dp.toPx(), p.value) }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(112.dp, 148.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x1EFFFFFF)), content = art)
+            Box(Modifier.size(132.dp, 198.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x1EFFFFFF)), content = art)
         }
-        BasicText(caption, Modifier.padding(top = 8.dp).width(140.dp).graphicsLayer { alpha = p.value },
-            style = manrope(16, 600, Cinema.text.copy(alpha = .9f)).copy(textAlign = TextAlign.Center), maxLines = 1,
+        BasicText(caption, Modifier.padding(top = 8.dp).fillMaxWidth().graphicsLayer { alpha = p.value },
+            style = manrope(20, 600, Cinema.text.copy(alpha = .9f), line = 25).copy(textAlign = TextAlign.Center), maxLines = 2,
             overflow = TextOverflow.Ellipsis)
     }
 }
@@ -336,10 +379,10 @@ fun WideTile(title: String, sub: AnnotatedString?, onClick: () -> Unit, modifier
             Box(Modifier.size(WIDE_W.dp, WIDE_H.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF151822)), content = art)
         }
         BasicText(title, Modifier.padding(start = 8.dp, top = 10.dp, end = 8.dp),
-            style = manrope(19, 600, Cinema.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            style = manrope(22, 600, Cinema.text, line = 28), maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (sub != null) {
             BasicText(sub, Modifier.padding(start = 8.dp, top = 2.dp, end = 8.dp),
-                style = manrope(16, 400, Cinema.text.copy(alpha = .58f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                style = manrope(20, 400, Cinema.text.copy(alpha = .6f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -378,9 +421,9 @@ fun BoxScope.TileChip(text: String, small: Boolean = false) {
 @Composable
 fun SheetHeading(title: String, note: String? = null, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        Caps(title, 17, Cinema.text.copy(alpha = .6f))
+        Caps(title, 21, Cinema.text.copy(alpha = .62f))
         if (!note.isNullOrEmpty()) {
-            BasicText(note, style = manrope(18, 500, Cinema.text.copy(alpha = .5f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(note, style = manrope(20, 500, Cinema.text.copy(alpha = .55f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -4772,10 +4772,17 @@ The user's decisions that evening:
 - **The ficha and Persona, Vesper Home's details sheet** (ui/Ficha.kt, Persona.kt, ui/look/SheetParts.kt): the
   artwork dimmed under a compact card: the eyebrow, the director's pill (opens Persona), the logo or the name, the
   facts, the plot in three lines with Leer más, the score top right; the pills Reproducir or Reanudar, Ponme al
-  día, Mi lista, Más (Desde el principio, Elegir versión, the marathon, Avísame, Valorar, the watched marks) and
-  Ver tráiler last; Reparto and Más como esta side by side at its foot; Down, a series' seasons and episodes or a
-  film's saga. Persona: the photo, the name, the bio with Leer más, «‹ Volver a …», filter chips with counts and the
-  posters, Jellyfin's first. Long labels never overflow (the shots ficha-desborde, serie-desborde, persona-desborde).
+  día, Mi lista, then round pills in view (no Más: the household, 13 December, «no entiendo ese botón de más cuando
+  hay espacio de sobra»): Desde el principio, Marcar como vista (a series' opens its menu: the series or the
+  season), Valorar, Elegir versión, Plan de maratón, Avísame, each named under it while focused, and Ver tráiler
+  last. One row to a line (the household: two columns were «muy incómodo», Más como esta only after the whole of
+  Reparto): Reparto alone at the card's foot, across the whole card; Down, a series' seasons and episodes or a
+  film's saga, then Más como esta (at the foot itself when there is no Reparto); Down to Más como esta shows the
+  part before it whole from the card's top. Faces of 96 and posters of 132x198, every word at 20 or more, names in
+  two lines rather than cut. Persona: the photo, the name, the bio with Leer más, «‹ Volver a …», filter chips with
+  counts and the posters, Jellyfin's first. A title the household watched stays on someone's page with its tick
+  (Ya la he visto included); only No me interesa takes it away (the household, 13 December). Long labels never
+  overflow (the shots ficha-desborde, serie-desborde, persona-desborde).
 
 What to see on the TV, in order:
 1. Ajustes › Pantalla y aspecto: the eight themes; choose Ember, then Mono again: every screen follows at once.
@@ -4794,7 +4801,8 @@ What to see on the TV, in order:
 10. Inicio, left alone for a minute: the spotlight moves on every 12 s; press keys along the dock: it still moves on.
 11. Inicio: Down opens the shelves, the spotlight shrinks; Up from the first shelf brings back the dock.
 12. The dock's Apps: Todas las apps; OK on a chip of «Tus apps en Inicio», Right, OK: Inicio's dock follows.
-13. A ficha: the card over the artwork, nothing cut; Más opens its menu; the director's pill opens Persona.
+13. A ficha: the card over the artwork, nothing cut; Right along the pills: each round one says its name under it;
+    Valorar's OK offers its three, Back goes back to it; the director's pill opens Persona.
 14. Someone from the ficha's Reparto: the sheet over the film's artwork; a title from there, then Back twice: each
     page's glass matches its own artwork.
 15. Buscar and Mi lista from the round buttons: their sheets; each row's last card ends inside the sheet; along
@@ -4807,6 +4815,11 @@ What to see on the TV, in order:
     Cielo Vesper's clock in Manrope, the mark bottom right.
 19. Inicio's shelves from the sofa: the films' rows as whole posters, every name readable; the dock's TV like its
     neighbours, a white glyph.
+20. A film's ficha: Down from the pills to Reparto, which runs the card's whole width; Down again to the saga, then
+    Más como esta, each under the last; Up back to Reparto. A series: Reparto, the seasons, the episodes, Más como
+    esta, one under another.
+21. Someone's page from a ficha: a title of a service marked Ya la he visto (OK held) keeps its place with the tick;
+    No me interesa takes it away.
 
 ## Limits worth knowing
 

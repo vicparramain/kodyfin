@@ -224,9 +224,9 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
                 }
                 Spacer(Modifier.height(24.dp))
                 BasicText(stringResource(if (saved) R.string.saved_elsewhere_kept else R.string.saved_elsewhere_note),
-                    style = manrope(19, 500, Cinema.text.copy(alpha = .6f), line = 27))
+                    style = manrope(20, 500, Cinema.text.copy(alpha = .6f), line = 28))
             }
-            BasicText(stringResource(R.string.tmdb_source), style = manrope(16, 500, Cinema.text.copy(alpha = .45f)), maxLines = 1,
+            BasicText(stringResource(R.string.tmdb_source), style = manrope(20, 500, Cinema.text.copy(alpha = .5f)), maxLines = 1,
                 modifier = Modifier.offset(40.dp, 520.dp).width(SHEET_POSTER_W.dp))
         }
     }

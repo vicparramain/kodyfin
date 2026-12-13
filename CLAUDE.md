@@ -23,6 +23,7 @@ The project:
   - launcher.md: HOME without Google TV's launcher, the remote's keys, Cast's keeper;
   - live-tv.md;
   - pc-shots.md: Vesper's screens on the PC, and the Android emulator;
+  - look.md: the look's rules, which every screen follows;
   - retroarch.md.
 - native/tools: the computer's tools (Workflow, below), with their tests in native/tools/tests.
 - docs/redesign: the boards (*.dc.html, vesper.css) of the tvOS look. They give way to Vesper Home's look, screen by screen (Look and motion, below).
@@ -68,6 +69,7 @@ What Vesper still takes from Kodyfin:
 - Outside titles come only from the household's services. Those are the apps on the TV in Mis servicios; rentals and purchases count only with Mostrar alquiler y compra. Such a title carries its service's logo, with JustWatch credited.
 - A title nobody can watch is not shown. The one exception, the user's choice: the person page's last row, quieter, which never says "No disponible".
 - Never suggest what the household watched, as far as Vesper can know: Trakt's history, No me interesa, Ya la he visto.
+  - Someone's page (Persona) is their work, not a suggestion: what the household watched stays there with its tick, and only No me interesa leaves it (the user, 13 December).
 - Recommendation rows (daily/Outside.kt):
   - Jellyfin's titles come first. The services fill the places after them: a third of the row at most, and never more than half as many as Jellyfin's.
   - Never a row of the services' titles alone.
@@ -87,6 +89,7 @@ Vesper Home is the model, chosen by the user on 12 December 2026 in place of App
 - What it is: github.com/KC900/vesper-home, another Google TV launcher named Vesper, MIT. Vesper takes its whole look and visual language and keeps every function of its own: nothing of Nuvio or Stremio, no new dependency. Code borrowed from it keeps its copyright and MIT notice (assets/licenses/VesperHome-MIT.txt).
 - Fidelity (the user, 12 December): redo each screen from Vesper Home's screenshot, its code and its README and CHANGELOG (its behaviours), with ui/look/Cinema.kt's pieces; drop the old pieces that clash. A screen is done when its PC shot stands beside Vesper Home's as the same app.
 - Four of its functions came too (the user's choice, 12 December): Novedades, Copia en el móvil, Almacenamiento, Ajustes de la tele.
+- Adapted for the sofa (the user, 13 December, after the literal port felt cramped and unfinished): native/docs/look.md holds the rules every screen follows (sizes, whole pictures, one row to a line, actions in view, the glass, panels over video). A screen is done when it follows them and nothing of tvOS is left.
 - The canvas is the title's artwork, full screen, under everything.
 - Glass: panels, sheets, pills and the dock are glass, a tint with a sheen from the top and a bright rim.
   - Its blur is Vesper Home's: a 192x108 copy of the backdrop, blurred on the CPU a few times a second, of which each panel paints its part. Never a full-screen blur every frame.

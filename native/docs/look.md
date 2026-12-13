@@ -1,0 +1,132 @@
+# Vesper's look: the rules every screen follows
+
+Vesper Home's visual language (github.com/KC900/vesper-home): glass, Manrope, capital eyebrows and the white ring.
+It is adapted to a household that watches from the sofa, three metres from a 1080p screen.
+
+On 13 December 2026 the household found the literal port uncomfortable and unfinished: «mezclando filosofías
+antiguas y nuevas». These rules are what they corrected that day. A screen is done when it follows every rule, and
+when nothing of the tvOS look is left in it.
+
+The pieces live in `ui/look/`: Cinema.kt, Parts.kt, Frost.kt, SheetParts.kt, SettingsParts.kt and HomeParts.kt.
+
+## 1. One language, nothing old
+
+Every screen uses only the pieces in ui/look.
+
+These tvOS pieces must not remain:
+- a white or light fill with dark ink on focus (`look.fill`, `look.ink`);
+- a card that rises with a shadow on focus (`Baked.lift`, `translationY`);
+- an opaque side sheet;
+- the old glass and the old buttons.
+
+A piece that clashes is deleted, not restyled.
+
+## 2. Sizes for the sofa
+
+Vesper Home's own sizes are too small at that distance. Scale them up.
+
+| What | Size |
+|---|---|
+| Any text | 20 px at least |
+| A secondary line (a card's line, a note, a hint) | 20 to 22 |
+| Body text (a plot, a description) | 23 to 24 |
+| Names on cards and rows | 22 to 25 |
+| Row and section headings: tracked capitals (`Caps`) | 21 to 24 |
+| A sheet's title | 29 to 40 |
+| A page's title | 40 and up |
+| Icons in buttons | 24 to 28 |
+
+## 3. Cards
+
+Pictures stay whole:
+- a poster is 2:3, never cut into another shape;
+- a still is 16:9;
+- a cover is square.
+
+Card sizes:
+
+| Where | Size |
+|---|---|
+| Inicio's posters | 240x360 |
+| Inicio's landscape cards | 313x176, five to a row |
+| Seguir viendo | three to a row |
+| Posters inside a sheet | 132x198 |
+| A sheet's episode and saga tiles | 347x195 |
+
+A focused card:
+- grows 6 % (`Cinema.ZOOM`);
+- takes a 3 px light ring 6 px outside its edge;
+- never rises and never darkens its neighbours.
+
+A card's name is readable whether it is focused or not.
+
+## 4. Rows
+
+- One row to a line, full width. Two rows are never side by side, so no row has to be crossed to reach another.
+- Up and Down move between rows.
+- A row's first card lines up with the words above it: 128 px from the screen's edge on a page (`GUTTER`), the sheet's padding inside a sheet.
+- A row runs to the edge of what holds it (the screen, or the sheet) and is cut there. It never ends early inside a sheet, and never runs past the sheet's edge.
+- Every page keeps 128 px on both sides.
+
+## 5. Actions
+
+- Actions show as buttons in the row whenever they fit. A «Más» button with room to spare is not allowed.
+- Main actions are text pills, 68 high (`ActionPill`): Reproducir, Mi lista, Ver tráiler…
+- The rest are round pills of 68 with an icon (`RoundAction`). Their name shows under them while they have the focus.
+- A menu is only for:
+  - choices that belong together (Valorar's three, a series' watched marks);
+  - a card's menu, which OK held opens (`CardMenu`, Vesper Home's GlassMenu).
+- A button never covers its neighbour when it grows. Buttons in one row are the same height.
+
+## 6. Glass
+
+- Sheets and panels over a still picture: frosted with the real blur (a 192x108 copy, `Frost`).
+- The top bar:
+  - The clock and weather capsule and each round button are clear, frosted glass.
+  - Each focusable part is its own capsule, 16 px from the next. No ring is ever drawn inside another capsule.
+- The dock is nearly clear.
+- Over playing video, the Streamer cannot blur, so glass is a translucent dark tint, never opaque.
+- Focused glass is Vesper Home's focus glass: a light gradient and a 3 px ring (`cinemaGlass`, `focusGlass`).
+
+## 7. Panels over the player and Panel rápido
+
+- A floating glass card with round corners, away from the screen's edges. Never a full-height opaque side sheet.
+- Settings' rows (`SettingsParts`), 66 high with words at 24.
+- Sections under capital eyebrows; the chosen one carries a check in the accent.
+- The focus is the focus glass and ring, never a white fill.
+
+## 8. Dialogs and messages
+
+- Dialogs are GlassMenu: centred, with Vesper Home's rows. A destructive choice is red, and Cancel takes the first focus.
+- A confirmation is a pill at the foot (`MenuNote`).
+
+## 9. Motion
+
+| What | Value |
+|---|---|
+| Focus | 160 ms, decelerating |
+| Zoom: cards and round pills | .06 |
+| Zoom: text pills | .04 |
+| Zoom: rows | .025 |
+| A sheet opening | grows from .94 to .95, with a fade |
+
+Menos animaciones keeps the ring and drops the zooms and rises. Nothing moves or scrolls by itself, except Inicio's carousel. Its active dot fills as its time runs, and each pick has its own dot.
+
+## 10. Functions are never lost
+
+A redesign keeps every function a screen had: every row of Inicio, every action, panel, mark and AI feature. Before a screen is called done, list its functions and show each one in a shot.
+
+## 11. States
+
+Empty, loading, first-run and error states look intended:
+- the loading mark where content will come;
+- a sentence on glass where nothing is, never a blank.
+
+## 12. Themes
+
+All eight themes. Check at least:
+- Mono, the household's;
+- Ember, warm;
+- Glacier, cold.
+
+Subtitles stay in Inter Medium.

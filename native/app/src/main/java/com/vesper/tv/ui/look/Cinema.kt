@@ -417,16 +417,18 @@ internal fun PosterTileFace(title: String, sub: String?, p: Float, modifier: Mod
     Column(modifier.width(156.dp)) {
         Box(frame
             .size(156.dp, 220.dp)
-            .graphicsLayer { val s = zoom(.07f, p); scaleX = s; scaleY = s }
+            .graphicsLayer { val s = zoom(Cinema.ZOOM, p); scaleX = s; scaleY = s }
             .drawWithContent { drawContent(); cinemaRing(24.dp.toPx(), p) }, contentAlignment = Alignment.Center) {
             Box(Modifier.size(144.dp, 208.dp).clip(RoundedCornerShape(18.dp)).background(Color(0x1EFFFFFF)), content = art)
         }
-        // Centred under the poster, as Vesper Home's (Gravity.CENTER)
-        BasicText(title, Modifier.fillMaxWidth().padding(start = 6.dp, top = 6.dp, end = 6.dp),
-            style = manrope(19, 600, Cinema.text).copy(textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Centred under the poster, as Vesper Home's (Gravity.CENTER), at the sofa's sizes (look.md): the name in two lines
+        // rather than cut
+        BasicText(title, Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, end = 4.dp),
+            style = manrope(22, 600, Cinema.text, line = 27).copy(textAlign = TextAlign.Center), maxLines = 2,
+            overflow = TextOverflow.Ellipsis)
         if (sub != null) {
-            BasicText(sub, Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-                style = manrope(16, 400, Cinema.text.copy(alpha = .58f)).copy(textAlign = TextAlign.Center), maxLines = 1,
+            BasicText(sub, Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, end = 4.dp),
+                style = manrope(20, 400, Cinema.text.copy(alpha = .6f)).copy(textAlign = TextAlign.Center), maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
     }

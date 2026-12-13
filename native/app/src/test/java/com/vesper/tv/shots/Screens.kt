@@ -110,11 +110,11 @@ internal object Screens {
         Screen("ajustes-inicio", Place.SETTINGS, "Ajustes › Inicio: the rows, Inicio según la hora, Bibliotecas de Jellyfin") {
             Ajustes()
         },
-        Screen("ficha", Place.HOME, "a film's page: its pills, Más, Valorar's three, its saga") { Page(Fakes.filmPage) },
-        Screen("ficha-desborde", Place.HOME, "a film's page with the longest of everything: its name, director, facts, pills and Más") {
+        Screen("ficha", Place.HOME, "a film's page: its pills and round pills, Valorar's three, Reparto, its saga, Más como esta") { Page(Fakes.filmPage) },
+        Screen("ficha-desborde", Place.HOME, "a film's page with the longest of everything: its name, director, facts and pills") {
             LongPage(Fakes.longFilmPage)
         },
-        Screen("serie-desborde", Place.HOME, "a series' page with the longest of everything: fourteen seasons, a long episode, Más") {
+        Screen("serie-desborde", Place.HOME, "a series' page with the longest of everything: fourteen seasons, a long episode, its round pills") {
             LongPage(Fakes.longSeriesPage, Fakes.longSeriesEpisodes)
         },
         Screen("ficha-larga", Place.HOME, "a film's page whose plot runs past its three lines: Leer más and its text") {
