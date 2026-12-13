@@ -1,8 +1,5 @@
 package com.vesper.tv.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -29,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -41,14 +35,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
-import com.vesper.tv.ui.look.Caps
-import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.GlassField
-import com.vesper.tv.ui.look.Motion
-import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.weather.City
 import com.vesper.tv.weather.Weather
 import com.vesper.tv.weather.WeatherKeeper
@@ -88,8 +77,7 @@ private const val PLACES_SHOWN = 4
 internal fun CityDialog(onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val appear = remember { Animatable(0f) }
-    var leaving by remember { mutableStateOf(false) }
+    val show = rememberDialogShow()
     var typed by remember { mutableStateOf("") }
     var search by remember { mutableStateOf<CitySearch>(CitySearch.Idle) }
     var asking by remember { mutableStateOf<Job?>(null) }
@@ -100,17 +88,13 @@ internal fun CityDialog(onClose: () -> Unit) {
     val chosen = WeatherKeeper.city
 
     fun leave() {
-        if (leaving) return
-        leaving = true
+        if (show.leaving) return
         asking?.cancel()
-        scope.launch {
-            appear.animateTo(0f, tween(130))
-            onClose()
-        }
+        show.leave(onClose)
     }
 
     fun find() {
-        if (leaving) return
+        if (show.leaving) return
         val name = typed.trim()
         asking?.cancel()
         if (Weather.searchUrl(name) == null) {
@@ -125,13 +109,12 @@ internal fun CityDialog(onClose: () -> Unit) {
     }
 
     fun pick(city: City?) {
-        if (leaving) return
+        if (show.leaving) return
         WeatherKeeper.choose(context, city)
         leave()
     }
 
     LaunchedEffect(Unit) {
-        launch { appear.animateTo(1f, tween(190, easing = MenuEasing)) }
         awaitFrame()
         runCatching { field.requestFocus() }
     }
@@ -161,12 +144,11 @@ internal fun CityDialog(onClose: () -> Unit) {
 
     Box(Modifier
         .fillMaxSize()
-        .graphicsLayer { alpha = (appear.value * 190f / 160f).coerceAtMost(1f) }
-        .background(MenuDim)
+        .dialogScrim(show)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent leaving
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent show.leaving
             when {
-                leaving -> true
+                show.leaving -> true
                 event.key == Key.Back -> {
                     leave()
                     true
@@ -180,22 +162,11 @@ internal fun CityDialog(onClose: () -> Unit) {
         Column(Modifier
             .align(Alignment.TopCenter)
             .offset(y = 96.dp)
-            .width(820.dp)
-            .graphicsLayer {
-                val grow = 1f - Motion.zoom(.06f) * (1f - appear.value)
-                scaleX = grow
-                scaleY = grow
-            }
-            .menuCard()
-            .padding(horizontal = 44.dp, vertical = 36.dp)) {
-            Caps(stringResource(R.string.weather_city_eyebrow), 20, Cinema.text.copy(alpha = .62f), Modifier.padding(bottom = 10.dp))
-            BasicText(stringResource(R.string.weather_city_title), style = manrope(29, 700, Cinema.text, line = 38), maxLines = 2,
-                overflow = TextOverflow.Ellipsis)
-            BasicText(stringResource(R.string.weather_city_sub), style = manrope(23, 400, Cinema.text.copy(alpha = .76f), line = 33),
-                modifier = Modifier.padding(top = 12.dp, bottom = 28.dp))
+            .dialogCard(show, wide = true)) {
+            DialogHead(stringResource(R.string.weather_city_title), stringResource(R.string.weather_city_eyebrow),
+                stringResource(R.string.weather_city_sub))
             CityField(typed, { typed = it }, field, onFocus = { inField = it }, onSearch = ::find)
-            BasicText(status, style = manrope(21, 500, Cinema.text.copy(alpha = .62f), line = 29), maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 14.dp, bottom = 14.dp))
+            DialogNote(status, Modifier.padding(top = 14.dp, bottom = 14.dp), lines = 1)
             // Six places may come: those past the fourth scroll into view with the focus (6 dp kept for a row's growth)
             Column(Modifier
                 .heightIn(max = ((PLACES_SHOWN + 1) * (CHOICE_ROW_H + CHOICE_ROW_GAP) - CHOICE_ROW_GAP + 12).dp)
@@ -211,8 +182,7 @@ internal fun CityDialog(onClose: () -> Unit) {
                     }
                 }
             }
-            BasicText(stringResource(R.string.weather_city_note), style = manrope(21, 500, Cinema.text.copy(alpha = .62f), line = 29),
-                modifier = Modifier.padding(top = 16.dp))
+            DialogNote(stringResource(R.string.weather_city_note), Modifier.padding(top = 16.dp))
         }
     }
 }
