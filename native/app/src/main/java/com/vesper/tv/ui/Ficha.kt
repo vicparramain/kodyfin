@@ -2,10 +2,7 @@ package com.vesper.tv.ui
 
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -52,7 +49,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -111,8 +107,6 @@ import com.vesper.tv.live.episodeId
 import com.vesper.tv.marathon.PlanReads
 import com.vesper.tv.marathon.ServerPlanReads
 import com.vesper.tv.player.CatchUpScreen
-import com.vesper.tv.player.PANEL_MS
-import com.vesper.tv.player.SOFT
 import com.vesper.tv.services.Ratings
 import com.vesper.tv.trailer.LocalTrailers
 import com.vesper.tv.trailer.TrailerAsk
@@ -120,6 +114,9 @@ import com.vesper.tv.trailer.TrailerKeeper
 import com.vesper.tv.trailer.TrailerRef
 import com.vesper.tv.trailer.pageTrailers
 import com.vesper.tv.ui.look.ActionPill
+import com.vesper.tv.ui.look.Appear
+import com.vesper.tv.ui.look.Badge
+import com.vesper.tv.ui.look.BegunBar
 import com.vesper.tv.ui.look.CAPTION_ROOM
 import com.vesper.tv.ui.look.CAST_FACE_H
 import com.vesper.tv.ui.look.CardPage
@@ -131,26 +128,30 @@ import com.vesper.tv.ui.look.CreditPill
 import com.vesper.tv.ui.look.DetailsPage
 import com.vesper.tv.ui.look.DetailsPageFrame
 import com.vesper.tv.ui.look.DockCaption
+import com.vesper.tv.ui.look.EmptyState
 import com.vesper.tv.ui.look.SelectChip
 import com.vesper.tv.ui.look.Hairline
-import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.NotedActionPill
 import com.vesper.tv.ui.look.PEEK_LEAST
+import com.vesper.tv.ui.look.PagePart
 import com.vesper.tv.ui.look.PosterCard
+import com.vesper.tv.ui.look.ROW_HEADING_H
+import com.vesper.tv.ui.look.RowHeading
+import com.vesper.tv.ui.look.SELECT_H
 import com.vesper.tv.ui.look.ScoreBox
-import com.vesper.tv.ui.look.SheetHeading
-import com.vesper.tv.ui.look.TileChip
+import com.vesper.tv.ui.look.Type
 import com.vesper.tv.ui.look.WideTile
-import com.vesper.tv.ui.look.innerRing
-import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.glideTo
 import com.vesper.tv.ui.look.peekUnder
 import com.vesper.tv.ui.look.rememberKeepRoom
+import com.vesper.tv.ui.look.rememberPageShade
 import com.vesper.tv.ui.look.RoundAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -174,13 +175,14 @@ private const val INFO_W = DetailsPage.WORDS_END - DetailsPage.PAD_X
  * espacio muerto hasta que sale el reparto», when the rows sat at the screen's foot).
  */
 private const val DIVIDER_TOP = 52
-/** The page's move as the focus goes into what lies under the page's first view, and back. */
-private const val MOVE_MS = 280
 /** How far into the page's top margin the page may move with nothing of the head going: a part cut that little at the foot. */
 private const val MARGIN_MOVE = DetailsPage.PAD_TOP - 16
 /** A row's cards run between the gutters, the same on both sides: the loading mark centres in that width. */
 internal const val ROW_SPAN = 1920 - 2 * GUTTER
-/** A row under the page's head: its focused tile's frame where the page's words begin, its gap before it room for its zoom. */
+/**
+ * A row of wide tiles on the page: its focused tile's frame where the page's words begin, the tiles before it cut by the
+ * screen's edge, never in the air short of it (look.md, rule 4), and the gap between frames.
+ */
 private const val ROW_START = DetailsPage.PAD_X - Cinema.PAD
 private const val WIDE_GAP = 24 - 2 * Cinema.PAD
 /**
@@ -190,8 +192,6 @@ private const val WIDE_GAP = 24 - 2 * Cinema.PAD
  */
 private const val UNDER_TOP = 12
 private const val PART_GAP = DetailsPage.PAD_TOP + 4
-/** A row's heading in the card (Reparto, Más como esta), its cards under it as a row's under its name (CardShape's titleToCards). */
-private const val ROW_HEADING_H = 48
 /** The title's logo at most: between the spotlight's at rest and compact (Home.LOGO_W, LOGO_H), the page's words under it. */
 private const val LOGO_W = 800
 private const val LOGO_H = 150
@@ -210,6 +210,8 @@ fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen:
     var ficha by remember(start.id) { mutableStateOf<Ficha?>(null) }
     // Jellyfin is asked for the page: until its first answer the loading mark shows where the rest will come
     var asking by remember(start.id) { mutableStateOf(false) }
+    // Jellyfin did not answer for a title of its own: a sentence where the rows would be, never a blank
+    var failed by remember(start.id) { mutableStateOf(false) }
     val marks = rememberPageMarks(start.id, start.kind == Kind.SERIES, ficha, elsewhere = start.elsewhere != null)
     // Read again after the player, after a series' or a season's watched mark (PageMarks.changed), and once a card's
     // menu marked one of its titles (an episode, a film of its saga: Marked.landed)
@@ -221,17 +223,23 @@ fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen:
         runCatching { withContext(Dispatchers.IO) { server.ficha(start.id) } }
             .onSuccess {
                 ficha = it
+                failed = false
                 Out.i("ficha: ${it.title.kind}, ${it.cast.size} people, ${it.similar.size} like it, " +
                     "${it.saga?.titles?.size ?: 0} in its saga, ${it.seasons.size} seasons in ${SystemClock.uptimeMillis() - started} ms")
             }
-            .onFailure { if (it !is CancellationException) Out.failure("ficha: Jellyfin failed", it) }
+            .onFailure {
+                if (it is CancellationException) return@onFailure
+                Out.failure("ficha: Jellyfin failed", it)
+                // A service's title has no item in Jellyfin: its page ends at its pills
+                failed = start.elsewhere == null
+            }
         // A newer read took over when this one was cancelled: it says when it is done
         if (isActive) asking = false
     }
     // Plan de maratón's reads: Jellyfin's episodes, and what comes next from Próximamente's list or TMDb
     val planReads = remember { ServerPlanReads(context) }
     FichaContent(start, ficha, marks, onPlay, onOpen, onPerson, onPlace, onHome, onBack, loading = asking && ficha == null,
-        planReads = planReads)
+        failed = failed && ficha == null, planReads = planReads)
 }
 
 /** Where on the page the focus is: the page's head (its pills, plot, director), one of its rows, or what lies under it. */
@@ -243,9 +251,9 @@ private val EPISODE_PARTS = setOf(Part.SEASONS, Part.EPISODES)
 /**
  * How long a page waits for Jellyfin's answer before it shows with what its card knew: its words and rows come in one move
  * rather than piece by piece (the household, 13 December 2026: the page's things came in «raros y erráticos»), the screen
- * dimming at once under it.
+ * dimming at once under it. Someone's page waits as long.
  */
-private const val OPEN_WAIT_MS = 450L
+internal const val OPEN_WAIT_MS = 450L
 
 /**
  * Where the page's focus was, to give it back as the page shows again (the player closed, a page over it went back): its
@@ -276,15 +284,16 @@ private class PageFocus {
 }
 
 /**
- * The page; [loading] while Jellyfin's first answer for it has not come (the loading mark where the rest will); a series'
- * Plan de maratón with [planReads] (MarathonPage); Ponme al día as [recaps] says (the shots'), else with a Gemini key.
+ * The page; [loading] while Jellyfin's first answer for it has not come (the loading mark where the rest will), [failed]
+ * once it did not come (a sentence there); a series' Plan de maratón with [planReads] (MarathonPage); Ponme al día as
+ * [recaps] says (the shots'), else with a Gemini key.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay: (UUID, Int) -> Unit, onOpen: (Title) -> Unit,
                          onPerson: (Person, Title) -> Unit, onPlace: (Place) -> Boolean, onHome: () -> Unit,
                          onBack: () -> Unit, episodes: Map<UUID, List<Episode>> = emptyMap(), loading: Boolean = false,
-                         planReads: PlanReads? = null, recaps: Boolean? = null) {
+                         failed: Boolean = false, planReads: PlanReads? = null, recaps: Boolean? = null) {
     val look = LocalLook.current
     val density = LocalDensity.current
     val covered = LocalCovered.current
@@ -297,13 +306,19 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
     // over the bare ground, so the picture never goes dark between the two (the same picture, as from Inicio, stays)
     val frost = LocalFrost.current
     val startArt = remember(start.id) { frost?.art }
-    // The page shows once Jellyfin has answered for it, or after a moment with what its card knew ([OPEN_WAIT_MS])
+    // The page's shade, baked once a theme: the page draws nothing until it is there, never its artwork without it
+    val shade = rememberPageShade(look)
+    // The page shows once Jellyfin has answered for it, or after a moment with what its card knew ([OPEN_WAIT_MS]), or
+    // once Jellyfin has failed
     var waited by remember(start.id) { mutableStateOf(false) }
     LaunchedEffect(start.id) {
         delay(OPEN_WAIT_MS)
         waited = true
     }
-    val ready = ficha != null || waited
+    val ready = ficha != null || waited || failed
+    // The words have shown (DetailsPageFrame): what comes after them fades in where it stands ([PagePart])
+    var wordsShown by remember(start.id) { mutableStateOf(false) }
+    LaunchedEffect(ready) { if (ready) wordsShown = true }
     // Ponme al día over the page (PonmeAlDia), with a Gemini key: the page fades under it, its button keeps the focus to
     // come back to
     val recapsOn = recaps ?: remember { VesperApp.of(context).recaps.key() != null }
@@ -324,7 +339,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         reading = false
         readBack = true
     }
-    val recapShown by animateFloatAsState(if (catchingUp) 1f else 0f, tween(PANEL_MS, easing = SOFT), label = "recap")
+    val recapShown by animateFloatAsState(if (catchingUp) 1f else 0f, Motion.fade(), label = "recap")
     var catchUpBack by remember { mutableStateOf(false) }
     LaunchedEffect(catchUpBack) {
         if (!catchUpBack) return@LaunchedEffect
@@ -500,15 +515,14 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
     val peeks = headHeight > 0 && with(density) {
         peekUnder(headHeight - target, UNDER_TOP.dp.roundToPx(), DetailsPage.H.dp.roundToPx()) >= PEEK_LEAST.dp.roundToPx()
     }
-    val underShown by animateFloatAsState(if (peeks || inUnder) 1f else 0f, tween(200), label = "under")
-    LaunchedEffect(target) {
-        if (scroll.value != target) scroll.animateScrollTo(target, tween(MOVE_MS, easing = FastOutSlowInEasing))
-    }
+    val underShown by animateFloatAsState(if (peeks || inUnder) 1f else 0f, Motion.fade(), label = "under")
+    // As Inicio's shelves glide: a key pressed again takes the move on from where it is
+    LaunchedEffect(target) { scroll.glideTo(target) }
 
     Box(Modifier
         .fillMaxSize()
-        // Covered (by the player or another page), nothing of it draws, its ground included
-        .drawWithContent { if (!covered) drawContent() }
+        // Covered (by the player or another page), nothing of it draws, its ground included; nor before its shade is baked
+        .drawWithContent { if (!covered && shade != null) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
             // Plan de maratón's dialog takes the keys while it shows, Back included
@@ -537,7 +551,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         // The title's artwork full screen and its page over it, the whole screen (the household, 13 December 2026: the card
         // in the middle «se come espacio útil»): Inicio's shade, the ground deeper as the page moves down to its rows
         HeroBackdrop(title.backdrop, standIn = title.art, start = startArt)
-        DetailsPageFrame(moved = { scroll.value }, ready = ready, modifier = Modifier.graphicsLayer {
+        DetailsPageFrame(shade, moved = { scroll.value }, ready = ready, modifier = Modifier.graphicsLayer {
             alpha = 1f - recapShown
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }) {
@@ -558,15 +572,16 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                             focus.creditBack = true
                                             onPerson(person, ficha?.title ?: start)
                                         }
-                                    }, director?.name, focus.credit)
+                                    }, director?.name, focus.credit, wordsShown)
                                 TitleMark(title, Modifier.padding(top = 12.dp))
                                 Facts(title, played = marks.known && marks.played, Modifier.padding(top = 12.dp))
-                                coming?.let { FadedIn { ComingLine(it, reminded, Modifier.padding(top = 12.dp), numbers = true) } }
+                                coming?.let {
+                                    PagePart(wordsShown) { ComingLine(it, reminded, Modifier.padding(top = 12.dp), numbers = true) }
+                                }
                                 // Cut, it ends in "… Leer más" and takes the focus, Up from the pills (PlotPanel)
                                 title.overview?.takeIf { it.isNotBlank() }?.let {
-                                    PagePlot(it, manrope(23, 400, Cinema.text.copy(alpha = .78f), line = 35), maxLines = 3,
-                                        width = INFO_W.dp, onRead = { reading = true }, requester = focus.plot, down = focus.button,
-                                        modifier = Modifier.padding(top = 12.dp))
+                                    PagePlot(it, Type.plot, maxLines = 3, width = INFO_W.dp, onRead = { reading = true },
+                                        requester = focus.plot, down = focus.button, modifier = Modifier.padding(top = 12.dp))
                                 }
                                 if (!series && resumable) title.progress?.let { progress ->
                                     Begun(progress, title.remainingMinutes, ficha?.lastPlayed, Modifier.padding(top = 18.dp))
@@ -577,7 +592,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                     verticalAlignment = Alignment.CenterVertically) {
                                     Pills(title, ficha, series, resumable, focus, onPlay, onCatchUp, catchUpButton)
                                     if (marks.known) {
-                                        FadedIn {
+                                        PagePart(wordsShown) {
                                             ActionPill(stringResource(R.string.mark_my_list), if (marks.favourite) Icons.heartFull else Icons.heart,
                                                 onClick = marks::toggleFavourite)
                                         }
@@ -587,12 +602,12 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                     // versión, Plan de maratón, Avísame
                                     if (marks.known || (ficha != null && start.elsewhere != null)) {
                                         if (!series && resumable) {
-                                            FadedIn {
+                                            PagePart(wordsShown) {
                                                 RoundAction(stringResource(R.string.restart), Icons.restart, onClick = { onPlay(title.id, 0) })
                                             }
                                         }
                                         if (marks.known) {
-                                            FadedIn {
+                                            PagePart(wordsShown) {
                                                 if (series) {
                                                     RoundAction(stringResource(R.string.mark_watched), Icons.check, onClick = { openSeen() },
                                                         on = marks.played, modifier = Modifier.focusRequester(focus.seen))
@@ -602,7 +617,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                                         modifier = Modifier.focusRequester(focus.seen))
                                                 }
                                             }
-                                            FadedIn {
+                                            PagePart(wordsShown) {
                                                 val given = marks.rating.takeIf { it != Ratings.NONE }
                                                 RoundAction(given?.let { stringResource(RatingIcons.label(it)) } ?: stringResource(R.string.mark_rate),
                                                     RatingIcons.of(marks.rating), onClick = { openRating() }, on = given != null,
@@ -610,14 +625,14 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                             }
                                         }
                                         onVersions?.let { versions ->
-                                            FadedIn {
+                                            PagePart(wordsShown) {
                                                 RoundAction(stringResource(R.string.version_choose), Icons.layers, onClick = versions,
                                                     modifier = Modifier.focusRequester(focus.versions))
                                             }
                                         }
                                         // Plan de maratón's dialogs give the focus back here; its reads asked for as the focus comes
                                         marathon?.takeIf { it.shows(ficha) }?.let { page ->
-                                            FadedIn {
+                                            PagePart(wordsShown) {
                                                 RoundAction(stringResource(if (page.plan != null) R.string.marathon_running else R.string.marathon_title),
                                                     Icons.calendar, onClick = { page.open(context, menuScope) }, on = page.plan != null,
                                                     modifier = Modifier.focusRequester(page.button)
@@ -625,7 +640,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                             }
                                         }
                                         coming?.let { next ->
-                                            FadedIn {
+                                            PagePart(wordsShown) {
                                                 RoundAction(stringResource(if (reminded) R.string.live_unremind else R.string.live_remind),
                                                     Icons.bell, on = reminded, onClick = {
                                                         if (Reminders.toggleEpisode(context, title.copy(coming = next))) {
@@ -636,7 +651,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                         }
                                     }
                                     trailerAsk?.takeIf { !trailers.isNullOrEmpty() }?.let { ask ->
-                                        FadedIn {
+                                        PagePart(wordsShown) {
                                             TrailerPill(ask, Modifier.focusRequester(focus.trailer), onOpen = { focus.trailerBack = true })
                                         }
                                     }
@@ -651,7 +666,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                         // esta; the loading mark there until they come. Its row runs to the screen's edges, its first card
                         // where the words begin; coming after the page, it fades in where it stands
                         if (episodesFirst || cast.isNotEmpty() || similarAtFoot) {
-                            FadedIn {
+                            PagePart(wordsShown) {
                                 Column(Modifier.onSizeChanged { rowsHeight = it.height }) {
                                     Hairline(Modifier.padding(top = DIVIDER_TOP.dp, bottom = 16.dp))
                                     if (episodesFirst) {
@@ -665,14 +680,15 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                         }
                                     } else if (cast.isNotEmpty()) {
                                         Column(Modifier.onFocusChanged { if (it.hasFocus) focus.part = Part.CAST }) {
-                                            SheetHeading(stringResource(R.string.row_cast), modifier = Modifier.height(ROW_HEADING_H.dp))
+                                            PageRowHeading(stringResource(R.string.row_cast), focus.cast, cast.size, focus.part == Part.CAST)
                                             CastRow(cast, focus.cast,
                                                 Modifier.padding(top = (CardShape.PERSON.titleToCards - ROW_HEADING_H).dp).bleed(DetailsPage.PAD_X.dp),
                                                 edge = DetailsPage.PAD_X.dp, onClick = { person -> onPerson(person, ficha?.title ?: start) })
                                         }
                                     } else {
                                         Column(Modifier.onFocusChanged { if (it.hasFocus) focus.part = Part.SIMILAR }) {
-                                            SheetHeading(stringResource(R.string.row_similar), modifier = Modifier.height(ROW_HEADING_H.dp))
+                                            PageRowHeading(stringResource(R.string.row_similar), focus.similar, similar.size,
+                                                focus.part == Part.SIMILAR)
                                             SimilarRow(similar, focus.similar,
                                                 Modifier.padding(top = (CardShape.POSTER.titleToCards - ROW_HEADING_H).dp).bleed(DetailsPage.PAD_X.dp),
                                                 edge = DetailsPage.PAD_X.dp, onOpen = onOpen,
@@ -683,9 +699,15 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                             }
                         } else {
                             LaunchedEffect(Unit) { rowsHeight = 0 }
-                            // Room for the mark only while Jellyfin has not answered: a title with no rows ends at its pills
+                            // Room for the mark only while Jellyfin has not answered: a title with no rows ends at its pills;
+                            // Jellyfin silent, a sentence there says so
                             if (loading) {
                                 LoadingMark(!catchingUp && !reading, Modifier.padding(top = DIVIDER_TOP.dp).fillMaxWidth().height(232.dp))
+                            } else if (failed) {
+                                PagePart(wordsShown) {
+                                    EmptyState(stringResource(R.string.shelf_failed), Modifier.padding(top = DIVIDER_TOP.dp),
+                                        line = stringResource(R.string.page_failed_note))
+                                }
                             }
                         }
                     }
@@ -697,13 +719,13 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                 Column(Modifier.fillMaxWidth().onSizeChanged { partHeight = it.height }) {
                                     if (episodesFirst) {
                                         Column(Modifier.onFocusChanged { if (it.hasFocus) focus.part = Part.CAST }) {
-                                            SheetHeading(stringResource(R.string.row_cast),
-                                                modifier = Modifier.padding(horizontal = DetailsPage.PAD_X.dp).height(ROW_HEADING_H.dp))
+                                            PageRowHeading(stringResource(R.string.row_cast), focus.cast, cast.size, focus.part == Part.CAST,
+                                                Modifier.padding(horizontal = DetailsPage.PAD_X.dp))
                                             CastRow(cast, focus.cast, Modifier.padding(top = (CardShape.PERSON.titleToCards - ROW_HEADING_H).dp),
                                                 edge = DetailsPage.PAD_X.dp, onClick = { person -> onPerson(person, ficha?.title ?: start) })
                                         }
                                     } else if (saga != null) {
-                                        SagaPart(saga, focus,
+                                        SagaPart(saga, focus, focused = focus.part == Part.SAGA,
                                             // OK on the page's own film goes back to its pills
                                             onHere = { runCatching { focus.button.requestFocus() } }, onOpen = onOpen,
                                             onMenu = { film -> menus.title(context, film, MenuAt.ROW, actions, focusBack = { focusBack() }) })
@@ -716,8 +738,8 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                 Column(Modifier.fillMaxWidth().padding(top = if (firstUnder) PART_GAP.dp else 0.dp)
                                     .onSizeChanged { similarHeight = it.height }
                                     .onFocusChanged { if (it.hasFocus) focus.part = Part.SIMILAR }) {
-                                    SheetHeading(stringResource(R.string.row_similar),
-                                        modifier = Modifier.padding(horizontal = DetailsPage.PAD_X.dp).height(ROW_HEADING_H.dp))
+                                    PageRowHeading(stringResource(R.string.row_similar), focus.similar, similar.size,
+                                        focus.part == Part.SIMILAR, Modifier.padding(horizontal = DetailsPage.PAD_X.dp))
                                     SimilarRow(similar, focus.similar, Modifier.padding(top = (CardShape.POSTER.titleToCards - ROW_HEADING_H).dp),
                                         edge = DetailsPage.PAD_X.dp, onOpen = onOpen,
                                         onMenu = { like -> menus.title(context, like, MenuAt.ROW, actions, focusBack = { focusBack() }) })
@@ -741,7 +763,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                     headHeight > 0 && !peeks && headHeight - target - DetailsPage.PAD_BOTTOM.dp.roundToPx() +
                         CAPTION_ROOM.dp.roundToPx() <= DetailsPage.H.dp.roundToPx()
                 }
-                val shown by animateFloatAsState(if (inUnder || reading || !room) 0f else 1f, tween(200), label = "below")
+                val shown by animateFloatAsState(if (inUnder || reading || !room) 0f else 1f, Motion.fade(), label = "below")
                 val what = when {
                     firstUnder && episodesFirst -> stringResource(R.string.row_cast)
                     firstUnder -> saga?.let { stringResource(R.string.row_saga, it.name) }
@@ -754,13 +776,13 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                         .graphicsLayer { alpha = shown })
                 }
             }
-            AnimatedVisibility(reading, enter = fadeIn(tween(170)), exit = fadeOut(tween(150))) {
+            AnimatedVisibility(reading, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
                 FullText(title.name, title.overview.orEmpty(), first = readFirst, onClose = { closeReading() })
             }
         }
         MarkNote(marks)
         marathon?.let { MarathonDialogs(it, onLost = { runCatching { focus.button.requestFocus() } }) }
-        AnimatedVisibility(catchingUp, enter = fadeIn(tween(PANEL_MS, easing = SOFT)), exit = fadeOut(tween(220))) {
+        AnimatedVisibility(catchingUp, enter = fadeIn(Motion.fade()), exit = fadeOut(Motion.fade())) {
             // A film goes on from the copy it was left in (Copies): Ponme al día reads that one
             CatchUpScreen(if (series) title else ficha?.resumedFrom?.let { title.copy(id = it) } ?: title, film = !series,
                 first = catchUpFirst,
@@ -781,14 +803,17 @@ internal const val SHEET_DIM = .45f
 
 /**
  * The kind in the accent and, by it, the director's pill (DetailsSheet's credit pill: "NAME  ›"), whose OK opens their
- * page ([onCredit]). It leaves room at its right for the score.
+ * page ([onCredit]); come after the page's words ([shown]), it fades in where it stands. It leaves room at its right for
+ * the score.
  */
 @Composable
-private fun Eyebrow(kind: String, onCredit: (() -> Unit)?, name: String?, credit: FocusRequester) {
+private fun Eyebrow(kind: String, onCredit: (() -> Unit)?, name: String?, credit: FocusRequester, shown: Boolean) {
     Row(Modifier.padding(end = 200.dp).height(36.dp), verticalAlignment = Alignment.CenterVertically) {
         Caps(kind, 20, LocalLook.current.accent, shadow = true)
         if (onCredit != null && name != null) {
-            FadedIn { CreditPill("$name  ›", onClick = onCredit, modifier = Modifier.padding(start = 16.dp).focusRequester(credit)) }
+            PagePart(shown) {
+                CreditPill("$name  ›", onClick = onCredit, modifier = Modifier.padding(start = 16.dp).focusRequester(credit))
+            }
         }
     }
 }
@@ -806,26 +831,25 @@ private fun TitleMark(title: Title, modifier: Modifier) {
             alignment = Alignment.CenterStart, colorFilter = logoFilter(LocalLook.current),
             modifier = modifier.width(LOGO_W.dp).height(LOGO_H.dp))
     } else {
-        // A page's title (look.md: 40 and up): a size less past 28 letters, two lines at most
-        val size = if (title.name.length > 28) 52 else 64
-        BasicText(title.name, modifier.padding(end = 200.dp), style = manrope(size, 800, Cinema.text, line = size + 6, tracking = -.02f)
-            .copy(shadow = Cinema.shadow), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // A page's title, as a place's: two lines at most
+        BasicText(title.name, modifier.padding(end = 200.dp), style = Type.placeTitle.copy(shadow = Cinema.shadow), maxLines = 2,
+            overflow = TextOverflow.Ellipsis)
     }
 }
 
 /**
- * The facts in a line (DetailsSheet's meta): the year, the age rating after it, the length or the seasons, the genres; the
- * picture's quality (4K, Dolby Vision) at its end, quieter, and Vista once [played]. The genres give way first: cut
- * short, never past the words' width.
+ * The facts in a line (DetailsSheet's meta), as Inicio's spotlight says them: the year, the age rating after it, the
+ * length or the seasons, the genres; the picture's quality (4K, Dolby Vision) at its end and Vista once [played], framed
+ * as the age rating is. The genres give way first: cut short, never past the words' width.
  */
 @Composable
 private fun Facts(title: Title, played: Boolean, modifier: Modifier) {
-    val style = manrope(24, 500, Cinema.text.copy(alpha = .86f))
+    val style = Type.facts
     val length = if (title.kind == Kind.SERIES) title.seasons?.let { pluralStringResource(R.plurals.seasons, it, it) }
         else title.minutes?.let { spokenMinutes(it) }
     val parts = buildList<@Composable () -> Unit> {
         title.year?.let { add { BasicText(it.toString(), style = style, maxLines = 1) } }
-        title.ageRating?.let { add { FactBadge(it, strong = true) } }
+        title.ageRating?.let { add { Badge(it) } }
         length?.let { add { BasicText(it, style = style, maxLines = 1) } }
     }
     Row(modifier.padding(end = 200.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -838,47 +862,24 @@ private fun Facts(title: Title, played: Boolean, modifier: Modifier) {
             BasicText(title.genres.take(3).joinToString(", "), Modifier.weight(1f, fill = false), style = style, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
-        title.badges.forEach { FactBadge(it, strong = false, Modifier.padding(start = 16.dp)) }
-        if (played) SeenFact(Modifier.padding(start = 16.dp))
+        // The page's one watched mark among them, quiet
+        (title.badges + listOfNotNull(stringResource(R.string.saga_seen).takeIf { played })).forEach {
+            Box(Modifier.padding(start = 16.dp)) { Badge(it) }
+        }
     }
-}
-
-/** The page's one watched mark, quiet among its facts: Vista with its tick, framed as a quality is. */
-@Composable
-private fun SeenFact(modifier: Modifier) {
-    Row(modifier
-        .drawBehind { innerRing(Color(0x47FFFFFF), 8.dp.toPx(), 1.6.dp.toPx()) }
-        .padding(start = 8.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(Icons.check, LocalLook.current.accent, 18.dp)
-        BasicText(stringResource(R.string.saga_seen), style = manrope(20, 700, Cinema.text.copy(alpha = .86f)), maxLines = 1)
-    }
-}
-
-/** A small framed word in the facts: the age rating, a quality. */
-@Composable
-private fun FactBadge(text: String, strong: Boolean, modifier: Modifier = Modifier) {
-    BasicText(text, modifier
-        .drawBehind { innerRing(Color(if (strong) 0x73FFFFFF else 0x47FFFFFF), 8.dp.toPx(), 1.6.dp.toPx()) }
-        .padding(horizontal = 10.dp, vertical = 2.dp),
-        style = manrope(20, 700, Cinema.text.copy(alpha = if (strong) .86f else .62f)), maxLines = 1)
 }
 
 /**
- * A film begun: how much is watched, what is left and when it was started ("quedan 1 h 5 min · Lo empezaste el sábado").
+ * A film begun: how much is watched ([BegunBar], the spotlight's), what is left and when it was started ("quedan 1 h 5 min
+ * · Lo empezaste el sábado").
  */
 @Composable
 private fun Begun(progress: Float, remaining: Int?, last: LocalDate?, modifier: Modifier) {
-    val accent = LocalLook.current.accent
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        Spacer(Modifier.width(260.dp).height(6.dp).drawBehind {
-            val corner = CornerRadius(size.height / 2)
-            drawRoundRect(Color(0x33FFFFFF), cornerRadius = corner)
-            drawRoundRect(accent, size = Size(size.width * progress.coerceIn(0f, 1f), size.height), cornerRadius = corner)
-        })
+        BegunBar(progress)
         val left = remaining?.let { stringResource(R.string.left, spokenMinutes(it)) }
         val text = listOfNotNull(left, last?.let { startedText(it) }).joinToString(" · ")
-        if (text.isNotEmpty()) BasicText(text, style = manrope(20, 500, Cinema.text.copy(alpha = .72f)), maxLines = 1)
+        if (text.isNotEmpty()) BasicText(text, style = Type.note, maxLines = 1)
     }
 }
 
@@ -954,6 +955,26 @@ internal fun TrailerPill(ask: TrailerAsk, modifier: Modifier, onOpen: () -> Unit
 // ----- the page's rows -------------------------------------------------------------------------------
 
 /**
+ * A row's heading on a title's page and someone's: the kit's ([RowHeading], Inicio's), its [note], and while the row holds
+ * the focus ([focused]) where the focus stands in its [count] ("3 de 12"), read here alone, so a move along the row
+ * composes nothing else again.
+ */
+@Composable
+internal fun PageRowHeading(title: String, focus: RowFocus, count: Int, focused: Boolean, modifier: Modifier = Modifier,
+                            note: String? = null) {
+    RowHeading(title, modifier, note, at = if (focused) focus.current else null, of = count)
+}
+
+/**
+ * A row's heading beside its chips (Episodios' seasons, Para ver's filters): [RowHeading]'s words, centred on the chips'
+ * (RowHeading sets its words at its top, for the cards under it).
+ */
+@Composable
+internal fun ChipsHeading(title: String) {
+    Caps(title, 24, Look.Dark.text, tracking = .1f)
+}
+
+/**
  * Reparto (DetailsSheet's Top Cast): the actors' faces in their circles at the size of someone in a row
  * (CardShape.PERSON, Buscar's people), with their names and parts; the face framed ([PersonPhoto]), their initials where
  * there is no photo. The row moves as little as it must, its focused face's zoom and ring clear of the screen's edge.
@@ -1022,7 +1043,7 @@ internal fun BoxScope.SeenCorner(size: Int) {
 /**
  * A series' seasons and episodes: Episodios with the seasons as chips (the focus on one shows it), what the season holds
  * and what of it is watched, then its episodes as wide tiles, the one to go on with first. The season's episodes are read
- * as it shows (the loading mark in their place until they come).
+ * as it shows (the loading mark in their place until they come; a sentence there if Jellyfin does not answer).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -1039,6 +1060,8 @@ private fun SeasonsPart(title: Title, ficha: Ficha?, seasons: List<Season>, show
     /** The page each season's episodes were read for: a page read again after the player reads them again. */
     val readFor = remember(title.id) { HashMap<UUID, Ficha>() }
     var askingEpisodes by remember(title.id) { mutableStateOf(false) }
+    /** The season whose episodes Jellyfin did not give: asked again as it shows again. */
+    var failedSeason by remember(title.id) { mutableStateOf<UUID?>(null) }
     LaunchedEffect(shownSeason?.id, ficha) {
         val wanted = shownSeason ?: return@LaunchedEffect
         val page = ficha ?: return@LaunchedEffect
@@ -1049,17 +1072,24 @@ private fun SeasonsPart(title: Title, ficha: Ficha?, seasons: List<Season>, show
             .onSuccess {
                 episodes[wanted.id] = it
                 readFor[wanted.id] = page
+                if (failedSeason == wanted.id) failedSeason = null
             }
-            .onFailure { if (it !is CancellationException) Out.failure("ficha: episodes failed", it) }
+            .onFailure {
+                if (it is CancellationException) return@onFailure
+                Out.failure("ficha: episodes failed", it)
+                failedSeason = wanted.id
+            }
         if (isActive) askingEpisodes = false
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = DetailsPage.PAD_X.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Caps(stringResource(R.string.row_episodes), 21, Cinema.text.copy(alpha = .62f))
+    // Episodios as every row's heading, then the season's chips (the kit's choices) and what the season holds
+    Row(Modifier.fillMaxWidth().padding(horizontal = DetailsPage.PAD_X.dp).height(SEASONS_H.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        ChipsHeading(stringResource(R.string.row_episodes))
         // Entered at the season on show: the focus picks the season, and Up from an episode passed over another. However
         // many seasons there are, they stay on the page: the chips move with the focus, what the season holds at their right
         val chips = rememberLazyListState(initialFirstVisibleItemIndex = (shown - 1).coerceAtLeast(0))
         CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(24.dp, 160.dp, list = chips)) {
-            LazyRow(state = chips, modifier = tabsFocus.row(Modifier.weight(1f, fill = false).padding(start = 18.dp)
+            LazyRow(state = chips, modifier = tabsFocus.row(Modifier.weight(1f, fill = false).padding(start = 14.dp)
                 .fadedEnds(chips).onFocusChanged { if (it.hasFocus) focus.part = Part.SEASONS }, chips),
                 // Room over and under the chips for the focus's zoom, inside the row's faded layer
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1077,28 +1107,33 @@ private fun SeasonsPart(title: Title, ficha: Ficha?, seasons: List<Season>, show
         }
         shownSeason?.let { season ->
             val text = pluralStringResource(R.plurals.episodes, season.episodes, season.episodes) +
-                if (season.watched > 0) " · " + pluralStringResource(R.plurals.watched, season.watched, season.watched) else ""
-            BasicText(text, Modifier.padding(start = 18.dp), style = manrope(20, 500, Cinema.text.copy(alpha = .55f)), maxLines = 1)
+                if (season.watched > 0) "  ·  " + pluralStringResource(R.plurals.watched, season.watched, season.watched) else ""
+            BasicText(text, Modifier.padding(start = 14.dp), style = Type.rowNote, maxLines = 1)
         }
     }
     val list = shownSeason?.let { episodes[it.id] }
-    Box(Modifier.padding(top = 20.dp).fillMaxWidth().heightIn(min = (WIDE_TILE_H).dp)) {
+    Box(Modifier.padding(top = (WIDE_TOP - SEASONS_H).dp).fillMaxWidth().heightIn(min = (WIDE_TILE_H).dp)) {
         // While the page or the season's episodes come: the loading mark in the episodes' place, under them as they come
         LoadingMark(loading || (askingEpisodes && shownSeason != null && list == null),
             Modifier.fillMaxWidth().height(WIDE_TILE_H.dp))
+        if (shownSeason != null && list == null && !loading && !askingEpisodes && failedSeason == shownSeason.id) {
+            Appear(Modifier.padding(start = DetailsPage.PAD_X.dp)) { EmptyState(stringResource(R.string.shelf_failed)) }
+        }
         if (shownSeason != null && list != null) {
             val rowFocus = episodeFocus.getOrPut(shownSeason.id) {
                 RowFocus(list.indexOfFirst { it.id == next?.id }.coerceAtLeast(0))
             }
             focus.episodes = rowFocus
             key(shownSeason.id) {
-                val pivot = remember(density) { PivotSpec(with(density) { WIDE_GAP.dp.toPx() }) }
+                // From the screen's edge to the other, the focused tile's frame where the words begin: the tiles before it
+                // go out past the screen's edge, never cut short of it
+                val pivot = remember(density) { PivotSpec(with(density) { ROW_START.dp.toPx() }) }
                 val state = rememberLazyListState(initialFirstVisibleItemIndex = rowFocus.current.coerceIn(0, maxOf(list.size - 1, 0)))
                 CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
                     LazyRow(state = state,
-                        modifier = rowFocus.row(Modifier.padding(start = (ROW_START - WIDE_GAP).dp).fillMaxWidth()
+                        modifier = rowFocus.row(Modifier.fillMaxWidth()
                             .onFocusChanged { if (it.hasFocus) focus.part = Part.EPISODES }, state),
-                        contentPadding = PaddingValues(start = WIDE_GAP.dp, end = ROW_START.dp),
+                        contentPadding = PaddingValues(horizontal = ROW_START.dp),
                         horizontalArrangement = Arrangement.spacedBy(WIDE_GAP.dp)) {
                         itemsIndexed(list, key = { _, episode -> episode.id }) { index, episode ->
                             EpisodeTile(episode, rowFocus.card(index, list.size), onClick = {
@@ -1116,6 +1151,12 @@ private fun SeasonsPart(title: Title, ficha: Ficha?, seasons: List<Season>, show
 
 /** A wide tile's whole height: its frame and the two lines under it. */
 private const val WIDE_TILE_H = 290
+
+/** A row of wide tiles' frames under its heading's top (the saga's, as the episodes' under Episodios). */
+private const val WIDE_TOP = 68
+
+/** Episodios' line: its heading beside the season's chips, with room over and under them for the focus's zoom. */
+private const val SEASONS_H = SELECT_H + 4
 
 /**
  * A row's ends fading out where more of it lies past them (the season chips): a chip its edge cuts reads as more to come.
@@ -1153,7 +1194,7 @@ private fun EpisodeTile(episode: Episode, modifier: Modifier, onClick: () -> Uni
         episode.minutes?.let { append(spokenMinutes(it)) }
         if (left != null) {
             if (length > 0) append(" · ")
-            withStyle(SpanStyle(color = Cinema.text.copy(alpha = .9f), fontWeight = FontWeight.SemiBold)) { append(left) }
+            withStyle(SpanStyle(color = Look.Dark.text, fontWeight = FontWeight.SemiBold)) { append(left) }
         }
     }
     WideTile(name, sub.takeIf { it.isNotEmpty() }, onClick, modifier, onLongClick = onLongClick) {
@@ -1170,20 +1211,22 @@ private fun EpisodeTile(episode: Episode, modifier: Modifier, onClick: () -> Uni
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SagaPart(saga: Saga, focus: PageFocus, onHere: () -> Unit, onOpen: (Title) -> Unit, onMenu: (Title) -> Unit) {
+private fun SagaPart(saga: Saga, focus: PageFocus, focused: Boolean, onHere: () -> Unit, onOpen: (Title) -> Unit,
+                     onMenu: (Title) -> Unit) {
     val density = LocalDensity.current
     val here = stringResource(R.string.saga_here)
     val seenWord = stringResource(R.string.saga_seen)
     val count = pluralStringResource(R.plurals.saga_films, saga.titles.size, saga.titles.size)
-    SheetHeading(stringResource(R.string.row_saga, saga.name), count,
-        Modifier.padding(horizontal = DetailsPage.PAD_X.dp).height(48.dp))
-    val pivot = remember(density) { PivotSpec(with(density) { WIDE_GAP.dp.toPx() }) }
+    PageRowHeading(stringResource(R.string.row_saga, saga.name), focus.saga, saga.titles.size, focused,
+        Modifier.padding(horizontal = DetailsPage.PAD_X.dp), note = count)
+    // From the screen's edge to the other, as the episodes' row
+    val pivot = remember(density) { PivotSpec(with(density) { ROW_START.dp.toPx() }) }
     val state = rememberLazyListState()
     CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
         LazyRow(state = state,
-            modifier = focus.saga.row(Modifier.padding(start = (ROW_START - WIDE_GAP).dp, top = 20.dp).fillMaxWidth()
+            modifier = focus.saga.row(Modifier.padding(top = (WIDE_TOP - ROW_HEADING_H).dp).fillMaxWidth()
                 .onFocusChanged { if (it.hasFocus) focus.part = Part.SAGA }, state),
-            contentPadding = PaddingValues(start = WIDE_GAP.dp, end = ROW_START.dp),
+            contentPadding = PaddingValues(horizontal = ROW_START.dp),
             horizontalArrangement = Arrangement.spacedBy(WIDE_GAP.dp)) {
             itemsIndexed(saga.titles, key = { _, title -> title.id }) { index, film ->
                 val own = film.id == saga.here
@@ -1199,7 +1242,7 @@ private fun SagaPart(saga: Saga, focus: PageFocus, onHere: () -> Unit, onOpen: (
                         }
                         !own && seen -> {
                             if (length > 0) append(" · ")
-                            withStyle(SpanStyle(color = Cinema.text.copy(alpha = .9f), fontWeight = FontWeight.SemiBold)) { append(seenWord) }
+                            withStyle(SpanStyle(color = Look.Dark.text, fontWeight = FontWeight.SemiBold)) { append(seenWord) }
                         }
                     }
                 }
@@ -1207,7 +1250,8 @@ private fun SagaPart(saga: Saga, focus: PageFocus, onHere: () -> Unit, onOpen: (
                 WideTile(film.name, sub.takeIf { it.isNotEmpty() }, onClick = { if (own) onHere() else onOpen(film) },
                     modifier = focus.saga.card(index, saga.titles.size), onLongClick = if (own) null else ({ onMenu(film) })) {
                     Picture(film.art, Server.LANDSCAPE_W, Server.LANDSCAPE_H, Modifier.matchParentSize(), coverOf(film))
-                    if (own) TileChip(here) else if (seen) SeenCorner(28)
+                    if (own) ArtChip(here, Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 12.dp))
+                    else if (seen) SeenCorner(28)
                 }
             }
         }
@@ -1240,19 +1284,6 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.seenMark(at: Offse
 
 /** Iconos' check in its 24 grid, for [seenMark]. */
 private val SEEN_TICK = PathParser().parsePathString(Icons.CHECK).toPath()
-
-// ----- the head's parts -------------------------------------------------------------------------------
-
-/** What comes into a page's row after it showed (Ver tráiler): it fades in over 200 ms where it stands. */
-@Composable
-private fun FadedIn(content: @Composable () -> Unit) {
-    val shown = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { shown.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
-    Box(Modifier.graphicsLayer {
-        alpha = shown.value
-        compositingStrategy = CompositingStrategy.ModulateAlpha
-    }) { content() }
-}
 
 /** "1:34:10", "48:05": where a title goes on (Elegir versión's Reanudar en). */
 internal fun clockTime(seconds: Int): String =

@@ -1,8 +1,6 @@
 package com.vesper.tv.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +20,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -35,7 +32,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -67,18 +63,19 @@ import com.vesper.tv.trailer.TrailerAsk
 import com.vesper.tv.ui.look.ActionPill
 import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.CardShape
-import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.DetailsPage
 import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.MarkSize
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.ScreenLayer
+import com.vesper.tv.ui.look.Type
 import com.vesper.tv.ui.look.innerRing
-import com.vesper.tv.ui.look.manrope
-import com.vesper.tv.ui.look.pageShade
+import com.vesper.tv.ui.look.rememberPageShade
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
@@ -99,14 +96,16 @@ private val SHEET_TEXT_W = DetailsPage.WORDS_END - SHEET_TEXT_X
  * PersonaFicha), over their page, the whole screen as a title's page (13 December 2026): its own artwork as TMDb
  * gives it under a page's shade (the theme's ground until it comes), its poster, its year (its date, still to come),
  * genres and the part they play, its plot, Añadir a Mi lista (kept on the device, unseen in Mi lista until Vesper or
- * a service of theirs has it) and Ver tráiler on YouTube when TMDb has one, and whose data it is. It fades in 220 ms
- * and goes in 160; Back closes it, and the focus stays in it meanwhile.
+ * a service of theirs has it) and Ver tráiler on YouTube when TMDb has one, and whose data it is. It comes and goes as
+ * a page does (MainActivity's PageHost: [Motion.PAGE_IN_MS], [Motion.PAGE_OUT_MS]), never before its shade is there; Back
+ * closes it, and the focus stays in it meanwhile.
  */
 @Composable
 internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, today: String, onClose: () -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
-    val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { pageShade(look) } }
+    // The page's shade as the person's page baked it: in the sheet's first frame
+    val shade = rememberPageShade(look)?.shade
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     val shown = remember { Animatable(0f) }
@@ -131,14 +130,16 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
         if (closing) return
         closing = true
         scope.launch {
-            shown.animateTo(0f, tween(160, easing = FastOutSlowInEasing))
+            shown.animateTo(0f, Motion.fade(Motion.PAGE_OUT_MS))
             onClose()
         }
     }
     LaunchedEffect(Unit) {
         awaitFrame()
         runCatching { first.requestFocus() }
-        shown.animateTo(1f, tween(220, easing = FastOutSlowInEasing))
+    }
+    LaunchedEffect(shade != null) {
+        if (shade != null && !closing) shown.animateTo(1f, Motion.fade(Motion.PAGE_IN_MS))
     }
     LaunchedEffect(credit.ref) {
         saved = withContext(Dispatchers.IO) { SavedTitles.has(context, credit.ref) }
@@ -190,15 +191,13 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
             Column(Modifier.offset(SHEET_TEXT_X.dp, POSTER_Y.dp).width(SHEET_TEXT_W.dp)) {
                 Caps(stringResource(R.string.also_career), 20, look.accent)
                 Spacer(Modifier.height(10.dp))
-                BasicText(credit.name, style = manrope(56, 800, Cinema.text, line = 64, tracking = -.02f), maxLines = 2,
-                    overflow = TextOverflow.Ellipsis)
+                BasicText(credit.name, style = Type.placeTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(12.dp))
                 SheetFacts(credit, details, person, part, today)
                 val overview = PlotText.shown(details?.overview) ?: PlotText.shown(credit.overview)
                 if (overview != null) {
                     Spacer(Modifier.height(18.dp))
-                    BasicText(overview, style = manrope(23, 400, Cinema.text.copy(alpha = .78f), line = 35), maxLines = 6,
-                        overflow = TextOverflow.Ellipsis)
+                    BasicText(overview, style = Type.plot, maxLines = 6, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.height(30.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -229,9 +228,9 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
                 }
                 Spacer(Modifier.height(24.dp))
                 BasicText(stringResource(if (saved) R.string.saved_elsewhere_kept else R.string.saved_elsewhere_note),
-                    style = manrope(20, 500, Cinema.text.copy(alpha = .6f), line = 28))
+                    style = Type.note)
             }
-            BasicText(stringResource(R.string.tmdb_source), style = manrope(20, 500, Cinema.text.copy(alpha = .5f)), maxLines = 1,
+            BasicText(stringResource(R.string.tmdb_source), style = Type.note.copy(color = Look.Dark.quiet), maxLines = 1,
                 modifier = Modifier.offset(POSTER_X.dp, (POSTER_Y + CardShape.POSTER.h + 30).dp).width(CardShape.POSTER.w.dp))
         }
     }
@@ -244,7 +243,7 @@ private fun SheetPoster(poster: String?, modifier: Modifier) {
     Box(modifier
         .size(shape.w.dp, shape.h.dp)
         .clip(RoundedCornerShape(shape.radius.dp))
-        .background(Color(0x1EFFFFFF))
+        .background(LocalLook.current.surface)
         .drawWithContent {
             drawContent()
             innerRing(Color(0x33FFFFFF), shape.radius.dp.toPx(), 1.6.dp.toPx())
@@ -253,11 +252,11 @@ private fun SheetPoster(poster: String?, modifier: Modifier) {
     }
 }
 
-/** "2017 · Drama · Romance · Timothée Chalamet es Elio": its year or date to come, genres, their part. */
+/** "2017 · Drama · Romance · Timothée Chalamet es Elio": its year or date to come, genres, their part, as a page's facts. */
 @Composable
 private fun SheetFacts(credit: CareerCredit, details: TitleDetails?, person: String, part: Part?, today: String) {
-    val meta = manrope(21, 500, Cinema.text.copy(alpha = .66f))
-    val strong = manrope(21, 600, Cinema.text.copy(alpha = .92f))
+    val meta = Type.facts
+    val strong = Type.facts.copy(color = Look.Dark.text)
     val locale = LocalContext.current.resources.configuration.locales[0]
     val pattern = stringResource(R.string.short_date_pattern)
     val upcoming = credit.date > today

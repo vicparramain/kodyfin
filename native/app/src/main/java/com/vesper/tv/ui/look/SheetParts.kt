@@ -6,8 +6,6 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.Image
@@ -15,11 +13,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -46,8 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -62,6 +55,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.contentDescription
@@ -73,7 +68,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlin.math.max
-import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /*
@@ -121,36 +115,55 @@ object DetailsPage {
     const val DEEP = .62f
 }
 
+/** A page's two baked layers in its theme: its shade ([pageShade]) and the band over its top margin ([pageTop]). */
+class PageShade(val shade: ImageBitmap, val top: ImageBitmap)
+
+/** The pages' shades as baked, a theme's once. */
+private object PageShades {
+    private val made = HashMap<Theme, PageShade>()
+
+    @Synchronized
+    fun ready(look: Look): PageShade? = made[look.theme]
+
+    fun make(look: Look): PageShade = PageShade(pageShade(look), pageTop(look)).also { synchronized(this) { made[look.theme] = it } }
+}
+
 /**
- * A title's page or a person's over the screen, the artwork under it the caller's: a page's shade ([pageShade], Inicio's
- * with its left deeper for the words, one baked layer), then the theme's ground deeper as the page moves down to what lies
- * under its first view ([moved], its column's move in pixels), so its rows read over any picture; [content] over them, and
- * over the top margin, once the page has moved, the ground fading out what went up ([pageTop]). The shade comes in at once
- * ([SHADE_MS]), the screen dimming as OK opens the page; the words once the page is [ready] (what it shows has come), all
- * in one move: fading in over [OPEN_MS] as they rise [RISE] into place (Menos animaciones: the fade alone).
+ * A page's shade in [look] ([DetailsPageFrame]): in the page's first frame once a theme's has been baked, else baked off
+ * the main thread and null until then. A page draws nothing while it is null (its host's fade has barely begun), so its
+ * artwork never shows a frame without its shade, brightening the screen as the shade lands a frame later.
  */
 @Composable
-fun DetailsPageFrame(moved: () -> Int, modifier: Modifier = Modifier, ready: Boolean = true,
+fun rememberPageShade(look: Look): PageShade? {
+    val made by produceState(PageShades.ready(look), look) {
+        value = PageShades.ready(look) ?: withContext(Dispatchers.Default) { PageShades.make(look) }
+    }
+    return made
+}
+
+/**
+ * A title's page or a person's over the screen, the artwork under it the caller's: a page's [shade] ([pageShade], Inicio's
+ * with its left deeper for the words, one baked layer: [rememberPageShade]), then the theme's ground deeper as the page
+ * moves down to what lies under its first view ([moved], its column's move in pixels), so its rows read over any picture;
+ * [content] over them, and over the top margin, once the page has moved, the ground fading out what went up ([pageTop]).
+ * The page's host fades it all in as one (MainActivity's PageHost): the shade with the artwork, the screen dimming as OK
+ * opens the page. The words wait until the page is [ready] (what it shows has come): ready as it opens, they come in the
+ * host's one fade; ready later, they fade in where they stand ([Motion.fade]), never rising nor fading twice.
+ */
+@Composable
+fun DetailsPageFrame(shade: PageShade?, moved: () -> Int, modifier: Modifier = Modifier, ready: Boolean = true,
                      content: @Composable BoxScope.() -> Unit) {
     val look = LocalLook.current
-    val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { pageShade(look) } }
-    val top by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { pageTop(look) } }
-    val shaded = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { shaded.animateTo(1f, tween(SHADE_MS)) }
-    val opened = remember { Animatable(0f) }
-    LaunchedEffect(ready) { if (ready) opened.animateTo(1f, tween(OPEN_MS, easing = decelerate(1.6f))) }
+    val opened = remember { Animatable(if (ready) 1f else 0f) }
+    LaunchedEffect(ready) { if (ready) opened.animateTo(1f, Motion.fade()) }
     Box(modifier.fillMaxSize()) {
-        shade?.let { ScreenLayer(it) { shaded.value } }
+        shade?.let { ScreenLayer(it.shade) }
         Spacer(Modifier.fillMaxSize().graphicsLayer {
             alpha = DetailsPage.DEEP * (moved() / DetailsPage.DEEP_AT.dp.toPx()).coerceIn(0f, 1f)
         }.background(look.ground))
-        Box(Modifier.fillMaxSize().graphicsLayer {
-            val p = opened.value
-            alpha = p
-            translationY = (1f - p) * RISE.dp.toPx() * Motion.moves
-        }) { content() }
-        top?.let { band ->
-            Image(band, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = opened.value }) { content() }
+        shade?.let {
+            Image(it.top, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier
                 .fillMaxWidth()
                 .height(DetailsPage.PAD_TOP.dp)
                 .graphicsLayer { alpha = (moved() / DetailsPage.PAD_TOP.dp.toPx()).coerceIn(0f, 1f) })
@@ -158,10 +171,25 @@ fun DetailsPageFrame(moved: () -> Int, modifier: Modifier = Modifier, ready: Boo
     }
 }
 
-/** A page's shade coming in as it opens, the words' fade and their rise into place ([DetailsPageFrame]). */
-private const val SHADE_MS = 240
-private const val OPEN_MS = 320
-private const val RISE = 24
+/**
+ * A part of a page that may come after the page has shown (a pill once the page's marks are known, Ver tráiler, the
+ * director's pill, a row once Jellyfin answers): come with the page's words ([shown] false as it is first composed), it
+ * shows in their one fade; come after them, it fades in where it stands ([Appear]), never moving what is already there.
+ */
+@Composable
+fun PagePart(shown: Boolean, content: @Composable () -> Unit) {
+    val late = remember { shown }
+    if (late) Appear(content = content) else content()
+}
+
+/**
+ * The page's column to [to] (look.md, rule 4: it moves only as the focus goes to a part the screen cuts), as Inicio's
+ * shelves glide from row to row: one decelerating move ([Motion.glide]) from wherever it is, so a key pressed again takes
+ * the move on at its speed rather than from rest; at once with Menos animaciones.
+ */
+suspend fun ScrollState.glideTo(to: Int) {
+    if (value != to) animateScrollTo(to, Motion.glide())
+}
 
 /**
  * What lies under a details card's first view shows at the card's foot when this much of it would (its heading and the
@@ -201,25 +229,22 @@ fun CardPage(scroll: ScrollState, gap: Dp, underAlpha: () -> Float, head: @Compo
     }
 }
 
-/** Android's DecelerateInterpolator([factor]): Vesper Home's card grows in by 1.6, its focus by 1. */
-private fun decelerate(factor: Float) = Easing { 1f - (1f - it).pow(2f * factor) }
-
 /**
  * The card over the screen's dimmed artwork (DetailsSheet: its overlay 0xC205070C is the caller's), [content] inside its
- * corners over its ground: the card grows in from 95 % over 260 ms and fades in over 220 as Vesper Home's opens (Menos
+ * corners over its ground: the card grows in from [Motion.SHEET_FROM] as it fades in, as every sheet opens (Menos
  * animaciones: the fade alone). What moves inside it goes under its edges.
  */
 @Composable
 fun DetailsCardFrame(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val opened = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { opened.animateTo(1f, tween(260, easing = decelerate(1.6f))) }
+    LaunchedEffect(Unit) { opened.animateTo(1f, Motion.fade()) }
     Box(modifier
         .offset(DetailsCard.X.dp, DetailsCard.Y.dp)
         .size(DetailsCard.W.dp, DetailsCard.H.dp)
         .graphicsLayer {
             val p = opened.value
-            alpha = (p * 260f / 220f).coerceAtMost(1f)
-            val s = 1f - Motion.zoom(.05f) * (1f - p)
+            alpha = p
+            val s = 1f - Motion.zoom(1f - Motion.SHEET_FROM) * (1f - p)
             scaleX = s
             scaleY = s
         }
@@ -323,9 +348,11 @@ fun BoxScope.PillNote(text: String, p: () -> Float) {
             layout(0, 0) { note.placeRelative(26.dp.roundToPx(), 80.dp.roundToPx()) }
         }
         .graphicsLayer { alpha = p() },
-        style = manrope(20, 600, Cinema.text.copy(alpha = .9f)).copy(shadow = Cinema.shadow), maxLines = 1,
-        overflow = TextOverflow.Ellipsis)
+        style = NOTE_STYLE, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
+
+/** What a focused pill says under it ([PillNote], a [RoundAction]'s name): the text's tone, over the artwork's shadow. */
+private val NOTE_STYLE = manrope(20, 600, Look.Dark.text).copy(shadow = Cinema.shadow)
 
 /**
  * A sheet's round action (the ficha's Desde el principio, watched mark, Valorar, Elegir versión, Plan de maratón,
@@ -360,8 +387,7 @@ fun RoundAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier:
                 layout(0, 0) { note.placeRelative(x, (ROUND_ACTION + 12).dp.roundToPx()) }
             }
             .graphicsLayer { alpha = p.value },
-            style = manrope(20, 600, Cinema.text.copy(alpha = .9f)).copy(shadow = Cinema.shadow), maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
+            style = NOTE_STYLE, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -391,10 +417,10 @@ fun NotedActionPill(label: String, icon: ImageVector?, note: String?, onClick: (
 fun SmallPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: (Boolean) -> Unit = {}) {
     var focused by remember { mutableStateOf(false) }
     val p by cinemaFocus(focused)
-    val ink = lerp(Cinema.text.copy(alpha = .80f), Cinema.text, p)
+    val ink = lerp(Look.Dark.body, Look.Dark.text, p)
     Box(modifier
         .press(onClick, null) { focused = it; onFocused(it) }
-        .graphicsLayer { val s = zoom(.04f, p); scaleX = s; scaleY = s }
+        .graphicsLayer { val s = zoom(Motion.ZOOM_PILL, p); scaleX = s; scaleY = s }
         .height(56.dp)
         .drawBehind {
             val r = size.height / 2
@@ -406,14 +432,25 @@ fun SmallPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     }
 }
 
-/** Under a face in a row: the gap over its name, the name's line, the part's line, and how much wider than the face. */
+/**
+ * Under a face in a row: the gap over its name, the name's line, the part's line, what the words' first and last lines
+ * keep of the font's own top and foot ([whole]), and how much wider than the face they may run.
+ */
 private const val CAST_WORDS_GAP = 12
 private const val CAST_NAME_H = 28
 private const val CAST_PART_H = 26
+private const val CAST_WORDS_WHOLE = 6
 private const val CAST_WORDS_OVER = 24
 
 /** Someone in a row from their face's top to their part's foot: the face, two lines of name and one of part. */
-val CAST_FACE_H = CardShape.PERSON.h + CAST_WORDS_GAP + 2 * CAST_NAME_H + CAST_PART_H
+val CAST_FACE_H = CardShape.PERSON.h + CAST_WORDS_GAP + 2 * CAST_NAME_H + CAST_PART_H + CAST_WORDS_WHOLE
+
+/**
+ * Words under a face or a tile, cut short ("…"), keep their letters whole: Compose clips cut words to their box, and the
+ * kit's lines are shorter than Manrope's own, so the tails of g, p, q and y went. Their first and last lines keep the
+ * font's own top and foot.
+ */
+private fun TextStyle.whole() = copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
 
 /**
  * Someone of Top Cast (DetailsSheet.castAvatar) at the size of someone in a row ([CardShape.PERSON], Buscar's people
@@ -428,7 +465,6 @@ fun CastFace(name: String, part: String?, initials: String, photo: String?, phot
              modifier: Modifier = Modifier, card: Modifier = Modifier, onFocused: (Boolean) -> Unit = {}) {
     var focused by remember { mutableStateOf(false) }
     val p by cinemaFocus(focused)
-    val accent = LocalLook.current.accent
     val shape = CardShape.PERSON
     Column(modifier
         // Over its neighbours while it has the focus, its zoom and ring with it
@@ -442,21 +478,20 @@ fun CastFace(name: String, part: String?, initials: String, photo: String?, phot
         .width(shape.w.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         LiftCard(shape, onClick = onClick, modifier = card, art = { art ->
             if (photo != null) {
-                PersonPhoto(photo, photoSize, photoSize, Color(0x1EFFFFFF), Cinema.text.copy(alpha = .5f), art, description = name)
+                PersonPhoto(photo, photoSize, photoSize, Color(0x1EFFFFFF), Look.Dark.quiet, art, description = name)
             } else {
                 Box(art.background(Color(0x1EFFFFFF)), contentAlignment = Alignment.Center) {
-                    BasicText(initials, style = manrope(56, 700, Cinema.text), maxLines = 1)
+                    BasicText(initials, style = manrope(56, 700, Look.Dark.body), maxLines = 1)
                 }
             }
         })
         Spacer(Modifier.height(CAST_WORDS_GAP.dp))
         BasicText(name, Modifier.requiredWidth((shape.w + CAST_WORDS_OVER).dp).zIndex(2f),
-            style = manrope(22, 600, lerp(Cinema.text.copy(alpha = .9f), accent, p), tracking = 0f, line = CAST_NAME_H)
-                .copy(textAlign = TextAlign.Center),
+            style = Type.cardName.copy(color = lerp(Look.Dark.body, Look.Dark.text, p), textAlign = TextAlign.Center).whole(),
             maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (part != null) {
             BasicText(part, Modifier.requiredWidth((shape.w + CAST_WORDS_OVER).dp).zIndex(2f),
-                style = manrope(21, 500, Cinema.text.copy(alpha = .62f), line = CAST_PART_H).copy(textAlign = TextAlign.Center),
+                style = Type.cardLine.copy(color = lerp(Look.Dark.meta, Look.Dark.text, p), textAlign = TextAlign.Center).whole(),
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -486,29 +521,11 @@ fun WideTile(title: String, sub: AnnotatedString?, onClick: () -> Unit, modifier
                 content = art)
         }
         BasicText(title, Modifier.padding(start = 8.dp, top = 10.dp, end = 8.dp),
-            style = Type.cardName.copy(color = lerp(Look.Dark.body, Look.Dark.text, p.value)), maxLines = 2,
+            style = Type.cardName.copy(color = lerp(Look.Dark.body, Look.Dark.text, p.value)).whole(), maxLines = 2,
             overflow = TextOverflow.Ellipsis)
         if (sub != null) {
-            BasicText(sub, Modifier.padding(start = 8.dp, top = 2.dp, end = 8.dp), style = Type.cardLine, maxLines = 1,
+            BasicText(sub, Modifier.padding(start = 8.dp, top = 2.dp, end = 8.dp), style = Type.cardLine.whole(), maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
     }
 }
-
-/**
- * A small word on a tile's picture, low at its left ("Estás aquí"): dark glass, light words; [small] on a poster, low in its
- * middle ("Próximamente").
- */
-@Composable
-fun BoxScope.TileChip(text: String, small: Boolean = false) {
-    BasicText(text, Modifier
-        .align(if (small) Alignment.BottomCenter else Alignment.BottomStart)
-        .padding(start = if (small) 0.dp else 12.dp, bottom = if (small) 10.dp else 12.dp)
-        .drawBehind { rimmed(Color(0xCC0B0E16), size.height / 2, Color(0x44FFFFFF), 1.6.dp.toPx()) }
-        .padding(horizontal = if (small) 10.dp else 14.dp, vertical = if (small) 4.dp else 5.dp),
-        style = manrope(if (small) 14 else 16, 700, Cinema.text), maxLines = 1)
-}
-
-/** A row's heading on a page: the kit's [RowHeading], Inicio's. */
-@Composable
-fun SheetHeading(title: String, note: String? = null, modifier: Modifier = Modifier) = RowHeading(title, modifier, note)
