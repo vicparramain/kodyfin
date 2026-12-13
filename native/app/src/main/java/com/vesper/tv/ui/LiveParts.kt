@@ -164,27 +164,6 @@ internal fun sourceOf(channel: Channel, apps: LiveApps): String = when (channel.
 internal fun artAt(url: String, width: Int, height: Int): String =
     if (url.contains("fillWidth=")) LibraryArt.sized(url, width, height) else PlutoGuide.sized(url, width, height)
 
-/** The live chip (docs/redesign: .live): the red dot glowing, then "En directo", on dark glass. */
-@Composable
-internal fun LiveChip(label: String, modifier: Modifier = Modifier) {
-    val scale = LocalDensity.current.density
-    val dot = remember(scale) { Baked.liveDot(scale) }
-    Row(modifier
-        .height(28.dp)
-        .drawBehind {
-            val corner = CornerRadius(8.dp.toPx())
-            drawRoundRect(Look.Live.chip, cornerRadius = corner)
-            val line = 1.dp.toPx()
-            drawRoundRect(Look.Live.chipEdge, topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
-                cornerRadius = CornerRadius(8.dp.toPx() - line / 2), style = Stroke(line))
-        }
-        .padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        LiveDot(dot)
-        Spacer(Modifier.width(7.dp))
-        BasicText(label, style = CHIP, maxLines = 1)
-    }
-}
-
 /** The red dot with its glow, 8 board pixels; the glow spills round it without taking room. */
 @Composable
 internal fun LiveDot(dot: ImageBitmap = Baked.liveDot(LocalDensity.current.density)) {
@@ -195,7 +174,6 @@ internal fun LiveDot(dot: ImageBitmap = Baked.liveDot(LocalDensity.current.densi
     })
 }
 
-private val CHIP = manrope(14, 700, Look.Dark.text, tracking = 0.08f)
 
 /**
  * A channel's mark (docs/redesign: Guia's and DirectoReproductor's .lg): its app's icon, else its own logo on the
