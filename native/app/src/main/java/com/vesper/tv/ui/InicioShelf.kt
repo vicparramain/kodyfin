@@ -93,6 +93,8 @@ import com.vesper.tv.ui.look.ServiceTile
 import com.vesper.tv.ui.look.TitleCard
 import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaRing
+import com.vesper.tv.ui.look.CardBar
+import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.nudge
 import com.vesper.tv.ui.look.pressed
@@ -101,19 +103,33 @@ import kotlinx.coroutines.delay
 /**
  * How a row of Inicio shows as one of Vesper Home's shelves (HomeActivity's shelves box): Seguir viendo as its continue
  * cards, the rows of tiles (Bibliotecas, Explorar por género) as its service tiles, the covers of Seguir escuchando
- * square, every other row as its 16:9 title cards.
+ * square, the rows of titles as posters, and the landscape rows (channels, videos, games) as its 16:9 title cards.
+ * Posters, not Vesper Home's 16:9 cards, for films and series: a poster cut to 16:9 showed a band of it, and the
+ * household found them worse than Inicio's posters (13 December 2026: «era mejor como póster»).
  */
-internal enum class ShelfKind { CONTINUE, TITLES, TILES, COVERS }
+internal enum class ShelfKind { CONTINUE, POSTERS, TITLES, TILES, COVERS }
 
 internal fun shelfKind(row: MediaRowData): ShelfKind = when {
     row.key == InicioRows.CONTINUE -> ShelfKind.CONTINUE
     row.shape == RowShape.TILE -> ShelfKind.TILES
     row.shape == RowShape.COVER -> ShelfKind.COVERS
+    row.shape == RowShape.POSTER -> ShelfKind.POSTERS
     else -> ShelfKind.TITLES
 }
 
-/** A shelf's cards' height: the continue cards', else the title cards' frames (their picture and 6 px round it). */
-private fun cardsHeight(kind: ShelfKind) = if (kind == ShelfKind.CONTINUE) Cinema.CW_H else Cinema.TILE_H + 2 * Cinema.PAD
+/** A poster of the shelves: Inicio's own size (CardShape.POSTER, 240 by 360), its corners Vesper Home's poster's. */
+private val POSTER = CardShape.POSTER
+private const val POSTER_RADIUS = 20
+/** A square cover of the shelves: a poster's width. */
+private const val COVER_SIDE = 240
+
+/** A shelf's cards' height: the continue cards', else the cards' frames (their picture and 6 px round it). */
+private fun cardsHeight(kind: ShelfKind) = when (kind) {
+    ShelfKind.CONTINUE -> Cinema.CW_H
+    ShelfKind.POSTERS -> POSTER.h + 2 * Cinema.PAD
+    ShelfKind.COVERS -> COVER_SIDE + 2 * Cinema.PAD
+    else -> Cinema.TILE_H + 2 * Cinema.PAD
+}
 
 /** A shelf from its heading to the next one's; none for a row still waiting to be filled, which takes no room. */
 internal fun shelfHeight(row: MediaRowData): Int =
@@ -185,6 +201,7 @@ internal fun HomeShelf(row: MediaRowData, focus: RowFocus, at: () -> Int?, open:
                         ShelfKind.COVERS -> CoverCard(title.name, onClick = { onClick(title) }, modifier = card, onFocused = focused) {
                             ShelfPicture(title.art, COVER_REQUEST, COVER_REQUEST, Modifier.matchParentSize(), plainCoverOf(title))
                         }
+                        ShelfKind.POSTERS -> PosterShelfCard(row, title, card, held, focused) { onClick(title) }
                         ShelfKind.TITLES -> TitleShelfCard(row, title, live, now, card, held, focused) { onClick(title) }
                     }
                 }
@@ -207,13 +224,14 @@ private fun ShelfHeading(row: MediaRowData, at: () -> Int?) {
     val extra = listOfNotNull(row.note, index?.let { stringResource(R.string.shelf_position, it + 1, row.titles.size) },
         row.caption?.takeIf { index != null }).joinToString("  ·  ")
     Row(Modifier.height(Home.HEADING_H.dp).padding(horizontal = Cinema.EDGE.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Larger than Vesper Home's 19 px: read from the sofa (the household, 13 December 2026)
         if (row.spark) {
-            Icon(Icons.spark, accent, 20.dp)
-            Spacer(Modifier.width(10.dp))
+            Icon(Icons.spark, accent, 26.dp)
+            Spacer(Modifier.width(12.dp))
         }
-        Caps(row.title, 19, Cinema.text.copy(alpha = .85f), Modifier.alignByBaseline())
+        Caps(row.title, 24, Cinema.text.copy(alpha = .92f), Modifier.alignByBaseline(), tracking = .1f)
         if (extra.isNotEmpty()) {
-            BasicText(extra, Modifier.alignByBaseline().padding(start = 18.dp), style = manrope(20, 500, Cinema.text.copy(alpha = .78f)),
+            BasicText(extra, Modifier.alignByBaseline().padding(start = 20.dp), style = manrope(24, 500, Cinema.text.copy(alpha = .8f)),
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -274,6 +292,29 @@ private fun TitleShelfCard(row: MediaRowData, title: Title, live: LiveNow?, now:
         onFocused = onFocused) {
         ShelfPicture(shelfArt(row, title), Server.LANDSCAPE_W, Server.LANDSCAPE_H, Modifier.matchParentSize(), coverOf(title))
         CardCorner(title, seen = row.key != InicioRows.UPCOMING)
+    }
+}
+
+/**
+ * A poster of the shelves: the title's poster whole (its name is in it), Vesper Home's focus (6 % larger, the ring 6 px
+ * round it), how far along at its foot, and its corner's mark (a service's logo, the watched tick).
+ */
+@Composable
+private fun PosterShelfCard(row: MediaRowData, title: Title, modifier: Modifier, onLongClick: (() -> Unit)?,
+                            onFocused: (Boolean) -> Unit, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val p by cinemaFocus(focused)
+    val progress = title.progress?.takeIf { Marked.played(title.id) == null } ?: 0f
+    Box(modifier
+        .pressed(onClick, onLongClick) { focused = it; onFocused(it) }
+        .size((POSTER.w + 2 * Cinema.PAD).dp, (POSTER.h + 2 * Cinema.PAD).dp)
+        .graphicsLayer { val s = 1f + Motion.zoom(Cinema.ZOOM) * p; scaleX = s; scaleY = s }
+        .drawWithContent { drawContent(); cinemaRing((POSTER_RADIUS + Cinema.PAD).dp.toPx(), p) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(POSTER.w.dp, POSTER.h.dp).clip(RoundedCornerShape(POSTER_RADIUS.dp)).background(Color(0xFF151822))) {
+            ShelfPicture(title.art, Server.POSTER_W, Server.POSTER_H, Modifier.matchParentSize(), coverOf(title))
+            CardCorner(title, seen = row.key != InicioRows.UPCOMING)
+            if (progress > 0f) CardBar(progress)
+        }
     }
 }
 
@@ -338,15 +379,15 @@ private fun CoverCard(caption: String, onClick: () -> Unit, modifier: Modifier, 
     val p by cinemaFocus(focused)
     Box(modifier
         .pressed(onClick, null) { focused = it; onFocused(it) }
-        .size((Cinema.TILE_H + 2 * Cinema.PAD).dp)
+        .size((COVER_SIDE + 2 * Cinema.PAD).dp)
         .graphicsLayer { val s = 1f + Motion.zoom(Cinema.ZOOM) * p; scaleX = s; scaleY = s }
         .drawWithContent { drawContent(); cinemaRing(28.dp.toPx(), p) }, contentAlignment = Alignment.Center) {
-        Box(Modifier.size(Cinema.TILE_H.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF151822))) {
+        Box(Modifier.size(COVER_SIDE.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF151822))) {
             art()
             Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(60.dp).graphicsLayer { alpha = p }
                 .background(Brush.verticalGradient(listOf(Color(0x0006080E), Color(0xCC06080E)))))
             BasicText(caption, Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = p }.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
-                style = manrope(17, 700, Cinema.text).copy(shadow = Cinema.shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                style = manrope(22, 700, Cinema.text).copy(shadow = Cinema.shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

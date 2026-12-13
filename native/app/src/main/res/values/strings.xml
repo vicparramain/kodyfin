@@ -80,8 +80,6 @@
         <item quantity="one">%1$s left · ends at %2$s</item>
         <item quantity="other">%1$s left · ends at %2$s</item>
     </plurals>
-    <string name="dock_live_top">Live</string>
-    <string name="dock_live_word">TV</string>
     <string name="shelf_position">%1$d of %2$d</string>
     <!-- Its quantity is the hour the timer goes off at -->
     <plurals name="sleep_until">

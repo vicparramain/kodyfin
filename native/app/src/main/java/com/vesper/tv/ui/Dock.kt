@@ -63,7 +63,6 @@ import com.vesper.tv.ui.look.DockCaption
 import com.vesper.tv.ui.look.DockRule
 import com.vesper.tv.ui.look.DockTile
 import com.vesper.tv.ui.look.Home
-import com.vesper.tv.ui.look.LiveTile
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.PlaceTileArt
 import com.vesper.tv.ui.look.TopButton
@@ -124,8 +123,9 @@ internal fun Dock(places: List<Place>, apps: List<AppTile>, below: List<String>,
                         .nudge(first = index == 0, last = false)
                         .then(if (apps.isEmpty() && index == 0) Modifier.focusRequester(first) else Modifier),
                         onFocused = { if (it) { named = label; onFocused() } }) {
-                        if (place == Place.LIVE) LiveTile(stringResource(R.string.dock_live_top), stringResource(R.string.dock_live_word))
-                        else PlaceTileArt(place.icon)
+                        // Every place the same: its glyph alone on the glass, TV's too (the user, 13 December 2026: Vesper
+                        // Home's red Live TV tile stood out, "horrible"; monochrome like the rest)
+                        PlaceTileArt(place.icon)
                     }
                 }
                 item(key = "rule") { DockRule() }

@@ -1554,6 +1554,7 @@ private suspend fun preload(context: android.content.Context, data: InicioData) 
                 ShelfKind.CONTINUE -> title.art?.let { card(it, Server.LANDSCAPE_W, Server.LANDSCAPE_H) }
                 ShelfKind.TILES -> title.art?.let { card(it, Server.TILE_W, Server.TILE_H) }
                 ShelfKind.COVERS -> title.art?.let { card(it, CardShape.COVER.w, CardShape.COVER.h) }
+                ShelfKind.POSTERS -> title.art?.let { card(it, Server.POSTER_W, Server.POSTER_H) }
                 ShelfKind.TITLES -> shelfArt(row, title)?.let { card(it, Server.LANDSCAPE_W, Server.LANDSCAPE_H) }
             }
         }

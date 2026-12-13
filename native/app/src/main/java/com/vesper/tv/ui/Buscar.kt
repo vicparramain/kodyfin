@@ -62,7 +62,6 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
@@ -86,7 +85,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.vesper.tv.Out
@@ -126,6 +124,9 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.PersonPhoto
 import com.vesper.tv.ui.look.focusLift
+import com.vesper.tv.ui.look.focusGlass
+import com.vesper.tv.ui.look.cinemaGlass
+import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.glass
 import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.rememberKeepRoom
@@ -139,13 +140,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
-import kotlin.math.roundToInt
 
 // Buscar, in board pixels (docs/redesign: Buscar)
 private const val LEFT_W = 496
 private const val KEY = 64
 private const val KEY_GAP = 8
 private const val RESULTS_X = 744
+/**
+ * Where a row's last card stops: 48 inside the sheet's right edge, so it shows whole with its focus's zoom and ring (the
+ * rows ran to the screen's edge, 96 from it, and the last card went past the sheet's: the user, 13 December 2026).
+ */
+private const val ROW_END = 1920 - Sheet.LEFT - Sheet.WIDTH + 48
 /** A pause in the typing before Jellyfin is asked. */
 private const val TYPING_PAUSE = 300L
 /** And a pause more, once Jellyfin's titles show, before TMDb is asked for the services' (as the typing rests). */
@@ -668,7 +673,7 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
                                     LazyRow(Modifier.fillMaxWidth().height((TITLES_ROW - NAME_H).dp)
                                         .offset(y = (CARDS_TOP - NAME_H - LIFT_ROOM_TOP).dp),
                                         state = rowState,
-                                        contentPadding = PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
+                                        contentPadding = PaddingValues(start = 24.dp, end = ROW_END.dp, top = LIFT_ROOM_TOP.dp),
                                         horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp)) {
                                         itemsIndexed(titles, key = { _, title -> title.id }) { index, title ->
                                             Column(Modifier.liftedItem().leavingFade(rowState, index, CARD_GAP.dp)) {
@@ -717,7 +722,7 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
                                 LazyRow(Modifier.fillMaxWidth().height((PEOPLE_ROW - NAME_H).dp)
                                     .offset(y = (PEOPLE_TOP - NAME_H - LIFT_ROOM_TOP).dp),
                                     state = peopleState,
-                                    contentPadding = PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
+                                    contentPadding = PaddingValues(start = 24.dp, end = ROW_END.dp, top = LIFT_ROOM_TOP.dp),
                                     horizontalArrangement = Arrangement.spacedBy(PEOPLE_GAP.dp)) {
                                     itemsIndexed(found.people, key = { _, person -> person.id }) { index, person ->
                                         Column(Modifier.liftedItem().leavingFade(peopleState, index, PEOPLE_GAP.dp)
@@ -769,7 +774,7 @@ private fun TopBlock(top: SearchTop, libraryMark: ImageBitmap, place: (String) -
         val rowState = rememberLazyListState()
         LazyRow(Modifier.fillMaxWidth().height((TITLES_ROW - NAME_H).dp).offset(y = (CARDS_TOP - NAME_H - LIFT_ROOM_TOP).dp),
             state = rowState,
-            contentPadding = PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
+            contentPadding = PaddingValues(start = 24.dp, end = ROW_END.dp, top = LIFT_ROOM_TOP.dp),
             horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp)) {
             itemsIndexed(top.titles, key = { _, title -> "top:${title.id}" }) { index, title ->
                 Column(Modifier.liftedItem().leavingFade(rowState, index, CARD_GAP.dp)) {
@@ -833,7 +838,7 @@ private fun ResultsColumn(scroll: ScrollState, note: String?, content: @Composab
                 Column(Modifier.fillMaxWidth(), content = content)
                 note?.let {
                     BasicText(it, style = styles.caption.copy(color = look.quiet), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 96.dp))
+                        modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = ROW_END.dp))
                 }
             }
         }
@@ -878,7 +883,7 @@ private fun AiBlock(ai: AiRow, moreAsking: Boolean, libraryMark: ImageBitmap, pl
             val rowState = rememberLazyListState()
             LazyRow(Modifier.fillMaxWidth().height((AI_BLOCK - NAME_H).dp).offset(y = (CARDS_TOP - NAME_H - LIFT_ROOM_TOP).dp),
                 state = rowState,
-                contentPadding = PaddingValues(start = 24.dp, end = 96.dp, top = LIFT_ROOM_TOP.dp),
+                contentPadding = PaddingValues(start = 24.dp, end = ROW_END.dp, top = LIFT_ROOM_TOP.dp),
                 horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp)) {
                 itemsIndexed(row.cards, key = { _, card -> "ai:${card.title.id}" }) { index, card ->
                     AiCard(card, libraryMark, place("ai:${card.title.id}"), Modifier.leavingFade(rowState, index, CARD_GAP.dp)) {
@@ -931,11 +936,9 @@ private fun AiCard(card: AskCard, libraryMark: ImageBitmap, modifier: Modifier, 
 @Composable
 private fun MoreIdeas(few: Boolean, asking: Boolean, modifier: Modifier, leaving: Modifier, onClick: () -> Unit) {
     val look = LocalLook.current
-    val scale = LocalDensity.current.density
     val shape = CardShape.POSTER
     var focused by remember { mutableStateOf(false) }
     val lift = focusLift(focused)
-    val shadow = remember(look, scale) { Baked.lift(shape, look, scale) }
     val name = remember(look) { manrope(24, 680, look.text, line = 28) }
     // Its note and its line at the cards' lines' size, as the picks' reasons
     val note = remember(look) { manrope(19, 500, look.meta, line = 24) }
@@ -947,30 +950,25 @@ private fun MoreIdeas(few: Boolean, asking: Boolean, modifier: Modifier, leaving
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .graphicsLayer {
+                // Vesper Home's card: a zoom and the ring, no rise, no shadow, never a white fill
                 val p = lift.value
-                scaleX = 1f + Motion.zoom(.08f) * p
-                scaleY = 1f + Motion.zoom(.08f) * p
-                translationY = -8.dp.toPx() * p * Motion.moves
+                scaleX = 1f + Motion.zoom(Cinema.ZOOM) * p
+                scaleY = 1f + Motion.zoom(Cinema.ZOOM) * p
             }
             .drawBehind {
-                val p = lift.value
                 val radius = shape.radius.dp.toPx()
-                if (p > .01f) {
-                    val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-                    drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = p)
-                }
-                if (p < .99f) glass(look, radius)
-                if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(radius))
+                glass(look, radius)
+                cinemaGlass(radius, lift.value)
             }, contentAlignment = Alignment.Center) {
             val p = lift.value
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Icon(Icons.spark, lerp(look.accent, look.ink, p), size = 44.dp)
-                BasicText(stringResource(R.string.search_ai_more), style = name.copy(color = lerp(look.text, look.ink, p)), maxLines = 1)
+                Icon(Icons.spark, lerp(look.accent, Cinema.text, p), size = 44.dp)
+                BasicText(stringResource(R.string.search_ai_more), style = name.copy(color = lerp(look.text, Cinema.text, p)), maxLines = 1)
                 BasicText(stringResource(when {
                     asking -> R.string.search_ai_more_asking
                     few -> R.string.search_ai_more_few
                     else -> R.string.search_ai_more_note
-                }), style = note.copy(color = lerp(look.meta, look.ink, p), textAlign = TextAlign.Center), maxLines = 2,
+                }), style = note.copy(color = lerp(look.meta, Cinema.text.copy(alpha = .8f), p), textAlign = TextAlign.Center), maxLines = 2,
                     modifier = Modifier.padding(horizontal = 18.dp))
             }
         }
@@ -988,7 +986,11 @@ private fun FieldIcon(spoken: Boolean, size: Int, modifier: Modifier = Modifier)
     else Icon(Icons.search, look.meta, size.dp, modifier)
 }
 
-/** A key (docs/redesign: .key): a letter on nothing, or glass with a word or an icon; lit as it has the focus. */
+/**
+ * A key: a letter on nothing, or a faint glass with a word or an icon; with the focus Vesper Home's (light at the top
+ * fading into dark glass inside the bright ring), its words staying light, and larger by no more than its gap allows: at
+ * 10 % with a white fill, Espacio covered the keys beside it (the user, 13 December 2026).
+ */
 @Composable
 private fun Key(width: Int, modifier: Modifier, text: String? = null, icon: ImageVector? = null, label: String? = null,
                 glassy: Boolean = false, small: Boolean = false, onClick: () -> Unit) {
@@ -1001,17 +1003,16 @@ private fun Key(width: Int, modifier: Modifier, text: String? = null, icon: Imag
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + Motion.zoom(.1f) * p
-            scaleY = 1f + Motion.zoom(.1f) * p
+            val grow = 1f + Motion.zoom(minOf(Cinema.ZOOM, 2f * (KEY_GAP - 2) / width)) * lift.value
+            scaleX = grow
+            scaleY = grow
         }
         .drawBehind {
             val p = lift.value
             val radius = 18.dp.toPx()
-            if (glassy && p < .99f) glass(look, radius)
-            if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(radius))
+            if (glassy) focusGlass(look, radius, p) else cinemaGlass(radius, p)
         }, contentAlignment = Alignment.Center) {
-        val color = lerp(look.text, look.ink, lift.value)
+        val color = lerp(Cinema.text.copy(alpha = .88f), Cinema.text, lift.value)
         if (icon != null) {
             Image(rememberVectorPainter(icon), contentDescription = label, colorFilter = ColorFilter.tint(color),
                 modifier = Modifier.size(26.dp))
@@ -1039,15 +1040,12 @@ private fun Suggestion(text: String, icon: ImageVector, modifier: Modifier, onCl
         .graphicsLayer {
             val p = lift.value
             alpha = shown
-            scaleX = 1f + Motion.zoom(.03f) * p
-            scaleY = 1f + Motion.zoom(.03f) * p
+            scaleX = 1f + Motion.zoom(.025f) * p
+            scaleY = 1f + Motion.zoom(.025f) * p
         }
-        .drawBehind {
-            val p = lift.value
-            if (p > .01f) drawRoundRect(look.fill.copy(alpha = p), cornerRadius = CornerRadius(size.height / 2))
-        }
+        .drawBehind { cinemaGlass(size.height / 2, lift.value) }
         .padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        val color = lerp(look.body, look.ink, lift.value)
+        val color = lerp(look.body, Cinema.text, lift.value)
         Image(rememberVectorPainter(icon), contentDescription = null, colorFilter = ColorFilter.tint(color),
             modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(14.dp))

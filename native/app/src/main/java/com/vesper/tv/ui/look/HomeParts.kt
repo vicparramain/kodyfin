@@ -112,7 +112,7 @@ object Home {
     const val HERO_COMPACT_TOP = 244
     const val SHELVES_TOP = HERO_COMPACT_TOP + HERO_COMPACT_H + HERO_COMPACT_GAP
     /** A shelf: its heading's line, the room over and under its cards (HomeActivity.row: 6 and 8 dp), the gap after it. */
-    const val HEADING_H = 28
+    const val HEADING_H = 38
     const val ROW_TOP = 12
     const val ROW_BOTTOM = 16
     const val SHELF_TAIL = 12
@@ -299,24 +299,6 @@ fun SleepChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
 fun BoxScope.PlaceTileArt(icon: ImageVector) {
     Box(Modifier.matchParentSize().background(Color(0x1DFFFFFF)), contentAlignment = Alignment.Center) {
         Icon(icon, Cinema.text, 36.dp)
-    }
-}
-
-/**
- * The dock's TV tile (addLiveDockTile's, when no icon is set): "● [top]" over [word] on its crimson glass, the top line
- * as small as it must be to fit the tile (Spanish's words are longer than "Live").
- */
-@Composable
-fun BoxScope.LiveTile(top: String, word: String) {
-    Column(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(0xA67A1420), Color(0x661A0A0E)))),
-        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        val size = when {
-            top.length <= 5 -> 15
-            top.length <= 7 -> 13
-            else -> 11
-        }
-        Caps("● $top", size, Cinema.liveTile, tracking = .04f)
-        BasicText(word, Modifier.padding(top = 3.dp), style = manrope(26, 800, Cinema.text, tracking = -.02f), maxLines = 1)
     }
 }
 

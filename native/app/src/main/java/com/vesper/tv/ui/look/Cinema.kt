@@ -107,12 +107,15 @@ object Cinema {
     const val PAD = 6
     /** The width between the margins. */
     const val SHELF = 1920 - 2 * EDGE
-    /** A landscape card (tileW, tileH): seven whole ones between the margins, 16:9; the next one peeks in the margin. */
-    const val TILE_W = (SHELF - 6 * GAP) / 7
+    /**
+     * A landscape card (tileW, tileH): five whole ones between the margins, 16:9; the next one peeks in the margin. Vesper
+     * Home fits seven, which the household found far too small to read from the sofa (13 December 2026).
+     */
+    const val TILE_W = (SHELF - 4 * GAP) / 5
     const val TILE_H = TILE_W * 9 / 16
-    /** A Continue watching card (cwW): four whole ones between the margins, 54 dp high. */
-    const val CW_W = (SHELF - 3 * GAP) / 4
-    const val CW_H = 108
+    /** A Continue watching card (cwW): three whole ones between the margins (Vesper Home's four were as small). */
+    const val CW_W = (SHELF - 2 * GAP) / 3
+    const val CW_H = 144
 
     /**
      * V.switchOn: the fill of a switch that is on, clearly a colour. The accent made vivid; for a white or grey accent
@@ -450,15 +453,17 @@ internal fun TitleCardFace(caption: String, progress: Float, p: Float, modifier:
         .drawWithContent { drawContent(); cinemaRing(28.dp.toPx(), p) }, contentAlignment = Alignment.Center) {
         Box(Modifier.size(Cinema.TILE_W.dp, Cinema.TILE_H.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF151822))) {
             art()
+            // Its name always, at a size the sofa reads: Vesper Home shows it only with the focus, at 19 px, and the household
+            // could not tell the cards apart (13 December 2026)
             if (caption.isNotEmpty()) {
-                Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(60.dp).graphicsLayer { alpha = p }
-                    .background(Brush.verticalGradient(listOf(Color(0x0006080E), Color(0xCC06080E)))))
-                BasicText(caption, Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = p }
-                    .padding(start = 14.dp, end = 14.dp, bottom = if (progress > 0f) 16.dp else 10.dp),
-                    style = manrope(19, 700, Cinema.text).copy(shadow = Cinema.shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(92.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0x0006080E), Color(0xD906080E)))))
+                BasicText(caption, Modifier.align(Alignment.BottomStart)
+                    .padding(start = 18.dp, end = 18.dp, bottom = if (progress > 0f) 20.dp else 14.dp),
+                    style = manrope(25, 700, Cinema.text).copy(shadow = Cinema.shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (progress > 0f) {
-                Bar(progress, accent, Color(0x59FFFFFF), 3.dp, Modifier.align(Alignment.BottomCenter).padding(start = 14.dp, end = 14.dp, bottom = 6.dp))
+                Bar(progress, accent, Color(0x59FFFFFF), 3.dp, Modifier.align(Alignment.BottomCenter).padding(start = 18.dp, end = 18.dp, bottom = 8.dp))
             }
         }
     }
@@ -489,8 +494,8 @@ internal fun ContinueCardFace(title: String, line: String?, progress: Float, p: 
             drawRoundRect(lerp(Cinema.cwGlass, Cinema.cwGlassFocus, p), cornerRadius = CornerRadius(r))
             innerRing(lerp(Cinema.line, Cinema.focus, p), r, (2f + p).dp.toPx())
         }
-        .padding(start = 12.dp, end = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(132.dp, 84.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x1AFFFFFF))) {
+        .padding(start = 16.dp, end = 26.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(180.dp, 112.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x1AFFFFFF))) {
             art()
             if (progress > 0f) {
                 Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp)
@@ -498,10 +503,10 @@ internal fun ContinueCardFace(title: String, line: String?, progress: Float, p: 
                 Bar(progress, accent, Color(0x40FFFFFF), 0.dp, Modifier.align(Alignment.BottomCenter))
             }
         }
-        Column(Modifier.padding(start = 20.dp)) {
-            BasicText(title, style = manrope(24, 700, Cinema.text).copy(shadow = Cinema.shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.padding(start = 22.dp)) {
+            BasicText(title, style = manrope(29, 700, Cinema.text).copy(shadow = Cinema.shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (line != null) {
-                BasicText(line, Modifier.padding(top = 6.dp), style = manrope(19, 500, Cinema.text.copy(alpha = .85f)).copy(shadow = Cinema.shadow),
+                BasicText(line, Modifier.padding(top = 8.dp), style = manrope(23, 500, Cinema.text.copy(alpha = .88f)).copy(shadow = Cinema.shadow),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

@@ -4755,11 +4755,16 @@ The user's decisions that evening:
   ui/look/HomeParts.kt, Evening.kt): the clock and weather's capsule and the round Buscar, Mi lista and Ajustes on
   the top bar's glass; the spotlight (an eyebrow in the accent, the logo or the name, the facts, one «Más info»,
   Vesper Home's dots, the next pick every 12 s whether keys are pressed or not, 20 s in the evening, never while the
-  shelves are open); the dock (the places, TV as the live tile, a rule, the household's apps, Apps) and its caption
+  shelves are open); the dock (the places, each its glyph alone, TV's too: the user found Vesper Home's red Live TV
+  tile «horrible», 13 December; a rule, the household's apps, Apps) and its caption
   from the focused tile; Down opens the shelves, which rise as the spotlight shrinks and follows the focused card
   («Quedan 31 min · termina a las 0:32»); Up from the first shelf or Back returns to the dock. The evening (sunset
   plus 30 minutes to sunrise) dims and warms the backdrop. While a sleep timer runs, a moon chip («Hasta las 0:50»)
   offers +15, +30 minutos and Cancelar. The user's word on the dots (12 December): Vesper Home's, no pill.
+  The shelves at a size the sofa reads (the household, 13 December: Vesper Home's seven cards a row were «super
+  pequeñas»): the films' and series' rows as posters (240x360, whole, never cropped into a landscape frame), five
+  landscape cards a row (313x176) with their name always under them, three Seguir viendo cards a row; headings at 24,
+  names at 25 to 29.
 - **Todas las apps** (ui/TodasLasApps.kt, apps/AppGroups.kt), Vesper Home's All apps, which the dock's Apps opens:
   «Tus apps en Inicio» as chips (OK picks one up, Left and Right move it, OK leaves it), then the apps by group
   (Ver, Jugar, Escuchar, Herramientas, Todo lo demás); OK held offers Poner en or Quitar de Inicio, Mover a…,
@@ -4790,13 +4795,18 @@ What to see on the TV, in order:
 11. Inicio: Down opens the shelves, the spotlight shrinks; Up from the first shelf brings back the dock.
 12. The dock's Apps: Todas las apps; OK on a chip of «Tus apps en Inicio», Right, OK: Inicio's dock follows.
 13. A ficha: the card over the artwork, nothing cut; Más opens its menu; the director's pill opens Persona.
-8. Someone from the ficha's Reparto: the sheet over the film's artwork; a title from there, then Back twice: each
-   page's glass matches its own artwork.
-9. Buscar and Mi lista from the round buttons: their sheets, the results and the rows cut at the sheet's edges.
-10. A cold start: the splash's new V; the TV's settings › Apps: Vesper's new icon.
-11. Ajustes › Acerca de: the evening star before «Vesper», in Manrope; the credits name Manrope alone.
-12. Ajustes › Salvapantallas › Ver ahora, scene by scene: the clock and the captions on glass in the theme's tint,
+14. Someone from the ficha's Reparto: the sheet over the film's artwork; a title from there, then Back twice: each
+    page's glass matches its own artwork.
+15. Buscar and Mi lista from the round buttons: their sheets; each row's last card ends inside the sheet; along
+    Buscar's keys the focused one grows with Vesper Home's ring and glass, never white, and never covers its
+    neighbours.
+16. A cold start: the splash's new V; the TV's settings › Apps: Vesper's new icon.
+17. Ajustes › Acerca de: the evening star before «Vesper», in Manrope; the credits name Manrope, and Inter for the
+    subtitles.
+18. Ajustes › Salvapantallas › Ver ahora, scene by scene: the clock and the captions on glass in the theme's tint,
     Cielo Vesper's clock in Manrope, the mark bottom right.
+19. Inicio's shelves from the sofa: the films' rows as whole posters, every name readable; the dock's TV like its
+    neighbours, a white glyph.
 
 ## Limits worth knowing
 
