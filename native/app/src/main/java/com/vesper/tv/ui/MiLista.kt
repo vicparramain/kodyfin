@@ -155,7 +155,7 @@ private object MyListCache {
 internal sealed interface ListLoad {
     data object Loading : ListLoad
     data object NotConfigured : ListLoad
-    data class Failed(val why: String) : ListLoad
+    data object Failed : ListLoad
     data class Ready(val list: MyList) : ListLoad
 }
 
@@ -220,8 +220,8 @@ fun MiListaScreen(refresh: Int, onOpen: (Title) -> Unit, onPlay: (UUID, Int) -> 
         }.onFailure {
             if (it is CancellationException) throw it
             Out.failure("milista: Jellyfin failed", it)
-            // What was on show stays; only an empty page says so
-            if (value !is ListLoad.Ready) value = ListLoad.Failed(it.javaClass.simpleName)
+            // What was on show stays; only an empty page says so, in the household's words (the log keeps why)
+            if (value !is ListLoad.Ready) value = ListLoad.Failed
         }
     }
     LaunchedEffect(Unit) {
@@ -445,7 +445,8 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
             // Jellyfin's word only where nothing else shows: the music kept on the device shows without it
             rows.isNotEmpty() -> Unit
             load is ListLoad.NotConfigured -> ListSentence(stringResource(R.string.not_configured), null)
-            load is ListLoad.Failed -> ListSentence(stringResource(R.string.load_failed, load.why), null)
+            load is ListLoad.Failed ->
+                ListSentence(stringResource(R.string.shelf_failed), stringResource(R.string.shelf_failed_note))
             load is ListLoad.Ready -> ListSentence(stringResource(R.string.mylist_empty), stringResource(R.string.mylist_empty_note))
         }
         // Jellyfin's first answer (a list heard before shows at once): the loading mark in the page's middle, under the rows

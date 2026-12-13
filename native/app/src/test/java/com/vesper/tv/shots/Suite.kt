@@ -291,6 +291,10 @@ class Suite : ShotTest() {
     @Test
     fun milistaVacia() = play(Screens.named("milista-vacia"), "shot:vacia")
 
+    /** Mi lista while Jellyfin is silent: the same sentence as a grid's, the reason left to the log. */
+    @Test
+    fun milistaSinJellyfin() = play(Screens.named("milista-sin-jellyfin"), "shot:sin-jellyfin")
+
     /** Mi lista with titles that have no picture: their own covers, the first focused, Right to one with its picture. */
     @Test
     fun milistaSinCaratula() = play(Screens.named("milista-sin-caratula"), "shot:peliculas right shot:derecha down shot:series")

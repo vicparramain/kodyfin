@@ -212,8 +212,9 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
     var data by remember(shelf, libraries) { mutableStateOf(ShelfCache.shelves[shelf]?.takeIf { it.first == libraries }?.second) }
     // Jellyfin asked for the shelf: until its first titles the loading mark shows where the grid comes
     var asking by remember(shelf) { mutableStateOf(false) }
-    // Jellyfin not set up, or silent with nothing on show: a sentence where the grid comes
+    // Jellyfin not set up, or silent with nothing on show: a sentence where the grid comes, and what happens next
     var problem by remember(shelf) { mutableStateOf<String?>(null) }
+    var problemNote by remember(shelf) { mutableStateOf<String?>(null) }
     LaunchedEffect(shelf) {
         val server = VesperApp.of(context).server() ?: return@LaunchedEffect
         launch { Seen.refresh(server) }
@@ -245,13 +246,17 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
         }
             .onSuccess {
                 problem = null
+                problemNote = null
                 Out.i("rejilla: $shelf, ${data?.titles?.size} titles in ${SystemClock.uptimeMillis() - started} ms")
             }
             .onFailure {
                 if (it !is CancellationException) {
                     Out.failure("rejilla: Jellyfin failed", it)
-                    // What was on show stays; only an empty grid says so
-                    if (data == null) problem = context.getString(R.string.load_failed, it.javaClass.simpleName)
+                    // What was on show stays; only an empty grid says so, in the household's words (the log keeps why)
+                    if (data == null) {
+                        problem = context.getString(R.string.shelf_failed)
+                        problemNote = context.getString(R.string.shelf_failed_note)
+                    }
                 }
             }
         // A newer read took over when this one was cancelled: it says when it is done
@@ -271,7 +276,7 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
     }
     val scope = rememberCoroutineScope()
     RejillaContent(shelf, data, onOpen, onPlace, onBack, onPlay, loading = asking && data == null, free = free,
-        onOutside = { mark, name -> openOnService(context, scope, mark, name) }, problem = problem)
+        onOutside = { mark, name -> openOnService(context, scope, mark, name) }, problem = problem, problemNote = problemNote)
 }
 
 /**
@@ -279,7 +284,7 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
  * under Inicio's shade; the top bar (the clock's capsule, the round buttons); the place's name, its count and its pills;
  * then its posters, each focused row landing on the window's first line in one decelerating glide, the row above fading
  * as it goes up. [loading] while Jellyfin's first titles for it have not come (the loading mark where they will);
- * [problem], Jellyfin not set up or silent with nothing on show. [free]: the titles free on the household's services,
+ * [problem], Jellyfin not set up or silent with nothing on show, [problemNote] under it. [free]: the titles free on the household's services,
  * after Jellyfin's under their own heading; OK on one goes to [onOutside].
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -287,7 +292,7 @@ fun RejillaScreen(shelf: Shelf, refresh: Int, onOpen: (Title) -> Unit, onPlay: (
 internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> Unit, onPlace: (Place) -> Boolean,
                            onBack: () -> Unit, onPlay: (UUID, Int) -> Unit = { _, _ -> }, loading: Boolean = false,
                            free: List<ShelfTitle> = emptyList(), onOutside: (ElsewhereMark, String) -> Unit = { _, _ -> },
-                           problem: String? = null) {
+                           problem: String? = null, problemNote: String? = null) {
     val look = LocalLook.current
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -473,7 +478,7 @@ internal fun RejillaContent(shelf: Shelf, data: ShelfData?, onOpen: (Title) -> U
         // Jellyfin not set up or silent, or nothing with these filters: a sentence on glass where the grid comes
         val sentence = when {
             loading || total > 0 -> null
-            problem != null -> problem to null
+            problem != null -> problem to problemNote
             data?.done == true && view.filtered ->
                 stringResource(R.string.shelf_empty) to stringResource(R.string.shelf_empty_note)
             data?.done == true -> stringResource(R.string.shelf_none) to stringResource(R.string.shelf_none_note)
