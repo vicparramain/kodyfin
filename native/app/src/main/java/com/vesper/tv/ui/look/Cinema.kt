@@ -230,12 +230,15 @@ fun RowHeading(title: String, extra: String? = null, modifier: Modifier = Modifi
     }
 }
 
-/** A settings section's heading (SettingsActivity.sectionWithValue): its name in the accent, its value at the right. */
+/**
+ * A settings section's heading (SettingsActivity.sectionWithValue): its name in the accent, in tracked capitals at 21
+ * (look.md 2: headings 21 to 24), its value at the right.
+ */
 @Composable
 fun SectionHeading(title: String, value: String? = null, modifier: Modifier = Modifier) {
     val accent = LocalLook.current.accent
     Row(modifier.fillMaxWidth()) {
-        Caps(title, 20, accent, Modifier.weight(1f).alignByBaseline())
+        Caps(title, 21, accent, Modifier.weight(1f).alignByBaseline())
         if (value != null) BasicText(value, Modifier.alignByBaseline(), style = manrope(20, 600, accent), maxLines = 1)
     }
 }

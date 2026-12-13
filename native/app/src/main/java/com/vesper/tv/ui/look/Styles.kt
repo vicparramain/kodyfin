@@ -58,26 +58,16 @@ class Styles(look: Look) {
     /** A row's title (.rt) and its quiet note (.rt small). */
     val rowTitle = manrope(30, 640, look.text, line = 36, tracking = -0.012f)
     val rowNote = manrope(20, 500, look.quiet, line = 36)
-    /** A row of less weight on its page (docs/redesign: Persona's También en su carrera, 26 px). */
-    val rowTitleSmall = manrope(26, 640, look.text, line = 36, tracking = -0.012f)
-    /** A sheet's title (docs/redesign: PersonaFicha, 44/52). */
-    val sheetTitle = manrope(44, 720, look.text, line = 52, tracking = -0.02f)
-    /** Whose data a sheet shows ("Datos de TMDb", 18/24). */
-    val source = manrope(18, 500, look.quiet, line = 24)
     /** The hero's plot (.body). */
     val body = manrope(24, 420, look.body, line = 34)
     /** The hero's line of facts (.meta) and its strong parts (.meta b, .star). */
     val meta = manrope(21, 520, look.meta, line = 28, tabular = true)
     val metaStrong = manrope(21, 600, look.text, line = 28, tabular = true)
-    /** Under a card (.cap) and its bold part. */
-    val caption = manrope(19, 520, look.meta, line = 24, tabular = true)
-    val captionStrong = manrope(19, 600, look.text, line = 24, tabular = true)
     /**
-     * What is written under any card (CardShape): its name at 20 and its lines at 19, the type scale's, nothing under 17
-     * (the user, 9 December 2026: names and lines read from the sofa as Buscar's).
+     * A card's name where it is written under it (CardShape), nothing under the sofa's 20 px (look.md 2; the user,
+     * 9 December 2026: names and lines read from the sofa as Buscar's).
      */
     val cardName = manrope(20, 600, look.text, line = 24)
-    val cardLine = manrope(19, 520, look.meta, line = 24, tabular = true)
     /** Why a title is in the hero ("Porque te gustó…"). */
     val reason = manrope(22, 600, look.text, line = 30)
     /** The title when it has no logo (.h-l). */
@@ -88,44 +78,25 @@ class Styles(look: Look) {
     val clock = manrope(36, 600, look.text, line = 48, tabular = true)
     val button = manrope(24, 620, look.text)
     val pill = manrope(20, 600, look.text)
-    val rail = manrope(24, 600, look.text)
-    val badge = manrope(16, 650, look.body, tracking = 0.02f)
+    /** A small framed label (an age rating, 4K HDR: [Badge]), at the sofa's 20 px. */
+    val badge = manrope(20, 650, look.body, tracking = 0.02f)
     val notice = manrope(22, 600, look.text, line = 30)
-    /** Top 10's place over the hero's logo (.rankline) and its figure in a disc (.rankline b). */
-    val rankLine = manrope(18, 650, look.text, tracking = 0.04f)
-    val rankFigure = manrope(14, 800, look.ink)
 
-    /** A page's kind over its logo (.eye: "Película", "Serie · 2 temporadas"), written in capitals. */
-    val eyebrow = manrope(17, 650, look.meta, line = 22, tracking = 0.12f)
-    /** A page's credits line (Pelicula: 20 px .meta) and its names (.meta b). */
+    /** A page's kind over its logo (.eye: "Película", "Serie · 2 temporadas"), written in capitals at 20 px. */
+    val eyebrow = manrope(20, 650, look.meta, line = 26, tracking = 0.12f)
+    /** A page's credits line (Pelicula: 20 px .meta). */
     val credits = manrope(20, 520, look.meta, line = 28)
-    val creditsStrong = manrope(20, 520, look.body, line = 28)
-    /** Under a person's photo: the name and the part, a card's name and line. */
-    val castName = cardName
-    val castRole = manrope(19, 500, look.meta, line = 24)
-    /** Under an episode's still: its number and name, brighter with the focus, at a card's name's size. */
+    /** Under an episode's still: its number and name, at a card's name's size. */
     val episodeTitle = manrope(20, 640, look.text, line = 26)
-    val episodeTitleQuiet = manrope(20, 600, look.body, line = 26)
-    // A person's page (docs/redesign: Persona)
-    val bio = manrope(22, 420, look.body, line = 31)
-    val metaBody = manrope(21, 520, look.body, line = 28, tabular = true)
-    val knownFor = manrope(21, 620, look.text, line = 28)
-    /** A row of a settings list (.srow, 600 23 px). */
-    val settingsRow = manrope(23, 600, look.text)
     /** A choice dialog's title and what it decides (AjustesDetalle: 700 34/42, 500 20/28). */
     val dialogTitle = manrope(34, 700, look.text, line = 42)
     val dialogSub = manrope(20, 500, look.meta, line = 28)
-    /** A row of Mis servicios (.svc b, .svc small). */
+    /** A row of Mis servicios (.svc b). */
     val serviceName = manrope(22, 620, look.text, line = 26)
-    val serviceNote = manrope(18, 500, look.meta, line = 22)
 
-    /** On artwork with its dark shade: the same in every mode. */
-    val chip = manrope(15, 650, Look.Dark.text, tracking = 0.06f)
-    /** A chip on a small poster (Persona's Próximamente, 12 px). */
-    val chipSmall = manrope(12, 650, Look.Dark.text, tracking = 0.06f)
+    /** On artwork with its dark shade, the same in every mode: a chip's word, a service's letter, at 20 px. */
+    val chip = manrope(20, 650, Look.Dark.text, tracking = 0.06f)
     val cardTitle = manrope(26, 720, Look.Dark.text, line = 30, tracking = -0.01f)
-    /** How many titles a tile holds, under its name (Bibliotecas, Explorar por género). */
-    val tileNote = manrope(19, 560, Look.Dark.body, line = 24, tabular = true)
 }
 
 /**
@@ -180,8 +151,7 @@ object PlayerStyles {
     /** ¿Quién es este? (QuienEsEste): the line under its title, and a character's name. */
     val xraySub = manrope(20, 500, Look.Dark.meta, line = 26)
     val xrayName = manrope(25, 620, Look.Dark.text, line = 30)
-    /** Ponme al día (PonmeAlDia): its eyebrow, the line under the logo, its paragraphs and the note at its foot. */
-    val recapEyebrow = manrope(21, 650, Look.Dark.body, line = 28, tracking = 0.12f)
+    /** Ponme al día (PonmeAlDia): the line under the logo, its paragraphs and the note at its foot. */
     val recapLine = manrope(22, 560, Look.Dark.meta, line = 28)
     val recapText = manrope(26, 420, Look.Dark.recap, line = 38)
     val recapNote = manrope(20, 500, Look.Dark.quiet, line = 26)

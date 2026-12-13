@@ -167,22 +167,6 @@ fun DrawScope.focusGlass(look: Look, radius: Float, p: Float) {
     innerRing(Cinema.focus.copy(alpha = Cinema.focus.alpha * p), radius, 3.dp.toPx())
 }
 
-/**
- * A focused pill's fill where the pill sits in a case (the clock's capsule, Música's tabs, a series' season tabs): the
- * pill grown by the same few pixels on every side as it lifts, never scaled about its middle; only the words and icons
- * in it take the scale (modifiers: this fill's drawBehind before the graphicsLayer that scales them). Scaled 6 % about
- * its middle, a pill 200 wide grew 6 px at its ends and 1.4 px at its top and bottom, and its ends all but touched the
- * case's edge (the user, 9 December 2026: ¿Qué vemos?, then Música's tabs). Grown evenly, it stays concentric with it.
- */
-fun DrawScope.liftFill(color: Color, p: Float) {
-    val grow = LIFT_GROW * size.height * p
-    drawRoundRect(color.copy(alpha = p), topLeft = Offset(-grow, -grow), size = Size(size.width + 2 * grow, size.height + 2 * grow),
-        cornerRadius = CornerRadius(size.height / 2 + grow))
-}
-
-/** How much of its height a focused pill's fill grows on each side ([liftFill]): 6 % in all, as the words in it. */
-private const val LIFT_GROW = .03f
-
 /** A rim just inside a rounded shape's edge (CSS's inset 0 0 0 1px): the stroke wholly within the shape. */
 fun DrawScope.innerRing(color: Color, radius: Float, line: Float = 1.dp.toPx()) {
     drawRoundRect(color, topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
@@ -317,7 +301,7 @@ fun MetaLine(parts: List<@Composable () -> Unit>, modifier: Modifier = Modifier)
 @Composable
 fun Badge(text: String) {
     val look = LocalLook.current
-    Box(Modifier.height(28.dp).border(1.5.dp, look.line, RoundedCornerShape(7.dp)).padding(horizontal = 9.dp),
+    Box(Modifier.height(32.dp).border(1.5.dp, look.line, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center) {
         Text(text, style = LocalStyles.current.badge, maxLines = 1)
     }

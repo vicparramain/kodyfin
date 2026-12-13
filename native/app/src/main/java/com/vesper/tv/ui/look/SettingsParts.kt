@@ -192,7 +192,7 @@ fun RailBrand(title: String, version: String, modifier: Modifier = Modifier) {
 @Composable
 fun RailEyebrow(text: String, own: Boolean, first: Boolean, modifier: Modifier = Modifier) {
     val color = if (own) LocalLook.current.accent else Cinema.text.copy(alpha = .48f)
-    Caps(text, 20, color, modifier.padding(start = 15.dp, top = if (first) 3.dp else 15.dp, bottom = 8.dp), tracking = .14f)
+    Caps(text, 21, color, modifier.padding(start = 15.dp, top = if (first) 3.dp else 15.dp, bottom = 8.dp), tracking = .14f)
 }
 
 /**

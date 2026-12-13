@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
  * estandarizados en toda la app», and «las fichas son pequeñas para la tele» of a person's page and a title's): each
  * shape's size and corners in board pixels (docs/redesign: .poster, .land, .tile), the gap between two cards of a row, and
  * how far a row's title (36 px) stands over its cards so a focused card at full lift ([rise]) stays clear of it. What is
- * written under a card is a name at 20 px ([Styles.cardName]) and lines at 19 ([Styles.cardLine]), nothing under 17.
+ * written under a card is a name and lines at 20 px or more ([Styles.cardName]; look.md 2: nothing under 20).
  *
  * | Shape | Size | Where |
  * |---|---|---|
