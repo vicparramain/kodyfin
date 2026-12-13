@@ -210,7 +210,10 @@ internal object Screens {
         Screen("directo-gratis", Place.LIVE, "Directo's channels of the free services: Rakuten TV's, RTVE Play's, Mediaset's, Plex's") {
             DirectoShot()
         },
-        Screen("ajustes", Place.SETTINGS, "Ajustes, with invented apps and Android's pages") { Ajustes() },
+        Screen("ajustes", Place.SETTINGS, "Ajustes, with invented apps and Android's pages") {
+            Ajustes()
+            RestStandIn()
+        },
         Screen("kit", Place.SETTINGS, "Vesper Home's pieces (ui/look/Cinema.kt), each at rest and focused") { KitBoard() },
         Screen("ajustes-filas", Place.SETTINGS, "Ajustes › Reproducción's rows, the focus moving along them") { Ajustes() },
         Screen("ajustes-subtitulos", Place.SETTINGS, "Ajustes › Reproducción › Aspecto de los subtítulos: its sample and choices") {
@@ -355,18 +358,38 @@ internal object Screens {
             TuResumenContent(summary, titles, onBack = {})
         },
         // Inicio en reposo, the screensaver (dream/Reposo.kt): it makes its own board from the device's density, as Android's
-        // dream hosts it, not from Stage's board; at a fixed midday, so its pace and tone are the day's
-        Screen("reposo", Place.HOME, "Inicio en reposo, the screensaver: Inicio's pick, its spotlight and dots, the clock; no dock or rows") {
+        // dream hosts it, not from Stage's board; at a fixed midday, so its pace and tone are the day's; the shots' sky
+        Screen("reposo", Place.HOME, "Inicio en reposo, the dim: Inicio's pick dimmed, its name in capitals, the clock with the weather and the date") {
             val context = LocalContext.current
             val device = context.resources.displayMetrics.density
-            val kept = remember { DreamStore.keepInicio(context, Fakes.inicio(context)); true }
+            val kept = remember { DreamStore.keepInicio(context, Fakes.inicio(context)); restSky(context); true }
             if (kept) CompositionLocalProvider(LocalDensity provides Density(device, 1f)) { Reposo(at = REPOSO_AT) }
         },
-        Screen("reposo-vacio", Place.HOME, "Inicio en reposo before Inicio first listed (a fresh install): Inicio's sky and the clock") {
+        Screen("reposo-musica", Place.HOME, "Inicio en reposo while music plays: the song under the date") {
             val context = LocalContext.current
             val device = context.resources.displayMetrics.density
-            val cleared = remember { java.io.File(context.filesDir, "dream_inicio.json").delete(); true }
+            val kept = remember {
+                DreamStore.keepInicio(context, Fakes.inicio(context))
+                restSky(context)
+                com.vesper.tv.music.MusicHub.preset(MusicFakes.songs, 0)
+                true
+            }
+            if (kept) CompositionLocalProvider(LocalDensity provides Density(device, 1f)) { Reposo(at = REPOSO_AT) }
+        },
+        Screen("reposo-vacio", Place.HOME, "Inicio en reposo before Inicio first listed (a fresh install): Inicio's sky, dimmed, and the clock") {
+            val context = LocalContext.current
+            val device = context.resources.displayMetrics.density
+            val cleared = remember { java.io.File(context.filesDir, "dream_inicio.json").delete(); restSky(context); true }
             if (cleared) CompositionLocalProvider(LocalDensity provides Density(device, 1f)) { Reposo(at = REPOSO_AT) }
+        },
+        // Ajustes › Reposo (ui/AjustesReposo.kt) over the TV's invented times; its choices write Robolectric's settings alone
+        Screen("ajustes-reposo", Place.SETTINGS, "Ajustes › Reposo: Ver ahora, Atenuar tras, Apagar la tele tras and what else decides it") {
+            Ajustes()
+            RestStandIn()
+        },
+        Screen("ajustes-reposo-sin-permiso", Place.SETTINGS, "Ajustes › Reposo where Vesper may not change the TV's settings (the PC's emulator)") {
+            Ajustes()
+            RestStandIn(granted = false)
         },
         // The loading mark (LoadingShots)
         Screen("marca", Place.HOME, "the loading mark alone, its three sizes on the page and over a picture; OK starts and ends a wait") {

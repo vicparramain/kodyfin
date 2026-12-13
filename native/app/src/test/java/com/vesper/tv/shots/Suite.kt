@@ -188,14 +188,13 @@ class Suite : ShotTest() {
      * Ajustes › Inicio: its rows in Inicio's order (the new ones with their switches; Recomendado en YouTube off, as Android
      * has not let Vesper read the TV's listings here), Inicio según la hora's switch, Tus servicios en Seguir viendo's,
      * Bibliotecas de Jellyfin (Estrenos cine switched off) and each place's libraries (Películas Infantil out of Películas);
-     * at its foot Salvapantallas, whose Ver ahora shows Inicio en reposo over Ajustes until a key. OK is pressed on nothing
-     * else: the switches are the device's alone.
+     * at its foot Carrusel and Menos animaciones (Salvapantallas went to Ajustes › Reposo). OK is pressed on nothing: the
+     * switches are the device's alone.
      */
     @Test
     fun ajustesInicio() = play(Screens.named("ajustes-inicio"), "down shot:inicio right shot:filas down*9 shot:filas-medio " +
         "down*10 shot:hora down shot:servicios down shot:bibliotecas down*5 shot:bibliotecas-abajo down shot:lugares down*4 shot:lugares-series " +
-        "down*6 shot:lugares-anime down*4 shot:lugares-abajo down*2 shot:salvapantallas down shot:animaciones up ok wait:2s " +
-        "shot:ver-ahora back shot:vuelta")
+        "down*6 shot:lugares-anime down*4 shot:lugares-abajo down*2 shot:animaciones")
 
     /**
      * A followed series' page whose next episode comes in three days: the line in the plot's first place, with its
@@ -391,7 +390,7 @@ class Suite : ShotTest() {
     /** Each section of Ajustes with its panel, on a device with invented apps and Android's pages (Device), and Acerca de. */
     @Test
     fun ajustes() = play(Screens.named("ajustes"), "shot:reproduccion down shot:inicio down shot:servicios down shot:trakt " +
-        "down shot:aplicaciones down shot:aspecto down shot:sonido down shot:juegos down shot:movil " +
+        "down shot:aplicaciones down shot:aspecto down shot:reposo down shot:sonido down shot:juegos down shot:movil " +
         "down shot:android down shot:configuracion down shot:acerca-de")
 
     /**
@@ -412,20 +411,20 @@ class Suite : ShotTest() {
      * of it (the stand-in answers nothing, the switch moves), Por la noche's switches, and Horario de noche's choices.
      */
     @Test
-    fun ajustesSonido() = play(Screens.named("ajustes-sonido"), "down*6 shot:seccion right shot:barra down shot:modo-noche " +
+    fun ajustesSonido() = play(Screens.named("ajustes-sonido"), "down*7 shot:seccion right shot:barra down shot:modo-noche " +
         "ok shot:modo-noche-apagado down*2 shot:automatico down*2 ok shot:horario")
 
     /** Ajustes › Sonido with none on the network: the first row says so, the switches wait for a soundbar. */
     @Test
-    fun ajustesSonidoNinguna() = play(Screens.named("ajustes-sonido-ninguna"), "down*6 right shot:ninguna down shot:por-la-noche")
+    fun ajustesSonidoNinguna() = play(Screens.named("ajustes-sonido-ninguna"), "down*7 right shot:ninguna down shot:por-la-noche")
 
     /** Ajustes › Sonido while a search runs. */
     @Test
-    fun ajustesSonidoBuscando() = play(Screens.named("ajustes-sonido-buscando"), "down*6 right shot:buscando")
+    fun ajustesSonidoBuscando() = play(Screens.named("ajustes-sonido-buscando"), "down*7 right shot:buscando")
 
     /** Ajustes › Sonido as the soundbar stopped answering a flip of Modo noche: its row says so. */
     @Test
-    fun ajustesSonidoRechazo() = play(Screens.named("ajustes-sonido-rechazo"), "down*6 right shot:no-responde down shot:rechazo")
+    fun ajustesSonidoRechazo() = play(Screens.named("ajustes-sonido-rechazo"), "down*7 right shot:no-responde down shot:rechazo")
 
     /** Audio y subtítulos with an invented soundbar: Barra de sonido under the audio, its rows lit as the focus reaches them. */
     @Test
@@ -437,7 +436,7 @@ class Suite : ShotTest() {
      * focused), off with OK (the QR code gives way to the note) and on again, then down to its last rows.
      */
     @Test
-    fun ajustesMovil() = play(Screens.named("ajustes-movil"), "down*8 shot:seccion right shot:entra ok shot:apagado ok " +
+    fun ajustesMovil() = play(Screens.named("ajustes-movil"), "down*9 shot:seccion right shot:entra ok shot:apagado ok " +
         "shot:encendido down shot:vinculados down shot:olvidar")
 
 
@@ -448,15 +447,37 @@ class Suite : ShotTest() {
      */
     @Test
     fun ajustesLargo() = play(Screens.named("ajustes-largo"), "down right shot:ciudad down*28 shot:bibliotecas back down*2 right " +
-        "shot:trakt back down*3 right shot:sonido back down*4 right shot:configuracion")
+        "shot:trakt back down*4 right shot:sonido back down*4 right shot:configuracion")
 
-    /** Inicio en reposo, the screensaver: the pick, its spotlight and dots, the clock; 13 s on, the next pick. */
+    /**
+     * Inicio en reposo, the dim: the pick under a third of Inicio's shade and the theme's ground, its name and year in quiet
+     * capitals, the clock with the weather and the date; a minute on, the next pick faded in and the clock moved a little.
+     */
     @Test
-    fun reposo() = play(Screens.named("reposo"), "wait:2s shot:reposo wait:13s shot:siguiente")
+    fun reposo() = play(Screens.named("reposo"), "wait:2s shot:reposo wait:64s shot:siguiente")
+
+    /** Inicio en reposo while music plays: the song under the date. */
+    @Test
+    fun reposoMusica() = play(Screens.named("reposo-musica"), "wait:2s shot:reposo")
 
     /** Inicio en reposo on a fresh install, before Inicio first listed: Inicio's sky and the clock, nothing blank. */
     @Test
     fun reposoVacio() = play(Screens.named("reposo-vacio"), "wait:2s shot:reposo")
+
+    /**
+     * Ajustes › Reposo over the TV's invented times (10 minutes, 30 minutes, the question at 4 hours): the section; Ver ahora
+     * and Back; Atenuar tras on its 10 minutes, 15 chosen; Apagar la tele tras on its 30, Nunca chosen (the bar says Android
+     * still asks at 4 hours), then 15 minutes, as long as the dim's: the card says the TV turns off before it dims.
+     */
+    @Test
+    fun ajustesReposo() = play(Screens.named("ajustes-reposo"), "down*6 shot:seccion right shot:fila ok wait:2s " +
+        "shot:ver-ahora back shot:vuelta down shot:atenuar right shot:atenuar-15 ok shot:atenuar-elegido down shot:apagar " +
+        "right*4 shot:apagar-nunca ok shot:apagar-nunca-elegido left*5 ok shot:antes-de-atenuar")
+
+    /** Ajustes › Reposo where Vesper may not change the TV's settings: the card says so, and OK on a chip only says why. */
+    @Test
+    fun ajustesReposoSinPermiso() = play(Screens.named("ajustes-reposo-sin-permiso"), "down*6 right down shot:sin-permiso " +
+        "right ok shot:rechazo")
 
     /**
      * Ajustes' sections walked down frame by frame: at each Down the right side comes whole in the key's first frame, its
@@ -955,7 +976,7 @@ class Suite : ShotTest() {
 
     /** Ajustes › Configuración: the section, its rows (OpenSubtitles' with its key), Volver a configurar's question. */
     @Test
-    fun ajustesConfiguracion() = play(Screens.named("ajustes-configuracion"), "down*10 shot:seccion right shot:filas " +
+    fun ajustesConfiguracion() = play(Screens.named("ajustes-configuracion"), "down*11 shot:seccion right shot:filas " +
         "down*5 shot:volver ok shot:pregunta")
 
     /**
