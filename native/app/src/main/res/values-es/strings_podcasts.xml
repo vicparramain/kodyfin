@@ -10,8 +10,9 @@
     <string name="podcast_yesterday">Ayer</string>
     <string name="podcast_day">%1$d %2$s</string>
     <string name="podcast_day_year">%1$d %2$s %3$d</string>
-    <string name="podcast_failed">Este pódcast no ha respondido. Prueba otra vez dentro de un momento.</string>
+    <string name="podcast_failed_title">Este pódcast no ha respondido</string>
     <string name="podcast_empty">Este pódcast no tiene ningún episodio que Vesper pueda poner.</string>
+    <string name="podcast_empty_title">Sin episodios</string>
     <string name="podcast_episode_failed">Este episodio no se puede escuchar ahora. Reproducir lo intenta de nuevo.</string>
     <string name="podcast_notes">Notas del episodio</string>
     <string name="podcast_no_notes">Este episodio no tiene notas.</string>

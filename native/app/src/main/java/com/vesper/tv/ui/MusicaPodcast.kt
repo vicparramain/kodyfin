@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,7 +48,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
@@ -88,7 +88,9 @@ import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.MarkSize
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.RoundAction
+import com.vesper.tv.ui.look.RowHeading
 import com.vesper.tv.ui.look.ScreenLayer
+import com.vesper.tv.ui.look.Type
 import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaGlass
 import com.vesper.tv.ui.look.cinemaSurface
@@ -97,9 +99,8 @@ import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.pressed
 import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import java.time.ZoneId
 import kotlin.math.roundToInt
 import com.vesper.tv.ui.look.PlayingBars
@@ -110,8 +111,8 @@ private const val EPISODE_H = 116
 private const val MORE_AHEAD = 8
 private const val SKIP_BACK_MS = 15_000L
 private const val SKIP_ON_MS = 30_000L
-/** An episode's notes on Sonando ahora's panel: as many lines at 34 as its height holds, the last ending in an ellipsis. */
-private const val NOTES_LINES = 22
+/** An episode's notes on Sonando ahora's panel: as many lines as its height holds, the last ending in an ellipsis. */
+private const val NOTES_LINES = 21
 
 /**
  * A podcast's page, an album's: its artwork's light, its artwork, name, who makes it and what it is at the left with
@@ -120,7 +121,7 @@ private const val NOTES_LINES = 22
  * once heard to its last minute). OK on one plays it from where it was left and opens Sonando ahora. What it keeps
  * (followed, heard) stays on the device (PodcastStore). A YouTube show's has Escuchar and Ver (its video) for Reproducir,
  * counts YouTube's own places where Vesper keeps none, brings its later episodes as the list nears its end, and OK held
- * on an episode watches it.
+ * on an episode watches it. Back from the episodes goes to Reproducir, the list back at its top; from there, out.
  */
 @Composable
 internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onBack: () -> Unit) {
@@ -131,6 +132,9 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onBack: () -> 
     // Right from the buttons: the first episode in view, not the one level with them
     val firstEpisode = remember { FocusRequester() }
     val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // The focus in the episodes: Back brings it to Reproducir first
+    var inList by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val feed by produceState(Podcasts.keptFeed(podcast), podcast.id) {
         PodcastStore.load(context)
@@ -194,20 +198,27 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onBack: () -> 
         awaitFrame()
         runCatching { play.requestFocus() }
     }
-    val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
+    // Vesper Home's shade in the page's first frame (baked once, Inicio's)
+    val shade = remember(look) { homeShade(look) }
+
+    /** Back from the episodes: the list back at its top, the focus on Reproducir. */
+    fun toStart(): Boolean {
+        scope.launch { if (Motion.less) list.scrollToItem(0) else list.animateScrollToItem(0) }
+        return runCatching { play.requestFocus() }.getOrDefault(false)
+    }
     Box(Modifier
         .fillMaxSize()
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
             if (event.type == KeyEventType.KeyDown && event.key == Key.Back) {
-                onBack()
+                backOnRows(atStart = !inList, toStart = ::toStart, out = onBack)
                 true
             } else false
         }) {
         // The artwork's light full screen under Vesper Home's shade (an album's page's)
         MusicLight(show.cover, outside = show.outside)
-        shade?.let { ScreenLayer(it) }
+        ScreenLayer(shade)
         Column(Modifier.offset(GUTTER.dp, MUSIC_PAGE_TOP.dp).width(MUSIC_PAGE_COLUMN.dp)) {
             MusicCover(show.cover, 544, Modifier.size(MUSIC_PAGE_COVER.dp).clip(RoundedCornerShape(20.dp)), fallback = Icons.mic,
                 outside = show.outside)
@@ -216,8 +227,7 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onBack: () -> 
             // What it is, in its own words (its feed's), two lines
             feed?.summary?.takeIf { it.isNotEmpty() }?.let { words ->
                 Spacer(Modifier.height(12.dp))
-                BasicText(words.replace('\n', ' '), style = manrope(22, 500, Cinema.text.copy(alpha = .74f), line = 30)
-                    .copy(shadow = Cinema.shadow), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                BasicText(words.replace('\n', ' '), style = SUMMARY, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(30.dp))
             val toEpisodes = Modifier.focusProperties { if (episodes.isNotEmpty()) right = firstEpisode }
@@ -234,18 +244,20 @@ internal fun PodcastView(podcast: Podcast, onPlaying: () -> Unit, onBack: () -> 
             }
         }
         PagePanel({
-            PanelHeading(stringResource(R.string.podcast_episodes_row), episodes.size.takeIf { it > 0 && shown?.more == null }?.toString())
+            RowHeading(stringResource(R.string.podcast_episodes_row),
+                note = episodes.size.takeIf { it > 0 && shown?.more == null }?.toString())
         }) {
             when {
-                failed -> MusicSentence(stringResource(R.string.podcast_failed), Modifier.padding(start = 18.dp, top = 8.dp, end = 18.dp),
+                failed -> PanelSentence(stringResource(R.string.podcast_failed_title), line = stringResource(R.string.music_try_again),
                     icon = Icons.mic)
-                feed != null && episodes.isEmpty() -> MusicSentence(stringResource(R.string.podcast_empty),
-                    Modifier.padding(start = 18.dp, top = 8.dp, end = 18.dp), icon = Icons.mic)
+                feed != null && episodes.isEmpty() -> PanelSentence(stringResource(R.string.podcast_empty_title),
+                    line = stringResource(R.string.podcast_empty), icon = Icons.mic)
             }
             LoadingMark(feed == null && !failed, Modifier.fillMaxSize())
             // Down at the last episode stays there
             CompositionLocalProvider(LocalBringIntoViewSpec provides rememberMusicListSpec(120.dp)) {
                 LazyColumn(state = list, modifier = Modifier.fillMaxSize().panelFade(list)
+                    .onFocusChanged { inList = it.hasFocus }
                     .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } },
                     contentPadding = PaddingValues(horizontal = MUSIC_LIST_PAD.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -311,7 +323,7 @@ private fun EpisodeLine(podcast: Podcast, episode: Episode, modifier: Modifier, 
                         // How far it was heard, as Seguir viendo's cards tell it: the accent along a track
                         Box(Modifier.width(120.dp).height(6.dp).drawBehind {
                             val corner = CornerRadius(size.height / 2)
-                            drawRoundRect(Color(0x3DFFFFFF), cornerRadius = corner)
+                            drawRoundRect(Look.Dark.track, cornerRadius = corner)
                             drawRoundRect(look.accent, size = Size(size.width * heard.fraction.coerceAtLeast(.04f), size.height),
                                 cornerRadius = corner)
                         })
@@ -331,6 +343,9 @@ private fun EpisodeLine(podcast: Podcast, episode: Episode, modifier: Modifier, 
         }
     }
 }
+
+/** A podcast's own words on its page, under its line: a plot's, over the light's shadow. */
+private val SUMMARY = Type.plot.copy(shadow = Cinema.shadow)
 
 /** A length as the household says it: "53 min", "1 h 2 min" (at least a minute). */
 private fun minutesOf(ms: Long): String = spokenMinutes(maxOf(1, (ms / 60_000.0).roundToInt()))
@@ -458,11 +473,12 @@ internal fun PodcastSonando(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {}
                 MyListHeart(podcast, modifier = toBar)
             }
         }
-        // At the right: the episode's notes, as its feed gives them (nothing scrolls by itself: a long one ends in an ellipsis)
-        PagePanel({ PanelHeading(stringResource(R.string.podcast_notes)) }, x = GUTTER + side + SONANDO_PANEL_GAP, hug = true) {
-            BasicText(episode.summary.ifEmpty { stringResource(R.string.podcast_no_notes) },
-                style = manrope(24, 500, Cinema.text.copy(alpha = if (episode.summary.isEmpty()) .62f else .9f), line = 34),
-                maxLines = NOTES_LINES, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 18.dp))
+        // At the right: the episode's notes, as its feed gives them (nothing scrolls by itself: a long one ends in an ellipsis);
+        // none, a sentence
+        PagePanel({ RowHeading(stringResource(R.string.podcast_notes)) }, x = GUTTER + side + SONANDO_PANEL_GAP, hug = true) {
+            if (episode.summary.isEmpty()) PanelSentence(stringResource(R.string.podcast_no_notes), icon = Icons.mic)
+            else BasicText(episode.summary, style = Type.plot, maxLines = NOTES_LINES, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 18.dp))
         }
     }
 }
@@ -491,7 +507,7 @@ private fun SkipRound(seconds: Int, forward: Boolean, onClick: () -> Unit, modif
                 rimmed(Color(0x16FFFFFF), r, Color(0x44FFFFFF), 1.8.dp.toPx(), 1f - p.value)
                 cinemaGlass(r, p.value)
             }, contentAlignment = Alignment.Center) {
-            val ink = lerp(Cinema.text.copy(alpha = .82f), Cinema.text, p.value)
+            val ink = lerp(Look.Dark.body, Look.Dark.text, p.value)
             Icon(if (forward) MusicIcons.skipForward else MusicIcons.skipBack, ink, size = 46.dp)
             BasicText(seconds.toString(), style = manrope(20, 800, ink), maxLines = 1, modifier = Modifier.offset(y = 2.dp))
         }
@@ -505,7 +521,9 @@ private fun SkipRound(seconds: Int, forward: Boolean, onClick: () -> Unit, modif
                 layout(0, 0) { note.placeRelative(x, (MUSIC_ROUND + 12).dp.roundToPx()) }
             }
             .graphicsLayer { alpha = p.value },
-            style = manrope(20, 600, Cinema.text.copy(alpha = .9f)).copy(shadow = Cinema.shadow), maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
+            style = SKIP_NAME, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/** A round button's name under it while focused (a round action's), in the text's tone over the light's shadow. */
+private val SKIP_NAME = manrope(20, 600, Look.Dark.text).copy(shadow = Cinema.shadow)

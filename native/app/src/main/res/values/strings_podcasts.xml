@@ -10,8 +10,9 @@
     <string name="podcast_yesterday">Yesterday</string>
     <string name="podcast_day">%1$d %2$s</string>
     <string name="podcast_day_year">%1$d %2$s %3$d</string>
-    <string name="podcast_failed">This podcast didn\'t answer. Try again in a moment.</string>
+    <string name="podcast_failed_title">This podcast didn\'t answer</string>
     <string name="podcast_empty">This podcast has no episode Vesper can play.</string>
+    <string name="podcast_empty_title">No episodes</string>
     <string name="podcast_episode_failed">This episode can\'t be heard right now. Play tries again.</string>
     <string name="podcast_notes">Episode notes</string>
     <string name="podcast_no_notes">This episode has no notes.</string>

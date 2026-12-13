@@ -3,10 +3,7 @@ package com.vesper.tv.ui
 import android.graphics.Bitmap
 import android.graphics.Paint
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -30,7 +27,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -67,7 +63,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
@@ -86,6 +81,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.decode.DataSource
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.request.crossfade
 import coil3.size.Scale
 import coil3.toBitmap
 import com.vesper.tv.R
@@ -107,6 +103,7 @@ import com.vesper.tv.music.Song
 import com.vesper.tv.music.Station
 import com.vesper.tv.ui.look.CardBar
 import com.vesper.tv.ui.look.CardShape
+import com.vesper.tv.ui.look.CardWords
 import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.Frost
@@ -118,15 +115,18 @@ import com.vesper.tv.ui.look.KeepRoom
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.ROW_HEADING_H
 import com.vesper.tv.ui.look.RoundAction
+import com.vesper.tv.ui.look.RowHeading
 import com.vesper.tv.ui.look.SoftLight
+import com.vesper.tv.ui.look.Type
 import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaSurface
 import com.vesper.tv.ui.look.glass
 import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.nudge
-import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
@@ -137,10 +137,15 @@ import com.vesper.tv.ui.look.PlayingBars
 /** A square cover on a row (Inicio's posters are 240 wide), and the gap between them. */
 internal const val MUSIC_CARD = 240
 internal const val MUSIC_GAP = 28
-/** From a row's heading to its covers: the heading's line and the room under it. */
+/** From a heading of Inicio's height (38) to its covers: Mi lista's music rows'. */
 internal const val MUSIC_TITLE_TO_CARDS = 62
-/** A row from its heading to the next one's: the heading, the covers, the name at 22 and the line at 20 under them. */
-internal const val MUSIC_ROW_H = MUSIC_TITLE_TO_CARDS + MUSIC_CARD + 14 + 30 + 28 + 40
+/** From a row's top to its covers: its heading (every screen's, RowHeading) and the room for the focused cover's zoom. */
+internal const val MUSIC_CARDS_TOP = ROW_HEADING_H + 24
+/** A card's words under its cover (CardWords: its name's line and its line's), 14 under it. */
+internal const val MUSIC_WORDS_GAP = 14
+internal const val MUSIC_WORDS_H = 28 + 26
+/** A row from its heading to the next one's: the heading, the covers, the card's words under them. */
+internal const val MUSIC_ROW_H = MUSIC_CARDS_TOP + MUSIC_CARD + MUSIC_WORDS_GAP + MUSIC_WORDS_H + 40
 
 /** How much of a cover's light the canvas shows over the page's ground ([Ambient]). */
 private const val AMBIENT_ALPHA = .6f
@@ -217,8 +222,9 @@ internal fun MusicCover(url: String?, side: Int, modifier: Modifier, fit: Boolea
 }
 
 /**
- * A picture fading in over [Cinema.FADE_MS] where its place already stands ([modifier], its placeholder drawn before the
- * fade's layer); one Coil's memory already holds shows at once (Inicio's ShelfPicture).
+ * A picture fading in where its place already stands ([modifier], its placeholder drawn before the fade's layer), one
+ * fade ([Motion.fade]): its requests leave out Coil's own crossfade, which ran with it and drew the picture's first half
+ * twice as slowly. One Coil's memory already holds shows at once (Inicio's ShelfPicture).
  */
 @Composable
 private fun FadingPicture(request: ImageRequest, scale: ContentScale, modifier: Modifier, onError: () -> Unit) {
@@ -229,16 +235,16 @@ private fun FadingPicture(request: ImageRequest, scale: ContentScale, modifier: 
         onSuccess = { state -> if (state.result.dataSource == DataSource.MEMORY_CACHE) shown.floatValue = 1f else fading = true },
         onError = { onError() })
     if (fading) LaunchedEffect(request) {
-        animate(shown.floatValue, 1f, animationSpec = tween(Cinema.FADE_MS)) { value, _ -> shown.floatValue = value }
+        animate(shown.floatValue, 1f, animationSpec = Motion.fade()) { value, _ -> shown.floatValue = value }
     }
 }
 
 /**
  * A cover's request at [side] (Coil's memory finds it again by its address and size: the preload's, the card's); a
- * podcast's ([outside]) through the outside client, as everything about the pódcasts goes.
+ * podcast's ([outside]) through the outside client, as everything about the pódcasts goes. Its card fades it in itself.
  */
 internal fun coverRequest(context: PlatformContext, url: String, side: Int, outside: Boolean): ImageRequest =
-    ImageRequest.Builder(context).data(url).size(side, side).scale(Scale.FILL)
+    ImageRequest.Builder(context).data(url).size(side, side).scale(Scale.FILL).crossfade(false)
         .apply { if (outside) fetcherFactory(VesperApp.of(context).outsideImages, coil3.Uri::class) }
         .build()
 
@@ -282,9 +288,9 @@ internal fun EpisodePicture(url: String?, width: Int, modifier: Modifier) {
     FadingPicture(request, ContentScale.Crop, modifier.background(look.surface), onError = { failed = true })
 }
 
-/** A 16:9 picture's request at [width] (Coil's memory finds it again by its address and size). */
+/** A 16:9 picture's request at [width] (Coil's memory finds it again by its address and size), faded in by its card. */
 internal fun wideRequest(context: PlatformContext, url: String, width: Int): ImageRequest =
-    ImageRequest.Builder(context).data(url).size(width, width * 9 / 16).scale(Scale.FILL).build()
+    ImageRequest.Builder(context).data(url).size(width, width * 9 / 16).scale(Scale.FILL).crossfade(false).build()
 
 /** Whether this episode is the one that plays. */
 internal fun PodcastEpisode.plays(): Boolean =
@@ -416,9 +422,9 @@ private fun playsNow(item: MusicItem): Boolean =
 
 /**
  * A card of a row (an album, a playlist, a mix, an artist round, a song, a radio station's logo whole, a pódcast's episode
- * wide with how far it was heard): its cover with the focus's zoom and ring, its name at 22 and its line at 20 under it,
- * as the sofa reads them (look.md); the accent's bars on what plays. Buscar's ([search]) larger. OK held ([onLongClick])
- * opens its menu, where it has one.
+ * wide with how far it was heard): its cover with the focus's zoom and ring, its name and its line under it, every card's
+ * words ([CardWords]); the accent's bars on what plays. Buscar's ([search]) larger. OK held ([onLongClick]) opens its menu,
+ * where it has one.
  */
 @Composable
 internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
@@ -447,31 +453,21 @@ internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onF
                 }
             }
         })
-        Spacer(Modifier.height(14.dp))
-        BasicText(item.title, style = manrope(22, 600, lerp(look.body, Cinema.text, lit), line = 30), maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.zIndex(2f))
-        BasicText(item.shownLine(), style = manrope(20, 500, look.meta, line = 28), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.zIndex(2f))
+        Spacer(Modifier.height(MUSIC_WORDS_GAP.dp))
+        CardWords(item.title, item.shownLine(), lit, Modifier.zIndex(2f))
     }
 }
 
 /**
- * A row's heading, Inicio's: its name in tracked capitals at 24, then lighter its note (YouTube Music's strapline, never
+ * A row's heading from [start] (every screen's, [RowHeading]): its name, then its note (YouTube Music's strapline, never
  * the account's own name) and, while the row has the focus ([focused]), where it stands ("3 de 7"), read here alone so a
  * move along the row composes nothing else again.
  */
 @Composable
 internal fun MusicRowHeading(title: String, note: String?, focus: RowFocus?, focused: Boolean, count: Int,
                              modifier: Modifier = Modifier, start: Int = GUTTER) {
-    val at = if (focused && focus != null && count > 1) stringResource(R.string.shelf_position, focus.current + 1, count) else null
-    val extra = listOfNotNull(note, at).joinToString("  ·  ")
-    Row(modifier.height(Home.HEADING_H.dp).padding(start = start.dp, end = GUTTER.dp), verticalAlignment = Alignment.CenterVertically) {
-        Caps(title, 24, Cinema.text.copy(alpha = .92f), Modifier.alignByBaseline(), tracking = .1f)
-        if (extra.isNotEmpty()) {
-            BasicText(extra, Modifier.alignByBaseline().padding(start = 20.dp), style = manrope(24, 500, Cinema.text.copy(alpha = .8f)),
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
+    RowHeading(title, modifier.padding(start = start.dp, end = GUTTER.dp), note = note, at = focus?.current?.takeIf { focused },
+        of = count)
 }
 
 /**
@@ -492,7 +488,7 @@ internal fun MusicRowView(shelf: Shelf, pivot: BringIntoViewSpec, focus: RowFocu
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = rowState,
                 modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
-                    .offset(y = (MUSIC_TITLE_TO_CARDS - LIFT_ROOM_TOP).dp).then(focus.row(list = rowState)),
+                    .offset(y = (MUSIC_CARDS_TOP - LIFT_ROOM_TOP).dp).then(focus.row(list = rowState)),
                 contentPadding = PaddingValues(start = GUTTER.dp, end = GUTTER.dp, top = LIFT_ROOM_TOP.dp, bottom = LIFT_ROOM_BOTTOM.dp),
                 horizontalArrangement = Arrangement.spacedBy(MUSIC_GAP.dp),
             ) {
@@ -516,8 +512,8 @@ internal fun rememberRowPivot(): BringIntoViewSpec {
 
 /**
  * How a list inside a panel (an album's songs, a podcast's episodes, the stations, what comes next) follows the focus: as
- * little as it must to show the focused line whole with [before] and [after] round it ([KeepRoom]), in one glide of about
- * 250 ms that a held key takes on at its speed (Inicio's rows'); at once with Menos animaciones.
+ * little as it must to show the focused line whole with [before] and [after] round it ([KeepRoom]), in the app's glide
+ * ([Motion.glide]); at once with Menos animaciones.
  */
 @OptIn(ExperimentalFoundationApi::class)
 internal class MusicListSpec(before: Float, after: Float) : BringIntoViewSpec {
@@ -528,10 +524,8 @@ internal class MusicListSpec(before: Float, after: Float) : BringIntoViewSpec {
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override val scrollAnimationSpec: AnimationSpec<Float>
-        get() = if (Motion.less) snap() else LIST_GLIDE
+        get() = Motion.glide()
 }
-
-private val LIST_GLIDE = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 700f)
 
 /** A [MusicListSpec] with [before] and [after] in the board's pixels. */
 @Composable
@@ -645,35 +639,20 @@ internal fun musicSpotText(item: MusicItem): SpotText {
 }
 
 /**
- * Where a part of Música has nothing to show (signed out, empty, a page that did not come): a sentence on glass where its
- * content comes (look.md: an intended state, never a blank), [note] under it.
+ * Where a panel of Música has nothing to show (a page's songs or episodes that did not come, a song without lyrics, an
+ * episode without notes): [EmptyState]'s words, its [title] and its [line] after its [icon], on the panel's own glass (a
+ * second glass inside it read as a box in a box). Where a page has no panel, [EmptyState] itself.
  */
 @Composable
-internal fun MusicSentence(text: String, modifier: Modifier = Modifier, note: String? = null, icon: ImageVector = MusicIcons.note) {
-    Row(modifier
-        .widthIn(max = 1100.dp)
-        .drawBehind { rimmed(Color(0x14FFFFFF), 32.dp.toPx(), Color(0x24FFFFFF), 1.6.dp.toPx()) }
-        .padding(horizontal = 40.dp, vertical = 34.dp), verticalAlignment = Alignment.Top) {
-        Icon(icon, Cinema.text.copy(alpha = .8f), 32.dp, Modifier.padding(top = 2.dp))
-        Spacer(Modifier.width(24.dp))
-        Column {
-            BasicText(text, style = manrope(28, 700, Cinema.text, line = 36))
-            note?.let {
-                Spacer(Modifier.height(12.dp))
-                BasicText(it, style = manrope(24, 500, Cinema.text.copy(alpha = .78f), line = 34))
-            }
+internal fun PanelSentence(title: String, modifier: Modifier = Modifier, line: String? = null, icon: ImageVector? = null) {
+    Row(modifier.padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.Top) {
+        if (icon != null) {
+            Icon(icon, Look.Dark.body, 32.dp, Modifier.padding(top = 3.dp))
+            Spacer(Modifier.width(24.dp))
         }
-    }
-}
-
-/** A page's heading inside its panel (Canciones, Episodios, Emisoras, Notas): Inicio's rows' capitals, a count after them. */
-@Composable
-internal fun PanelHeading(title: String, note: String? = null, modifier: Modifier = Modifier) {
-    Row(modifier.height(Home.HEADING_H.dp), verticalAlignment = Alignment.CenterVertically) {
-        Caps(title, 22, Cinema.text.copy(alpha = .92f), Modifier.alignByBaseline(), tracking = .1f)
-        if (!note.isNullOrEmpty()) {
-            BasicText(note, Modifier.alignByBaseline().padding(start = 18.dp), style = manrope(22, 500, Cinema.text.copy(alpha = .72f)),
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BasicText(title, style = Type.emptyTitle)
+            if (line != null) BasicText(line, style = Type.emptyLine)
         }
     }
 }
@@ -737,18 +716,20 @@ private val PANEL_FADE_IN = arrayOf(0f to Color.Transparent, .25f to Color.Black
     .5f to Color.Black.copy(alpha = .25f), .75f to Color.Black.copy(alpha = .5625f), 1f to Color.Black)
 
 /**
- * A page's words under its picture: its kind in the accent's capitals, its name at 40 (two lines at most) and its line at
- * 22, over Vesper Home's soft shadow, as the spotlight's.
+ * A page's words under its picture: its kind in the accent's capitals, its name as a page's (two lines at most) and its
+ * line as a title's facts, over Vesper Home's soft shadow, as the spotlight's.
  */
 @Composable
 internal fun PageWords(kind: String, title: String, line: String?) {
     Caps(kind, 20, LocalLook.current.accent, shadow = true)
     Spacer(Modifier.height(10.dp))
-    BasicText(title, style = manrope(40, 800, Cinema.text, line = 46, tracking = -.02f).copy(shadow = Cinema.shadow), maxLines = 2,
-        overflow = TextOverflow.Ellipsis)
+    BasicText(title, style = PAGE_TITLE, maxLines = 2, overflow = TextOverflow.Ellipsis)
     if (!line.isNullOrEmpty()) {
         Spacer(Modifier.height(10.dp))
-        BasicText(line, style = manrope(22, 500, Cinema.text.copy(alpha = .82f), line = 30).copy(shadow = Cinema.shadow), maxLines = 2,
-            overflow = TextOverflow.Ellipsis)
+        BasicText(line, style = PAGE_LINE, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/** A page's name and its line over the light, and Sonando ahora's: the type's roles over Vesper Home's soft shadow. */
+internal val PAGE_TITLE = Type.placeTitle.copy(shadow = Cinema.shadow)
+internal val PAGE_LINE = Type.facts.copy(shadow = Cinema.shadow)

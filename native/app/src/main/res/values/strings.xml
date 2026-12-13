@@ -1150,8 +1150,10 @@
     <string name="music_sign_in_help">Type your email and password with the remote\'s keyboard, or say them. Google may ask you to confirm on your phone. Back cancels.</string>
     <string name="music_sign_in_no_web">This TV cannot show Google\'s page: Android System WebView is missing or off.</string>
     <string name="music_library_signed_out">Sign in to see your playlists, albums, artists and the songs you like.</string>
+    <string name="music_library_signed_out_title">Your YouTube Music library</string>
     <string name="music_signed_out">YouTube Music closed the session: sign in again.</string>
-    <string name="music_failed">YouTube Music did not answer. Try again in a moment.</string>
+    <string name="music_failed_title">YouTube Music did not answer</string>
+    <string name="music_try_again">Try again in a moment.</string>
     <string name="music_empty">Nothing here yet.</string>
     <string name="music_song">Song</string>
     <string name="music_artist">Artist</string>
@@ -1169,11 +1171,13 @@
     <string name="music_search_hint">Song, artist, album, podcast…</string>
     <string name="music_search_none">Nothing found for «%1$s»</string>
     <string name="music_search_start">Type or say a song, an artist, an album or a podcast</string>
+    <string name="music_search_start_title">What would you like to hear?</string>
     <string name="music_shuffle">Shuffle</string>
     <string name="music_radio">Mix</string>
     <string name="music_lyrics">Lyrics</string>
     <string name="music_queue">Up next</string>
     <string name="music_no_lyrics">This song has no lyrics on YouTube Music or LRCLIB.</string>
+    <string name="music_no_lyrics_title">No lyrics</string>
     <string name="music_nothing_playing">Nothing is playing.</string>
     <string name="music_previous">Previous</string>
     <string name="music_next">Next</string>
