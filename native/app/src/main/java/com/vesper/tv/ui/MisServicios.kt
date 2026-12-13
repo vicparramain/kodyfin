@@ -186,7 +186,7 @@ fun ServicesPanel(first: FocusRequester) {
             my.rentals = rentals
         }
         // Where each title is, credited where the list ends (CLAUDE.md: JustWatch credited)
-        BasicText(source, Modifier.padding(start = 15.dp, top = 18.dp), style = manrope(16, 400, Cinema.text.copy(alpha = .50f)),
+        BasicText(source, Modifier.padding(start = 15.dp, top = 18.dp), style = manrope(20, 400, Cinema.text.copy(alpha = .56f), line = 28),
             maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

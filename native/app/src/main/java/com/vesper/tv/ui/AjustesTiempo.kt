@@ -1,7 +1,6 @@
 package com.vesper.tv.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -9,15 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -30,18 +26,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -56,11 +44,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
+import com.vesper.tv.ui.look.Caps
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.GlassField
 import com.vesper.tv.ui.look.Motion
-import com.vesper.tv.ui.look.LocalLook
-import com.vesper.tv.ui.look.LocalStyles
-import com.vesper.tv.ui.look.focusLift
-import com.vesper.tv.ui.look.glass
+import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.weather.City
 import com.vesper.tv.weather.Weather
 import com.vesper.tv.weather.WeatherKeeper
@@ -78,24 +66,27 @@ private sealed interface CitySearch {
     data class Found(val places: List<City>) : CitySearch
 }
 
-/** A choice's height in the dialog (GlassDialog's), and how many places show under Automático before they scroll. */
-private const val CHOICE_ROW_H = 64
-private const val PLACES_SHOWN = 5
+/**
+ * A choice's height in the dialog and the gap between two (GlassDialog's), and how many places show under Automático
+ * before they scroll: the card stays inside the screen with the keyboard's room above it.
+ */
+private const val CHOICE_ROW_H = 70
+private const val CHOICE_ROW_GAP = 14
+private const val PLACES_SHOWN = 4
 
 /**
  * Ajustes › Inicio › Ciudad del tiempo: where the weather beside the clock is for (CLAUDE.md: the network's place, or the
  * city typed here, never one from anywhere else). Automático (por la red), or a city typed with the TV's keyboard: OK on
  * the field brings the keyboard up, its search key asks Open-Meteo's geocoding (in Spanish) for the places of that name,
  * each with its region and country to tell namesakes apart, and the first of them takes the focus; OK on one keeps it on
- * the device ([WeatherKeeper.choose]) and the clock's weather follows. GlassDialog's look, its pane high on the screen so
- * the keyboard leaves the field and the first places in sight. Back closes the keyboard first, then the dialog
- * ([onClose]). Nothing of the city reaches the log.
+ * the device ([WeatherKeeper.choose]) and the clock's weather follows. Vesper Home's GlassMenu as every dialog is
+ * ([GlassDialog]: its scrim, its card, its rows, its coming and going), its card high on the screen so the keyboard
+ * leaves the field and the first places in sight. Back closes the keyboard first, then the dialog ([onClose]). Nothing
+ * of the city reaches the log.
  */
 @Composable
 internal fun CityDialog(onClose: () -> Unit) {
     val context = LocalContext.current
-    val look = LocalLook.current
-    val styles = LocalStyles.current
     val scope = rememberCoroutineScope()
     val appear = remember { Animatable(0f) }
     var leaving by remember { mutableStateOf(false) }
@@ -113,7 +104,7 @@ internal fun CityDialog(onClose: () -> Unit) {
         leaving = true
         asking?.cancel()
         scope.launch {
-            appear.animateTo(0f, tween(160))
+            appear.animateTo(0f, tween(130))
             onClose()
         }
     }
@@ -140,7 +131,7 @@ internal fun CityDialog(onClose: () -> Unit) {
     }
 
     LaunchedEffect(Unit) {
-        launch { appear.animateTo(1f, tween(240, easing = FastOutSlowInEasing)) }
+        launch { appear.animateTo(1f, tween(190, easing = MenuEasing)) }
         awaitFrame()
         runCatching { field.requestFocus() }
     }
@@ -170,8 +161,8 @@ internal fun CityDialog(onClose: () -> Unit) {
 
     Box(Modifier
         .fillMaxSize()
-        .graphicsLayer { alpha = appear.value }
-        .background(look.ground.copy(alpha = .52f))
+        .graphicsLayer { alpha = (appear.value * 190f / 160f).coerceAtMost(1f) }
+        .background(MenuDim)
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent leaving
             when {
@@ -187,34 +178,30 @@ internal fun CityDialog(onClose: () -> Unit) {
         }
         .focusGroup()) {
         Column(Modifier
-            .align(Alignment.TopStart)
-            .offset(x = 600.dp, y = 96.dp)
-            .width(760.dp)
+            .align(Alignment.TopCenter)
+            .offset(y = 96.dp)
+            .width(820.dp)
             .graphicsLayer {
-                val grow = .96f + .04f * appear.value
+                val grow = 1f - Motion.zoom(.06f) * (1f - appear.value)
                 scaleX = grow
                 scaleY = grow
             }
-            .drawBehind {
-                drawRoundRect(look.ground, cornerRadius = CornerRadius(34.dp.toPx()))
-                glass(look, 34.dp.toPx())
-            }
-            .padding(start = 36.dp, end = 36.dp, top = 40.dp, bottom = 34.dp)) {
-            BasicText(stringResource(R.string.weather_city_eyebrow).uppercase(), style = styles.eyebrow, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp))
-            BasicText(stringResource(R.string.weather_city_title), style = styles.dialogTitle, maxLines = 2,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 20.dp, end = 20.dp))
-            BasicText(stringResource(R.string.weather_city_sub), style = styles.dialogSub,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 22.dp))
+            .menuCard()
+            .padding(horizontal = 44.dp, vertical = 36.dp)) {
+            Caps(stringResource(R.string.weather_city_eyebrow), 20, Cinema.text.copy(alpha = .62f), Modifier.padding(bottom = 10.dp))
+            BasicText(stringResource(R.string.weather_city_title), style = manrope(29, 700, Cinema.text, line = 38), maxLines = 2,
+                overflow = TextOverflow.Ellipsis)
+            BasicText(stringResource(R.string.weather_city_sub), style = manrope(23, 400, Cinema.text.copy(alpha = .76f), line = 33),
+                modifier = Modifier.padding(top = 12.dp, bottom = 28.dp))
             CityField(typed, { typed = it }, field, onFocus = { inField = it }, onSearch = ::find)
-            BasicText(status, style = styles.sheetNote, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp))
-            // Six places may come: those past the fifth scroll into view with the focus (2 dp kept for its 3 % lift)
+            BasicText(status, style = manrope(21, 500, Cinema.text.copy(alpha = .62f), line = 29), maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 14.dp, bottom = 14.dp))
+            // Six places may come: those past the fourth scroll into view with the focus (6 dp kept for a row's growth)
             Column(Modifier
-                .heightIn(max = ((PLACES_SHOWN + 1) * (CHOICE_ROW_H + 8) - 8 + 4).dp)
+                .heightIn(max = ((PLACES_SHOWN + 1) * (CHOICE_ROW_H + CHOICE_ROW_GAP) - CHOICE_ROW_GAP + 12).dp)
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                .padding(vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(CHOICE_ROW_GAP.dp)) {
                 choices.forEachIndexed { index, choice ->
                     val first = index == 1 && search is CitySearch.Found
                     ChoiceRow(choice, modifier = (if (first) Modifier.focusRequester(firstPlace) else Modifier).focusProperties {
@@ -224,62 +211,30 @@ internal fun CityDialog(onClose: () -> Unit) {
                     }
                 }
             }
-            BasicText(stringResource(R.string.weather_city_note), style = styles.sheetNote,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp))
+            BasicText(stringResource(R.string.weather_city_note), style = manrope(21, 500, Cinema.text.copy(alpha = .62f), line = 29),
+                modifier = Modifier.padding(top = 16.dp))
         }
     }
 }
 
 /**
- * The city's field, in the look of the wizard's (SetupField): glass at rest, its edge lit and a little larger with the
- * focus. OK brings the TV's keyboard up, whose search key looks the name up ([onSearch]); Down leaves it for the choices.
+ * The city's field: the kit's ([GlassField]), a dialog's row's height and words. OK brings the TV's keyboard up, whose
+ * search key looks the name up ([onSearch]); Down leaves it for the choices.
  */
 @Composable
 private fun CityField(value: String, onValue: (String) -> Unit, focus: FocusRequester, onFocus: (Boolean) -> Unit,
                       onSearch: () -> Unit) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    val text = styles.settingsRow
-    Box(Modifier
-        .fillMaxWidth()
-        .height(CHOICE_ROW_H.dp)
-        .graphicsLayer {
-            val p = lift.value
-            scaleX = 1f + Motion.zoom(.02f) * p
-            scaleY = 1f + Motion.zoom(.02f) * p
-        }
-        .drawBehind {
-            val radius = 20.dp.toPx()
-            glass(look, radius, look.glassDense)
-            val p = lift.value
-            if (p > .01f) {
-                val line = 2.dp.toPx()
-                drawRoundRect(lerp(look.glassEdge, look.text, p), topLeft = Offset(line / 2, line / 2),
-                    size = Size(size.width - line, size.height - line), cornerRadius = CornerRadius(radius - line / 2),
-                    style = Stroke(line))
-            }
-        }
-        .padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) {
-        if (value.isEmpty()) BasicText(stringResource(R.string.weather_city_hint), style = text.copy(color = look.quiet), maxLines = 1)
-        BasicTextField(value = value, onValueChange = { onValue(it.take(80)) }, singleLine = true, textStyle = text,
-            cursorBrush = SolidColor(look.accent),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false,
-                keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearch() }, onDone = { onSearch() }),
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focus)
-                // Nothing of the dialog lies above it or beside it: Left and Right only move along the name
-                .focusProperties {
-                    up = FocusRequester.Cancel
-                    left = FocusRequester.Cancel
-                    right = FocusRequester.Cancel
-                }
-                .onFocusChanged {
-                    focused = it.isFocused
-                    onFocus(it.isFocused)
-                })
-    }
+    GlassField(value, onValue, stringResource(R.string.weather_city_hint), height = CHOICE_ROW_H, words = 25, longest = 80,
+        keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false,
+            keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
+        actions = KeyboardActions(onSearch = { onSearch() }, onDone = { onSearch() }),
+        field = Modifier
+            .focusRequester(focus)
+            // Nothing of the dialog lies above it or beside it: Left and Right only move along the name
+            .focusProperties {
+                up = FocusRequester.Cancel
+                left = FocusRequester.Cancel
+                right = FocusRequester.Cancel
+            },
+        onFocused = onFocus)
 }

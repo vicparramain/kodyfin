@@ -12,14 +12,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.em
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
 import com.vesper.tv.trakt.TraktShown
 import com.vesper.tv.trakt.TraktSignIn
-import com.vesper.tv.ui.look.LocalStyles
+import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.PaneList
 import com.vesper.tv.ui.look.PaneSection
+import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.delay
 
 /** What Ajustes › Trakt opens over the page: Conectar Trakt's code, or Desconectar's question. */
@@ -105,7 +105,6 @@ internal fun TraktDialog(ask: TraktAsk, onClose: (toFirst: Boolean) -> Unit) {
 @Composable
 private fun TraktSignInDialog(onClose: () -> Unit) {
     val context = LocalContext.current
-    val styles = LocalStyles.current
     val trakt = remember { VesperApp.of(context).trakt }
     LaunchedEffect(Unit) { if (trakt.signIn == null) trakt.connect() }
     val sign = trakt.signIn
@@ -139,7 +138,7 @@ private fun TraktSignInDialog(onClose: () -> Unit) {
         },
         sub = sub, note = if (sign is TraktSignIn.Code) stringResource(R.string.trakt_code_note) else null, closing = closing,
         body = (sign as? TraktSignIn.Code)?.let { code ->
-            @Composable { BasicText(code.code, style = styles.title.copy(letterSpacing = .14.em), maxLines = 1) }
+            @Composable { BasicText(code.code, style = manrope(60, 720, Cinema.text, line = 66, tracking = .14f), maxLines = 1) }
         })
 }
 

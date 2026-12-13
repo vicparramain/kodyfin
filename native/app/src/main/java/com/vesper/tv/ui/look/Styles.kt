@@ -62,8 +62,6 @@ class Styles(look: Look) {
     val rowTitleSmall = manrope(26, 640, look.text, line = 36, tracking = -0.012f)
     /** A sheet's title (docs/redesign: PersonaFicha, 44/52). */
     val sheetTitle = manrope(44, 720, look.text, line = 52, tracking = -0.02f)
-    /** What a sheet's button does, under it (PersonaFicha: 19/27). */
-    val sheetNote = manrope(19, 500, look.meta, line = 27)
     /** Whose data a sheet shows ("Datos de TMDb", 18/24). */
     val source = manrope(18, 500, look.quiet, line = 24)
     /** The hero's plot (.body). */
@@ -112,9 +110,8 @@ class Styles(look: Look) {
     val bio = manrope(22, 420, look.body, line = 31)
     val metaBody = manrope(21, 520, look.body, line = 28, tabular = true)
     val knownFor = manrope(21, 620, look.text, line = 28)
-    /** A row of a settings list (.srow, 600 23 px) and the value at its right (500, meta). */
+    /** A row of a settings list (.srow, 600 23 px). */
     val settingsRow = manrope(23, 600, look.text)
-    val settingsValue = manrope(23, 500, look.meta)
     /** A choice dialog's title and what it decides (AjustesDetalle: 700 34/42, 500 20/28). */
     val dialogTitle = manrope(34, 700, look.text, line = 42)
     val dialogSub = manrope(20, 500, look.meta, line = 28)
