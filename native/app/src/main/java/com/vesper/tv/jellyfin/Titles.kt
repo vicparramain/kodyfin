@@ -200,7 +200,7 @@ fun List<Title>.oneEach(tmdbOf: (Title) -> String? = { null }): List<Title> = On
  * A row of Inicio or a page: [note] a quiet word after its name, [ranked] its cards numbered (Top 10),
  * [caption] a line under its cards (Próximamente's), [spark] the AI's mark before its name (Elegidas para ti,
  * the themed rows). A [pending] row holds its place in the order and shows nothing until Inicio fills it, near the
- * focus or while nobody presses a key (Ahora en directo, Seguir escuchando and jugando, each library's).
+ * focus or a few seconds after it shows (Ahora en directo, Seguir escuchando and jugando, each library's).
  */
 data class Row(val key: String, val title: String, val shape: RowShape, val titles: List<Title>, val note: String? = null,
                val ranked: Boolean = false, val caption: String? = null, val spark: Boolean = false,

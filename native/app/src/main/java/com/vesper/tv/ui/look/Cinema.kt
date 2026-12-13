@@ -42,8 +42,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -85,9 +87,6 @@ object Cinema {
     /** "● LIVE" (HomeActivity's red) and the Live TV tile's own. */
     val live = Color(0xFFFF6B6B)
     val liveTile = Color(0xFFFF7A7A)
-    /** The top bar's capsule and round buttons: darker glass and its edge (HomeActivity: TOP_GLASS, TOP_BAR_EDGE). */
-    val topGlass = Color(0x9E0E131D)
-    val topEdge = Color(0x2E000000)
     /** What dims Home under a modal sheet (DetailsSheet's overlay). */
     val overlay = Color(0xC205070C)
     /** Continue watching's dark grey-blue glass, at rest and focused (HomeActivity: CW_GLASS, CW_GLASS_FOCUS). */
@@ -191,9 +190,12 @@ fun DrawScope.rimmed(fill: Color, radius: Float, rim: Color = Color.Transparent,
  */
 fun DrawScope.cinemaGlass(radius: Float, p: Float) {
     if (p <= .01f) return
-    drawRoundRect(Brush.verticalGradient(listOf(Color(0x28FFFFFF), Color(0x760C1018))), cornerRadius = CornerRadius(radius), alpha = p)
+    drawRoundRect(FOCUS_GLASS, cornerRadius = CornerRadius(radius), alpha = p)
     innerRing(Cinema.focus.copy(alpha = Cinema.focus.alpha * p), radius, 3.dp.toPx())
 }
+
+/** The focus glass's light, made once: a brush made as it draws was a new one each frame of a focus's 160 ms. */
+private val FOCUS_GLASS = Brush.verticalGradient(listOf(Color(0x28FFFFFF), Color(0x760C1018)))
 
 /** Settings' focused row or chip (V.cinemaSurface, focused): a light fill inside a 1.4 dp ring; faded in by [p]. */
 fun DrawScope.cinemaSurface(radius: Float, p: Float) {
@@ -243,41 +245,90 @@ fun SectionHeading(title: String, value: String? = null, modifier: Modifier = Mo
 fun SpotButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier,
                onFocused: (Boolean) -> Unit = {}) {
     var focused by remember { mutableStateOf(false) }
-    val p by cinemaFocus(focused)
-    SpotButtonFace(label, icon, p, modifier.press(onClick, null) { focused = it; onFocused(it) })
+    val p = cinemaFocus(focused)
+    SpotButtonFace(label, icon, { p.value }, modifier.press(onClick, null) { focused = it; onFocused(it) })
 }
 
+/** [SpotButtonFace] at a still focus [p] (the kit's shots). */
 @Composable
-internal fun SpotButtonFace(label: String, icon: ImageVector?, p: Float, modifier: Modifier = Modifier) {
-    val ink = lerp(Cinema.text.copy(alpha = .70f), Cinema.text, p)
+internal fun SpotButtonFace(label: String, icon: ImageVector?, p: Float, modifier: Modifier = Modifier) =
+    SpotButtonFace(label, icon, { p }, modifier)
+
+/**
+ * Más info's face, its focus [p] read only where it is drawn: a focus coming or going composes nothing again. Its words and
+ * glyph at 70 % at rest, whole with the focus, as one layer's alpha.
+ */
+@Composable
+internal fun SpotButtonFace(label: String, icon: ImageVector?, p: () -> Float, modifier: Modifier = Modifier) {
     Row(modifier
-        .graphicsLayer { val s = zoom(Cinema.ZOOM, p); scaleX = s; scaleY = s }
+        .graphicsLayer { val s = zoom(Cinema.ZOOM, p()); scaleX = s; scaleY = s }
         .height(52.dp)
         .drawBehind {
             val r = size.height / 2
-            rimmed(Color(0x280A0E16), r, Cinema.line, 1.7.dp.toPx(), 1f - p)
-            cinemaGlass(r, p)
+            val focus = p()
+            rimmed(Color(0x280A0E16), r, Cinema.line, 1.7.dp.toPx(), 1f - focus)
+            cinemaGlass(r, focus)
         }
         .padding(start = 22.dp, end = 26.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (icon != null) Icon(icon, ink, 22.dp)
-        BasicText(label, style = manrope(21, 600, ink), maxLines = 1)
+        verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.graphicsLayer {
+            alpha = .70f + .30f * p()
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (icon != null) Icon(icon, Cinema.text, 22.dp)
+            BasicText(label, style = manrope(21, 600, Cinema.text), maxLines = 1)
+        }
     }
 }
 
-/** The spotlight's page dots (HomeActivity.updateSpotDots): seven at most, the current one long and in the accent. */
+/**
+ * The spotlight's page dots (HomeActivity.updateSpotDots): a dot for each pick, the current one long, its accent filling
+ * from the left as the carousel's wait runs ([run], 0 to 1, read only where it is drawn; 1 where it does not move). Vesper
+ * Home draws seven at most and puts two picks on one dot past seven: the TV's eight picks shared the first one, which
+ * seemed not to move on (the user, 13 December 2026). Past [SpotDotsWindow.MOST], a window of them follows the pick, the
+ * dot at an edge with more beyond it smaller.
+ */
 @Composable
-fun SpotDots(count: Int, index: Int, modifier: Modifier = Modifier) {
+fun SpotDots(count: Int, index: Int, modifier: Modifier = Modifier, run: () -> Float = { 1f }) {
     if (count < 2) return
     val accent = LocalLook.current.accent
-    val dots = minOf(count, 7)
-    val at = if (count <= dots) index else index * dots / count
+    val window = SpotDotsWindow.of(count, index)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        repeat(dots) { i ->
-            val on by animateFloatAsState(if (i == at) 1f else 0f, tween(Cinema.FADE_MS, easing = Decelerate), label = "dot")
-            Spacer(Modifier.width((10 + 22 * on).dp).height(10.dp).background(lerp(Color(0x73FFFFFF), accent, on), RoundedCornerShape(5.dp)))
+        for (pick in window) {
+            val on by animateFloatAsState(if (pick == index) 1f else 0f, tween(Cinema.FADE_MS, easing = Decelerate), label = "dot")
+            val side = if (SpotDotsWindow.edge(window, count, pick)) 7 else 10
+            Spacer(Modifier
+                .width((side + 22 * on).dp)
+                .height(side.dp)
+                .drawBehind {
+                    val corner = CornerRadius(size.height / 2)
+                    drawRoundRect(Color(0x73FFFFFF), cornerRadius = corner)
+                    if (on <= 0f) return@drawBehind
+                    val tone = accent.copy(alpha = on)
+                    val filled = if (pick == index) run().coerceIn(0f, 1f) else 1f
+                    // The fill cut from the whole dot: drawn ten times a second while the wait runs, nothing made as it draws
+                    if (filled >= 1f) drawRoundRect(tone, cornerRadius = corner)
+                    else if (filled > 0f) clipRect(right = size.width * filled) { drawRoundRect(tone, cornerRadius = corner) }
+                })
         }
     }
+}
+
+/** Which picks [SpotDots] draws a dot for. */
+object SpotDotsWindow {
+    /** Inicio's carousel holds eight picks and Para esta noche: one dot each, and room to spare. */
+    const val MOST = 9
+
+    /** The picks with a dot: every one, or [MOST] around [index], the pick in their middle where it can be. */
+    fun of(count: Int, index: Int): IntRange {
+        val shown = minOf(count, MOST)
+        val first = (index - shown / 2).coerceIn(0, count - shown)
+        return first until first + shown
+    }
+
+    /** Whether [pick]'s dot is at an edge of [window] with more picks beyond it. */
+    fun edge(window: IntRange, count: Int, pick: Int): Boolean =
+        pick == window.first && window.first > 0 || pick == window.last && window.last < count - 1
 }
 
 /** A sheet's action (DetailsSheet's pills: Reproducir, Tráiler, Mi lista…): [primary] the first, a little lighter. */
@@ -442,24 +493,30 @@ internal fun PosterTileFace(title: String, sub: String?, p: Float, modifier: Mod
 fun TitleCard(caption: String, onClick: () -> Unit, modifier: Modifier = Modifier, progress: Float = 0f,
               onLongClick: (() -> Unit)? = null, onFocused: (Boolean) -> Unit = {}, art: @Composable BoxScope.() -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val p by cinemaFocus(focused)
-    TitleCardFace(caption, progress, p, modifier.press(onClick, onLongClick) { focused = it; onFocused(it) }, art)
+    val p = cinemaFocus(focused)
+    TitleCardFace(caption, progress, { p.value }, modifier.press(onClick, onLongClick) { focused = it; onFocused(it) }, art)
 }
 
+/** [TitleCardFace] at a still focus [p] (the kit's shots). */
 @Composable
-internal fun TitleCardFace(caption: String, progress: Float, p: Float, modifier: Modifier = Modifier, art: @Composable BoxScope.() -> Unit) {
+internal fun TitleCardFace(caption: String, progress: Float, p: Float, modifier: Modifier = Modifier, art: @Composable BoxScope.() -> Unit) =
+    TitleCardFace(caption, progress, { p }, modifier, art)
+
+/** A landscape card's face, its focus [p] read only where it is drawn: a focus coming or going composes nothing again. */
+@Composable
+internal fun TitleCardFace(caption: String, progress: Float, p: () -> Float, modifier: Modifier = Modifier,
+                           art: @Composable BoxScope.() -> Unit) {
     val accent = LocalLook.current.accent
     Box(modifier
         .size((Cinema.TILE_W + 2 * Cinema.PAD).dp, (Cinema.TILE_H + 2 * Cinema.PAD).dp)
-        .graphicsLayer { val s = zoom(Cinema.ZOOM, p); scaleX = s; scaleY = s }
-        .drawWithContent { drawContent(); cinemaRing(28.dp.toPx(), p) }, contentAlignment = Alignment.Center) {
+        .graphicsLayer { val s = zoom(Cinema.ZOOM, p()); scaleX = s; scaleY = s }
+        .drawWithContent { drawContent(); cinemaRing(28.dp.toPx(), p()) }, contentAlignment = Alignment.Center) {
         Box(Modifier.size(Cinema.TILE_W.dp, Cinema.TILE_H.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF151822))) {
             art()
             // Its name always, at a size the sofa reads: Vesper Home shows it only with the focus, at 19 px, and the household
             // could not tell the cards apart (13 December 2026)
             if (caption.isNotEmpty()) {
-                Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(92.dp)
-                    .background(Brush.verticalGradient(listOf(Color(0x0006080E), Color(0xD906080E)))))
+                Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(92.dp).background(CAPTION_SCRIM))
                 BasicText(caption, Modifier.align(Alignment.BottomStart)
                     .padding(start = 18.dp, end = 18.dp, bottom = if (progress > 0f) 20.dp else 14.dp),
                     style = manrope(25, 700, Cinema.text).copy(shadow = Cinema.shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -480,28 +537,34 @@ internal fun TitleCardFace(caption: String, progress: Float, p: Float, modifier:
 fun ContinueCard(title: String, line: String?, onClick: () -> Unit, modifier: Modifier = Modifier, progress: Float = 0f,
                  onLongClick: (() -> Unit)? = null, onFocused: (Boolean) -> Unit = {}, art: @Composable BoxScope.() -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val p by cinemaFocus(focused)
-    ContinueCardFace(title, line, progress, p, modifier.press(onClick, onLongClick) { focused = it; onFocused(it) }, art)
+    val p = cinemaFocus(focused)
+    ContinueCardFace(title, line, progress, { p.value }, modifier.press(onClick, onLongClick) { focused = it; onFocused(it) }, art)
 }
 
+/** [ContinueCardFace] at a still focus [p] (the kit's shots). */
 @Composable
 internal fun ContinueCardFace(title: String, line: String?, progress: Float, p: Float, modifier: Modifier = Modifier,
+                              art: @Composable BoxScope.() -> Unit) = ContinueCardFace(title, line, progress, { p }, modifier, art)
+
+/** Seguir viendo's card's face, its focus [p] read only where it is drawn: a focus coming or going composes nothing again. */
+@Composable
+internal fun ContinueCardFace(title: String, line: String?, progress: Float, p: () -> Float, modifier: Modifier = Modifier,
                               art: @Composable BoxScope.() -> Unit) {
     val accent = LocalLook.current.accent
     Row(modifier
-        .graphicsLayer { val s = zoom(Cinema.ZOOM, p); scaleX = s; scaleY = s }
+        .graphicsLayer { val s = zoom(Cinema.ZOOM, p()); scaleX = s; scaleY = s }
         .size(Cinema.CW_W.dp, Cinema.CW_H.dp)
         .drawBehind {
             val r = 28.dp.toPx()
-            drawRoundRect(lerp(Cinema.cwGlass, Cinema.cwGlassFocus, p), cornerRadius = CornerRadius(r))
-            innerRing(lerp(Cinema.line, Cinema.focus, p), r, (2f + p).dp.toPx())
+            val focus = p()
+            drawRoundRect(lerp(Cinema.cwGlass, Cinema.cwGlassFocus, focus), cornerRadius = CornerRadius(r))
+            innerRing(lerp(Cinema.line, Cinema.focus, focus), r, (2f + focus).dp.toPx())
         }
         .padding(start = 16.dp, end = 26.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(180.dp, 112.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x1AFFFFFF))) {
             art()
             if (progress > 0f) {
-                Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp)
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x8C000000)))))
+                Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp).background(BAR_SCRIM))
                 Bar(progress, accent, Color(0x40FFFFFF), 0.dp, Modifier.align(Alignment.BottomCenter))
             }
         }
@@ -524,28 +587,38 @@ internal fun ContinueCardFace(title: String, line: String?, progress: Float, p: 
 fun DockTile(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null,
              onFocused: (Boolean) -> Unit = {}, art: @Composable BoxScope.() -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val p by cinemaFocus(focused)
-    DockTileFace(p, modifier.semantics { contentDescription = label }.press(onClick, onLongClick) { focused = it; onFocused(it) }, art)
+    val p = cinemaFocus(focused)
+    DockTileFace({ p.value }, modifier.semantics { contentDescription = label }.press(onClick, onLongClick) { focused = it; onFocused(it) }, art)
 }
 
+/** [DockTileFace] at a still focus [p] (the kit's shots). */
 @Composable
-internal fun DockTileFace(p: Float, modifier: Modifier = Modifier, art: @Composable BoxScope.() -> Unit) {
+internal fun DockTileFace(p: Float, modifier: Modifier = Modifier, art: @Composable BoxScope.() -> Unit) = DockTileFace({ p }, modifier, art)
+
+/** A dock tile's face, its focus [p] read only where it is drawn: a walk along the dock composes no tile again. */
+@Composable
+internal fun DockTileFace(p: () -> Float, modifier: Modifier = Modifier, art: @Composable BoxScope.() -> Unit) {
     Box(modifier
         .size(88.dp)
         .graphicsLayer {
-            val s = zoom(Cinema.ZOOM, p); scaleX = s; scaleY = s
-            translationY = -4.dp.toPx() * p * Motion.moves
+            val focus = p()
+            val s = zoom(Cinema.ZOOM, focus); scaleX = s; scaleY = s
+            translationY = -4.dp.toPx() * focus * Motion.moves
         }
-        .drawWithContent { drawContent(); cinemaRing(26.dp.toPx(), p) }, contentAlignment = Alignment.Center) {
-        Box(Modifier.size(76.dp).graphicsLayer { alpha = .82f + .18f * p }.clip(RoundedCornerShape(20.dp)), content = art)
-        Spacer(Modifier.size(76.dp).graphicsLayer { alpha = 1f - .6f * p }.drawBehind {
+        .drawWithContent { drawContent(); cinemaRing(26.dp.toPx(), p()) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(76.dp).graphicsLayer { alpha = .82f + .18f * p() }.clip(RoundedCornerShape(20.dp)), content = art)
+        Spacer(Modifier.size(76.dp).graphicsLayer { alpha = 1f - .6f * p() }.drawBehind {
             val r = 20.dp.toPx()
-            drawRoundRect(Brush.verticalGradient(listOf(Color(0x26FFFFFF), Color(0x05FFFFFF), Color(0x00FFFFFF), Color(0x10FFFFFF))),
-                cornerRadius = CornerRadius(r))
+            drawRoundRect(DOCK_CAP, cornerRadius = CornerRadius(r))
             innerRing(Cinema.edgeLight, r, 1.5.dp.toPx())
         })
     }
 }
+
+/** The pictures' and the tiles' gradients, made once rather than as each card is composed or drawn. */
+private val CAPTION_SCRIM = Brush.verticalGradient(listOf(Color(0x0006080E), Color(0xD906080E)))
+private val BAR_SCRIM = Brush.verticalGradient(listOf(Color.Transparent, Color(0x8C000000)))
+private val DOCK_CAP = Brush.verticalGradient(listOf(Color(0x26FFFFFF), Color(0x05FFFFFF), Color(0x00FFFFFF), Color(0x10FFFFFF)))
 
 /** The dock's thin rule before its own tiles (HomeActivity.fillDock): in the dock's Row spaced 8, 14 on each side. */
 @Composable
@@ -582,7 +655,7 @@ fun BoxScope.AppsTileArt() {
 /** The line under the dock (HomeActivity.updateDockCaption): what is below, or the focused tile's name; [strong] with one. */
 @Composable
 fun DockCaption(text: String, strong: Boolean, modifier: Modifier = Modifier) {
-    BasicText(text, modifier, style = manrope(19, 500, Cinema.text.copy(alpha = if (strong) .90f else .78f))
+    BasicText(text, modifier, style = manrope(21, 500, Cinema.text.copy(alpha = if (strong) .92f else .80f))
         .copy(shadow = Shadow(Color(0xB3000000), Offset(0f, 3f), 16f), textAlign = TextAlign.Center), maxLines = 1)
 }
 

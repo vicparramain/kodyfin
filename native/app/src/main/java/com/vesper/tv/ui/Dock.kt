@@ -2,6 +2,8 @@ package com.vesper.tv.ui
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +44,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -86,11 +89,12 @@ private const val DOCK_MAX_W = 1920 - 2 * Cinema.EDGE
  * Up goes to the spotlight ([onUp]); the ends of the pill keep the focus with a nudge. OK on a place opens it
  * ([onPlace]), on an app its app; OK held on an app opens its menu ([onLongClick]: Mover, Quitar, Ordenar en Ajustes).
  * [first] the first app, else the first place; [focus] keeps where the dock was left; [home] brings it back to its start;
- * [shown] false while the shelves are open, when nothing in it takes the focus.
+ * [shown] false while the shelves are open, when nothing in it takes the focus (read where the focus asks: the shelves
+ * opening compose no tile again).
  */
 @Composable
 internal fun Dock(places: List<Place>, apps: List<AppTile>, below: List<String>, first: FocusRequester, focus: RowFocus,
-                  moving: String?, movingLine: String?, home: Int, shown: Boolean, onFocused: () -> Unit, onPlace: (Place) -> Unit,
+                  moving: String?, movingLine: String?, home: Int, shown: () -> Boolean, onFocused: () -> Unit, onPlace: (Place) -> Unit,
                   onApps: () -> Unit, onLongClick: (Int, AppTile) -> Unit, onUp: () -> Boolean, onDown: () -> Boolean,
                   modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -112,14 +116,16 @@ internal fun Dock(places: List<Place>, apps: List<AppTile>, below: List<String>,
     Column(modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) named = null }, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.width(minOf(width, DOCK_MAX_W).dp).height(Home.DOCK_PILL_H.dp)
             .homeGlass(Home.DOCK_R.dp, Home.dockTint, Home.DOCK_BLUR)) {
-            LazyRow(state = rowState, userScrollEnabled = false,
+            // Scrolling on for Compose's beyond-bounds layout: an app past the pill's edge can take the focus (with it off,
+            // Right at the last app on show went nowhere); the dock still scrolls only to bring the focused tile into view
+            LazyRow(state = rowState, userScrollEnabled = true,
                 modifier = Modifier.fillMaxSize().then(focus.row()).then(keys),
                 contentPadding = PaddingValues(horizontal = Home.DOCK_PAD_X.dp), horizontalArrangement = Arrangement.spacedBy(Home.TILE_GAP.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 itemsIndexed(places, key = { _, place -> place.name }) { index, place ->
                     val label = stringResource(place.label)
                     DockTile(label, onClick = { onPlace(place) }, modifier = focus.card(index, count)
-                        .focusProperties { canFocus = shown }
+                        .focusProperties { canFocus = shown() }
                         .nudge(first = index == 0, last = false)
                         .then(if (apps.isEmpty() && index == 0) Modifier.focusRequester(first) else Modifier),
                         onFocused = { if (it) { named = label; onFocused() } }) {
@@ -136,7 +142,7 @@ internal fun Dock(places: List<Place>, apps: List<AppTile>, below: List<String>,
                     if (lifted) LaunchedEffect(index) { runCatching { into.bringIntoView() } }
                     DockTile(app.label, onClick = { AppCatalog.launch(context, app.packageName) },
                         modifier = focus.card(places.size + index, count)
-                            .focusProperties { canFocus = shown }
+                            .focusProperties { canFocus = shown() }
                             .bringIntoViewRequester(into)
                             .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
                             // The app Mover carries: Vesper Home's ring in the accent, round its frame
@@ -152,7 +158,7 @@ internal fun Dock(places: List<Place>, apps: List<AppTile>, below: List<String>,
                 item(key = "apps") {
                     val label = stringResource(R.string.row_apps)
                     DockTile(label, onClick = onApps, modifier = focus.card(count - 1, count)
-                        .focusProperties { canFocus = shown }
+                        .focusProperties { canFocus = shown() }
                         .nudge(first = false, last = true),
                         onFocused = { if (it) { named = label; onFocused() } }) {
                         AppsTileArt()
@@ -168,7 +174,7 @@ internal fun Dock(places: List<Place>, apps: List<AppTile>, below: List<String>,
         }
         Box(Modifier.padding(top = Home.CAPTION_TOP.dp).height(Home.CAPTION_H.dp), contentAlignment = Alignment.Center) {
             if (movingLine != null) {
-                BasicText(movingLine, style = manrope(19, 600, accent).copy(shadow = Shadow(Color(0xB3000000), Offset(0f, 3f), 16f),
+                BasicText(movingLine, style = manrope(21, 600, accent).copy(shadow = Shadow(Color(0xB3000000), Offset(0f, 3f), 16f),
                     textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else if (line != null) {
                 DockCaption(line, strong = named != null)
@@ -180,30 +186,39 @@ internal fun Dock(places: List<Place>, apps: List<AppTile>, below: List<String>,
 /**
  * An app's tile: its launcher icon filling the square, as Vesper Home's dock shows them (an adaptive icon's layers whole,
  * so the tile's corners shape it), on light glass; an app with no icon of its own shows its TV banner whole on its own
- * colour, else its name.
+ * colour, else its name. An icon still being made leaves the tile's glass alone, then fades in ([Cinema.FADE_MS]): until
+ * 13 December 2026 a tile showed its banner first and its icon popped over it as Inicio came up.
  */
 @Composable
 private fun BoxScope.AppIcon(app: AppTile) {
     val context = LocalContext.current
     val side = with(LocalDensity.current) { 76.dp.roundToPx() }
-    val icon by produceState(DockIcons.known(app.packageName), app.packageName, side) {
-        if (!DockIcons.has(app.packageName)) value = withContext(Dispatchers.IO) { DockIcons.of(context, app.packageName, side) }
+    val made by produceState(if (DockIcons.has(app.packageName)) Made(DockIcons.known(app.packageName)) else null,
+        app.packageName, side) {
+        if (value == null) value = Made(withContext(Dispatchers.IO) { DockIcons.of(context, app.packageName, side) })
     }
+    val shown = remember(app.packageName) { Animatable(if (made != null) 1f else 0f) }
+    LaunchedEffect(made != null) { if (made != null && shown.value < 1f) shown.animateTo(1f, tween(Cinema.FADE_MS)) }
+    val icon = (made ?: return).icon
     val banner = app.banner
+    val fade = Modifier.graphicsLayer { alpha = shown.value }
     when {
-        icon != null -> Image(icon!!, contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize().background(Color(0x22FFFFFF)))
+        icon != null -> Image(icon, contentDescription = null, contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize().then(fade).background(Color(0x22FFFFFF)))
         banner != null -> {
             val edge = remember(banner) { edgeOf(banner) }
             Image(banner, contentDescription = null, contentScale = ContentScale.Fit,
-                modifier = Modifier.matchParentSize().background(edge))
+                modifier = Modifier.matchParentSize().then(fade).background(edge))
         }
-        else -> Box(Modifier.matchParentSize().background(Color(0x22FFFFFF)), contentAlignment = Alignment.Center) {
-            BasicText(app.label, Modifier.padding(horizontal = 6.dp), style = manrope(15, 700, Cinema.text)
+        else -> Box(Modifier.matchParentSize().then(fade).background(Color(0x22FFFFFF)), contentAlignment = Alignment.Center) {
+            BasicText(app.label, Modifier.padding(horizontal = 4.dp), style = manrope(20, 700, Cinema.text, line = 22)
                 .copy(textAlign = TextAlign.Center), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
+
+/** An app's icon as made: [icon] null where the app has none of its own. */
+private class Made(val icon: ImageBitmap?)
 
 /** A banner's own colour at its left edge, for the room above and below it in a square tile. */
 private fun edgeOf(banner: ImageBitmap): Color = runCatching {

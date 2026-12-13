@@ -318,7 +318,7 @@ internal fun TodasLasApps(apps: List<AllApp>?, dock: List<String>, onOpen: (AllA
             }
             sections.forEach { (group, name, inGroup) ->
                 item(key = "head-${group.name}") {
-                    Caps(stringResource(name), 19, accent, Modifier.padding(top = 40.dp, bottom = 16.dp))
+                    Caps(stringResource(name), 22, accent, Modifier.padding(top = 40.dp, bottom = 16.dp))
                 }
                 inGroup.chunked(AllAppsGrid.PER_ROW).forEachIndexed { rowIndex, row ->
                     item(key = "row-${group.name}-$rowIndex") {
@@ -329,7 +329,7 @@ internal fun TodasLasApps(apps: List<AllApp>?, dock: List<String>, onOpen: (AllA
             }
             if (hidden.isNotEmpty()) {
                 item(key = "head-hidden") {
-                    Caps(stringResource(R.string.all_apps_hidden), 19, Cinema.text.copy(alpha = .55f), Modifier.padding(top = 40.dp, bottom = 16.dp))
+                    Caps(stringResource(R.string.all_apps_hidden), 22, Cinema.text.copy(alpha = .6f), Modifier.padding(top = 40.dp, bottom = 16.dp))
                 }
                 hidden.chunked(AllAppsGrid.PER_ROW).forEachIndexed { rowIndex, row ->
                     item(key = "row-hidden-$rowIndex") {
@@ -364,9 +364,9 @@ private fun DockOrder(apps: List<AllApp>, moving: String?, accent: Color, reques
         }
         .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Caps(stringResource(R.string.all_apps_dock), 17, accent)
+            Caps(stringResource(R.string.all_apps_dock), 21, accent)
             BasicText(stringResource(if (moving != null) R.string.all_apps_dock_moving else R.string.all_apps_dock_hint),
-                Modifier.padding(start = 24.dp), style = manrope(19, 500, if (moving != null) accent else Cinema.text.copy(alpha = .62f)),
+                Modifier.padding(start = 24.dp), style = manrope(21, 500, if (moving != null) accent else Cinema.text.copy(alpha = .66f)),
                 maxLines = 1)
         }
         LazyRow(state = rowState, contentPadding = PaddingValues(start = 4.dp, top = 16.dp, end = 32.dp, bottom = 4.dp),

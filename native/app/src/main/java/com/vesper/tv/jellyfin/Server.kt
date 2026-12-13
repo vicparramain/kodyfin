@@ -176,7 +176,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
 
     /**
      * A library's tile and row (Bibliotecas, then a row per library), in one request as Inicio asks for it, near the
-     * focus or while nobody presses a key: its newest titles (a series by its newest episode), one card per title, how
+     * focus or a few seconds after it shows: its newest titles (a series by its newest episode), one card per title, how
      * many it holds (Jellyfin's count of the library's films or series), its newest backdrop and names.
      */
     suspend fun libraryShelf(library: Library): LibraryShelf {
@@ -214,7 +214,7 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
      * are the day's AI pass's ([ai]), as the carousel's reasons; Recomendado para ti, De tus géneros and Explorar por
      * género the day's discovery ([discovery]): their titles as they are now, those begun or rated since left out, in one
      * request by their ids. Ahora en directo, Seguir escuchando and jugando and a row for each library ([libraries]) hold
-     * their places and are filled by Inicio near the focus or while nobody presses a key; Bibliotecas' tiles show their
+     * their places and are filled by Inicio near the focus or a few seconds after it shows; Bibliotecas' tiles show their
      * names at once. The rows [hidden] in Ajustes › Inicio (their keys) ask for nothing, and nothing of a library switched
      * off shows anywhere ([off]).
      */

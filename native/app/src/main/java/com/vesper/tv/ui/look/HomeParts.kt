@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -49,16 +50,19 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -101,9 +105,9 @@ object Home {
     const val DOCK_PAD_Y = 14
     const val DOCK_R = 40
     const val DOCK_PILL_H = TILE + 2 * DOCK_PAD_Y
-    /** The line under the dock: 8 dp under it, one line of 9.5 sp. */
+    /** The line under the dock: 8 dp under it, one line of 21 px (Vesper Home's 9.5 sp read small from the sofa: look.md, rule 2). */
     const val CAPTION_TOP = 16
-    const val CAPTION_H = 28
+    const val CAPTION_H = 32
     /** The dock's foot, and where the spotlight ends over it at rest. */
     const val DOCK_BOTTOM = 1080 - FOOT - CAPTION_H - CAPTION_TOP
     const val DOCK_TOP = DOCK_BOTTOM - DOCK_PILL_H
@@ -122,8 +126,15 @@ object Home {
     /** The dock's glass: nearly clear (Glass.Panel 0x0A0C121A with a blur of 34). */
     val dockTint = Color(0x0A0C121A)
     const val DOCK_BLUR = 34
-    /** The top bar's: darker, a faint blur and a dark hairline outside its rim (TOP_GLASS, TOP_BAR_EDGE). */
-    const val TOP_BLUR = 14
+    /**
+     * The top bar's capsules and round buttons (look.md, rule 6): clear glass, the artwork frosted through it at [BAR_FROST]
+     * of 255 under a faint [barTint], with the quiet sheen and light rim of a thin panel ([BAR_FINISH]) and no dark ring
+     * outside it. Vesper Home's TOP_GLASS (62 % of a blue-black) and TOP_BAR_EDGE drew heavy dark discs with a dark ring on
+     * the TV (the household, 13 December 2026: «se ven un poco raras»); its own screenshot shows them nearly clear.
+     */
+    val barTint = Color(0x400C1016)
+    const val BAR_FROST = 200
+    const val BAR_FINISH = 14
 }
 
 /** Android's DecelerateInterpolator, Vesper Home's focus. */
@@ -162,34 +173,40 @@ private val FROST_TONE: ColorFilter = run {
 /**
  * Vesper Home's glass panel (Glass.Panel) as its top bar and dock draw it: the frost seen through it at [blur] of 255
  * ([LocalFrost], none over video), its [tint] (denser where there is no frost), the sheen from the top and the light
- * rim along its edge, strong as its blur; [edge] a dark hairline outside the rim. [shown] fades all of it (a focused
- * piece's glass gives way to its focus).
+ * rim along its edge, strong as [finish] (its blur, unless told) makes them; [edge] a dark hairline outside the rim.
+ * [shown] fades all of it (a focused piece's glass gives way to its focus). Its outline and gradients are made once a size
+ * ([drawWithCache]): drawn again each frame while the frost changes or a focus comes, it makes nothing as it draws.
  */
-fun Modifier.homeGlass(radius: Dp, tint: Color, blur: Int, edge: Color = Color.Transparent, shown: () -> Float = { 1f }): Modifier =
+fun Modifier.homeGlass(radius: Dp, tint: Color, blur: Int, edge: Color = Color.Transparent, finish: Int = blur,
+                       shown: () -> Float = { 1f }): Modifier =
     composed {
         val frost = LocalFrost.current
         val spot = remember { PanelSpot() }
-        onGloballyPositioned { spot.place(it) }.drawBehind {
-            val alpha = shown()
-            if (alpha <= .01f) return@drawBehind
+        onGloballyPositioned { spot.place(it) }.drawWithCache {
             val r = radius.toPx()
-            val frosted = frost != null && (frost.now != null || frost.before != null) && spot.window != IntSize.Zero
-            if (frosted) frostIn(frost, spot, r, blur / 255f * alpha)
-            val fill = if (frosted) tint else lerp(tint, Color(0xE0101216), .6f)
-            drawRoundRect(fill.copy(alpha = fill.alpha * alpha), cornerRadius = CornerRadius(r))
-            panelFinish(r, blur, edge, alpha)
+            val corner = CornerRadius(r)
+            val outline = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, corner)) }
+            val panel = PanelFinish(size, r, finish, edge, 1.9.dp.toPx())
+            val bare = lerp(tint, Color(0xE0101216), .6f)
+            onDrawBehind {
+                val alpha = shown()
+                if (alpha <= .01f) return@onDrawBehind
+                val frosted = frost != null && (frost.now != null || frost.before != null) && spot.window != IntSize.Zero
+                if (frosted) frostIn(frost, spot, outline, blur / 255f * alpha)
+                drawRoundRect(if (frosted) tint else bare, cornerRadius = corner, alpha = alpha)
+                with(panel) { lay(alpha) }
+            }
         }
     }
 
-/** The frost under a panel at [alpha], its own part of it, in Glass.Panel's tone. */
-private fun DrawScope.frostIn(frost: Frost, spot: PanelSpot, radius: Float, alpha: Float) {
+/** The frost under a panel at [alpha], its own part of it within [outline], in Glass.Panel's tone. */
+private fun DrawScope.frostIn(frost: Frost, spot: PanelSpot, outline: Path, alpha: Float) {
     val now = frost.now
     val before = frost.before
     val mix = frost.mix.value
     val offset = IntOffset((-spot.left / spot.scale).roundToInt(), (-spot.top / spot.scale).roundToInt())
     val whole = IntSize((spot.window.width / spot.scale).roundToInt(), (spot.window.height / spot.scale).roundToInt())
-    val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius))) }
-    clipPath(shape) {
+    clipPath(outline) {
         before?.let {
             drawImage(it, dstOffset = offset, dstSize = whole, alpha = alpha * (if (now == null) 1f - mix else 1f),
                 colorFilter = FROST_TONE, filterQuality = FilterQuality.Low)
@@ -202,37 +219,48 @@ private fun DrawScope.frostIn(frost: Frost, spot: PanelSpot, radius: Float, alph
 }
 
 /**
- * Glass.Panel's finish: the sheen (light at the top, a little at the foot) and the rim, a diagonal of light along the
- * edge, both as strong as the panel's [blur] makes them; [edge] the dark hairline outside the rim.
+ * Glass.Panel's finish for a panel of [size]: the sheen (light at the top, a little at the foot) and the rim, a diagonal
+ * of light along the edge [line] wide, both as strong as the panel's [blur] makes them; [edge] the dark hairline outside
+ * the rim. Made once a size; [draw] lays it at the panel's alpha.
  */
-private fun DrawScope.panelFinish(radius: Float, blur: Int, edge: Color, alpha: Float) {
-    val strength = when {
+private class PanelFinish(size: Size, radius: Float, blur: Int, private val edge: Color, private val line: Float) {
+    private val strength = when {
         blur < 30 -> .35f
         blur < 90 -> .58f
         else -> 1f
     }
-    val corner = CornerRadius(radius)
-    fun white(a: Float) = Color.White.copy(alpha = (a * alpha).coerceIn(0f, 1f))
-    drawRoundRect(Brush.verticalGradient(0f to white(.17f * strength), .22f to white(.04f * strength), .48f to Color.Transparent,
-        .84f to white(.02f * strength), 1f to white(.07f * strength)), cornerRadius = corner)
-    val line = 1.9.dp.toPx()
-    if (edge.alpha > 0f) {
-        drawRoundRect(edge.copy(alpha = edge.alpha * alpha), topLeft = Offset(line / 2, line / 2),
-            size = Size(size.width - line, size.height - line), cornerRadius = CornerRadius(radius - line / 2), style = Stroke(line))
+    private val corner = CornerRadius(radius)
+    private val sheen = Brush.verticalGradient(0f to white(.17f * strength), .22f to white(.04f * strength),
+        .48f to Color.Transparent, .84f to white(.02f * strength), 1f to white(.07f * strength), startY = 0f, endY = size.height)
+    private val inset = if (edge.alpha > 0f) line * 1.5f else line / 2
+    private val rim = Brush.linearGradient(
+        0f to white(if (strength < .45f) .36f else if (strength < 1f) .46f else .58f),
+        .52f to white(if (strength < .45f) .10f else .12f),
+        1f to white(if (strength < .45f) .18f else if (strength < 1f) .22f else .28f),
+        start = Offset.Zero, end = Offset(size.width * .65f, size.height))
+    private val rimAt = Offset(inset, inset)
+    private val rimSize = Size(size.width - 2 * inset, size.height - 2 * inset)
+    private val rimCorner = CornerRadius((radius - inset).coerceAtLeast(0f))
+    private val edgeAt = Offset(line / 2, line / 2)
+    private val edgeSize = Size(size.width - line, size.height - line)
+    private val edgeCorner = CornerRadius(radius - line / 2)
+    private val stroke = Stroke(line)
+
+    fun DrawScope.lay(alpha: Float) {
+        drawRoundRect(sheen, cornerRadius = corner, alpha = alpha)
+        if (edge.alpha > 0f) drawRoundRect(edge, topLeft = edgeAt, size = edgeSize, cornerRadius = edgeCorner, style = stroke, alpha = alpha)
+        drawRoundRect(rim, topLeft = rimAt, size = rimSize, cornerRadius = rimCorner, style = stroke, alpha = alpha)
     }
-    val top = if (strength < .45f) .36f else if (strength < 1f) .46f else .58f
-    val mid = if (strength < .45f) .10f else .12f
-    val bottom = if (strength < .45f) .18f else if (strength < 1f) .22f else .28f
-    val inset = if (edge.alpha > 0f) line * 1.5f else line / 2
-    drawRoundRect(Brush.linearGradient(0f to white(top), .52f to white(mid), 1f to white(bottom),
-        start = Offset.Zero, end = Offset(size.width * .65f, size.height)),
-        topLeft = Offset(inset, inset), size = Size(size.width - 2 * inset, size.height - 2 * inset),
-        cornerRadius = CornerRadius((radius - inset).coerceAtLeast(0f)), style = Stroke(line))
+
+    private fun white(a: Float) = Color.White.copy(alpha = a.coerceIn(0f, 1f))
 }
 
-/** The top bar's glass (TOP_GLASS and its edge), a capsule of [radius]; [shown] its share as the focus comes. */
+/**
+ * The top bar's glass, a capsule of [radius]: clear and frosted ([Home.barTint], [Home.BAR_FROST]), its rim a thin
+ * panel's; [shown] its share as the focus comes (the focus glass takes its place).
+ */
 fun Modifier.topGlass(radius: Dp, shown: () -> Float = { 1f }): Modifier =
-    homeGlass(radius, Cinema.topGlass, Home.TOP_BLUR, Cinema.topEdge, shown)
+    homeGlass(radius, Home.barTint, Home.BAR_FROST, finish = Home.BAR_FINISH, shown = shown)
 
 /** OK on a piece, its long press where it has one; [onFocus] hears the focus come and go. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -248,26 +276,52 @@ internal fun Modifier.pressed(onClick: () -> Unit, onLongClick: (() -> Unit)?, o
 /** The words over artwork in the top bar keep Vesper Home's small shadow (3 dp, 1 dp down, half black). */
 private val BAR_SHADOW = androidx.compose.ui.graphics.Shadow(Color(0x80000000), Offset(0f, 2f), 6f)
 
+/** The top bar's words: Manrope in white at [size], over Vesper Home's small shadow, so they read over any artwork. */
+fun barWords(size: Int, tracking: Float = 0f, tabular: Boolean = false): TextStyle =
+    manrope(size, 600, Cinema.text, tracking = tracking, tabular = tabular).copy(shadow = BAR_SHADOW)
+
+/** The top bar's glyphs' shadow: the glyph again in black, [GLYPH_SHADOW_ALPHA] of it, 2 px under it. */
+private val GLYPH_SHADOW = ColorFilter.tint(Color.Black)
+private const val GLYPH_SHADOW_ALPHA = .45f
+
 /**
- * A round button of the top bar (HomeActivity.glassIconButton): its 12 dp glyph on the darker glass; focused, Vesper
- * Home's focus glass and 6 % larger. [modifier] takes its keys and focus properties.
+ * A glyph of the top bar, white over its own soft shadow as the bar's words are ([barWords]): clear glass over a light
+ * sky leaves a bare white glyph faint.
+ */
+@Composable
+fun BarGlyph(icon: ImageVector, size: Dp, color: Color = Cinema.text, modifier: Modifier = Modifier) {
+    val painter = rememberVectorPainter(icon)
+    val tint = remember(color) { ColorFilter.tint(color) }
+    Spacer(modifier.size(size).drawBehind {
+        translate(top = 2.dp.toPx()) { with(painter) { draw(this@drawBehind.size, GLYPH_SHADOW_ALPHA, GLYPH_SHADOW) } }
+        with(painter) { draw(this@drawBehind.size, colorFilter = tint) }
+    })
+}
+
+/**
+ * A round button of the top bar (HomeActivity.glassIconButton): its glyph on clear glass; focused, Vesper Home's focus
+ * glass in its place and 6 % larger, its focus read only where it is drawn. [modifier] takes its keys and focus properties.
  */
 @Composable
 fun TopButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, onFocused: (Boolean) -> Unit = {}) {
     var focused by remember { mutableStateOf(false) }
-    val p by cinemaFocus(focused)
-    TopButtonFace(icon, p, modifier.semantics { contentDescription = label }.pressed(onClick, null) { focused = it; onFocused(it) })
+    val p = cinemaFocus(focused)
+    TopButtonFace(icon, { p.value }, modifier.semantics { contentDescription = label }.pressed(onClick, null) { focused = it; onFocused(it) })
 }
 
+/** [TopButtonFace] at a still focus [p] (the kit's shots). */
 @Composable
-internal fun TopButtonFace(icon: ImageVector, p: Float, modifier: Modifier = Modifier) {
+internal fun TopButtonFace(icon: ImageVector, p: Float, modifier: Modifier = Modifier) = TopButtonFace(icon, { p }, modifier)
+
+@Composable
+internal fun TopButtonFace(icon: ImageVector, p: () -> Float, modifier: Modifier = Modifier) {
     Box(modifier
         .size(Home.BAR_H.dp)
-        .graphicsLayer { val s = 1f + Motion.zoom(Cinema.ZOOM) * p; scaleX = s; scaleY = s }
-        .topGlass((Home.BAR_H / 2).dp) { 1f - p }
-        .drawBehind { cinemaGlass(size.height / 2, p) },
+        .graphicsLayer { val s = 1f + Motion.zoom(Cinema.ZOOM) * p(); scaleX = s; scaleY = s }
+        .topGlass((Home.BAR_H / 2).dp) { 1f - p() }
+        .drawBehind { cinemaGlass(size.height / 2, p()) },
         contentAlignment = Alignment.Center) {
-        Icon(icon, Cinema.text, 24.dp)
+        BarGlyph(icon, 26.dp)
     }
 }
 
@@ -288,9 +342,9 @@ fun SleepChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
         .drawBehind { cinemaGlass(size.height / 2, p) }
         .padding(start = 22.dp, end = 24.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.moon, Cinema.text, 26.dp)
+        BarGlyph(Icons.moon, 26.dp)
         Spacer(Modifier.width(12.dp))
-        BasicText(text, style = manrope(27, 600, Cinema.text).copy(shadow = BAR_SHADOW), maxLines = 1)
+        BasicText(text, style = barWords(27), maxLines = 1)
     }
 }
 
@@ -328,10 +382,10 @@ fun ServiceTile(name: String, line: String?, onClick: () -> Unit, modifier: Modi
                 Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(76.dp)
                     .background(Brush.verticalGradient(listOf(Color(0x0006080E), Color(0xD906080E)))))
                 Column(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 14.dp, bottom = 10.dp)) {
-                    BasicText(name, style = manrope(21, 800, Cinema.text).copy(shadow = Cinema.shadow), maxLines = 1,
+                    BasicText(name, style = manrope(23, 800, Cinema.text).copy(shadow = Cinema.shadow), maxLines = 1,
                         overflow = TextOverflow.Ellipsis)
                     if (line != null) {
-                        BasicText(line, style = manrope(17, 500, Cinema.text.copy(alpha = .8f)).copy(shadow = Cinema.shadow),
+                        BasicText(line, style = manrope(20, 500, Cinema.text.copy(alpha = .84f)).copy(shadow = Cinema.shadow),
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }

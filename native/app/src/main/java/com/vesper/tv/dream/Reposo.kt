@@ -1,6 +1,7 @@
 package com.vesper.tv.dream
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -39,6 +41,7 @@ import com.vesper.tv.ui.look.Frost
 import com.vesper.tv.ui.look.Home
 import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.Looks
 import com.vesper.tv.ui.look.ScreenLayer
 import com.vesper.tv.ui.look.SpotDots
@@ -54,6 +57,9 @@ import java.time.LocalDateTime
 
 /** Inicio's carousel's pace: a pick every 12 s, 20 s in the evening ([Evening.spotMs]), as Inicio's own. */
 private const val PICK_MS = 12_000L
+
+/** How often the active dot's fill moves on. */
+private const val RUN_TICK_MS = 100L
 
 /** Where Inicio's spotlight rests over its dock, and the row of its dots under it (Inicio's SPOT_* measures). */
 private const val ACTIONS_H = 52
@@ -128,9 +134,18 @@ private fun RestingInicio(context: Context, at: LocalDateTime?) {
     LaunchedEffect(titles) {
         if (kept != null) Out.i("dream: Inicio en reposo with ${titles.size} picks")
     }
+    // The active dot fills as the wait runs, as Inicio's (none of it with Menos animaciones)
+    var run by remember { mutableFloatStateOf(1f) }
     LaunchedEffect(titles, pick, evening) {
         if (titles.size < 2) return@LaunchedEffect
-        delay(Evening.spotMs(PICK_MS, evening))
+        val wait = Evening.spotMs(PICK_MS, evening)
+        val from = SystemClock.uptimeMillis()
+        while (true) {
+            val ran = (SystemClock.uptimeMillis() - from).toFloat() / wait
+            if (ran >= 1f) break
+            run = if (Motion.less) 1f else ran
+            delay(RUN_TICK_MS)
+        }
         pick = (pick + 1) % titles.size
     }
     val title = titles.getOrNull(pick)
@@ -151,10 +166,10 @@ private fun RestingInicio(context: Context, at: LocalDateTime?) {
             Row(Modifier
                 .padding(start = Cinema.EDGE.dp, top = (Home.HERO_BOTTOM - ACTIONS_H).dp)
                 .height(ACTIONS_H.dp), verticalAlignment = Alignment.CenterVertically) {
-                SpotDots(titles.size, pick)
+                SpotDots(titles.size, pick, run = { run })
             }
         }
-        Clock(Modifier.padding(start = Cinema.EDGE.dp, top = Home.BAR_TOP.dp), music = true, cinema = true)
+        Clock(Modifier.padding(start = Cinema.EDGE.dp, top = Home.BAR_TOP.dp), music = true)
     }
 }
 

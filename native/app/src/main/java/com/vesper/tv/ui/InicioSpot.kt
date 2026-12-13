@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
+import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.size.Scale
 import com.vesper.tv.R
@@ -73,8 +74,8 @@ import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.manrope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.ZoneId
 
@@ -85,10 +86,10 @@ import java.time.ZoneId
  * line of facts ([line], the rating with its star after it); a quieter [note] (what OK does, where that is not plain);
  * how far along ([progress], [remaining]). [key] tells one title from the next, for the glide between them.
  */
-internal class SpotText(val key: Any, val name: String, val logo: String? = null, val eyebrow: String? = null,
-                        val line: String? = null, val rating: String? = null, val note: String? = null,
-                        val progress: Float? = null, val remaining: String? = null, val service: Pair<String?, String>? = null,
-                        val live: Boolean = false)
+internal data class SpotText(val key: Any, val name: String, val logo: String? = null, val eyebrow: String? = null,
+                             val line: String? = null, val rating: String? = null, val note: String? = null,
+                             val progress: Float? = null, val remaining: String? = null,
+                             val service: Pair<String?, String>? = null, val live: Boolean = false)
 
 /** The carousel's pick: Para esta noche or its reason over it, else that it is new on Jellyfin; its facts. */
 @Composable
@@ -210,46 +211,62 @@ private val Glide = Easing { 1f - Math.pow((1f - it).toDouble(), 3.2).toFloat() 
 
 /**
  * Inicio's spotlight (HomeActivity.buildHero): from the foot of its room up, Vesper Home's eyebrow, logo or name, line
- * and progress, [compact] over the open shelves (a smaller logo and name). A new title glides in as Vesper Home's does:
- * the last fades out (140 ms), the next fades in rising 24 px (420 ms, after 60); Menos animaciones keeps the fades.
+ * and progress, [compact] over the open shelves (a smaller logo and name). A new title, or the same at its other size,
+ * changes with a short fade: the last fades out as it was ([OUT_MS]), the next fades in rising [RISE] px ([IN_MS]) once
+ * its logo is there (at most [LOGO_WAIT_MS]), so neither jumps in size as it shows; Menos animaciones keeps the fades.
+ * Until 13 December 2026 the words on show took their smaller size at once as the shelves opened, then faded out over 140
+ * ms, and the next came 60 ms later over 420 ms rising 24 px, their name giving way to their logo as it came: «torpe».
  */
 @Composable
 internal fun Spotlight(text: SpotText?, compact: Boolean, modifier: Modifier = Modifier) {
     Column(modifier.padding(start = Cinema.EDGE.dp), verticalArrangement = Arrangement.Bottom) {
-        // The title on show, by its key: its words follow what it says now (its progress read again) with no glide, and
-        // stay those it said last while it fades out for the next
-        var shownKey by remember { mutableStateOf(text?.key) }
+        val context = LocalPlatformContext.current
+        // The words on show, by their title's key and their size: they follow what it says now (its progress read again)
+        // with no glide, and stay as they were, at their size, while they fade out for the next
+        val nextKey = text?.let { it.key to compact }
+        var shownKey by remember { mutableStateOf(nextKey) }
         val last = remember { arrayOfNulls<SpotText>(1) }
-        if (text?.key == shownKey) last[0] = text
+        val lastCompact = remember { booleanArrayOf(compact) }
+        if (nextKey == shownKey) {
+            last[0] = text
+            lastCompact[0] = compact
+        }
         val fade = remember { Animatable(1f) }
         val rise = remember { Animatable(0f) }
-        LaunchedEffect(text?.key) {
-            val next = text?.key
-            if (next == shownKey) {
-                // Back to the title on show before its words had gone: they come back where they are
+        LaunchedEffect(nextKey) {
+            if (nextKey == shownKey) {
+                // Back to the words on show before they had gone: they come back where they are
                 if (fade.value < 1f) {
-                    launch { rise.animateTo(0f, tween(240, easing = Glide)) }
-                    fade.animateTo(1f, tween(240, easing = Glide))
+                    launch { rise.animateTo(0f, tween(IN_MS, easing = Glide)) }
+                    fade.animateTo(1f, tween(IN_MS, easing = Glide))
                 }
                 return@LaunchedEffect
             }
-            if (shownKey != null && fade.value > 0f) fade.animateTo(0f, tween(140))
+            if (shownKey != null && fade.value > 0f) fade.animateTo(0f, tween((fade.value * OUT_MS).toInt()))
             fade.snapTo(0f)
             rise.snapTo(1f)
-            shownKey = next
-            delay(60)
-            launch { rise.animateTo(0f, tween(420, easing = Glide)) }
-            fade.animateTo(1f, tween(420, easing = Glide))
+            // The next title's logo first (the preload's, or a moment's wait): its name stood in and then gave way to it
+            val logo = text?.logo?.takeIf { Tuning.on("pictures") }
+            if (logo != null) withTimeoutOrNull(LOGO_WAIT_MS) { SingletonImageLoader.get(context).execute(spotLogoRequest(context, logo)) }
+            shownKey = nextKey
+            launch { rise.animateTo(0f, tween(IN_MS, easing = Glide)) }
+            fade.animateTo(1f, tween(IN_MS, easing = Glide))
         }
         Box(Modifier.graphicsLayer {
             alpha = fade.value
-            translationY = 24.dp.toPx() * rise.value * Motion.moves
+            translationY = RISE.dp.toPx() * rise.value * Motion.moves
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }) {
-            last[0]?.let { SpotWords(it, compact) }
+            last[0]?.let { SpotWords(it, lastCompact[0]) }
         }
     }
 }
+
+/** The spotlight's words: the last fade out, the next fade in rising so far, and how long the next waits for its logo. */
+private const val OUT_MS = 110
+private const val IN_MS = 240
+private const val RISE = 12
+private const val LOGO_WAIT_MS = 300L
 
 /** Text over artwork keeps Vesper Home's soft shadow (8 dp, 1.5 dp down, 70 % black). */
 private val WORDS_SHADOW = Shadow(Color(0xB3000000), Offset(0f, 3f), 16f)

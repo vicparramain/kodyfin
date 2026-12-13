@@ -68,6 +68,15 @@ internal class Screen(val name: String, val place: Place, val about: String, val
 internal object Screens {
     val all = listOf(
         Screen("inicio", Place.HOME, "Inicio: carousel, apps, rows (Ahora en directo, Explorar por género, Bibliotecas...)") { Inicio() },
+        Screen("inicio-filas", Place.HOME, "Inicio's every row, Down held from the dock as it shows: the rows it fills itself come all the same") {
+            Inicio()
+        },
+        Screen("inicio-puntos", Place.HOME, "Inicio's carousel dots: one a pick, the pick's filling over its 12 s, again from empty with the next") {
+            Inicio()
+        },
+        Screen("inicio-movimiento", Place.HOME, "Inicio's moves frame by frame: the shelves opening, row to row, along a row, a held key, back to the dock") {
+            Inicio()
+        },
         Screen("inicio-tarde", Place.HOME, "Inicio según la hora in the evening: Para esta noche leads the carousel, film suggestions next") {
             Inicio(EVENING)
         },
@@ -509,10 +518,15 @@ private fun Inicio(moment: LocalDateTime = MORNING, listening: Boolean = false, 
             com.vesper.tv.music.MusicRecent.noteHome(com.vesper.tv.music.MusicHome(MusicFakes.home, null))
         }
         com.vesper.tv.ui.InicioShelves.listening = if (listening) com.vesper.tv.music.MusicShelf else null
+        // Seguir jugando's games, and each library's tile and row, filled by Inicio itself as on the TV (LibraryFill)
+        com.vesper.tv.ui.InicioShelves.games = Fakes.games
+        com.vesper.tv.ui.LibraryFill.standIn = { library ->
+            Fakes.libraryShelf(library)?.let { shelf -> if (bare) shelf.copy(titles = Fakes.bare(shelf.titles)) else shelf }
+        }
     }
     val data = remember {
         if (solo) return@remember com.vesper.tv.jellyfin.InicioData(emptyList(), emptyList())
-        val made = Fakes.inicio(context).let { if (bare) Fakes.bare(it) else it }
+        val made = Fakes.inicioListed(context).let { if (bare) Fakes.bare(it) else it }
         val line = if (!plan) null else Marathons.Told(PlanWords(context).notice(2, Fakes.cronistas.name), java.time.LocalDate.now())
         // Every Inicio here says what its own listing found: none but the plan's
         Marathons.offer(line)
