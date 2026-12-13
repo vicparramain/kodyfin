@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -75,6 +73,7 @@ import com.vesper.tv.apps.AppRowStore
 import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.EmptyState
+import com.vesper.tv.ui.look.Home
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
@@ -400,19 +399,6 @@ private const val ROOM_OVER = 96
 private const val ROOM_UNDER = 84
 
 /**
- * The list to [index] at its start in the app's glide (Motion.glide) from where it shows, else Compose's own way there; at
- * once with Menos animaciones (look.md, rule 9).
- */
-private suspend fun LazyListState.glideTo(index: Int) {
-    if (Motion.less) {
-        scrollToItem(index)
-        return
-    }
-    val seen = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-    if (seen != null) animateScrollBy(seen.offset.toFloat(), Motion.glide()) else animateScrollToItem(index)
-}
-
-/**
  * Tus apps en Inicio (AllAppsActivity's Cinema Dock Order strip): a glass card with its name in the accent and its hint, and
  * a chip for each app in the dock's order (its icon and name); the one carried along wears the accent and its arrows.
  */
@@ -485,7 +471,7 @@ private fun DockChip(app: AllApp, lifted: Boolean, accent: Color, onFocused: () 
         .drawBehind {
             val r = 22.dp.toPx()
             if (lifted) drawRoundRect(accent.copy(alpha = .28f), cornerRadius = CornerRadius(r))
-            else rimmed(CHIP_FILL, r, CHIP_RIM, 1.6.dp.toPx(), 1f - p)
+            else rimmed(Home.serviceFill, r, Look.Dark.chipEdge, 1.6.dp.toPx(), 1f - p)
             cinemaGlass(r, p)
         }
         .padding(start = 16.dp, top = 12.dp, end = 22.dp, bottom = 12.dp),
@@ -497,10 +483,6 @@ private fun DockChip(app: AllApp, lifted: Boolean, accent: Color, onFocused: () 
             style = Type.chip.copy(color = if (lifted) Look.Dark.text else lerp(Look.Dark.body, Look.Dark.text, p)), maxLines = 1)
     }
 }
-
-/** A dock chip at rest: the faint fill and light rim of every chip (SelectChip's). */
-private val CHIP_FILL = Color(0x12FFFFFF)
-private val CHIP_RIM = Color(0x24FFFFFF)
 
 /** A row of a section's cards: Left and Right keep to it (a nudge at its ends), never jumping to another section. */
 @Composable
