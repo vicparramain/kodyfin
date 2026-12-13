@@ -2,7 +2,6 @@ package com.vesper.tv.ui
 
 import android.content.Context
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -79,6 +78,7 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import com.vesper.tv.ui.look.Motion
 
 /**
  * The apps on the TV as En directo needs them: every TV app's name by package (an app channel shows only while its
@@ -287,7 +287,7 @@ internal fun LiveBackdrop(art: String?, tone: Int, height: Int, start: ImageBitm
         frost?.follow(frosted, loaded) { fade.value }
         under = over
         over = next
-        fade.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
+        fade.animateTo(1f, tween(Motion.ART_MS))
         under = null
         frost?.settle()
     }

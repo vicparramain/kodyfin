@@ -2,7 +2,6 @@ package com.vesper.tv.setup
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -96,7 +95,6 @@ import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.railGround
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
-import kotlin.math.pow
 
 /**
  * The first-run wizard on the TV: Vesper's first start with no config opens it instead of an Inicio with nothing to show,
@@ -154,9 +152,9 @@ internal fun SetupContent(model: SetupModel, onLook: (Look) -> Unit, onDone: () 
     // The artwork under Ajustes, else the evening with its own frost: made once, as the wizard opens
     val under = LocalFrost.current
     val sky = remember { if (under?.art == null) Frost().also { it.preset(SetupSky.frost(), null) } else null }
-    // The sheet comes as Vesper Home's cards do: from 95 % and nothing, decelerating
+    // A sheet opening, as Ajustes' (look.md 9): it grows from Motion.SHEET_FROM as it fades in
     val opened = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { opened.animateTo(1f, tween(OPEN_MS, easing = Decelerate16)) }
+    LaunchedEffect(Unit) { opened.animateTo(1f, Motion.fade(Motion.PAGE_IN_MS)) }
     CompositionLocalProvider(LocalSettingsBar provides bar, LocalFrost provides (sky ?: under), LocalPageKeys provides pageKeys(model)) {
         Box(Modifier
             .fillMaxSize()
@@ -185,8 +183,8 @@ internal fun SetupContent(model: SetupModel, onLook: (Look) -> Unit, onDone: () 
                 .size(SettingsSheet.WIDTH.dp, SettingsSheet.HEIGHT.dp)
                 .graphicsLayer {
                     val p = opened.value
-                    alpha = (p * OPEN_MS / FADE_MS).coerceAtMost(1f)
-                    val s = 1f - Motion.zoom(.05f) * (1f - p)
+                    alpha = p
+                    val s = 1f - Motion.zoom(1f - Motion.SHEET_FROM) * (1f - p)
                     scaleX = s
                     scaleY = s
                 }
@@ -219,12 +217,7 @@ internal fun SetupContent(model: SetupModel, onLook: (Look) -> Unit, onDone: () 
     }
 }
 
-/** The sheet's coming: Vesper Home's card's 260 ms, its fade over the first 220 of them. */
-private const val OPEN_MS = 260
-private const val FADE_MS = 220
 
-/** Android's DecelerateInterpolator(1.6), Vesper Home's cards' coming. */
-private val Decelerate16 = Easing { 1f - (1f - it).pow(3.2f) }
 
 /** The page's header (the step's line and the state's title) and the line under it, as Ajustes' pane header. */
 private const val HEAD = 136
@@ -314,14 +307,13 @@ private fun Steps(model: SetupModel) {
     }
 }
 
-/** A state's page coming in: from nothing and 12 px lower (none with Menos animaciones), in 220 ms. */
+/** A state's page coming in: a fade where it stands, as every part that comes late (look.md 9: [Motion.fade]). */
 @Composable
 private fun Arrive(content: @Composable () -> Unit) {
     val shown = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { shown.animateTo(1f, tween(220, easing = Decelerate16)) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, Motion.fade()) }
     Box(Modifier.fillMaxSize().graphicsLayer {
         alpha = shown.value
-        translationY = 12.dp.toPx() * (1f - shown.value) * Motion.moves
         compositingStrategy = CompositingStrategy.ModulateAlpha
     }) { content() }
 }

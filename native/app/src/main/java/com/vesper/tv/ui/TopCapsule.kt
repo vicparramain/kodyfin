@@ -1,6 +1,5 @@
 package com.vesper.tv.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -165,7 +164,7 @@ internal fun TopCapsule(modifier: Modifier, music: Boolean, lead: (@Composable R
                         quick: QuickPart? = null, clock: @Composable RowScope.() -> Unit) {
     val song = if (music) MusicHub.current else null
     // The music's capsules fade in and out with the queue; the last song stays on them while they fade
-    val shown by animateFloatAsState(if (song != null) 1f else 0f, tween(240, easing = FastOutSlowInEasing), label = "capsule music")
+    val shown by animateFloatAsState(if (song != null) 1f else 0f, Motion.fade(), label = "capsule music")
     val last = remember { arrayOfNulls<Song>(1) }
     if (song != null) last[0] = song
     val onShow = song ?: last[0]?.takeIf { shown > .01f && music }
