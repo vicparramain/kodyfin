@@ -1772,7 +1772,8 @@ def build_parser():
     fluidity = sub.add_parser("fluidity", parents=[common])
     fluidity.add_argument("action", nargs="?", default="walk", choices=("walk", "remote"))
     fluidity.add_argument("--trace", action="store_true", help="a perfetto trace of the first walk")
-    fluidity.add_argument("--off", help="parts of Inicio left out, comma-separated: glow, border, scrims, hero, pictures")
+    fluidity.add_argument("--off", help="parts of Inicio left out, comma-separated: glow, border, scrims, hero, pictures, "
+                                        "atmosphere")
     fluidity.add_argument("--seconds", type=int, help="remote: how long to record (frames count only while something moves)")
     fluidity.add_argument("--plan", help="only the walks whose plan contains this (rows:120, hold, column), or a whole plan (walk:rows:600:tap)")
     sub.add_parser("glass", parents=[common])

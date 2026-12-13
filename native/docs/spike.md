@@ -4754,6 +4754,68 @@ What to see on the TV, in order:
 4. Each step as the wizard's section above says, watching the rail: the tick on each step done, the light moving to
    the next; Quick Connect's tiles and the bar in the accent; the QR codes on their cards.
 
+## Ambiente: Vesper Home's atmospheres on Inicio (13 December 2026: built, not yet seen on the TV)
+
+The household, 13 December: «No veo los ambientes». Vesper Home's atmosphere (AtmosphereView, HomeActivity's
+updateAtmosphere and dockSnow, MIT) is on Inicio, on by default and following the weather (ui/look/Atmosphere.kt, the
+choice and what it draws; ui/look/AtmosphereLayer.kt, the particles; look.md §9):
+- Where: over the artwork and its fades (the theme's shade, the shelves' scrim), under the spotlight's words, the dock
+  and the shelves. Inicio alone for now: Inicio en reposo can take it with one line (below).
+- Ajustes › Pantalla y aspecto › Ambiente, last, under the themes: Vesper Home's eight, a grid of chips four to a line:
+  Desactivado, Según el tiempo (the default), Días especiales, Navidad, Tormenta, Chimenea, Noche de cine, Otoño. OK
+  chooses one, Inicio follows at once and the bar says «Ambiente: Navidad». The bar's line for the focused chip says
+  what it draws; Según el tiempo's and Días especiales' also what they draw now («Ahora: lluvia»). Kept on the device.
+- Según el tiempo: the sky the clock shows (a forecast at most 90 minutes old), by Open-Meteo's WMO code and the sun,
+  as Vesper Home's resolveEffect: a thunderstorm (95 and up) a storm; snow (71 to 77, 85, 86) snow; drizzle and rain
+  (51 to 67, 80 to 82) rain; fog (45, 48) and any night the cinema's specks; a clear or cloudy day nothing, and nothing
+  without a forecast. Read again each minute, so the night comes in on time.
+- Días especiales, Vesper Home's calendar with Spain's Christmas: New Year's sparks from 31 December to 2 January, snow
+  the rest of December and on to Reyes (6 January; Vesper Home's stops at the year's end), leaves from October to 15
+  November, cherry blossom from 20 March to 10 May; nothing the rest of the year.
+- The effects keep Vesper Home's numbers, colours and speeds (its sizes are a 1280-wide screen's, 1.5 times here):
+  rain 56 slanting streaks; snow 48 swaying flakes; a storm 78 faster streaks and a soft distant flash every 4.5 to
+  11 s; the fireside 32 embers rising, each with a halo; the cinema 28 faint warm specks drifting; autumn 24 turning
+  leaves; New Year 36 golden sparks rising and twinkling; cherry blossom 28 petals. Under snow the dock's top frosts
+  over (36 px fading down).
+- Its cost: at most 84 of Canvas's plain shapes a frame (lines, circles, ovals), no blur, no picture, no layer of
+  pixels; its own layer, so a frame of particles draws nothing else of Inicio again; nothing made per frame.
+- Its pace, Vesper Home's Pace set lower for the Streamer's GPU: about 30 frames a second, the particles moved by the
+  time that really passed (three ticks of 1/30 s at most after a stall, so nothing jumps); about 15 a second for 450 ms
+  after each key (the shelves' glide, the dock, a row) and for 900 ms after the spotlight changes title or Inicio shows
+  again; when a quarter of the frames in 2 s come late (those while the screen moves and long stalls not counted), one
+  level lighter: about 20 a second with half the particles, and the log says «atmosphere: frames came late, about 20 a
+  second from now».
+- Out of sight: under a card's menu, or with Panel rápido or anything of Android's over Vesper, it fades out in 280 ms
+  and its loop stops; it fades in again in 700 ms. Under a page, the player, a game or a video, or with Vesper in the
+  background, it stops at once. A new effect comes in after the last has faded out. Nothing freezes mid-air.
+- Menos animaciones turns it off (its note in Ajustes › Inicio says so), and so does Android with its animations off
+  (the animator duration scale at 0, Vesper Home's checkAnimScale); Ambiente's heading then says why («Apagado con Menos
+  animaciones»).
+- The log says what it draws and the mode chosen («atmosphere: rain (weather)»), never the place or the sky's numbers.
+  `tvspike.py fluidity --off atmosphere` measures Inicio without it (Tuning's switch).
+- Left out: Vesper Home's greeting on special days over its clock. Vesper's capsule is every screen's and already holds
+  the weather, ¿Qué vemos?, the music and Panel rápido's way in.
+- Inicio en reposo (dream/Reposo.kt, another agent's work that day) can have it with
+  `AtmosphereLayer(stir = title?.id)` right after its shade in RestingInicio: not done here.
+
+Checked on the PC: the unit tests (AtmosphereTest: the weather's codes by day and night, the calendar, the default,
+the other modes, the pace, the particles staying on the screen), and the shots `inicio-ambiente` (each effect a still
+frame of its particles from a fixed seed, Menu to the next; the shelves open; a card's menu) and `ajustes-ambiente`, in
+Mono, Ember, Glacier and Bloom.
+
+What to see on the TV, in order:
+1. Ajustes › Pantalla y aspecto, down past the themes: Ambiente, Según el tiempo in the accent; each chip's line in the
+   bar, Según el tiempo's «Ahora: …» agreeing with the clock's sky (at night, the specks of light).
+2. Inicio: the particles over the artwork, under the logo, the words, the dock and the shelves. Walk the dock and the
+   shelves: they glide as smoothly as before.
+3. Ambiente › Tormenta: the streaks and, every few seconds, a soft flash. `tvspike.py fluidity` with and without
+   `--off atmosphere`; the log's «atmosphere:» lines (a step down only when the Streamer could not keep up).
+4. Ambiente › Navidad: snow, and the dock's frosted top.
+5. A card's menu, then Panel rápido: the particles fade out and come back. A page, the player: nothing left mid-air on
+   the way back, the particles fading in.
+6. Menos animaciones on: Ambiente says «Apagado con Menos animaciones», Inicio has none; off again.
+7. Back to Según el tiempo, the household's.
+
 ## The look: Vesper Home's (chosen 12 December 2026; every screen redone on 13 December and installed that morning: Inicio, Ajustes, the screensaver, Mi lista, Películas, Directo, Música and Juegos seen on the TV, the rest not yet)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose
@@ -4806,7 +4868,8 @@ The user's decisions that evening:
   pill buttons, Reparto and Más como esta side by side, the rating top right), and below it, in the same sheet,
   the rest: a series' seasons and episodes, then the saga, the extras.
 - **Ambiente** (Vesper Home's atmosphere: snow, rain, leaves, embers): an option in Pantalla y aspecto, off by
-  default, last of all and only if the Streamer stays smooth.
+  default, last of all and only if the Streamer stays smooth. On 13 December the household missed it («No veo los
+  ambientes»): built, on by default and following the weather (Ambiente: Vesper Home's atmospheres on Inicio, above).
 - **Four of Vesper Home's functions** (all four chosen): **Novedades** (after an update, a glass card on Inicio
   once with what changed; Ajustes opens it again); **Copia en el móvil** (Ajustes, the dock, the services and the
   theme saved to a file on the phone through the QR page, and restored; secrets only if ticked, then under a

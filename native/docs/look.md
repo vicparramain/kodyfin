@@ -115,6 +115,12 @@ A card's name is readable whether it is focused or not.
 
 Menos animaciones keeps the ring and drops the zooms and rises. Nothing moves or scrolls by itself, except Inicio's carousel. Its active dot fills as its time runs, and each pick has its own dot.
 
+Inicio's atmosphere (Ajustes › Pantalla y aspecto › Ambiente, `AtmosphereLayer`) is the one other thing that moves by itself:
+- over the artwork and its fades, under every word, the dock and the shelves; never over text or a page;
+- light: plain shapes, no blur, no layer of pixels; about 30 frames a second, fewer while the screen moves;
+- it fades out under a menu or a sheet and stops under a page or the player, never frozen mid-air;
+- Menos animaciones turns it off.
+
 ## 10. Functions are never lost
 
 A redesign keeps every function a screen had: every row of Inicio, every action, panel, mark and AI feature. Before a screen is called done, list its functions and show each one in a shot.
