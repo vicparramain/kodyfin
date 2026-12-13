@@ -174,8 +174,8 @@ private const val OUTSIDE_PAUSE = 600L
 private const val LIBRARY_WAIT = 3_000L
 
 // The results' rows, read from the sofa (the user on the TV, 9 December 2026: «Los resultados de la búsqueda son muy
-// pequeños y cuesta verlos»): Inicio's posters and round photos (CardShape: 240x360 and 180), four whole posters beside
-// the keys, under Inicio's headings
+// pequeños y cuesta verlos»): Inicio's posters and round photos (CardShape: 288x432, the one poster size, and 180), three
+// whole posters beside the keys and the fourth cut at the sheet's edge, under Inicio's headings
 /** A row's heading: Inicio's (tracked capitals at 24, its note after them). */
 private const val HEADING_H = 38
 /** From a row's top to its cards, room for the focused one's zoom and ring under the heading. */
@@ -190,9 +190,12 @@ private val TITLES_ROW = CARDS_TOP + CardShape.POSTER.h + LINE_GAP + LINE_H + RO
 /** Para lo que pides' reasons under its cards, in three lines at most; the note of what goes to Gemini under them. */
 private const val AI_REASON_LINES = 3
 private val AI_ROW = CARDS_TOP + CardShape.POSTER.h + LINE_GAP + AI_REASON_LINES * LINE_H + ROW_GAP
-/** The picks' places while Gemini answers, the fifth cut at the sheet's edge as a row's; the mark over the four whole. */
-private const val AI_PLACES = 5
-private const val AI_PLACES_WHOLE = 4
+/**
+ * The picks' places while Gemini answers: those whole between the row's start (24 into the results) and the sheet's edge,
+ * the mark over them, and one more cut at the edge as a row's last card.
+ */
+private val AI_PLACES_WHOLE = (Sheet.LEFT + Sheet.WIDTH - RESULTS_X - 24 + CARD_GAP) / (CardShape.POSTER.w + CARD_GAP)
+private val AI_PLACES = AI_PLACES_WHOLE + 1
 /** Someone's photo under the heading as Ficha's Reparto's (CardShape.PERSON), their name under it in two lines at most. */
 private val PEOPLE_TOP = CardShape.PERSON.titleToCards
 private val PEOPLE_GAP = CardShape.PERSON.gap
@@ -1008,7 +1011,7 @@ private fun AiBlock(ai: AiRow, moreAsking: Boolean, note: Boolean, place: (Strin
         }, spark = true)
         if (row == null) {
             Box(Modifier.fillMaxWidth().height((AI_ROW - HEADING_H - ROW_GAP).dp)) {
-                // Laid out whole, the fifth cut at the sheet's edge as a row's last card
+                // Laid out whole, the last cut at the sheet's edge as a row's last card
                 Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true)
                     .padding(start = 24.dp, top = (CARDS_TOP - HEADING_H).dp), horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp)) {
                     repeat(AI_PLACES) {

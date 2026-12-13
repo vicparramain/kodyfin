@@ -17,11 +17,12 @@ class CardsTest {
 
     @Test
     fun theStandardShapesAreInicios() {
-        assertEquals(240 to 360, CardShape.POSTER.w to CardShape.POSTER.h)
+        // One poster for the whole app since 13 December 2026, the household's choice: whole, 2:3 (look.md 3)
+        assertEquals(288 to 432, CardShape.POSTER.w to CardShape.POSTER.h)
+        assertEquals(3 * CardShape.POSTER.w, 2 * CardShape.POSTER.h)
         assertEquals(352 to 198, CardShape.LAND.w to CardShape.LAND.h)
         assertEquals(320 to 180, CardShape.TILE.w to CardShape.TILE.h)
-        // A cover as wide as a poster, a face larger than the boards' 150
-        assertEquals(CardShape.POSTER.w, CardShape.SQUARE.w)
+        // A cover square, a face larger than the boards' 150
         assertEquals(CardShape.SQUARE.w, CardShape.SQUARE.h)
         assertTrue(CardShape.PERSON.w > 150)
         assertEquals(CardShape.PERSON.w / 2, CardShape.PERSON.radius)

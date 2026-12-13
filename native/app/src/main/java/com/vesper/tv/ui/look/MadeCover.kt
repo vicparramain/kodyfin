@@ -50,8 +50,8 @@ fun MadeCoverArt(cover: MadeCover, modifier: Modifier) {
         val h = maxHeight.value.roundToInt().coerceAtLeast(1)
         val tone = remember(cover.seed) { Math.floorMod(cover.seed.hashCode(), Look.Live.tones.size) }
         val ground = remember(tone, w, h, scale) { Baked.liveTone(tone, w, h, scale) }
-        // A poster's (240) name at 30, a landscape card's (352 x 198) at 28, a small tile's smaller
-        val type = minOf(w * .125f, h * .142f, 34f).coerceAtLeast(15f).roundToInt()
+        // A poster's (288, the one poster size) name at 36, a landscape card's (352 x 198) at 28, a small tile's smaller
+        val type = minOf(w * .125f, h * .142f, 36f).coerceAtLeast(15f).roundToInt()
         val pad = (minOf(w, h) * .085f).coerceIn(10f, 26f)
         val star = (type * .36f).coerceIn(6f, 12f)
         Image(ground, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
