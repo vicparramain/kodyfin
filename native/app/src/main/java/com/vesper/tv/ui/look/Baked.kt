@@ -56,9 +56,6 @@ object Baked {
     /** En directo's scrims (docs/redesign: Directo, its backdrop 720 high and the bottom scrim from 200). */
     fun liveScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 720, 200)
 
-    /** Juegos' scrims (docs/redesign: Juegos, its picture 760 high and the bottom scrim from 300). */
-    fun gamesScrims(look: Look, scale: Float): ImageBitmap = scrims(look, scale, 760, 300)
-
     /**
      * A channel's tone where no picture of what is on is drawn (docs/redesign: Directo's .neutral): CSS's
      * radial-gradient(120% 140% at 85% 10%, light 0%, middle 42%, dark 100%) over [w] x [h] board pixels, square-cornered

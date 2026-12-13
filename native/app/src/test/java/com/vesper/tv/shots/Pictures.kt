@@ -38,7 +38,9 @@ import kotlin.random.Random
 /** What a painted picture shows, and its size when a request names none. */
 internal enum class Art(val w: Int, val h: Int) {
     BACKDROP(1920, 1080), POSTER(260, 390), CARD(380, 214), STILL(380, 214), LOGO(560, 120), PERSON(240, 360),
-    BLUR(480, 270), SERVICE(92, 92), BANNER(346, 194)
+    BLUR(480, 270), SERVICE(92, 92), BANNER(346, 194),
+    /** A game's picture (words "<console>|<name>|title" or "...|snap"): painted at its console's own size, grown whole. */
+    GAME(256, 224)
 }
 
 /**
@@ -85,6 +87,7 @@ internal object Pictures {
             Art.SERVICE -> canvas(w, h) { badge(context, it, w, h, seed, words) }
             Art.BANNER -> canvas(w, h) { banner(context, it, w, h, seed, words) }
             Art.BLUR -> blurred(w, h, seed)
+            Art.GAME -> game(words, seed, width)
         }
         synchronized(kept) { kept[key] = bitmap }
         return bitmap
@@ -348,6 +351,168 @@ internal object Pictures {
         paint.textSize = h * 0.2f
         paint.textAlign = Paint.Align.CENTER
         c.drawText(words, w / 2f, h / 2f - (paint.ascent() + paint.descent()) / 2f, paint)
+    }
+
+    /**
+     * A game's picture as GamesKeeper keeps one: painted at its console's own size, pixel by pixel, then grown by a whole
+     * factor with no smoothing (about 480 wide for a card, 1000 for a request as large as the screen). [words] name the
+     * console, the game and what it shows: its title screen ("title"), or a moment of play ("snap").
+     */
+    private fun game(words: String, seed: Int, width: Int?): Bitmap {
+        val parts = words.split('|')
+        val console = parts.getOrNull(0).orEmpty()
+        val name = parts.getOrNull(1).orEmpty().ifEmpty { "Vesper" }
+        val (w, h) = when (console) {
+            "gb", "gbc" -> 160 to 144
+            "gba" -> 240 to 160
+            "md" -> 320 to 224
+            "nes" -> 256 to 240
+            else -> 256 to 224
+        }
+        val inks = gameInks(console, seed)
+        val small = canvas(w, h) { if (parts.getOrNull(2) == "snap") gameSnap(it, w, h, seed, inks) else gameTitle(it, w, h, seed, inks, name) }
+        val target = if ((width ?: 0) > 1000) 1000 else 480
+        val factor = max(1, (target + w / 2) / w)
+        return Bitmap.createScaledBitmap(small, w * factor, h * factor, false)
+    }
+
+    /** A game's five inks, darkest first: the Game Boy's four greens, else the seed's palette. */
+    private fun gameInks(console: String, seed: Int): IntArray {
+        if (console == "gb") return intArrayOf(0xFF0F380F.argb(), 0xFF306230.argb(), 0xFF8BAC0F.argb(), 0xFF9BBC0F.argb(), 0xFFC4DE7A.argb())
+        val p = colours(seed)
+        return intArrayOf(p.near.argb(), p.far.argb(), p.sky.argb(), p.horizon.argb(), p.sun.argb())
+    }
+
+    /** A title screen: bands of sky with stars, blocky hills, the game's name in big letters and PRESS START under it. */
+    private fun gameTitle(c: Canvas, w: Int, h: Int, seed: Int, inks: IntArray, name: String) {
+        val random = Random(seed)
+        val paint = Paint()
+        val bands = 6
+        for (i in 0 until bands) {
+            paint.color = ColorUtils.blendARGB(inks[2], inks[3], i / (bands - 1f))
+            c.drawRect(0f, (h * .7f * i / bands), w.toFloat(), (h * .7f * (i + 1) / bands) + 1, paint)
+        }
+        paint.color = inks[4]
+        repeat(w / 5) {
+            val x = random.nextInt(w).toFloat()
+            val y = random.nextInt((h * .45f).toInt()).toFloat()
+            c.drawRect(x, y, x + 1, y + 1, paint)
+        }
+        // Hills in steps, then the ground
+        val step = if (w >= 240) 8 else 4
+        var x = 0
+        while (x < w) {
+            val top = h * .62f + (random.nextInt(5) - 2) * step
+            paint.color = inks[1]
+            c.drawRect(x.toFloat(), top, (x + step * 2).toFloat(), h.toFloat(), paint)
+            x += step * 2
+        }
+        paint.color = inks[0]
+        c.drawRect(0f, h * .78f, w.toFloat(), h.toFloat(), paint)
+        // The name, as big as fits, on two lines if long, with its dark shadow
+        val text = Paint().apply {
+            isAntiAlias = false
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        }
+        val lines = if (name.length > 10 && ' ' in name) {
+            val middle = name.length / 2
+            val cut = name.indices.filter { name[it] == ' ' }.minBy { abs(it - middle) }
+            listOf(name.substring(0, cut), name.substring(cut + 1))
+        } else listOf(name)
+        text.textSize = 100f
+        val widest = lines.maxOf { text.measureText(it.uppercase()) }
+        text.textSize = min(h * .15f, 100f * w * .88f / widest).toInt().toFloat()
+        val lineH = text.textSize * 1.1f
+        val top = h * .3f - lineH * (lines.size - 1) / 2f
+        lines.forEachIndexed { index, line ->
+            val shown = line.uppercase()
+            val lx = ((w - text.measureText(shown)) / 2f).toInt().toFloat()
+            val ly = (top + lineH * index).toInt().toFloat()
+            text.color = inks[0]
+            c.drawText(shown, lx + 1, ly + 1, text)
+            c.drawText(shown, lx + 2, ly + 2, text)
+            text.color = inks[4]
+            c.drawText(shown, lx, ly, text)
+        }
+        text.textSize = (h * .06f).toInt().coerceAtLeast(7).toFloat()
+        text.color = inks[4]
+        val press = "PRESS START"
+        c.drawText(press, ((w - text.measureText(press)) / 2f).toInt().toFloat(), (h * .9f).toInt().toFloat(), text)
+    }
+
+    /** A moment of play: a sky in bands, clouds, the ground's tiles, a platform, coins, the hero and the score along the top. */
+    private fun gameSnap(c: Canvas, w: Int, h: Int, seed: Int, inks: IntArray) {
+        val random = Random(seed)
+        val paint = Paint()
+        val tile = if (w >= 240) 16 else 8
+        for (i in 0 until 3) {
+            paint.color = ColorUtils.blendARGB(inks[2], inks[3], i / 2f)
+            c.drawRect(0f, (h * .25f * i), w.toFloat(), (h * .25f * (i + 1)), paint)
+        }
+        paint.color = inks[3]
+        c.drawRect(0f, h * .75f, w.toFloat(), h.toFloat(), paint)
+        // Clouds of blocks
+        paint.color = inks[4]
+        repeat(3) {
+            val cx = random.nextInt(w).toFloat()
+            val cy = (tile * 2 + random.nextInt(tile * 3)).toFloat()
+            c.drawRect(cx, cy, cx + tile * 3, cy + tile / 2f, paint)
+            c.drawRect(cx + tile / 2f, cy - tile / 2f, cx + tile * 2, cy, paint)
+        }
+        // The ground: two rows of tiles, each lit along its top and shaded along its foot
+        val ground = h - tile * 2
+        var x = 0
+        while (x < w) {
+            for (row in 0 until 2) {
+                val y = ground + row * tile
+                paint.color = inks[1]
+                c.drawRect(x.toFloat(), y.toFloat(), (x + tile).toFloat(), (y + tile).toFloat(), paint)
+                paint.color = if (row == 0) inks[3] else inks[2]
+                c.drawRect(x.toFloat(), y.toFloat(), (x + tile).toFloat(), (y + tile / 8f), paint)
+                paint.color = inks[0]
+                c.drawRect(x.toFloat(), (y + tile - tile / 8f), (x + tile).toFloat(), (y + tile).toFloat(), paint)
+                c.drawRect((x + tile - tile / 8f), y.toFloat(), (x + tile).toFloat(), (y + tile).toFloat(), paint)
+            }
+            x += tile
+        }
+        // A platform with coins over it
+        val px = (w * (.45f + .15f * random.nextFloat())).toInt() / tile * tile
+        val py = ground - tile * 4
+        for (i in 0 until 4) {
+            paint.color = inks[1]
+            c.drawRect((px + i * tile).toFloat(), py.toFloat(), (px + (i + 1) * tile).toFloat(), (py + tile).toFloat(), paint)
+            paint.color = inks[0]
+            c.drawRect((px + i * tile).toFloat(), (py + tile - tile / 8f), (px + (i + 1) * tile).toFloat(), (py + tile).toFloat(), paint)
+        }
+        paint.color = inks[4]
+        for (i in 0 until 3) {
+            val cx = px + tile / 2f + i * tile * 1.3f
+            c.drawRect(cx, py - tile * 1.4f, cx + tile / 2f, py - tile * .6f, paint)
+        }
+        // The hero: a head, a body and two feet, on the ground
+        val hx = (w * .22f).toInt().toFloat()
+        val unit = tile / 8f
+        paint.color = inks[4]
+        c.drawRect(hx + unit * 2, ground - unit * 14, hx + unit * 6, ground - unit * 10, paint)
+        paint.color = inks[0]
+        c.drawRect(hx + unit * 4, ground - unit * 13, hx + unit * 5, ground - unit * 12, paint)
+        paint.color = ColorUtils.blendARGB(inks[4], inks[1], .5f)
+        c.drawRect(hx + unit, ground - unit * 10, hx + unit * 7, ground - unit * 4, paint)
+        paint.color = inks[0]
+        c.drawRect(hx + unit, ground - unit * 4, hx + unit * 3, ground.toFloat(), paint)
+        c.drawRect(hx + unit * 5, ground - unit * 4, hx + unit * 7, ground.toFloat(), paint)
+        // The score along the top, with its shadow
+        val text = Paint().apply {
+            isAntiAlias = false
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            textSize = (h * .07f).toInt().coerceAtLeast(7).toFloat()
+        }
+        val score = "SCORE %06d".format((seed * 1370) % 1_000_000) + "   x" + (1 + abs(seed) % 4)
+        val sy = (tile + text.textSize).toInt().toFloat()
+        text.color = inks[0]
+        c.drawText(score, (tile / 2 + 1).toFloat(), sy + 1, text)
+        text.color = inks[4]
+        c.drawText(score, (tile / 2).toFloat(), sy, text)
     }
 
     /** A backdrop small and soft, as Jellyfin's blurred ones are. */
