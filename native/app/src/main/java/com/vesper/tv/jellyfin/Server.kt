@@ -1719,9 +1719,9 @@ class Server(appContext: Context, val config: Config, http: OkHttpClient) {
         const val CHAPTER_W = 172
         const val CHAPTER_H = 96
         /**
-         * A person's round photo (CardShape.PERSON: 240, 254 with the focus's zoom; the ficha's Reparto, Buscar's people):
+         * A person's round photo (CardShape.PERSON: 180, 190 with the focus's zoom; the ficha's Reparto, Buscar's people):
          * the whole 2:3 portrait, which the frame cuts about the face it finds (FaceFrame), down to half its width for a
-         * small face, so asked larger than it is drawn (320 when it was 180).
+         * small face, so asked larger than it is drawn (asked at 430 while it was 240, and kept: a face cut from it stays sharp).
          */
         const val PHOTO = 430
         /** A page's logo (docs/redesign: Pelicula, at most 600x130). */

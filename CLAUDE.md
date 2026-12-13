@@ -101,9 +101,8 @@ Vesper Home is the model, chosen by the user on 12 December 2026 in place of App
   - top left, a capsule with the clock and the weather;
   - top right, round glass buttons: Buscar, Mi lista, Ajustes;
   - Inicio: the spotlight (the artwork, the title's logo, its facts) and under it the dock: Vesper's places (Películas, Series, Anime, TV, Música, Juegos), a thin rule, the household's apps and Apps. The rows come below the dock.
-- Sheets over the artwork:
-  - Ajustes in two panels: grouped categories on the left, options as a grid of chips on the right, a hint at its foot;
-  - the ficha, Persona and Buscar.
+- Sheets over the artwork: Ajustes alone, in two panels: grouped categories on the left, options as a grid of chips on the right, a hint at its foot.
+- Pages the whole screen (the user, 13 December 2026: the card in the middle «se come espacio útil»): the ficha, Persona and Buscar, their words at the gutter over the artwork and a page's shade (Inicio's, deeper at the left), their rows from edge to edge (look.md, rule 4).
 - A title shows its official logo, Jellyfin's Logo image, else its name.
 - Left out of Vesper Home: its profiles, Stremio's add-ons, M3U lists, NextDNS, its updater.
 - Every screen was redone in it on 13 December 2026 (spike.md: The look: Vesper Home's, and a section per screen); ui/look holds its pieces.

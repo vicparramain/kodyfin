@@ -49,15 +49,16 @@ Card sizes:
 |---|---|
 | Every poster: Inicio, Buscar, Mi lista, the grids, Persona, the ficha's Más como esta | 288x432 (`CardShape.POSTER`), the same inside a sheet |
 | A grid of posters (Rejilla) | five across |
-| Someone in a row: the ficha's Reparto, Buscar's people | 240 round (`CardShape.PERSON`), the same inside a sheet |
+| Someone in a row: the ficha's Reparto, Buscar's people | 180 round (`CardShape.PERSON`), the same inside a sheet |
 | Inicio's landscape cards | 313x176, five to a row |
 | Seguir viendo | three to a row |
 | A sheet's episode and saga tiles | 347x195 |
 
 One poster size, the household's choice on 13 December: they had found smaller ones «muy pequeños» (9 December), and
 after the redo still found Buscar's 240x360 and the ficha's 132x198 «bastante pequeños». The ficha's Reparto, faces of
-96, looked small to them too that day: someone in a row is 240 round (it was 180), their name under them at 22 in two
-lines rather than cut, their part at 21 (`CastFace`).
+96, looked small to them too that day, and someone in a row went to 240 round; that evening, on the pages the whole
+screen, 240 looked «enormes» («ni súper pequeñas ni gigantes»): someone in a row is 180 round. Their name under them at
+22 in two lines rather than cut, their part at 21 (`CastFace`).
 
 A focused card:
 - grows 6 % (`Cinema.ZOOM`);
@@ -72,17 +73,19 @@ ficha's Más como esta), they are its name at 22 and its line at 21, at its left
 
 - One row to a line, full width. Two rows are never side by side, so no row has to be crossed to reach another.
 - Up and Down move between rows.
+- A title's page, a person's and Buscar are the whole screen (the household, 13 December 2026: the card in the middle «se come espacio útil»). No card and no sheet: their words at the gutter over the artwork and a page's shade (`pageShade`: Inicio's with its left deeper, so the words read over a bright sky; they end at `DetailsPage.WORDS_END`, 1248), their rows from edge to edge (`DetailsPage`, `DetailsPageFrame`; Buscar over the frost full screen, `FrostUnder`). Once the page has moved down, what went up fades out at the screen's top (`pageTop`). Only Ajustes stays a sheet, and the panels over the player, Panel rápido and Juegos' Partidas stay floating cards.
 - A row's first card lines up with the words above it: 128 px from the screen's edge on a page (`GUTTER`), the sheet's padding inside a sheet.
 - A row runs to the edge of what holds it (the screen, or the sheet) and is cut there. It never ends early inside a sheet, and never runs past the sheet's edge.
 - Every page keeps 128 px on both sides.
-- Inside a details card (the ficha, Persona) the rows follow the words at the section's gap, never pushed down to the
-  card's foot (the household, 13 December: «mucho espacio muerto hasta que sale el reparto»). What lies under the
-  card's first view follows them at the same gap (`CardPage`): its top shows at the card's foot when 120 px of it at
-  least would show there (`PEEK_LEAST`); a thinner sliver hides while the focus is above it, and «↓ …» names it at the
-  foot where there is room for it (`CAPTION_ROOM`).
-- Inside a details card the page moves only as the focus goes to a part the card cuts, and stops with that part whole:
-  by the card's top margin alone where that is enough, else the part before it whole above it where both fit, else the
-  part's own top at the card's top.
+- On a title's page and a person's the rows follow the words at the section's gap, never pushed down to the screen's
+  foot (the household, 13 December: «mucho espacio muerto hasta que sale el reparto»). What lies under the first view
+  follows them at the same gap (`CardPage`): its top shows at the screen's foot when 120 px of it at least would show
+  there (`PEEK_LEAST`); a thinner sliver hides while the focus is above it, and «↓ …» names it at the foot where there
+  is room for it (`CAPTION_ROOM`).
+- The page moves only as the focus goes to a part the screen cuts, and stops with that part whole: by the page's top
+  margin alone where that is enough, else the part before it whole above it where both fit, else the part's own top at
+  the page's top. As it moves down, the theme's ground deepens over the artwork (62 % at most), so the rows read over
+  any picture.
 
 ## 5. Actions
 

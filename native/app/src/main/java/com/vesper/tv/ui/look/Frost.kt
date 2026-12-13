@@ -282,6 +282,28 @@ private fun DrawScope.frosted(frost: Frost, spot: Spot, radius: Float, blur: Flo
 }
 
 /**
+ * A whole page of glass (Buscar, the whole screen since 13 December 2026): the frost full screen, toned as the glass's,
+ * under the sheet's tint; without a sheet's sheen and rim, two plain layers that the TV's GPU draws cheaply (a large
+ * gradient drawn live costs it dearly). With no frost, or before it has a picture, the tint denser, as the glass's is.
+ */
+@Composable
+fun FrostUnder() {
+    val look = LocalLook.current
+    val frost = LocalFrost.current
+    Spacer(Modifier.fillMaxSize().drawBehind {
+        val whole = IntSize(size.width.roundToInt(), size.height.roundToInt())
+        val now = frost?.now
+        val before = frost?.before
+        val mix = frost?.mix ?: 1f
+        before?.let {
+            drawImage(it, dstSize = whole, alpha = if (now == null) 1f - mix else 1f, colorFilter = TONE, filterQuality = FilterQuality.Low)
+        }
+        now?.let { drawImage(it, dstSize = whole, alpha = mix, colorFilter = TONE, filterQuality = FilterQuality.Low) }
+        drawRect(if (now != null || before != null) look.glassTint else unblurred(look.glassTint))
+    })
+}
+
+/**
  * The canvas under a sheet (Ajustes): the last artwork full screen, dimmed by [dim] so the sheet's glass stands out over
  * it, as Vesper Home's Ajustes lies over its home; nothing over the bare ground (a fresh install, before any hero).
  */

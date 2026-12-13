@@ -4977,6 +4977,55 @@ What to see on the TV, in order:
 4. Buscar una escena in the player: the bars and the words in the panel.
 5. Whether Google's notice shows at the foot.
 
+## Pages the whole screen: the ficha, Persona and Buscar (13 December 2026: built, not yet seen on the TV)
+
+The household, 13 December 2026: «las fichas (excepto la de ajustes) en una tarjeta pequeña me parece totalmente
+innecesario y se come espacio útil realmente… Podríamos hacerlo a pantalla completa y quitar esa tarjeta y aprovechar
+realmente el espacio de la tele». No card and no sheet now; only Ajustes stays a sheet (native/docs/look.md, rule 4):
+- **A title's page** (ui/Ficha.kt; `DetailsPage` and `DetailsPageFrame` in ui/look/SheetParts.kt): the title's artwork
+  full screen, no dim and no card, under a page's shade (`pageShade` in ui/look/HomeParts.kt, one baked layer):
+  Inicio's open shade with its left deeper and wider, nearly whole to 48 % of the width and gone by 98 %, so the words
+  read over a bright sky too and the artwork's right stays lit. Its words at the gutter (128), 104 under the screen's
+  top: the eyebrow, the logo up to 800x150 (680x100 in the card), the name at 64 (52 past 28 letters) where there is no
+  logo, the facts, the plot in lines of 1120 (Inicio's spotlight's, ending at 1248: `DetailsPage.WORDS_END`), the
+  pills. Reparto, the seasons and episodes, the saga and Más como esta run from the gutter to the screen's edge. As the
+  page moves down to what lies under its first view, the theme's ground deepens over the artwork (62 % at most, 540 px
+  down), so the rows read over any picture, and what went up fades out at the screen's top (`pageTop`, the ground over
+  the top margin) rather than being cut there.
+- **Someone's page** (ui/Persona.kt): the same; their photo 180 round (172 in the card), the bio beside it ending where
+  a title's plot does.
+- **Faces of 180** (the household that evening, on these pages: the faces of 240 «enormes», «ni súper pequeñas ni
+  gigantes»): someone in a row is 180 round again (`CardShape.PERSON`: its gap 40, its heading's room 58), the ficha's
+  Reparto and Buscar's people; Jellyfin's photos are still asked at 430, so a face cut from a portrait stays sharp.
+- **A career title's sheet** (ui/PersonaFicha.kt, a service's title opened from Persona): the whole screen as a title's
+  page, on its own artwork from TMDb under a page's shade (the theme's ground until it comes; the glass's frost stays
+  the person's page's); its poster at the gutter, its name at 56, its plot in six lines at most, its words ending where
+  a title's page's do.
+- **Leer más** (ui/PlotPanel.kt, `FullText`): the whole text over the title's artwork frosted (`FrostUnder` over the
+  theme's ground: nothing of the page shows through), at the page's gutter and margins, its lines 1200 wide at most,
+  its box as tall as its text, up to the page's foot (the household: the box down to the foot «queda raro y vacío»).
+- **Buscar** (ui/Buscar.kt): no sheet. Over what lay under it, the glass's frost and tint the whole screen, two plain
+  layers (`FrostUnder` in ui/look/Frost.kt). The keys where they were; the results' rows run to the screen's edge (a
+  row's last card stops at the gutter), three posters whole and most of the fourth. It comes in as a fade, nothing
+  growing.
+- **Left as they were:** Ajustes (a sheet), Panel rápido, the player's panels and Juegos' Partidas (a card:
+  `DetailsCard` and `DetailsCardFrame` stay for it).
+- Drawn on the PC as `ficha`, `ficha-larga`, `ficha-desborde`, `serie`, `serie-larga`, `persona`, `buscar` and
+  `buscar-todo`.
+
+What to see on the TV, in order:
+1. A film's ficha: the artwork full screen, no card; the logo, the facts, the plot and the pills at the left; Reparto
+   under the pills, from the left margin to the screen's edge.
+2. Down to Reparto, the saga and Más como esta: the page moves up and the artwork darkens under the rows; Up to the
+   pills: the artwork as before.
+3. A series: its seasons and episodes across the screen.
+4. Reparto's faces of 180, neither small nor giant. Leer más on a long plot: the whole text over the frosted artwork,
+   its box as tall as the text; Back: the plot.
+5. Someone from Reparto: their page the whole screen, the photo of 180; Down: También en su carrera; a service's
+   title from it: its sheet the whole screen; Back.
+6. Buscar: no frame; the keys at the left and the rows to the screen's edge over the frosted picture; ¿Qué vemos? too.
+7. All of it in Bloom and in another theme or two.
+
 ## The look: Vesper Home's (chosen 12 December 2026; every screen redone on 13 December and installed that morning: Inicio, Ajustes, the screensaver, Mi lista, Películas, Directo, Música and Juegos seen on the TV, the rest not yet)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose

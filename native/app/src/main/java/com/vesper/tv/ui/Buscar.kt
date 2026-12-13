@@ -1,11 +1,6 @@
 package com.vesper.tv.ui
 
-import android.app.Activity
-import android.content.Intent
 import android.os.SystemClock
-import android.speech.RecognizerIntent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -56,7 +51,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -113,17 +107,15 @@ import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Icon
+import com.vesper.tv.ui.look.FrostUnder
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.VoiceBars
 import com.vesper.tv.ui.look.LiftCard
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
-import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.PersonPhoto
-import com.vesper.tv.ui.look.Sheet
-import com.vesper.tv.ui.look.SheetGlass
 import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaGlass
 import com.vesper.tv.ui.look.cinemaSurface
@@ -143,7 +135,7 @@ import java.util.Locale
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-// Buscar, in board pixels: Vesper Home's search sheet (SearchSheet.java) made for the sofa, the keys at its left and the
+// Buscar, in board pixels: Vesper Home's search (SearchSheet.java) made for the sofa, the whole screen, the keys at its left and the
 // results at its right (the household's keys since Kodyfin: Netflix's)
 /** A key, the gap between two, and the keys' column: seven keys and their gaps. */
 private const val KEY_W = 68
@@ -161,15 +153,12 @@ private const val ACTIONS_TOP = KEYS_TOP + 4 * (KEY_H + KEY_GAP)
 private const val SUGGESTIONS_TOP = ACTIONS_TOP + KEY_H + 40
 private const val CHIP_H = 56
 private const val CHIP_GAP = 12
-/** The results' column: 72 right of the keys, from the field's top to the sheet's foot. */
+/** The results' column: 72 right of the keys, from the field's top to the screen's foot. */
 private const val RESULTS_X = GUTTER + KEYS_W + 72
 private const val RESULTS_TOP = FIELD_TOP
-private const val RESULTS_H = Sheet.TOP + Sheet.HEIGHT - RESULTS_TOP
-/**
- * Where a row's last card stops: 48 inside the sheet's right edge, so it shows whole with its focus's zoom and ring (the
- * rows ran to the screen's edge, 96 from it, and the last card went past the sheet's: the user, 13 December 2026).
- */
-private const val ROW_END = 1920 - Sheet.LEFT - Sheet.WIDTH + 48
+private const val RESULTS_H = 1080 - RESULTS_TOP
+/** Where a row's last card stops at its end: the gutter, as on every page (look.md, rule 4); the rows run to the screen's edge. */
+private const val ROW_END = GUTTER
 /** A pause in the typing before Jellyfin is asked. */
 private const val TYPING_PAUSE = 300L
 /** And a pause more, once Jellyfin's titles show, before TMDb is asked for the services' (as the typing rests). */
@@ -179,7 +168,7 @@ private const val LIBRARY_WAIT = 3_000L
 
 // The results' rows, read from the sofa (the user on the TV, 9 December 2026: «Los resultados de la búsqueda son muy
 // pequeños y cuesta verlos»): Inicio's posters and round photos (CardShape: 288x432, the one poster size, and 240, the
-// ficha's Reparto's), three whole posters beside the keys and the fourth cut at the sheet's edge, under Inicio's headings
+// ficha's Reparto's), three whole posters beside the keys and the fourth cut at the screen's edge, under Inicio's headings
 /** A row's heading: Inicio's (tracked capitals at 24, its note after them). */
 private const val HEADING_H = 38
 /** From a row's top to its cards, room for the focused one's zoom and ring under the heading. */
@@ -195,23 +184,21 @@ private val TITLES_ROW = CARDS_TOP + CardShape.POSTER.h + LINE_GAP + LINE_H + RO
 private const val AI_REASON_LINES = 3
 private val AI_ROW = CARDS_TOP + CardShape.POSTER.h + LINE_GAP + AI_REASON_LINES * LINE_H + ROW_GAP
 /**
- * The picks' places while Gemini answers: those whole between the row's start (24 into the results) and the sheet's edge,
+ * The picks' places while Gemini answers: those whole between the row's start (24 into the results) and the gutter,
  * the mark over them, and one more cut at the edge as a row's last card.
  */
-private val AI_PLACES_WHOLE = (Sheet.LEFT + Sheet.WIDTH - RESULTS_X - 24 + CARD_GAP) / (CardShape.POSTER.w + CARD_GAP)
+private val AI_PLACES_WHOLE = (1920 - GUTTER - RESULTS_X - 24 + CARD_GAP) / (CardShape.POSTER.w + CARD_GAP)
 private val AI_PLACES = AI_PLACES_WHOLE + 1
 /** Someone's photo under the heading as Ficha's Reparto's (CardShape.PERSON), their name under it in two lines at most. */
 private val PEOPLE_TOP = CardShape.PERSON.titleToCards
 private val PEOPLE_GAP = CardShape.PERSON.gap
 private val PEOPLE_ROW = PEOPLE_TOP + CardShape.PERSON.h + LINE_GAP + 2 * LINE_H + ROW_GAP
 /**
- * Buscar opening as Vesper Home's search (SearchSheet.show): what lay under it dims in 200 ms as the sheet comes in a
- * fade, growing from .95 to its size in 240 ms, decelerating (DecelerateInterpolator(1.6f)); with Menos animaciones,
- * the fade alone.
+ * Buscar opening as Vesper Home's search (SearchSheet.show), a page the whole screen: it comes in a fade over 200 ms,
+ * nothing growing.
  */
 private const val OPEN_MS = 240
 private const val OPEN_FADE_MS = 200
-private const val OPEN_FROM = .05f
 private val OpenEase = Easing { 1f - (1f - it).pow(3.2f) }
 
 private val LETTERS = listOf("abcdefg", "hijklmn", "ñopqrst", "uvwxyz")
@@ -390,8 +377,8 @@ private fun inResults(place: String): Boolean =
         place.startsWith("top:")
 
 /**
- * Buscar's screen (Vesper Home's search sheet, SearchSheet.java, made for the sofa): one sheet of glass over what lay under
- * it; at its left the field (the magnifier, the words, the × that clears them), the keys as Vesper Home's glass chips, then
+ * Buscar's screen (Vesper Home's search, SearchSheet.java, made for the sofa): the whole screen, the glass's frost over what
+ * lay under it; at its left the field (the magnifier, the words, the × that clears them), the keys as Vesper Home's glass chips, then
  * Voz, Espacio and Borrar, and Sugerencias as chips; at its right the results' rows under Inicio's headings. [searching]
  * while Jellyfin is asked for the words (the loading mark until the first results); [top] where the results come while
  * nothing is typed, [topHeard] once it is known whether there is one (a sentence on glass stands there when there is none);
@@ -530,23 +517,13 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         .onFocusChanged { holding = it.hasFocus }
         .focusable()
     ) {
-        // Vesper Home's search: what lay under it, dimmed, and one sheet of glass that holds the whole page, both coming in
+        // Buscar the whole screen (the household, 13 December 2026: a sheet in the middle «se come espacio útil»): what lay
+        // under it, and over all of it the glass's frost and tint as two plain layers, so the keys and the rows read over any
+        // picture; the page comes in as a fade
         val blank = query.isBlank()
         ArtUnder(0f)
-        if (LocalFrost.current?.art != null) {
-            Spacer(Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = (opening.value * OPEN_MS / OPEN_FADE_MS).coerceAtMost(1f) }
-                .background(Color.Black.copy(alpha = SHEET_DIM)))
-        }
-        Box(Modifier.fillMaxSize().graphicsLayer {
-            val t = opening.value
-            alpha = (t * OPEN_MS / OPEN_FADE_MS).coerceAtMost(1f)
-            val grow = 1f - Motion.zoom(OPEN_FROM) * (1f - t)
-            scaleX = grow
-            scaleY = grow
-        }) {
-        SheetGlass()
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = (opening.value * OPEN_MS / OPEN_FADE_MS).coerceAtMost(1f) }) {
+        FrostUnder()
 
         // The words, on one line: a long request shows its end (the keys never move under the focus as it grows)
         SearchField(query, spoken, ear, place("fn:clear")) { onQuery("") }
@@ -661,7 +638,7 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
             Modifier.offset(RESULTS_X.dp, RESULTS_TOP.dp).size((1920 - RESULTS_X - ROW_END).dp, RESULTS_H.dp))
         // Up and Down go from row to row of the results, never to the chips at their left: with posters of 288 x 432,
         // Sugerencias lay nearer to a card's foot than the next row's heading. Down at the last row stays
-        Box(Modifier.fillMaxSize().clip(Sheet.shape)) {
+        Box(Modifier.fillMaxSize()) {
             ResultsColumn(places, landing, Modifier
                 .offset(x = (RESULTS_X - 24).dp, y = RESULTS_TOP.dp)
                 .width((1920 - RESULTS_X + 24).dp)
@@ -922,7 +899,7 @@ private fun PosterItem(line: String?, modifier: Modifier, card: @Composable () -
     }
 }
 
-/** A row of posters CARDS_TOP under its heading (the zoom's room above them), cut at the sheet's edge. */
+/** A row of posters CARDS_TOP under its heading (the zoom's room above them), cut at the screen's edge. */
 @Composable
 private fun PosterRow(height: Int, content: LazyListScope.(LazyListState) -> Unit) {
     val rowState = rememberLazyListState()
@@ -1039,7 +1016,7 @@ private fun AiBlock(ai: AiRow, moreAsking: Boolean, note: Boolean, place: (Strin
         }, spark = true)
         if (row == null) {
             Box(Modifier.fillMaxWidth().height((AI_ROW - HEADING_H - ROW_GAP).dp)) {
-                // Laid out whole, the last cut at the sheet's edge as a row's last card
+                // Laid out whole, the last cut at the screen's edge as a row's last card
                 Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true)
                     .padding(start = 24.dp, top = (CARDS_TOP - HEADING_H).dp), horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp)) {
                     repeat(AI_PLACES) {

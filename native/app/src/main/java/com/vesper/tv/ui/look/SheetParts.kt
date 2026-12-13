@@ -10,6 +10,7 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -35,6 +36,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,11 +51,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.AnnotatedString
@@ -96,6 +101,56 @@ object DetailsCard {
 }
 
 /**
+ * A title's page and a person's, the whole screen (the household, 13 December 2026: the card in the middle «se come
+ * espacio útil»): their words at the gutter over the artwork and Inicio's shade, their rows from edge to edge, the first
+ * card at the gutter as every page's (look.md, rule 4). Below the head's top nothing of the top bar: a page has none.
+ */
+object DetailsPage {
+    const val W = 1920
+    const val H = 1080
+    /** The gutter: Inicio's, every page's (GUTTER). */
+    const val PAD_X = 128
+    const val PAD_TOP = 104
+    const val PAD_BOTTOM = 48
+    const val INNER_W = W - 2 * PAD_X
+    /** Where a page's words end: a plot's lines of 1120 from the gutter (Inicio's spotlight's), within its shade (pageShade). */
+    const val WORDS_END = PAD_X + 1120
+    /** How far the page moves before its ground is as deep as it goes ([DetailsPageFrame]). */
+    const val DEEP_AT = 540
+    /** The theme's ground over the artwork at the deepest, past Inicio's shade: rows read over any picture. */
+    const val DEEP = .62f
+}
+
+/**
+ * A title's page or a person's over the screen, the artwork under it the caller's: a page's shade ([pageShade], Inicio's
+ * with its left deeper for the words, one baked layer), then the theme's ground deeper as the page moves down to what lies
+ * under its first view ([moved], its column's move in pixels), so its rows read over any picture; [content] over them, and
+ * over the top margin, once the page has moved, the ground fading out what went up ([pageTop]); the whole of it fading in
+ * over 220 ms (a page, no card growing in).
+ */
+@Composable
+fun DetailsPageFrame(moved: () -> Int, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val look = LocalLook.current
+    val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { pageShade(look) } }
+    val top by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { pageTop(look) } }
+    val opened = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { opened.animateTo(1f, tween(220)) }
+    Box(modifier.fillMaxSize().graphicsLayer { alpha = opened.value }) {
+        shade?.let { ScreenLayer(it) }
+        Spacer(Modifier.fillMaxSize().graphicsLayer {
+            alpha = DetailsPage.DEEP * (moved() / DetailsPage.DEEP_AT.dp.toPx()).coerceIn(0f, 1f)
+        }.background(look.ground))
+        content()
+        top?.let { band ->
+            Image(band, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier
+                .fillMaxWidth()
+                .height(DetailsPage.PAD_TOP.dp)
+                .graphicsLayer { alpha = (moved() / DetailsPage.PAD_TOP.dp.toPx()).coerceIn(0f, 1f) })
+        }
+    }
+}
+
+/**
  * What lies under a details card's first view shows at the card's foot when this much of it would (its heading and the
  * top of its pictures); less would be a sliver, a heading over pictures cut through, hidden there while the focus is above.
  */
@@ -126,7 +181,7 @@ fun CardPage(scroll: ScrollState, gap: Dp, underAlpha: () -> Float, head: @Compo
         val top = measurables[0].measure(loose)
         val below = measurables[1].measure(loose)
         val at = top.height + if (below.height > 0) gap.roundToPx() else 0
-        layout(constraints.maxWidth, at + below.height + DetailsCard.H.dp.roundToPx()) {
+        layout(constraints.maxWidth, at + below.height + DetailsPage.H.dp.roundToPx()) {
             top.place(0, 0)
             below.placeWithLayer(0, at) { alpha = underAlpha() }
         }
@@ -394,7 +449,7 @@ fun CastFace(name: String, part: String?, initials: String, photo: String?, phot
     }
 }
 
-/** A wide tile's picture, 16:9: four whole ones across a card's width inside its padding, 24 apart (a row spaced 12). */
+/** A wide tile's picture, 16:9, Inicio's landscape cards' size (CardShape.LAND): four whole across a page, the fifth cut. */
 const val WIDE_W = 347
 const val WIDE_H = 195
 

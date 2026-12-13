@@ -428,11 +428,14 @@ private fun byteOf(alpha: Float, x: Int, y: Int): Int = (alpha * 255f + DITHER[(
  * and gone by 62 % of the width, so the artwork's subject stays lit; a light touch at the top for the top bar; from the
  * middle down, nearly whole at the foot for the dock and the shelves. Baked at half the screen once a theme, stretched.
  */
-fun homeShade(look: Look): ImageBitmap = HomeBaked.of("shade-${look.theme}") {
+fun homeShade(look: Look): ImageBitmap = HomeBaked.of("shade-${look.theme}") { shade(look) { fx -> .86f * (1f - ease(0f, .62f, fx)) } }
+
+/** [homeShade]'s picture with its left's fade [left] (at a fraction of the width); its top's touch and its foot's Inicio's. */
+private fun shade(look: Look, left: (Float) -> Float): Bitmap {
     val w = 960
     val h = 540
     val rgb = look.ground.toArgb() and 0x00FFFFFF
-    val left = FloatArray(w) { x -> .86f * (1f - ease(0f, .62f, x / (w - 1f))) }
+    val edge = FloatArray(w) { x -> left(x / (w - 1f)) }
     val pixels = IntArray(w * h)
     for (y in 0 until h) {
         val fy = y / (h - 1f)
@@ -440,11 +443,11 @@ fun homeShade(look: Look): ImageBitmap = HomeBaked.of("shade-${look.theme}") {
         val bottom = .94f * ease(.5f, .97f, fy)
         val vertical = maxOf(top, bottom)
         for (x in 0 until w) {
-            val a = left[x] + vertical - left[x] * vertical
+            val a = edge[x] + vertical - edge[x] * vertical
             pixels[y * w + x] = (byteOf(a, x, y) shl 24) or rgb
         }
     }
-    Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, w, 0, 0, w, h) }
+    return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, w, 0, 0, w, h) }
 }
 
 /**
@@ -469,8 +472,32 @@ fun shelvesScrim(): ImageBitmap = HomeBaked.of("shelves") {
  * walks most of their late frames). Composited as the screen lays the two, at the shade's size, both stretched alike.
  */
 fun homeShadeOpen(look: Look): ImageBitmap = HomeBaked.of("shade-open-${look.theme}") {
-    val shade = homeShade(look).asAndroidBitmap()
-    val scrim = shelvesScrim().asAndroidBitmap()
+    withScrim(homeShade(look).asAndroidBitmap(), shelvesScrim().asAndroidBitmap())
+}
+
+/**
+ * A page's shade (a title's and a person's, the whole screen since 13 December 2026): [homeShadeOpen] with its left deeper
+ * and wider, nearly whole to 48 % of the width and gone by 98 %, so the page's words (lines of 1120 from the gutter) read
+ * over a bright sky too, and the artwork's right stays lit. One picture, as Inicio's.
+ */
+fun pageShade(look: Look): ImageBitmap = HomeBaked.of("shade-page-${look.theme}") {
+    withScrim(shade(look) { fx -> .88f * (1f - ease(.48f, .98f, fx)) }, shelvesScrim().asAndroidBitmap())
+}
+
+/**
+ * Over a page's top margin once the page has moved down (DetailsPageFrame): the theme's ground, nearly whole at the
+ * screen's top and gone at the words' top, so what the page moved up fades out at the screen's edge rather than cut
+ * there. One column, stretched across.
+ */
+fun pageTop(look: Look): ImageBitmap = HomeBaked.of("page-top-${look.theme}") {
+    val h = DetailsPage.PAD_TOP
+    val rgb = look.ground.toArgb() and 0x00FFFFFF
+    val pixels = IntArray(h) { y -> (byteOf(.96f * (1f - ease(0f, 1f, y / (h - 1f))), 0, y) shl 24) or rgb }
+    Bitmap.createBitmap(1, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, 1, 0, 0, 1, h) }
+}
+
+/** [shade] with [scrim] (one column) laid over it, composited as the screen lays the two, at the shade's size. */
+private fun withScrim(shade: Bitmap, scrim: Bitmap): Bitmap {
     val w = shade.width
     val h = shade.height
     val under = IntArray(w * h)
@@ -490,7 +517,7 @@ fun homeShadeOpen(look: Look): ImageBitmap = HomeBaked.of("shade-open-${look.the
             pixels[y * w + x] = ((a * 255f).roundToInt().coerceIn(0, 255) shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
         }
     }
-    Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, w, 0, 0, w, h) }
+    return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, w, 0, 0, w, h) }
 }
 
 /**

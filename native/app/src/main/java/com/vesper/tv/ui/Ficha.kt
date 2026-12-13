@@ -128,8 +128,8 @@ import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.CastFace
 import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.CreditPill
-import com.vesper.tv.ui.look.DetailsCard
-import com.vesper.tv.ui.look.DetailsCardFrame
+import com.vesper.tv.ui.look.DetailsPage
+import com.vesper.tv.ui.look.DetailsPageFrame
 import com.vesper.tv.ui.look.DockCaption
 import com.vesper.tv.ui.look.FilterChip
 import com.vesper.tv.ui.look.Hairline
@@ -164,38 +164,42 @@ import java.time.format.TextStyle
 import java.util.UUID
 import kotlin.math.roundToInt
 
-// A title's page as Vesper Home's details card (DetailsSheet), in board pixels: its measures are DetailsCard's
-/** The info column's width beside the score (DetailsSheet's info, its weight 1 beside the score box): the plot's lines. */
-private const val INFO_W = DetailsCard.INNER_W - 186
+// A title's page the whole screen (DetailsPage; Vesper Home's details card until 13 December 2026), in board pixels
+/** The plot's lines: Inicio's spotlight's words' width (Home.TEXT_W), read in one sweep from the sofa, within the shade. */
+private const val INFO_W = DetailsPage.WORDS_END - DetailsPage.PAD_X
 /**
  * The divider's margin over it, under the pills: clear of a round pill's name, which shows 12 under it with the focus
  * (RoundAction), so Reparto follows the pills at once whatever the plot's length (the household, 13 December 2026: «mucho
- * espacio muerto hasta que sale el reparto», when the rows sat at the card's foot).
+ * espacio muerto hasta que sale el reparto», when the rows sat at the screen's foot).
  */
 private const val DIVIDER_TOP = 52
-/** The page's move as the focus goes into what lies under the card's first view, and back. */
+/** The page's move as the focus goes into what lies under the page's first view, and back. */
 private const val MOVE_MS = 280
-/** How far into the card's top margin the page may move with nothing of the head going: a part cut that little at the foot. */
-private const val MARGIN_MOVE = DetailsCard.PAD_TOP - 16
+/** How far into the page's top margin the page may move with nothing of the head going: a part cut that little at the foot. */
+private const val MARGIN_MOVE = DetailsPage.PAD_TOP - 16
 /** A row's cards run between the gutters, the same on both sides: the loading mark centres in that width. */
 internal const val ROW_SPAN = 1920 - 2 * GUTTER
-/** A row under the card's head: its focused tile's frame where the card's words begin, its gap before it room for its zoom. */
-private const val ROW_START = DetailsCard.PAD_X - Cinema.PAD
+/** A row under the page's head: its focused tile's frame where the page's words begin, its gap before it room for its zoom. */
+private const val ROW_START = DetailsPage.PAD_X - Cinema.PAD
 private const val WIDE_GAP = 24 - 2 * Cinema.PAD
 /**
  * How far under the head (its foot's margin included) its first part begins (CardPage), about as far from Reparto's
- * last line as Más como esta from the part before it; and the gap before Más como esta after it, past the card's top
- * margin, so the part before it is gone whole above the card's edge when Más como esta lands at the card's top.
+ * last line as Más como esta from the part before it; and the gap before Más como esta after it, past the page's top
+ * margin, so the part before it is gone whole above the screen's edge when Más como esta lands at the page's top.
  */
 private const val UNDER_TOP = 12
-private const val PART_GAP = DetailsCard.PAD_TOP + 4
+private const val PART_GAP = DetailsPage.PAD_TOP + 4
 /** A row's heading in the card (Reparto, Más como esta), its cards under it as a row's under its name (CardShape's titleToCards). */
 private const val ROW_HEADING_H = 48
+/** The title's logo at most: between the spotlight's at rest and compact (Home.LOGO_W, LOGO_H), the page's words under it. */
+private const val LOGO_W = 800
+private const val LOGO_H = 150
 
 /**
- * A title's page, over Inicio: Vesper Home's details card over the title's artwork, dimmed. It draws at once what the
+ * A title's page, over Inicio: the whole screen over the title's artwork (Vesper Home's details card until 13 December
+ * 2026). It draws at once what the
  * card that opened it knew (artwork, logo, facts, plot, the first button), then the rest as Jellyfin answers: the director,
- * Reparto and Más como esta, and under the card's first view a series' seasons and episodes or a film's saga. [refresh]
+ * Reparto and Más como esta, and under the page's first view a series' seasons and episodes or a film's saga. [refresh]
  * loads it again (after the player).
  */
 @Composable
@@ -229,10 +233,10 @@ fun FichaScreen(start: Title, refresh: Int, onPlay: (UUID, Int) -> Unit, onOpen:
         planReads = planReads)
 }
 
-/** Where on the page the focus is: the card's head (its pills, plot, director), one of its rows, or what lies under it. */
+/** Where on the page the focus is: the page's head (its pills, plot, director), one of its rows, or what lies under it. */
 private enum class Part { HEAD, CAST, SIMILAR, SEASONS, EPISODES, SAGA }
 
-/** What lies first under the card's first view (a series' seasons and episodes, a film's saga), Más como esta after it. */
+/** What lies first under the page's first view (a series' seasons and episodes, a film's saga), Más como esta after it. */
 private val FIRST_UNDER = setOf(Part.SEASONS, Part.EPISODES, Part.SAGA)
 
 /**
@@ -259,7 +263,7 @@ private class PageFocus {
     val seen = FocusRequester()
     val rate = FocusRequester()
     val versions = FocusRequester()
-    /** The plot, when it is cut and takes the focus (Leer más): its text over the card gives the focus back to it. */
+    /** The plot, when it is cut and takes the focus (Leer más): its text over the page gives the focus back to it. */
     val plot = FocusRequester()
 }
 
@@ -281,13 +285,13 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
     val series = title.kind == Kind.SERIES
     val focus = remember { PageFocus() }
     val scroll = rememberScrollState()
-    // Ponme al día over the page (PonmeAlDia), with a Gemini key: the card fades under it, its button keeps the focus to
+    // Ponme al día over the page (PonmeAlDia), with a Gemini key: the page fades under it, its button keeps the focus to
     // come back to
     val recapsOn = recaps ?: remember { VesperApp.of(context).recaps.key() != null }
     var catchingUp by remember(start.id) { mutableStateOf(false) }
     val catchUpButton = remember { FocusRequester() }
     val catchUpFirst = remember { FocusRequester() }
-    // Leer más: the whole plot over the card (FullText), the plot keeping the focus to come back to
+    // Leer más: the whole plot over the page (FullText), the plot keeping the focus to come back to
     var reading by remember(start.id) { mutableStateOf(false) }
     val readFirst = remember { FocusRequester() }
     var readBack by remember { mutableStateOf(false) }
@@ -343,7 +347,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
     val firstSeason = remember(ficha?.title?.id, seasons.size) { seasons.indexOfFirst { it.number == next?.season }.coerceAtLeast(0) }
     var season by remember(ficha?.title?.id, seasons.size) { mutableIntStateOf(firstSeason) }
     val shownSeason = seasons.getOrNull(season)
-    // Reparto alone at the card's foot, the whole width; Más como esta a row of its own under the card's first view, after a
+    // Reparto alone at the screen's foot, the whole width; Más como esta a row of its own under the page's first view, after a
     // series' episodes or a film's saga (the household, 13 December: side by side, Más como esta was reached only past the
     // whole of Reparto). With no Reparto, Más como esta takes the foot
     val similarAtFoot = cast.isEmpty() && similar.isNotEmpty()
@@ -430,21 +434,21 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         focusBack()
     }
 
-    // The card's column moves only here: its first view (the head, Reparto under its pills) while the focus is in it or in
-    // a part it shows whole; with the focus on a part the card cuts, up until that part shows whole: by the card's top
+    // The page's column moves only here: its first view (the head, Reparto under its pills) while the focus is in it or in
+    // a part it shows whole; with the focus on a part the screen cuts, up until that part shows whole: by the page's top
     // margin alone where that is enough; else with the part before it whole above it if they fit, its line at most at the
-    // card's very top (Reparto's divider: never Reparto's names cut there without their faces); else the part's own top at
-    // the card's top, as a row lands on Inicio
+    // page's very top (Reparto's divider: never Reparto's names cut there without their faces); else the part's own top at
+    // the page's top, as a row lands on Inicio
     var headHeight by remember { mutableIntStateOf(0) }
     var rowsHeight by remember { mutableIntStateOf(0) }
     var partHeight by remember { mutableIntStateOf(0) }
     var similarHeight by remember { mutableIntStateOf(0) }
     val inUnder = focus.part in FIRST_UNDER || focus.part == Part.SIMILAR && similarUnder
-    // Where the column goes for the focus, worked out as the page composes: what shows at the card's foot follows it
+    // Where the column goes for the focus, worked out as the page composes: what shows at the screen's foot follows it
     val target = with(density) {
-        val top = DetailsCard.PAD_TOP.dp.toPx()
-        val bottom = DetailsCard.PAD_BOTTOM.dp.toPx()
-        val card = DetailsCard.H.dp.toPx()
+        val top = DetailsPage.PAD_TOP.dp.toPx()
+        val bottom = DetailsPage.PAD_BOTTOM.dp.toPx()
+        val card = DetailsPage.H.dp.toPx()
         val under = headHeight + UNDER_TOP.dp.toPx()
         val divider = if (rowsHeight > 0) headHeight - bottom - rowsHeight + DIVIDER_TOP.dp.toPx() else headHeight.toFloat()
         /** A part from [from] to [to] shown whole, [anchor] (the part before it) whole above it if it can be. */
@@ -467,10 +471,10 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         }.roundToInt().coerceAtLeast(0)
     }
     // What lies under the head follows Reparto at the section's gap (CardPage); where only a sliver of it would show at the
-    // card's foot, the page where the focus puts it, it hides there while the focus is above it, and comes as the page
+    // screen's foot, the page where the focus puts it, it hides there while the focus is above it, and comes as the page
     // moves down to it
     val peeks = headHeight > 0 && with(density) {
-        peekUnder(headHeight - target, UNDER_TOP.dp.roundToPx(), DetailsCard.H.dp.roundToPx()) >= PEEK_LEAST.dp.roundToPx()
+        peekUnder(headHeight - target, UNDER_TOP.dp.roundToPx(), DetailsPage.H.dp.roundToPx()) >= PEEK_LEAST.dp.roundToPx()
     }
     val underShown by animateFloatAsState(if (peeks || inUnder) 1f else 0f, tween(200), label = "under")
     LaunchedEffect(target) {
@@ -502,10 +506,10 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
             } else false
         }
     ) {
-        // Vesper Home's details card over the title's artwork, full screen and dimmed as its overlay dims its home
+        // The title's artwork full screen and its page over it, the whole screen (the household, 13 December 2026: the card
+        // in the middle «se come espacio útil»): Inicio's shade, the ground deeper as the page moves down to its rows
         HeroBackdrop(title.backdrop, standIn = title.art)
-        Spacer(Modifier.fillMaxSize().background(Cinema.overlay))
-        DetailsCardFrame(Modifier.graphicsLayer {
+        DetailsPageFrame(moved = { scroll.value }, modifier = Modifier.graphicsLayer {
             alpha = 1f - recapShown
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }) {
@@ -515,8 +519,8 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                     Column(Modifier
                         .fillMaxWidth()
                         .onSizeChanged { headHeight = it.height }
-                        .padding(start = DetailsCard.PAD_X.dp, end = DetailsCard.PAD_X.dp, top = DetailsCard.PAD_TOP.dp,
-                            bottom = DetailsCard.PAD_BOTTOM.dp)) {
+                        .padding(start = DetailsPage.PAD_X.dp, end = DetailsPage.PAD_X.dp, top = DetailsPage.PAD_TOP.dp,
+                            bottom = DetailsPage.PAD_BOTTOM.dp)) {
                         // Over what lies under it, for the pills' notes
                         Box(Modifier.fillMaxWidth().zIndex(1f).onFocusChanged { if (it.hasFocus) focus.part = Part.HEAD }) {
                             Column(Modifier.fillMaxWidth()) {
@@ -616,7 +620,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                             }
                         }
                         // Reparto right under the pills, the whole width (Más como esta when there is no Reparto); the loading
-                        // mark there until they come. Its row runs to the card's edges, its first card where the words begin
+                        // mark there until they come. Its row runs to the screen's edges, its first card where the words begin
                         if (cast.isNotEmpty() || similarAtFoot) {
                             Column(Modifier.onSizeChanged { rowsHeight = it.height }) {
                                 Hairline(Modifier.padding(top = DIVIDER_TOP.dp, bottom = 16.dp))
@@ -624,15 +628,15 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                     Column(Modifier.onFocusChanged { if (it.hasFocus) focus.part = Part.CAST }) {
                                         SheetHeading(stringResource(R.string.row_cast), modifier = Modifier.height(ROW_HEADING_H.dp))
                                         CastRow(cast, focus.cast,
-                                            Modifier.padding(top = (CardShape.PERSON.titleToCards - ROW_HEADING_H).dp).bleed(DetailsCard.PAD_X.dp),
-                                            edge = DetailsCard.PAD_X.dp, onClick = { person -> onPerson(person, ficha?.title ?: start) })
+                                            Modifier.padding(top = (CardShape.PERSON.titleToCards - ROW_HEADING_H).dp).bleed(DetailsPage.PAD_X.dp),
+                                            edge = DetailsPage.PAD_X.dp, onClick = { person -> onPerson(person, ficha?.title ?: start) })
                                     }
                                 } else {
                                     Column(Modifier.onFocusChanged { if (it.hasFocus) focus.part = Part.SIMILAR }) {
                                         SheetHeading(stringResource(R.string.row_similar), modifier = Modifier.height(ROW_HEADING_H.dp))
                                         SimilarRow(similar, focus.similar,
-                                            Modifier.padding(top = (CardShape.POSTER.titleToCards - ROW_HEADING_H).dp).bleed(DetailsCard.PAD_X.dp),
-                                            edge = DetailsCard.PAD_X.dp, onOpen = onOpen,
+                                            Modifier.padding(top = (CardShape.POSTER.titleToCards - ROW_HEADING_H).dp).bleed(DetailsPage.PAD_X.dp),
+                                            edge = DetailsPage.PAD_X.dp, onOpen = onOpen,
                                             onMenu = { like -> menus.title(context, like, MenuAt.ROW, actions, focusBack = { focusBack() }) })
                                     }
                                 }
@@ -646,7 +650,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                         }
                     }
                 }, under = {
-                    // Under the card's first view: a series' seasons and episodes or a film's saga, then Más como esta
+                    // Under the page's first view: a series' seasons and episodes or a film's saga, then Más como esta
                     if (under) {
                         Column(Modifier.fillMaxWidth()) {
                             if (firstUnder) {
@@ -673,9 +677,9 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                     .onSizeChanged { similarHeight = it.height }
                                     .onFocusChanged { if (it.hasFocus) focus.part = Part.SIMILAR }) {
                                     SheetHeading(stringResource(R.string.row_similar),
-                                        modifier = Modifier.padding(horizontal = DetailsCard.PAD_X.dp).height(ROW_HEADING_H.dp))
+                                        modifier = Modifier.padding(horizontal = DetailsPage.PAD_X.dp).height(ROW_HEADING_H.dp))
                                     SimilarRow(similar, focus.similar, Modifier.padding(top = (CardShape.POSTER.titleToCards - ROW_HEADING_H).dp),
-                                        edge = DetailsCard.PAD_X.dp, onOpen = onOpen,
+                                        edge = DetailsPage.PAD_X.dp, onOpen = onOpen,
                                         onMenu = { like -> menus.title(context, like, MenuAt.ROW, actions, focusBack = { focusBack() }) })
                                 }
                             } else {
@@ -690,12 +694,12 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                     }
                 })
             }
-            // What lies under the card's first view, said at its foot while the focus is above it (Vesper Home's dock caption),
+            // What lies under the page's first view, said at its foot while the focus is above it (Vesper Home's dock caption),
             // where none of it shows there (its top in view, it says itself) and the foot has room for the caption
             if (under) {
                 val room = with(density) {
-                    headHeight > 0 && !peeks && headHeight - target - DetailsCard.PAD_BOTTOM.dp.roundToPx() +
-                        CAPTION_ROOM.dp.roundToPx() <= DetailsCard.H.dp.roundToPx()
+                    headHeight > 0 && !peeks && headHeight - target - DetailsPage.PAD_BOTTOM.dp.roundToPx() +
+                        CAPTION_ROOM.dp.roundToPx() <= DetailsPage.H.dp.roundToPx()
                 }
                 val shown by animateFloatAsState(if (inUnder || reading || !room) 0f else 1f, tween(200), label = "below")
                 val what = when {
@@ -749,7 +753,7 @@ private fun Eyebrow(kind: String, onCredit: (() -> Unit)?, name: String?, credit
     }
 }
 
-/** The title's logo, kept whole within 680 by 100 from the left (DetailsSheet's logo); its name where it has none. */
+/** The title's logo, kept whole within [LOGO_W] by [LOGO_H] from the left; its name where it has none. */
 @Composable
 private fun TitleMark(title: Title, modifier: Modifier) {
     val logo = title.logo
@@ -760,10 +764,10 @@ private fun TitleMark(title: Title, modifier: Modifier) {
         }
         AsyncImage(model = request, contentDescription = title.name, contentScale = ContentScale.Fit,
             alignment = Alignment.CenterStart, colorFilter = logoFilter(LocalLook.current),
-            modifier = modifier.width(680.dp).height(100.dp))
+            modifier = modifier.width(LOGO_W.dp).height(LOGO_H.dp))
     } else {
-        // Vesper Home's title: 28 sp, a size less past 28 letters, two lines at most
-        val size = if (title.name.length > 28) 46 else 56
+        // A page's title (look.md: 40 and up): a size less past 28 letters, two lines at most
+        val size = if (title.name.length > 28) 52 else 64
         BasicText(title.name, modifier.padding(end = 200.dp), style = manrope(size, 800, Cinema.text, line = size + 6, tracking = -.02f)
             .copy(shadow = Cinema.shadow), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
@@ -772,7 +776,7 @@ private fun TitleMark(title: Title, modifier: Modifier) {
 /**
  * The facts in a line (DetailsSheet's meta): the year, the age rating after it, the length or the seasons, the genres; the
  * picture's quality (4K, Dolby Vision) at its end, quieter, and Vista once [played]. The genres give way first: cut
- * short, never past the card.
+ * short, never past the words' width.
  */
 @Composable
 private fun Facts(title: Title, played: Boolean, modifier: Modifier) {
@@ -887,7 +891,7 @@ private fun RowScope.Pills(title: Title, ficha: Ficha?, series: Boolean, resumab
 }
 
 /**
- * Ver tráiler as one of the card's pills (the clapperboard): opens [ask]'s trailer over the screen, [onOpen] first for the
+ * Ver tráiler as one of the page's pills (the clapperboard): opens [ask]'s trailer over the screen, [onOpen] first for the
  * page to note where its focus goes back. Once the focus rests on it, the trailer's streams are asked for ahead, so OK
  * starts it at once; never before (trailer/TrailerButton.kt's rule).
  */
@@ -907,12 +911,12 @@ internal fun TrailerPill(ask: TrailerAsk, modifier: Modifier, onOpen: () -> Unit
     }, modifier = modifier, onFocused = { focused = it })
 }
 
-// ----- the card's rows -------------------------------------------------------------------------------
+// ----- the page's rows -------------------------------------------------------------------------------
 
 /**
  * Reparto (DetailsSheet's Top Cast): the actors' faces in their circles at the size of someone in a row
  * (CardShape.PERSON, Buscar's people), with their names and parts; the face framed ([PersonPhoto]), their initials where
- * there is no photo. The row moves as little as it must, its focused face's zoom and ring clear of the card's edge.
+ * there is no photo. The row moves as little as it must, its focused face's zoom and ring clear of the screen's edge.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -934,7 +938,7 @@ private fun CastRow(cast: List<Person>, focus: RowFocus, modifier: Modifier, edg
 /**
  * Más como esta (DetailsSheet's More Like This) in the standard poster card (look.md: Inicio's posters, each one's name
  * and its year and rating under it), a tick on those watched ([Seen]); OK opens its page, OK held its menu. The row moves
- * as little as it must, its focused poster's zoom and ring clear of the card's edge.
+ * as little as it must, its focused poster's zoom and ring clear of the screen's edge.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -959,7 +963,7 @@ private fun SimilarRow(similar: List<Title>, focus: RowFocus, modifier: Modifier
 internal fun posterLine(year: Int?, rating: Float?): String? =
     listOfNotNull(year?.toString(), rating?.let { "★ " + spokenRating(it) }).joinToString(" · ").ifEmpty { null }
 
-/** A row run past its column's padding by [x] on both sides, out to the card's edges, which cut it. */
+/** A row run past its column's padding by [x] on both sides, out to the screen's edges, which cut it. */
 private fun Modifier.bleed(x: Dp): Modifier = layout { measurable, constraints ->
     val extra = (x * 2).roundToPx()
     val placeable = measurable.measure(constraints.copy(minWidth = constraints.minWidth + extra,
@@ -973,7 +977,7 @@ internal fun BoxScope.SeenCorner(size: Int) {
     Spacer(Modifier.align(Alignment.TopEnd).padding(10.dp).size(size.dp).drawBehind { seenMark(Offset.Zero, size.dp) })
 }
 
-// ----- under the card's first view -------------------------------------------------------------------
+// ----- under the page's first view -------------------------------------------------------------------
 
 /**
  * A series' seasons and episodes: Episodios with the seasons as chips (the focus on one shows it), what the season holds
@@ -1009,10 +1013,10 @@ private fun SeasonsPart(title: Title, ficha: Ficha?, seasons: List<Season>, show
             .onFailure { if (it !is CancellationException) Out.failure("ficha: episodes failed", it) }
         if (isActive) askingEpisodes = false
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = DetailsCard.PAD_X.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = DetailsPage.PAD_X.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
         Caps(stringResource(R.string.row_episodes), 21, Cinema.text.copy(alpha = .62f))
         // Entered at the season on show: the focus picks the season, and Up from an episode passed over another. However
-        // many seasons there are, they stay in the card: the chips move with the focus, what the season holds at their right
+        // many seasons there are, they stay on the page: the chips move with the focus, what the season holds at their right
         val chips = rememberLazyListState(initialFirstVisibleItemIndex = (shown - 1).coerceAtLeast(0))
         CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(24.dp, 160.dp, list = chips)) {
             LazyRow(state = chips, modifier = tabsFocus.row(Modifier.weight(1f, fill = false).padding(start = 18.dp)
@@ -1132,7 +1136,7 @@ private fun SagaPart(saga: Saga, focus: PageFocus, onHere: () -> Unit, onOpen: (
     val seenWord = stringResource(R.string.saga_seen)
     val count = pluralStringResource(R.plurals.saga_films, saga.titles.size, saga.titles.size)
     SheetHeading(stringResource(R.string.row_saga, saga.name), count,
-        Modifier.padding(horizontal = DetailsCard.PAD_X.dp).height(48.dp))
+        Modifier.padding(horizontal = DetailsPage.PAD_X.dp).height(48.dp))
     val pivot = remember(density) { PivotSpec(with(density) { WIDE_GAP.dp.toPx() }) }
     val state = rememberLazyListState()
     CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {

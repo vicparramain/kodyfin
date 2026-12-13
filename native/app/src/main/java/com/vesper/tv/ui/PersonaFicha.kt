@@ -18,22 +18,24 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -69,11 +71,14 @@ import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
+import com.vesper.tv.ui.look.DetailsPage
+import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.MarkSize
+import com.vesper.tv.ui.look.ScreenLayer
 import com.vesper.tv.ui.look.innerRing
 import com.vesper.tv.ui.look.manrope
-import com.vesper.tv.ui.look.rimmed
+import com.vesper.tv.ui.look.pageShade
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
@@ -81,29 +86,27 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-// The sheet, in board pixels (docs/redesign: PersonaFicha)
-private const val SHEET_X = 400
-private const val SHEET_Y = 190
-private const val SHEET_W = 1120
-private const val SHEET_H = 620
-private const val SHEET_RADIUS = 44
-/** Its poster: the one poster size (look.md: CardShape.POSTER, the same inside a sheet), 40 inside its corner. */
-private const val SHEET_POSTER_AT = 40
-/** Its words, 44 right of the poster, 46 inside the sheet's right edge. */
-private val SHEET_TEXT_X = SHEET_POSTER_AT + CardShape.POSTER.w + 44
-private val SHEET_TEXT_W = SHEET_W - SHEET_TEXT_X - 46
+// The page, the whole screen (the household, 13 December 2026: a small card «se come espacio útil»), in board pixels
+/** Its poster: the one poster size (look.md: CardShape.POSTER) at the gutter, its top as a title's page's words'. */
+private const val POSTER_X = 128
+private const val POSTER_Y = 160
+/** Its words, 56 right of the poster, ending where a title's page's do (within its shade). */
+private val SHEET_TEXT_X = POSTER_X + CardShape.POSTER.w + 56
+private val SHEET_TEXT_W = DetailsPage.WORDS_END - SHEET_TEXT_X
 
 /**
  * A title of someone's career that neither the library nor the household's services have (docs/redesign:
- * PersonaFicha), over their page, which dims: its poster, its year (its date, still to come), genres and
- * the part they play, its plot, Añadir a Mi lista (kept on the device, unseen in Mi lista until Vesper or
- * a service of theirs has it) and Ver tráiler on YouTube when TMDb has one, and whose data it is. It rises
- * and fades in 220 ms and goes in 160; Back closes it, and the focus stays in it meanwhile.
+ * PersonaFicha), over their page, the whole screen as a title's page (13 December 2026): its own artwork as TMDb
+ * gives it under a page's shade (the theme's ground until it comes), its poster, its year (its date, still to come),
+ * genres and the part they play, its plot, Añadir a Mi lista (kept on the device, unseen in Mi lista until Vesper or
+ * a service of theirs has it) and Ver tráiler on YouTube when TMDb has one, and whose data it is. It fades in 220 ms
+ * and goes in 160; Back closes it, and the focus stays in it meanwhile.
  */
 @Composable
 internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, today: String, onClose: () -> Unit) {
     val context = LocalContext.current
     val look = LocalLook.current
+    val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { pageShade(look) } }
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     val shown = remember { Animatable(0f) }
@@ -168,35 +171,33 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
             }
         }
     ) {
-        Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(Color(0x8C0A0B0E)))
         Box(Modifier
-            .offset(SHEET_X.dp, SHEET_Y.dp)
-            .size(SHEET_W.dp, SHEET_H.dp)
-            .graphicsLayer {
-                alpha = shown.value
-                val grow = .97f + .03f * shown.value
-                scaleX = grow
-                scaleY = grow
-                translationY = 12.dp.toPx() * (1f - shown.value)
-            }
-            // Vesper Home's dark card and its rim, whole: no word of the page shows through it
-            .drawBehind { rimmed(Color(0xFF111520), SHEET_RADIUS.dp.toPx(), Color(0x45FFFFFF), 2.dp.toPx()) }
+            .fillMaxSize()
+            .graphicsLayer { alpha = shown.value }
+            // The theme's ground over the person's page, whole: no word of it shows through
+            .background(look.ground)
             // The focus stays in the sheet, but for a trailer opened from it, which takes it over the page
             .focusProperties { onExit = { if (!toTrailer) cancelFocusChange() } }
             .focusGroup()
         ) {
-            SheetPoster(credit.poster, Modifier.offset(SHEET_POSTER_AT.dp, SHEET_POSTER_AT.dp))
-            Column(Modifier.offset(SHEET_TEXT_X.dp, 44.dp).width(SHEET_TEXT_W.dp)) {
+            // The title's own artwork full screen under a page's shade, as a title's page; the glass's frost stays the
+            // person's page's (none here), so the picture under their page is theirs again as this closes
+            CompositionLocalProvider(LocalFrost provides null) {
+                HeroBackdrop(details?.backdrop?.let { Tmdb.picture(it, 1280) })
+            }
+            shade?.let { ScreenLayer(it) }
+            SheetPoster(credit.poster, Modifier.offset(POSTER_X.dp, POSTER_Y.dp))
+            Column(Modifier.offset(SHEET_TEXT_X.dp, POSTER_Y.dp).width(SHEET_TEXT_W.dp)) {
                 Caps(stringResource(R.string.also_career), 20, look.accent)
                 Spacer(Modifier.height(10.dp))
-                BasicText(credit.name, style = manrope(44, 800, Cinema.text, line = 52, tracking = -.02f), maxLines = 2,
+                BasicText(credit.name, style = manrope(56, 800, Cinema.text, line = 64, tracking = -.02f), maxLines = 2,
                     overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(12.dp))
                 SheetFacts(credit, details, person, part, today)
                 val overview = PlotText.shown(details?.overview) ?: PlotText.shown(credit.overview)
                 if (overview != null) {
                     Spacer(Modifier.height(18.dp))
-                    BasicText(overview, style = manrope(22, 400, Cinema.text.copy(alpha = .78f), line = 33), maxLines = 4,
+                    BasicText(overview, style = manrope(23, 400, Cinema.text.copy(alpha = .78f), line = 35), maxLines = 6,
                         overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.height(30.dp))
@@ -231,7 +232,7 @@ internal fun CareerSheet(credit: CareerCredit, person: String, part: Part?, toda
                     style = manrope(20, 500, Cinema.text.copy(alpha = .6f), line = 28))
             }
             BasicText(stringResource(R.string.tmdb_source), style = manrope(20, 500, Cinema.text.copy(alpha = .5f)), maxLines = 1,
-                modifier = Modifier.offset(SHEET_POSTER_AT.dp, (SHEET_POSTER_AT + CardShape.POSTER.h + 30).dp).width(CardShape.POSTER.w.dp))
+                modifier = Modifier.offset(POSTER_X.dp, (POSTER_Y + CardShape.POSTER.h + 30).dp).width(CardShape.POSTER.w.dp))
         }
     }
 }
