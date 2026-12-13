@@ -5,9 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -58,9 +56,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -105,9 +101,11 @@ import com.vesper.tv.ui.look.ActionPill
 import com.vesper.tv.ui.look.ArtUnder
 import com.vesper.tv.ui.look.BarGlyph
 import com.vesper.tv.ui.look.Caps
+import com.vesper.tv.ui.look.CardWords
 import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.DetailsCard
 import com.vesper.tv.ui.look.DetailsCardFrame
+import com.vesper.tv.ui.look.EmptyState
 import com.vesper.tv.ui.look.Home
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
@@ -115,20 +113,20 @@ import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.MarkSize
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.RoundAction
+import com.vesper.tv.ui.look.RowHeading
 import com.vesper.tv.ui.look.ScreenLayer
+import com.vesper.tv.ui.look.Type
 import com.vesper.tv.ui.look.barWords
 import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaRing
-import com.vesper.tv.ui.look.homeShade
+import com.vesper.tv.ui.look.homeShadeOpen
 import com.vesper.tv.ui.look.innerRing
-import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.nudge
 import com.vesper.tv.ui.look.pressed
-import com.vesper.tv.ui.look.rimmed
-import com.vesper.tv.ui.look.shelvesScrim
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -164,9 +162,9 @@ private const val GAME_RADIUS = 18
 /** Partidas' moments, a little smaller: four whole across its sheet. */
 private const val MOMENT_W = 304
 private const val MOMENT_H = 228
-/** A card's name under its frame. */
+/** A card's name under its frame (CardWords: one line of a card's name). */
 private const val NAME_TOP = 10
-private const val NAME_H = 32
+private const val NAME_H = 28
 /** A row from its heading to the next one's: the heading, the cards' frames and their names, Inicio's room under a shelf. */
 private const val GAMES_ROW = Home.HEADING_H + Home.ROW_TOP + GAME_H + 2 * Cinema.PAD + NAME_TOP + NAME_H + Home.ROW_BOTTOM +
     Home.SHELF_TAIL
@@ -176,10 +174,11 @@ private const val CARDS_LEAD = GUTTER - Cinema.PAD
 private const val ROWS_ABOVE = 1
 private const val ROWS_BELOW = 2
 private const val CONTINUE_MAX = 12
-/** A deleted game's cards, and the rows it leaves empty, fade away this long before Juegos lists again without it... */
-private const val FOLD_MS = 200
-/** ...and the cards and rows after them move into their places as long as a row's glide (docs/look.md, Motion). */
-private const val SLIDE_MS = Landing.MOVE_MS
+/**
+ * A deleted game's cards, and the rows it leaves empty, fade away this long (the app's fade) before Juegos lists again
+ * without it; the cards and rows after them then glide into their places (Motion.glide).
+ */
+private const val FOLD_MS = Motion.FADE_MS
 /** Partidas' sheet: its words, then its moments. */
 private const val SHEET_H = 568
 private const val MOMENTS_TOP = 204
@@ -566,7 +565,28 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
     val scrolledRow = if (zone == GamesZone.ROWS) focusedRow else 0
     LaunchedEffect(scrolledRow) {
         val target = scrolledRow * GAMES_ROW.toFloat()
-        if (Motion.less) scroll.snapTo(target) else scroll.animateTo(target, tween(SLIDE_MS, easing = LinearOutSlowInEasing))
+        if (Motion.less) scroll.snapTo(target) else scroll.animateTo(target, Motion.glide())
+    }
+    /**
+     * Back's first step: Juegos as it opened, the first game told with the focus on its Continuar (or Jugar), every row
+     * back at its first game (gliding where it is in sight) and the rows at rest under the buttons; false with no games.
+     */
+    fun toStart(): Boolean {
+        val first = rows.firstOrNull()?.games?.firstOrNull() ?: return false
+        rows.forEachIndexed { index, row ->
+            rowFocus[row.key]?.moved(0)
+            val state = rowStates[row.key] ?: return@forEachIndexed
+            if (state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) return@forEachIndexed
+            val inSight = index >= scrolledRow - ROWS_ABOVE && index <= scrolledRow + ROWS_BELOW
+            scope.launch { if (inSight) state.glideTo(0) else state.scrollToItem(0) }
+        }
+        focusedRowKey = rows.first().key
+        focusedGame = first
+        restedGame = first
+        zone = GamesZone.BUTTONS
+        button = HeroButton.PLAY
+        focusButton(HeroButton.PLAY)
+        return true
     }
 
     Box(Modifier
@@ -575,8 +595,12 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
         .background(look.ground)
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown || sheetShown || deleteAsk != null) return@onPreviewKeyEvent false
+            // Back as on every page of rows: from anywhere (a row, a game along it, the top bar) to Juegos as it opened, the
+            // first game told with the focus on its first button; from there (or with no games), out
             if (event.key == Key.Back) {
-                onBack()
+                val first = rows.firstOrNull()?.games?.firstOrNull()
+                backOnRows(atStart = first == null || (zone == GamesZone.BUTTONS && button == HeroButton.PLAY &&
+                    subject?.key == first.key && !onRoot), toStart = { toStart() }, out = onBack)
                 return@onPreviewKeyEvent true
             }
             // The top bar moves its own focus
@@ -616,27 +640,28 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
         val heroPicture = picture ?: lastPicture[0]
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0f }) { HeroBackdrop(heroPicture) }
         SoftArt()
-        val bare by animateFloatAsState(if (heroPicture == null) 1f else 0f, tween(300), label = "under")
+        val bare by animateFloatAsState(if (heroPicture == null) 1f else 0f, Motion.fade(), label = "under")
         if (bare > 0f) {
             Box(Modifier.fillMaxSize().graphicsLayer {
                 alpha = bare
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }) { ArtUnder(SHEET_DIM) }
         }
-        val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
-        shade?.let { ScreenLayer(it) }
-        ScreenLayer(remember { shelvesScrim() })
+        ScreenLayer(remember(look) { homeShadeOpen(look) })
 
-        // The game in the spotlight's words; Juegos' own name while it has none to tell
-        val spot = subject?.let { gameSpot(it, data, starting, problem) } ?: SpotText("games", stringResource(Place.GAMES.label))
+        // The game in the spotlight's words; with none to tell (the folder's first reading, no games, no leave to read
+        // them), Juegos' own name at the page's top, as every grid has it, its sentence or the loading mark where its
+        // content comes, giving way to the spotlight as the first game comes
         Box(Modifier.fillMaxWidth().height(SPOT_BOTTOM.dp)) {
-            Spotlight(spot, compact = true, modifier = Modifier.align(Alignment.BottomStart))
+            Spotlight(subject?.let { gameSpot(it, data, starting, problem) }, compact = true, modifier = Modifier.align(Alignment.BottomStart))
         }
+        val named by animateFloatAsState(if (subject == null) 1f else 0f, Motion.fade(), label = "named")
+        if (named > 0f) PlaceTitle(stringResource(Place.GAMES.label), Modifier.graphicsLayer { alpha = named })
 
         when {
             data.access == Access.MISSING -> NoAccess(permission, onPermission)
-            data.library != null && data.library.games.isEmpty() -> GameSentence(stringResource(R.string.games_empty_title),
-                stringResource(R.string.games_empty_note), Modifier.offset(GUTTER.dp, BUTTONS_TOP.dp))
+            data.library != null && data.library.games.isEmpty() -> EmptyState(stringResource(R.string.games_empty_title),
+                Modifier.offset(GUTTER.dp, PLACE_CONTENT_TOP.dp), stringResource(R.string.games_empty_note), Icons.game)
             subject != null -> {
                 // Continuar (or Jugar) and Partidas as a title's page's pills, Desde el principio and Eliminar round
                 Row(Modifier.offset(GUTTER.dp, BUTTONS_TOP.dp), horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -685,8 +710,7 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
                     val slot = remember { Animatable(index.toFloat()) }
                     LaunchedEffect(index) {
                         if (slot.targetValue == index.toFloat()) return@LaunchedEffect
-                        if (Motion.less) slot.snapTo(index.toFloat())
-                        else slot.animateTo(index.toFloat(), tween(SLIDE_MS, easing = LinearOutSlowInEasing))
+                        if (Motion.less) slot.snapTo(index.toFloat()) else slot.animateTo(index.toFloat(), Motion.glide())
                     }
                     Box(Modifier
                         .fillMaxWidth()
@@ -853,18 +877,14 @@ internal fun spokenWhen(context: Context, at: Long, now: Long = System.currentTi
 }
 
 /**
- * A row's heading, Inicio's: its name in tracked capitals at 24, and after it how many games it holds, or, while it has
- * the focus, which of them is focused ("3 de 7").
+ * A row's heading, every row's ([RowHeading]): its name in tracked capitals, and after it how many games it holds, or,
+ * while it has the focus, which of them is focused ("3 de 7"); a row of one keeps saying how many.
  */
 @Composable
 private fun GamesHeading(row: GameRow, at: Int?) {
-    val note = if (at != null) stringResource(R.string.shelf_position, at + 1, row.games.size)
-        else pluralStringResource(R.plurals.games_count, row.games.size, row.games.size)
-    Row(Modifier.padding(start = GUTTER.dp).height(Home.HEADING_H.dp), verticalAlignment = Alignment.CenterVertically) {
-        Caps(row.label, 24, Cinema.text.copy(alpha = .92f), Modifier.alignByBaseline(), shadow = true, tracking = .1f)
-        BasicText(note, Modifier.alignByBaseline().padding(start = 20.dp),
-            style = manrope(24, 500, Cinema.text.copy(alpha = .8f)).copy(shadow = Cinema.shadow), maxLines = 1)
-    }
+    val count = pluralStringResource(R.plurals.games_count, row.games.size, row.games.size)
+    RowHeading(row.label, Modifier.padding(start = GUTTER.dp).headingLine(), note = count.takeIf { at == null || row.games.size < 2 },
+        at = at, of = row.games.size)
 }
 
 /**
@@ -891,17 +911,15 @@ private fun GamesRow(row: GameRow, data: JuegosData, focus: RowFocus, state: Laz
                     val pictures = data.pictures[game.key]
                     // Seguir jugando shows where each was left; a console's row the game's own picture
                     val picture = if (row.continuing) pictures?.saved ?: pictures?.card else pictures?.card
-                    val shown by animateFloatAsState(if (game.key == leaving) 0f else 1f, tween(FOLD_MS, easing = LinearOutSlowInEasing),
-                        label = "leaving")
+                    val shown by animateFloatAsState(if (game.key == leaving) 0f else 1f, Motion.fade(FOLD_MS), label = "leaving")
                     GameCard(game, picture, plate = Systems.BY_KEY[game.system]?.name,
                         focus = focus.card(index, row.games.size),
                         modifier = Modifier
                             .nudge(first = index == 0, last = index == row.games.lastIndex)
                             .liftedItem()
                             .leavingFade(state, index, CARD_GAP.dp)
-                            // Those after a deleted game's card move into their places; with Menos animaciones, there at once
-                            .animateItem(fadeInSpec = null, fadeOutSpec = null,
-                                placementSpec = if (Motion.less) null else tween(SLIDE_MS, easing = LinearOutSlowInEasing))
+                            // Those after a deleted game's card glide into their places; with Menos animaciones, there at once
+                            .animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = Motion.glide())
                             .graphicsLayer {
                                 alpha = shown
                                 compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -915,8 +933,8 @@ private fun GamesRow(row: GameRow, data: JuegosData, focus: RowFocus, state: Laz
 
 /**
  * A game's card, as a console's library shows its games: its screen whole in Vesper Home's card frame (the ring round it
- * and 6 % larger with the focus), its name under it, whiter with the focus. With no picture, the pad's mark and its
- * console's name ([plate]) on the screen's dark. OK held opens its menu.
+ * and 6 % larger with the focus), its name under it in every card's words (CardWords), whiter with the focus. With no
+ * picture, the pad's mark and its console's name ([plate]) on the screen's dark. OK held opens its menu.
  */
 @Composable
 private fun GameCard(game: Game, picture: String?, plate: String?, focus: Modifier, modifier: Modifier, onFocused: () -> Unit,
@@ -928,9 +946,7 @@ private fun GameCard(game: Game, picture: String?, plate: String?, focus: Modifi
             focused = it
             if (it) onFocused()
         }, plate)
-        BasicText(game.title, Modifier.padding(start = Cinema.PAD.dp, top = NAME_TOP.dp, end = Cinema.PAD.dp),
-            style = manrope(24, 600, lerp(Cinema.text.copy(alpha = .8f), Cinema.text, p.value), line = NAME_H)
-                .copy(shadow = Cinema.shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        CardWords(game.title, null, p.value, Modifier.padding(start = Cinema.PAD.dp, top = NAME_TOP.dp, end = Cinema.PAD.dp))
     }
 }
 
@@ -964,10 +980,10 @@ private fun GameFrame(picture: String?, w: Int, h: Int, p: () -> Float, modifier
                 GamePicture(picture, w, h, Modifier.fillMaxSize())
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.game, Cinema.text.copy(alpha = .42f), 56.dp)
+                    Icon(Icons.game, Look.Dark.quiet, 56.dp)
                     plate?.let {
                         Spacer(Modifier.height(12.dp))
-                        Caps(it, 20, Cinema.text.copy(alpha = .5f))
+                        Caps(it, 20, Look.Dark.meta)
                     }
                 }
             }
@@ -1004,30 +1020,14 @@ internal fun PadPart(pad: Pad) {
 }
 
 /**
- * Where Juegos has nothing to show (no games yet, or no leave to read them): a sentence on glass where the buttons come,
- * look.md's intended state, [note] under it.
+ * Without All files access Juegos cannot read the folder: said plainly on glass (EmptyState) where its content starts,
+ * under its name, with the way to Android's permission.
  */
 @Composable
-private fun GameSentence(text: String, note: String, modifier: Modifier) {
-    Row(modifier
-        .widthIn(max = 1100.dp)
-        .drawBehind { rimmed(Color(0x14FFFFFF), 32.dp.toPx(), Color(0x24FFFFFF), 1.6.dp.toPx()) }
-        .padding(horizontal = 40.dp, vertical = 34.dp), verticalAlignment = Alignment.Top) {
-        Icon(Icons.game, Cinema.text.copy(alpha = .8f), 32.dp, Modifier.padding(top = 2.dp))
-        Spacer(Modifier.width(24.dp))
-        Column {
-            BasicText(text, style = manrope(30, 700, Cinema.text, line = 38))
-            Spacer(Modifier.height(12.dp))
-            BasicText(note, style = manrope(24, 500, Cinema.text.copy(alpha = .78f), line = 34))
-        }
-    }
-}
-
-/** Without All files access Juegos cannot read the folder: said plainly on glass, with the way to Android's permission. */
-@Composable
 private fun NoAccess(focus: FocusRequester, onPermission: () -> Unit) {
-    Column(Modifier.offset(GUTTER.dp, BUTTONS_TOP.dp)) {
-        GameSentence(stringResource(R.string.games_no_access_title), stringResource(R.string.games_no_access_note), Modifier)
+    Column(Modifier.offset(GUTTER.dp, PLACE_CONTENT_TOP.dp)) {
+        EmptyState(stringResource(R.string.games_no_access_title), line = stringResource(R.string.games_no_access_note),
+            icon = Icons.game)
         Spacer(Modifier.height(28.dp))
         ActionPill(stringResource(R.string.games_open_permission), Icons.gear, onClick = onPermission,
             modifier = Modifier.focusRequester(focus), primary = true)
@@ -1049,7 +1049,7 @@ private fun PartidasSheet(game: Game, list: List<ShownSlot>, onPick: (Saves.Slot
     val pivot = remember(density) { ShelfPivot(with(density) { (DetailsCard.PAD_X - Cinema.PAD).dp.toPx() }) }
     val rowState = rememberLazyListState()
     LaunchedEffect(Unit) {
-        launch { dim.animateTo(1f, tween(220)) }
+        launch { dim.animateTo(1f, Motion.fade()) }
         awaitFrame()
         // On its first moment; on the sheet itself when none is left, so Back still closes it
         if (list.isEmpty() || runCatching { first.requestFocus() }.isFailure) runCatching { sheet.requestFocus() }
@@ -1068,9 +1068,9 @@ private fun PartidasSheet(game: Game, list: List<ShownSlot>, onPick: (Saves.Slot
             Column(Modifier.padding(start = DetailsCard.PAD_X.dp, top = DetailsCard.PAD_TOP.dp, end = DetailsCard.PAD_X.dp)) {
                 Caps(stringResource(R.string.games_saves_eyebrow), 20, accent)
                 Spacer(Modifier.height(10.dp))
-                BasicText(game.title, style = manrope(40, 800, Cinema.text, tracking = -.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(game.title, style = Type.sheetTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(8.dp))
-                BasicText(stringResource(R.string.games_saves_note), style = manrope(23, 400, Cinema.text.copy(alpha = .76f)), maxLines = 1)
+                BasicText(stringResource(R.string.games_saves_note), style = Type.hint, maxLines = 1)
             }
             CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
                 LazyRow(state = rowState,
@@ -1096,9 +1096,7 @@ private fun MomentTile(shown: ShownSlot, context: Context, focus: Modifier, modi
     val p = cinemaFocus(focused)
     Column(modifier.width((MOMENT_W + 2 * Cinema.PAD).dp)) {
         GameFrame(shown.picture, MOMENT_W, MOMENT_H, { p.value }, focus.pressed(onClick, null) { focused = it }, null)
-        BasicText(slotName(context, shown.slot), Modifier.padding(start = Cinema.PAD.dp, top = NAME_TOP.dp),
-            style = manrope(22, 600, Cinema.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        BasicText(spokenWhen(context, shown.slot.at), Modifier.padding(start = Cinema.PAD.dp, top = 2.dp),
-            style = manrope(20, 400, Cinema.text.copy(alpha = .66f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        CardWords(slotName(context, shown.slot), spokenWhen(context, shown.slot.at), p.value,
+            Modifier.padding(start = Cinema.PAD.dp, top = NAME_TOP.dp, end = Cinema.PAD.dp))
     }
 }
